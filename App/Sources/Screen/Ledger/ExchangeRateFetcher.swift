@@ -23,13 +23,22 @@ enum ExchangeRateFetcher {
         var rates: [String: Decimal]
     }
 
-    static func fetch(settlement: String, currencies: [String]) async throws -> Result {
+    static func manualRate(_ text: String) -> Decimal? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.range(of: "^[0-9]+([.,][0-9]+)?$", options: .regularExpression) != nil,
+              let rate = Decimal(string: value.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")),
+              !rate.isNaN, rate > 0 else { return nil }
+        return rate
+    }
+
+    static func fetch(settlement: String, currencies: [String], session: URLSession = .shared) async throws -> Result {
         var components = URLComponents(string: "https://api.frankfurter.dev/v1/latest")!
         components.queryItems = [
             URLQueryItem(name: "base", value: settlement),
             URLQueryItem(name: "symbols", value: currencies.joined(separator: ",")),
         ]
-        let (data, response) = try await URLSession.shared.data(from: components.url!)
+        let request = URLRequest(url: components.url!, timeoutInterval: 12)
+        let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { throw FetchError.unsupportedBase(settlement) }
         guard status == 200 else { throw FetchError.http(status) }

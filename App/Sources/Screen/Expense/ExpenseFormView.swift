@@ -11,7 +11,7 @@ struct ExpenseFormView: View {
     let currencies: [String]
     let base: ExpenseDraft
     var onCancel: () -> Void
-    var onSave: (ExpenseDraft) throws -> Void
+    var onSave: (ExpenseDraft) async throws -> Void
 
     @State private var merchant: String
     @State private var amount: String
@@ -29,8 +29,9 @@ struct ExpenseFormView: View {
     @State private var originalAmount: String
     @State private var originalCurrency: String
     @State private var error: String?
+    @State private var saving = false
 
-    init(participants: [Participant], currencies: [String], base: ExpenseDraft, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) throws -> Void) {
+    init(participants: [Participant], currencies: [String], base: ExpenseDraft, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
         self.participants = participants
         self.currencies = currencies
         self.base = base
@@ -168,9 +169,10 @@ struct ExpenseFormView: View {
             .navigationTitle(base.totalMinor > 0 ? "编辑消费" : "记一笔")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消", action: onCancel) }
-                ToolbarItem(placement: .confirmationAction) { Button("保存", action: save).disabled(merchant.trimmingCharacters(in: .whitespaces).isEmpty) }
+                ToolbarItem(placement: .cancellationAction) { Button("取消", action: onCancel).disabled(saving) }
+                ToolbarItem(placement: .confirmationAction) { Button(saving ? "保存中…" : "保存", action: save).disabled(saving || merchant.trimmingCharacters(in: .whitespaces).isEmpty) }
             }
+            .interactiveDismissDisabled(saving)
         }
     }
 
@@ -181,10 +183,12 @@ struct ExpenseFormView: View {
     }
 
     private func save() {
-        do {
-            try onSave(makeDraft())
-        } catch {
-            self.error = error.localizedDescription
+        guard !saving else { return }
+        saving = true
+        Task { @MainActor in
+            defer { saving = false }
+            do { try await onSave(makeDraft()) }
+            catch { self.error = error.localizedDescription }
         }
     }
 
@@ -249,17 +253,18 @@ enum ExpenseForm {
                 ledgerId: ledger.id, merchant: "", occurredAt: .now, currency: ledger.defaultCurrency, lines: [],
                 payments: [PaymentDraft(myParticipantId(ledger) ?? participants[0].id, amountMinor: 0)]
             )
-            let currencies = Set(inUse + [ledger.defaultCurrency, ledger.settlementCurrency, base.currency]).sorted()
+            let currencies = Set(CurrencyPresets.common + inUse + [ledger.defaultCurrency, ledger.settlementCurrency, base.currency]).sorted()
             var controller: UIViewController?
             let form = ExpenseFormView(participants: participants, currencies: currencies, base: base) {
                 controller?.dismiss(animated: true)
             } onSave: { draft in
+                guard let controller, try await ExpenseRateCompletion.ensure(currency: draft.currency, ledgerId: ledger.id, from: controller) else { return }
                 if let expenseId, let editable {
                     try store.updateExpense(id: expenseId, draft, expectedVersion: editable.version)
                 } else {
                     try store.createExpense(draft)
                 }
-                controller?.dismiss(animated: true)
+                controller.dismiss(animated: true)
                 onSaved(editable)
             }
             controller = UIHostingController(rootView: form)

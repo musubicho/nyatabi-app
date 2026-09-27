@@ -21,6 +21,7 @@ final class ChatViewController: UIViewController {
     private var pinnedToBottom = true
     var placeLookups: [UUID: PlaceLookup] = [:]
     var placeOverrides: [UUID: ProposalPlaceChoice] = [:]
+    private var acceptingProposal: UUID?
     private var images: [UUID: [UIImage]] = [:]
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
@@ -179,6 +180,7 @@ final class ChatViewController: UIViewController {
             let options = chip ? activeLedgers() : []
             cell.contentConfiguration = UIHostingConfiguration {
                 VStack(alignment: .leading, spacing: Spacing.s) {
+                if acceptingProposal == message.id { ProgressView("正在准备记账…") }
                 if chip {
                     ProposalTargetChip(current: target, options: options) { [weak self] ledger in self?.retarget(message, to: ledger) }
                 }
@@ -192,6 +194,7 @@ final class ChatViewController: UIViewController {
                     onSelectPlace: { [weak self] candidate in self?.selectPlace(candidate, for: message) }
                 )
                 }
+                .disabled(acceptingProposal == message.id)
             }
         }
         let ledgerProposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
@@ -222,9 +225,13 @@ final class ChatViewController: UIViewController {
             let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
             let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
             cell.contentConfiguration = UIHostingConfiguration {
+                VStack(alignment: .leading) {
+                if acceptingProposal == message.id { ProgressView("正在准备记账…") }
                 RepaymentCardView(state: message.proposalState ?? .dismissed, repayment: resolved, names: names,
                                   onAccept: { [weak self] in self?.accept(message) },
                                   onDismiss: { [weak self] in self?.session.dismiss(message) })
+                }
+                .disabled(acceptingProposal == message.id)
             }
         }
         let failed = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
@@ -339,16 +346,27 @@ final class ChatViewController: UIViewController {
     }
 
     private func accept(_ message: Message) {
+        guard acceptingProposal == nil, let ledger = session.targetLedger(for: message) else { return }
         var candidate: Candidate?
         if let hint = decodedProposal(message)?.place, let (list, auto) = placeLookupResult(for: message, hint: hint), !list.isEmpty {
             candidate = PlaceMatching.resolvedPlace(explicit: placeOverrides[message.id], auto: auto)
         }
-        do {
-            try session.accept(message, place: candidate)
-        } catch {
-            let alert = UIAlertController(title: "记账失败", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
-            present(alert, animated: true)
+        acceptingProposal = message.id
+        refreshPlaceRow(for: message.id)
+        Task {
+            defer {
+                acceptingProposal = nil
+                refreshPlaceRow(for: message.id)
+            }
+            do {
+                let currency = try message.kind == .repayment
+                    ? RepaymentProposal.decode(message.payload ?? "").currency
+                    : ExpenseProposal.decode(message.payload ?? "").currency
+                guard try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: ledger.id, from: self) else { return }
+                try session.accept(message, place: candidate)
+            } catch {
+                showFailure("记账失败", error)
+            }
         }
     }
 
