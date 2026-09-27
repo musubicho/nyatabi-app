@@ -1,4 +1,4 @@
-import type { AgentMessage, AgentTool, AgentToolResult } from '@earendil-works/pi-agent-core';
+import type { AgentMessage, AgentTool, AgentToolResult, AgentContext, ToolExecutionMode, BeforeToolCallResult, ThinkingLevel } from '@earendil-works/pi-agent-core';
 import type { TSchema, UserMessage } from '@earendil-works/pi-ai';
 import { createAgentSession as createTurnSession } from './agentSession.ts';
 import { createRuntimeStreamFn, type AiModel } from './modelsRuntime.ts';
@@ -23,8 +23,20 @@ export type SessionEvent = RunIdentity & (
   | { type: 'settled'; result: RunResult }
 );
 
+export type HookName = 'transformContext' | 'beforeToolCall' | 'afterToolCall' | 'shouldStopAfterTurn' | 'prepareNextTurn';
+export interface HookRequest extends RunIdentity {
+  name: HookName;
+  context: RunIdentity & { systemPrompt: string; messages: AgentMessage[] };
+  call?: RunIdentity & { messageId: string; toolCallId: string; name: string; arguments: unknown };
+  outcome?: { result: AgentToolResult<unknown>; isError: boolean };
+  message?: AgentMessage;
+  toolResults?: AgentMessage[];
+}
+export class FatalHostError extends Error {}
+
 export interface SessionHost {
   fetch: typeof globalThis.fetch;
+  hook?(request: HookRequest, signal?: AbortSignal): Promise<unknown>;
   /** Resolve only after a durable, idempotent upsert by conversationId + entry.id. */
   checkpoint(identity: RunIdentity, entry: StoredMessage): Promise<void>;
   /** Commit side effects and their replayable result atomically before resolving. */
@@ -42,6 +54,8 @@ export interface SessionConfig {
   history?: StoredMessage[];
   tools: { name: string; label: string; description: string; parameters: TSchema }[];
   timeoutMs?: number;
+  hooks?: HookName[];
+  toolExecution?: ToolExecutionMode;
 }
 
 /** One conversation, one active run. Swift supplies Web API globals before loading this bundle. */
@@ -54,6 +68,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
     throw new Error('Invalid provider URL');
   }
+  if (config.hooks?.length && !host.hook) throw new Error('Missing hook host');
   const history = structuredClone(config.history ?? []);
   const ids = new Set(history.map(entry => entry.id));
   if (ids.size !== history.length || history.some(entry => !entry.id)) throw new Error('Invalid message IDs');
@@ -69,15 +84,73 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       if (!active || active.failure || active.aborted || !signal || signal.aborted) {
         throw new Error('Run is not active');
       }
-      return host.executeTool({
-        ...active.identity, messageId: assistantMessageId, toolCallId,
-        name: tool.name, arguments: structuredClone(args),
-      }, signal);
+      try {
+        return await host.executeTool({
+          ...active.identity, messageId: assistantMessageId, toolCallId,
+          name: tool.name, arguments: structuredClone(args),
+        }, signal);
+      } catch (error) {
+        if (error instanceof FatalHostError) {
+          active.failure = error.message;
+          turnSession.abort();
+        }
+        throw error;
+      }
     },
   }));
+  function context(value: AgentContext): HookRequest['context'] {
+    if (!active) throw new Error('Run is not active');
+    return { ...active.identity, systemPrompt: value.systemPrompt, messages: structuredClone(value.messages) };
+  }
+  function toolCall(name: string, id: string, args: unknown): NonNullable<HookRequest['call']> {
+    if (!active) throw new Error('Run is not active');
+    return { ...active.identity, messageId: assistantMessageId, toolCallId: id, name, arguments: structuredClone(args) };
+  }
+  async function hook(name: HookName, payload: Omit<HookRequest, keyof RunIdentity | 'name'>, signal?: AbortSignal): Promise<any> {
+    if (!active || active.failure || active.aborted || signal?.aborted) throw new Error('Run is not active');
+    try {
+      return await host.hook!({ ...active.identity, name, ...payload }, signal);
+    } catch (error) {
+      // Hook failures are host failures, never provider retry candidates or recoverable tool errors.
+      if (!active.aborted && !signal?.aborted) active.failure = error instanceof Error ? error.message : String(error);
+      turnSession.abort();
+      throw error;
+    }
+  }
+  const enabled = new Set(config.hooks);
   const turnSession = createTurnSession({
     sessionId: config.conversationId,
-    toolExecution: 'sequential',
+    toolExecution: config.toolExecution ?? 'sequential',
+    transformContext: enabled.has('transformContext') ? async (messages, signal) =>
+      hook('transformContext', { context: context({ systemPrompt: agent.state.systemPrompt, messages }) }, signal) : undefined,
+    beforeToolCall: enabled.has('beforeToolCall') ? async (ctx, signal) =>
+      (await hook('beforeToolCall', { context: context(ctx.context), call: toolCall(ctx.toolCall.name, ctx.toolCall.id, ctx.args) }, signal)) as BeforeToolCallResult ?? undefined : undefined,
+    afterToolCall: enabled.has('afterToolCall') ? async (ctx, signal) => {
+      const outcome = await hook('afterToolCall', { context: context(ctx.context),
+        call: toolCall(ctx.toolCall.name, ctx.toolCall.id, ctx.args),
+        outcome: { result: structuredClone(ctx.result), isError: ctx.isError } }, signal);
+      return outcome ? { ...outcome.result, isError: outcome.isError } : undefined;
+    } : undefined,
+    shouldStopAfterTurn: enabled.has('shouldStopAfterTurn') ? async (ctx, signal) =>
+      hook('shouldStopAfterTurn', { context: context(ctx.context), message: structuredClone(ctx.message),
+        toolResults: structuredClone(ctx.toolResults) }, signal) : undefined,
+    prepareNextTurnWithContext: enabled.has('prepareNextTurn') ? async (ctx, signal) => {
+      const next: { systemPrompt?: string; messages?: AgentMessage[]; model?: AiModel; thinkingLevel?: ThinkingLevel } | null =
+        await hook('prepareNextTurn', { context: context(ctx.context), message: structuredClone(ctx.message),
+          toolResults: structuredClone(ctx.toolResults) }, signal);
+      if (!next) return undefined;
+      if (next.model && (new URL(next.model.baseUrl).origin !== url.origin || next.model.api !== config.model.api
+          || next.model.provider !== config.model.provider || new URL(next.model.baseUrl).username || new URL(next.model.baseUrl).password)) {
+        active!.failure = 'Next-turn model must keep the configured provider origin and API';
+        turnSession.abort();
+        throw new Error(active!.failure);
+      }
+      return {
+        context: { ...ctx.context, systemPrompt: next.systemPrompt ?? ctx.context.systemPrompt,
+          messages: next.messages ?? ctx.context.messages },
+        model: next.model, thinkingLevel: next.thinkingLevel,
+      };
+    } : undefined,
     initialState: {
       systemPrompt: config.systemPrompt, model: config.model,
       tools, messages: history.map(entry => entry.message),

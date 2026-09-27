@@ -136,6 +136,7 @@ private actor Evidence {
         } catch { precondition(error.localizedDescription.contains("closed"), error.localizedDescription) }
         await closing.assertToolCancelled()
         await closing.detach()
+        try await SDKProbe.run(script: script, base: base)
         print("PASS: JSC, both pi providers, native HTTP/auth/error body, Swift tool, checkpoints, restore, cancellation, close cleanup, cross-origin redirect rejection")
     }
 }

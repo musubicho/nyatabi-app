@@ -1,3 +1,4 @@
+import AgentClient
 import Foundation
 import GRDB
 import LedgerDomain
@@ -285,4 +286,30 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let next = try store.beginAgentRun(conversationId: conversation, text: "thanks")
     #expect(!next.historyJSON.contains(photo.base64EncodedString()))
     #expect(next.historyJSON.contains("用户发送的照片"))
+}
+
+@Test func swiftSDKRoundTripPreservesDurableToolIdentityAndRecovery() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, conversation, prepared) = try setup(store)
+    let input = try JSONDecoder().decode(AgentInput.self, from: Data(#require(prepared.inputJSON).utf8))
+    let encode: (AgentMessage) throws -> String = { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
+                                    id: input.id, payload: encode(input.message))
+    let message = try JSONDecoder().decode(AgentMessage.self, from: Data(assistant([proposalArgs]).utf8))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
+                                    id: prepared.run.id.uuidString + ":1", payload: encode(message))
+    let execution = try tool(store, prepared)
+    let typedResult = try JSONDecoder().decode(AgentToolResult.self, from: Data(execution.resultJSON.utf8))
+    #expect(!typedResult.content.isEmpty)
+    let resultMessage = try JSONDecoder().decode(AgentMessage.self, from: Data(execution.resultJSON.utf8))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
+                                    id: prepared.run.id.uuidString + ":2", payload: encode(resultMessage))
+    try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .failed)
+    let recovered = try #require(try store.resumeAgentRun(runId: prepared.run.id))
+    let entries = try JSONDecoder().decode([AgentEntry].self, from: Data(recovered.historyJSON.utf8))
+    let snapshot = try AgentSnapshot(data: AgentSnapshot(entries: entries).data())
+    #expect(snapshot.entries == entries)
+    #expect(entries.map(\.message.role) == [.user, .assistant, .toolResult])
+    #expect(entries[1].message.toolCalls.first?.id == entries.last?.message.toolCallID)
+    #expect(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchCount($0) } == 1)
 }

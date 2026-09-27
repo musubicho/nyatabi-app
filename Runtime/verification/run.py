@@ -26,6 +26,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         requests.append(self.path)
+        def text_content(message):
+            content = message.get('content') or ''
+            return content if isinstance(content, str) else ''.join(block.get('text', '') for block in content)
+        if self.path.startswith('/sdk') and any(text_content(m) in ['sdk-primary', 'sdk-next-system'] for m in body['messages']):
+            assert any(text_content(m) == 'sdk-injected' for m in body['messages'])
+            if any(m['role'] == 'tool' for m in body['messages']):
+                assert any(text_content(m) == 'sdk-next-system' for m in body['messages'])
+                assert any('overridden' in m.get('content', '') for m in body['messages'] if m['role'] == 'tool')
         if self.path.startswith('/anthropic'):
             assert self.headers.get('x-api-key') == 'fixture-secret'
         else:
@@ -76,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
                 chunk({'content': 'LATE'})
                 chunk({}, 'stop')
             elif any(m['role'] == 'tool' for m in body['messages']):
-                assert any('pending_confirmation 東京' in m.get('content', '') for m in body['messages'] if m['role'] == 'tool')
+                assert self.path.startswith('/sdk') or any('pending_confirmation 東京' in m.get('content', '') for m in body['messages'] if m['role'] == 'tool')
                 chunk({'content': '東京，待确认。'})
                 chunk({}, 'stop')
             else:
@@ -95,7 +103,8 @@ try:
     binary = RUNTIME / 'dist' / ('verify-ios' if ios else 'verify-mac')
     subprocess.run(['xcrun', '--sdk', sdk_name, 'swiftc', '-swift-version', '6', '-parse-as-library',
                     '-sdk', sdk, '-target', 'arm64-apple-ios26.0-simulator' if ios else 'arm64-apple-macosx26.0',
-                    str(ROOT / 'Packages/LedgerKit/Sources/AgentClient/PiAgentRuntime.swift'),
+                    *[str(p) for p in sorted((ROOT / 'Packages/LedgerKit/Sources/AgentClient').glob('*.swift'))],
+                    str(RUNTIME / 'verification/SDKProbe.swift'),
                     str(RUNTIME / 'verification/Probe.swift'), '-o', str(binary)], check=True)
     subprocess.run(['codesign', '--force', '--sign', '-', str(binary)], check=True)
     args = [str(binary), str(RUNTIME / 'dist/agent.js'), f'http://127.0.0.1:{server.server_port}']
@@ -108,9 +117,9 @@ try:
     print(result.stdout + result.stderr)
     result.check_returncode()
     assert not leaks, 'cross-origin redirect was followed'
-    assert len(requests) == 12, f'unexpected requests/retries: {requests}'
+    assert len(requests) == 20, f'unexpected requests/retries: {requests}'
     assert requests.count('/retry/chat/completions') == 3, f'retry did not resume after the committed tool: {requests}'
-    print('PASS: 12 requests; one 503 retry, no tool replay or credential leak')
+    print('PASS: 20 requests including Swift SDK; one 503 retry, no tool replay or credential leak')
 finally:
     server.shutdown()
     sink.shutdown()

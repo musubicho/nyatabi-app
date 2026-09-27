@@ -1,0 +1,64 @@
+import UIKit
+
+func XCTAssertTrue(_ value: Bool) { probePrecondition(value) }
+func XCTAssertFalse(_ value: Bool) { probePrecondition(!value) }
+func XCTAssertNil<T>(_ value: T?) { probePrecondition(value == nil) }
+func XCTAssertEqual<T: Equatable>(_ lhs: T, _ rhs: T, _ message: String = "") { probePrecondition(lhs == rhs, message) }
+func XCTFail(_ message: String) { probePrecondition(false, message) }
+func XCTUnwrap<T>(_ value: T?) throws -> T { guard let value else { throw ProbeError(message: "Missing expected value") }; return value }
+struct ProbeError: Error { let message: String }
+func XCTSkip(_ message: String) -> ProbeError { ProbeError(message: message) }
+
+@main final class VerificationDelegate: UIResponder, UIApplicationDelegate {}
+final class VerificationSceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let application = UIApplication.shared
+        application.isIdleTimerDisabled = true
+        let window = UIWindow(windowScene: scene)
+        let view = UIViewController()
+        view.view.backgroundColor = .systemBackground
+        let label = UILabel(frame: CGRect(x: 20, y: 160, width: 350, height: 200))
+        label.numberOfLines = 0
+        label.text = "Agent verification running…"
+        view.view.addSubview(label)
+        window.rootViewController = view
+        window.makeKeyAndVisible()
+        self.window = window
+        Task { @MainActor in
+            var result = ""
+            do {
+                let probe = DeviceTests()
+                try await probe.testSwiftSDKOnDevice()
+                print("DEVICE PASS: Swift SDK")
+                result += "PASS: Swift SDK\n"
+                try await probe.testChatSessionToolCardAndCancellationOnDevice()
+                print("DEVICE PASS: ChatSession card, confirmation and cancellation")
+                result += "PASS: ChatSession\n"
+                try await probe.testDeepSeekBusinessFlowOnDevice()
+                print("DEVICE PASS: DeepSeek business flow")
+                result += "PASS: DeepSeek\n"
+            } catch {
+                result += "FAIL: \(error)\n"
+                print("DEVICE \(result)")
+            }
+            label.text = result
+            let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("verification-result.txt")
+            try? result.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+}
+
+func probePrecondition(_ condition: Bool, _ message: String = "Assertion failed", file: StaticString = #fileID, line: UInt = #line) {
+    guard !condition else { return }
+    let result = "FAIL: \(file):\(line) \(message)"
+    let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("verification-result.txt")
+    try? result.write(to: url, atomically: true, encoding: .utf8)
+    fatalError(result)
+}
+
+func DeviceXCTAssertTrue(_ value: Bool) throws { if !value { throw ProbeError(message: "Expected true") } }
+func DeviceXCTAssertFalse(_ value: Bool) throws { if value { throw ProbeError(message: "Expected false") } }
+func DeviceXCTAssertNil<T>(_ value: T?) throws { if value != nil { throw ProbeError(message: "Expected nil") } }
+func DeviceXCTAssertEqual<T: Equatable>(_ lhs: T, _ rhs: T, _ message: String = "") throws { if lhs != rhs { throw ProbeError(message: message.isEmpty ? "Expected equality" : message) } }

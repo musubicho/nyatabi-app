@@ -1,6 +1,6 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
-import { createAgentSession, type SessionConfig } from './session.ts';
+import { createAgentSession, FatalHostError, type SessionConfig } from './session.ts';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
 export { receiveHTTP } from './nativeFetch.ts';
@@ -37,7 +37,12 @@ export function configure(json: string) {
   session = createAgentSession(config, {
     fetch: nativeFetch,
     checkpoint: (identity, entry) => call('checkpoint', { ...identity, entry }),
-    executeTool: (tool, signal) => call('tool', tool, signal),
+    executeTool: async (tool, signal) => {
+      const result = await call('tool', tool, signal);
+      if (result?.fatalError) throw new FatalHostError(result.fatalError);
+      return result;
+    },
+    hook: (request, signal) => call('hook', request, signal),
     onEvent: event => call('event', event),
   });
 }

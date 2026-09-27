@@ -1,5 +1,7 @@
 # 设备内 Agent 的 TypeScript 封装
 
+Swift 业务入口已迁移为类型化 `AgentSession`，支持工具、事件、快照与可组合 hooks，详见 [Swift Agent API](../docs/technical/swift-agent-sdk.md)。下文 `PiAgentRuntime` / JSON 约定描述的是库内部传输层，不再是业务公开接口。
+
 对应 [pi/JSC Spec](../docs/superpowers/specs/2026-09-23-pi-agent-runtime-design.md) 的 PI-1 / PI-2；配套持久化在 `LedgerPersistence/AgentStore.swift`（PI-3），App 的 `ChatSession` 已接入（PI-4a）。参考 Kansoku `agentSession.ts` 的会话边界和 AITravelOS 的 JSC bootstrap，使用真实 pi-agent-core / pi-ai 0.85.1；不维护第二套 Agent 循环或 SSE 解析器。
 
 ```sh
@@ -56,7 +58,7 @@ JS 在 provider 加载前安装 Web API globals。UTF-8 编解码通过原生 Fo
 - JS stream 高水位 64 KiB，原生每块最多 16 KiB；耗尽消费额度时暂停 URLSessionDataTask，读取后恢复。
 - 非流式响应读取上限 1 MiB；请求空闲超时 60 秒、总资源超时 300 秒。不实现通用浏览器 fetch 或二进制/多部分上传。
 
-`npm test` 覆盖 provider、工具和检查点，以及网络重试上限、退避取消、整轮超时和 OpenRouter 会话头。JSC 验证使用 12 个本地请求，包含工具提交后的一次 503 恢复，并检查工具没有重复执行、鉴权头没有跨源泄露。macOS 与 iOS Simulator 均可通过上面的命令运行。
+`npm test` 覆盖 provider、工具和检查点，以及网络重试上限、退避取消、整轮超时和 OpenRouter 会话头。JSC 验证使用 20 个本地请求（含 Swift SDK 闭环），包含工具提交后的一次 503 恢复，并检查工具没有重复执行、鉴权头没有跨源泄露。macOS 与 iOS Simulator 均可通过上面的命令运行。
 
 ## GRDB 持久化接入约定
 

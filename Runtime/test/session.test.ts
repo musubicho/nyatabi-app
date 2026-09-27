@@ -317,3 +317,64 @@ test('Anthropic provider uses native fetch and preserves streamed Unicode', asyn
   assert.deepEqual(await session.run('run', input), { status: 'complete' });
   assert.equal(h.events.filter(e => e.type === 'text').map(e => e.delta).join(''), '等待确认。');
 });
+
+test('hooks transform context, override tool results and prepare the next model request', async () => {
+  let requests = 0;
+  const names: string[] = [];
+  const h = harness(async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    assert.ok(body.messages.some((m: { content: string }) => m.content === 'injected'));
+    if (++requests === 1) return proposal();
+    assert.equal(body.model, 'next-model');
+    assert.ok(body.messages.some((m: { content: string }) => m.content === 'next-system'));
+    assert.ok(body.messages.some((m: { role: string; content: string }) => m.role === 'tool' && m.content.includes('overridden')));
+    return sse([{ content: 'done' }]);
+  });
+  h.host.hook = async request => {
+    names.push(request.name);
+    assert.equal(request.runId, 'hooks');
+    if (request.name === 'transformContext') return [...request.context.messages,
+      { role: 'user', content: 'injected', timestamp: 1 }];
+    if (request.name === 'beforeToolCall') {
+      assert.equal(h.saved.at(-1)?.id, request.call?.messageId);
+      return null;
+    }
+    if (request.name === 'afterToolCall') return { result: { ...toolResult, content: [{ type: 'text', text: 'overridden' }] }, isError: false };
+    if (request.name === 'shouldStopAfterTurn') return false;
+    return { systemPrompt: 'next-system', model: { ...model, id: 'next-model' } };
+  };
+  const session = createAgentSession({ ...config, hooks: ['transformContext', 'beforeToolCall', 'afterToolCall', 'shouldStopAfterTurn', 'prepareNextTurn'] }, h.host);
+  assert.deepEqual(await session.run('hooks', input), { status: 'complete' });
+  assert.equal(requests, 2);
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(names, ['transformContext', 'beforeToolCall', 'afterToolCall', 'shouldStopAfterTurn', 'prepareNextTurn', 'transformContext', 'shouldStopAfterTurn']);
+  assert.ok(!session.messages.some(e => e.message.role === 'user' && e.message.content === 'injected'), 'request-only context must not rewrite durable history');
+});
+
+test('blocking and graceful stopping hooks prevent tool effects and further requests', async () => {
+  const h = harness(async () => proposal());
+  h.host.hook = async request => request.name === 'beforeToolCall' ? { block: true, reason: 'denied' } : true;
+  assert.deepEqual(await createAgentSession({ ...config, hooks: ['beforeToolCall', 'shouldStopAfterTurn'] }, h.host).run('blocked', input), { status: 'complete' });
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.saved.at(-1)?.message.role, 'toolResult');
+});
+
+test('host hook failures fail closed without network retries or tool execution', async () => {
+  for (const name of ['transformContext', 'beforeToolCall', 'afterToolCall', 'shouldStopAfterTurn', 'prepareNextTurn'] as const) {
+    let requests = 0;
+    const h = harness(async () => { requests++; return proposal(); });
+    h.host.hook = async () => { throw new Error('network hook storage failure'); };
+    assert.deepEqual(await createAgentSession({ ...config, hooks: [name] }, h.host).run(name, input), { status: 'failed', error: 'network hook storage failure' });
+    assert.equal(requests, name === 'transformContext' ? 0 : 1);
+    assert.equal(h.calls.length, ['transformContext', 'beforeToolCall'].includes(name) ? 0 : 1);
+  }
+});
+
+test('next-turn model cannot escape the configured provider boundary', async () => {
+  let requests = 0;
+  const h = harness(async () => { requests++; return proposal(); });
+  h.host.hook = async () => ({ model: { ...model, baseUrl: 'https://other.invalid/v1' } });
+  const result = await createAgentSession({ ...config, hooks: ['prepareNextTurn'] }, h.host).run('origin', input);
+  assert.equal(result.status, 'failed');
+  assert.equal(requests, 1);
+});
