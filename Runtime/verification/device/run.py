@@ -54,6 +54,9 @@ signing = {'CODE_SIGN_STYLE': 'Manual', 'CODE_SIGN_IDENTITY': 'Apple Development
            'PROVISIONING_PROFILE_SPECIFIER': profile['UUID']}
 app['settings']['base'].update(signing)
 app['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] = 'dev.innei.musubicho.agentverification'
+runtime = f'/bin/sh "{ROOT}/Runtime/build-for-xcode.sh"'
+app['preBuildScripts'] = [{'name': 'Build pi Agent runtime', 'script': runtime, 'basedOnDependencyAnalysis': False}]
+agent_runtime = [{'name': 'Build pi Agent runtime', 'script': runtime, 'settingsTarget': 'Musubicho'}]
 app['settings']['base']['TARGETED_DEVICE_FAMILY'] = '1'
 spec['targets']['AgentDeviceTests'] = {
     'type': 'bundle.unit-test', 'platform': 'iOS',
@@ -65,8 +68,8 @@ spec['targets']['AgentDeviceTests'] = {
                              GENERATE_INFOPLIST_FILE=True)},
 }
 spec['schemes'] = {'AgentDeviceVerification': {
-    'build': {'targets': {'Musubicho': 'all', 'AgentDeviceTests': 'test'}},
-    'test': {'config': 'Debug', 'targets': ['AgentDeviceTests']},
+    'build': {'preActions': agent_runtime, 'targets': {'Musubicho': 'all', 'AgentDeviceTests': 'test'}},
+    'test': {'config': 'Debug', 'preActions': agent_runtime, 'targets': ['AgentDeviceTests']},
 }}
 (out / 'SDKProbe.swift').write_text('@testable import AgentClient\n' + (ROOT / 'Runtime/verification/SDKProbe.swift').read_text())
 (out / 'project.json').write_text(json.dumps(spec, indent=2))

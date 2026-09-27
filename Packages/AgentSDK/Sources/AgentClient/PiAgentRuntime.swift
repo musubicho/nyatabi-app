@@ -2,7 +2,7 @@ import Foundation
 import JavaScriptCore
 
 /// One runtime per conversation. The handler returns JSON and must commit checkpoints/tools before returning.
-/// The package owns the bundled runtime; applications only use AgentSession.
+/// Bundle.module loads agent.js produced from Runtime/src before this package builds.
 final class PiAgentRuntime: Sendable {
     typealias Handler = @Sendable (_ operation: String, _ payloadJSON: String) async throws -> String
     private let worker: PiRuntimeWorker

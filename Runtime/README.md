@@ -15,11 +15,11 @@ npm run verify:jsc
 python3 verification/run.py --ios <booted-simulator-udid>
 ```
 
-单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。dist 产物忽略入库；发布用副本保存在 AgentSDK 包资源中，由 lockfile 重建。
+单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。`dist/` 只是本地编译中间产物，不入库。
 
 运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`npm run build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
 
-`npm run build` 同时更新 `Packages/AgentSDK/Sources/AgentClient/Resources/agent.js`。Swift Package 使用 `Bundle.module` 加载内嵌资源；App 不再有 JS 构建阶段，消费者无需 Node/npm。`build-for-xcode.sh` 仅保留为旧维护脚本入口，不负责复制 App 资源。
+Xcode 工程纳入 `Runtime` 的 TypeScript、lockfile 和构建脚本。Scheme 在编译 Swift Package 之前执行 `build-for-xcode.sh`：lockfile 变化时 `npm ci`，再运行上述检查和编译，并把产物写入 `Packages/AgentSDK/Sources/AgentClient/Resources/agent.js`。这份产物不入库。Swift Package 用 `Bundle.module` 加载它。构建机器需要 Node/npm，设备不包含 Node。单独跑验证时也可以在本目录执行 `npm run build`。
 
 ## Kansoku runtime 迁移
 

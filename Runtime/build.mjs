@@ -1,4 +1,5 @@
-import { copyFile } from 'node:fs/promises';
+import { copyFile, mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { build } from 'rolldown';
 
 await build({
@@ -17,5 +18,6 @@ await build({
   },
 });
 
-// Publish the runtime with the Swift package; consuming apps do not need Node.
-await copyFile("dist/agent.js", "../Packages/AgentSDK/Sources/AgentClient/Resources/agent.js");
+const published = "../Packages/AgentSDK/Sources/AgentClient/Resources/agent.js";
+await mkdir(dirname(published), { recursive: true });
+await copyFile("dist/agent.js", published);
