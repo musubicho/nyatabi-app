@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import type { Model } from '@earendil-works/pi-ai';
 import { createAgentSession, type SessionConfig, type SessionEvent, type SessionHost, type StoredMessage } from '../src/session.ts';
 
@@ -103,7 +104,7 @@ test('checkpoint failure prevents side effects and emits failed rather than succ
   });
 });
 
-test('HTTP failure is reported even when pi resolves its prompt; no automatic retries', async () => {
+test('authentication failure is reported without retry even when pi resolves its prompt', async () => {
   let requests = 0;
   const h = harness(async () => {
     requests++;
@@ -112,6 +113,107 @@ test('HTTP failure is reported even when pi resolves its prompt; no automatic re
   const result = await createAgentSession(config, h.host).run('run', input);
   assert.equal(result.status, 'failed');
   assert.equal(requests, 1);
+});
+
+test('network retry continues after committed tools without replaying input or tool effects', async () => {
+  let requests = 0;
+  const h = harness(async (_url, init) => {
+    requests++;
+    if (requests === 1) return proposal();
+    if (requests === 2) return new Response('{"error":{"message":"temporarily unavailable"}}', { status: 503 });
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.messages.filter((m: { role: string }) => m.role === 'user').length, 1);
+    assert.equal(body.messages.filter((m: { role: string }) => m.role === 'tool').length, 1);
+    return sse([{ content: '恢复完成。' }]);
+  });
+  assert.deepEqual(await createAgentSession(config, h.host).run('retry', input), { status: 'complete' });
+  assert.equal(requests, 3);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.saved.filter(e => e.message.role === 'assistant' && e.message.stopReason === 'error').length, 1);
+  assert.equal(new Set(h.saved.map(e => e.id)).size, h.saved.length);
+  assert.equal(h.events.filter(e => e.type === 'settled').length, 1);
+});
+
+test('network backoff is exponential and gives up after five retries', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let requests = 0;
+  const h = harness(async () => {
+    requests++;
+    return new Response('{"error":{"message":"unavailable"}}', { status: 503 });
+  });
+  const running = createAgentSession(config, h.host).run('exhausted', input);
+  await setImmediate();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    assert.equal(requests, attempt + 1);
+    t.mock.timers.tick(1000 * 2 ** attempt - 1);
+    await setImmediate();
+    assert.equal(requests, attempt + 1);
+    t.mock.timers.tick(1);
+    await setImmediate();
+  }
+  assert.equal((await running).status, 'failed');
+  assert.equal(requests, 6);
+});
+
+test('abort and dispose interrupt backoff without issuing another request', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const close of [false, true]) {
+    let requests = 0;
+    const h = harness(async () => {
+      requests++;
+      return new Response('{"error":{"message":"unavailable"}}', { status: 503 });
+    });
+    const session = createAgentSession(config, h.host);
+    const running = session.run('cancel-retry', input);
+    await setImmediate();
+    assert.equal(requests, 1);
+    await assert.rejects(session.run('other', { ...input, id: 'other' }), /already running/);
+    if (close) session.dispose(); else session.abort('cancel-retry');
+    assert.deepEqual(await running, { status: 'aborted' });
+    t.mock.timers.tick(60_000);
+    await setImmediate();
+    assert.equal(requests, 1);
+    if (close) await assert.rejects(session.run('closed', input), /closed/);
+  }
+});
+
+test('checkpoint failures that look like network errors must not trigger a retry', async () => {
+  let requests = 0;
+  const h = harness(async () => { requests++; return proposal(); });
+  h.host.checkpoint = async (_identity, entry) => {
+    if (entry.message.role === 'assistant') throw new Error('network checkpoint unavailable');
+  };
+  assert.deepEqual(await createAgentSession(config, h.host).run('checkpoint', input), {
+    status: 'failed', error: 'network checkpoint unavailable',
+  });
+  assert.equal(requests, 1);
+  assert.equal(h.calls.length, 0);
+});
+
+test('turn timeout aborts transport and reports failure instead of user cancellation', async () => {
+  let signal: AbortSignal | null | undefined;
+  const h = harness(async (_url, init) => {
+    signal = init?.signal;
+    return new Promise<Response>((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(new Error('Aborted')), { once: true });
+    });
+  });
+  const session = createAgentSession({ ...config, timeoutMs: 20 }, h.host);
+  const result = await session.run('timeout', input);
+  assert.equal(result.status, 'failed');
+  assert.ok(result.status === 'failed' && result.error.includes('Timed out'));
+  assert.equal(signal?.aborted, true);
+  assert.equal(session.busy, false);
+});
+
+test('OpenRouter receives conversation affinity without leaking it to other providers', async () => {
+  for (const baseUrl of ['https://openrouter.ai/api/v1', 'https://fixture.invalid/v1']) {
+    const h = harness(async (_url, init) => {
+      assert.equal(new Headers(init?.headers).get('x-session-id'), baseUrl.includes('openrouter.ai') ? config.conversationId : null);
+      return sse([{ content: 'ok' }]);
+    });
+    assert.deepEqual(await createAgentSession({ ...config, model: { ...model, baseUrl } }, h.host).run('affinity', input), { status: 'complete' });
+  }
 });
 
 test('abort reaches fetch, rejects concurrent runs and suppresses late display events', async () => {

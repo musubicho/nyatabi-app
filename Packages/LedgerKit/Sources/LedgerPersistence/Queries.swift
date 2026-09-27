@@ -15,11 +15,19 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
     public var totalMinor: Int64
     public var payerNames: String
     public var consumerCount: Int
+    public var category: String?
+    public var placeId: UUID?
     public var placeName: String?
     public var placeBranch: String?
     public var placeAddress: String?
 
     public var total: Money { Money(minor: totalMinor, currency: currency) }
+
+    public static func expenseTotals(_ rows: [ActivityRow]) -> [Money] {
+        Dictionary(grouping: rows.filter { $0.kind == .expense }, by: \.currency)
+            .map { Money(minor: $0.value.reduce(0) { $0 + $1.totalMinor }, currency: $0.key) }
+            .sorted { $0.currency < $1.currency }
+    }
 }
 
 public struct BalanceRow: Hashable, Sendable, Decodable, FetchableRecord {
@@ -57,13 +65,13 @@ extension LedgerStore {
                 SELECT e.id, 'expense' AS kind, e.merchant, e.occurredAt, e.endsAt, e.timeZone, e.currency,
                   (SELECT COALESCE(SUM(amountMinor), 0) FROM expenseLine WHERE expenseId = e.id) AS totalMinor,
                   \(payerAndConsumerColumnsSQL),
-                  p.name AS placeName, p.branch AS placeBranch, p.address AS placeAddress
+                  e.category, COALESCE(p.id, CASE WHEN e.latitude BETWEEN -90 AND 90 AND e.longitude BETWEEN -180 AND 180 THEN e.id END) AS placeId, p.name AS placeName, p.branch AS placeBranch, p.address AS placeAddress
                 FROM expense e
                 LEFT JOIN place p ON p.id = e.placeId
                 WHERE e.ledgerId = ? AND e.deletedAt IS NULL
                 UNION ALL
                 SELECT tr.id, 'transfer', pf.name || ' → ' || pt.name, tr.occurredAt, NULL, ?, tr.currency, tr.amountMinor,
-                  pf.name, tr.fromParticipantId, 0, NULL, NULL, NULL
+                  pf.name, tr.fromParticipantId, 0, NULL, NULL, NULL, NULL, NULL
                 FROM transfer tr
                 JOIN participant pf ON pf.id = tr.fromParticipantId
                 JOIN participant pt ON pt.id = tr.toParticipantId

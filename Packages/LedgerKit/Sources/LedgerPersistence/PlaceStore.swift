@@ -68,7 +68,7 @@ extension LedgerStore {
                 )
             } else {
                 try db.execute(
-                    sql: "UPDATE expense SET placeId = NULL, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ?",
+                    sql: "UPDATE expense SET placeId = NULL, placeQuery = NULL, latitude = NULL, longitude = NULL, horizontalAccuracy = NULL, locationSource = NULL, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ?",
                     arguments: [Date(), actorId.uuidString, expenseId.uuidString]
                 )
             }
@@ -144,15 +144,18 @@ extension LedgerStore {
             var consumerCount: Int
         }
         let rows = try Row.fetchAll(db, sql: """
-                SELECT p.id AS placeId, p.name, p.branch, p.address, p.phone, p.category AS placeCategory,
-                  p.latitude, p.longitude, p.provider, p.providerId, p.createdAt, p.updatedAt,
+                SELECT COALESCE(p.id, e.id) AS placeId, COALESCE(p.name, '已记录位置') AS name,
+                  p.branch, p.address, p.phone, p.category AS placeCategory,
+                  COALESCE(p.latitude, e.latitude) AS latitude, COALESCE(p.longitude, e.longitude) AS longitude,
+                  COALESCE(p.provider, 'gps') AS provider, p.providerId,
+                  COALESCE(p.createdAt, e.createdAt) AS createdAt, COALESCE(p.updatedAt, e.updatedAt) AS updatedAt,
                   e.id AS expenseId, e.merchant, e.occurredAt, e.timeZone, e.currency, e.category AS expenseCategory,
                   (SELECT COALESCE(SUM(amountMinor), 0) FROM expenseLine WHERE expenseId = e.id) AS totalMinor,
                   \(payerAndConsumerColumnsSQL)
-                FROM place p
-                JOIN expense e ON e.placeId = p.id AND e.deletedAt IS NULL
-                WHERE p.ledgerId = ?
-                ORDER BY p.name, e.occurredAt
+                FROM expense e LEFT JOIN place p ON e.placeId = p.id
+                WHERE e.ledgerId = ? AND e.deletedAt IS NULL
+                  AND (p.id IS NOT NULL OR (e.latitude BETWEEN -90 AND 90 AND e.longitude BETWEEN -180 AND 180))
+                ORDER BY name, e.occurredAt
                 """, arguments: [ledgerId.uuidString])
         guard !rows.isEmpty else { return [] }
 

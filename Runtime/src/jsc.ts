@@ -52,6 +52,7 @@ export function run(runId: string, inputJSON: string) {
 export function abort(runId: string) { session?.abort(runId); }
 export function dispose() {
   closed = true;
+  session?.dispose();
   cancelHTTP(); clearTimers();
   for (const id of [...calls.keys()]) {
     native.nativeCancelCall(id); settle(id, false, JSON.stringify('Runtime closed'));

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
-import { build } from 'esbuild';
+import { build } from 'rolldown';
 
-const bundle = await build({ entryPoints: ['src/nativeFetch.ts'], bundle: true, platform: 'browser',
-  format: 'iife', globalName: 'Transport', target: 'es2022', write: false });
+const bundle = await build({ input: 'src/nativeFetch.ts', platform: 'browser',
+  transform: { target: 'es2022' }, output: { format: 'iife', name: 'Transport', codeSplitting: false }, write: false });
 
 function environment() {
   const requests: number[] = [];
@@ -20,7 +20,7 @@ function environment() {
       catch { return null; }
     },
   });
-  vm.runInContext(bundle.outputFiles[0]!.text, context);
+  vm.runInContext(bundle.output[0].code, context);
   return { context, requests, resumed, cancelled };
 }
 

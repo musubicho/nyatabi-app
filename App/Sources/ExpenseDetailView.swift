@@ -24,14 +24,6 @@ struct ExpenseDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
             }
-            ExpensePlaceSection(
-                expenseId: detail.expense.id,
-                ledgerId: detail.expense.ledgerId,
-                occurredAt: detail.expense.occurredAt,
-                place: detail.place,
-                placeQuery: detail.placeQuery,
-                onOpenMap: onOpenMap
-            )
             Section("付款") {
                 ForEach(detail.payments, id: \.self) { payment in
                     AmountRow(title: payment.participantName, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor), settled: nil)
@@ -47,6 +39,14 @@ struct ExpenseDetailView: View {
                     )
                 }
             }
+            ExpensePlaceSection(
+                expenseId: detail.expense.id,
+                ledgerId: detail.expense.ledgerId,
+                occurredAt: detail.expense.occurredAt,
+                place: detail.place,
+                placeQuery: detail.placeQuery,
+                onOpenMap: onOpenMap
+            )
             if detail.lines.count > 1 {
                 Section("明细") {
                     ForEach(detail.lines) { line in
@@ -214,8 +214,6 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
 
     private func openMap(placeId: UUID) {
         guard let ledgerId = rootView.detail?.expense.ledgerId else { return }
-        let store = AppServices.store
-        guard let ledger = try? store.writer.read({ db in try Ledger.fetchOne(db, key: ledgerId.uuidString) }) else { return }
-        navigationController?.pushViewController(ActivityViewController(ledger: ledger, initialPlaceId: placeId), animated: true)
+        navigationController?.pushViewController(LedgerMapViewController(ledgerId: ledgerId, initialPlaceId: placeId), animated: true)
     }
 }

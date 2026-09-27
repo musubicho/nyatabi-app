@@ -28,6 +28,9 @@ public final class LedgerStore: Sendable {
 
     @discardableResult
     public func createLedger(name: String, type: String = "trip", currency: String, settlementCurrency: String? = nil, myName: String) throws -> (ledger: Ledger, me: Participant) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let myName = myName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !myName.isEmpty else { throw LedgerInputError.emptyName }
         let now = Date()
         let ledger = Ledger(id: UUID(), name: name, type: type, defaultCurrency: currency, settlementCurrency: settlementCurrency ?? currency, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         let me = Participant(id: UUID(), ledgerId: ledger.id, name: myName, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
@@ -42,6 +45,8 @@ public final class LedgerStore: Sendable {
 
     @discardableResult
     public func addParticipant(ledgerId: UUID, name: String) throws -> Participant {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw LedgerInputError.emptyName }
         let now = Date()
         let participant = Participant(id: UUID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try writer.write { try participant.insert($0) }
@@ -67,4 +72,9 @@ public final class LedgerStore: Sendable {
         for entry in aggregate.entries { try entry.insert(db) }
         return aggregate.expense
     }
+}
+
+private enum LedgerInputError: LocalizedError {
+    case emptyName
+    var errorDescription: String? { "名字不能为空" }
 }

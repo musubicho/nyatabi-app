@@ -11,6 +11,7 @@ struct ExpensePlaceSection: View {
     var placeQuery: String?
     var onOpenMap: (UUID) -> Void
 
+    @State private var errorMessage: String?
     @State private var searchRequest: PlaceSearchRequest?
     @State private var nameInput = ""
     @State private var showNameAlert = false
@@ -24,6 +25,11 @@ struct ExpensePlaceSection: View {
                     PlaceSummary(place: place)
                 }
                 .buttonStyle(.plain)
+                Button("导航到这里", systemImage: "arrow.triangle.turn.up.right.diamond") {
+                    let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
+                    item.name = place.name
+                    item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+                }
                 Button("更换地点") {
                     nameInput = place.name
                     showNameAlert = true
@@ -38,6 +44,9 @@ struct ExpensePlaceSection: View {
                 }
             }
         }
+        .alert("地点更新失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("好", role: .cancel) { errorMessage = nil }
+        } message: { Text(errorMessage ?? "") }
         .alert("地点名称", isPresented: $showNameAlert) {
             TextField("店名", text: $nameInput)
             Button("搜索") {
@@ -61,11 +70,13 @@ struct ExpensePlaceSection: View {
     }
 
     private func setPlace(_ candidate: Candidate) {
-        try? AppServices.store.setExpensePlace(expenseId: expenseId, candidate: candidate)
+        do { try AppServices.store.setExpensePlace(expenseId: expenseId, candidate: candidate) }
+        catch { errorMessage = error.localizedDescription }
     }
 
     private func removePlace() {
-        try? AppServices.store.setExpensePlace(expenseId: expenseId, candidate: nil)
+        do { try AppServices.store.setExpensePlace(expenseId: expenseId, candidate: nil) }
+        catch { errorMessage = error.localizedDescription }
     }
 }
 
@@ -171,6 +182,7 @@ private struct PlaceSnapshotView: View {
     var place: Place
 
     @State private var image: UIImage?
+    @State private var failed = false
 
     var body: some View {
         ZStack {
@@ -180,7 +192,8 @@ private struct PlaceSnapshotView: View {
                     .scaledToFill()
             } else {
                 Rectangle().fill(Color(.secondarySystemBackground))
-                ProgressView()
+                if failed { Label("地图暂不可用", systemImage: "map").font(.caption).foregroundStyle(.secondary) }
+                else { ProgressView() }
             }
         }
         .frame(height: 140)
@@ -190,6 +203,8 @@ private struct PlaceSnapshotView: View {
     }
 
     private func loadSnapshot() async {
+        image = nil
+        failed = false
         if let cached = PlaceSnapshotCache.shared.image(for: place.id) {
             image = cached
             return
@@ -198,7 +213,10 @@ private struct PlaceSnapshotView: View {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(center: coordinate, latitudinalMeters: 400, longitudinalMeters: 400)
         options.size = CGSize(width: 360, height: 280)
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return }
+        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else {
+            if !Task.isCancelled { failed = true }
+            return
+        }
         let rendered = Self.render(snapshot: snapshot, coordinate: coordinate)
         PlaceSnapshotCache.shared.store(rendered, for: place.id)
         image = rendered

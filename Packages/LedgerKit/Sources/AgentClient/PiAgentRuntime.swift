@@ -2,6 +2,7 @@ import Foundation
 import JavaScriptCore
 
 /// One runtime per conversation. The handler returns JSON and must commit checkpoints/tools before returning.
+/// Agent source lives in Runtime/src/jsc.ts; Xcode type-checks and bundles it before loading the generated JavaScript.
 public final class PiAgentRuntime: Sendable {
     public typealias Handler = @Sendable (_ operation: String, _ payloadJSON: String) async throws -> String
     private let worker: PiRuntimeWorker

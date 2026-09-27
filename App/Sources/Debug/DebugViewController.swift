@@ -96,7 +96,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         case "open-activity":
             return ActivityViewController(ledger: fixtures.ledger)
         case "open-map":
-            return ActivityViewController(ledger: fixtures.ledger, startOnMap: true)
+            return LedgerMapViewController(ledgerId: fixtures.ledger.id)
         case "open-detail":
             guard let latest = try? store.writer.read({ try LedgerStore.fetchActivity($0, ledgerId: fixtures.ledger.id).first }) else { return nil }
             return ExpenseDetailViewController(expenseId: latest.id, myParticipantId: fixtures.me)

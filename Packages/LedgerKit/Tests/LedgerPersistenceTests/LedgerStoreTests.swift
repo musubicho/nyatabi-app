@@ -68,3 +68,49 @@ import Testing
     #expect(detail.shares.map(\.owedMinor) == [1700, 1000])
     #expect(detail.settled(2700) == Money(minor: 11610, currency: "CNY"))
 }
+
+@Test func newLedgerCanSplitSettleAndReopen() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "ledger.sqlite")
+    let actor = UUID()
+    let ledgerId: UUID
+    let meId: UUID
+    let friendId: UUID
+    do {
+        let store = try LedgerStore.onDisk(at: url, actorId: actor)
+        #expect(throws: (any Error).self) {
+            try store.createLedger(name: " \n", currency: "CNY", myName: "Me")
+        }
+        #expect(throws: (any Error).self) {
+            try store.createLedger(name: "Trip", currency: "CNY", myName: " \n")
+        }
+        #expect(try store.writer.read { try Ledger.fetchCount($0) } == 0)
+        let (ledger, me) = try store.createLedger(name: " Trip \n", currency: "CNY", myName: " Me ")
+        #expect(ledger.name == "Trip")
+        #expect(me.name == "Me")
+        #expect(throws: (any Error).self) { try store.addParticipant(ledgerId: ledger.id, name: " \n") }
+        let friend = try store.addParticipant(ledgerId: ledger.id, name: " Friend ")
+        #expect(friend.name == "Friend")
+        ledgerId = ledger.id
+        meId = me.id
+        friendId = friend.id
+        try store.createExpense(ExpenseDraft(
+            ledgerId: ledger.id, merchant: "Dinner", occurredAt: Date(), currency: "CNY",
+            lines: [LineDraft(name: "Dinner", amountMinor: 10000, consumers: [ConsumerDraft(me.id), ConsumerDraft(friend.id)])],
+            payments: [PaymentDraft(me.id, amountMinor: 10000)]
+        ))
+        let balances = try store.writer.read { try LedgerStore.fetchBalances($0, ledgerId: ledger.id) }
+        #expect(balances.first { $0.participantId == me.id }?.netMinor == 5000)
+        #expect(balances.first { $0.participantId == friend.id }?.netMinor == -5000)
+        try store.recordTransfer(ledgerId: ledger.id, from: friend.id, to: me.id, amount: Money(minor: 5000, currency: "CNY"))
+    }
+    let reopened = try LedgerStore.onDisk(at: url, actorId: actor)
+    #expect(Set(try reopened.participants(ledgerId: ledgerId).map(\.id)) == [meId, friendId])
+    try reopened.writer.read { db throws in
+        #expect(try Ledger.fetchOne(db, key: ledgerId.uuidString)?.defaultCurrency == "CNY")
+        #expect(try Member.filter(Column("ledgerId") == ledgerId.uuidString && Column("actorId") == actor.uuidString).fetchOne(db)?.participantId == meId)
+        #expect(try LedgerStore.fetchActivity(db, ledgerId: ledgerId).count == 2)
+        #expect(try LedgerStore.fetchBalances(db, ledgerId: ledgerId).allSatisfy { $0.netMinor == 0 })
+    }
+}

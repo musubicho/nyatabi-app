@@ -29,10 +29,13 @@ final class ChatSession {
         conversation = try store.openConversation(ledgerId: ledger.id)
     }
 
-    func send(_ text: String, images: [AgentImage] = []) throws {
+    @discardableResult
+    func send(_ text: String, images: [AgentImage] = []) throws -> UUID {
         guard task == nil else { throw AgentStoreError.busy }
         guard AgentSettings.load().isConfigured else { throw ChatSessionError.notConfigured }
-        run(try store.beginAgentRun(conversationId: conversation.id, text: text, images: images))
+        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images)
+        run(prepared)
+        return prepared.run.userMessageId
     }
 
     func retry(_ assistant: Message) throws {

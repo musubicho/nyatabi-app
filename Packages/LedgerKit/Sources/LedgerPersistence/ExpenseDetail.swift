@@ -59,7 +59,12 @@ extension LedgerStore {
         let rate = try ExchangeRate
             .filter(Column("ledgerId") == ledger.id.uuidString && Column("currency") == expense.currency)
             .fetchOne(db)?.rate
-        let place = try expense.placeId.flatMap { try Place.fetchOne(db, key: $0.uuidString) }
+        var place = try expense.placeId.flatMap { try Place.fetchOne(db, key: $0.uuidString) }
+        if place == nil, let latitude = expense.latitude, let longitude = expense.longitude,
+           (-90...90).contains(latitude), (-180...180).contains(longitude) {
+            place = Place(id: expense.id, ledgerId: expense.ledgerId, name: "已记录位置", latitude: latitude,
+                          longitude: longitude, provider: "gps", createdAt: expense.createdAt, updatedAt: expense.updatedAt)
+        }
         return ExpenseDetail(
             expense: expense, lines: lines, payments: payments, shares: shares,
             settlementCurrency: ledger.settlementCurrency, rate: rate, place: place, placeQuery: expense.placeQuery

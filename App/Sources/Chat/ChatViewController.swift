@@ -13,16 +13,22 @@ final class ChatViewController: UIViewController {
     private var observation: AnyDatabaseCancellable?
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, UUID>!
-    private let composer = ChatComposerView()
+    private let composer: ChatComposerView
+    private var pendingSend: (UUID, ChatSendOrigin)?
+    private var cancelSendAnimation: (() -> Void)?
+    private var focusOnArrival: Bool
     private var pinnedToBottom = true
     private var placeLookups: [UUID: PlaceLookup] = [:]
     private var placeOverrides: [UUID: ProposalPlaceChoice] = [:]
     private var images: [UUID: [UIImage]] = [:]
 
-    init(ledger: Ledger) throws {
+    init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
+        self.composer = composer ?? ChatComposerView()
+        focusOnArrival = composer != nil
         session = try ChatSession(ledger: ledger)
         super.init(nibName: nil, bundle: nil)
         title = "Agent"
+        navigationItem.subtitle = ledger.name
         navigationItem.largeTitleDisplayMode = .never
     }
 
@@ -43,8 +49,23 @@ final class ChatViewController: UIViewController {
         refreshProviderState()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded() }
+        if focusOnArrival { focusOnArrival = false; composer.focusInput(true) }
+        finishSendAnimation()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        cancelSendAnimation?()
+        cancelSendAnimation = nil
+        pendingSend = nil
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        guard composer.superview === view else { return }
         let bottom = max(0, view.bounds.maxY - composer.frame.minY - view.safeAreaInsets.bottom) + 8
         guard collectionView.contentInset.bottom != bottom else { return }
         collectionView.contentInset.bottom = bottom
@@ -59,18 +80,17 @@ final class ChatViewController: UIViewController {
         collectionView.delegate = self
         composer.attachScrollEdge(to: collectionView)
         collectionView.translatesAutoresizingMaskIntoConstraints = false
-        composer.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(collectionView)
-        view.addSubview(composer)
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            composer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            composer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
         ])
+        if composer.window == nil { mountComposer() }
+        composer.targetMenu = nil
+        composer.onTextChange = nil
+        composer.onFocusChange = nil
         composer.onSend = { [weak self] text in
             guard let self, send(text) else { return }
             composer.clear()
@@ -84,10 +104,21 @@ final class ChatViewController: UIViewController {
         composer.onModelTap = openSettings
     }
 
+    private func mountComposer() {
+        guard composer.superview !== view else { return }
+        composer.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(composer)
+        NSLayoutConstraint.activate([
+            composer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            composer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+        ])
+    }
+
     @discardableResult
     func send(_ text: String, images: [AgentImage] = []) -> Bool {
         do {
-            try session.send(text, images: images)
+            try startMessage(text, images: images, origin: images.isEmpty ? composer.sendOrigin() : nil)
             pinnedToBottom = true
             return true
         } catch {
@@ -95,6 +126,27 @@ final class ChatViewController: UIViewController {
             alert.addAction(UIAlertAction(title: "好", style: .default))
             present(alert, animated: true)
             return false
+        }
+    }
+
+    func startMessage(_ text: String, images: [AgentImage] = [], origin: ChatSendOrigin? = nil) throws {
+        loadViewIfNeeded()
+        let id = try session.send(text, images: images)
+        if let origin { pendingSend = (id, origin) }
+        pinnedToBottom = true
+    }
+
+    private func finishSendAnimation() {
+        guard view.window != nil, let (id, origin) = pendingSend,
+              let index = dataSource.indexPath(for: id) else { return }
+        collectionView.layoutIfNeeded()
+        collectionView.scrollToItem(at: index, at: .bottom, animated: false)
+        collectionView.layoutIfNeeded()
+        guard let cell = collectionView.cellForItem(at: index) else { return }
+        pendingSend = nil
+        cancelSendAnimation = animateMessageSend(from: origin, to: cell.contentView) { [weak self] in
+            self?.cancelSendAnimation = nil
+            self?.scrollToBottomIfPinned()
         }
     }
 
@@ -207,8 +259,9 @@ final class ChatViewController: UIViewController {
         }
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
-        dataSource.apply(snapshot, animatingDifferences: view.window != nil) { [weak self] in
+        dataSource.apply(snapshot, animatingDifferences: view.window != nil && pendingSend == nil && cancelSendAnimation == nil) { [weak self] in
             self?.scrollToBottomIfPinned()
+            self?.finishSendAnimation()
         }
     }
 
@@ -322,7 +375,7 @@ final class ChatViewController: UIViewController {
     }
 
     private func scrollToBottomIfPinned() {
-        guard pinnedToBottom, let last = dataSource.snapshot().itemIdentifiers.last, let indexPath = dataSource.indexPath(for: last) else { return }
+        guard cancelSendAnimation == nil, pinnedToBottom, let last = dataSource.snapshot().itemIdentifiers.last, let indexPath = dataSource.indexPath(for: last) else { return }
         collectionView.scrollToItem(at: indexPath, at: .bottom, animated: false)
     }
 

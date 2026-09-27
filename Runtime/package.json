@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
+    "build": "npm run check && node build.mjs",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "verify:jsc": "python3 verification/run.py"
@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "24.10.1",
-    "esbuild": "0.25.12",
+    "rolldown": "1.2.11",
     "typescript": "5.9.3"
   }
 }

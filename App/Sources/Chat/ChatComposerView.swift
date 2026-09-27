@@ -25,6 +25,38 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private var expanded = false
     private var measuredWidth: CGFloat = 0
 
+    var onTextChange: ((String) -> Void)?
+    var onFocusChange: ((Bool) -> Void)?
+    var text: String {
+        get { input.text }
+        set { guard input.text != newValue else { return }; input.text = newValue; update() }
+    }
+    var placeholder: String {
+        get { hint.text ?? "" }
+        set { hint.text = newValue; input.accessibilityLabel = newValue }
+    }
+    var attachmentMenu: UIMenu? {
+        get { attach.menu }
+        set { attach.menu = newValue }
+    }
+    var targetMenu: UIMenu? {
+        get { modelButton.menu }
+        set { modelButton.menu = newValue; modelButton.showsMenuAsPrimaryAction = newValue != nil }
+    }
+    func sendOrigin() -> ChatSendOrigin? {
+        guard let window, !UIAccessibility.isReduceMotionEnabled,
+              let snapshot = input.snapshotView(afterScreenUpdates: false) else { return nil }
+        return ChatSendOrigin(frame: input.convert(input.bounds, to: window), snapshot: snapshot)
+    }
+
+    func focusInput(_ focused: Bool) {
+        guard focused != input.isFirstResponder else { return }
+        if focused { input.becomeFirstResponder() } else { input.resignFirstResponder() }
+    }
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: (inputHeight?.constant ?? 48) + (accessoryHeight?.constant ?? 0) + (noticeHeight?.constant ?? 0) + 16)
+    }
+
     var onSend: ((String) -> Void)?
     var onStop: (() -> Void)?
     var onNoticeTap: (() -> Void)?
@@ -51,7 +83,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         attachSurface.cornerConfiguration = .capsule()
 
         input.backgroundColor = .clear
-        input.font = .systemFont(ofSize: 17)
+        input.font = .preferredFont(forTextStyle: .body)
+        input.adjustsFontForContentSizeCategory = true
         input.textColor = .label
         input.autocorrectionType = .no
         input.delegate = self
@@ -60,6 +93,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         hint.textColor = .placeholderText
         hint.isUserInteractionEnabled = false
 
+        attach.accessibilityLabel = "添加小票"
+        send.accessibilityLabel = "发送给 AI"
         attach.tintColor = .label
         attach.showsMenuAsPrimaryAction = true
         attach.menu = UIMenu(children: [
@@ -169,6 +204,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     }
 
     func attachScrollEdge(to scrollView: UIScrollView) {
+        interactions.filter { $0 is UIScrollEdgeElementContainerInteraction }.forEach(removeInteraction)
         scrollView.bottomEdgeEffect.isHidden = false
         scrollView.bottomEdgeEffect.style = .automatic
         let edge = UIScrollEdgeElementContainerInteraction()
@@ -182,9 +218,9 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         update()
     }
 
-    func textViewDidChange(_ textView: UITextView) { update() }
-    func textViewDidBeginEditing(_ textView: UITextView) { update() }
-    func textViewDidEndEditing(_ textView: UITextView) { update() }
+    func textViewDidChange(_ textView: UITextView) { update(); onTextChange?(input.text) }
+    func textViewDidBeginEditing(_ textView: UITextView) { update(); onFocusChange?(true) }
+    func textViewDidEndEditing(_ textView: UITextView) { update(); onFocusChange?(false) }
 
     private static func plusImage(pointSize: CGFloat) -> UIImage? {
         UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: pointSize > 15 ? .medium : .regular))
@@ -231,6 +267,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         input.isEditable = isEnabled
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        send.accessibilityLabel = isStreaming ? "停止生成" : "发送给 AI"
         send.isEnabled = isEnabled && (isStreaming || hasContent)
         if send.isEnabled && !isStreaming { sendFeedback.prepare() }
         sendVisual.render(isStreaming ? .stop : .send)
@@ -251,6 +288,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         inputHeight.constant = min(Self.maximumInputHeight, max(expanded ? 68 : 48, height))
         input.isScrollEnabled = height > Self.maximumInputHeight
         setNeedsLayout()
+        invalidateIntrinsicContentSize()
         onHeightChange?()
 
         guard expansionChanged else { return }

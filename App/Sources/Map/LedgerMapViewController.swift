@@ -30,10 +30,6 @@ final class MapPinAnnotation: NSObject, MKAnnotation {
 }
 
 final class LedgerMapViewController: UIViewController {
-    var onPreviewVisibilityChanged: ((Bool) -> Void)?
-    var onOpenExpense: ((UUID) -> Void)?
-    private(set) var isPreviewVisible = false
-
     private let ledgerId: UUID
     private let initialPlaceId: UUID?
     private var didSelectInitialPlace = false
@@ -52,6 +48,8 @@ final class LedgerMapViewController: UIViewController {
         self.ledgerId = ledgerId
         self.initialPlaceId = initialPlaceId
         super.init(nibName: nil, bundle: nil)
+        title = "消费地图"
+        navigationItem.largeTitleDisplayMode = .never
     }
 
     @available(*, unavailable)
@@ -217,7 +215,8 @@ final class LedgerMapViewController: UIViewController {
     private func showPreview(for pin: LedgerPersistence.MapPin) {
         let (settlementCurrency, rates) = fetchRates()
         let card = MapPreviewCard(pin: pin, settlementCurrency: settlementCurrency, rates: rates, myParticipantId: myParticipantId) { [weak self] expenseId in
-            self?.onOpenExpense?(expenseId)
+            guard let self else { return }
+            navigationController?.pushViewController(ExpenseDetailViewController(expenseId: expenseId, myParticipantId: myParticipantId), animated: true)
         }
         if let previewHost {
             previewHost.rootView = card
@@ -235,8 +234,6 @@ final class LedgerMapViewController: UIViewController {
             host.didMove(toParent: self)
             previewHost = host
         }
-        isPreviewVisible = true
-        onPreviewVisibilityChanged?(true)
     }
 
     private func hidePreview() {
@@ -245,8 +242,6 @@ final class LedgerMapViewController: UIViewController {
         previewHost.view.removeFromSuperview()
         previewHost.removeFromParent()
         self.previewHost = nil
-        isPreviewVisible = false
-        onPreviewVisibilityChanged?(false)
     }
 }
 

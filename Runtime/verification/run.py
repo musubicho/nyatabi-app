@@ -36,6 +36,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b'{"error":{"message":"invalid fixture credential"}}')
             return
+        if self.path.startswith('/retry') and requests.count(self.path) == 2:
+            self.send_response(503)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(b'{"error":{"message":"temporarily unavailable"}}')
+            return
         if self.path.startswith('/redirect'):
             self.send_response(307)
             self.send_header('Location', f'http://127.0.0.1:{sink.server_port}/leak')
@@ -102,8 +108,9 @@ try:
     print(result.stdout + result.stderr)
     result.check_returncode()
     assert not leaks, 'cross-origin redirect was followed'
-    assert len(requests) == 9, f'unexpected requests/retries: {requests}'
-    print('PASS: 9 requests; no retries or credential leak')
+    assert len(requests) == 12, f'unexpected requests/retries: {requests}'
+    assert requests.count('/retry/chat/completions') == 3, f'retry did not resume after the committed tool: {requests}'
+    print('PASS: 12 requests; one 503 retry, no tool replay or credential leak')
 finally:
     server.shutdown()
     sink.shutdown()

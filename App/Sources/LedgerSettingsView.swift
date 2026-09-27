@@ -8,6 +8,7 @@ import UIKit
 final class LedgerSettingsModel {
     struct Snapshot: Equatable {
         var ledger: Ledger?
+        var participants: [Participant] = []
         var rates: [ExchangeRate] = []
         var inUse: [String] = []
     }
@@ -24,6 +25,7 @@ final class LedgerSettingsModel {
         observation = ValueObservation.tracking { db in
             Snapshot(
                 ledger: try Ledger.fetchOne(db, key: ledgerId.uuidString),
+                participants: try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db),
                 rates: try LedgerStore.fetchRates(db, ledgerId: ledgerId),
                 inUse: try LedgerStore.fetchCurrenciesInUse(db, ledgerId: ledgerId)
             )
@@ -73,9 +75,28 @@ final class LedgerSettingsModel {
 
 struct LedgerSettingsView: View {
     @State var model: LedgerSettingsModel
+    @State private var participantName = ""
+    @State private var participantError: String?
 
     var body: some View {
         Form {
+            Section("成员") {
+                ForEach(model.snapshot.participants) { participant in
+                    Text(participant.name)
+                }
+                TextField("新成员名字", text: $participantName)
+                Button("添加成员") {
+                    do {
+                        try AppServices.store.addParticipant(ledgerId: model.ledgerId, name: participantName)
+                        participantName = ""
+                        participantError = nil
+                    } catch {
+                        participantError = error.localizedDescription
+                    }
+                }
+                .disabled(participantName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let participantError { Text(participantError).foregroundStyle(.red) }
+            }
             Section {
                 Picker("结算币种", selection: Binding(get: { model.settlement }, set: { model.setSettlement($0) })) {
                     ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }

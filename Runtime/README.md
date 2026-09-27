@@ -1,4 +1,4 @@
-# 设备内 Agent 的 JS 封装
+# 设备内 Agent 的 TypeScript 封装
 
 对应 [pi/JSC Spec](../docs/superpowers/specs/2026-09-23-pi-agent-runtime-design.md) 的 PI-1 / PI-2；配套持久化在 `LedgerPersistence/AgentStore.swift`（PI-3），App 的 `ChatSession` 已接入（PI-4a）。参考 Kansoku `agentSession.ts` 的会话边界和 AITravelOS 的 JSC bootstrap，使用真实 pi-agent-core / pi-ai 0.85.1；不维护第二套 Agent 循环或 SSE 解析器。
 
@@ -15,7 +15,20 @@ python3 verification/run.py --ios <booted-simulator-udid>
 
 单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `AccountingAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。构建产物忽略入库，由 lockfile 重建。
 
-Xcode 的 `Build pi Agent runtime` 阶段调用 `build-for-xcode.sh`，lockfile 变化时执行 `npm ci`，构建 JS 并复制到 App 的 `AgentRuntime/agent.js`，随后由正常 App 签名流程签名。构建机器需要 Node/npm，设备不包含 Node。
+运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`npm run build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
+
+Xcode 的 `Build pi Agent runtime` 阶段调用 `build-for-xcode.sh`，lockfile 变化时执行 `npm ci`，再运行上述检查和编译，复制产物到 App 的 `AgentRuntime/agent.js`，随后由正常 App 签名流程签名。构建机器需要 Node/npm，设备不包含 Node。
+
+## Kansoku runtime 迁移
+
+迁移基于 Kansoku `8fa9a03f5fa666d0c6ceca95a7e197f70f63e277` 的 [agentSession.ts](https://github.com/kansoku-trade/kansoku/blob/8fa9a03f5fa666d0c6ceca95a7e197f70f63e277/packages/core/src/ai/agents/agentSession.ts)、`modelsRuntime.ts` 和 `conversationEngine.ts` 的职责划分，按 iOS 宿主适配：
+
+- `src/agentSession.ts`：pi Agent、回合互斥、终态检查、取消、可选整轮超时，以及最多 5 次网络重试（间隔 1/2/4/8/16 秒）。取消和关闭会中断退避等待；超时会取消底层请求，等待其退出后才释放回合。
+- `src/modelsRuntime.ts`：统一 provider 调用，传递 Keychain 注入的凭据和原生 fetch，支持模型 thinkingLevel 的会话配置、OpenRouter 会话亲和头。每个会话独立持有凭据，不引入 Node 环境变量、文件凭据或桌面 OAuth。
+- `src/session.ts`：记账会话适配，负责稳定消息 ID、检查点、工具回调和 UI 事件；持久化继续由 Swift/GRDB 完成。工具执行前和继续请求前必须完成检查点。
+- `src/jsc.ts`：TS 与 Swift 的 JSON 桥接入口。`PiAgentRuntime.swift` 承担 JSC 队列、URLSession、定时器与原生资源清理。
+
+当前 pi 0.85.1 不允许在 assistant 消息后直接 `continue()`，因此重试只从内存上下文移除末尾失败回复，保留原始检查点和已完成工具结果。鉴权失败、主动取消、检查点或事件回调失败均不自动重试。Kansoku 的股票工具、文件存储、用量日志和桌面模型目录不属于这个 iOS runtime。
 
 ## 宿主约定
 
@@ -43,7 +56,7 @@ JS 在 provider 加载前安装 Web API globals。UTF-8 编解码通过原生 Fo
 - JS stream 高水位 64 KiB，原生每块最多 16 KiB；耗尽消费额度时暂停 URLSessionDataTask，读取后恢复。
 - 非流式响应读取上限 1 MiB；请求空闲超时 60 秒、总资源超时 300 秒。不实现通用浏览器 fetch 或二进制/多部分上传。
 
-11 个 Node 行为测试通过；真实 macOS / iOS 26.5 Simulator JSC 验证覆盖两种 provider、原生鉴权头/错误体、Swift 工具、检查点、重建恢复、取消、关闭时清理以及跨源重定向拒绝。iOS 验证使用 9 个本地请求，并检查没有自动重试或鉴权头跨源泄露。正常签名的 App 模拟器构建通过，JS 资源已打入包。
+`npm test` 覆盖 provider、工具和检查点，以及网络重试上限、退避取消、整轮超时和 OpenRouter 会话头。JSC 验证使用 12 个本地请求，包含工具提交后的一次 503 恢复，并检查工具没有重复执行、鉴权头没有跨源泄露。macOS 与 iOS Simulator 均可通过上面的命令运行。
 
 ## GRDB 持久化接入约定
 

@@ -16,26 +16,25 @@ final class ActivityViewController: UIViewController {
         case transfer(UUID)
     }
 
+    private var receiptSource: ReceiptSource?
     private let ledger: Ledger
-    private let startOnMap: Bool
-    private let initialPlaceId: UUID?
+    private var total = Money(minor: 0, currency: "CNY")
+    private var missingRates: [String] = []
+    private var settlementHost: UIHostingController<AnyView>?
     private var rows: [UUID: ActivityRow] = [:]
     private var settlement = Settlement(currency: "", rows: [], missingRates: [])
     private var myParticipantId: UUID?
     private var observations: [AnyDatabaseCancellable] = []
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
-    private let bottomBar = UIView()
-    private let segmentedControl = UISegmentedControl(items: ["Activity", "Map"])
-    private var mapController: LedgerMapViewController!
+    private let bottomBar = ChatComposerView()
 
-    init(ledger: Ledger, startOnMap: Bool = false, initialPlaceId: UUID? = nil) {
+    init(ledger: Ledger, receiptSource: ReceiptSource? = nil) {
+        self.receiptSource = receiptSource
         self.ledger = ledger
-        self.startOnMap = startOnMap || initialPlaceId != nil
-        self.initialPlaceId = initialPlaceId
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.subtitle = ledger.name
+        title = ledger.name
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
             UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id), animated: true)
@@ -43,7 +42,8 @@ final class ActivityViewController: UIViewController {
             UIAction(title: "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
-        ]))]
+        ])), UIBarButtonItem(image: UIImage(systemName: "map"), primaryAction: UIAction { [weak self] _ in self?.openMap() })]
+        navigationItem.rightBarButtonItems?.last?.accessibilityLabel = "消费地图"
     }
 
     @available(*, unavailable)
@@ -53,18 +53,22 @@ final class ActivityViewController: UIViewController {
         super.viewDidLoad()
         configureCollectionView()
         configureDataSource()
-        configureSegmentedControl()
-        configureMapController()
         loadMyParticipant()
         observe()
-        if startOnMap {
-            segmentedControl.selectedSegmentIndex = 1
-            segmentChanged()
+
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if let source = receiptSource {
+            receiptSource = nil
+            scanReceipt(source: source)
         }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        if bottomBar.superview !== view { configureBottomBar() }
         for indexPath in collectionView.indexPathsForSelectedItems ?? [] {
             collectionView.deselectItem(at: indexPath, animated: animated)
         }
@@ -83,6 +87,7 @@ final class ActivityViewController: UIViewController {
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.delegate = self
+        collectionView.keyboardDismissMode = .interactive
         view.addSubview(collectionView)
 
         configureBottomBar()
@@ -90,41 +95,30 @@ final class ActivityViewController: UIViewController {
         collectionView.verticalScrollIndicatorInsets.bottom = 72
     }
 
-    private func configureSegmentedControl() {
-        segmentedControl.selectedSegmentIndex = 0
-        segmentedControl.accessibilityIdentifier = "activity-map-segment"
-        segmentedControl.addAction(UIAction { [weak self] _ in self?.segmentChanged() }, for: .valueChanged)
-        navigationItem.titleView = segmentedControl
+    private func openMap(placeId: UUID? = nil) {
+        navigationController?.pushViewController(LedgerMapViewController(ledgerId: ledger.id, initialPlaceId: placeId), animated: true)
     }
 
-    private func configureMapController() {
-        let controller = LedgerMapViewController(ledgerId: ledger.id, initialPlaceId: initialPlaceId)
-        controller.onPreviewVisibilityChanged = { [weak self] visible in
-            guard let self else { return }
-            bottomBar.isHidden = visible && segmentedControl.selectedSegmentIndex == 1
-        }
-        controller.onOpenExpense = { [weak self] id in
-            guard let self else { return }
-            navigationController?.pushViewController(ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId), animated: true)
-        }
-        addChild(controller)
-        controller.view.translatesAutoresizingMaskIntoConstraints = false
-        controller.view.isHidden = true
-        view.insertSubview(controller.view, belowSubview: bottomBar)
-        NSLayoutConstraint.activate([
-            controller.view.topAnchor.constraint(equalTo: view.topAnchor),
-            controller.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            controller.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            controller.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-        ])
-        controller.didMove(toParent: self)
-        mapController = controller
+    private var settlementView: AnyView {
+        AnyView(NavigationStack {
+            List {
+                BalanceCardView(settlement: settlement, myParticipantId: myParticipantId) { [weak self] transfer in
+                    self?.confirmSettle(transfer)
+                }
+            }
+            .navigationTitle("分账")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) {
+                Button("完成") { [weak self] in self?.dismiss(animated: true) }
+            } }
+        })
     }
 
-    private func segmentChanged() {
-        let showMap = segmentedControl.selectedSegmentIndex == 1
-        mapController.view.isHidden = !showMap
-        bottomBar.isHidden = showMap && mapController.isPreviewVisible
+    private func showSettlement() {
+        let host = UIHostingController(rootView: settlementView)
+        host.sheetPresentationController?.detents = [.medium(), .large()]
+        settlementHost = host
+        present(host, animated: true)
     }
 
     @discardableResult
@@ -134,79 +128,90 @@ final class ActivityViewController: UIViewController {
         return chat
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let inset = max(0, view.bounds.maxY - bottomBar.frame.minY - view.safeAreaInsets.bottom) + 8
+        if collectionView.contentInset.bottom != inset {
+            collectionView.contentInset.bottom = inset
+            collectionView.verticalScrollIndicatorInsets.bottom = inset
+        }
+    }
+
     private func configureBottomBar() {
-        let addButton = UIButton(configuration: .glass())
-        addButton.configuration?.image = UIImage(systemName: "plus")
-        addButton.configuration?.cornerStyle = .capsule
-        addButton.accessibilityLabel = "记一笔"
-        addButton.showsMenuAsPrimaryAction = true
-        addButton.menu = UIMenu(children: [
+        bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        if bottomBar.superview !== view {
+            view.addSubview(bottomBar)
+            NSLayoutConstraint.activate([
+                bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            ])
+        }
+        bottomBar.attachScrollEdge(to: collectionView)
+        bottomBar.placeholder = "说一笔消费…"
+        bottomBar.modelTitle = ledger.name
+        bottomBar.notice = nil
+        bottomBar.isEnabled = true
+        bottomBar.isStreaming = false
+        bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
+        bottomBar.onModelTap = { [weak self] in self?.openChat() }
+        bottomBar.attachmentMenu = UIMenu(children: [
             UIAction(title: "手动记一笔", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in
                 guard let self else { return }
                 ExpenseForm.present(from: self, ledger: ledger)
             },
-            UIAction(title: "从相册导入", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in
-                self?.scanReceipt(source: .library)
-            },
+            UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
+            UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scanReceipt(source: .library) },
+            UIAction(title: "聊天记录", image: UIImage(systemName: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
         ])
-
-        let askButton = UIButton(configuration: .glass())
-        askButton.configuration?.title = "Ask Agent…"
-        askButton.configuration?.image = UIImage(systemName: "sparkles")
-        askButton.configuration?.imagePadding = 8
-        askButton.configuration?.cornerStyle = .capsule
-        askButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 18, bottom: 14, trailing: 56)
-        askButton.contentHorizontalAlignment = .leading
-        askButton.addAction(UIAction { [weak self] _ in self?.openChat() }, for: .primaryActionTriggered)
-
-        let cameraButton = UIButton(configuration: .prominentGlass())
-        cameraButton.configuration?.image = UIImage(systemName: "camera.fill")
-        cameraButton.configuration?.cornerStyle = .capsule
-        cameraButton.accessibilityLabel = "扫描小票"
-        cameraButton.addAction(UIAction { [weak self] _ in self?.scanReceipt(source: .camera) }, for: .primaryActionTriggered)
-
-        bottomBar.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(bottomBar)
-        for button in [addButton, askButton, cameraButton] {
-            button.translatesAutoresizingMaskIntoConstraints = false
-            bottomBar.addSubview(button)
+        bottomBar.onSend = { [weak self] text in
+            guard let self, let navigationController else { return }
+            let origin = bottomBar.sendOrigin()
+            do {
+                let chat = try ChatViewController(ledger: ledger, composer: bottomBar)
+                if let window = view.window {
+                    let frame = bottomBar.convert(bottomBar.bounds, to: window)
+                    window.addSubview(bottomBar)
+                    bottomBar.translatesAutoresizingMaskIntoConstraints = true
+                    bottomBar.frame = frame
+                }
+                try chat.startMessage(text, origin: origin)
+                bottomBar.clear()
+                // The composer stays in place; the text flight is the page transition.
+                navigationController.pushViewController(chat, animated: false)
+            } catch {
+                configureBottomBar()
+                let alert = UIAlertController(title: "发送失败", message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "好", style: .cancel))
+                if !AgentSettings.load().isConfigured {
+                    alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
+                        self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
+                    })
+                }
+                present(alert, animated: true)
+            }
         }
-        NSLayoutConstraint.activate([
-            bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
-            bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
-            bottomBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
-            bottomBar.heightAnchor.constraint(equalToConstant: 52),
-            addButton.leadingAnchor.constraint(equalTo: bottomBar.leadingAnchor),
-            addButton.centerYAnchor.constraint(equalTo: bottomBar.centerYAnchor),
-            addButton.widthAnchor.constraint(equalToConstant: 52),
-            addButton.heightAnchor.constraint(equalToConstant: 52),
-            askButton.leadingAnchor.constraint(equalTo: addButton.trailingAnchor, constant: 10),
-            askButton.trailingAnchor.constraint(equalTo: bottomBar.trailingAnchor),
-            askButton.topAnchor.constraint(equalTo: bottomBar.topAnchor),
-            askButton.bottomAnchor.constraint(equalTo: bottomBar.bottomAnchor),
-            cameraButton.trailingAnchor.constraint(equalTo: askButton.trailingAnchor, constant: -5),
-            cameraButton.centerYAnchor.constraint(equalTo: askButton.centerYAnchor),
-            cameraButton.widthAnchor.constraint(equalToConstant: 42),
-            cameraButton.heightAnchor.constraint(equalToConstant: 42),
-        ])
     }
 
     private func configureDataSource() {
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in
+            cell.backgroundConfiguration = .listCell()
             switch item {
             case .balance:
                 cell.contentConfiguration = UIHostingConfiguration {
-                    BalanceCardView(settlement: settlement, myParticipantId: myParticipantId) { [weak self] transfer in
-                        self?.confirmSettle(transfer)
-                    }
+                    LedgerOverviewView(total: total, missingRates: missingRates, settlement: settlement, myParticipantId: myParticipantId) { [weak self] in self?.showSettlement() }
                 }
+                cell.backgroundConfiguration = .clear()
+                cell.accessories = []
+                return
+
             case .expense(let id):
                 guard let row = rows[id] else { return }
-                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }
+                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row, onOpenPlace: { [weak self] id in self?.openMap(placeId: id) }) }
                 cell.accessories = [.disclosureIndicator()]
             case .transfer(let id):
                 guard let row = rows[id] else { return }
-                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }
+                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row, onOpenPlace: { [weak self] id in self?.openMap(placeId: id) }) }
                 cell.accessories = []
             }
         }
@@ -215,7 +220,7 @@ final class ActivityViewController: UIViewController {
                 view.contentConfiguration = nil
                 return
             }
-            view.contentConfiguration = UIHostingConfiguration { DayHeaderView(day: day) }
+            view.contentConfiguration = UIHostingConfiguration { DayHeaderView(day: day, rows: rows.values.filter { $0.day == day }) }
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { collectionView, indexPath, item in
             collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: item)
@@ -235,6 +240,11 @@ final class ActivityViewController: UIViewController {
 
     private func observe() {
         let store = AppServices.store
+        observations.append(store.observeStats(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] stats in
+            self?.total = Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency)
+            self?.missingRates = stats.missingRates
+            self?.reloadBalance()
+        })
         observations.append(store.observeActivity(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] rows in
             self?.rows = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
             self?.applySnapshot(rows)
@@ -254,7 +264,8 @@ final class ActivityViewController: UIViewController {
             snapshot.appendSections([.day(day)])
             snapshot.appendItems(grouped[day]!.map(\.item), toSection: .day(day))
         }
-        snapshot.reconfigureItems(rows.map(\.item).filter { snapshot.indexOfItem($0) != nil })
+        let previousSections = Set(dataSource.snapshot().sectionIdentifiers)
+        snapshot.reloadSections(snapshot.sectionIdentifiers.filter { previousSections.contains($0) })
         dataSource.apply(snapshot, animatingDifferences: view.window != nil)
     }
 
@@ -273,13 +284,14 @@ final class ActivityViewController: UIViewController {
             } catch {
                 let failure = UIAlertController(title: "记录失败", message: error.localizedDescription, preferredStyle: .alert)
                 failure.addAction(UIAlertAction(title: "好", style: .default))
-                present(failure, animated: true)
+                (presentedViewController ?? self).present(failure, animated: true)
             }
         })
-        present(alert, animated: true)
+        (presentedViewController ?? self).present(alert, animated: true)
     }
 
     private func reloadBalance() {
+        settlementHost?.rootView = settlementView
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(.balance) != nil else { return }
         snapshot.reconfigureItems([.balance])

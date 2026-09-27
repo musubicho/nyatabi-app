@@ -105,7 +105,7 @@ private actor Evidence {
         await restoredEvidence.assertSuccess(toolCount: 0)
         await restoredEvidence.detach()
 
-        for (path, anthropic, expected) in [("/anthropic", true, "complete"), ("/unauthorized", false, "failed"), ("/redirect", false, "failed"), ("/slow", false, "aborted")] {
+        for (path, anthropic, expected) in [("/anthropic", true, "complete"), ("/retry", false, "complete"), ("/unauthorized", false, "failed"), ("/redirect", false, "failed"), ("/slow", false, "aborted")] {
             let evidence = Evidence()
             let runtime = try PiAgentRuntime(configurationJSON: configuration(path, anthropic: anthropic), scriptURL: script, handler: evidence.handle)
             await evidence.attach(runtime, cancelOnText: path == "/slow")
@@ -115,6 +115,7 @@ private actor Evidence {
             if path == "/unauthorized" { precondition(result.contains("invalid fixture credential"), "HTTP error body lost: \(result)") }
             if path == "/slow" { await evidence.assertCancelled() }
             if anthropic { await evidence.assertSuccess(toolCount: 0) }
+            if path == "/retry" { await evidence.assertSuccess(toolCount: 1) }
             await evidence.detach()
         }
 

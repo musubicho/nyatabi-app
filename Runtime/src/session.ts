@@ -1,7 +1,7 @@
-import { Agent, type AgentMessage, type AgentTool, type AgentToolResult } from '@earendil-works/pi-agent-core';
-import type { Model, TSchema, UserMessage } from '@earendil-works/pi-ai';
-import { streamSimple as anthropic } from '@earendil-works/pi-ai/api/anthropic-messages';
-import { streamSimple as completions } from '@earendil-works/pi-ai/api/openai-completions';
+import type { AgentMessage, AgentTool, AgentToolResult } from '@earendil-works/pi-agent-core';
+import type { TSchema, UserMessage } from '@earendil-works/pi-ai';
+import { createAgentSession as createTurnSession } from './agentSession.ts';
+import { createRuntimeStreamFn, type AiModel } from './modelsRuntime.ts';
 
 export interface StoredMessage {
   id: string;
@@ -37,10 +37,11 @@ export interface SessionHost {
 export interface SessionConfig {
   conversationId: string;
   systemPrompt: string;
-  model: Model<'anthropic-messages'> | Model<'openai-completions'>;
+  model: AiModel;
   apiKey: string;
   history?: StoredMessage[];
   tools: { name: string; label: string; description: string; parameters: TSchema }[];
+  timeoutMs?: number;
 }
 
 /** One conversation, one active run. Swift supplies Web API globals before loading this bundle. */
@@ -60,6 +61,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
   let currentMessageId = '';
   let assistantMessageId = '';
   let inputId: string | undefined;
+  let closed = false;
 
   const tools: AgentTool[] = config.tools.map(tool => ({
     ...tool,
@@ -73,20 +75,17 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       }, signal);
     },
   }));
-  const agent = new Agent({
+  const turnSession = createTurnSession({
     sessionId: config.conversationId,
     toolExecution: 'sequential',
     initialState: {
       systemPrompt: config.systemPrompt, model: config.model,
       tools, messages: history.map(entry => entry.message),
+      ...(config.model.thinkingLevel ? { thinkingLevel: config.model.thinkingLevel } : {}),
     },
-    streamFn: (_model, context, options) => {
-      const request = { ...options, apiKey: config.apiKey, fetch: host.fetch, maxRetries: 0 };
-      return config.model.api === 'anthropic-messages'
-        ? anthropic(config.model, context, request)
-        : completions(config.model, context, request);
-    },
+    streamFn: createRuntimeStreamFn(config.apiKey, host.fetch),
   });
+  const { agent } = turnSession;
 
   agent.subscribe(async event => {
     if (!active || active.failure) return;
@@ -121,12 +120,13 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       }
     } catch (error) {
       active.failure = error instanceof Error ? error.message : String(error);
-      agent.abort();
+      turnSession.abort();
       throw error;
     }
   });
 
   async function run(runId: string, input?: { id: string; message: UserMessage }): Promise<RunResult> {
+    if (closed) throw new Error('Runtime closed');
     if (active) throw new Error('Conversation already running');
     if (!runId || (input && (!input.id || ids.has(input.id)))) throw new Error('Invalid run or input ID');
     // Each run is rehydrated from durable messages, including after a failed checkpoint.
@@ -135,8 +135,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     inputId = input?.id;
     let result: RunResult;
     try {
-      if (input) await agent.prompt(structuredClone(input.message));
-      else await agent.continue();
+      await turnSession.runTurn(input ? structuredClone(input.message) : undefined, config.timeoutMs);
       const last = agent.state.messages.at(-1);
       const failure = active.failure ?? agent.state.errorMessage;
       result = active.failure ? { status: 'failed', error: active.failure }
@@ -162,7 +161,12 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     abort(runId: string) {
       if (!active || active.identity.runId !== runId) return;
       active.aborted = true;
-      agent.abort();
+      turnSession.abort();
+    },
+    dispose() {
+      closed = true;
+      if (active) active.aborted = true;
+      turnSession.abort();
     },
     get busy() { return active !== undefined; },
     get messages(): StoredMessage[] { return structuredClone(history); },

@@ -1,13 +1,17 @@
-import { build } from 'esbuild';
+import { build } from 'rolldown';
 
 await build({
-  entryPoints: ['src/jsc.ts'],
-  bundle: true,
+  input: 'src/jsc.ts',
   platform: 'browser',
-  format: 'iife',
-  globalName: 'AccountingAgent',
-  target: 'es2022',
-  outfile: 'dist/agent.js',
-  minify: true,
-  define: { 'process.env.NODE_ENV': '"production"' },
+  transform: {
+    target: 'es2022',
+    define: { 'process.env.NODE_ENV': '"production"' },
+  },
+  output: {
+    format: 'iife',
+    name: 'AccountingAgent',
+    file: 'dist/agent.js',
+    minify: true,
+    codeSplitting: false,
+  },
 });
