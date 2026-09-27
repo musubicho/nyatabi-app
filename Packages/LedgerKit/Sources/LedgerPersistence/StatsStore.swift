@@ -22,6 +22,7 @@ public struct LedgerStats: Hashable, Sendable {
     public var people: [Person]
     public var categories: [Category]
     public var missingRates: [String]
+    public var rates: [String: Decimal] = [:]
 }
 
 extension LedgerStore {
@@ -102,7 +103,8 @@ extension LedgerStore {
             currency: target,
             people: people.values.sorted { $0.name < $1.name },
             categories: categories.values.sorted { $0.total.minor > $1.total.minor },
-            missingRates: missing.sorted()
+            missingRates: missing.sorted(),
+            rates: rates
         )
     }
 

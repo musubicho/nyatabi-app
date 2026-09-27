@@ -9,11 +9,15 @@ public struct Ledger: Hashable, Sendable, Codable, Identifiable {
     public var createdAt: Date
     public var updatedAt: Date
     public var deletedAt: Date?
+    public var archivedAt: Date?
+    public var note: String?
+    public var startsOn: String?
+    public var endsOn: String?
     public var version: Int64
     public var createdBy: UUID
     public var updatedBy: UUID
 
-    public init(id: UUID, name: String, type: String, defaultCurrency: String, settlementCurrency: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: UUID, updatedBy: UUID) {
+    public init(id: UUID, name: String, type: String, defaultCurrency: String, settlementCurrency: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, archivedAt: Date? = nil, note: String? = nil, startsOn: String? = nil, endsOn: String? = nil, version: Int64, createdBy: UUID, updatedBy: UUID) {
         self.id = id
         self.name = name
         self.type = type
@@ -22,6 +26,10 @@ public struct Ledger: Hashable, Sendable, Codable, Identifiable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt
+        self.archivedAt = archivedAt
+        self.note = note
+        self.startsOn = startsOn
+        self.endsOn = endsOn
         self.version = version
         self.createdBy = createdBy
         self.updatedBy = updatedBy

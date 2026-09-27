@@ -251,9 +251,12 @@ extension LedgerStore {
     /// Added to the next system context; original tool results remain immutable.
     public func agentProposalContext(conversationId: UUID) throws -> String {
         try writer.read { db in
-            let proposals = try Message.filter(Column("conversationId") == conversationId.uuidString && ["proposal", "repayment"].contains(Column("kind")))
+            let proposals = try Message.filter(Column("conversationId") == conversationId.uuidString && ["proposal", "repayment", "ledgerProposal"].contains(Column("kind")))
                 .order(Column("createdAt")).fetchAll(db)
-            return proposals.map { "卡片 \($0.id.uuidString)：\($0.proposalState?.rawValue ?? "pending")；\($0.payload ?? "")" }.joined(separator: "\n")
+            return try proposals.map { message in
+                let ledger = try message.targetLedgerId.flatMap { try Ledger.fetchOne(db, key: $0.uuidString)?.name }.map { "（账本：\($0)）" } ?? ""
+                return "卡片 \(message.id.uuidString)\(ledger)：\(message.proposalState?.rawValue ?? "pending")；\(message.payload ?? "")"
+            }.joined(separator: "\n")
         }
     }
 
@@ -336,7 +339,7 @@ extension LedgerStore {
                        arguments: [conversationId.uuidString, source, call.id, call.name, call.arguments, result, proposalId?.uuidString, Date()])
     }
 
-    public static let cardTools: Set<String> = ["propose_expense", "propose_repayment"]
+    public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger"]
 
     private static func performProposal(_ db: Database, _ conversationId: UUID, _ source: String, _ call: AgentJSON.Call, actorId: UUID, timeZone: TimeZone) throws -> AgentToolExecution {
         if let existing = try execution(db, conversationId, source, call.id) { return existing }
@@ -346,24 +349,44 @@ extension LedgerStore {
         let now = Date()
         var proposalId: UUID?
         var errorText: String?
-        let kind: MessageKind = call.name == "propose_repayment" ? .repayment : .proposal
+        let kind: MessageKind = switch call.name {
+        case "propose_repayment": .repayment
+        case "propose_ledger": .ledgerProposal
+        default: .proposal
+        }
+        var targetLedgerId: UUID?
         // Only domain failures become durable tool errors. SQL/storage failures must abort the entire transaction.
         do {
             guard cardTools.contains(call.name) else { throw ProposalError.malformed }
-            let participants = try Participant.filter(Column("ledgerId") == conversation.ledgerId.uuidString && Column("deletedAt") == nil).fetchAll(db)
-            if kind == .repayment {
+            switch (conversation.scope, kind) {
+            case (.home, .ledgerProposal):
+                _ = try LedgerProposal.decode(call.arguments)
+            case (.home, .proposal):
+                let target = try resolveLedger(db, named: ExpenseProposal.targetLedger(call.arguments))
+                try validateExpense(db, call.arguments, ledgerId: target, actorId: actorId, now: now, timeZone: timeZone)
+                targetLedgerId = target
+            case (.ledger, .proposal):
+                guard let ledgerId = conversation.ledgerId else { throw ProposalError.malformed }
+                try validateExpense(db, call.arguments, ledgerId: ledgerId, actorId: actorId, now: now, timeZone: timeZone)
+            case (.ledger, .repayment):
+                guard let ledgerId = conversation.ledgerId else { throw ProposalError.malformed }
+                let participants = try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).fetchAll(db)
                 _ = try RepaymentProposal.decode(call.arguments).resolve(participants: participants.map { ($0.id, $0.name) })
-            } else {
-                let draft = try ExpenseProposal.decode(call.arguments).draft(ledgerId: conversation.ledgerId, participants: participants.map { ($0.id, $0.name) }, now: now, timeZone: timeZone)
-                _ = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: actorId, now: now)
+            default:
+                throw ProposalError.malformed
             }
             proposalId = UUID()
         } catch let error as ProposalError { errorText = error.localizedDescription }
         catch let error as DomainError { errorText = String(describing: error) }
         let text: String
         if let proposalId {
+            if kind == .ledgerProposal {
+                try db.execute(sql: "UPDATE message SET proposalState = 'dismissed', updatedAt = ? WHERE conversationId = ? AND kind = 'ledgerProposal' AND proposalState = 'pending'",
+                               arguments: [now, conversationId.uuidString])
+            }
             let proposal = Message(id: proposalId, conversationId: conversationId, role: .assistant, text: "", status: .complete,
-                                   createdAt: now, updatedAt: now, kind: kind, payload: call.arguments, proposalState: .pending)
+                                   createdAt: now, updatedAt: now, kind: kind, payload: call.arguments, proposalState: .pending,
+                                   targetLedgerId: targetLedgerId)
             try proposal.insert(db)
             text = try AgentJSON.encode(["proposalId": proposalId.uuidString, "status": "pending_confirmation"])
         } else { text = errorText ?? "工具参数无效" }
@@ -374,6 +397,12 @@ extension LedgerStore {
         ])
         try saveExecution(db, conversationId, source, call, result: result, proposalId: proposalId)
         return AgentToolExecution(resultJSON: result, proposalId: proposalId, isError: errorText != nil, errorMessage: errorText)
+    }
+
+    private static func validateExpense(_ db: Database, _ arguments: String, ledgerId: UUID, actorId: UUID, now: Date, timeZone: TimeZone) throws {
+        let participants = try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).fetchAll(db)
+        let draft = try ExpenseProposal.decode(arguments).draft(ledgerId: ledgerId, participants: participants.map { ($0.id, $0.name) }, now: now, timeZone: timeZone)
+        _ = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: actorId, now: now)
     }
 
     private static func projectText(_ db: Database, _ run: AgentRunRecord, id: String, text: String, status: MessageStatus, error: String? = nil) throws {

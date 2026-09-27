@@ -20,8 +20,22 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
     public var placeName: String?
     public var placeBranch: String?
     public var placeAddress: String?
+    private var payerParticipantIds: String
+    private var consumerParticipantIds: String
 
     public var total: Money { Money(minor: totalMinor, currency: currency) }
+    public var payerIds: [UUID] { Self.ids(payerParticipantIds) }
+    public var consumerIds: [UUID] { Self.ids(consumerParticipantIds) }
+
+    public var day: DateComponents {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: timeZone) ?? .current
+        return calendar.dateComponents([.year, .month, .day], from: occurredAt)
+    }
+
+    private static func ids(_ joined: String) -> [UUID] {
+        joined.split(separator: ",").compactMap { UUID(uuidString: String($0)) }
+    }
 
     public static func expenseTotals(_ rows: [ActivityRow]) -> [Money] {
         Dictionary(grouping: rows.filter { $0.kind == .expense }, by: \.currency)
@@ -47,7 +61,10 @@ extension LedgerStore {
                WHERE ep.expenseId = e.id) AS payerParticipantIds,
             (SELECT COUNT(DISTINCT lc.participantId) FROM lineConsumer lc
                JOIN expenseLine l ON l.id = lc.lineId
-               WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0)) AS consumerCount
+               WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0)) AS consumerCount,
+            (SELECT COALESCE(group_concat(DISTINCT lc.participantId), '') FROM lineConsumer lc
+               JOIN expenseLine l ON l.id = lc.lineId
+               WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0)) AS consumerParticipantIds
             """
 
     public func observeLedgers() -> ValueObservation<ValueReducers.Fetch<[Ledger]>> {
@@ -71,13 +88,21 @@ extension LedgerStore {
                 WHERE e.ledgerId = ? AND e.deletedAt IS NULL
                 UNION ALL
                 SELECT tr.id, 'transfer', pf.name || ' → ' || pt.name, tr.occurredAt, NULL, ?, tr.currency, tr.amountMinor,
-                  pf.name, tr.fromParticipantId, 0, NULL, NULL, NULL, NULL, NULL
+                  pf.name, tr.fromParticipantId, 0, tr.fromParticipantId || ',' || tr.toParticipantId, NULL, NULL, NULL, NULL, NULL
                 FROM transfer tr
                 JOIN participant pf ON pf.id = tr.fromParticipantId
                 JOIN participant pt ON pt.id = tr.toParticipantId
                 WHERE tr.ledgerId = ? AND tr.deletedAt IS NULL
                 ORDER BY occurredAt DESC
                 """, arguments: [ledgerId.uuidString, TimeZone.current.identifier, ledgerId.uuidString])
+    }
+
+    public static func fetchCategories(_ db: Database, ledgerId: UUID) throws -> [String] {
+        try String.fetchAll(db, sql: """
+                SELECT TRIM(category) AS name FROM expense
+                WHERE ledgerId = ? AND deletedAt IS NULL AND TRIM(COALESCE(category, '')) != ''
+                GROUP BY name ORDER BY COUNT(*) DESC, name
+                """, arguments: [ledgerId.uuidString])
     }
 
     public func observeBalances(ledgerId: UUID) -> ValueObservation<ValueReducers.Fetch<[BalanceRow]>> {

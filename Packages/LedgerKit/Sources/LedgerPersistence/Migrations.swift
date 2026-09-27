@@ -223,7 +223,60 @@ enum Migrations {
                 t.column("createdAt", .datetime).notNull()
             }
         }
+        migrator.registerMigration("v9") { db in
+            try db.alter(table: "ledger") { t in
+                t.add(column: "archivedAt", .datetime)
+            }
+        }
+        migrator.registerMigration("v10") { db in
+            try mergeDuplicateLedgerConversations(db)
+            try db.execute(sql: """
+                CREATE TABLE conversation_new (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    ledgerId TEXT REFERENCES ledger(id) ON DELETE CASCADE,
+                    scope TEXT NOT NULL CHECK (scope IN ('home', 'ledger')),
+                    referenceConversationId TEXT REFERENCES conversation(id) ON DELETE SET NULL,
+                    referenceUntil DATETIME,
+                    agentHistoryVersion INTEGER NOT NULL DEFAULT 0,
+                    createdAt DATETIME NOT NULL,
+                    updatedAt DATETIME NOT NULL,
+                    CHECK ((scope = 'ledger') = (ledgerId IS NOT NULL))
+                );
+                INSERT INTO conversation_new (id, ledgerId, scope, agentHistoryVersion, createdAt, updatedAt)
+                    SELECT id, ledgerId, 'ledger', agentHistoryVersion, createdAt, updatedAt FROM conversation;
+                DROP TABLE conversation;
+                ALTER TABLE conversation_new RENAME TO conversation;
+                CREATE INDEX conversation_on_ledgerId ON conversation(ledgerId);
+                CREATE UNIQUE INDEX conversation_home ON conversation(scope) WHERE scope = 'home';
+                CREATE UNIQUE INDEX conversation_ledger ON conversation(ledgerId) WHERE scope = 'ledger';
+                ALTER TABLE message ADD COLUMN targetLedgerId TEXT REFERENCES ledger(id) ON DELETE SET NULL;
+                ALTER TABLE ledger ADD COLUMN note TEXT;
+                ALTER TABLE ledger ADD COLUMN startsOn TEXT;
+                ALTER TABLE ledger ADD COLUMN endsOn TEXT;
+                CREATE TABLE profile (
+                    actorId TEXT PRIMARY KEY NOT NULL,
+                    displayName TEXT NOT NULL,
+                    updatedAt DATETIME NOT NULL
+                );
+                """)
+        }
         return migrator
+    }
+
+    private static func mergeDuplicateLedgerConversations(_ db: Database) throws {
+        let duplicated = try String.fetchAll(db, sql: "SELECT ledgerId FROM conversation GROUP BY ledgerId HAVING COUNT(*) > 1")
+        for ledgerId in duplicated {
+            let ids = try String.fetchAll(db, sql: "SELECT id FROM conversation WHERE ledgerId = ? ORDER BY createdAt DESC, id DESC", arguments: [ledgerId])
+            guard let keep = ids.first else { continue }
+            let merged = Array(ids.dropFirst())
+            try db.execute(sql: "DELETE FROM agentToolExecution WHERE conversationId IN (\(databaseQuestionMarks(count: ids.count)))", arguments: StatementArguments(ids))
+            try db.execute(sql: "DELETE FROM agentTranscript WHERE conversationId IN (\(databaseQuestionMarks(count: ids.count)))", arguments: StatementArguments(ids))
+            try db.execute(sql: "UPDATE message SET conversationId = ?, agentMessageId = NULL WHERE conversationId IN (\(databaseQuestionMarks(count: ids.count)))", arguments: StatementArguments([keep] + ids))
+            try db.execute(sql: "UPDATE agentRun SET status = 'interrupted' WHERE status = 'running' AND conversationId IN (\(databaseQuestionMarks(count: merged.count)))", arguments: StatementArguments(merged))
+            try db.execute(sql: "UPDATE agentRun SET conversationId = ? WHERE conversationId IN (\(databaseQuestionMarks(count: merged.count)))", arguments: StatementArguments([keep] + merged))
+            try db.execute(sql: "UPDATE conversation SET agentHistoryVersion = 0 WHERE id = ?", arguments: [keep])
+            try db.execute(sql: "DELETE FROM conversation WHERE id IN (\(databaseQuestionMarks(count: merged.count)))", arguments: StatementArguments(merged))
+        }
     }
 
     private static func audit(_ t: TableDefinition) {

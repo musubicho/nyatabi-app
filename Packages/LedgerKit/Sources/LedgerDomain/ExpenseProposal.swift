@@ -53,7 +53,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         "ends_at":{"type":"string","description":"跨天消费（住宿、租车）的结束时间 yyyy-MM-ddTHH:mm，如入住 9/15 退房 9/18；普通消费省略"},
         "original_amount":{"type":"string","description":"实际支付币种与标价币种不同时（如支付宝按人民币扣款、标价日元），填标价金额；amount/currency 填实际支付"},
         "original_currency":{"type":"string","description":"标价币种 ISO 代码，与 original_amount 同时填写"},
-        "category":{"type":"string","description":"分类，如 餐饮、交通、住宿、门票、购物"},
+        "category":{"type":"string","description":"分类。优先用系统提示里列出的已有分类，没有合适的才新建"},
         "note":{"type":"string","description":"备注"},
         "place":{"type":"object","additionalProperties":false,"required":["name"],"description":"消费地点线索","properties":{
         "name":{"type":"string","description":"店名，不含分店"},
@@ -62,6 +62,23 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         "phone":{"type":"string","description":"电话，只能从用户原话或小票里抠，不要编造"},
         "area":{"type":"string","description":"城市或街区，如「京都 下京区」，可以根据住宿和当天其他消费推断，但要写在 area 里，不要冒充分店名"}}}}}
         """
+
+    public static let homeInputSchema: String = {
+        var schema = try! JSONSerialization.jsonObject(with: Data(inputSchema.utf8)) as! [String: Any]
+        var properties = schema["properties"] as! [String: Any]
+        properties["ledger"] = ["type": "string", "description": "记到哪个账本，填账本名称；用户没说时用系统提示里的默认目标"]
+        schema["properties"] = properties
+        schema["required"] = ["ledger"] + (schema["required"] as? [String] ?? [])
+        return String(decoding: try! JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys]), as: UTF8.self)
+    }()
+
+    public static func targetLedger(_ json: String) throws -> String {
+        struct Target: Decodable { var ledger: String }
+        guard let target = try? JSONDecoder().decode(Target.self, from: Data(json.utf8)) else { throw ProposalError.malformed }
+        let name = target.ledger.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw ProposalError.malformed }
+        return name
+    }
 
     public static func decode(_ json: String) throws -> ExpenseProposal {
         do {
@@ -174,6 +191,9 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
     case shareTotalMismatch
     case samePerson
     case notPending
+    case unknownLedger(String)
+    case ambiguousLedger(String)
+    case ledgerUnavailable
 
     public var errorDescription: String? {
         switch self {
@@ -188,6 +208,9 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
         case .shareTotalMismatch: "每人金额合计与账单总额不符，或成员重复"
         case .samePerson: "付款人和收款人不能是同一人"
         case .notPending: "这张卡片已处理"
+        case .unknownLedger(let name): "找不到进行中的账本「\(name)」，请向用户确认记到哪个账本"
+        case .ambiguousLedger(let name): "有多个叫「\(name)」的账本，请向用户确认是哪一个"
+        case .ledgerUnavailable: "目标账本已删除或已完成"
         }
     }
 }

@@ -10,7 +10,10 @@ public final class LedgerStore: Sendable {
         self.writer = writer
         self.actorId = actorId
         try Migrations.migrator.migrate(writer)
-        try writer.write { try Self.failInterruptedStreams($0) }
+        try writer.write { db in
+            try Self.failInterruptedStreams(db)
+            try Self.backfillProfile(db, actorId: actorId)
+        }
     }
 
     public static func onDisk(at url: URL, actorId: UUID) throws -> LedgerStore {
@@ -27,20 +30,53 @@ public final class LedgerStore: Sendable {
     }
 
     @discardableResult
-    public func createLedger(name: String, type: String = "trip", currency: String, settlementCurrency: String? = nil, myName: String) throws -> (ledger: Ledger, me: Participant) {
+    public func createLedger(name: String, type: String = "trip", currency: String, settlementCurrency: String? = nil,
+                             note: String? = nil, startsOn: String? = nil, endsOn: String? = nil,
+                             members: [String] = [], myName: String? = nil) throws -> (ledger: Ledger, me: Participant) {
+        try writer.write { db in
+            try Self.insertLedger(db, actorId: actorId, name: name, type: type, currency: currency, settlementCurrency: settlementCurrency,
+                                  note: note, startsOn: startsOn, endsOn: endsOn, members: members, myName: myName)
+        }
+    }
+
+    static func insertLedger(_ db: Database, actorId: UUID, name: String, type: String, currency: String, settlementCurrency: String?,
+                             note: String?, startsOn: String?, endsOn: String?, members: [String], myName: String?) throws -> (ledger: Ledger, me: Participant) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let myName = myName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, !myName.isEmpty else { throw LedgerInputError.emptyName }
+        guard !name.isEmpty else { throw LedgerInputError.emptyName }
+        try validateDates(startsOn, endsOn)
+        let given = myName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stored = try Profile.fetchOne(db, key: actorId.uuidString)
+        guard let myName = given.flatMap({ $0.isEmpty ? nil : $0 }) ?? stored?.displayName else { throw LedgerInputError.unknownMe }
+        if stored == nil { try Profile(actorId: actorId, displayName: myName, updatedAt: Date()).insert(db) }
         let now = Date()
-        let ledger = Ledger(id: UUID(), name: name, type: type, defaultCurrency: currency, settlementCurrency: settlementCurrency ?? currency, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        let note = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let ledger = Ledger(id: UUID(), name: name, type: type, defaultCurrency: currency, settlementCurrency: settlementCurrency ?? currency,
+                            createdAt: now, updatedAt: now, note: note?.isEmpty == false ? note : nil, startsOn: startsOn, endsOn: endsOn,
+                            version: 1, createdBy: actorId, updatedBy: actorId)
         let me = Participant(id: UUID(), ledgerId: ledger.id, name: myName, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         let member = Member(id: UUID(), ledgerId: ledger.id, participantId: me.id, actorId: actorId, role: .owner, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
-        try writer.write { db in
-            try ledger.insert(db)
-            try me.insert(db)
-            try member.insert(db)
+        try ledger.insert(db)
+        try me.insert(db)
+        try member.insert(db)
+        var seen: Set<String> = [myName.lowercased()]
+        for raw in members {
+            let member = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !member.isEmpty, seen.insert(member.lowercased()).inserted else { continue }
+            try Participant(id: UUID(), ledgerId: ledger.id, name: member, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId).insert(db)
         }
         return (ledger, me)
+    }
+
+    private static func validateDates(_ startsOn: String?, _ endsOn: String?) throws {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd"
+        for value in [startsOn, endsOn].compactMap({ $0 }) {
+            guard value.count == 10, formatter.date(from: value) != nil else { throw LedgerInputError.invalidDates }
+        }
+        if let startsOn, let endsOn, startsOn > endsOn { throw LedgerInputError.invalidDates }
     }
 
     @discardableResult
@@ -74,7 +110,16 @@ public final class LedgerStore: Sendable {
     }
 }
 
-private enum LedgerInputError: LocalizedError {
+public enum LedgerInputError: Error, Equatable, Sendable, LocalizedError {
     case emptyName
-    var errorDescription: String? { "名字不能为空" }
+    case unknownMe
+    case invalidDates
+
+    public var errorDescription: String? {
+        switch self {
+        case .emptyName: "名字不能为空"
+        case .unknownMe: "还不知道你是谁，请先填写你的名字"
+        case .invalidDates: "日期格式不对，或结束早于开始"
+        }
+    }
 }
