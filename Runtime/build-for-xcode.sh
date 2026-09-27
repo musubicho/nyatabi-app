@@ -7,5 +7,3 @@ if ! cmp -s package-lock.json node_modules/.musubicho-lock; then
   cp package-lock.json node_modules/.musubicho-lock
 fi
 npm run build
-mkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/AgentRuntime"
-cp dist/agent.js "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/AgentRuntime/agent.js"

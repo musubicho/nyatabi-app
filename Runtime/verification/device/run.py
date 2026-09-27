@@ -42,6 +42,7 @@ spec = json.loads(subprocess.check_output(['ruby', '-ryaml', '-rjson', '-e',
 spec['name'] = 'MusubichoDeviceVerification'
 # Hosted tests cause shared package products to link dynamically; declare the GRDB imports explicitly.
 spec['packages']['GRDB'] = {'url': 'https://github.com/groue/GRDB.swift.git', 'from': '7.11.1'}
+spec['packages']['AgentSDK']['path'] = str(ROOT / 'Packages/AgentSDK')
 spec['packages']['LedgerKit']['path'] = str(ROOT / 'Packages/LedgerKit')
 spec['settings']['base']['DEVELOPMENT_TEAM'] = profile['TeamIdentifier'][0]
 app = spec['targets']['Musubicho']
@@ -49,7 +50,6 @@ app['dependencies'].append({'package': 'GRDB', 'product': 'GRDB'})
 app['sources'] = [str(ROOT / 'App/Sources'), str(ROOT / 'App/Resources')]
 app['info']['path'] = str(out / 'App-Info.plist')
 app['info']['properties']['CFBundleDisplayName'] = 'Agent Verification'
-app['preBuildScripts'][0]['script'] = f'SRCROOT="{ROOT}" /bin/sh "{ROOT}/Runtime/build-for-xcode.sh"'
 signing = {'CODE_SIGN_STYLE': 'Manual', 'CODE_SIGN_IDENTITY': 'Apple Development',
            'PROVISIONING_PROFILE_SPECIFIER': profile['UUID']}
 app['settings']['base'].update(signing)
@@ -58,7 +58,7 @@ app['settings']['base']['TARGETED_DEVICE_FAMILY'] = '1'
 spec['targets']['AgentDeviceTests'] = {
     'type': 'bundle.unit-test', 'platform': 'iOS',
     'sources': [str(ROOT / 'Runtime/verification/device'), str(out / 'SDKProbe.swift')],
-    'dependencies': [{'target': 'Musubicho'}, {'package': 'LedgerKit', 'product': 'AgentClient'},
+    'dependencies': [{'target': 'Musubicho'}, {'package': 'AgentSDK', 'product': 'AgentClient'},
                      {'package': 'LedgerKit', 'product': 'LedgerDomain'}, {'package': 'LedgerKit', 'product': 'LedgerPersistence'},
                      {'package': 'GRDB', 'product': 'GRDB'}],
     'settings': {'base': dict(signing, PRODUCT_BUNDLE_IDENTIFIER='dev.innei.musubicho.agentverification.tests',

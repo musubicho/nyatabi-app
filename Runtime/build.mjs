@@ -1,3 +1,4 @@
+import { copyFile } from 'node:fs/promises';
 import { build } from 'rolldown';
 
 await build({
@@ -15,3 +16,6 @@ await build({
     codeSplitting: false,
   },
 });
+
+// Publish the runtime with the Swift package; consuming apps do not need Node.
+await copyFile("dist/agent.js", "../Packages/AgentSDK/Sources/AgentClient/Resources/agent.js");

@@ -2,20 +2,25 @@ import Foundation
 import JavaScriptCore
 
 /// One runtime per conversation. The handler returns JSON and must commit checkpoints/tools before returning.
-/// Agent source lives in Runtime/src/jsc.ts; Xcode type-checks and bundles it before loading the generated JavaScript.
+/// The package owns the bundled runtime; applications only use AgentSession.
 final class PiAgentRuntime: Sendable {
-    public typealias Handler = @Sendable (_ operation: String, _ payloadJSON: String) async throws -> String
+    typealias Handler = @Sendable (_ operation: String, _ payloadJSON: String) async throws -> String
     private let worker: PiRuntimeWorker
 
-    public init(configurationJSON: String, scriptURL: URL? = nil, handler: @escaping Handler) throws {
-        guard let scriptURL = scriptURL ?? Bundle.main.url(forResource: "agent", withExtension: "js", subdirectory: "AgentRuntime") else {
-            throw PiRuntimeError.message("Agent runtime resource is missing; run the Runtime build phase")
+    init(configurationJSON: String, scriptURL: URL? = nil, handler: @escaping Handler) throws {
+        #if SWIFT_PACKAGE
+        let bundledScript = Bundle.module.url(forResource: "agent", withExtension: "js")
+        #else
+        let bundledScript: URL? = nil // In-module transport probes provide their own script.
+        #endif
+        guard let scriptURL = scriptURL ?? bundledScript else {
+            throw PiRuntimeError.message("Agent runtime package resource is missing")
         }
         worker = try PiRuntimeWorker(configurationJSON: configurationJSON, scriptURL: scriptURL, handler: handler)
     }
 
     /// nil input continues a restored transcript. A new input contains { id, message: { role, content, timestamp } }.
-    public func run(id: String, inputJSON: String? = nil) async throws -> String {
+    func run(id: String, inputJSON: String? = nil) async throws -> String {
         try Task.checkCancellation()
         return try await withTaskCancellationHandler {
             try await worker.run(id: id, input: inputJSON ?? "")
@@ -24,8 +29,8 @@ final class PiAgentRuntime: Sendable {
         }
     }
 
-    public func abort(id: String) { worker.abort(id: id) }
-    public func close() { worker.close() }
+    func abort(id: String) { worker.abort(id: id) }
+    func close() { worker.close() }
     deinit { worker.close() }
 }
 

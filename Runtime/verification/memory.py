@@ -40,7 +40,7 @@ class Handler(BaseHTTPRequestHandler):
 
 subprocess.run(['npm', 'run', 'build'], cwd=RUNTIME, check=True)
 # Instrument a build copy: production code and user's edits stay untouched.
-source = (ROOT / 'Packages/LedgerKit/Sources/AgentClient/PiAgentRuntime.swift').read_text()
+source = (ROOT / 'Packages/AgentSDK/Sources/AgentClient/PiAgentRuntime.swift').read_text()
 needle = 'try install(script: script, source: scriptURL)'
 assert source.count(needle) == 1
 source = source.replace(needle, needle + '\n                memoryMark("bundle_loaded")')

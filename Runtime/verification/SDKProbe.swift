@@ -30,7 +30,7 @@ private actor SDKObservations {
 }
 
 struct SDKProbe {
-    static func run(script: URL, base: String) async throws {
+    static func run(script: URL? = nil, base: String) async throws {
         let configuration = AgentConfiguration(conversationID: "sdk", systemPrompt: "sdk-primary",
             model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: base + "/sdk")!), apiKey: "fixture-secret")
         let schema = try JSONDecoder().decode(AgentValue.self, from: Data(#"{"type":"object","properties":{"amount":{"type":"string"}},"required":["amount"]}"#.utf8))

@@ -7,9 +7,9 @@ let package = Package(
     products: [
         .library(name: "LedgerDomain", targets: ["LedgerDomain"]),
         .library(name: "LedgerPersistence", targets: ["LedgerPersistence"]),
-        .library(name: "AgentClient", targets: ["AgentClient"]),
     ],
     dependencies: [
+        .package(path: "../AgentSDK"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.11.1"),
     ],
     targets: [
@@ -18,11 +18,11 @@ let package = Package(
             name: "LedgerPersistence",
             dependencies: [
                 "LedgerDomain",
+                .product(name: "AgentClient", package: "AgentSDK"),
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
-        .target(name: "AgentClient"),
         .testTarget(name: "LedgerDomainTests", dependencies: ["LedgerDomain"]),
-        .testTarget(name: "LedgerPersistenceTests", dependencies: ["LedgerPersistence", "AgentClient"]),
+        .testTarget(name: "LedgerPersistenceTests", dependencies: ["LedgerPersistence", .product(name: "AgentClient", package: "AgentSDK")]),
     ]
 )

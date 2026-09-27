@@ -6,6 +6,8 @@ options:
   xcodeVersion: "26.0"
   createIntermediateGroups: true
 packages:
+  AgentSDK:
+    path: Packages/AgentSDK
   LedgerKit:
     path: Packages/LedgerKit
   ChatKit:
@@ -24,10 +26,6 @@ targets:
   Musubicho:
     type: application
     platform: iOS
-    preBuildScripts:
-      - name: Build pi Agent runtime
-        script: /bin/sh "$SRCROOT/Runtime/build-for-xcode.sh"
-        basedOnDependencyAnalysis: false
     sources:
       - App/Sources
       - App/Resources
@@ -40,7 +38,7 @@ targets:
         product: ChatKit
       - package: MarkdownView
         product: MarkdownView
-      - package: LedgerKit
+      - package: AgentSDK
         product: AgentClient
     info:
       path: App/Info.plist

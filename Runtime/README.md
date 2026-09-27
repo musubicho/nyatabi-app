@@ -15,11 +15,11 @@ npm run verify:jsc
 python3 verification/run.py --ios <booted-simulator-udid>
 ```
 
-单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。构建产物忽略入库，由 lockfile 重建。
+单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。dist 产物忽略入库；发布用副本保存在 AgentSDK 包资源中，由 lockfile 重建。
 
 运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`npm run build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
 
-Xcode 的 `Build pi Agent runtime` 阶段调用 `build-for-xcode.sh`，lockfile 变化时执行 `npm ci`，再运行上述检查和编译，复制产物到 App 的 `AgentRuntime/agent.js`，随后由正常 App 签名流程签名。构建机器需要 Node/npm，设备不包含 Node。
+`npm run build` 同时更新 `Packages/AgentSDK/Sources/AgentClient/Resources/agent.js`。Swift Package 使用 `Bundle.module` 加载内嵌资源；App 不再有 JS 构建阶段，消费者无需 Node/npm。`build-for-xcode.sh` 仅保留为旧维护脚本入口，不负责复制 App 资源。
 
 ## Kansoku runtime 迁移
 
@@ -47,7 +47,7 @@ Xcode 的 `Build pi Agent runtime` 阶段调用 `build-for-xcode.sh`，lockfile 
 
 已完成 provider 选择、工具闭环、消息事件、检查点回调、取消、运行互斥与错误分类。测试覆盖 OpenAI 工具闭环、异步提交顺序、恢复不重做工具、写入失败阻断、鉴权失败、取消到网络、工具错误和 Anthropic 文本流。
 
-`PiAgentRuntime` 已提供原生宿主，所有 JSC 操作在专用串行队列执行。Swift 初始化时传入配置 JSON 和 async handler；handler 接收 `checkpoint`、`tool`、`event` 操作及 JSON，返回 JSON（无返回值用 `null`）。默认从 App bundle 加载脚本，测试可指定 URL。调用 `run(id:inputJSON:)` 等待结果；Task 取消会传到 Agent；显式 `close()` 或宿主释放会取消原生请求、异步 handler 和定时器，并终结等待方。
+`PiAgentRuntime` 已提供原生宿主，所有 JSC 操作在专用串行队列执行。Swift 初始化时传入配置 JSON 和 async handler；handler 接收 `checkpoint`、`tool`、`event` 操作及 JSON，返回 JSON（无返回值用 `null`）。默认从 Swift Package resource bundle 加载脚本，测试可指定 URL。调用 `run(id:inputJSON:)` 等待结果；Task 取消会传到 Agent；显式 `close()` 或宿主释放会取消原生请求、异步 handler 和定时器，并终结等待方。
 
 JS 在 provider 加载前安装 Web API globals。UTF-8 编解码通过原生 Foundation 实现，JS 仅保留流式解码未完成的字节后缀，不使用实验中的 deprecated `text-encoding`。Blob/FormData 保留用于 SDK 的类型检测，并不代表已支持上传。
 

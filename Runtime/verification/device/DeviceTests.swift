@@ -10,8 +10,7 @@ final class DeviceTests: XCTestCase {
         let provider = try LoopbackProvider()
         let base = try await provider.start()
         defer { provider.close() }
-        let script = try XCTUnwrap(Bundle.main.url(forResource: "agent", withExtension: "js", subdirectory: "AgentRuntime"))
-        try await SDKProbe.run(script: script, base: base)
+        try await SDKProbe.run(base: base)
     }
 
     @MainActor func testChatSessionToolCardAndCancellationOnDevice() async throws {

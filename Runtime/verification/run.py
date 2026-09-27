@@ -103,7 +103,7 @@ try:
     binary = RUNTIME / 'dist' / ('verify-ios' if ios else 'verify-mac')
     subprocess.run(['xcrun', '--sdk', sdk_name, 'swiftc', '-swift-version', '6', '-parse-as-library',
                     '-sdk', sdk, '-target', 'arm64-apple-ios26.0-simulator' if ios else 'arm64-apple-macosx26.0',
-                    *[str(p) for p in sorted((ROOT / 'Packages/LedgerKit/Sources/AgentClient').glob('*.swift'))],
+                    *[str(p) for p in sorted((ROOT / 'Packages/AgentSDK/Sources/AgentClient').glob('*.swift'))],
                     str(RUNTIME / 'verification/SDKProbe.swift'),
                     str(RUNTIME / 'verification/Probe.swift'), '-o', str(binary)], check=True)
     subprocess.run(['codesign', '--force', '--sign', '-', str(binary)], check=True)
@@ -120,6 +120,12 @@ try:
     assert len(requests) == 20, f'unexpected requests/retries: {requests}'
     assert requests.count('/retry/chat/completions') == 3, f'retry did not resume after the committed tool: {requests}'
     print('PASS: 20 requests including Swift SDK; one 503 retry, no tool replay or credential leak')
+    if not ios:
+        subprocess.run(['swift', 'run', '--package-path', str(RUNTIME / 'verification/SDKConsumer'),
+                        'SDKConsumer', f'http://127.0.0.1:{server.server_port}'], check=True, timeout=120)
+        assert len(requests) == 23, f'unexpected public SDK requests: {requests}'
+        assert not leaks
+
 finally:
     server.shutdown()
     sink.shutdown()
