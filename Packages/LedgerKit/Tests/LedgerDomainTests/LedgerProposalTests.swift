@@ -19,3 +19,16 @@ import Testing
     #expect(properties["ledger"] != nil && properties["merchant"] != nil)
     #expect(schema["additionalProperties"] as? Bool == false)
 }
+
+@Test func ledgerFormProposalPreservesSettlementAndRejectsInvalidInput() throws {
+    let proposal = try LedgerProposal.decode(#"{"name":"Trip","currency":"JPY","settlementCurrency":"CNY","members":["Alice"],"startsOn":"2026-10-01","endsOn":"2026-10-05"}"#)
+    #expect(proposal.currency == "JPY")
+    #expect(proposal.settlementCurrency == "CNY")
+    #expect(proposal.startsOn == "2026-10-01")
+    #expect(throws: (any Error).self) {
+        try LedgerProposal.decode(#"{"name":"Trip","currency":"invalid","members":[]}"#)
+    }
+    #expect(throws: (any Error).self) {
+        try LedgerProposal.decode(#"{"name":"Trip","currency":"JPY","members":[],"startsOn":"2026-10-05","endsOn":"2026-10-01"}"#)
+    }
+}
