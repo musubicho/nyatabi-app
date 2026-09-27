@@ -27,6 +27,7 @@ struct UserBubbleView: View {
                         .padding(.vertical, 9)
                         .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .foregroundStyle(.white)
+                        .background(SendBubbleAnchor())
                 }
             }
         }

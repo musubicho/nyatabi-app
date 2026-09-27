@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 
 // Motion curve from lody-ios ChatThrowCurve; keep its tuned timing and spring response.
 enum ChatThrowCurve {
@@ -114,12 +115,34 @@ struct ChatSendOrigin {
     var snapshot: UIView
 }
 
+// Marks the visible bubble inside both hosting cells and SwiftUI transcript rows.
+struct SendBubbleAnchor: UIViewRepresentable {
+    final class Marker: UIView {}
+    func makeUIView(context: Context) -> Marker { Marker() }
+    func updateUIView(_ view: Marker, context: Context) {}
+}
+
+private func sendBubble(in view: UIView) -> UIView? {
+    if view is SendBubbleAnchor.Marker { return view }
+    return view.subviews.lazy.compactMap { sendBubble(in: $0) }.first
+}
+
 @MainActor
 @discardableResult
 func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, completion: @escaping () -> Void) -> (() -> Void)? {
     guard let window = target.window, !UIAccessibility.isReduceMotionEnabled,
-          let destination = target.snapshotView(afterScreenUpdates: true) else { return nil }
-    let frame = target.convert(target.bounds, to: window)
+          let bubble = sendBubble(in: target) else { return nil }
+    let bubbleRect = bubble.convert(bubble.bounds, to: target)
+    guard !bubbleRect.isEmpty else { return nil }
+    // Render without committing a screen update: the real bubble must never flash at the destination.
+    target.alpha = 1
+    let image = UIGraphicsImageRenderer(size: bubbleRect.size).image { context in
+        context.cgContext.translateBy(x: -bubbleRect.minX, y: -bubbleRect.minY)
+        target.layer.render(in: context.cgContext)
+    }
+    target.alpha = 0
+    let destination = UIImageView(image: image)
+    let frame = target.convert(bubbleRect, to: window)
     let track = ChatThrowCurve.positionTrack(from: CGPoint(x: origin.frame.midX, y: origin.frame.midY),
                                             to: CGPoint(x: frame.midX, y: frame.midY))
     let source = origin.snapshot
@@ -164,4 +187,77 @@ func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, completi
     }
     CATransaction.commit()
     return cleanup
+}
+
+// Keep the same window-space handoff used by the UIKit chat in SwiftUI transcripts.
+struct SendingUserBubble: UIViewRepresentable {
+    let text: String
+    var origin: ChatSendOrigin?
+    var onLand: () -> Void
+
+    func makeUIView(context: Context) -> Host { Host(text: text) }
+
+    func updateUIView(_ view: Host, context: Context) {
+        view.onLand = onLand
+        if let origin, !view.didSend {
+            view.origin = origin
+            view.content.alpha = 0
+            view.setNeedsLayout()
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Host, context: Context) -> CGSize? {
+        guard let width = proposal.width else { return nil }
+        return uiView.content.systemLayoutSizeFitting(
+            CGSize(width: width, height: 0),
+            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+    }
+
+    static func dismantleUIView(_ view: Host, coordinator: ()) {
+        view.origin = nil
+        view.cancelAnimation?()
+    }
+
+    final class Host: UIView {
+        let content: UIView
+        var origin: ChatSendOrigin?
+        var onLand: (() -> Void)?
+        var cancelAnimation: (() -> Void)?
+        var didSend = false
+        private var scheduled = false
+
+        init(text: String) {
+            content = UIHostingConfiguration { UserBubbleView(text: text) }
+                .margins(.all, 0).makeContentView()
+            super.init(frame: .zero)
+            addSubview(content)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            content.frame = bounds
+            guard origin != nil, !didSend, !scheduled, window != nil, !bounds.isEmpty else { return }
+            scheduled = true
+            // Wait for the transcript's bottom anchoring and floating panel layout.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.scheduled = false
+                guard let origin = self.origin, let window = self.window else { return }
+                window.layoutIfNeeded()
+                self.didSend = true
+                self.origin = nil
+                self.cancelAnimation = animateMessageSend(from: origin, to: self.content) { [weak self] in
+                    self?.cancelAnimation = nil
+                    self?.onLand?()
+                }
+                if self.cancelAnimation == nil {
+                    self.content.alpha = 1
+                    self.onLand?()
+                }
+            }
+        }
+    }
 }

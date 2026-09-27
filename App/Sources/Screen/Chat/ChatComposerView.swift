@@ -44,9 +44,24 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         set { modelButton.menu = newValue; modelButton.showsMenuAsPrimaryAction = newValue != nil }
     }
     func sendOrigin() -> ChatSendOrigin? {
-        guard let window, !UIAccessibility.isReduceMotionEnabled,
-              let snapshot = input.snapshotView(afterScreenUpdates: false) else { return nil }
-        return ChatSendOrigin(frame: input.convert(input.bounds, to: window), snapshot: snapshot)
+        guard let window, !UIAccessibility.isReduceMotionEnabled else { return nil }
+        let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let range = (input.text as NSString).range(of: text)
+        guard !text.isEmpty, range.location != NSNotFound,
+              let start = input.position(from: input.beginningOfDocument, offset: range.location),
+              let end = input.position(from: start, offset: range.length),
+              let selection = input.textRange(from: start, to: end) else { return nil }
+        let rect = input.selectionRects(for: selection).reduce(CGRect.null) { $0.union($1.rect) }
+            .intersection(input.bounds)
+        guard !rect.isNull, !rect.isEmpty,
+              let textSnapshot = input.resizableSnapshotView(from: rect, afterScreenUpdates: false,
+                                                            withCapInsets: .zero) else { return nil }
+        // Match the bubble's padding without including the composer's empty space.
+        let frame = input.convert(rect, to: window).insetBy(dx: -14, dy: -9)
+        let snapshot = UIView(frame: CGRect(origin: .zero, size: frame.size))
+        textSnapshot.frame = snapshot.bounds.insetBy(dx: 14, dy: 9)
+        snapshot.addSubview(textSnapshot)
+        return ChatSendOrigin(frame: frame, snapshot: snapshot)
     }
 
     func focusInput(_ focused: Bool) {
@@ -63,6 +78,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var onModelTap: (() -> Void)?
     var onHeightChange: (() -> Void)?
 
+    var showsAttachments = true { didSet { if showsAttachments != oldValue { update() } } }
     var isStreaming = false { didSet { update() } }
     var isEnabled = true { didSet { update() } }
     var notice: String? { didSet { update() } }
@@ -260,10 +276,12 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         if expansionChanged {
             attachSurface.isUserInteractionEnabled = !expanded
             if !expanded { placeAttach() }
-            NSLayoutConstraint.deactivate(separateLayout + focusedLayout)
-            NSLayoutConstraint.activate(expanded ? focusedLayout : separateLayout)
         }
 
+        NSLayoutConstraint.deactivate(separateLayout + focusedLayout)
+        NSLayoutConstraint.activate(expanded || !showsAttachments ? focusedLayout : separateLayout)
+        attachSurface.isHidden = !showsAttachments
+        attach.isHidden = !showsAttachments
         input.isEditable = isEnabled
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
