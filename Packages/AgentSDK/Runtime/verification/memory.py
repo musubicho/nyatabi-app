@@ -9,8 +9,8 @@ import subprocess
 import threading
 import time
 
-ROOT = Path(__file__).resolve().parents[2]
-RUNTIME = ROOT / 'Runtime'
+RUNTIME = Path(__file__).resolve().parents[1]
+ROOT = RUNTIME.parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--ios')
 parser.add_argument('--repeats', type=int, default=3)

@@ -5,7 +5,7 @@ Build the printed project, install, and launch with devicectl --console.
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[5]
 out = ROOT / 'output/agent-device-verification'
 spec = json.loads((out / 'project.json').read_text())
 spec['targets'].pop('AgentDeviceTests')
@@ -35,7 +35,7 @@ for name in ['DeviceTests.swift', 'LoopbackProvider.swift']:
     (source / name).write_text(text)
 (source / 'SDKProbe.swift').write_text((out / 'SDKProbe.swift').read_text().replace('precondition(', 'probePrecondition('))
 (source / 'Main.swift').write_text((Path(__file__).parent / 'StandaloneMain.swift.txt').read_text())
-runtime = f'/bin/sh "{ROOT}/Runtime/build-for-xcode.sh"'
+runtime = f'/bin/sh "{ROOT}/Packages/AgentSDK/Runtime/build-for-xcode.sh"'
 agent_runtime = [{'name': 'Build pi Agent runtime', 'script': runtime, 'settingsTarget': 'Musubicho'}]
 spec['schemes'] = {'AgentDeviceVerification': {
     'build': {'preActions': agent_runtime, 'targets': {'Musubicho': 'all'}},

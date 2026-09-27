@@ -9,7 +9,7 @@ from pathlib import Path
 import plistlib
 import subprocess
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[5]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--device', required=True)
 parser.add_argument('--profile', required=True, help='Installed development wildcard profile name or UUID')
@@ -54,13 +54,13 @@ signing = {'CODE_SIGN_STYLE': 'Manual', 'CODE_SIGN_IDENTITY': 'Apple Development
            'PROVISIONING_PROFILE_SPECIFIER': profile['UUID']}
 app['settings']['base'].update(signing)
 app['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] = 'dev.innei.musubicho.agentverification'
-runtime = f'/bin/sh "{ROOT}/Runtime/build-for-xcode.sh"'
+runtime = f'/bin/sh "{ROOT}/Packages/AgentSDK/Runtime/build-for-xcode.sh"'
 app['preBuildScripts'] = [{'name': 'Build pi Agent runtime', 'script': runtime, 'basedOnDependencyAnalysis': False}]
 agent_runtime = [{'name': 'Build pi Agent runtime', 'script': runtime, 'settingsTarget': 'Musubicho'}]
 app['settings']['base']['TARGETED_DEVICE_FAMILY'] = '1'
 spec['targets']['AgentDeviceTests'] = {
     'type': 'bundle.unit-test', 'platform': 'iOS',
-    'sources': [str(ROOT / 'Runtime/verification/device'), str(out / 'SDKProbe.swift')],
+    'sources': [str(ROOT / 'Packages/AgentSDK/Runtime/verification/device'), str(out / 'SDKProbe.swift')],
     'dependencies': [{'target': 'Musubicho'}, {'package': 'AgentSDK', 'product': 'AgentClient'},
                      {'package': 'LedgerKit', 'product': 'LedgerDomain'}, {'package': 'LedgerKit', 'product': 'LedgerPersistence'},
                      {'package': 'GRDB', 'product': 'GRDB'}],
@@ -71,7 +71,7 @@ spec['schemes'] = {'AgentDeviceVerification': {
     'build': {'preActions': agent_runtime, 'targets': {'Musubicho': 'all', 'AgentDeviceTests': 'test'}},
     'test': {'config': 'Debug', 'preActions': agent_runtime, 'targets': ['AgentDeviceTests']},
 }}
-(out / 'SDKProbe.swift').write_text('@testable import AgentClient\n' + (ROOT / 'Runtime/verification/SDKProbe.swift').read_text())
+(out / 'SDKProbe.swift').write_text('@testable import AgentClient\n' + (ROOT / 'Packages/AgentSDK/Runtime/verification/SDKProbe.swift').read_text())
 (out / 'project.json').write_text(json.dumps(spec, indent=2))
 subprocess.run(['xcodegen', 'generate', '--spec', str(out / 'project.json'), '--project', str(out)], check=True)
 if args.prepare_only:

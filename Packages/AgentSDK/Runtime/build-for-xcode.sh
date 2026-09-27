@@ -11,7 +11,7 @@ if ! cmp -s package-lock.json node_modules/.musubicho-lock; then
   reinstall=1
 fi
 
-out="../Packages/AgentSDK/Sources/AgentClient/Resources/agent.js"
+out="../Sources/AgentClient/Resources/agent.js"
 if [ "$reinstall" -eq 1 ] || [ ! -f "$out" ] || [ -n "$(find src build.mjs package.json package-lock.json tsconfig.json -type f -newer "$out" -print)" ]; then
   npm run build
 fi

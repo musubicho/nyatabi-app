@@ -18,6 +18,6 @@ await build({
   },
 });
 
-const published = "../Packages/AgentSDK/Sources/AgentClient/Resources/agent.js";
+const published = "../Sources/AgentClient/Resources/agent.js";
 await mkdir(dirname(published), { recursive: true });
 await copyFile("dist/agent.js", published);

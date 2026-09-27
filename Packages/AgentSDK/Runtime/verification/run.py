@@ -7,8 +7,8 @@ import sys
 import threading
 import time
 
-ROOT = Path(__file__).resolve().parents[2]
-RUNTIME = ROOT / 'Runtime'
+RUNTIME = Path(__file__).resolve().parents[1]
+ROOT = RUNTIME.parents[2]
 requests = []
 leaks = []
 

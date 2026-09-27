@@ -1,4 +1,4 @@
-// Run: swiftc App/Sources/Screen/Activity/ReceiptPhotoMetadata.swift App/Sources/Screen/Ledger/ExchangeRateFetcher.swift Runtime/verification/ReceiptFlowProbe.swift -o /tmp/receipt-flow-probe && /tmp/receipt-flow-probe
+// Run: swiftc App/Sources/Screen/Activity/ReceiptPhotoMetadata.swift App/Sources/Screen/Ledger/ExchangeRateFetcher.swift Packages/AgentSDK/Runtime/verification/ReceiptFlowProbe.swift -o /tmp/receipt-flow-probe && /tmp/receipt-flow-probe
 import CoreGraphics
 import CoreLocation
 import Foundation

@@ -3,7 +3,7 @@
 Run from the repository root with an unlocked, connected development device:
 
 ```sh
-python3 Runtime/verification/device/run.py \
+python3 Packages/AgentSDK/Runtime/verification/device/run.py \
   --device <physical-device-udid> \
   --profile '<installed manual development wildcard profile name or UUID>'
 ```
@@ -23,4 +23,4 @@ The optional `testDeepSeekBusinessFlowOnDevice` uses `deepseek-flash` through th
 
 Results are saved as `device-tests.log` and a timestamped `.xcresult` bundle beside the generated project. The verification app remains installed so failures can be inspected.
 
-If XCTest cannot establish its device connection, run `run.py` with `--prepare-only`, then `python3 Runtime/verification/device/standalone.py`. Run the printed XcodeGen command and build its `AgentDeviceVerification` scheme for the device. Install and launch the app using `devicectl --console`. This fallback compiles the same SDK and business checks into a small Scene-based host, reports failures on screen, and writes `Documents/verification-result.txt`. It does not exercise the production screen layout. Allow the isolated app's wireless-data access before running the live provider check.
+If XCTest cannot establish its device connection, run `run.py` with `--prepare-only`, then `python3 Packages/AgentSDK/Runtime/verification/device/standalone.py`. Run the printed XcodeGen command and build its `AgentDeviceVerification` scheme for the device. Install and launch the app using `devicectl --console`. This fallback compiles the same SDK and business checks into a small Scene-based host, reports failures on screen, and writes `Documents/verification-result.txt`. It does not exercise the production screen layout. Allow the isolated app's wireless-data access before running the live provider check.

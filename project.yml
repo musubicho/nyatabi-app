@@ -29,19 +29,9 @@ targets:
     sources:
       - App/Sources
       - App/Resources
-      - path: Runtime
-        buildPhase: none
-        includes:
-          - src/**
-          - test/**
-          - package.json
-          - package-lock.json
-          - tsconfig.json
-          - build.mjs
-          - build-for-xcode.sh
     preBuildScripts:
       - name: Build pi Agent runtime
-        script: /bin/sh "$SRCROOT/Runtime/build-for-xcode.sh"
+        script: /bin/sh "$SRCROOT/Packages/AgentSDK/Runtime/build-for-xcode.sh"
         basedOnDependencyAnalysis: false
     dependencies:
       - package: LedgerKit
@@ -89,7 +79,7 @@ schemes:
       preActions:
         - &agent-runtime
           name: Build pi Agent runtime
-          script: /bin/sh "$SRCROOT/Runtime/build-for-xcode.sh"
+          script: /bin/sh "$SRCROOT/Packages/AgentSDK/Runtime/build-for-xcode.sh"
           settingsTarget: Musubicho
       targets:
         Musubicho: all

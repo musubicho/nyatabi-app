@@ -1,6 +1,6 @@
 # pi Agent 与 JavaScriptCore 接入 Spec
 
-日期：2026-09-23。状态：聊天链路已切换；DeepSeek 的 OpenAI 兼容接口已在 iOS Simulator 实测，真实 Anthropic 与真机验收待完成。PI-1 JS 封装、PI-2 JSC 宿主与 App 资源打包、PI-3 持久化和 PI-4a ChatSession/UI 已实现。进度见 [实施 todo](../../technical/todo.md)，当前交付见 [Runtime](../../../Runtime/README.md)。
+日期：2026-09-23。状态：聊天链路已切换；DeepSeek 的 OpenAI 兼容接口已在 iOS Simulator 实测，真实 Anthropic 与真机验收待完成。PI-1 JS 封装、PI-2 JSC 宿主与 App 资源打包、PI-3 持久化和 PI-4a ChatSession/UI 已实现。进度见 [实施 todo](../../technical/todo.md)，当前交付见 [Runtime](../../../Packages/AgentSDK/Runtime/README.md)。
 
 上游：[Agent Chat Spec](2026-09-23-agent-chat-design.md)、[Agent 记账卡片 Spec](2026-09-23-agent-expense-proposal-design.md)。本 Spec 替代其中的 Swift provider、纯文本工具历史和单次模型请求设计；记账卡片的用户确认、领域校验和事务入账规则保持有效。
 

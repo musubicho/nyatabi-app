@@ -16,7 +16,7 @@ xcodegen generate
 open Musubicho.xcodeproj
 ```
 
-构建还需要 Node 24/npm。Xcode 会在编译 Swift Package 之前，按 `Runtime/package-lock.json` 安装依赖，把 `Runtime` 里的 TypeScript 打成 `agent.js` 并写入 AgentSDK 包资源。设备端使用 JavaScriptCore，不包含 Node。宿主验证方式见 [Runtime](Runtime/README.md)。
+构建还需要 Node 24/npm。Xcode 会在编译 Swift Package 之前，按 `Packages/AgentSDK/Runtime/package-lock.json` 安装依赖，把包内 TypeScript 打成 `agent.js` 并写入 AgentSDK 资源。设备端使用 JavaScriptCore，不包含 Node。宿主验证方式见 [Runtime](Packages/AgentSDK/Runtime/README.md)。
 
 `Musubicho.xcodeproj` 由 `project.yml` 生成，不入库；改动工程配置改 `project.yml` 后重新生成。
 命令行：

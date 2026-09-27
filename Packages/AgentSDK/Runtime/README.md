@@ -1,11 +1,11 @@
 # 设备内 Agent 的 TypeScript 封装
 
-Swift 业务入口已迁移为类型化 `AgentSession`，支持工具、事件、快照与可组合 hooks，详见 [Swift Agent API](../docs/technical/swift-agent-sdk.md)。下文 `PiAgentRuntime` / JSON 约定描述的是库内部传输层，不再是业务公开接口。
+Swift 业务入口已迁移为类型化 `AgentSession`，支持工具、事件、快照与可组合 hooks，详见 [Swift Agent API](../../../docs/technical/swift-agent-sdk.md)。下文 `PiAgentRuntime` / JSON 约定描述的是库内部传输层，不再是业务公开接口。
 
-对应 [pi/JSC Spec](../docs/superpowers/specs/2026-09-23-pi-agent-runtime-design.md) 的 PI-1 / PI-2；配套持久化在 `LedgerPersistence/AgentStore.swift`（PI-3），App 的 `ChatSession` 已接入（PI-4a）。参考 Kansoku `agentSession.ts` 的会话边界和 AITravelOS 的 JSC bootstrap，使用真实 pi-agent-core / pi-ai 0.85.1；不维护第二套 Agent 循环或 SSE 解析器。
+对应 [pi/JSC Spec](../../../docs/superpowers/specs/2026-09-23-pi-agent-runtime-design.md) 的 PI-1 / PI-2；配套持久化在 `LedgerPersistence/AgentStore.swift`（PI-3），App 的 `ChatSession` 已接入（PI-4a）。参考 Kansoku `agentSession.ts` 的会话边界和 AITravelOS 的 JSC bootstrap，使用真实 pi-agent-core / pi-ai 0.85.1；不维护第二套 Agent 循环或 SSE 解析器。
 
 ```sh
-cd Runtime
+cd Packages/AgentSDK/Runtime
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check
 npm test
@@ -19,7 +19,7 @@ python3 verification/run.py --ios <booted-simulator-udid>
 
 运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`npm run build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
 
-Xcode 工程纳入 `Runtime` 的 TypeScript、lockfile 和构建脚本。Scheme 在编译 Swift Package 之前执行 `build-for-xcode.sh`：lockfile 变化时 `npm ci`，再运行上述检查和编译，并把产物写入 `Packages/AgentSDK/Sources/AgentClient/Resources/agent.js`。这份产物不入库。Swift Package 用 `Bundle.module` 加载它。构建机器需要 Node/npm，设备不包含 Node。单独跑验证时也可以在本目录执行 `npm run build`。
+TypeScript、lockfile 和构建脚本位于 AgentSDK 包内的 `Runtime`。Scheme 在编译 Swift Package 之前执行 `build-for-xcode.sh`：lockfile 变化时 `npm ci`，再运行上述检查和编译，并把产物写入 `Sources/AgentClient/Resources/agent.js`。这份产物不入库。Swift Package 用 `Bundle.module` 加载它。构建机器需要 Node/npm，设备不包含 Node。单独跑验证时也可以在本目录执行 `npm run build`。
 
 ## Kansoku runtime 迁移
 
