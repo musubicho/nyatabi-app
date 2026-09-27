@@ -151,7 +151,6 @@ final class ChatSession {
               let runId = UUID(uuidString: event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
         switch event.kind {
         case .textDelta(let id, let delta):
-            guard id.hasPrefix(runId.uuidString + ":") else { throw AgentStoreError.invalidMessage }
             if activeTextId != id {
                 activeTextId = id
                 activeText = ""
