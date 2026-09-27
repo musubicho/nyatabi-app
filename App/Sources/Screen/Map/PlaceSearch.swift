@@ -8,11 +8,15 @@ import os
 enum PlaceSearch {
     private static let logger = Logger(subsystem: "dev.innei.musubicho", category: "PlaceSearch")
 
-    static func search(hint: PlaceHint, ledgerId: UUID, occurredAt: Date) async -> [Candidate] {
+    static func search(hint: PlaceHint, ledgerId: UUID, occurredAt: Date, receiptRunId: UUID? = nil, expenseId: UUID? = nil) async -> [Candidate] {
         let query = hint.address?.isEmpty == false ? hint.address! : [hint.name, hint.branch, hint.area].compactMap { $0 }.joined(separator: " ")
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
 
-        let region = biasRegion(ledgerId: ledgerId, occurredAt: occurredAt)
+        let capture = captureLocation(runId: receiptRunId, expenseId: expenseId, occurredAt: occurredAt)
+        let region = capture.map {
+            MKCoordinateRegion(center: $0.coordinate, latitudinalMeters: max(2_000, $0.horizontalAccuracy * 4),
+                               longitudinalMeters: max(2_000, $0.horizontalAccuracy * 4))
+        } ?? biasRegion(ledgerId: ledgerId, occurredAt: occurredAt)
 
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = query
@@ -21,7 +25,7 @@ enum PlaceSearch {
             request.region = region
             request.regionPriority = .default
         }
-        logger.debug("search query=\(query, privacy: .public) region=\(region.map { "\($0.center.latitude),\($0.center.longitude) span=\($0.span.latitudeDelta)x\($0.span.longitudeDelta)" } ?? "none", privacy: .public)")
+        logger.debug("search query=\(query, privacy: .private) region=\(region.map { "\($0.center.latitude),\($0.center.longitude) span=\($0.span.latitudeDelta)x\($0.span.longitudeDelta)" } ?? "none", privacy: .private)")
 
         do {
             let response = try await MKLocalSearch(request: request).start()
@@ -37,6 +41,19 @@ enum PlaceSearch {
             logger.error("search failed query=\(query, privacy: .public) error=\(error as NSError, privacy: .public)")
             return []
         }
+    }
+
+    private static func captureLocation(runId: UUID?, expenseId: UUID?, occurredAt: Date) -> CLLocation? {
+        guard runId != nil || expenseId != nil else { return nil }
+        let images = try? AppServices.store.writer.read { db in
+            try Data.fetchAll(db, sql: """
+                SELECT DISTINCT i.data FROM messageImage i
+                JOIN agentRun r ON r.userMessageId = i.messageId
+                JOIN message m ON m.agentRunId = r.id
+                WHERE r.id = ? OR m.expenseId = ?
+                """, arguments: [runId?.uuidString, expenseId?.uuidString])
+        }
+        return images?.compactMap { ReceiptPhotoMetadata.location(in: $0, occurredAt: occurredAt) }.first
     }
 
     private static func biasRegion(ledgerId: UUID, occurredAt: Date) -> MKCoordinateRegion? {

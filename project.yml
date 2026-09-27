@@ -48,6 +48,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSCameraUsageDescription: 拍摄小票，交给 Agent 识别记账。
+        NSLocationWhenInUseUsageDescription: 拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给你配置的 AI 服务进行识别。
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false

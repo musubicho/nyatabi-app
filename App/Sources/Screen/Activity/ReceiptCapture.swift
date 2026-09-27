@@ -1,3 +1,4 @@
+import CoreLocation
 import LedgerPersistence
 import PhotosUI
 import UIKit
@@ -21,6 +22,8 @@ extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationC
             return
         }
         if source == .camera, UIImagePickerController.isSourceTypeAvailable(.camera) {
+            receiptCaptureLocation = ReceiptCaptureLocation()
+            receiptCaptureLocation?.start()
             let picker = UIImagePickerController()
             picker.sourceType = .camera
             picker.delegate = self
@@ -35,11 +38,17 @@ extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationC
     }
 
     func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        let capturedAt = (info[.mediaMetadata] as? [String: Any]).flatMap(ReceiptPhotoMetadata.captureDate)
+        let location = capturedAt.flatMap { receiptCaptureLocation?.location(at: $0) }
+        receiptCaptureLocation?.stop()
+        receiptCaptureLocation = nil
         picker.dismiss(animated: true)
-        if let image = info[.originalImage] as? UIImage { sendReceipt(image) }
+        if let image = info[.originalImage] as? UIImage { sendReceipt(image, location: location, capturedAt: capturedAt ?? Date()) }
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        receiptCaptureLocation?.stop()
+        receiptCaptureLocation = nil
         picker.dismiss(animated: true)
     }
 
@@ -52,8 +61,9 @@ extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationC
         }
     }
 
-    private func sendReceipt(_ image: UIImage) {
-        guard let data = Self.receiptJPEG(image) else { return }
+    private func sendReceipt(_ image: UIImage, location: CLLocation? = nil, capturedAt: Date = Date()) {
+        guard let jpeg = Self.receiptJPEG(image) else { return }
+        let data = ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt)
         openChat()?.send("记这张小票", images: [AgentImage(mimeType: "image/jpeg", data: data)])
     }
 

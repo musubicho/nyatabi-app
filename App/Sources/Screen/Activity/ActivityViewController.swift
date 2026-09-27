@@ -20,6 +20,7 @@ final class ActivityViewController: UIViewController {
     }
 
     private var receiptSource: ReceiptSource?
+    var receiptCaptureLocation: ReceiptCaptureLocation?
     let ledger: Ledger
     private var total = Money(minor: 0, currency: "CNY")
     private var missingRates: [String] = []
