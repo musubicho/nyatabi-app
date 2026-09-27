@@ -10,6 +10,7 @@ struct LedgerStatsView: View {
     var body: some View {
         if let stats {
             List {
+                Group {
                 if !stats.missingRates.isEmpty {
                     Label("缺少 \(stats.missingRates.joined(separator: "、")) 汇率，未计入", systemImage: "exclamationmark.triangle")
                         .font(.footnote)
@@ -33,8 +34,12 @@ struct LedgerStatsView: View {
                         StatsRow(title: category.name, shared: category.shared, personal: category.personal, total: category.total)
                     }
                 }
+                }
+                .listRowBackground(Color.cardBackground)
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Color.pageBackground)
         } else {
             ProgressView()
         }

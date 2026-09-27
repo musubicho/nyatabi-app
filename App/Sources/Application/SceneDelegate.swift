@@ -24,6 +24,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 final class NavigationController: UINavigationController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        navigationBar.largeTitleTextAttributes = [.font: Self.rounded(.largeTitle, weight: .bold)]
+        navigationBar.titleTextAttributes = [.font: Self.rounded(.headline, weight: .semibold)]
+    }
+
+    private static func rounded(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
+        let size = UIFont.preferredFont(forTextStyle: style).pointSize
+        let font = UIFont.systemFont(ofSize: size, weight: weight)
+        return UIFont(descriptor: font.fontDescriptor.withDesign(.rounded) ?? font.fontDescriptor, size: size)
+    }
+
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {
         topViewController?.navigationItem.backButtonDisplayMode = .minimal
         super.pushViewController(viewController, animated: animated)

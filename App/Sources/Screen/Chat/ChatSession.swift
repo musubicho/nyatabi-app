@@ -6,11 +6,12 @@ import LedgerPersistence
 
 @MainActor
 final class ChatSession {
-    let ledger: Ledger
+    let scope: ChatScope
     let conversation: Conversation
+    var defaultTargetId: UUID?
     private let store = AppServices.store
     private var task: Task<Void, Never>?
-    private var runtime: PiAgentRuntime?
+    private var runtime: AgentSession?
     private var currentRunId: UUID?
     private var activeTextId: String?
     private var activeText = ""
@@ -24,9 +25,16 @@ final class ChatSession {
 
     var isStreaming: Bool { task != nil }
 
-    init(ledger: Ledger) throws {
-        self.ledger = ledger
-        conversation = try store.openConversation(ledgerId: ledger.id)
+    init(scope: ChatScope, defaultTargetId: UUID? = nil) throws {
+        self.scope = scope
+        self.defaultTargetId = defaultTargetId
+        conversation = try store.openConversation(scope: scope.conversationScope)
+    }
+
+    func targetLedger(for message: Message) -> Ledger? {
+        if let ledger = scope.ledger { return ledger }
+        guard let id = message.targetLedgerId else { return nil }
+        return try? store.writer.read { try Ledger.fetchOne($0, key: id.uuidString) }
     }
 
     @discardableResult
@@ -56,12 +64,26 @@ final class ChatSession {
 
     func stop() {
         task?.cancel()
-        if let currentRunId { runtime?.abort(id: currentRunId.uuidString) }
     }
 
     func accept(_ proposal: Message, place: Candidate? = nil) throws {
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
         if proposal.kind == .repayment { return try store.acceptRepayment(messageId: proposal.id, ledgerId: ledger.id) }
         try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id, place: place)
+    }
+
+    func acceptLedger(_ proposal: Message, myName: String? = nil) throws -> Ledger {
+        let ledger = try store.acceptLedgerProposal(messageId: proposal.id, myName: myName)
+        guard ledger.defaultCurrency != ledger.settlementCurrency else { return ledger }
+        Task.detached { [store] in
+            guard let result = try? await ExchangeRateFetcher.fetch(settlement: ledger.settlementCurrency, currencies: [ledger.defaultCurrency]) else { return }
+            try? store.setRates(ledgerId: ledger.id, result.rates, source: .fetched, asOf: result.asOf)
+        }
+        return ledger
+    }
+
+    func setTarget(_ proposal: Message, ledgerId: UUID) throws {
+        try store.setProposalTarget(messageId: proposal.id, ledgerId: ledgerId)
     }
 
     func dismiss(_ proposal: Message) {
@@ -71,34 +93,36 @@ final class ChatSession {
     private func run(_ prepared: PreparedAgentRun) {
         let runId = prepared.run.id
         currentRunId = runId
-        task = Task { [store, conversation, ledger] in
+        task = Task { [self, store, conversation, scope, defaultTargetId] in
             var status: AgentRunStatus = .failed
             var errorText: String?
             do {
                 let settings = AgentSettings.load()
-                let prompt = try AgentContextBuilder.systemPrompt(store: store, ledger: ledger)
+                let prompt = try AgentContextBuilder.systemPrompt(store: store, scope: scope, conversationId: conversation.id, defaultTargetId: defaultTargetId)
                 let cards = try store.agentProposalContext(conversationId: conversation.id)
                 let system = cards.isEmpty ? prompt : prompt + "\n\n现有记账卡片状态：\n" + cards
-                let config = try settings.configurationJSON(conversationId: conversation.id, systemPrompt: system, historyJSON: prepared.historyJSON)
-                let runtime = try PiAgentRuntime(configurationJSON: config) { [weak self] operation, payload in
-                    guard let self else { throw CancellationError() }
-                    return try await self.handle(operation: operation, payload: payload, runId: runId)
-                }
+                let config = try settings.configuration(conversationId: conversation.id, systemPrompt: system)
+                let runtime = try AgentSession(configuration: config, snapshot: prepared.agentSnapshot(), tools: store.agentTools(for: scope),
+                    checkpoint: { checkpoint in try store.saveAgentCheckpoint(checkpoint) },
+                    onEvent: { [weak self] event in
+                        guard let self else { throw CancellationError() }
+                        try await self.handleEvent(event)
+                    })
                 self.runtime = runtime
-                let result = try await runtime.run(id: runId.uuidString, inputJSON: prepared.inputJSON)
-                let outcome = try Self.object(result)
-                switch outcome["status"] as? String {
-                case "complete": status = .complete
-                case "aborted": status = .aborted
-                case "failed": errorText = outcome["error"] as? String ?? "Agent 运行失败"
-                default: throw ChatSessionError.invalidResponse
+                let result: AgentRunResult
+                if let input = try prepared.agentInput() { result = try await runtime.prompt(input, runID: runId.uuidString) }
+                else { result = try await runtime.continue(runID: runId.uuidString) }
+                switch result {
+                case .complete: status = .complete
+                case .aborted: status = .aborted
+                case .failed(let message): errorText = message
                 }
             } catch is CancellationError {
                 status = .aborted
             } catch {
                 errorText = error.localizedDescription
             }
-            runtime?.close()
+            await runtime?.close()
             runtime = nil
             if let activeTextId, !activeText.isEmpty {
                 try? store.updateAgentText(conversationId: conversation.id, runId: runId,
@@ -122,38 +146,12 @@ final class ChatSession {
         onStreamingStateChange?()
     }
 
-    private func handle(operation: String, payload: String, runId: UUID) throws -> String {
-        let value = try Self.object(payload)
-        guard value["conversationId"] as? String == conversation.id.uuidString,
-              value["runId"] as? String == runId.uuidString, currentRunId == runId else { throw AgentStoreError.staleRun }
-        switch operation {
-        case "checkpoint":
-            guard let entry = value["entry"] as? [String: Any], let id = entry["id"] as? String,
-                  let message = entry["message"] else { throw ChatSessionError.invalidResponse }
-            try store.checkpointAgentMessage(conversationId: conversation.id, runId: runId, id: id, payload: try Self.json(message))
-        case "tool":
-            guard let name = value["name"] as? String, LedgerStore.cardTools.contains(name), let messageId = value["messageId"] as? String,
-                  let callId = value["toolCallId"] as? String, let arguments = value["arguments"] else {
-                throw ChatSessionError.invalidResponse
-            }
-            let execution = try store.executeAgentProposal(conversationId: conversation.id, runId: runId,
-                                                           assistantMessageId: messageId, toolCallId: callId,
-                                                           arguments: try Self.json(arguments))
-            if execution.isError { throw ChatSessionError.tool(execution.errorMessage ?? "工具执行失败") }
-            let result = try Self.object(execution.resultJSON)
-            return try Self.json(["content": result["content"] ?? [], "details": result["details"] ?? [:]])
-        case "event":
-            try handleEvent(value, runId: runId)
-        default: throw ChatSessionError.invalidResponse
-        }
-        return "null"
-    }
-
-    private func handleEvent(_ event: [String: Any], runId: UUID) throws {
-        switch event["type"] as? String {
-        case "text":
-            guard let id = event["messageId"] as? String, let delta = event["delta"] as? String,
-                  id.hasPrefix(runId.uuidString + ":") else { throw ChatSessionError.invalidResponse }
+    private func handleEvent(_ event: AgentEvent) throws {
+        guard event.run.conversationID == conversation.id.uuidString,
+              let runId = UUID(uuidString: event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
+        switch event.kind {
+        case .textDelta(let id, let delta):
+            guard id.hasPrefix(runId.uuidString + ":") else { throw AgentStoreError.invalidMessage }
             if activeTextId != id {
                 activeTextId = id
                 activeText = ""
@@ -171,41 +169,28 @@ final class ChatSession {
                 streamingText = activeText
                 onStreamingUpdate?(message.id, activeText)
             }
-        case "message_end":
+        case .messageEnded:
             if let id = streamingMessageId {
                 streamingMessageId = nil
                 onStreamingUpdate?(id, activeText)
             }
-        case "tool_start":
-            toolStatus = "正在生成记账卡片…"
+        case .toolStarted(let call):
+            toolStatus = switch call.name {
+            case "propose_ledger": "正在生成新账本卡片…"
+            case "propose_repayment": "正在生成还款卡片…"
+            default: "正在生成记账卡片…"
+            }
             onStreamingStateChange?()
-        case "tool_end":
+        case .toolEnded:
             toolStatus = nil
             onStreamingStateChange?()
-        case "message_start", "settled": break
-        default: throw ChatSessionError.invalidResponse
+        case .messageStarted, .settled: break
         }
     }
 
-    private static func object(_ json: String) throws -> [String: Any] {
-        guard let value = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else {
-            throw ChatSessionError.invalidResponse
-        }
-        return value
-    }
-
-    private static func json(_ value: Any) throws -> String {
-        String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]), as: UTF8.self)
-    }
 }
 
 private enum ChatSessionError: LocalizedError {
-    case notConfigured, invalidResponse, tool(String)
-    var errorDescription: String? {
-        switch self {
-        case .notConfigured: "未配置 AI 服务"
-        case .invalidResponse: "Agent 响应格式无效"
-        case .tool(let message): message
-        }
-    }
+    case notConfigured
+    var errorDescription: String? { "未配置 AI 服务" }
 }

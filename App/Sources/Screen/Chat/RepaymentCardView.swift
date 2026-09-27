@@ -46,7 +46,7 @@ struct RepaymentCardView: View {
                 }
             case .accepted:
                 Label("已记录", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.matcha)
             case .dismissed:
                 Text("已取消")
                     .font(.subheadline)

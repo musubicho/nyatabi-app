@@ -91,6 +91,17 @@ final class DebugViewController: UIHostingController<DebugView> {
             controller.title = gallery.title
             return controller
         }
+        if id == "open-home-chat" { return try? ChatViewController(scope: .home) }
+        if id.hasPrefix("open-ledger-chat:") {
+            let name = String(id.dropFirst("open-ledger-chat:".count))
+            guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
+            return try? ChatViewController(ledger: ledger)
+        }
+        if id.hasPrefix("open-ledger:") {
+            let name = String(id.dropFirst("open-ledger:".count))
+            guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
+            return ActivityViewController(ledger: ledger)
+        }
         guard let fixtures = DebugFixtures.load(store: store) else { return nil }
         switch id {
         case "open-activity":
@@ -100,6 +111,9 @@ final class DebugViewController: UIHostingController<DebugView> {
         case "open-detail":
             guard let latest = try? store.writer.read({ try LedgerStore.fetchActivity($0, ledgerId: fixtures.ledger.id).first }) else { return nil }
             return ExpenseDetailViewController(expenseId: latest.id, myParticipantId: fixtures.me)
+        case "open-detail-place":
+            guard let row = try? store.writer.read({ try LedgerStore.fetchActivity($0, ledgerId: fixtures.ledger.id).first { $0.placeId != nil } }) else { return nil }
+            return ExpenseDetailViewController(expenseId: row.id, myParticipantId: fixtures.me)
         case "open-ledger-settings":
             return LedgerSettingsViewController(ledgerId: fixtures.ledger.id)
         case "open-chat":

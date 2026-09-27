@@ -119,6 +119,7 @@ enum DebugSeed {
             }
         }
         try store.setRates(ledgerId: ledger.id, ["USD": Decimal(string: "6.71")!, "JPY": Decimal(string: "0.043")!], source: .manual)
+        try DebugSeedGuests.seed(store)
     }
 }
 #endif

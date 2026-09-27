@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 
 struct ExpenseFormView: View {
-    static let categories = ["餐饮", "交通", "住宿", "门票", "购物", "其他"]
+    static let categories = CategoryPresets.all.map(\.name)
 
     let participants: [Participant]
     let currencies: [String]

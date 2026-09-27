@@ -1,3 +1,4 @@
+import AgentClient
 import Foundation
 import LedgerDomain
 import Security
@@ -71,26 +72,15 @@ struct AgentSettings: Equatable {
         return url.scheme == "https" || (url.scheme == "http" && ["127.0.0.1", "localhost", "::1"].contains(host))
     }
 
-    func configurationJSON(conversationId: UUID, systemPrompt: String, historyJSON: String) throws -> String {
-        let history = try JSONSerialization.jsonObject(with: Data(historyJSON.utf8))
-        let schema = try JSONSerialization.jsonObject(with: Data(ExpenseProposal.inputSchema.utf8))
-        let repaymentSchema = try JSONSerialization.jsonObject(with: Data(RepaymentProposal.inputSchema.utf8))
-        let api = provider == .anthropic ? "anthropic-messages" : "openai-completions"
-        let url = provider == .anthropic ? "https://api.anthropic.com" : baseURL
-        let config: [String: Any] = [
-            "conversationId": conversationId.uuidString, "systemPrompt": systemPrompt, "apiKey": apiKey,
-            // pi-ai omits the output cap when maxTokens is 0; OpenAI-compatible hosts have differing limits.
-            "model": ["id": model, "name": model, "provider": provider.rawValue, "api": api, "baseUrl": url,
-                      "reasoning": false, "input": readsImages ? ["text", "image"] : ["text"], "contextWindow": 200_000, "maxTokens": provider == .anthropic ? 16_000 : 0,
-                      "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0]],
-            "history": history,
-            "tools": [["name": "propose_expense", "label": "记账卡片",
-                       "description": "为一张账单生成一张待确认记账卡片；逐项目分摊时用 items，按指定金额分摊时用 shares，一次确认整张账单。", "parameters": schema],
-                      ["name": "propose_repayment", "label": "还款卡片",
-                       "description": "成员之间直接转账还钱（不是消费）时，生成一张待确认还款卡片。", "parameters": repaymentSchema]],
-        ]
-        return String(decoding: try JSONSerialization.data(withJSONObject: config), as: UTF8.self)
+    func configuration(conversationId: UUID, systemPrompt: String) throws -> AgentConfiguration {
+        guard let url = URL(string: provider == .anthropic ? "https://api.anthropic.com" : baseURL) else {
+            throw AgentError.invalidConfiguration("Invalid provider URL")
+        }
+        return AgentConfiguration(conversationID: conversationId.uuidString, systemPrompt: systemPrompt,
+            model: AgentModel(id: model, api: provider == .anthropic ? .anthropic : .openAI, baseURL: url,
+                              supportsImages: readsImages, maxTokens: provider == .anthropic ? 16_000 : 0), apiKey: apiKey)
     }
+
 }
 
 enum Keychain {

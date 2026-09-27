@@ -3,10 +3,20 @@ import UIKit
 
 struct AgentSettingsView: View {
     @State private var settings = AgentSettings.load()
+    @State private var myName = (try? AppServices.store.profile()?.displayName) ?? ""
+    @State private var nameError: String?
     var onSave: () -> Void
 
     var body: some View {
         Form {
+            Section {
+                TextField("我的名字", text: $myName)
+                if let nameError { Text(nameError).font(.footnote).foregroundStyle(.red) }
+            } header: {
+                Text("我")
+            } footer: {
+                Text("新建账本时会用这个名字把你加为成员；已有账本里的名字不会跟着改。")
+            }
             Section("服务") {
                 Picker("Provider", selection: $settings.provider) {
                     ForEach(AgentProviderKind.allCases) { Text($0.title).tag($0) }
@@ -44,6 +54,12 @@ struct AgentSettingsView: View {
             }
             Section {
                 Button("保存") {
+                    if !myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        do { try AppServices.store.setProfileName(myName) } catch {
+                            nameError = error.localizedDescription
+                            return
+                        }
+                    }
                     settings.save()
                     onSave()
                 }

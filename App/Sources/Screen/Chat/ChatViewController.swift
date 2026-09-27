@@ -6,29 +6,34 @@ import UIKit
 
 final class ChatViewController: UIViewController {
     private enum Section { case main }
-    private enum PlaceLookup { case searching, candidates([Candidate]) }
+    private static let referenceItem = UUID(uuidString: "00000000-0000-0000-0000-00000000C0DE")!
+    enum PlaceLookup { case searching, candidates([Candidate]) }
 
-    private let session: ChatSession
+    let session: ChatSession
     private var messages: [UUID: Message] = [:]
     private var observation: AnyDatabaseCancellable?
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, UUID>!
-    private let composer: ChatComposerView
+    let composer: ChatComposerView
     private var pendingSend: (UUID, ChatSendOrigin)?
     private var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
     private var pinnedToBottom = true
-    private var placeLookups: [UUID: PlaceLookup] = [:]
-    private var placeOverrides: [UUID: ProposalPlaceChoice] = [:]
+    var placeLookups: [UUID: PlaceLookup] = [:]
+    var placeOverrides: [UUID: ProposalPlaceChoice] = [:]
     private var images: [UUID: [UIImage]] = [:]
 
-    init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
+    convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
+        try self.init(scope: .ledger(ledger), composer: composer)
+    }
+
+    init(scope: ChatScope, defaultTargetId: UUID? = nil, composer: ChatComposerView? = nil) throws {
         self.composer = composer ?? ChatComposerView()
         focusOnArrival = composer != nil
-        session = try ChatSession(ledger: ledger)
+        session = try ChatSession(scope: scope, defaultTargetId: defaultTargetId)
         super.init(nibName: nil, bundle: nil)
-        title = "Agent"
-        navigationItem.subtitle = ledger.name
+        title = scope.title
+        navigationItem.subtitle = scope.subtitle
         navigationItem.largeTitleDisplayMode = .never
     }
 
@@ -37,7 +42,7 @@ final class ChatViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .pageBackground
         configureViews()
         configureDataSource()
         bindSession()
@@ -75,6 +80,7 @@ final class ChatViewController: UIViewController {
     private func configureViews() {
         var config = UICollectionLayoutListConfiguration(appearance: .plain)
         config.showsSeparators = false
+        config.backgroundColor = .pageBackground
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewCompositionalLayout.list(using: config))
         collectionView.keyboardDismissMode = .interactive
         collectionView.delegate = self
@@ -161,22 +167,58 @@ final class ChatViewController: UIViewController {
             cell.onHeightChange = { [weak self] in self?.relayoutStreamingCell() }
         }
         let proposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
-            let preview = ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: session.ledger, store: AppServices.store)
+            let target = session.targetLedger(for: message)
+            let preview = (target.map { ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: $0, store: AppServices.store) }
+                ?? .failure(ProposalError.ledgerUnavailable))
+                .mapError { error -> Error in
+                    guard session.scope.ledger == nil, let target, case ProposalError.unknownMember(let name) = error else { return error }
+                    return MemberNotInLedger(name: name, ledger: target.name)
+                }
             let occurredAt = (try? preview.get())?.occurredAt ?? message.createdAt
+            let chip = session.scope.ledger == nil && message.proposalState == .pending
+            let options = chip ? activeLedgers() : []
             cell.contentConfiguration = UIHostingConfiguration {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                if chip {
+                    ProposalTargetChip(current: target, options: options) { [weak self] ledger in self?.retarget(message, to: ledger) }
+                }
                 ProposalCardView(
                     state: message.proposalState ?? .dismissed,
                     preview: preview,
                     placeRow: placeRow(for: message, occurredAt: occurredAt),
                     onAccept: { [weak self] in self?.accept(message) },
                     onDismiss: { [weak self] in self?.session.dismiss(message) },
-                    onOpen: { [weak self] in self?.openExpense(message.expenseId) },
+                    onOpen: { [weak self] in self?.openExpense(message.expenseId, ledgerId: target?.id) },
                     onSelectPlace: { [weak self] candidate in self?.selectPlace(candidate, for: message) }
                 )
+                }
+            }
+        }
+        let ledgerProposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
+            let proposal = try? LedgerProposal.decode(message.payload ?? "")
+            let myName = try? AppServices.store.profile()?.displayName
+            let created = message.proposalState == .accepted ? session.targetLedger(for: message) : nil
+            cell.contentConfiguration = UIHostingConfiguration {
+                LedgerProposalCardView(state: message.proposalState ?? .dismissed, proposal: proposal, myName: myName, created: created,
+                                       onAccept: { [weak self] in self?.acceptLedger(message, proposal: proposal) },
+                                       onRevise: { [weak self] in self?.revise() },
+                                       onOpen: { [weak self] in created.map { self?.openLedger($0) } })
+            }
+        }
+        let reference = UICollectionView.CellRegistration<UICollectionViewListCell, UUID> { [unowned self] cell, _, _ in
+            let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
+            cell.contentConfiguration = UIHostingConfiguration {
+                Label("引用 首屏对话\(day) ›", systemImage: "arrow.uturn.backward")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, Spacing.m)
+                    .frame(height: 30)
+                    .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                    .frame(maxWidth: .infinity)
             }
         }
         let repayment = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
-            let participants = (try? AppServices.store.participants(ledgerId: session.ledger.id)) ?? []
+            let participants = session.targetLedger(for: message).flatMap { try? AppServices.store.participants(ledgerId: $0.id) } ?? []
             let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
             let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
             cell.contentConfiguration = UIHostingConfiguration {
@@ -198,7 +240,19 @@ final class ChatViewController: UIViewController {
             }
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, id in
+            let cell = dequeue(collectionView, indexPath, id)
+            (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
+            cell.backgroundColor = .clear
+            return cell
+        }
+        func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: UUID) -> UICollectionViewCell {
+            if id == Self.referenceItem {
+                return collectionView.dequeueConfiguredReusableCell(using: reference, for: indexPath, item: id)
+            }
             guard let message = messages[id] else { return UICollectionViewCell() }
+            if message.kind == .ledgerProposal {
+                return collectionView.dequeueConfiguredReusableCell(using: ledgerProposal, for: indexPath, item: message)
+            }
             if message.kind == .proposal {
                 return collectionView.dequeueConfiguredReusableCell(using: proposal, for: indexPath, item: message)
             }
@@ -246,6 +300,7 @@ final class ChatViewController: UIViewController {
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
         var snapshot = NSDiffableDataSourceSnapshot<Section, UUID>()
         snapshot.appendSections([.main])
+        if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
         snapshot.appendItems(list.map(\.id))
         let existing = Set(dataSource.snapshot().itemIdentifiers)
         var reload: [UUID] = []
@@ -273,6 +328,7 @@ final class ChatViewController: UIViewController {
     }
 
     private func cellKind(_ message: Message) -> Int {
+        if message.kind == .ledgerProposal { return 5 }
         if message.kind == .proposal { return 3 }
         if message.kind == .repayment { return 4 }
         return switch (message.role, message.status) {
@@ -332,7 +388,10 @@ final class ChatViewController: UIViewController {
     private func startPlaceSearchIfNeeded(message: Message, hint: PlaceHint, occurredAt: Date) {
         guard placeLookups[message.id] == nil else { return }
         placeLookups[message.id] = .searching
-        let ledgerId = session.ledger.id
+        guard let ledgerId = session.targetLedger(for: message)?.id else {
+            placeLookups[message.id] = .candidates([])
+            return
+        }
         Task { [weak self] in
             let results = await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: occurredAt)
             guard let self else { return }
@@ -355,11 +414,11 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    private func openExpense(_ expenseId: UUID?) {
-        guard let expenseId else { return }
+    private func openExpense(_ expenseId: UUID?, ledgerId: UUID?) {
+        guard let expenseId, let ledgerId else { return }
         let store = AppServices.store
         let me = try? store.writer.read { db in
-            try Member.filter(Column("ledgerId") == session.ledger.id.uuidString && Column("actorId") == store.actorId.uuidString).fetchOne(db)?.participantId
+            try Member.filter(Column("ledgerId") == ledgerId.uuidString && Column("actorId") == store.actorId.uuidString).fetchOne(db)?.participantId
         }
         navigationController?.pushViewController(ExpenseDetailViewController(expenseId: expenseId, myParticipantId: me), animated: true)
     }
@@ -388,7 +447,25 @@ final class ChatViewController: UIViewController {
     }
 }
 
+private struct MemberNotInLedger: LocalizedError {
+    var name: String
+    var ledger: String
+    var errorDescription: String? { "\(name) 不在 \(ledger)，换个账本或让 AI 改一下" }
+}
+
 extension ChatViewController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        dataSource.itemIdentifier(for: indexPath) == Self.referenceItem
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        collectionView.deselectItem(at: indexPath, animated: true)
+        let open = navigationController?.viewControllers.last { ($0 as? ChatViewController)?.session.scope.ledger == nil && $0 !== self }
+        if let open { navigationController?.popToViewController(open, animated: true); return }
+        guard let chat = try? ChatViewController(scope: .home) else { return }
+        navigationController?.pushViewController(chat, animated: true)
+    }
+
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView.isDragging || scrollView.isDecelerating else { return }
         let distance = scrollView.contentSize.height - scrollView.bounds.height - scrollView.contentOffset.y + scrollView.adjustedContentInset.bottom

@@ -19,26 +19,41 @@ struct ExpensePlaceSection: View {
     var body: some View {
         Section("地点") {
             if let place {
-                Button {
-                    onOpenMap(place.id)
-                } label: {
-                    PlaceSummary(place: place)
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Button { onOpenMap(place.id) } label: { PlaceSnapshotView(place: place) }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("在地图中查看")
+                    HStack(spacing: Spacing.s) {
+                        PlaceSummary(place: place)
+                        Spacer(minLength: 0)
+                        Button { navigate(to: place) } label: {
+                            Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
+                                .frame(width: 36, height: 36)
+                                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("导航到这里")
+                        Menu {
+                            Button("更换地点", systemImage: "arrow.2.squarepath") {
+                                nameInput = place.name
+                                showNameAlert = true
+                            }
+                            Button("移除地点", systemImage: "trash", role: .destructive) { removePlace() }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .foregroundStyle(.primary)
+                                .frame(width: 36, height: 36)
+                                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("更换或移除地点")
+                    }
                 }
-                .buttonStyle(.plain)
-                Button("导航到这里", systemImage: "arrow.triangle.turn.up.right.diamond") {
-                    let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
-                    item.name = place.name
-                    item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
-                }
-                Button("更换地点") {
-                    nameInput = place.name
-                    showNameAlert = true
-                }
-                Button("移除地点", role: .destructive) { removePlace() }
+                .padding(.vertical, Spacing.xs)
             } else if let hint = decodedHint {
-                Button("重新搜索") { searchRequest = .hint(hint) }
+                Button("重新搜索地点", systemImage: "magnifyingglass") { searchRequest = .hint(hint) }
             } else {
-                Button("添加地点") {
+                Button("添加地点", systemImage: "mappin.and.ellipse") {
                     nameInput = ""
                     showNameAlert = true
                 }
@@ -67,6 +82,12 @@ struct ExpensePlaceSection: View {
     private var decodedHint: PlaceHint? {
         guard let placeQuery, let data = placeQuery.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(PlaceHint.self, from: data)
+    }
+
+    private func navigate(to place: Place) {
+        let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
+        item.name = place.name
+        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
     }
 
     private func setPlace(_ candidate: Candidate) {
@@ -103,17 +124,15 @@ private struct PlaceSummary: View {
     var place: Place
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            PlaceSnapshotView(place: place)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-                if let address = place.address, !address.isEmpty {
-                    Text(address)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.body.weight(.medium))
+                .lineLimit(1)
+            if let address = place.address, !address.isEmpty {
+                Text(address)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
         }
     }
@@ -196,9 +215,9 @@ private struct PlaceSnapshotView: View {
                 else { ProgressView() }
             }
         }
-        .frame(height: 140)
+        .frame(height: 120)
         .frame(maxWidth: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Spacing.m, style: .continuous))
         .task(id: place.id) { await loadSnapshot() }
     }
 

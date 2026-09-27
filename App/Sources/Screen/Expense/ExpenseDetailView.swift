@@ -19,24 +19,43 @@ struct ExpenseDetailView: View {
 
     private func content(_ detail: ExpenseDetail) -> some View {
         List {
+            Group {
             Section {
                 header(detail)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+                    .padding(.horizontal, Spacing.s)
+                    .listRowInsets(EdgeInsets())
             }
-            Section("付款") {
+            Section("分账") {
                 ForEach(detail.payments, id: \.self) { payment in
-                    AmountRow(title: payment.participantName, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor), settled: nil)
+                    PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
+                }
+                if detail.shares.count <= 1 {
+                    Label("个人消费，不参与分账", systemImage: "checkmark.circle")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(detail.shares, id: \.self) { share in
+                        PersonRow(
+                            name: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
+                            initial: share.participantName,
+                            subtitle: shareSubtitle(share, detail),
+                            amount: detail.money(share.owedMinor)
+                        )
+                    }
                 }
             }
-            Section("分摊 · \(detail.shares.count) 人") {
-                ForEach(detail.shares, id: \.self) { share in
-                    AmountRow(
-                        title: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
-                        subtitle: nil,
-                        amount: detail.money(share.owedMinor),
-                        settled: detail.settled(share.owedMinor)
-                    )
+            if detail.lines.count > 1 {
+                Section("明细 · \(detail.lines.count) 项") {
+                    ForEach(detail.lines) { line in
+                        HStack(spacing: Spacing.s) {
+                            Text(line.name).lineLimit(1)
+                            Spacer(minLength: Spacing.xs)
+                            if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
+                            Text(detail.money(line.amountMinor).formatted).monospacedDigit()
+                        }
+                        .font(.subheadline)
+                    }
                 }
             }
             ExpensePlaceSection(
@@ -47,63 +66,85 @@ struct ExpenseDetailView: View {
                 placeQuery: detail.placeQuery,
                 onOpenMap: onOpenMap
             )
-            if detail.lines.count > 1 {
-                Section("明细") {
-                    ForEach(detail.lines) { line in
-                        AmountRow(title: line.name, subtitle: line.quantity > 1 ? "× \(line.quantity)" : nil, amount: detail.money(line.amountMinor), settled: nil)
-                    }
-                }
-            }
             if let note = detail.expense.note, !note.isEmpty {
-                Section("备注") {
-                    Text(note)
-                        .textSelection(.enabled)
+                Section {
+                    Label {
+                        Text(note).textSelection(.enabled)
+                    } icon: {
+                        Image(systemName: "text.alignleft").foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline)
                 }
             }
             Section {
             } footer: {
-                Text("\(detail.expense.source == .agent ? "由 Agent 记录" : "手动记录") · \(detail.expense.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                Text("\(detail.expense.source == .agent ? "由 Agent 记录" : "手动记录") · \(ExpenseDates.day(detail.expense.createdAt)) \(ExpenseDates.time(detail.expense.createdAt))")
             }
+            }
+            .listRowBackground(Color.cardBackground)
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.pageBackground)
+        .listSectionSpacing(Spacing.l)
+        .contentMargins(.top, Spacing.s, for: .scrollContent)
     }
 
     private func header(_ detail: ExpenseDetail) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let category = detail.expense.category {
-                Text(category)
+        let category = detail.expense.category
+        let color = Color(uiColor: CategoryStyle.color(for: category))
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.s) {
+                Image(systemName: CategoryStyle.symbol(for: category))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(color)
+                    .frame(width: 28, height: 28)
+                    .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+                Text(category?.isEmpty == false ? category! : "未分类")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             Text(detail.expense.merchant)
                 .font(.title2.weight(.semibold))
-            Text(detail.total.formatted)
-                .font(.largeTitle.weight(.bold))
-                .monospacedDigit()
-            if let settled = detail.settled(detail.total.minor) {
-                Text("≈ \(settled.formatted)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                .padding(.top, Spacing.xs)
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                Text(detail.total.formatted)
+                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let settled = detail.settled(detail.total.minor) {
+                    Text("≈ \(settled.formatted)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
             if let original = detail.expense.original {
                 Text("标价 \(original.formatted)")
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
             Text(occurredLabel(detail.expense))
-                .font(.subheadline)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func shareSubtitle(_ share: ExpenseDetail.Share, _ detail: ExpenseDetail) -> String {
+        let total = detail.total.minor
+        let percent = total > 0 ? "\(Int((Double(share.owedMinor) / Double(total) * 100).rounded()))%" : nil
+        let settled = detail.settled(share.owedMinor).map { "≈ \($0.formatted)" }
+        return [percent, settled].compactMap { $0 }.joined(separator: " · ")
+    }
+
     private func occurredLabel(_ expense: Expense) -> String {
         let zone = TimeZone(identifier: expense.timeZone) ?? .current
         let label = ExpenseDates.label(expense.occurredAt, expense.endsAt, timeZone: zone)
-        guard zone.secondsFromGMT(for: expense.occurredAt) != TimeZone.current.secondsFromGMT(for: expense.occurredAt) else { return label }
-        return "\(label) · \(zone.localizedName(for: .shortGeneric, locale: .current) ?? zone.identifier)"
+        guard let name = ExpenseDates.zoneName(zone, at: expense.occurredAt) else { return label }
+        return "\(label) · \(name)"
     }
 
     private static func methodName(_ method: String) -> String {
@@ -117,34 +158,32 @@ struct ExpenseDetailView: View {
     }
 }
 
-private struct AmountRow: View {
-    var title: String
+private struct PersonRow: View {
+    private static let palette: [Color] = [.indigo, .green, .orange, .pink, .teal, .purple, .blue, .brown]
+
+    var name: String
+    var initial: String
     var subtitle: String?
     var amount: Money
-    var settled: Money?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: Spacing.m) {
+            Text(initial.prefix(1).uppercased())
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(Self.palette[initial.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Self.palette.count], in: Circle())
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                Text(name).lineLimit(1)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(amount.formatted)
-                    .monospacedDigit()
-                if let settled {
-                    Text("≈ \(settled.formatted)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-            }
+            Spacer(minLength: Spacing.s)
+            Text(amount.formatted).monospacedDigit()
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

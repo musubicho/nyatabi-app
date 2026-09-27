@@ -12,16 +12,23 @@ final class ActivityViewController: UIViewController {
 
     fileprivate enum Item: Hashable {
         case balance
+        case filterSpacer
+        case filterResult
+        case empty
         case expense(UUID)
         case transfer(UUID)
     }
 
     private var receiptSource: ReceiptSource?
-    private let ledger: Ledger
+    let ledger: Ledger
     private var total = Money(minor: 0, currency: "CNY")
     private var missingRates: [String] = []
     private var settlementHost: UIHostingController<AnyView>?
-    private var rows: [UUID: ActivityRow] = [:]
+    var rows: [UUID: ActivityRow] = [:]
+    private var allRows: [ActivityRow] = []
+    private var filter = ActivityFilter()
+    private var rates: [String: Decimal] = [:]
+    private let filterBar = ActivityFilterBar()
     private var settlement = Settlement(currency: "", rows: [], missingRates: [])
     private var myParticipantId: UUID?
     private var observations: [AnyDatabaseCancellable] = []
@@ -36,9 +43,7 @@ final class ActivityViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         title = ledger.name
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in
-                self?.navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id), animated: true)
-            },
+            UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
             UIAction(title: "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
@@ -77,25 +82,57 @@ final class ActivityViewController: UIViewController {
     private func configureCollectionView() {
         var config = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
         config.headerMode = .supplementary
-        config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, case .transfer(let id) = dataSource.itemIdentifier(for: indexPath) else { return nil }
-            return UISwipeActionsConfiguration(actions: [UIContextualAction(style: .destructive, title: "删除") { _, _, done in
-                do { try AppServices.store.deleteTransfer(id: id); done(true) } catch { done(false) }
-            }])
+        config.headerTopPadding = 0
+        config.backgroundColor = .pageBackground
+        config.itemSeparatorHandler = { indexPath, separator in
+            guard indexPath.section == 0 else { return separator }
+            var hidden = separator
+            hidden.topSeparatorVisibility = .hidden
+            hidden.bottomSeparatorVisibility = .hidden
+            return hidden
         }
-        let layout = UICollectionViewCompositionalLayout.list(using: config)
+        config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
+            guard let self else { return nil }
+            switch dataSource.itemIdentifier(for: indexPath) {
+            case .expense(let id): return expenseSwipeActions(id: id)
+            case .transfer(let id):
+                return UISwipeActionsConfiguration(actions: [UIContextualAction(style: .destructive, title: "删除") { _, _, done in
+                    do { try AppServices.store.deleteTransfer(id: id); done(true) } catch { done(false) }
+                }])
+            default: return nil
+            }
+        }
+        let layout = UICollectionViewCompositionalLayout { index, environment in
+            var sectionConfig = config
+            if index == 0 { sectionConfig.headerMode = .none }
+            let section = NSCollectionLayoutSection.list(using: sectionConfig, layoutEnvironment: environment)
+            section.contentInsets.top = index == 0 ? Spacing.s : 0
+            section.contentInsets.bottom = index == 0 ? 0 : Spacing.xs
+            return section
+        }
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        collectionView.backgroundColor = .pageBackground
         collectionView.delegate = self
         collectionView.keyboardDismissMode = .interactive
         view.addSubview(collectionView)
+
+        filterBar.onChange = { [weak self] filter in
+            self?.filter = filter
+            self?.applyFilter(animated: false)
+        }
+        collectionView.addSubview(filterBar)
 
         configureBottomBar()
         collectionView.contentInset.bottom = 72
         collectionView.verticalScrollIndicatorInsets.bottom = 72
     }
 
-    private func openMap(placeId: UUID? = nil) {
+    private func openStats() {
+        navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id), animated: true)
+    }
+
+    func openMap(placeId: UUID? = nil) {
         navigationController?.pushViewController(LedgerMapViewController(ledgerId: ledger.id, initialPlaceId: placeId), animated: true)
     }
 
@@ -106,6 +143,9 @@ final class ActivityViewController: UIViewController {
                     self?.confirmSettle(transfer)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.pageBackground)
+            .listRowBackground(Color.cardBackground)
             .navigationTitle("分账")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) {
@@ -134,6 +174,26 @@ final class ActivityViewController: UIViewController {
         if collectionView.contentInset.bottom != inset {
             collectionView.contentInset.bottom = inset
             collectionView.verticalScrollIndicatorInsets.bottom = inset
+        }
+        positionFilterBar()
+    }
+
+    private func positionFilterBar() {
+        let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
+        guard let indexPath = dataSource.indexPath(for: .filterSpacer),
+              let spacer = collectionView.layoutAttributesForItem(at: indexPath)?.frame else { return }
+        filterBar.frame = CGRect(x: 0, y: max(spacer.minY, visibleTop), width: collectionView.bounds.width, height: ActivityFilterBar.height)
+        collectionView.bringSubviewToFront(filterBar)
+        let pinned = spacer.minY < visibleTop - 0.5
+        collectionView.topEdgeEffect.style = pinned ? .hard : .automatic
+        guard pinned != filterBar.interactions.contains(where: { $0 is UIScrollEdgeElementContainerInteraction }) else { return }
+        if pinned {
+            let edge = UIScrollEdgeElementContainerInteraction()
+            edge.scrollView = collectionView
+            edge.edge = .top
+            filterBar.addInteraction(edge)
+        } else {
+            filterBar.interactions.filter { $0 is UIScrollEdgeElementContainerInteraction }.forEach(filterBar.removeInteraction)
         }
     }
 
@@ -195,11 +255,55 @@ final class ActivityViewController: UIViewController {
 
     private func configureDataSource() {
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in
-            cell.backgroundConfiguration = .listCell()
+            cell.configurationUpdateHandler = nil
             switch item {
             case .balance:
                 cell.contentConfiguration = UIHostingConfiguration {
-                    LedgerOverviewView(total: total, missingRates: missingRates, settlement: settlement, myParticipantId: myParticipantId) { [weak self] in self?.showSettlement() }
+                    LedgerSummaryCardsView(
+                        total: total, missingRates: missingRates, expenseCount: allRows.count(where: { $0.kind == .expense }),
+                        settlement: settlement, myParticipantId: myParticipantId,
+                        onSettlement: { [weak self] in self?.showSettlement() },
+                        onStats: { [weak self] in self?.openStats() }
+                    )
+                }.margins(.all, 0)
+                cell.backgroundConfiguration = .clear()
+                cell.accessories = []
+                return
+            case .filterSpacer:
+                cell.contentConfiguration = UIHostingConfiguration { Color.clear.frame(height: ActivityFilterBar.height) }.margins(.all, 0)
+                cell.backgroundConfiguration = .clear()
+                cell.accessories = []
+                return
+            case .filterResult:
+                let summary = ActivityFilter.summary(Array(rows.values), rates: rates, target: settlement.currency.isEmpty ? total.currency : settlement.currency)
+                cell.contentConfiguration = UIHostingConfiguration {
+                    FilterResultView(summary: summary) { [weak self] in self?.filterBar.clear() }
+                }.margins(.vertical, 0).margins(.horizontal, 0)
+                cell.backgroundConfiguration = .clear()
+                cell.accessories = []
+                return
+            case .empty where filter.isActive:
+                cell.contentConfiguration = UIHostingConfiguration {
+                    ContentUnavailableView {
+                        Label("没有符合条件的账目", systemImage: "line.3.horizontal.decrease.circle")
+                    } actions: {
+                        Button("清除筛选") { [weak self] in self?.filterBar.clear() }
+                    }
+                }
+                cell.backgroundConfiguration = .clear()
+                cell.accessories = []
+                return
+            case .empty:
+                cell.contentConfiguration = UIHostingConfiguration {
+                    ContentUnavailableView {
+                        Label {
+                            Text("还没有消费")
+                        } icon: {
+                            Image(.mascot).resizable().scaledToFit().frame(width: 96, height: 96)
+                        }
+                    } description: {
+                        Text("在下面说一笔，或者拍张小票，我来记。")
+                    }
                 }
                 cell.backgroundConfiguration = .clear()
                 cell.accessories = []
@@ -207,11 +311,13 @@ final class ActivityViewController: UIViewController {
 
             case .expense(let id):
                 guard let row = rows[id] else { return }
-                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row, onOpenPlace: { [weak self] id in self?.openMap(placeId: id) }) }
+                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }.margins(.vertical, 10).margins(.leading, Spacing.m)
+                cell.configurationUpdateHandler = Self.cardBackground
                 cell.accessories = [.disclosureIndicator()]
             case .transfer(let id):
                 guard let row = rows[id] else { return }
-                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row, onOpenPlace: { [weak self] id in self?.openMap(placeId: id) }) }
+                cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }.margins(.vertical, 10).margins(.leading, Spacing.m)
+                cell.configurationUpdateHandler = Self.cardBackground
                 cell.accessories = []
             }
         }
@@ -221,6 +327,7 @@ final class ActivityViewController: UIViewController {
                 return
             }
             view.contentConfiguration = UIHostingConfiguration { DayHeaderView(day: day, rows: rows.values.filter { $0.day == day }) }
+                .margins(.horizontal, Spacing.xs).margins(.top, Spacing.m).margins(.bottom, Spacing.s)
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { collectionView, indexPath, item in
             collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: item)
@@ -243,30 +350,49 @@ final class ActivityViewController: UIViewController {
         observations.append(store.observeStats(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] stats in
             self?.total = Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency)
             self?.missingRates = stats.missingRates
+            self?.rates = stats.rates
             self?.reloadBalance()
         })
         observations.append(store.observeActivity(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] rows in
-            self?.rows = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
-            self?.applySnapshot(rows)
+            self?.allRows = rows
+            self?.applyFilter()
         })
         observations.append(store.observeSettlement(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] settlement in
             self?.settlement = settlement
+            self?.applyFilter()
             self?.reloadBalance()
         })
     }
 
-    private func applySnapshot(_ rows: [ActivityRow]) {
+    private func applyFilter(animated: Bool = true) {
+        let shown = filter.isActive ? allRows.filter { filter.matches($0, me: myParticipantId) } : allRows
+        rows = Dictionary(uniqueKeysWithValues: shown.map { ($0.id, $0) })
+        filterBar.options = ActivityFilterBar.Options(
+            members: settlement.rows.map { ($0.participantId, $0.participantName) },
+            categories: Dictionary(grouping: allRows.filter { $0.kind == .expense }) { $0.category ?? ActivityFilter.uncategorized }
+                .sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }.map(\.key),
+            days: Array(Set(allRows.map(\.day))).sorted { ($0.year!, $0.month!, $0.day!) > ($1.year!, $1.month!, $1.day!) },
+            hasMe: myParticipantId != nil
+        )
+        applySnapshot(shown, animated: animated)
+    }
+
+    private func applySnapshot(_ rows: [ActivityRow], animated: Bool = true) {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.summary])
-        snapshot.appendItems([.balance], toSection: .summary)
+        snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
+        if filter.isActive { snapshot.appendItems(rows.isEmpty ? [.filterResult, .empty] : [.filterResult], toSection: .summary) }
+        else if rows.isEmpty { snapshot.appendItems([.empty], toSection: .summary) }
         let grouped = Dictionary(grouping: rows) { $0.day }
         for day in grouped.keys.sorted(by: { ($0.year!, $0.month!, $0.day!) > ($1.year!, $1.month!, $1.day!) }) {
             snapshot.appendSections([.day(day)])
             snapshot.appendItems(grouped[day]!.map(\.item), toSection: .day(day))
         }
-        let previousSections = Set(dataSource.snapshot().sectionIdentifiers)
-        snapshot.reloadSections(snapshot.sectionIdentifiers.filter { previousSections.contains($0) })
-        dataSource.apply(snapshot, animatingDifferences: view.window != nil)
+        let previous = dataSource.snapshot()
+        snapshot.reloadSections(snapshot.sectionIdentifiers.filter { $0 != .summary && previous.sectionIdentifiers.contains($0) })
+        let reconfigurable = [Item.filterResult, .empty].filter { previous.indexOfItem($0) != nil && snapshot.indexOfItem($0) != nil }
+        if !reconfigurable.isEmpty { snapshot.reconfigureItems(reconfigurable) }
+        dataSource.apply(snapshot, animatingDifferences: animated && view.window != nil) { [weak self] in self?.positionFilterBar() }
     }
 
     private func confirmSettle(_ transfer: PlannedTransfer) {
@@ -294,12 +420,29 @@ final class ActivityViewController: UIViewController {
         settlementHost?.rootView = settlementView
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(.balance) != nil else { return }
-        snapshot.reconfigureItems([.balance])
-        dataSource.apply(snapshot, animatingDifferences: false)
+        snapshot.reconfigureItems([.balance, .filterResult].filter { snapshot.indexOfItem($0) != nil })
+        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in self?.positionFilterBar() }
+    }
+}
+
+extension ActivityViewController {
+    fileprivate static let cardBackground: (UICollectionViewCell, UICellConfigurationState) -> Void = { cell, state in
+        var background = UIBackgroundConfiguration.listCell().updated(for: state)
+        if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
+        cell.backgroundConfiguration = background
     }
 }
 
 extension ActivityViewController: UICollectionViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        positionFilterBar()
+    }
+
+    func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
+        guard let indexPath = indexPaths.first, case .expense(let id) = dataSource.itemIdentifier(for: indexPath) else { return nil }
+        return UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.expenseMenu(id: id) })
+    }
+
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         if case .expense = dataSource.itemIdentifier(for: indexPath) { return true }
         return false
@@ -313,10 +456,4 @@ extension ActivityViewController: UICollectionViewDelegate {
 
 private extension ActivityRow {
     var item: ActivityViewController.Item { kind == .transfer ? .transfer(id) : .expense(id) }
-
-    var day: DateComponents {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: timeZone) ?? .current
-        return calendar.dateComponents([.year, .month, .day], from: occurredAt)
-    }
 }

@@ -1,0 +1,56 @@
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import UIKit
+
+extension ChatViewController {
+    func activeLedgers() -> [Ledger] {
+        (try? AppServices.store.writer.read { db in
+            try Ledger.filter(Column("deletedAt") == nil && Column("archivedAt") == nil).order(Column("createdAt").desc).fetchAll(db)
+        }) ?? []
+    }
+
+    func retarget(_ message: Message, to ledger: Ledger) {
+        do {
+            try session.setTarget(message, ledgerId: ledger.id)
+            placeLookups[message.id] = nil
+            placeOverrides[message.id] = nil
+        } catch { showFailure("没法改到这个账本", error) }
+    }
+
+    func acceptLedger(_ message: Message, proposal: LedgerProposal?) {
+        let known = (try? AppServices.store.profile()) != nil || proposal?.myName != nil
+        guard known else { return askName { [weak self] name in self?.acceptLedger(message, myName: name) } }
+        acceptLedger(message, myName: nil)
+    }
+
+    func acceptLedger(_ message: Message, myName: String?) {
+        do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("创建账本失败", error) }
+    }
+
+    func askName(_ completion: @escaping (String) -> Void) {
+        let alert = UIAlertController(title: "怎么称呼你？", message: "新账本会把你加为成员。", preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "你的名字" }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "好", style: .default) { [weak alert] _ in
+            let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !name.isEmpty { completion(name) }
+        })
+        present(alert, animated: true)
+    }
+
+    func revise() {
+        composer.text = "改一下："
+        composer.focusInput(true)
+    }
+
+    func openLedger(_ ledger: Ledger) {
+        navigationController?.pushViewController(ActivityViewController(ledger: ledger), animated: true)
+    }
+
+    func showFailure(_ title: String, _ error: Error) {
+        let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "好", style: .default))
+        present(alert, animated: true)
+    }
+}

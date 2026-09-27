@@ -54,7 +54,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         if focused { input.becomeFirstResponder() } else { input.resignFirstResponder() }
     }
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: (inputHeight?.constant ?? 48) + (accessoryHeight?.constant ?? 0) + (noticeHeight?.constant ?? 0) + 16)
+        CGSize(width: UIView.noIntrinsicMetric, height: (inputHeight?.constant ?? 44) + (accessoryHeight?.constant ?? 0) + (noticeHeight?.constant ?? 0) + 16)
     }
 
     var onSend: ((String) -> Void)?
@@ -134,7 +134,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
 
-        inputHeight = input.heightAnchor.constraint(equalToConstant: 48)
+        inputHeight = input.heightAnchor.constraint(equalToConstant: 44)
         accessoryHeight = accessoryBar.heightAnchor.constraint(equalToConstant: 0)
         hintTop = hint.topAnchor.constraint(equalTo: input.topAnchor, constant: 13)
         noticeHeight = noticeButton.heightAnchor.constraint(equalToConstant: 0)
@@ -160,7 +160,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             inputSurface.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
             attachSurface.widthAnchor.constraint(equalToConstant: 44),
             attachSurface.heightAnchor.constraint(equalToConstant: 44),
-            attachSurface.bottomAnchor.constraint(equalTo: inputSurface.bottomAnchor, constant: -2),
+            attachSurface.bottomAnchor.constraint(equalTo: inputSurface.bottomAnchor),
             input.topAnchor.constraint(equalTo: inputSurface.contentView.topAnchor),
             input.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
             input.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
@@ -173,8 +173,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             hint.leadingAnchor.constraint(equalTo: input.leadingAnchor, constant: 21),
             hintTop,
             hint.trailingAnchor.constraint(lessThanOrEqualTo: send.leadingAnchor),
-            send.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor, constant: -2),
-            send.bottomAnchor.constraint(equalTo: inputSurface.contentView.bottomAnchor, constant: -2),
+            send.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
+            send.bottomAnchor.constraint(equalTo: inputSurface.contentView.bottomAnchor),
             send.widthAnchor.constraint(equalToConstant: 44),
             send.heightAnchor.constraint(equalToConstant: 44),
             sendVisual.centerXAnchor.constraint(equalTo: send.centerXAnchor),
@@ -234,7 +234,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         if !attach.bounds.isEmpty { attach.frame = frame }
         attachPlacement = [
             attach.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: expanded ? 6 : 0),
-            attach.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: expanded ? -2 : 0),
+            attach.bottomAnchor.constraint(equalTo: host.bottomAnchor),
             attach.widthAnchor.constraint(equalToConstant: 44),
             attach.heightAnchor.constraint(equalToConstant: 44),
         ]
@@ -281,11 +281,11 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         modelButton.configuration?.title = modelTitle
         modelButton.isHidden = !expanded || modelTitle.isEmpty
         accessoryHeight.constant = expanded ? 44 : 0
-        let verticalInset = expanded ? 13 : max(0, (48 - input.font!.lineHeight) / 2)
+        let verticalInset = expanded ? 13 : max(0, (44 - input.font!.lineHeight) / 2)
         input.textContainerInset = UIEdgeInsets(top: verticalInset, left: 16, bottom: verticalInset, right: expanded ? 16 : 46)
         hintTop.constant = verticalInset
         let height = input.sizeThatFits(CGSize(width: max(1, input.bounds.width), height: .greatestFiniteMagnitude)).height
-        inputHeight.constant = min(Self.maximumInputHeight, max(expanded ? 68 : 48, height))
+        inputHeight.constant = min(Self.maximumInputHeight, max(expanded ? 68 : 44, height))
         input.isScrollEnabled = height > Self.maximumInputHeight
         setNeedsLayout()
         invalidateIntrinsicContentSize()

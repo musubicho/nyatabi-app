@@ -4,15 +4,35 @@ import LedgerDomain
 import LedgerPersistence
 
 enum AgentContextBuilder {
+    static func systemPrompt(store: LedgerStore, scope: ChatScope, conversationId: UUID, defaultTargetId: UUID?) throws -> String {
+        switch scope {
+        case .ledger(let ledger):
+            let extras = try store.ledgerContextExtras(conversationId: conversationId)
+            let base = try systemPrompt(store: store, ledger: ledger)
+            return extras.isEmpty ? base : base + "\n\n" + extras
+        case .home:
+            let clock = DateFormatter()
+            clock.locale = Locale(identifier: "en_US_POSIX")
+            clock.dateFormat = "yyyy-MM-dd'T'HH:mm"
+            return [
+                "你是记账 App「Musubicho」的助手，用简洁的中文回答。",
+                "语气轻松亲切，可以偶尔用一点可爱的口吻（如「记好啦」），但金额、成员、币种必须写清楚准确，出错或追问时直接说明。",
+                "当前本地时间：\(clock.string(from: Date()))，时区 \(TimeZone.current.identifier)。",
+                try store.homeContext(defaultTargetId: defaultTargetId),
+            ].joined(separator: "\n")
+        }
+    }
+
     static func systemPrompt(store: LedgerStore, ledger: Ledger) throws -> String {
         let participants = try store.participants(ledgerId: ledger.id)
-        let (activity, settlement, rates, me, lodging) = try store.writer.read { db in
+        let (activity, settlement, rates, me, lodging, usedCategories) = try store.writer.read { db in
             (
                 try LedgerStore.fetchActivity(db, ledgerId: ledger.id),
                 try LedgerStore.fetchSettlement(db, ledgerId: ledger.id),
                 try LedgerStore.fetchRates(db, ledgerId: ledger.id),
                 try Member.filter(Column("ledgerId") == ledger.id.uuidString && Column("actorId") == store.actorId.uuidString).fetchOne(db),
-                try LedgerStore.fetchLodgingPlaces(db, ledgerId: ledger.id)
+                try LedgerStore.fetchLodgingPlaces(db, ledgerId: ledger.id),
+                try LedgerStore.fetchCategories(db, ledgerId: ledger.id)
             )
         }
         let myName = participants.first { $0.id == me?.participantId }?.name
@@ -24,6 +44,7 @@ enum AgentContextBuilder {
         lines.append("用户要记一笔新消费时，调用 propose_expense 生成记账卡片，由用户确认后才写入。卡片出现后不要声称已经记账。")
         lines.append("同一张账单只调用一次 propose_expense；有多个项目或各项目承担人不同时，填写 items，逐项写金额与承担人，amount 写项目合计。不要拆成多张卡片。")
         lines.append("成员之间转账还钱（如「我把钱转给百合了」）不是消费，调用 propose_repayment；没说金额时可按余额里的结清方式建议金额，但要在回复中说明。")
+        lines.append("语气轻松亲切，可以偶尔用一点可爱的口吻（如「记好啦」），但金额、成员、币种必须写清楚准确，出错或追问时直接说明。")
         lines.append("金额或付款人不清楚时先追问，不要猜；币种没说就用默认币种；不要编造抹零或额外费用。成员名必须用下面列出的名字。")
         if let myName {
             lines.append("正在和你对话的用户是成员「\(myName)」，用户说的「我」指这个成员。")
@@ -31,6 +52,8 @@ enum AgentContextBuilder {
         lines.append("你目前不能修改、删除或撤销已有的账目；用户要求时明确说明做不到。")
         lines.append("用户发来小票或账单照片时，读出商户、时间、逐项名称与金额、税费和合计，调用 propose_expense；照片看不出付款人时 payer 填「\(myName ?? "我")」；用户没说明谁吃了什么时，items 和顶层都不要填 consumers（即全员均摊），不要擅自归给某一个人；看不清的数字在回复里指出，不要猜。")
         lines.append("记账时如果能判断消费地点，在 propose_expense 里附上 place：分店、地址、电话只能从用户原话或小票里抠，不要编造；area 可以根据住宿和当天其他消费推断，但写在 area 里，不要冒充分店名。")
+        let categories = usedCategories + CategoryPresets.all.map(\.name).filter { $0 != CategoryPresets.other && !usedCategories.contains($0) }
+        lines.append("propose_expense 的 category 先从已有分类里选：\(categories.joined(separator: "、"))。意思相近就用已有的（如 打车、电车 → 交通），不要新造同义词；都不合适时才新建一个 2–4 字的中文分类。")
         let clock = DateFormatter()
         clock.locale = Locale(identifier: "en_US_POSIX")
         clock.dateFormat = "yyyy-MM-dd'T'HH:mm"
