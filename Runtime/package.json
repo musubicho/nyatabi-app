@@ -1,5 +1,5 @@
 {
-  "name": "accounting-agent-runtime",
+  "name": "musubicho-agent-runtime",
   "private": true,
   "type": "module",
   "scripts": {

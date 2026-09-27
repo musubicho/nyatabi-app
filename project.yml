@@ -1,4 +1,4 @@
-name: Accounting
+name: Musubicho
 options:
   bundleIdPrefix: dev.innei
   deploymentTarget:
@@ -21,7 +21,7 @@ settings:
     DEVELOPMENT_TEAM: 433DLLA855
     CODE_SIGN_STYLE: Automatic
 targets:
-  Accounting:
+  Musubicho:
     type: application
     platform: iOS
     preBuildScripts:
@@ -45,7 +45,8 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Accounting
+        CFBundleDisplayName: Musubicho
+        CFBundleName: Musubicho
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSCameraUsageDescription: 拍摄小票，交给 Agent 识别记账。
@@ -66,13 +67,14 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCat
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         GENERATE_INFOPLIST_FILE: false
         ENABLE_USER_SCRIPT_SANDBOXING: NO
 schemes:
-  Accounting:
+  Musubicho:
     build:
       targets:
-        Accounting: all
+        Musubicho: all
     run:
       config: Debug
     test:

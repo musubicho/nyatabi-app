@@ -54,7 +54,7 @@ private final class PiRedirectPolicy: NSObject, URLSessionTaskDelegate, Sendable
 
 /// Mutable state, including every JSValue, is confined to queue. Network/host tasks only send serialized replies.
 private final class PiRuntimeWorker: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "dev.innei.Accounting.pi-jsc", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "dev.innei.musubicho.pi-jsc", qos: .userInitiated)
     private let handler: PiAgentRuntime.Handler
     private let allowedOrigin: String
     private let session: URLSession
@@ -142,7 +142,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
         ] { js.setObject(block, forKeyedSubscript: name as NSString) }
         js.evaluateScript(script, withSourceURL: source)
         if let exception = js.exception { throw PiRuntimeError.message(exception.toString() ?? "JS bootstrap failed") }
-        runtime = js.objectForKeyedSubscript("AccountingAgent")
+        runtime = js.objectForKeyedSubscript("MusubichoAgent")
     }
 
     private func invoke(_ method: String, _ arguments: [Any]) throws -> JSValue? {

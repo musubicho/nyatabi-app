@@ -9,7 +9,7 @@ await build({
   },
   output: {
     format: 'iife',
-    name: 'AccountingAgent',
+    name: 'MusubichoAgent',
     file: 'dist/agent.js',
     minify: true,
     codeSplitting: false,

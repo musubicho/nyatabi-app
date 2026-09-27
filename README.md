@@ -1,6 +1,6 @@
-# Accounting iOS
+# Musubicho
 
-AI 协同记账 / AA 分账 App。正式产品名待定。
+AI 协同记账 / AA 分账 App。
 
 已确定：UIKit、iOS 26.0+、iPhone only、遵循 Apple HIG、Local First。
 未来协同面向 Web + Apple；开发阶段使用用户自己的 AI API Key。
@@ -13,20 +13,24 @@ AI 协同记账 / AA 分账 App。正式产品名待定。
 ```bash
 brew install xcodegen
 xcodegen generate
-open Accounting.xcodeproj
+open Musubicho.xcodeproj
 ```
 
 构建还需要 Node 24/npm；Xcode 会按 `Runtime/package-lock.json` 安装依赖、构建 pi Agent 的 JS 资源并打入 App。设备端使用 JavaScriptCore，不包含 Node。宿主验证方式见 [Runtime](Runtime/README.md)。
 
-`Accounting.xcodeproj` 由 `project.yml` 生成，不入库；改动工程配置改 `project.yml` 后重新生成。
+`Musubicho.xcodeproj` 由 `project.yml` 生成，不入库；改动工程配置改 `project.yml` 后重新生成。
 命令行：
 
 ```bash
-xcodebuild -project Accounting.xcodeproj -scheme Accounting -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
-xcodebuild -project Accounting.xcodeproj -scheme Accounting -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
+xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
 
 - `App/`：App target（`dev.innei.musubicho`，iOS 26.0+，iPhone only，Swift 6）
+  - `Sources/Application/`：App 入口、Scene、共享服务
+  - `Sources/Screen/` 下的 `Ledger/`、`Activity/`、`Expense/`、`Chat/`、`Map/`：按功能组织页面及配套逻辑
+  - `Sources/Shared/`：跨页面共用的样式与 UI 工具
+  - `Sources/Screen/Debug/`：调试页面与种子数据
 - `Packages/LedgerKit/`：本地 Swift Package，当前只有 `LedgerDomain`
 
 - [产品 Spec v0.2](docs/product/product-spec-v0.2.md)

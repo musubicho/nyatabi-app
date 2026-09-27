@@ -1,6 +1,6 @@
 ---
 name: verify-app
-description: Use when asked to run, launch, screenshot, or visually verify the Accounting iOS app in the Simulator, or to reset its seeded database.
+description: Use when asked to run, launch, screenshot, or visually verify the Musubicho iOS app in the Simulator, or to reset its seeded database.
 ---
 
 # Verify App in Simulator
@@ -12,17 +12,17 @@ Build → terminate → reinstall → launch → check screen with `describe-ui`
 ```bash
 cd ~/git/innei-repo/accounting-ios
 S=<session scratchpad dir>                          # set this; screenshots go here
-xcodegen generate                                   # Accounting.xcodeproj is gitignored
+xcodegen generate                                   # Musubicho.xcodeproj is gitignored
 DEST='platform=iOS Simulator,name=iPhone 17 Pro'
-xcodebuild -project Accounting.xcodeproj -scheme Accounting -destination "$DEST" -derivedDataPath DerivedData build 2>&1 | grep -E "error:|BUILD"
+xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" -derivedDataPath DerivedData build 2>&1 | grep -E "error:|BUILD"
 # optional, package tests only:
-xcodebuild -project Accounting.xcodeproj -scheme Accounting -destination "$DEST" -derivedDataPath DerivedData test 2>&1 | grep -E "error:|✘|✔ Test run|TEST"
+xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" -derivedDataPath DerivedData test 2>&1 | grep -E "error:|✘|✔ Test run|TEST"
 
 xcrun simctl boot "iPhone 17 Pro" 2>/dev/null; xcrun simctl bootstatus "iPhone 17 Pro" -b
 UDID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['state']=='Booted'][0])")
 xcrun simctl terminate booted dev.innei.musubicho 2>/dev/null
 xcrun simctl uninstall booted dev.innei.musubicho  # only when you need a fresh DB (Debug seed runs on empty DB)
-xcrun simctl install booted DerivedData/Build/Products/Debug-iphonesimulator/Accounting.app
+xcrun simctl install booted DerivedData/Build/Products/Debug-iphonesimulator/Musubicho.app
 xcrun simctl launch booted dev.innei.musubicho
 # chat page with a real provider (Debug only, no Keychain needed):
 SIMCTL_CHILD_AGENT_PROVIDER=openai SIMCTL_CHILD_AGENT_BASE_URL="$OPENAI_PROXY_URL" SIMCTL_CHILD_AGENT_MODEL=gpt-4o-mini SIMCTL_CHILD_AGENT_API_KEY="$OPENAI_API_KEY" xcrun simctl launch booted dev.innei.musubicho
@@ -59,7 +59,7 @@ Composer send button has no accessibility label: tap `-x 361 -y 807`; focus the 
 | `osascript` / System Events clicks | Don't. They don't reach the Simulator; `axe` does. |
 | `No display specified` on screenshot | Harmless stderr noise. |
 | `axe type` fails on Chinese | It only types ASCII. Ask in English. |
-| App crashed | `ls -t ~/Library/Logs/DiagnosticReports/Accounting-*.ips \| head -1`, read `faultingThread` frames from the JSON body. |
+| App crashed | `ls -t ~/Library/Logs/DiagnosticReports/Musubicho-*.ips \| head -1`, read `faultingThread` frames from the JSON body. |
 | Build says `'v26' is unavailable` | Package platforms use `.iOS("26.0")`, not `.v26`. |
 
-Seed data lives in `App/Sources/DebugSeed.swift`; bundle id `dev.innei.musubicho`; DB at the app's Application Support `ledger.sqlite`.
+Seed data lives in `App/Sources/Screen/Debug/DebugSeed.swift`; bundle id `dev.innei.musubicho`; DB at the app's Application Support `ledger.sqlite`.

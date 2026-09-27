@@ -77,7 +77,7 @@ turns = 该会话按时间排列的全部 `complete` 消息（不含 `failed` �
 
 ## 6. 设置
 
-`AgentSettings`（UserDefaults）：`provider ('anthropic'|'openai')`、`model`、`baseURL`。API Key 存 Keychain（`kSecClassGenericPassword`，service `dev.innei.Accounting.agent`，account = provider）。
+`AgentSettings`（UserDefaults）：`provider ('anthropic'|'openai')`、`model`、`baseURL`。API Key 存 Keychain（`kSecClassGenericPassword`，service `dev.innei.musubicho.agent`，account = provider）。
 
 `AgentSettingsView`（SwiftUI Form）：provider Picker、model TextField（带默认值）、base URL TextField（仅 openai）、API Key SecureField、保存。
 
@@ -86,7 +86,7 @@ turns = 该会话按时间排列的全部 `complete` 消息（不含 `failed` �
 - `Packages/LedgerKit/Sources/AgentClient`：providers、SSE parser、`ChatTurn`。无 UIKit / GRDB 依赖。
 - `Packages/LedgerKit/Sources/LedgerPersistence`：`Conversation`、`Message` record，迁移 v2，`ChatStore` 扩展（open/insert/update/observe）。
 - `Packages/LedgerKit/Sources/LedgerDomain`：不变。
-- `App/Sources/Chat/`：`ChatViewController`、`ChatCells`、`ChatComposerView`、`ChatSession`（驱动 provider 与落盘）、`AgentContextBuilder`、`AgentSettings*`。
+- `App/Sources/Screen/Chat/`：`ChatViewController`、`ChatCells`、`ChatComposerView`、`ChatSession`（驱动 provider 与落盘）、`AgentContextBuilder`、`AgentSettings*`。
 
 ## 8. 验证
 

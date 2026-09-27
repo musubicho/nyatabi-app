@@ -94,7 +94,7 @@ struct AgentSettings: Equatable {
 }
 
 enum Keychain {
-    private static let service = "dev.innei.Accounting.agent"
+    private static let service = "dev.innei.musubicho.agent"
 
     static func read(account: String) -> String? {
         let query: [String: Any] = [

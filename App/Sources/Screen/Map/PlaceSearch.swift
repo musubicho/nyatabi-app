@@ -6,7 +6,7 @@ import MapKit
 import os
 
 enum PlaceSearch {
-    private static let logger = Logger(subsystem: "dev.innei.Accounting", category: "PlaceSearch")
+    private static let logger = Logger(subsystem: "dev.innei.musubicho", category: "PlaceSearch")
 
     static func search(hint: PlaceHint, ledgerId: UUID, occurredAt: Date) async -> [Candidate] {
         let query = hint.address?.isEmpty == false ? hint.address! : [hint.name, hint.branch, hint.area].compactMap { $0 }.joined(separator: " ")

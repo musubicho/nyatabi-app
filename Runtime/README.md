@@ -13,7 +13,7 @@ npm run verify:jsc
 python3 verification/run.py --ios <booted-simulator-udid>
 ```
 
-单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `AccountingAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。构建产物忽略入库，由 lockfile 重建。
+单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。构建产物忽略入库，由 lockfile 重建。
 
 运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`npm run build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
 
