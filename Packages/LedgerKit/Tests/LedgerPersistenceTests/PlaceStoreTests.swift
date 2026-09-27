@@ -78,10 +78,21 @@ import Testing
     #expect(assigned?.version == expense.version + 1)
     #expect(assigned?.updatedBy == store.actorId)
 
+    // A manually selected map point has no provider ID and must replace the old place.
+    let mapPoint = Candidate(name: "地图选点", latitude: 35.001, longitude: 139.002)
+    try store.setExpensePlace(expenseId: expense.id, candidate: mapPoint)
+    let replaced = try store.writer.read { try Expense.fetchOne($0, key: expense.id.uuidString) }
+    let placeId = try #require(replaced?.placeId)
+    let savedPlace = try store.writer.read { try Place.fetchOne($0, key: placeId.uuidString) }
+    #expect(savedPlace?.name == mapPoint.name)
+    #expect(savedPlace?.latitude == mapPoint.latitude)
+    #expect(savedPlace?.longitude == mapPoint.longitude)
+    #expect(replaced?.placeId != assigned?.placeId)
+
     try store.setExpensePlace(expenseId: expense.id, candidate: nil)
     let removed = try store.writer.read { try Expense.fetchOne($0, key: expense.id.uuidString) }
     #expect(removed?.placeId == nil)
-    #expect(removed?.version == expense.version + 2)
+    #expect(removed?.version == expense.version + 3)
 }
 
 @Test func fetchMapPinsAggregatesExpensesAndTotal() throws {

@@ -13,8 +13,6 @@ struct ExpensePlaceSection: View {
 
     @State private var errorMessage: String?
     @State private var searchRequest: PlaceSearchRequest?
-    @State private var nameInput = ""
-    @State private var showNameAlert = false
 
     var body: some View {
         Section("地点") {
@@ -35,8 +33,7 @@ struct ExpensePlaceSection: View {
                         .accessibilityLabel("导航到这里")
                         Menu {
                             Button("更换地点", systemImage: "arrow.2.squarepath") {
-                                nameInput = place.name
-                                showNameAlert = true
+                                searchRequest = .name(place.name)
                             }
                             Button("移除地点", systemImage: "trash", role: .destructive) { removePlace() }
                         } label: {
@@ -54,27 +51,23 @@ struct ExpensePlaceSection: View {
                 Button("重新搜索地点", systemImage: "magnifyingglass") { searchRequest = .hint(hint) }
             } else {
                 Button("添加地点", systemImage: "mappin.and.ellipse") {
-                    nameInput = ""
-                    showNameAlert = true
+                    searchRequest = .name("")
                 }
             }
         }
         .alert("地点更新失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("好", role: .cancel) { errorMessage = nil }
         } message: { Text(errorMessage ?? "") }
-        .alert("地点名称", isPresented: $showNameAlert) {
-            TextField("店名", text: $nameInput)
-            Button("搜索") {
-                let trimmed = nameInput.trimmingCharacters(in: .whitespaces)
-                guard !trimmed.isEmpty else { return }
-                searchRequest = .name(trimmed)
-            }
-            Button("取消", role: .cancel) {}
-        }
         .sheet(item: $searchRequest) { request in
             PlaceResultsSheet(
-                search: { await PlaceSearch.search(hint: request.hint, ledgerId: ledgerId, occurredAt: occurredAt) },
-                onSelect: setPlace
+                initialHint: request.hint,
+                initialCoordinate: place.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) },
+                search: { hint in await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: occurredAt, expenseId: expenseId) },
+                onSelect: { candidate in
+                    // Clear the request before the store refreshes the hosting view.
+                    searchRequest = nil
+                    setPlace(candidate)
+                }
             )
         }
     }
@@ -144,56 +137,158 @@ private struct PlaceSummary: View {
 }
 
 private struct PlaceResultsSheet: View {
-    var search: () async -> [Candidate]
+    var initialHint: PlaceHint
+    var initialCoordinate: CLLocationCoordinate2D?
+    var search: (PlaceHint) async -> [Candidate]
     var onSelect: (Candidate) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var phase: Phase = .searching
-
-    private enum Phase {
-        case searching
-        case empty
-        case results([Candidate])
-    }
+    @State private var query = ""
+    @State private var candidates: [Candidate] = []
+    @State private var searching = false
+    @State private var searched = false
+    @State private var request: PlaceHint?
+    @State private var searchID = UUID()
 
     var body: some View {
         NavigationStack {
-            Group {
-                switch phase {
-                case .searching:
-                    ProgressView("搜索中…")
-                case .empty:
-                    ContentUnavailableView("没有找到地点", systemImage: "mappin.slash")
-                case .results(let candidates):
-                    List(candidates, id: \.self) { candidate in
-                        Button {
-                            onSelect(candidate)
-                            dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(candidate.name)
-                                if let address = candidate.address {
-                                    Text(address)
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                HStack {
+                    TextField("店名、地址或城市", text: $query)
+                        .textFieldStyle(.roundedBorder)
+                        .submitLabel(.search)
+                        .onSubmit(submitSearch)
+                        .accessibilityLabel("搜索地点关键词")
+                    Button("搜索", action: submitSearch)
+                        .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding()
+                List {
+                    NavigationLink {
+                        PlaceMapPicker(
+                            initialCoordinate: initialCoordinate ?? candidates.first.map {
+                                CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+                            },
+                            onSelect: select
+                        )
+                    } label: {
+                        Label("在地图上选点", systemImage: "map")
+                    }
+                    if searching {
+                        ProgressView("搜索中…")
+                    } else if candidates.isEmpty {
+                        Text(searched ? "没有找到地点，请修改关键词或在地图上选点" : "输入店名或地址，也可以直接在地图上选点")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(candidates, id: \.self) { candidate in
+                            Button { select(candidate) } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(candidate.name)
+                                    if let address = candidate.address {
+                                        Text(address).font(.footnote).foregroundStyle(.secondary)
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-            .navigationTitle("搜索地点")
+            .navigationTitle("选择地点")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
                 }
             }
-            .task {
-                let results = await search()
-                phase = results.isEmpty ? .empty : .results(results)
+            .onAppear {
+                guard request == nil, !searched else { return }
+                query = initialHint.address?.isEmpty == false ? initialHint.address! :
+                    [initialHint.name, initialHint.branch, initialHint.area].compactMap { $0 }.joined(separator: " ")
+                if !query.isEmpty {
+                    request = initialHint
+                    searchID = UUID()
+                }
+            }
+            .task(id: searchID) {
+                guard let request else { return }
+                searching = true
+                candidates = []
+                let results = await search(request)
+                guard !Task.isCancelled else { return }
+                candidates = results
+                searching = false
+                searched = true
             }
         }
+    }
+
+    private func submitSearch() {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        request = PlaceHint(name: text)
+        searchID = UUID()
+    }
+
+    private func select(_ candidate: Candidate) {
+        onSelect(candidate)
+        dismiss()
+    }
+}
+
+private struct PlaceMapPicker: View {
+    var onSelect: (Candidate) -> Void
+
+    @State private var position: MapCameraPosition
+    @State private var coordinate: CLLocationCoordinate2D?
+    @State private var name = ""
+
+    init(initialCoordinate: CLLocationCoordinate2D?, onSelect: @escaping (Candidate) -> Void) {
+        self.onSelect = onSelect
+        _coordinate = State(initialValue: initialCoordinate)
+        _position = State(initialValue: initialCoordinate.map {
+            .region(MKCoordinateRegion(center: $0, latitudinalMeters: 1_000, longitudinalMeters: 1_000))
+        } ?? .automatic)
+    }
+
+    var body: some View {
+        Map(position: $position)
+            .onMapCameraChange(frequency: .continuous) { context in
+                coordinate = context.region.center
+            }
+            .overlay {
+                Image(systemName: "mappin")
+                    .font(.largeTitle)
+                    .foregroundStyle(.red)
+                    .offset(y: -16)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 12) {
+                    Text("拖动地图，将图钉对准地点").font(.subheadline)
+                    TextField("地点名称（必填）", text: $name)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("地图选点名称")
+                    if let coordinate {
+                        Text(String(format: "%.5f, %.5f", coordinate.latitude, coordinate.longitude))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Button("使用这个地点") {
+                        guard let coordinate else { return }
+                        onSelect(Candidate(
+                            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                            latitude: coordinate.latitude, longitude: coordinate.longitude
+                        ))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(coordinate == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding()
+                .background(.regularMaterial)
+            }
+            .navigationTitle("地图选点")
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
