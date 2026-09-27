@@ -6,20 +6,20 @@ Swift 业务入口已迁移为类型化 `AgentSession`，支持工具、事件�
 
 ```sh
 cd Packages/AgentSDK/Runtime
-npm ci --ignore-scripts --no-audit --no-fund
-npm run check
-npm test
-npm run build
-npm run verify:jsc
+corepack pnpm install --frozen-lockfile --ignore-scripts
+corepack pnpm check
+corepack pnpm test
+corepack pnpm build
+corepack pnpm verify:jsc
 # iOS：先启动指定模拟器，显式传入其 UDID；不会安装/重置 App
 python3 verification/run.py --ios <booted-simulator-udid>
 ```
 
 单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。`dist/` 只是本地编译中间产物，不入库。
 
-运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`npm run build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
+运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`pnpm build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
 
-TypeScript、lockfile 和构建脚本位于 AgentSDK 包内的 `Runtime`。Scheme 在编译 Swift Package 之前执行 `build-for-xcode.sh`：lockfile 变化时 `npm ci`，再运行上述检查和编译，并把产物写入 `Sources/AgentClient/Resources/agent.js`。这份产物不入库。Swift Package 用 `Bundle.module` 加载它。构建机器需要 Node/npm，设备不包含 Node。单独跑验证时也可以在本目录执行 `npm run build`。
+TypeScript、`pnpm-lock.yaml` 和构建脚本位于 AgentSDK 包内的 `Runtime`。`package.json` 的 `packageManager` 固定 pnpm 12.7.0，由 Corepack 调用。`pnpm-workspace.yaml` 把 `@google/genai`、`core-js`、`esbuild`、`protobufjs` 的安装脚本标为不执行。Scheme 在编译 Swift Package 之前执行 `build-for-xcode.sh`：lockfile 变化时 `corepack pnpm install --frozen-lockfile --ignore-scripts`，再运行上述检查和编译，并把产物写入 `Sources/AgentClient/Resources/agent.js`。这份产物不入库。Swift Package 用 `Bundle.module` 加载它。构建机器需要带 Corepack 的 Node，设备不包含 Node。单独跑验证时也可以在本目录执行 `corepack pnpm build`。
 
 ## Kansoku runtime 迁移
 
@@ -58,7 +58,7 @@ JS 在 provider 加载前安装 Web API globals。UTF-8 编解码通过原生 Fo
 - JS stream 高水位 64 KiB，原生每块最多 16 KiB；耗尽消费额度时暂停 URLSessionDataTask，读取后恢复。
 - 非流式响应读取上限 1 MiB；请求空闲超时 60 秒、总资源超时 300 秒。不实现通用浏览器 fetch 或二进制/多部分上传。
 
-`npm test` 覆盖 provider、工具和检查点，以及网络重试上限、退避取消、整轮超时和 OpenRouter 会话头。JSC 验证使用 20 个本地请求（含 Swift SDK 闭环），包含工具提交后的一次 503 恢复，并检查工具没有重复执行、鉴权头没有跨源泄露。macOS 与 iOS Simulator 均可通过上面的命令运行。
+`pnpm test` 覆盖 provider、工具和检查点，以及网络重试上限、退避取消、整轮超时和 OpenRouter 会话头。JSC 验证使用 20 个本地请求（含 Swift SDK 闭环），包含工具提交后的一次 503 恢复，并检查工具没有重复执行、鉴权头没有跨源泄露。macOS 与 iOS Simulator 均可通过上面的命令运行。
 
 ## GRDB 持久化接入约定
 

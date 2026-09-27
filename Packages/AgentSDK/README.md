@@ -28,4 +28,4 @@ await session.close()
 
 功能组合直接使用 `tools: [AgentTool]` 和 `hooks: [AgentHooks]`，不需要 Plugin 基类。完整接口语义、组合示例及当前能力边界见仓库的 `docs/technical/swift-agent-sdk.md`。
 
-维护者修改 TypeScript 后构建 App，Xcode 会在编译本包前更新包内运行时。单独验证时在 `Runtime` 执行 `npm run build`，再执行 `python3 verification/run.py`。发布前需一并保留第三方许可，并确定本库的开源许可证；当前未发布。
+维护者修改 TypeScript 后构建 App，Xcode 会在编译本包前更新包内运行时。单独验证时在 `Runtime` 执行 `corepack pnpm run build`，再执行 `python3 verification/run.py`。发布前需一并保留第三方许可，并确定本库的开源许可证；当前未发布。

@@ -2,6 +2,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -96,7 +97,8 @@ class Handler(BaseHTTPRequestHandler):
 server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 for service in [server, sink]: threading.Thread(target=service.serve_forever, daemon=True).start()
 try:
-    subprocess.run(['npm', 'run', 'build'], cwd=RUNTIME, check=True)
+    subprocess.run(['corepack', 'pnpm', 'run', 'build'], cwd=RUNTIME, check=True,
+                   env=os.environ | {'COREPACK_ENABLE_DOWNLOAD_PROMPT': '0'})
     ios = '--ios' in sys.argv
     sdk_name = 'iphonesimulator' if ios else 'macosx'
     sdk = subprocess.check_output(['xcrun', '--sdk', sdk_name, '--show-sdk-path'], text=True).strip()

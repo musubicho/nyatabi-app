@@ -4,6 +4,7 @@ Usage: python3 verification/memory.py [--ios BOOTED_UDID] [--repeats 3]
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import subprocess
 import threading
@@ -38,7 +39,8 @@ class Handler(BaseHTTPRequestHandler):
                                   'function': {'name': 'probe', 'arguments': '{}'}}]}, 'tool_calls')
         self.wfile.write(b'data: [DONE]\n\n')
 
-subprocess.run(['npm', 'run', 'build'], cwd=RUNTIME, check=True)
+subprocess.run(['corepack', 'pnpm', 'run', 'build'], cwd=RUNTIME, check=True,
+                env=os.environ | {'COREPACK_ENABLE_DOWNLOAD_PROMPT': '0'})
 # Instrument a build copy: production code and user's edits stay untouched.
 source = (ROOT / 'Packages/AgentSDK/Sources/AgentClient/PiAgentRuntime.swift').read_text()
 needle = 'try install(script: script, source: scriptURL)'
