@@ -7,6 +7,8 @@ struct AgentSettingsView: View {
     @State private var nameError: String?
     var onSave: () -> Void
 
+    @State private var showsMemory = false
+
     var body: some View {
         Form {
             Section {
@@ -46,6 +48,11 @@ struct AgentSettingsView: View {
             } footer: {
                 Text("扫描小票需要能读图片的模型，如 Claude、GPT-4o。DeepSeek 对话模型不支持。")
             }
+            Section {
+                Button("查看已保存的记忆") { showsMemory = true }
+            } footer: {
+                Text("对话完成后，使用当前 AI 服务在后台提取明确的长期偏好；你可以随时查看和删除。")
+            }
             Section("API Key") {
                 SecureField("sk-…", text: $settings.apiKey)
                 Text("仅保存在本机 Keychain，不会进入账本或导出文件。")
@@ -61,11 +68,13 @@ struct AgentSettingsView: View {
                         }
                     }
                     settings.save()
+                    AgentMemoryExtractor.shared.start()
                     onSave()
                 }
                 .disabled(settings.model.isEmpty)
             }
         }
+        .sheet(isPresented: $showsMemory) { AgentMemoryView() }
     }
 }
 

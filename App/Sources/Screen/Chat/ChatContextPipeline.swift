@@ -5,6 +5,7 @@ import LedgerPersistence
 extension ChatSession {
     static func contextMiddleware(store: LedgerStore, scope: ChatScope, defaultTargetId: UUID?, runId: UUID) -> [ContextMiddleware] {
         [
+            ContextMiddleware(id: "memory") { context in try store.memoryContributions(context) },
             ContextMiddleware(id: "session") { context in
                 guard context.isNewSession else { return [] }
                 let formatter = ISO8601DateFormatter()

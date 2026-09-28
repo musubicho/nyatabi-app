@@ -120,13 +120,19 @@ final class ChatSession {
                     tool.name + "\n" + tool.description + "\n" + String(decoding: try encoder.encode(tool.parameters), as: UTF8.self)
                 }.joined(separator: "\n")
                 let configurationKey = modelKey + "\n" + fixedPrompt + "\n" + toolKey
-                let request = try store.prepareContext(prepared, configurationKey: configurationKey, systemPrompt: fixedPrompt,
+                let compaction: ContextCompaction?
+                if let plan = try store.contextCompactionPlan(prepared) {
+                    compaction = try await AgentContextCompressor.compress(plan, settings: settings)
+                } else { compaction = nil }
+                try Task.checkCancellation()
+                let request = try store.prepareContext(prepared, configurationKey: configurationKey, systemPrompt: fixedPrompt, compaction: compaction,
                     middleware: Self.contextMiddleware(store: store, scope: scope, defaultTargetId: defaultTargetId, runId: runId))
                 config.systemPrompt = request.systemPrompt
                 var hooks = AgentHooks()
                 hooks.prepareNextTurn = { _ in
                     let next = try store.prepareContext(prepared, configurationKey: configurationKey,
-                                                        systemPrompt: fixedPrompt, afterTools: true, middleware: [])
+                                                        systemPrompt: fixedPrompt, afterTools: true,
+                                                        middleware: [ContextMiddleware(id: "memory") { try store.memoryContributions($0) }])
                     return AgentTurnUpdate(messages: next.snapshot.entries.map(\.message))
                 }
                 let runtime = try AgentSession(configuration: config, snapshot: request.snapshot, tools: tools, hooks: [hooks],
@@ -156,6 +162,7 @@ final class ChatSession {
             }
             do {
                 try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
+                if status == .complete { AgentMemoryExtractor.shared.start() }
             } catch {
                 try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
                                           error: error.localizedDescription)

@@ -207,6 +207,7 @@ extension LedgerStore {
                            arguments: [status.rawValue, error, Date(), runId.uuidString])
             try db.execute(sql: "UPDATE message SET status = 'failed', error = ?, updatedAt = ? WHERE agentRunId = ? AND status = 'streaming'",
                            arguments: [error ?? (status == .aborted ? "已停止" : "interrupted"), Date(), runId.uuidString])
+            if status == .complete { try Self.queueMemoryExtraction(db, runId: runId, actorId: actorId) }
             if status != .complete {
                 try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "已停止" : "运行失败"))
             }
@@ -239,6 +240,7 @@ extension LedgerStore {
                            arguments: [previous.id.uuidString, previous.id.uuidString + ":failure"])
             if let last = history.last, pending.isEmpty, (try AgentJSON.object(last.payload))["role"] as? String == "assistant" {
                 try db.execute(sql: "UPDATE agentRun SET status = 'complete', error = NULL, updatedAt = ? WHERE id = ?", arguments: [Date(), previous.id.uuidString])
+                try Self.queueMemoryExtraction(db, runId: previous.id, actorId: actorId)
                 return nil
             }
             let now = Date()

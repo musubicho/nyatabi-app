@@ -296,6 +296,41 @@ enum Migrations {
                 );
                 """)
         }
+        migrator.registerMigration("v13") { db in
+            try db.execute(sql: """
+                CREATE TABLE agentMemory (
+                    id TEXT NOT NULL,
+                    version INTEGER NOT NULL,
+                    actorId TEXT NOT NULL,
+                    ledgerId TEXT REFERENCES ledger(id),
+                    key TEXT NOT NULL,
+                    text TEXT NOT NULL,
+                    evidence TEXT NOT NULL,
+                    deleted BOOLEAN NOT NULL,
+                    sourceMessageId TEXT REFERENCES message(id),
+                    sourceSessionId TEXT REFERENCES contextSession(id),
+                    sourceCreatedAt DATETIME NOT NULL,
+                    createdAt DATETIME NOT NULL,
+                    PRIMARY KEY(id, version)
+                );
+                CREATE INDEX agentMemory_scope ON agentMemory(actorId,ledgerId);
+                CREATE TABLE memoryExtraction (
+                    runId TEXT PRIMARY KEY NOT NULL REFERENCES agentRun(id),
+                    actorId TEXT NOT NULL,
+                    sourceMessageId TEXT NOT NULL UNIQUE REFERENCES message(id),
+                    sourceSessionId TEXT NOT NULL REFERENCES contextSession(id),
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    error TEXT
+                );
+                """)
+        }
+        migrator.registerMigration("v14") { db in
+            try db.execute(sql: """
+                ALTER TABLE contextSession ADD COLUMN coveredSequence INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE contextSession ADD COLUMN summary TEXT NOT NULL DEFAULT '';
+                """)
+        }
         return migrator
     }
 
