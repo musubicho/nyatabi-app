@@ -152,47 +152,49 @@ private struct PlaceResultsSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                HStack {
-                    TextField("店名、地址或城市", text: $query)
-                        .textFieldStyle(.roundedBorder)
-                        .submitLabel(.search)
-                        .onSubmit(submitSearch)
-                        .accessibilityLabel("搜索地点关键词")
-                    Button("搜索", action: submitSearch)
-                        .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                .padding()
-                List {
-                    NavigationLink {
-                        PlaceMapPicker(
-                            initialCoordinate: initialCoordinate ?? candidates.first.map {
-                                CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
-                            },
-                            onSelect: select
-                        )
-                    } label: {
-                        Label("在地图上选点", systemImage: "map")
-                    }
-                    if searching {
-                        ProgressView("搜索中…")
-                    } else if candidates.isEmpty {
-                        Text(searched ? "没有找到地点，请修改关键词或在地图上选点" : "输入店名或地址，也可以直接在地图上选点")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(candidates, id: \.self) { candidate in
-                            Button { select(candidate) } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(candidate.name)
-                                    if let address = candidate.address {
-                                        Text(address).font(.footnote).foregroundStyle(.secondary)
-                                    }
-                                }
+            List {
+                if searching {
+                    ProgressView("搜索中…")
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                } else if candidates.isEmpty {
+                    Section { mapPickerLink(title: "在地图上选点", subtitle: "拖动地图，把图钉对准位置") }
+                        .listRowBackground(Color.cardBackground)
+                } else {
+                    Group {
+                        Section("搜索结果") {
+                            ForEach(candidates, id: \.self) { candidate in
+                                Button { select(candidate) } label: { CandidateRow(candidate: candidate) }
                             }
                         }
+                        Section { mapPickerLink(title: "没找到？在地图上选点", subtitle: nil) }
                     }
+                    .listRowBackground(Color.cardBackground)
                 }
             }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .listSectionSpacing(Spacing.l)
+            .overlay {
+                if !searching && candidates.isEmpty {
+                    ContentUnavailableView {
+                        Label {
+                            Text(searched ? "没有找到地点" : "搜索店名或地址")
+                        } icon: {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.title2.weight(.semibold))
+                                .foregroundStyle(Color.accentColor)
+                                .frame(width: 56, height: 56)
+                                .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+                        }
+                    } description: {
+                        Text(searched ? "换个关键词，或在地图上选点" : "加上城市或商圈更准，比如“新宿 一兰”")
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) { searchField }
+            .background(Color.pageBackground)
             .navigationTitle("选择地点")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -222,6 +224,46 @@ private struct PlaceResultsSheet: View {
         }
     }
 
+    private var searchField: some View {
+        HStack(spacing: Spacing.s) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("店名、地址或城市", text: $query)
+                .submitLabel(.search)
+                .onSubmit(submitSearch)
+                .accessibilityLabel("搜索地点关键词")
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("清除")
+            }
+        }
+        .capsuleField()
+        .padding(.horizontal, Spacing.l)
+        .padding(.vertical, Spacing.s)
+        .background(Color.pageBackground)
+    }
+
+    private func mapPickerLink(title: String, subtitle: String?) -> some View {
+        NavigationLink {
+            PlaceMapPicker(
+                initialCoordinate: initialCoordinate ?? candidates.first.map {
+                    CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+                },
+                onSelect: select
+            )
+        } label: {
+            HStack(spacing: Spacing.m) {
+                IconTile(symbol: "map", color: .accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body.weight(.medium))
+                    if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
+                }
+            }
+        }
+    }
+
     private func submitSearch() {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
@@ -232,6 +274,53 @@ private struct PlaceResultsSheet: View {
     private func select(_ candidate: Candidate) {
         onSelect(candidate)
         dismiss()
+    }
+}
+
+private extension View {
+    func capsuleField() -> some View {
+        padding(.horizontal, 14)
+            .frame(height: 44)
+            .background(Color.cardBackground, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color(uiColor: .separator).opacity(0.3)))
+    }
+}
+
+private struct IconTile: View {
+    var symbol: String
+    var color: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(color)
+            .frame(width: 32, height: 32)
+            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+private struct CandidateRow: View {
+    var candidate: Candidate
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            IconTile(
+                symbol: candidate.category == nil ? "mappin" : CategoryStyle.symbol(for: candidate.category),
+                color: Color(uiColor: CategoryStyle.color(for: candidate.category))
+            )
+            VStack(alignment: .leading, spacing: 2) {
+                Text(candidate.name)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+                if let address = candidate.address, !address.isEmpty {
+                    Text(address)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+            }
+        }
     }
 }
 
@@ -257,35 +346,49 @@ private struct PlaceMapPicker: View {
             }
             .overlay {
                 Image(systemName: "mappin")
-                    .font(.largeTitle)
-                    .foregroundStyle(.red)
+                    .font(.largeTitle.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
                     .offset(y: -16)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 12) {
-                    Text("拖动地图，将图钉对准地点").font(.subheadline)
-                    TextField("地点名称（必填）", text: $name)
-                        .textFieldStyle(.roundedBorder)
-                        .accessibilityLabel("地图选点名称")
-                    if let coordinate {
-                        Text(String(format: "%.5f, %.5f", coordinate.latitude, coordinate.longitude))
-                            .font(.caption.monospacedDigit())
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    HStack {
+                        Label("拖动地图，把图钉对准位置", systemImage: "hand.draw")
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        Spacer(minLength: Spacing.s)
+                        if let coordinate {
+                            Text(String(format: "%.5f, %.5f", coordinate.latitude, coordinate.longitude))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.tertiary)
+                        }
                     }
-                    Button("使用这个地点") {
+                    TextField("地点名称（必填）", text: $name)
+                        .accessibilityLabel("地图选点名称")
+                        .capsuleField()
+                    Button {
                         guard let coordinate else { return }
                         onSelect(Candidate(
                             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
                             latitude: coordinate.latitude, longitude: coordinate.longitude
                         ))
+                    } label: {
+                        Text("使用这个地点").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                     .disabled(coordinate == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .padding()
-                .background(.regularMaterial)
+                .padding(Spacing.l)
+                .background {
+                    UnevenRoundedRectangle(topLeadingRadius: Spacing.xl, topTrailingRadius: Spacing.xl, style: .continuous)
+                        .fill(Color.pageBackground)
+                        .shadow(color: .black.opacity(0.08), radius: 12, y: -2)
+                        .ignoresSafeArea(edges: .bottom)
+                }
             }
             .navigationTitle("地图选点")
             .navigationBarTitleDisplayMode(.inline)
@@ -340,7 +443,7 @@ private struct PlaceSnapshotView: View {
         UIGraphicsImageRenderer(size: snapshot.image.size).image { _ in
             snapshot.image.draw(at: .zero)
             let point = snapshot.point(for: coordinate)
-            let pin = UIImage(systemName: "mappin.circle.fill")?.withTintColor(.systemRed, renderingMode: .alwaysOriginal)
+            let pin = UIImage(systemName: "mappin.circle.fill")?.withTintColor(UIColor(resource: .accent), renderingMode: .alwaysOriginal)
             pin?.draw(at: CGPoint(x: point.x - 12, y: point.y - 24))
         }
     }

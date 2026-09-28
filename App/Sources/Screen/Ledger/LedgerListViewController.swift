@@ -308,10 +308,11 @@ private extension LedgerListViewController {
         targetRow.addSubview(targetButton)
         targetButton.translatesAutoresizingMaskIntoConstraints = false
         var configuration = UIButton.Configuration.glass()
-        configuration.baseForegroundColor = .label
-        configuration.image = UIImage(systemName: "chevron.down")
+        configuration.buttonSize = .small
+        configuration.image = UIImage(systemName: "chevron.up.chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))?
+            .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
         configuration.imagePlacement = .trailing
-        configuration.imagePadding = 6
+        configuration.imagePadding = 4
         targetButton.configuration = configuration
         targetButton.showsMenuAsPrimaryAction = true
         view.addSubview(bottomBar)
@@ -355,7 +356,15 @@ private extension LedgerListViewController {
     func updateComposer() {
         guard isViewLoaded else { return }
         let target = target
-        targetButton.configuration?.title = target.map { "✦ 记到 \($0.ledger.name)" }
+        targetButton.configuration?.attributedTitle = target.map {
+            var prefix = AttributedString("记到 ")
+            prefix.font = .systemFont(ofSize: 15)
+            prefix.foregroundColor = .secondaryLabel
+            var name = AttributedString($0.ledger.name)
+            name.font = .systemFont(ofSize: 15, weight: .medium)
+            name.foregroundColor = .label
+            return prefix + name
+        }
         targetButton.accessibilityLabel = target.map { "记到 \($0.ledger.name)" }
         let menu = UIMenu(children: active.map { row in
             UIAction(title: row.ledger.name, state: row.id == target?.id ? .on : .off) { [weak self] _ in

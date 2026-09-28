@@ -170,8 +170,9 @@ struct CreateLedgerView: View {
                 } footer: {
                     Text("之后建账本会自动把你加为成员，可在设置里修改。")
                 }
+                .listRowBackground(Color.cardBackground)
             }
-            if let error { Text(error).foregroundStyle(.red) }
+            if let error { Text(error).foregroundStyle(.red).listRowBackground(Color.cardBackground) }
         }
         .disabled(assistant.isRunning)
         .scrollDismissesKeyboard(.interactively)
@@ -259,8 +260,8 @@ struct CreateLedgerView: View {
         highlightRevision += 1
     }
 
-    private func rowHighlight(_ field: String) -> Color? {
-        highlightedFields.contains(field) ? Color.accentColor.opacity(0.18) : nil
+    private func rowHighlight(_ field: String) -> Color {
+        highlightedFields.contains(field) ? Color.accentColor.opacity(0.18) : .cardBackground
     }
 
     private var canCreate: Bool {
