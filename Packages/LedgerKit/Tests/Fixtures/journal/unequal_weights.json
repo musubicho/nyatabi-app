@@ -1,0 +1,25 @@
+{
+  "name": "unequal weights split proportionally to weight",
+  "input": {
+    "expense": [
+      { "id": "1002", "ledgerId": "1", "merchant": "izakaya", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "JPY", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [
+      { "id": "2002", "expenseId": "1002", "kind": "item", "name": "course", "quantity": "1", "unitMinor": null, "amountMinor": "300", "splitRule": "weighted", "sortOrder": "0" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2002", "participantId": "1", "weight": "2", "exactMinor": null },
+      { "lineId": "2002", "participantId": "2", "weight": "1", "exactMinor": null }
+    ],
+    "expensePayment": [
+      { "expenseId": "1002", "participantId": "1", "amountMinor": "300", "method": null }
+    ]
+  },
+  "expected": {
+    "entries": [
+      { "participantId": "1", "currency": "JPY", "amountMinor": "-200" },
+      { "participantId": "1", "currency": "JPY", "amountMinor": "300" },
+      { "participantId": "2", "currency": "JPY", "amountMinor": "-100" }
+    ]
+  }
+}

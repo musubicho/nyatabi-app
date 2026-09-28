@@ -1,0 +1,19 @@
+{
+  "name": "exact shares that do not sum to the line amount are rejected",
+  "input": {
+    "expense": [
+      { "id": "1010", "ledgerId": "1", "merchant": "mismatch", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "USD", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [
+      { "id": "2013", "expenseId": "1010", "kind": "item", "name": "meal", "quantity": "1", "unitMinor": null, "amountMinor": "100", "splitRule": "exact", "sortOrder": "0" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2013", "participantId": "1", "weight": "1", "exactMinor": "60" },
+      { "lineId": "2013", "participantId": "2", "weight": "1", "exactMinor": "30" }
+    ],
+    "expensePayment": [
+      { "expenseId": "1010", "participantId": "1", "amountMinor": "100", "method": null }
+    ]
+  },
+  "expected": { "error": "exactSharesMismatch" }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "an expense with no lines is rejected",
+  "input": {
+    "expense": [
+      { "id": "1007", "ledgerId": "1", "merchant": "empty", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "USD", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [],
+    "lineConsumer": [],
+    "expensePayment": [
+      { "expenseId": "1007", "participantId": "1", "amountMinor": "100", "method": null }
+    ]
+  },
+  "expected": { "error": "noLines" }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "uneven equal split distributes remainder by ascending id",
+  "input": {
+    "expense": [
+      { "id": "1000", "ledgerId": "1", "merchant": "diner", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "USD", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [
+      { "id": "2000", "expenseId": "1000", "kind": "item", "name": "meal", "quantity": "1", "unitMinor": null, "amountMinor": "100", "splitRule": "weighted", "sortOrder": "0" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2000", "participantId": "1", "weight": "1", "exactMinor": null },
+      { "lineId": "2000", "participantId": "2", "weight": "1", "exactMinor": null },
+      { "lineId": "2000", "participantId": "3", "weight": "1", "exactMinor": null }
+    ],
+    "expensePayment": [
+      { "expenseId": "1000", "participantId": "1", "amountMinor": "100", "method": null }
+    ]
+  },
+  "expected": {
+    "entries": [
+      { "participantId": "1", "currency": "USD", "amountMinor": "-34" },
+      { "participantId": "1", "currency": "USD", "amountMinor": "100" },
+      { "participantId": "2", "currency": "USD", "amountMinor": "-33" },
+      { "participantId": "3", "currency": "USD", "amountMinor": "-33" }
+    ]
+  }
+}

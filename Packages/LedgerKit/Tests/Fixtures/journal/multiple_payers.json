@@ -1,0 +1,29 @@
+{
+  "name": "multiple payers each recorded as a separate entry",
+  "input": {
+    "expense": [
+      { "id": "1005", "ledgerId": "1", "merchant": "pub", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "GBP", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [
+      { "id": "2008", "expenseId": "1005", "kind": "item", "name": "round", "quantity": "1", "unitMinor": null, "amountMinor": "90", "splitRule": "weighted", "sortOrder": "0" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2008", "participantId": "1", "weight": "1", "exactMinor": null },
+      { "lineId": "2008", "participantId": "2", "weight": "1", "exactMinor": null },
+      { "lineId": "2008", "participantId": "3", "weight": "1", "exactMinor": null }
+    ],
+    "expensePayment": [
+      { "expenseId": "1005", "participantId": "1", "amountMinor": "40", "method": null },
+      { "expenseId": "1005", "participantId": "2", "amountMinor": "50", "method": null }
+    ]
+  },
+  "expected": {
+    "entries": [
+      { "participantId": "1", "currency": "GBP", "amountMinor": "-30" },
+      { "participantId": "1", "currency": "GBP", "amountMinor": "40" },
+      { "participantId": "2", "currency": "GBP", "amountMinor": "-30" },
+      { "participantId": "2", "currency": "GBP", "amountMinor": "50" },
+      { "participantId": "3", "currency": "GBP", "amountMinor": "-30" }
+    ]
+  }
+}

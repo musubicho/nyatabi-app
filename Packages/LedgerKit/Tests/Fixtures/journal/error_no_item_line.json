@@ -1,0 +1,18 @@
+{
+  "name": "an expense with only non-item lines is rejected",
+  "input": {
+    "expense": [
+      { "id": "1008", "ledgerId": "1", "merchant": "tax only", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "USD", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [
+      { "id": "2011", "expenseId": "1008", "kind": "tax", "name": "tax", "quantity": "1", "unitMinor": null, "amountMinor": "100", "splitRule": "weighted", "sortOrder": "0" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2011", "participantId": "1", "weight": "1", "exactMinor": null }
+    ],
+    "expensePayment": [
+      { "expenseId": "1008", "participantId": "1", "amountMinor": "100", "method": null }
+    ]
+  },
+  "expected": { "error": "noItemLine" }
+}

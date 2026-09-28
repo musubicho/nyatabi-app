@@ -1,0 +1,14 @@
+{
+  "name": "transfer records from as a credit and to as a debit",
+  "input": {
+    "transfer": [
+      { "id": "3000", "ledgerId": "1", "fromParticipantId": "1", "toParticipantId": "2", "currency": "EUR", "amountMinor": "500", "settlesCurrency": "EUR", "settlesMinor": "500", "method": null, "externalRef": null, "occurredAt": "2026-01-10T12:00:00Z", "kind": "settlement", "note": null, "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ]
+  },
+  "expected": {
+    "entries": [
+      { "participantId": "1", "currency": "EUR", "amountMinor": "500" },
+      { "participantId": "2", "currency": "EUR", "amountMinor": "-500" }
+    ]
+  }
+}

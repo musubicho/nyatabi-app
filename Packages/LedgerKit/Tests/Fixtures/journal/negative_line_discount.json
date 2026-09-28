@@ -1,0 +1,30 @@
+{
+  "name": "negative discount line reduces owed amounts",
+  "input": {
+    "expense": [
+      { "id": "1006", "ledgerId": "1", "merchant": "outlet", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "CAD", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [
+      { "id": "2009", "expenseId": "1006", "kind": "item", "name": "jacket", "quantity": "1", "unitMinor": null, "amountMinor": "1000", "splitRule": "weighted", "sortOrder": "0" },
+      { "id": "2010", "expenseId": "1006", "kind": "discount", "name": "coupon", "quantity": "1", "unitMinor": null, "amountMinor": "-100", "splitRule": "weighted", "sortOrder": "1" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2009", "participantId": "1", "weight": "1", "exactMinor": null },
+      { "lineId": "2009", "participantId": "2", "weight": "1", "exactMinor": null },
+      { "lineId": "2010", "participantId": "1", "weight": "1", "exactMinor": null },
+      { "lineId": "2010", "participantId": "2", "weight": "1", "exactMinor": null }
+    ],
+    "expensePayment": [
+      { "expenseId": "1006", "participantId": "1", "amountMinor": "900", "method": null }
+    ]
+  },
+  "expected": {
+    "entries": [
+      { "participantId": "1", "currency": "CAD", "amountMinor": "-500" },
+      { "participantId": "1", "currency": "CAD", "amountMinor": "50" },
+      { "participantId": "1", "currency": "CAD", "amountMinor": "900" },
+      { "participantId": "2", "currency": "CAD", "amountMinor": "-500" },
+      { "participantId": "2", "currency": "CAD", "amountMinor": "50" }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "proportional tax line weights by item subtotal",
+  "input": {
+    "expense": [
+      { "id": "1004", "ledgerId": "1", "merchant": "restaurant", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "USD", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "1", "updatedBy": "1" }
+    ],
+    "expenseLine": [
+      { "id": "2004", "expenseId": "1004", "kind": "item", "name": "pasta", "quantity": "1", "unitMinor": null, "amountMinor": "1200", "splitRule": "weighted", "sortOrder": "0" },
+      { "id": "2005", "expenseId": "1004", "kind": "item", "name": "drink", "quantity": "1", "unitMinor": null, "amountMinor": "400", "splitRule": "exact", "sortOrder": "1" },
+      { "id": "2006", "expenseId": "1004", "kind": "item", "name": "chicken", "quantity": "1", "unitMinor": null, "amountMinor": "300", "splitRule": "weighted", "sortOrder": "2" },
+      { "id": "2007", "expenseId": "1004", "kind": "tax", "name": "tax", "quantity": "1", "unitMinor": null, "amountMinor": "190", "splitRule": "proportional", "sortOrder": "3" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2004", "participantId": "2", "weight": "1", "exactMinor": null },
+      { "lineId": "2005", "participantId": "1", "weight": "1", "exactMinor": "400" },
+      { "lineId": "2006", "participantId": "1", "weight": "1", "exactMinor": null },
+      { "lineId": "2006", "participantId": "2", "weight": "1", "exactMinor": null },
+      { "lineId": "2006", "participantId": "3", "weight": "1", "exactMinor": null }
+    ],
+    "expensePayment": [
+      { "expenseId": "1004", "participantId": "1", "amountMinor": "2090", "method": null }
+    ]
+  },
+  "expected": {
+    "entries": [
+      { "participantId": "1", "currency": "USD", "amountMinor": "-400" },
+      { "participantId": "1", "currency": "USD", "amountMinor": "-100" },
+      { "participantId": "1", "currency": "USD", "amountMinor": "-50" },
+      { "participantId": "1", "currency": "USD", "amountMinor": "2090" },
+      { "participantId": "2", "currency": "USD", "amountMinor": "-1200" },
+      { "participantId": "2", "currency": "USD", "amountMinor": "-130" },
+      { "participantId": "2", "currency": "USD", "amountMinor": "-100" },
+      { "participantId": "3", "currency": "USD", "amountMinor": "-100" },
+      { "participantId": "3", "currency": "USD", "amountMinor": "-10" }
+    ]
+  }
+}

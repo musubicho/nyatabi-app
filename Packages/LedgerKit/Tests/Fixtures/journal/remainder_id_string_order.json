@@ -1,0 +1,25 @@
+{
+  "name": "remainder receiver order follows id string order not numeric order",
+  "input": {
+    "expense": [
+      { "id": "1001", "ledgerId": "1", "merchant": "cafe", "occurredAt": "2026-01-10T12:00:00Z", "timeZone": "UTC", "currency": "EUR", "source": "manual", "createdAt": "2026-01-10T12:00:00Z", "updatedAt": "2026-01-10T12:00:00Z", "deletedAt": null, "version": "1", "createdBy": "9", "updatedBy": "9" }
+    ],
+    "expenseLine": [
+      { "id": "2001", "expenseId": "1001", "kind": "item", "name": "coffee", "quantity": "1", "unitMinor": null, "amountMinor": "11", "splitRule": "weighted", "sortOrder": "0" }
+    ],
+    "lineConsumer": [
+      { "lineId": "2001", "participantId": "9", "weight": "1", "exactMinor": null },
+      { "lineId": "2001", "participantId": "10", "weight": "1", "exactMinor": null }
+    ],
+    "expensePayment": [
+      { "expenseId": "1001", "participantId": "9", "amountMinor": "11", "method": null }
+    ]
+  },
+  "expected": {
+    "entries": [
+      { "participantId": "10", "currency": "EUR", "amountMinor": "-6" },
+      { "participantId": "9", "currency": "EUR", "amountMinor": "-5" },
+      { "participantId": "9", "currency": "EUR", "amountMinor": "11" }
+    ]
+  }
+}
