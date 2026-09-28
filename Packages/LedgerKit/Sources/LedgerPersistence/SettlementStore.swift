@@ -72,21 +72,23 @@ extension LedgerStore {
     }
 
     public func setSettlementCurrency(ledgerId: UUID, currency: String) throws {
-        try writer.write { db in
+        try syncWrite { db in
             try db.execute(
                 sql: "UPDATE ledger SET settlementCurrency = ?, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ?",
                 arguments: [currency, Date(), actorId.uuidString, ledgerId.uuidString]
             )
             try ExchangeRate.filter(Column("ledgerId") == ledgerId.uuidString).deleteAll(db)
+            try SyncLog.touch(db, .ledger, ledgerId)
         }
     }
 
     public func setRates(ledgerId: UUID, _ rates: [String: Decimal], source: RateSource, asOf: String? = nil) throws {
         let now = Date()
-        try writer.write { db in
+        try syncWrite { db in
             for (currency, rate) in rates {
                 try ExchangeRate(ledgerId: ledgerId, currency: currency, rate: rate, source: source, asOf: asOf, updatedAt: now).upsert(db)
             }
+            try SyncLog.touch(db, .ledger, ledgerId)
         }
     }
 }

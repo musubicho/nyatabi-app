@@ -1,0 +1,182 @@
+import Foundation
+import LedgerPersistence
+
+public enum RelayError: Error, Equatable, Sendable {
+    case offline
+    case unauthorized
+    case identityLost
+    case forbidden
+    case gone
+    case tooLarge
+    case rejected(Int, String)
+    case server(Int)
+}
+
+public enum InviteKind: String, Sendable {
+    case link, nearby
+}
+
+public struct RelayInvite: Hashable, Sendable, Decodable {
+    public var token: String
+    public var expiresAt: String
+}
+
+public struct RelayMember: Hashable, Sendable, Decodable {
+    public var deviceId: UUID
+    public var joinedAt: String
+}
+
+public struct PullPage: Sendable, Decodable {
+    public var actions: [SyncAction]
+    public var lastSeq: Int64
+    public var hasMore: Bool
+}
+
+public final class RelayClient: Sendable {
+    public static let tokenKey = "relayToken"
+
+    public let baseURL: URL
+    public let actorId: UUID
+    // UserDefaults is documented thread-safe but not annotated Sendable.
+    nonisolated(unsafe) let defaults: UserDefaults
+    let session: URLSession
+    private let registration = Registration()
+
+    public init(baseURL: URL, actorId: UUID, defaults: UserDefaults = .standard, session: URLSession = .shared) {
+        self.baseURL = baseURL
+        self.actorId = actorId
+        self.defaults = defaults
+        self.session = session
+    }
+
+    public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
+
+    @discardableResult
+    public func ensureLedger(_ ledgerId: UUID) async throws -> Bool {
+        try await send("PUT", "ledgers/\(ledgerId.uuidString)", as: Ignored.self).status == 201
+    }
+
+    public func push(ledgerId: UUID, actions: [SyncAction]) async throws -> [(id: String, seq: Int64)] {
+        struct Accepted: Decodable { var accepted: [Item] }
+        struct Item: Decodable { var id: String; var seq: Int64 }
+        let items = try actions.map { action -> String in
+            let head = String(decoding: try JSONEncoder().encode(["id": action.id, "entity": action.entity.rawValue, "entityId": action.entityId.uuidString]), as: UTF8.self)
+            return head.dropLast() + #","payload":"# + action.payload + "}"
+        }
+        let body = Data(#"{"actions":["#.utf8) + Data(items.joined(separator: ",").utf8) + Data("]}".utf8)
+        return try await send("POST", "ledgers/\(ledgerId.uuidString)/actions", body: body, as: Accepted.self).value.accepted.map { ($0.id, $0.seq) }
+    }
+
+    public func pull(ledgerId: UUID, after: Int64, limit: Int) async throws -> PullPage {
+        try await send("GET", "ledgers/\(ledgerId.uuidString)/actions", query: ["after": "\(after)", "limit": "\(limit)"], as: PullPage.self).value
+    }
+
+    public func members(ledgerId: UUID) async throws -> [RelayMember] {
+        try await send("GET", "ledgers/\(ledgerId.uuidString)/members", as: [RelayMember].self).value
+    }
+
+    public func removeMember(ledgerId: UUID, deviceId: UUID) async throws {
+        _ = try await send("DELETE", "ledgers/\(ledgerId.uuidString)/members/\(deviceId.uuidString)", as: Ignored.self)
+    }
+
+    public func createInvite(ledgerId: UUID, kind: InviteKind) async throws -> RelayInvite {
+        let body = try JSONEncoder().encode(["kind": kind.rawValue])
+        return try await send("POST", "ledgers/\(ledgerId.uuidString)/invites", body: body, as: RelayInvite.self).value
+    }
+
+    public func revokeInvites(ledgerId: UUID) async throws {
+        _ = try await send("DELETE", "ledgers/\(ledgerId.uuidString)/invites", as: Ignored.self)
+    }
+
+    public func redeem(token: String) async throws -> UUID {
+        struct Redeemed: Decodable { var ledgerId: UUID }
+        let path = "invites/\(token.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? token)/redeem"
+        return try await send("POST", path, as: Redeemed.self).value.ledgerId
+    }
+
+    public func eventsRequest() async throws -> URLRequest {
+        var request = URLRequest(url: baseURL.appending(path: "api/sync/events"))
+        request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 3600
+        return request
+    }
+
+    func resetToken(ifStill failed: String) {
+        if defaults.string(forKey: Self.tokenKey) == failed { defaults.removeObject(forKey: Self.tokenKey) }
+    }
+
+    private struct Ignored: Decodable {}
+    private struct Envelope<T: Decodable>: Decodable { var data: T }
+    private struct ErrorEnvelope: Decodable {
+        struct Body: Decodable { var code: String; var message: String }
+        var error: Body
+    }
+
+    func token() async throws -> String {
+        if let token = defaults.string(forKey: Self.tokenKey) { return token }
+        return try await registration.run {
+            if let token = self.defaults.string(forKey: Self.tokenKey) { return token }
+            struct Registered: Decodable { var token: String }
+            let body = try JSONEncoder().encode(["actorId": self.actorId.uuidString])
+            do {
+                let token = try await self.request("POST", "devices", body: body, token: nil, as: Registered.self).value.token
+                self.defaults.set(token, forKey: Self.tokenKey)
+                return token
+            } catch RelayError.rejected(409, _) {
+                throw RelayError.identityLost
+            }
+        }
+    }
+
+    private func send<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil, as type: T.Type) async throws -> (value: T, status: Int) {
+        let used = try await token()
+        do {
+            return try await request(method, path, query: query, body: body, token: used, as: type)
+        } catch RelayError.unauthorized {
+            resetToken(ifStill: used)
+            return try await request(method, path, query: query, body: body, token: try await token(), as: type)
+        }
+    }
+
+    private func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
+        var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
+        if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = method
+        request.httpBody = body
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch is URLError {
+            throw RelayError.offline
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        switch status {
+        case 200..<300:
+            if T.self == Ignored.self { return (Ignored() as! T, status) }
+            return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, status)
+        case 401: throw RelayError.unauthorized
+        case 403: throw RelayError.forbidden
+        case 410: throw RelayError.gone
+        case 413: throw RelayError.tooLarge
+        case 400..<500: throw RelayError.rejected(status, (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "")
+        default: throw RelayError.server(status)
+        }
+    }
+}
+
+private actor Registration {
+    private var inFlight: Task<String, Error>?
+
+    func run(_ register: @escaping @Sendable () async throws -> String) async throws -> String {
+        if let inFlight { return try await inFlight.value }
+        let task = Task { try await register() }
+        inFlight = task
+        defer { inFlight = nil }
+        return try await task.value
+    }
+}

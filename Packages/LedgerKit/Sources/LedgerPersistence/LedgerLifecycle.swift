@@ -26,7 +26,7 @@ extension LedgerStore {
     }
 
     private func updateLedger(id: UUID, deleted: Bool, _ change: (inout Ledger) -> Void) throws {
-        try writer.write { db in
+        try syncWrite { db in
             guard var ledger = try Ledger.fetchOne(db, key: id.uuidString), (ledger.deletedAt != nil) == deleted else {
                 throw LedgerLifecycleError.notFound
             }
@@ -35,6 +35,7 @@ extension LedgerStore {
             ledger.updatedBy = actorId
             ledger.version += 1
             try ledger.update(db)
+            try SyncLog.touch(db, .ledger, id)
         }
     }
 }

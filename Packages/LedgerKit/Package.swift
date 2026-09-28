@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "LedgerDomain", targets: ["LedgerDomain"]),
         .library(name: "LedgerPersistence", targets: ["LedgerPersistence"]),
+        .library(name: "LedgerSync", targets: ["LedgerSync"]),
     ],
     dependencies: [
         .package(path: "../AgentSDK"),
@@ -22,7 +23,9 @@ let package = Package(
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
+        .target(name: "LedgerSync", dependencies: ["LedgerPersistence"]),
         .testTarget(name: "LedgerDomainTests", dependencies: ["LedgerDomain"]),
+        .testTarget(name: "LedgerSyncTests", dependencies: ["LedgerSync", "LedgerPersistence"]),
         .testTarget(name: "LedgerPersistenceTests", dependencies: ["LedgerPersistence", .product(name: "AgentClient", package: "AgentSDK")]),
     ]
 )

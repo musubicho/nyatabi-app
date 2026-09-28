@@ -5,7 +5,7 @@ import LedgerDomain
 extension LedgerStore {
     @discardableResult
     public func recordTransfer(ledgerId: UUID, from: UUID, to: UUID, amount: Money, occurredAt: Date = Date(), note: String? = nil) throws -> Transfer {
-        try writer.write { db in
+        try syncWrite { db in
             try Self.insertTransfer(db, ledgerId: ledgerId, from: from, to: to, amount: amount, occurredAt: occurredAt, note: note, actorId: actorId)
         }
     }
@@ -23,18 +23,24 @@ extension LedgerStore {
                                 occurredAt: occurredAt, kind: .settlement, note: note,
                                 createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try transfer.insert(db)
-        let tx = JournalTx(id: UUID(), ledgerId: ledgerId, sourceType: .transfer, sourceId: transfer.id, occurredAt: occurredAt)
-        try tx.insert(db)
-        try JournalEntry(id: UUID(), txId: tx.id, participantId: from, currency: amount.currency, amountMinor: amount.minor).insert(db)
-        try JournalEntry(id: UUID(), txId: tx.id, participantId: to, currency: amount.currency, amountMinor: -amount.minor).insert(db)
+        try insertJournal(db, for: transfer)
+        try SyncLog.touch(db, .transfer, transfer.id)
         return transfer
     }
 
+    static func insertJournal(_ db: Database, for transfer: Transfer) throws {
+        let tx = JournalTx(id: UUID(), ledgerId: transfer.ledgerId, sourceType: .transfer, sourceId: transfer.id, occurredAt: transfer.occurredAt)
+        try tx.insert(db)
+        try JournalEntry(id: UUID(), txId: tx.id, participantId: transfer.fromParticipantId, currency: transfer.currency, amountMinor: transfer.amountMinor).insert(db)
+        try JournalEntry(id: UUID(), txId: tx.id, participantId: transfer.toParticipantId, currency: transfer.currency, amountMinor: -transfer.amountMinor).insert(db)
+    }
+
     public func deleteTransfer(id: UUID) throws {
-        try writer.write { db in
+        try syncWrite { db in
             try db.execute(sql: "UPDATE transfer SET deletedAt = ?, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ? AND deletedAt IS NULL",
                            arguments: [Date(), Date(), actorId.uuidString, id.uuidString])
             try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'transfer' AND sourceId = ?", arguments: [id.uuidString])
+            try SyncLog.touch(db, .transfer, id)
         }
     }
 }

@@ -148,7 +148,7 @@ extension LedgerStore {
 
     @discardableResult
     public func acceptProposal(messageId: UUID, ledgerId: UUID, timeZone: TimeZone = .current, place: Candidate? = nil) throws -> Expense {
-        try writer.write { db in
+        try syncWrite { db in
             guard let message = try Message.fetchOne(db, key: messageId.uuidString), message.kind == .proposal,
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.uuidString) else { throw ProposalError.notPending }
@@ -183,6 +183,7 @@ extension LedgerStore {
             )
             if let receipt {
                 try db.execute(sql: "UPDATE receipt SET expenseId = ? WHERE id = ?", arguments: [expense.id.uuidString, receipt.id.uuidString])
+                try SyncLog.touch(db, .receipt, receipt.id)
             }
             return expense
         }
@@ -200,7 +201,7 @@ extension LedgerStore {
 
     @discardableResult
     public func acceptLedgerProposal(messageId: UUID, myName: String? = nil) throws -> Ledger {
-        try writer.write { db in
+        try syncWrite { db in
             guard let message = try Message.fetchOne(db, key: messageId.uuidString), message.kind == .ledgerProposal,
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.uuidString), conversation.scope == .home
@@ -234,7 +235,7 @@ extension LedgerStore {
     }
 
     public func acceptRepayment(messageId: UUID, ledgerId: UUID) throws {
-        try writer.write { db in
+        try syncWrite { db in
             guard let message = try Message.fetchOne(db, key: messageId.uuidString), message.kind == .repayment,
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.uuidString),

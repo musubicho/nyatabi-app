@@ -41,9 +41,10 @@ extension LedgerStore {
         do {
             try original.write(to: directory.appendingPathComponent("original"), options: .atomic)
             try image.write(to: directory.appendingPathComponent("image.jpg"), options: .atomic)
-            try writer.write { db in
+            try syncWrite { db in
                 try Self.requireActiveLedger(db, ledgerId)
                 try receipt.insert(db)
+                try SyncLog.touch(db, .receipt, receipt.id)
             }
         } catch {
             try? FileManager.default.removeItem(at: directory)

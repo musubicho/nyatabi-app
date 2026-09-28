@@ -111,11 +111,15 @@ public enum ExpenseBuilder {
         }
         let payments = draft.payments.map { ExpensePayment(expenseId: expenseId, participantId: $0.participantId, amountMinor: $0.amountMinor, method: $0.method) }
 
-        let allocations = try SplitAllocator.allocate(lines: lines, consumers: consumers)
-        let tx = JournalTx(id: UUID(), ledgerId: draft.ledgerId, sourceType: .expense, sourceId: expenseId, occurredAt: draft.occurredAt)
-        var entries = payments.map { JournalEntry(id: UUID(), txId: tx.id, participantId: $0.participantId, currency: draft.currency, amountMinor: $0.amountMinor) }
-        entries += allocations.map { JournalEntry(id: UUID(), txId: tx.id, participantId: $0.participantId, currency: draft.currency, amountMinor: -$0.owedMinor, lineId: $0.lineId) }
-
+        let (tx, entries) = try journal(for: expense, lines: lines, consumers: consumers, payments: payments)
         return ExpenseAggregate(expense: expense, lines: lines, consumers: consumers, payments: payments, journalTx: tx, entries: entries)
+    }
+
+    public static func journal(for expense: Expense, lines: [ExpenseLine], consumers: [LineConsumer], payments: [ExpensePayment]) throws -> (JournalTx, [JournalEntry]) {
+        let allocations = try SplitAllocator.allocate(lines: lines, consumers: consumers)
+        let tx = JournalTx(id: UUID(), ledgerId: expense.ledgerId, sourceType: .expense, sourceId: expense.id, occurredAt: expense.occurredAt)
+        var entries = payments.map { JournalEntry(id: UUID(), txId: tx.id, participantId: $0.participantId, currency: expense.currency, amountMinor: $0.amountMinor) }
+        entries += allocations.map { JournalEntry(id: UUID(), txId: tx.id, participantId: $0.participantId, currency: expense.currency, amountMinor: -$0.owedMinor, lineId: $0.lineId) }
+        return (tx, entries)
     }
 }

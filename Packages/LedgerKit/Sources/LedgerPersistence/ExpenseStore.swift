@@ -28,7 +28,7 @@ extension LedgerStore {
 
     @discardableResult
     public func updateExpense(id: UUID, _ draft: ExpenseDraft, expectedVersion: Int64) throws -> Int64 {
-        try writer.write { db in
+        try syncWrite { db in
             guard var expense = try Expense.fetchOne(db, key: id.uuidString), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
             guard expense.version == expectedVersion else { throw ExpenseStoreError.versionConflict }
             expense.merchant = draft.merchant
@@ -46,7 +46,7 @@ extension LedgerStore {
     }
 
     public func deleteExpense(id: UUID) throws {
-        try writer.write { db in
+        try syncWrite { db in
             guard var expense = try Expense.fetchOne(db, key: id.uuidString), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
             expense.deletedAt = Date()
             expense.updatedAt = Date()
@@ -54,11 +54,12 @@ extension LedgerStore {
             expense.version += 1
             try expense.update(db)
             try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [id.uuidString])
+            try SyncLog.touch(db, .expense, id)
         }
     }
 
     public func restoreExpense(id: UUID) throws {
-        try writer.write { db in
+        try syncWrite { db in
             guard var expense = try Expense.fetchOne(db, key: id.uuidString), expense.deletedAt != nil else { throw ExpenseStoreError.notFound }
             let draft = try Self.storedDraft(db, expense)
             expense.deletedAt = nil
@@ -103,5 +104,6 @@ extension LedgerStore {
         for payment in aggregate.payments { try payment.insert(db) }
         try aggregate.journalTx.insert(db)
         for entry in aggregate.entries { try entry.insert(db) }
+        try SyncLog.touch(db, .expense, expense.id)
     }
 }

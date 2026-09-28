@@ -1,0 +1,121 @@
+import Foundation
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import Testing
+
+private func dinner(_ ledgerId: UUID, payer: UUID, merchant: String = "晚饭", amount: Int64 = 3000) -> ExpenseDraft {
+    ExpenseDraft(ledgerId: ledgerId, merchant: merchant, occurredAt: Date(), currency: "JPY",
+                 lines: [LineDraft(name: "x", amountMinor: amount, consumers: [ConsumerDraft(payer)])],
+                 payments: [PaymentDraft(payer, amountMinor: amount)])
+}
+
+@Test func sharingTracksCursorAndPendingUploads() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    #expect(try store.syncLedgers().isEmpty)
+
+    try store.markShared(ledgerId: ledger.id)
+    #expect(try store.syncLedgers().map(\.ledgerId) == [ledger.id])
+    let pending = try store.pendingActions(ledgerId: ledger.id, limit: 500)
+    #expect(pending.count == 3)
+    #expect(pending.map(\.id) == pending.map(\.id).sorted())
+
+    try store.markUploaded([(pending[0].id, 1), (pending[1].id, 2)])
+    try store.markRejected(pending[2].id)
+    #expect(try store.pendingActions(ledgerId: ledger.id, limit: 500).isEmpty)
+    #expect(try store.rejectedActionCount() == 1)
+
+    try store.advanceCursor(ledgerId: ledger.id, to: 7)
+    #expect(try store.syncLedgers().first?.cursor == 7)
+}
+
+@Test func removedLedgerRejectsEveryWriteAtomically() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    let (other, _) = try store.createLedger(name: "聚餐", currency: "CNY", myName: "innei")
+    try store.markShared(ledgerId: ledger.id)
+    try store.setSyncState(ledgerId: ledger.id, .removed)
+
+    #expect(throws: SyncWriteError.ledgerReadOnly) { try store.createExpense(dinner(ledger.id, payer: me.id)) }
+    #expect(throws: SyncWriteError.ledgerReadOnly) { try store.addParticipant(ledgerId: ledger.id, name: "neko") }
+    #expect(throws: SyncWriteError.ledgerReadOnly) {
+        _ = try store.syncWrite { db in
+            try db.execute(sql: "UPDATE ledger SET name = 'x' WHERE id IN (?, ?)", arguments: [ledger.id.uuidString, other.id.uuidString])
+            try SyncLog.touch(db, .ledger, other.id)
+            try SyncLog.touch(db, .ledger, ledger.id)
+        }
+    }
+    #expect(try store.writer.read { try Ledger.fetchOne($0, key: other.id.uuidString)?.name } == "聚餐")
+    #expect(try store.writer.read { try Expense.fetchCount($0) } == 0)
+
+    try store.discardLocalCopy(ledgerId: ledger.id)
+    #expect(try store.writer.read { try Ledger.fetchOne($0, key: ledger.id.uuidString)?.deletedAt } != nil)
+}
+
+@Test func joinerClaimsAnUnclaimedParticipantOrANewOne() throws {
+    let owner = try LedgerStore.inMemory()
+    let (ledger, _) = try owner.createLedger(name: "冲绳", currency: "JPY", members: ["neko", "momo"], myName: "innei")
+    let joiner = try replica(of: owner)
+    let joinerStore = joiner
+    #expect(try joinerStore.hasClaimed(ledgerId: ledger.id) == false)
+    #expect(try joinerStore.unclaimedParticipants(ledgerId: ledger.id).map(\.name).sorted() == ["momo", "neko"])
+
+    let neko = try #require(try joinerStore.unclaimedParticipants(ledgerId: ledger.id).first { $0.name == "neko" })
+    try joinerStore.claim(ledgerId: ledger.id, participantId: neko.id)
+    #expect(try joinerStore.hasClaimed(ledgerId: ledger.id))
+    #expect(try joinerStore.unclaimedParticipants(ledgerId: ledger.id).map(\.name) == ["momo"])
+
+    let late = try LedgerStore.inMemory()
+    #expect(try late.applyRemote(delivered(try actions(owner))).isEmpty)
+    let created = try late.claimAsNew(ledgerId: ledger.id, name: "百合")
+    #expect(created.name == "百合")
+    #expect(try late.hasClaimed(ledgerId: ledger.id))
+    #expect(try late.writer.read { try Member.filter(Column("actorId") == late.actorId.uuidString).fetchOne($0)?.participantId } == created.id)
+}
+
+@Test func restoreMyVersionBringsBackMyLastEditAsANewAction() throws {
+    let a = try LedgerStore.inMemory(actorId: UUID())
+    let (ledger, me) = try a.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    let expense = try a.createExpense(dinner(ledger.id, payer: me.id))
+    let b = try replica(of: a)
+    let neko = try b.claimAsNew(ledgerId: ledger.id, name: "neko")
+
+    let mine = try a.editableExpense(id: expense.id)
+    var myDraft = mine.draft
+    myDraft.merchant = "A 的版本"
+    try a.updateExpense(id: expense.id, myDraft, expectedVersion: mine.version)
+    #expect(try a.overwrittenExpense(id: expense.id) == nil)
+
+    let theirs = try b.editableExpense(id: expense.id)
+    var theirDraft = theirs.draft
+    theirDraft.merchant = "B 的版本"
+    try b.updateExpense(id: expense.id, theirDraft, expectedVersion: theirs.version)
+    let known = Set(try actions(a).map(\.id))
+    #expect(try a.applyRemote(delivered(try actions(b).filter { !known.contains($0.id) })).isEmpty)
+    #expect(try a.writer.read { try Expense.fetchOne($0, key: expense.id.uuidString)?.merchant } == "B 的版本")
+
+    let overwritten = try #require(try a.overwrittenExpense(id: expense.id))
+    #expect(overwritten.editorName == neko.name)
+    try a.restoreMyVersion(expenseId: expense.id)
+    let restored = try a.editableExpense(id: expense.id)
+    #expect(restored.draft.merchant == "A 的版本")
+    #expect(restored.version > theirs.version + 1)
+    #expect(try a.overwrittenExpense(id: expense.id) == nil)
+    #expect(try a.pendingActions(ledgerId: ledger.id, limit: 500).last?.entityId == expense.id)
+}
+
+
+@Test func launchBackfillDoesNotTripOnReadOnlyLedgers() throws {
+    let queue = try DatabaseQueue()
+    let actor = UUID()
+    let store = try LedgerStore(writer: queue, actorId: actor)
+    let (ledger, _) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    try store.markShared(ledgerId: ledger.id)
+    try store.setSyncState(ledgerId: ledger.id, .removed)
+    try queue.write { db in
+        try db.execute(sql: "INSERT INTO participant (id, ledgerId, name, createdAt, updatedAt, version, createdBy, updatedBy) VALUES (?, ?, 'raw', ?, ?, 1, ?, ?)",
+                       arguments: [UUID().uuidString, ledger.id.uuidString, Date(), Date(), actor.uuidString, actor.uuidString])
+    }
+    #expect(throws: Never.self) { _ = try LedgerStore(writer: queue, actorId: actor) }
+}

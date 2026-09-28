@@ -331,6 +331,55 @@ enum Migrations {
                 ALTER TABLE contextSession ADD COLUMN summary TEXT NOT NULL DEFAULT '';
                 """)
         }
+        migrator.registerMigration("v15") { db in
+            try db.execute(sql: """
+                CREATE TABLE action (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    ledgerId TEXT NOT NULL,
+                    entity TEXT NOT NULL,
+                    entityId TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    actorId TEXT NOT NULL,
+                    serverSeq INTEGER
+                );
+                CREATE INDEX action_entity ON action(entity, entityId, id);
+                CREATE INDEX action_ledgerSeq ON action(ledgerId, serverSeq);
+                CREATE TABLE syncClock (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    physicalMs INTEGER NOT NULL,
+                    counter INTEGER NOT NULL
+                );
+                CREATE TABLE place_new (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    ledgerId TEXT NOT NULL REFERENCES ledger(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    branch TEXT,
+                    address TEXT,
+                    phone TEXT,
+                    category TEXT,
+                    latitude DOUBLE NOT NULL,
+                    longitude DOUBLE NOT NULL,
+                    provider TEXT NOT NULL,
+                    providerId TEXT,
+                    createdAt DATETIME NOT NULL,
+                    updatedAt DATETIME NOT NULL
+                );
+                INSERT INTO place_new SELECT id, ledgerId, name, branch, address, phone, category, latitude, longitude, provider, providerId, createdAt, updatedAt FROM place;
+                DROP TABLE place;
+                ALTER TABLE place_new RENAME TO place;
+                CREATE INDEX place_ledgerProvider ON place(ledgerId, provider, providerId);
+                """)
+        }
+        migrator.registerMigration("v16") { db in
+            try db.execute(sql: """
+                CREATE TABLE syncLedger (
+                    ledgerId TEXT PRIMARY KEY NOT NULL,
+                    cursor INTEGER NOT NULL DEFAULT 0,
+                    state TEXT NOT NULL,
+                    sharedAt DATETIME NOT NULL
+                );
+                """)
+        }
         return migrator
     }
 

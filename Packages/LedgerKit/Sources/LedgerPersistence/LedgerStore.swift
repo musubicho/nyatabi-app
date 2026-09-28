@@ -6,15 +6,20 @@ public final class LedgerStore: Sendable {
     public let writer: any DatabaseWriter
     public let receiptDirectory: URL
     public let actorId: UUID
+    let clock: @Sendable () -> Date
 
-    public init(writer: any DatabaseWriter, actorId: UUID, receiptDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)) throws {
+    public init(writer: any DatabaseWriter, actorId: UUID, receiptDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+                clock: @escaping @Sendable () -> Date = { Date() }) throws {
         self.receiptDirectory = receiptDirectory
         self.writer = writer
         self.actorId = actorId
+        self.clock = clock
         try Migrations.migrator.migrate(writer)
         try writer.write { db in
             try Self.failInterruptedStreams(db)
             try Self.backfillProfile(db, actorId: actorId)
+            try SyncLog.backfill(db)
+            try SyncLog.flush(db, actorId: actorId, now: clock(), enforceReadOnly: false)
         }
     }
 
@@ -25,17 +30,17 @@ public final class LedgerStore: Sendable {
         return try LedgerStore(writer: try DatabasePool(path: url.path, configuration: config), actorId: actorId, receiptDirectory: url.deletingLastPathComponent().appendingPathComponent("Receipts"))
     }
 
-    public static func inMemory(actorId: UUID = UUID()) throws -> LedgerStore {
+    public static func inMemory(actorId: UUID = UUID(), clock: @escaping @Sendable () -> Date = { Date() }) throws -> LedgerStore {
         var config = Configuration()
         config.foreignKeysEnabled = true
-        return try LedgerStore(writer: try DatabaseQueue(configuration: config), actorId: actorId)
+        return try LedgerStore(writer: try DatabaseQueue(configuration: config), actorId: actorId, clock: clock)
     }
 
     @discardableResult
     public func createLedger(name: String, type: String = "trip", currency: String, settlementCurrency: String? = nil,
                              note: String? = nil, startsOn: String? = nil, endsOn: String? = nil,
                              members: [String] = [], myName: String? = nil) throws -> (ledger: Ledger, me: Participant) {
-        try writer.write { db in
+        try syncWrite { db in
             try Self.insertLedger(db, actorId: actorId, name: name, type: type, currency: currency, settlementCurrency: settlementCurrency,
                                   note: note, startsOn: startsOn, endsOn: endsOn, members: members, myName: myName)
         }
@@ -60,11 +65,16 @@ public final class LedgerStore: Sendable {
         try ledger.insert(db)
         try me.insert(db)
         try member.insert(db)
+        try SyncLog.touch(db, .ledger, ledger.id)
+        try SyncLog.touch(db, .participant, me.id)
+        try SyncLog.touch(db, .member, member.id)
         var seen: Set<String> = [myName.lowercased()]
         for raw in members {
             let member = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !member.isEmpty, seen.insert(member.lowercased()).inserted else { continue }
-            try Participant(id: UUID(), ledgerId: ledger.id, name: member, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId).insert(db)
+            let participant = Participant(id: UUID(), ledgerId: ledger.id, name: member, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+            try participant.insert(db)
+            try SyncLog.touch(db, .participant, participant.id)
         }
         return (ledger, me)
     }
@@ -87,13 +97,16 @@ public final class LedgerStore: Sendable {
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         let now = Date()
         let participant = Participant(id: UUID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
-        try writer.write { try participant.insert($0) }
+        try syncWrite { db in
+            try participant.insert(db)
+            try SyncLog.touch(db, .participant, participant.id)
+        }
         return participant
     }
 
     @discardableResult
     public func createExpense(_ draft: ExpenseDraft) throws -> Expense {
-        try writer.write { try Self.insertExpense($0, draft, actorId: actorId) }
+        try syncWrite { try Self.insertExpense($0, draft, actorId: actorId) }
     }
 
     static func insertExpense(_ db: Database, _ draft: ExpenseDraft, actorId: UUID) throws -> Expense {
@@ -108,6 +121,7 @@ public final class LedgerStore: Sendable {
         for payment in aggregate.payments { try payment.insert(db) }
         try aggregate.journalTx.insert(db)
         for entry in aggregate.entries { try entry.insert(db) }
+        try SyncLog.touch(db, .expense, aggregate.expense.id)
         return aggregate.expense
     }
 }

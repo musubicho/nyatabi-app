@@ -37,6 +37,7 @@ extension LedgerStore {
         if let providerId = candidate.providerId,
            var existing = try Place
             .filter(Column("ledgerId") == ledgerId.uuidString && Column("provider") == "apple" && Column("providerId") == providerId)
+            .order(Column("id"))
             .fetchOne(db) {
             existing.name = candidate.name
             existing.address = candidate.address
@@ -46,6 +47,7 @@ extension LedgerStore {
             existing.longitude = candidate.longitude
             existing.updatedAt = now
             try existing.update(db)
+            try SyncLog.touch(db, .place, existing.id)
             return existing
         }
         let place = Place(
@@ -54,11 +56,12 @@ extension LedgerStore {
             provider: "apple", providerId: candidate.providerId, createdAt: now, updatedAt: now
         )
         try place.insert(db)
+        try SyncLog.touch(db, .place, place.id)
         return place
     }
 
     public func setExpensePlace(expenseId: UUID, candidate: Candidate?) throws {
-        try writer.write { db in
+        try syncWrite { db in
             guard let expense = try Expense.fetchOne(db, key: expenseId.uuidString) else { return }
             if let candidate {
                 let place = try Self.upsertPlace(db, ledgerId: expense.ledgerId, candidate: candidate)
@@ -72,6 +75,7 @@ extension LedgerStore {
                     arguments: [Date(), actorId.uuidString, expenseId.uuidString]
                 )
             }
+            try SyncLog.touch(db, .expense, expenseId)
         }
     }
 
