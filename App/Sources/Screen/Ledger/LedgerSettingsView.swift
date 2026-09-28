@@ -82,7 +82,10 @@ struct LedgerSettingsView: View {
         Form {
             Section("成员") {
                 ForEach(model.snapshot.participants) { participant in
-                    Text(participant.name)
+                    HStack(spacing: Spacing.m) {
+                        AvatarView(name: participant.name, avatar: participant.avatar, size: 32)
+                        Text(participant.name)
+                    }
                 }
                 TextField("新成员名字", text: $participantName)
                 Button("添加成员") {

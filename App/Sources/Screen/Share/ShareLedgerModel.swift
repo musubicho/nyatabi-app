@@ -9,6 +9,7 @@ final class ShareLedgerModel {
     struct MemberRow: Identifiable, Hashable {
         var id: EntityID
         var name: String
+        var avatar: String?
         var isMe: Bool
     }
 
@@ -88,13 +89,16 @@ final class ShareLedgerModel {
         let ledgerId = ledger.id
         let byActor = try await AppServices.store.writer.read { db in
             let rows = try Row.fetchAll(db, sql: """
-                SELECT m.actorId, p.name FROM member m JOIN participant p ON p.id = m.participantId
+                SELECT m.actorId, p.name, p.avatar FROM member m JOIN participant p ON p.id = m.participantId
                 WHERE m.ledgerId = ? AND m.deletedAt IS NULL
                 """, arguments: [ledgerId.description])
-            return Dictionary(rows.compactMap { row in (row["actorId"] as EntityID?).map { ($0, row["name"] as String) } },
+            return Dictionary(rows.compactMap { row in (row["actorId"] as EntityID?).map { ($0, (name: row["name"] as String, avatar: row["avatar"] as String?)) } },
                               uniquingKeysWith: { first, _ in first })
         }
-        members = devices.map { MemberRow(id: $0.deviceId, name: byActor[$0.deviceId] ?? "还没认领名字的成员", isMe: $0.deviceId == AppServices.actorId) }
+        members = devices.map { device in
+            let known = byActor[device.deviceId]
+            return MemberRow(id: device.deviceId, name: known?.name ?? "还没认领名字的成员", avatar: known?.avatar, isMe: device.deviceId == AppServices.actorId)
+        }
     }
 
     private func attempt(_ failure: String, _ work: () async throws -> Void) async {

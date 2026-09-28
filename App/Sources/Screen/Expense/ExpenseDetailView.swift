@@ -29,7 +29,7 @@ struct ExpenseDetailView: View {
             ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version)
             Section("分账") {
                 ForEach(detail.payments, id: \.self) { payment in
-                    PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
+                    PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, avatar: payment.participantAvatar, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
                 }
                 if detail.shares.count <= 1 {
                     Label("个人消费，不参与分账", systemImage: "checkmark.circle")
@@ -40,6 +40,7 @@ struct ExpenseDetailView: View {
                         PersonRow(
                             name: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
                             initial: share.participantName,
+                            avatar: share.participantAvatar,
                             subtitle: shareSubtitle(share, detail),
                             amount: detail.money(share.owedMinor)
                         )
@@ -159,21 +160,15 @@ struct ExpenseDetailView: View {
 }
 
 private struct PersonRow: View {
-    private static let palette: [Color] = [.indigo, .green, .orange, .pink, .teal, .purple, .blue, .brown]
-
     var name: String
     var initial: String
+    var avatar: String?
     var subtitle: String?
     var amount: Money
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Text(initial.prefix(1).uppercased())
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 28, height: 28)
-                .background(Self.palette[initial.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Self.palette.count], in: Circle())
-                .accessibilityHidden(true)
+            AvatarView(name: initial, avatar: avatar)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {

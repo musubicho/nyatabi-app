@@ -107,7 +107,11 @@ extension LedgerStore {
     }
 
     public func claim(ledgerId: EntityID, participantId: EntityID) throws {
-        try syncWrite { db in try Self.insertMember(db, ledgerId: ledgerId, participantId: participantId, actorId: actorId) }
+        try syncWrite { db in
+            try Self.insertMember(db, ledgerId: ledgerId, participantId: participantId, actorId: actorId)
+            guard let avatar = try Self.profileAvatar(db, actorId: actorId) else { return }
+            try Self.stampAvatar(db, participantId, avatar, actorId: actorId)
+        }
     }
 
     @discardableResult
@@ -116,7 +120,7 @@ extension LedgerStore {
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         return try syncWrite { db in
             let now = Date()
-            let participant = Participant(id: EntityID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+            let participant = Participant(id: EntityID(), ledgerId: ledgerId, name: name, avatar: try Self.profileAvatar(db, actorId: actorId), createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
             try participant.insert(db)
             try SyncLog.touch(db, .participant, participant.id)
             try Self.insertMember(db, ledgerId: ledgerId, participantId: participant.id, actorId: actorId)

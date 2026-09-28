@@ -229,10 +229,10 @@ final class ChatViewController: UIViewController {
         }
         let ledgerProposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let proposal = try? LedgerProposal.decode(message.payload ?? "")
-            let myName = try? AppServices.store.profile()?.displayName
+            let profile = try? AppServices.store.profile()
             let created = message.proposalState == .accepted ? session.targetLedger(for: message) : nil
             cell.contentConfiguration = UIHostingConfiguration {
-                LedgerProposalCardView(state: message.proposalState ?? .dismissed, proposal: proposal, myName: myName, created: created,
+                LedgerProposalCardView(state: message.proposalState ?? .dismissed, proposal: proposal, myName: profile?.displayName, myAvatar: profile?.avatar, created: created,
                                        onAccept: { [weak self] in self?.acceptLedger(message, proposal: proposal) },
                                        onRevise: { [weak self] in self?.revise() },
                                        onOpen: { [weak self] in created.map { self?.openLedger($0) } })

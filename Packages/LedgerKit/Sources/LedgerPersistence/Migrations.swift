@@ -185,6 +185,9 @@ enum Migrations {
                 );
                 """)
         }
+        migrator.registerMigration("avatar-v1") { db in
+            try db.execute(sql: "ALTER TABLE participant ADD COLUMN avatar TEXT; ALTER TABLE profile ADD COLUMN avatar TEXT")
+        }
         return migrator
     }
 

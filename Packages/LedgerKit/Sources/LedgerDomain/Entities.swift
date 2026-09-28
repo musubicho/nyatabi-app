@@ -62,6 +62,7 @@ public struct Participant: Hashable, Sendable, Codable, Identifiable {
     public var id: EntityID
     public var ledgerId: EntityID
     public var name: String
+    public var avatar: String?
     public var createdAt: Date
     public var updatedAt: Date
     public var deletedAt: Date?
@@ -69,10 +70,11 @@ public struct Participant: Hashable, Sendable, Codable, Identifiable {
     public var createdBy: EntityID
     public var updatedBy: EntityID
 
-    public init(id: EntityID, ledgerId: EntityID, name: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
+    public init(id: EntityID, ledgerId: EntityID, name: String, avatar: String? = nil, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
         self.id = id
         self.ledgerId = ledgerId
         self.name = name
+        self.avatar = avatar
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt

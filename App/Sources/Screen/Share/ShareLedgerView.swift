@@ -65,12 +65,15 @@ struct ShareLedgerView: View {
             if !model.members.isEmpty {
                 Section("成员设备") {
                     ForEach(model.members) { member in
-                        Text(member.isMe ? "\(member.name)（你）" : member.name)
-                            .swipeActions {
-                                if !member.isMe {
-                                    Button("移除", role: .destructive) { Task { await model.remove(member) } }
-                                }
+                        HStack(spacing: Spacing.m) {
+                            AvatarView(name: member.name, avatar: member.avatar, size: 32)
+                            Text(member.isMe ? "\(member.name)（你）" : member.name)
+                        }
+                        .swipeActions {
+                            if !member.isMe {
+                                Button("移除", role: .destructive) { Task { await model.remove(member) } }
                             }
+                        }
                     }
                 }
                 .listRowBackground(Color.cardBackground)

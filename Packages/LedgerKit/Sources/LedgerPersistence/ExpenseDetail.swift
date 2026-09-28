@@ -5,6 +5,7 @@ import LedgerDomain
 public struct ExpenseDetail: Hashable, Sendable {
     public struct Payment: Hashable, Sendable, Decodable, FetchableRecord {
         public var participantName: String
+        public var participantAvatar: String?
         public var amountMinor: Int64
         public var method: String?
     }
@@ -12,6 +13,7 @@ public struct ExpenseDetail: Hashable, Sendable {
     public struct Share: Hashable, Sendable, Decodable, FetchableRecord {
         public var participantId: EntityID
         public var participantName: String
+        public var participantAvatar: String?
         public var owedMinor: Int64
     }
 
@@ -41,13 +43,13 @@ extension LedgerStore {
               let ledger = try Ledger.fetchOne(db, key: expense.ledgerId.description) else { return nil }
         let lines = try ExpenseLine.filter(Column("expenseId") == id).order(Column("sortOrder")).fetchAll(db)
         let payments = try ExpenseDetail.Payment.fetchAll(db, sql: """
-                SELECT p.name AS participantName, ep.amountMinor, ep.method
+                SELECT p.name AS participantName, p.avatar AS participantAvatar, ep.amountMinor, ep.method
                 FROM expensePayment ep JOIN participant p ON p.id = ep.participantId
                 WHERE ep.expenseId = ?
                 ORDER BY ep.amountMinor DESC, p.name
                 """, arguments: [id])
         let shares = try ExpenseDetail.Share.fetchAll(db, sql: """
-                SELECT je.participantId, p.name AS participantName, -SUM(je.amountMinor) AS owedMinor
+                SELECT je.participantId, p.name AS participantName, p.avatar AS participantAvatar, -SUM(je.amountMinor) AS owedMinor
                 FROM journalEntry je
                 JOIN journalTx t ON t.id = je.txId
                 JOIN participant p ON p.id = je.participantId

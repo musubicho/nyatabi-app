@@ -6,6 +6,7 @@ struct LedgerProposalCardView: View {
     var state: ProposalState
     var proposal: LedgerProposal?
     var myName: String?
+    var myAvatar: String?
     var created: Ledger?
     var onAccept: () -> Void
     var onRevise: () -> Void
@@ -93,12 +94,18 @@ struct LedgerProposalCardView: View {
             HStack(spacing: -8) {
                 ForEach(Array(([me] + proposal.members).prefix(4).enumerated()), id: \.offset) { index, name in
                     let tint = index == 0 ? Color.accentColor : tints[(index - 1) % tints.count]
-                    Text(String(name.prefix(1)))
-                        .font(.caption.weight(.bold)).foregroundStyle(tint)
-                        .frame(width: 30, height: 30)
-                        .background(tint.opacity(0.16), in: Circle())
-                        .background(Color.cardBackground, in: Circle())
-                        .overlay(Circle().stroke(Color.cardBackground, lineWidth: 2))
+                    Group {
+                        if index == 0, let myAvatar {
+                            AvatarView(name: name, avatar: myAvatar, size: 30)
+                        } else {
+                            Text(String(name.prefix(1)))
+                                .font(.caption.weight(.bold)).foregroundStyle(tint)
+                                .frame(width: 30, height: 30)
+                                .background(tint.opacity(0.16), in: Circle())
+                        }
+                    }
+                    .background(Color.cardBackground, in: Circle())
+                    .overlay(Circle().stroke(Color.cardBackground, lineWidth: 2))
                 }
             }
             .accessibilityHidden(true)

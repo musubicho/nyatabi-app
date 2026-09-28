@@ -4,7 +4,9 @@ import UIKit
 struct AgentSettingsView: View {
     @State private var settings = AgentSettings.load()
     @State private var myName = (try? AppServices.store.profile()?.displayName) ?? ""
+    @State private var avatar = try? AppServices.store.profile()?.avatar
     @State private var nameError: String?
+    @State private var picksAvatar = false
     var onSave: () -> Void
 
     @State private var showsMemory = false
@@ -12,12 +14,19 @@ struct AgentSettingsView: View {
     var body: some View {
         Form {
             Section {
-                TextField("我的名字", text: $myName)
+                HStack(spacing: Spacing.m) {
+                    Button { picksAvatar = true } label: {
+                        AvatarView(name: myName.isEmpty ? "我" : myName, avatar: avatar, size: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("选择头像")
+                    TextField("我的名字", text: $myName)
+                }
                 if let nameError { Text(nameError).font(.footnote).foregroundStyle(.red) }
             } header: {
                 Text("我")
             } footer: {
-                Text("新建账本时会用这个名字把你加为成员；已有账本里的名字不会跟着改。")
+                Text("新建账本时会用这个名字把你加为成员；已有账本里的名字不会跟着改。头像会同步到你加入的所有账本。")
             }
             Section("服务") {
                 Picker("Provider", selection: $settings.provider) {
@@ -67,6 +76,20 @@ struct AgentSettingsView: View {
             }
         }
         .sheet(isPresented: $showsMemory) { AgentMemoryView() }
+        .sheet(isPresented: $picksAvatar) {
+            AvatarPicker(name: myName.isEmpty ? "我" : myName, selection: avatar, onPick: pickAvatar)
+        }
+    }
+
+    private func pickAvatar(_ key: String?) {
+        do {
+            if !myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { try AppServices.store.setProfileName(myName) }
+            try AppServices.store.setProfileAvatar(key)
+            avatar = key
+            nameError = nil
+        } catch {
+            nameError = error.localizedDescription
+        }
     }
 
     private func save() {
