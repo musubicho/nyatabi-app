@@ -119,3 +119,43 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
     }
     #expect(throws: Never.self) { _ = try LedgerStore(writer: queue, actorId: actor) }
 }
+
+@Test func autoClaimFollowsASiblingDeviceOnceAndOnlyOnce() throws {
+    let owner = try LedgerStore.inMemory()
+    let (ledger, me) = try owner.createLedger(name: "冲绳", currency: "JPY", members: ["neko"], myName: "innei")
+    let sibling = try replica(of: owner)
+    try sibling.markShared(ledgerId: ledger.id)
+    let members = { try sibling.writer.read { try Member.filter(Column("actorId") == sibling.actorId.description).fetchAll($0) } }
+
+    try sibling.autoClaim(ledgerId: ledger.id, deviceIds: [EntityID()])
+    #expect(try members().isEmpty)
+
+    try sibling.autoClaim(ledgerId: ledger.id, deviceIds: [owner.actorId, sibling.actorId])
+    #expect(try members().map(\.participantId) == [me.id])
+    #expect(try sibling.pendingActions(ledgerId: ledger.id, limit: 500).map(\.entity) == [.member])
+
+    try sibling.autoClaim(ledgerId: ledger.id, deviceIds: [owner.actorId, sibling.actorId])
+    #expect(try members().count == 1)
+    #expect(try sibling.pendingActions(ledgerId: ledger.id, limit: 500).count == 1)
+    #expect(try sibling.unclaimedParticipants(ledgerId: ledger.id).map(\.name) == ["neko"])
+}
+
+@Test func deletingTheAccountFreesSoloLedgersAndLeavesTheRestToSync() throws {
+    let store = try LedgerStore.inMemory()
+    let (solo, me) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    let (shared, _) = try store.createLedger(name: "聚餐", currency: "CNY", myName: "innei")
+    let (local, _) = try store.createLedger(name: "日常", currency: "CNY", myName: "innei")
+    for ledger in [solo, shared] {
+        try store.markShared(ledgerId: ledger.id)
+        let pending = try store.pendingActions(ledgerId: ledger.id, limit: 500)
+        try store.markUploaded(pending.enumerated().map { ($1.id, Int64($0 + 1)) })
+    }
+    #expect(try store.unsharedLedgerIds() == [local.id])
+
+    try store.detachAccount(soloLedgerIds: [solo.id])
+    #expect(try store.syncLedgers().map(\.ledgerId) == [shared.id])
+    #expect(try store.syncLedgers().first?.state == .active)
+    #expect(try store.unsharedLedgerIds() == [solo.id, local.id])
+    #expect(try store.pendingActions(ledgerId: solo.id, limit: 500).count == 3)
+    try store.createExpense(dinner(solo.id, payer: me.id))
+}

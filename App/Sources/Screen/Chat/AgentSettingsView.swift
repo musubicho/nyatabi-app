@@ -28,6 +28,7 @@ struct AgentSettingsView: View {
             } footer: {
                 Text("新建账本时会用这个名字把你加为成员；已有账本里的名字不会跟着改。头像会同步到你加入的所有账本。")
             }
+            AccountSection()
             Section("服务") {
                 Picker("Provider", selection: $settings.provider) {
                     ForEach(AgentProviderKind.allCases) { Text($0.title).tag($0) }

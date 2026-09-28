@@ -38,7 +38,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
-        Task { await AppServices.sync.syncAll() }
+        Task {
+            await AppServices.sync.syncAll()
+            await AccountModel.resume()
+        }
     }
 }
 

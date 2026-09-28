@@ -45,6 +45,19 @@ public actor SyncEngine {
         return ledgerId
     }
 
+    public func shareLocalLedgers() async throws {
+        for ledgerId in try store.unsharedLedgerIds() { try await share(ledgerId: ledgerId) }
+    }
+
+    public func restore(ledgerIds: [EntityID], claimingFrom deviceIds: [EntityID]) async throws {
+        for ledgerId in ledgerIds {
+            try store.markShared(ledgerId: ledgerId)
+            try await sync(ledgerId: ledgerId)
+            guard try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.state == .active else { continue }
+            try store.autoClaim(ledgerId: ledgerId, deviceIds: deviceIds)
+        }
+    }
+
     public func sync(ledgerId: EntityID) async throws {
         guard try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.state == .active else { return }
         do {

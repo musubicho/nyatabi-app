@@ -133,6 +133,30 @@ extension LedgerStore {
         }
     }
 
+    public func unsharedLedgerIds() throws -> [EntityID] {
+        try writer.read { db in
+            try EntityID.fetchAll(db, sql: "SELECT id FROM ledger WHERE deletedAt IS NULL AND id NOT IN (SELECT ledgerId FROM syncLedger) ORDER BY createdAt, id")
+        }
+    }
+
+    public func autoClaim(ledgerId: EntityID, deviceIds: [EntityID]) throws {
+        try syncWrite { db in
+            let live = Member.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
+            guard try live.filter(Column("actorId") == actorId.description).fetchCount(db) == 0,
+                  let sibling = try live.filter(deviceIds.map(\.description).contains(Column("actorId"))).order(Column("createdAt")).fetchOne(db) else { return }
+            try Self.insertMember(db, ledgerId: ledgerId, participantId: sibling.participantId, actorId: actorId)
+        }
+    }
+
+    public func detachAccount(soloLedgerIds: [EntityID]) throws {
+        let solo = soloLedgerIds.map(\.description)
+        try writer.write { db in
+            try SyncLedger.filter(solo.contains(Column("ledgerId"))).deleteAll(db)
+            // The server deleted these logs, so a later re-share must upload the full history again.
+            try SyncAction.filter(solo.contains(Column("ledgerId")) && Column("serverSeq") > 0).updateAll(db, Column("serverSeq").set(to: nil))
+        }
+    }
+
     private static func insertMember(_ db: Database, ledgerId: EntityID, participantId: EntityID, actorId: EntityID) throws {
         let now = Date()
         let member = Member(id: EntityID(), ledgerId: ledgerId, participantId: participantId, actorId: actorId, role: .editor,

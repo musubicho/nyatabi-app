@@ -1,0 +1,159 @@
+import AuthenticationServices
+import CryptoKit
+import Foundation
+import LedgerSync
+import Observation
+import UIKit
+
+@MainActor @Observable
+final class AccountModel {
+    static let shared = AccountModel()
+    nonisolated static let sessionKey = "account.session"
+
+    private(set) var isSignedIn = Keychain.read(account: sessionKey) != nil
+    private(set) var isBusy = false
+    var message: String?
+    private var nonce = ""
+
+    func prepare(_ request: ASAuthorizationAppleIDRequest) {
+        nonce = Self.prepare(request)
+    }
+
+    func signIn(_ result: Result<ASAuthorization, Error>) {
+        let nonce = nonce
+        run {
+            let idToken = try Self.credential(try result.get()).idToken
+            let session = try await AppServices.relay.signIn(appleIdToken: idToken, nonce: nonce)
+            let account = try await Self.bind(session, conflict: nil)
+            Keychain.write(session, account: Self.sessionKey)
+            self.isSignedIn = true
+            try await Self.syncAccount(account)
+        }
+    }
+
+    func signOut() {
+        run {
+            try await AppServices.relay.signOut(sessionToken: Keychain.read(account: Self.sessionKey))
+            Keychain.write("", account: Self.sessionKey)
+            self.isSignedIn = false
+            await AppServices.sync.syncAll()
+        }
+    }
+
+    func deleteAccount() {
+        run {
+            let request = ASAuthorizationAppleIDProvider().createRequest()
+            let nonce = Self.prepare(request)
+            let credential = try Self.credential(try await AppleAuthorization().perform(request))
+            let session = try await AppServices.relay.signIn(appleIdToken: credential.idToken, nonce: nonce)
+            _ = try await Self.bind(session, conflict: AccountError.otherAppleID)
+            let soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, authorizationCode: credential.code)
+            try AppServices.store.detachAccount(soloLedgerIds: soloLedgerIds)
+            Keychain.write("", account: Self.sessionKey)
+            self.isSignedIn = false
+            await AppServices.sync.syncAll()
+        }
+    }
+
+    nonisolated static func resume() async {
+        guard Keychain.read(account: sessionKey) != nil else { return }
+        do {
+            guard let account = try await AppServices.relay.account() else {
+                Keychain.write("", account: sessionKey)
+                return await MainActor.run { shared.isSignedIn = false }
+            }
+            try await syncAccount(account)
+        } catch {}
+    }
+
+    private func run(_ work: @escaping @MainActor () async throws -> Void) {
+        guard !isBusy else { return }
+        isBusy = true
+        message = nil
+        Task {
+            do { try await work() } catch { message = Self.message(for: error) }
+            isBusy = false
+        }
+    }
+
+    private nonisolated static func syncAccount(_ account: RelayAccount) async throws {
+        try await AppServices.sync.shareLocalLedgers()
+        try await AppServices.sync.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
+        await AppServices.startSyncIfNeeded()
+    }
+
+    private static func bind(_ session: String, conflict: Error?) async throws -> RelayAccount {
+        do {
+            do {
+                return try await AppServices.relay.bindDevice(sessionToken: session)
+            } catch RelayError.unauthorized {
+                _ = try? await AppServices.relay.account()
+                return try await AppServices.relay.bindDevice(sessionToken: session)
+            }
+        } catch RelayError.rejected(409, let code) {
+            await AppServices.relay.endSession(session)
+            throw conflict ?? RelayError.rejected(409, code)
+        }
+    }
+
+    private static func prepare(_ request: ASAuthorizationAppleIDRequest) -> String {
+        let raw = UUID().uuidString
+        request.requestedScopes = [.email]
+        request.nonce = SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
+        return raw
+    }
+
+    private static func credential(_ authorization: ASAuthorization) throws -> (idToken: String, code: String) {
+        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let idToken = credential.identityToken.map({ String(decoding: $0, as: UTF8.self) }),
+              let code = credential.authorizationCode.map({ String(decoding: $0, as: UTF8.self) })
+        else { throw RelayError.unauthorized }
+        return (idToken, code)
+    }
+
+    private static func message(for error: Error) -> String? {
+        if (error as? ASAuthorizationError)?.code == .canceled { return nil }
+        if error is AccountError { return "请使用当前登录的 Apple ID" }
+        switch error as? RelayError {
+        case .unauthorized: return "Apple 登录失败，请重试"
+        case .rejected(409, _): return "这台设备已登录其他账号"
+        case .forbidden: return "登录已过期，请重试"
+        case .server(502): return "Apple 暂时无法完成注销，请稍后再试"
+        default: return AppServices.syncMessage(for: error)
+        }
+    }
+}
+
+private enum AccountError: Error {
+    case otherAppleID
+}
+
+@MainActor
+private final class AppleAuthorization: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private var continuation: CheckedContinuation<ASAuthorization, Error>?
+
+    func perform(_ request: ASAuthorizationAppleIDRequest) async throws -> ASAuthorization {
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            controller.performRequests()
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        continuation?.resume(returning: authorization)
+        continuation = nil
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        continuation?.resume(throwing: error)
+        continuation = nil
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.compactMap(\.keyWindow).first ?? ASPresentationAnchor(windowScene: scenes[0])
+    }
+}

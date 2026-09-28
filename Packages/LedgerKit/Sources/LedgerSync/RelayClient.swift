@@ -27,6 +27,12 @@ public struct RelayMember: Hashable, Sendable, Decodable {
     public var joinedAt: String
 }
 
+public struct RelayAccount: Hashable, Sendable, Decodable {
+    public var userId: String
+    public var deviceIds: [EntityID]
+    public var ledgerIds: [EntityID]
+}
+
 public struct PullPage: Sendable, Decodable {
     public var actions: [SyncAction]
     public var lastSeq: Int64
@@ -95,6 +101,44 @@ public final class RelayClient: Sendable {
         return try await send("POST", path, as: Redeemed.self).value.ledgerId
     }
 
+    public func signIn(appleIdToken: String, nonce: String) async throws -> String {
+        struct IdToken: Encodable { var token: String; var nonce: String }
+        struct SignIn: Encodable { var provider = "apple"; var idToken: IdToken }
+        let body = try JSONEncoder().encode(SignIn(idToken: IdToken(token: appleIdToken, nonce: nonce)))
+        let (_, response) = try await load("POST", "auth/sign-in/social", body: body, token: nil)
+        guard let sessionToken = response.value(forHTTPHeaderField: "set-auth-token"), !sessionToken.isEmpty else { throw RelayError.unauthorized }
+        return sessionToken
+    }
+
+    public func bindDevice(sessionToken: String) async throws -> RelayAccount {
+        let body = try JSONEncoder().encode(["deviceToken": try await token()])
+        return try await request("POST", "account/devices", body: body, token: sessionToken, as: RelayAccount.self).value
+    }
+
+    public func account() async throws -> RelayAccount? {
+        do {
+            return try await send("GET", "account", as: RelayAccount.self).value
+        } catch RelayError.rejected(404, _) {
+            return nil
+        }
+    }
+
+    public func signOut(sessionToken: String?) async throws {
+        _ = try await send("POST", "account/sign-out", as: Ignored.self)
+        guard let sessionToken else { return }
+        await endSession(sessionToken)
+    }
+
+    public func endSession(_ sessionToken: String) async {
+        _ = try? await load("POST", "auth/sign-out", body: nil, token: sessionToken)
+    }
+
+    public func deleteAccount(sessionToken: String, authorizationCode: String) async throws -> [EntityID] {
+        struct Deleted: Decodable { var soloLedgerIds: [EntityID] }
+        let body = try JSONEncoder().encode(["authorizationCode": authorizationCode])
+        return try await request("DELETE", "account", body: body, token: sessionToken, as: Deleted.self).value.soloLedgerIds
+    }
+
     public func eventsRequest() async throws -> URLRequest {
         var request = URLRequest(url: baseURL.appending(path: "api/sync/events"))
         request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
@@ -141,11 +185,19 @@ public final class RelayClient: Sendable {
     }
 
     private func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
+        let (data, response) = try await load(method, path, query: query, body: body, token: token)
+        if T.self == Ignored.self { return (Ignored() as! T, response.statusCode) }
+        return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode)
+    }
+
+    private func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?) async throws -> (Data, HTTPURLResponse) {
         var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
         request.httpBody = body
+        // Better Auth rejects cookie-bearing POSTs without an Origin header, and every call here authenticates with a bearer token.
+        request.httpShouldHandleCookies = false
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let data: Data
@@ -155,17 +207,15 @@ public final class RelayClient: Sendable {
         } catch is URLError {
             throw RelayError.offline
         }
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        switch status {
-        case 200..<300:
-            if T.self == Ignored.self { return (Ignored() as! T, status) }
-            return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, status)
+        guard let http = response as? HTTPURLResponse else { throw RelayError.server(0) }
+        switch http.statusCode {
+        case 200..<300: return (data, http)
         case 401: throw RelayError.unauthorized
         case 403: throw RelayError.forbidden
         case 410: throw RelayError.gone
         case 413: throw RelayError.tooLarge
-        case 400..<500: throw RelayError.rejected(status, (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "")
-        default: throw RelayError.server(status)
+        case 400..<500: throw RelayError.rejected(http.statusCode, (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "")
+        case let status: throw RelayError.server(status)
         }
     }
 }

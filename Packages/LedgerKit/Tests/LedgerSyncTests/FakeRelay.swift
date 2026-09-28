@@ -20,10 +20,13 @@ final class FakeRelay: @unchecked Sendable {
     private var members: [String: [String: Bool]] = [:]
     private var log: [String: [StoredAction]] = [:]
     private var invites: [String: String] = [:]
+    private var sessions: [String: String] = [:]
+    private var owners: [String: String] = [:]
     var offline = false
     var rejectedIds: Set<String> = []
     var forcedPushStatus: Int?
     var requests: [String] = []
+    var cookie: String?
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -48,7 +51,7 @@ final class FakeRelay: @unchecked Sendable {
 
     func remove(device: EntityID, from ledger: EntityID) { withState { $0.members[ledger.description.lowercased()]?[device.description.lowercased()] = false } }
 
-    func handle(_ request: URLRequest) throws -> (Int, Data) {
+    func handle(_ request: URLRequest) throws -> (Int, Data, [String: String]) {
         try lock.withLock {
             requests.append("\(request.httpMethod ?? "GET") \(request.url!.path)")
             if offline { throw URLError(.notConnectedToInternet) }
@@ -62,23 +65,42 @@ final class FakeRelay: @unchecked Sendable {
                 devices[token] = actor
                 return ok(201, ["token": token])
             }
-            guard let auth = request.value(forHTTPHeaderField: "Authorization"), auth.hasPrefix("Bearer "),
-                  let device = devices[String(auth.dropFirst(7))] else { return error(401, "UNAUTHORIZED") }
+            if parts.starts(with: ["api", "auth"]), method != "GET", request.value(forHTTPHeaderField: "Cookie") != nil {
+                return error(403, "MISSING_OR_NULL_ORIGIN")
+            }
+            if method == "POST", parts == ["api", "auth", "sign-in", "social"] {
+                guard body["provider"] as? String == "apple", let idToken = body["idToken"] as? [String: String],
+                      let user = idToken["token"], idToken["nonce"] != nil else { return error(400, "BAD_REQUEST") }
+                let session = "session-\(EntityID().description)"
+                sessions[session] = user
+                return (200, try JSONSerialization.data(withJSONObject: ["token": session, "user": ["id": user]]), ["set-auth-token": session, "Set-Cookie": "better-auth.session_token=\(session); Path=/; HttpOnly"])
+            }
+            let bearer = request.value(forHTTPHeaderField: "Authorization").flatMap { $0.hasPrefix("Bearer ") ? String($0.dropFirst(7)) : nil } ?? ""
+            if let user = sessions[bearer] { return try handle(method, parts, body, session: bearer, user: user) }
+            guard let device = devices[bearer] else { return error(401, "UNAUTHORIZED") }
+            switch (method, parts) {
+            case ("GET", ["api", "account"]):
+                return owners[device].map { ok(200, account($0)) } ?? error(404, "NOT_FOUND")
+            case ("POST", ["api", "account", "sign-out"]):
+                owners[device] = nil
+                return (204, Data(), [:])
+            default: break
+            }
             if method == "POST", parts.count == 4, parts[1] == "invites", parts[3] == "redeem" {
                 guard let ledger = invites[parts[2]] else { return error(410, "INVITE_GONE") }
-                members[ledger, default: [:]][device] = true
+                members[ledger, default: [:]][principal(device)] = true
                 return ok(200, ["ledgerId": ledger])
             }
             guard parts.count >= 3, parts[1] == "ledgers" else { return error(404, "NOT_FOUND") }
             let ledger = parts[2].lowercased()
             if method == "PUT", parts.count == 3 {
                 if members[ledger] == nil {
-                    members[ledger] = [device: true]
+                    members[ledger] = [principal(device): true]
                     return ok(201, ["ledgerId": ledger])
                 }
-                return members[ledger]?[device] == true ? ok(200, ["ledgerId": ledger]) : error(403, "NOT_MEMBER")
+                return isMember(device, ledger) ? ok(200, ["ledgerId": ledger]) : error(403, "NOT_MEMBER")
             }
-            guard members[ledger]?[device] == true else { return error(403, "NOT_MEMBER") }
+            guard isMember(device, ledger) else { return error(403, "NOT_MEMBER") }
             switch (method, parts.count > 3 ? parts[3] : "") {
             case ("POST", "actions"):
                 if let forcedPushStatus { return error(forcedPushStatus, "FORCED") }
@@ -114,25 +136,66 @@ final class FakeRelay: @unchecked Sendable {
                 return ok(201, ["token": token, "expiresAt": "2026-10-05T00:00:00.000Z"])
             case ("DELETE", "invites"):
                 invites = invites.filter { $0.value != ledger }
-                return (204, Data())
+                return (204, Data(), [:])
             case ("GET", "members"):
-                let list = (members[ledger] ?? [:]).filter(\.value).keys.sorted().map { ["deviceId": $0, "joinedAt": "2026-09-28T00:00:00.000Z"] }
+                let list = (members[ledger] ?? [:]).filter(\.value).keys.flatMap(devices(of:)).sorted().map { ["deviceId": $0, "joinedAt": "2026-09-28T00:00:00.000Z"] }
                 return ok(200, list)
             case ("DELETE", "members"):
-                members[ledger]?[parts[4].lowercased()] = false
-                return (204, Data())
+                members[ledger]?[principal(parts[4].lowercased())] = false
+                return (204, Data(), [:])
             default:
                 return error(404, "NOT_FOUND")
             }
         }
     }
 
-    private func ok(_ status: Int, _ data: Any) -> (Int, Data) {
-        (status, try! JSONSerialization.data(withJSONObject: ["data": data]))
+    private func handle(_ method: String, _ parts: [String], _ body: [String: Any], session: String, user: String) throws -> (Int, Data, [String: String]) {
+        switch (method, parts) {
+        case ("POST", ["api", "account", "devices"]):
+            guard let device = devices[body["deviceToken"] as? String ?? ""] else { return error(401, "UNAUTHORIZED") }
+            if let owner = owners[device], owner != user { return error(409, "DEVICE_BOUND") }
+            owners[device] = user
+            for ledger in members.keys where members[ledger]?[device] == true {
+                members[ledger]?[device] = false
+                members[ledger]?["user:\(user)"] = true
+            }
+            return ok(200, account(user))
+        case ("POST", ["api", "auth", "sign-out"]):
+            sessions[session] = nil
+            return (200, try JSONSerialization.data(withJSONObject: ["success": true]), [:])
+        case ("DELETE", ["api", "account"]):
+            guard body["authorizationCode"] is String else { return error(400, "BAD_REQUEST") }
+            let held = members.keys.filter { members[$0]?["user:\(user)"] == true }
+            for ledger in held { members[ledger]?["user:\(user)"] = false }
+            let solo = held.filter { members[$0]?.values.contains(true) != true }.sorted()
+            for ledger in solo { members[ledger] = nil; log[ledger] = nil }
+            owners = owners.filter { $0.value != user }
+            sessions = sessions.filter { $0.value != user }
+            return ok(200, ["soloLedgerIds": solo])
+        default:
+            return error(404, "NOT_FOUND")
+        }
     }
 
-    private func error(_ status: Int, _ code: String) -> (Int, Data) {
-        (status, try! JSONSerialization.data(withJSONObject: ["error": ["code": code, "message": code]]))
+    private func principal(_ device: String) -> String { owners[device].map { "user:\($0)" } ?? device }
+
+    private func isMember(_ device: String, _ ledger: String) -> Bool { members[ledger]?[principal(device)] == true }
+
+    private func devices(of principal: String) -> [String] {
+        principal.hasPrefix("user:") ? owners.filter { "user:\($0.value)" == principal }.map(\.key) : [principal]
+    }
+
+    private func account(_ user: String) -> [String: Any] {
+        ["userId": user, "deviceIds": owners.filter { $0.value == user }.map(\.key).sorted(),
+         "ledgerIds": members.keys.filter { members[$0]?["user:\(user)"] == true }.sorted()]
+    }
+
+    private func ok(_ status: Int, _ data: Any) -> (Int, Data, [String: String]) {
+        (status, try! JSONSerialization.data(withJSONObject: ["data": data]), [:])
+    }
+
+    private func error(_ status: Int, _ code: String) -> (Int, Data, [String: String]) {
+        (status, try! JSONSerialization.data(withJSONObject: ["error": ["code": code, "message": code]]), [:])
     }
 }
 
@@ -156,8 +219,14 @@ final class FakeRelayProtocol: URLProtocol {
             request.httpBody = data
         }
         do {
-            let (status, body) = try FakeRelay.relay(for: request)!.handle(request)
-            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+            let relay = FakeRelay.relay(for: request)!
+            // A custom URLProtocol bypasses URLSession's cookie handling, so emulate its default jar here.
+            if request.httpShouldHandleCookies, let cookie = relay.withState({ $0.cookie }) { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
+            let (status, body, headers) = try relay.handle(request)
+            if request.httpShouldHandleCookies, let setCookie = headers["Set-Cookie"] {
+                relay.withState { $0.cookie = String(setCookie.prefix { $0 != ";" }) }
+            }
+            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers.merging(["Content-Type": "application/json"]) { $1 })!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: body)
             client?.urlProtocolDidFinishLoading(self)
