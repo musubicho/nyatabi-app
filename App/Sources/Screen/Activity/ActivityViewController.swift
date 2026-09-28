@@ -20,6 +20,7 @@ final class ActivityViewController: UIViewController {
         case transfer(EntityID)
     }
 
+    private var exportController: LedgerExportController?
     private var receipts: [ReceiptStatus] = []
     private var receiptSource: ReceiptSource?
     var receiptCaptureLocation: ReceiptCaptureLocation?
@@ -37,8 +38,15 @@ final class ActivityViewController: UIViewController {
     private var observations: [AnyDatabaseCancellable] = []
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
+    private(set) var isReadOnly = false
     private let bottomBar = ChatComposerView()
-    private lazy var syncChrome = LedgerSyncChrome(controller: self, ledger: ledger, onReadOnly: { [weak self] in self?.bottomBar.isHidden = $0 }) { [weak self] in
+    private lazy var syncChrome = LedgerSyncChrome(controller: self, ledger: ledger, onReadOnly: { [weak self] readOnly in
+        guard let self else { return }
+        isReadOnly = readOnly
+        bottomBar.isHidden = readOnly
+        configureNavigationMenu()
+        settlementHost?.rootView = settlementView
+    }) { [weak self] in
         self?.loadMyParticipant()
         self?.reloadBalance()
         self?.applyFilter(animated: false)
@@ -50,15 +58,23 @@ final class ActivityViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
         title = ledger.name
+        configureNavigationMenu()
+    }
+
+    private func configureNavigationMenu() {
+        let ledger = self.ledger
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
+            UIAction(title: "导出表格", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
+            UIAction(title: "另存为…", image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
-            UIAction(title: "共享账本", image: UIImage(systemName: "person.2")) { [weak self] _ in
+            UIAction(title: "共享账本", image: UIImage(systemName: "person.2"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(ShareLedgerViewController(ledger: ledger), animated: true)
             },
-            UIAction(title: "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in
+            UIAction(title: "账本设置", image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
         ])), UIBarButtonItem(image: UIImage(systemName: "map"), primaryAction: UIAction { [weak self] _ in self?.openMap() })]
+        navigationItem.rightBarButtonItems?.first?.accessibilityLabel = "更多"
         navigationItem.rightBarButtonItems?.last?.accessibilityLabel = "消费地图"
     }
 
@@ -105,7 +121,7 @@ final class ActivityViewController: UIViewController {
             return hidden
         }
         config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self else { return nil }
+            guard let self, !isReadOnly else { return nil }
             switch dataSource.itemIdentifier(for: indexPath) {
             case .expense(let id): return expenseSwipeActions(id: id)
             case .transfer(let id):
@@ -141,6 +157,13 @@ final class ActivityViewController: UIViewController {
         collectionView.verticalScrollIndicatorInsets.bottom = 72
     }
 
+    private func exportLedger(to destination: LedgerExportController.Destination) {
+        guard exportController == nil else { return }
+        let controller = LedgerExportController()
+        exportController = controller
+        controller.start(from: self, ledger: ledger, destination: destination) { [weak self] in self?.exportController = nil }
+    }
+
     private func openStats() {
         navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id), animated: true)
     }
@@ -155,6 +178,7 @@ final class ActivityViewController: UIViewController {
                 BalanceCardView(settlement: settlement, myParticipantId: myParticipantId) { [weak self] transfer in
                     self?.confirmSettle(transfer)
                 }
+                .disabled(isReadOnly)
             }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
@@ -184,8 +208,8 @@ final class ActivityViewController: UIViewController {
     func openReceipt(_ id: EntityID, recognize: Bool = false) {
         guard let receipt = receipts.first(where: { $0.receipt.id == id }) ?? (try? AppServices.store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == id } }) else { return }
         let hasImage = FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(id.description)/original").path)
-        if recognize, hasImage { recognizeReceipt(receipt); return }
-        let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt, onRecognize: hasImage ? { [weak self] in
+        if recognize, hasImage, !isReadOnly { recognizeReceipt(receipt); return }
+        let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt, onRecognize: hasImage && !isReadOnly ? { [weak self] in
             self?.recognizeReceipt(receipt)
         } : nil))
         host.title = receipt.title
@@ -451,6 +475,7 @@ final class ActivityViewController: UIViewController {
     }
 
     private func confirmSettle(_ transfer: PlannedTransfer) {
+        guard !isReadOnly else { return }
         let amount = Money(minor: transfer.minor, currency: settlement.currency)
         let alert = UIAlertController(
             title: "记录还款",

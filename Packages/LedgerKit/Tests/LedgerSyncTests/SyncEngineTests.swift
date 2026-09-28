@@ -181,3 +181,68 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     try await a.engine.sync(ledgerId: ledgerId)
     #expect(try merchants(a.store).contains("最后一笔"))
 }
+
+@Test func offlineConflictSurvivesReopenAndRestoringRebuildsBothBalances() async throws {
+    let relay = FakeRelay()
+    let folder = FileManager.default.temporaryDirectory.appending(path: EntityID().description)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let actor = EntityID()
+    let file = folder.appending(path: "ledger.sqlite")
+    let b = try Device(relay)
+    let preferences = UserDefaults(suiteName: EntityID().description)!
+    let ledgerId: EntityID
+    let expenseId: EntityID
+    let payerId: EntityID
+    let friendId: EntityID
+    func split(_ amount: Int64) -> ExpenseDraft {
+        ExpenseDraft(ledgerId: ledgerId, merchant: "QA dinner", occurredAt: Date(), currency: "JPY",
+                     lines: [LineDraft(name: "dinner", amountMinor: amount, consumers: [ConsumerDraft(payerId), ConsumerDraft(friendId)])],
+                     payments: [PaymentDraft(payerId, amountMinor: amount)])
+    }
+    do {
+        let a = try LedgerStore.onDisk(at: file, actorId: actor)
+        let client = RelayClient(baseURL: relay.baseURL, actorId: actor, defaults: preferences, session: relay.session)
+        let engine = SyncEngine(store: a, client: client)
+        let (ledger, me) = try a.createLedger(name: "Sync QA", currency: "JPY", members: ["B"], myName: "A")
+        ledgerId = ledger.id
+        payerId = me.id
+        friendId = try #require(try a.unclaimedParticipants(ledgerId: ledgerId).first?.id)
+        expenseId = try a.createExpense(split(1000)).id
+        try await engine.share(ledgerId: ledgerId)
+        let invite = try await client.createInvite(ledgerId: ledgerId, kind: .link)
+        try await b.engine.join(token: invite.token)
+        try b.store.claim(ledgerId: ledgerId, participantId: friendId)
+        try await b.engine.sync(ledgerId: ledgerId)
+        try await engine.sync(ledgerId: ledgerId)
+        relay.withState { $0.offline = true }
+        try a.updateExpense(id: expenseId, split(2000), expectedVersion: a.editableExpense(id: expenseId).version)
+        try await Task.sleep(for: .milliseconds(2)) // B edits later than A even when the test runs within one clock tick.
+        try b.store.updateExpense(id: expenseId, split(3000), expectedVersion: b.store.editableExpense(id: expenseId).version)
+        await #expect(throws: RelayError.offline) { try await engine.sync(ledgerId: ledgerId) }
+        #expect(try a.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
+    }
+    let reopened = try LedgerStore.onDisk(at: file, actorId: actor)
+    #expect(try reopened.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
+    #expect(try reopened.editableExpense(id: expenseId).draft.lines.first?.amountMinor == 2000)
+    let engine = SyncEngine(store: reopened, client: RelayClient(baseURL: relay.baseURL, actorId: actor, defaults: preferences, session: relay.session))
+    relay.withState { $0.offline = false }
+    try await b.engine.sync(ledgerId: ledgerId)
+    try await engine.sync(ledgerId: ledgerId)
+    try await b.engine.sync(ledgerId: ledgerId)
+    for store in [reopened, b.store] {
+        #expect(try store.editableExpense(id: expenseId).draft.lines.first?.amountMinor == 3000)
+        let balances = try await store.writer.read { try LedgerStore.fetchBalances($0, ledgerId: ledgerId) }
+        #expect(balances.first { $0.participantId == payerId }?.netMinor == 1500)
+        #expect(balances.first { $0.participantId == friendId }?.netMinor == -1500)
+    }
+    try reopened.restoreMyVersion(expenseId: expenseId)
+    try await engine.sync(ledgerId: ledgerId)
+    try await b.engine.sync(ledgerId: ledgerId)
+    for store in [reopened, b.store] {
+        #expect(try store.editableExpense(id: expenseId).draft.lines.first?.amountMinor == 2000)
+        let balances = try await store.writer.read { try LedgerStore.fetchBalances($0, ledgerId: ledgerId) }
+        #expect(balances.first { $0.participantId == payerId }?.netMinor == 1000)
+        #expect(balances.first { $0.participantId == friendId }?.netMinor == -1000)
+        #expect(try store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
+    }
+}

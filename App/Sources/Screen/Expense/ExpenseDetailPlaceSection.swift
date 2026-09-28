@@ -9,6 +9,7 @@ struct ExpensePlaceSection: View {
     var occurredAt: Date
     var place: Place?
     var placeQuery: String?
+    var isReadOnly: Bool
     var onOpenMap: (EntityID) -> Void
 
     @State private var errorMessage: String?
@@ -44,15 +45,18 @@ struct ExpensePlaceSection: View {
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("更换或移除地点")
+                        .disabled(isReadOnly)
                     }
                 }
                 .padding(.vertical, Spacing.xs)
             } else if let hint = decodedHint {
                 Button("重新搜索地点", systemImage: "magnifyingglass") { searchRequest = .hint(hint) }
+                    .disabled(isReadOnly)
             } else {
                 Button("添加地点", systemImage: "mappin.and.ellipse") {
                     searchRequest = .name("")
                 }
+                .disabled(isReadOnly)
             }
         }
         .alert("地点更新失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {

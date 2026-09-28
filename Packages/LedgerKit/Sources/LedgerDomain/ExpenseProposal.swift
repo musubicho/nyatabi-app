@@ -17,6 +17,7 @@ public struct PlaceHint: Hashable, Sendable, Codable {
 }
 
 public struct ExpenseProposal: Hashable, Sendable, Codable {
+    public var receiptId: String?
     public var merchant: String
     public var amount: String
     public var currency: String
@@ -34,6 +35,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
 
     enum CodingKeys: String, CodingKey {
         case merchant, amount, currency, payer, consumers, shares, items, category, note, place
+        case receiptId = "receipt_id"
         case occurredAt = "occurred_at"
         case endsAt = "ends_at"
         case originalAmount = "original_amount"
@@ -42,13 +44,14 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
 
     public static let inputSchema = """
         {"type":"object","additionalProperties":false,"required":["merchant","amount","currency","payer"],"properties":{
+        "receipt_id":{"type":"string","description":"对应上下文中小票的编号。根据小票记账或澄清后继续记账时填写，必须照抄上下文提供的编号；普通文本消费省略"},
         "merchant":{"type":"string","description":"商户或事项名称"},
         "amount":{"type":"string","description":"实付总金额（扣除票面明确折扣后），含税金额不再加税，现金实收和找零不是消费金额；原币主单位的十进制字符串，如 \\"9700\\" 或 \\"12.50\\""},
         "currency":{"type":"string","description":"小票实际支付的 ISO 4217 币种，如 JPY、CNY、USD。账本支持多币种，默认币种不是限制；缺少汇率也应按小票原币生成卡片，确认时由 App 处理汇率，不要要求用户改成人民币"},
         "payer":{"type":"string","description":"付款的成员名，必须是账本成员之一"},
         "consumers":{"type":"array","items":{"type":"string"},"description":"整笔或未单独指定分摊人的项目由这些成员平摊；省略表示全员"},
         "shares":{"type":"array","minItems":1,"description":"按指定金额分摊（不均分）时填写，每人承担的金额之和必须等于 amount；与 items、consumers 互斥","items":{"type":"object","additionalProperties":false,"required":["member","amount"],"properties":{"member":{"type":"string","description":"成员名"},"amount":{"type":"string","description":"该成员承担的金额，原币主单位的十进制字符串"}}}},
-        "items":{"type":"array","minItems":1,"description":"同一张账单的项目明细；逐项目分摊时填写，所有项目金额之和必须等于 amount。票面明确的优惠折扣用负数项目保留，不要为了已明确的优惠后实付金额追问；已含税不另加税费项目，现金找零不计为项目。省略时按单项目记账","items":{"type":"object","additionalProperties":false,"required":["name","amount"],"properties":{"name":{"type":"string","description":"项目名称"},"amount":{"type":"string","description":"该项目金额，原币主单位的十进制字符串"},"consumers":{"type":"array","items":{"type":"string"},"description":"承担该项目的成员，仅在用户明确说了谁承担时填写；不知道就省略（沿用顶层 consumers，再省略表示全员），不要默认填付款人"}}}},
+        "items":{"type":"array","minItems":1,"description":"同一张账单的商品明细；识别小票时必须逐项填写，即使所有商品均摊也保留明细，所有项目金额之和必须等于 amount。票面明确的优惠折扣用负数项目保留，不要为了已明确的优惠后实付金额追问；已含税不另加税费项目，现金找零不计为项目。省略时按单项目记账","items":{"type":"object","additionalProperties":false,"required":["name","amount"],"properties":{"name":{"type":"string","description":"项目名称"},"quantity":{"type":"integer","minimum":1,"description":"该行商品数量，小票可辨认时填写；amount 仍为该行小计，不是单价"},"amount":{"type":"string","description":"该项目金额，原币主单位的十进制字符串"},"consumers":{"type":"array","items":{"type":"string"},"description":"承担该商品的成员，可根据用户原话和明确的上下文指代解析；单人独享填一人，共享填多人。无分摊要求时省略会沿用顶层 consumers（再省略表示全员）；有归属要求但指代不明时先追问，不要猜测或默认填付款人"}}}},
         "occurred_at":{"type":"string","description":"消费时间 yyyy-MM-ddTHH:mm（本地时间），省略表示现在"},
         "ends_at":{"type":"string","description":"跨天消费（住宿、租车）的结束时间 yyyy-MM-ddTHH:mm，如入住 9/15 退房 9/18；普通消费省略"},
         "original_amount":{"type":"string","description":"实际支付币种与标价币种不同时（如支付宝按人民币扣款、标价日元），填标价金额；amount/currency 填实际支付"},
@@ -119,6 +122,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             lines = try items.map { item in
                 let name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty else { throw ProposalError.emptyItemName }
+                guard (item.quantity ?? 1) > 0 else { throw ProposalError.invalidQuantity }
                 let value = item.amount.trimmingCharacters(in: .whitespaces)
                 let isDiscount = value.hasPrefix("-")
                 let magnitude = try minorUnits(isDiscount ? String(value.dropFirst()) : value)
@@ -126,7 +130,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
                 let (sum, overflow) = total.addingReportingOverflow(itemMinor)
                 guard !overflow else { throw ProposalError.invalidAmount(amount) }
                 total = sum
-                return try LineDraft(kind: isDiscount ? .discount : .item, name: name, amountMinor: itemMinor,
+                return try LineDraft(kind: isDiscount ? .discount : .item, name: name, quantity: item.quantity ?? 1, amountMinor: itemMinor,
                                      consumers: consumerIds(item.consumers ?? consumers).map { ConsumerDraft($0) })
             }
             guard total == minor else { throw ProposalError.itemTotalMismatch }
@@ -177,6 +181,7 @@ public struct ExpenseProposalShare: Hashable, Sendable, Codable {
 }
 
 public struct ExpenseProposalItem: Hashable, Sendable, Codable {
+    public var quantity: Int64?
     public var name: String
     public var amount: String
     public var consumers: [String]?
@@ -190,6 +195,7 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
     case invalidDate(String)
     case emptyItems
     case emptyItemName
+    case invalidQuantity
     case itemTotalMismatch
     case shareTotalMismatch
     case samePerson
@@ -207,6 +213,7 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
         case .invalidDate(let raw): "时间无效：\(raw)"
         case .emptyItems: "账单项目不能为空"
         case .emptyItemName: "项目名称不能为空"
+        case .invalidQuantity: "商品数量必须大于零"
         case .itemTotalMismatch: "项目金额合计与账单总额不符"
         case .shareTotalMismatch: "每人金额合计与账单总额不符，或成员重复"
         case .samePerson: "付款人和收款人不能是同一人"

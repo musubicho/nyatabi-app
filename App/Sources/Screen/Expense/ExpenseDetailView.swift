@@ -27,34 +27,40 @@ struct ExpenseDetailView: View {
                     .listRowInsets(EdgeInsets())
             }
             ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version)
+                .disabled(detail.isReadOnly)
             Section("分账") {
                 ForEach(detail.payments, id: \.self) { payment in
                     PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, avatar: payment.participantAvatar, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
                 }
-                if detail.shares.count <= 1 {
-                    Label("个人消费，不参与分账", systemImage: "checkmark.circle")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(detail.shares, id: \.self) { share in
-                        PersonRow(
-                            name: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
-                            initial: share.participantName,
-                            avatar: share.participantAvatar,
-                            subtitle: shareSubtitle(share, detail),
-                            amount: detail.money(share.owedMinor)
-                        )
-                    }
+                ForEach(detail.shares, id: \.self) { share in
+                    PersonRow(
+                        name: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
+                        initial: share.participantName,
+                        avatar: share.participantAvatar,
+                        subtitle: "应承担 · " + shareSubtitle(share, detail),
+                        amount: detail.money(share.owedMinor)
+                    )
                 }
             }
-            if detail.lines.count > 1 {
+            if detail.lines.count > 1 || detail.lines.first?.name != detail.expense.merchant {
                 Section("明细 · \(detail.lines.count) 项") {
                     ForEach(detail.lines) { line in
-                        HStack(spacing: Spacing.s) {
-                            Text(line.name).lineLimit(1)
-                            Spacer(minLength: Spacing.xs)
-                            if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
-                            Text(detail.money(line.amountMinor).formatted).monospacedDigit()
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            HStack(spacing: Spacing.s) {
+                                Text(line.name)
+                                Spacer(minLength: Spacing.xs)
+                                if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
+                                Text(detail.money(line.amountMinor).formatted).monospacedDigit()
+                            }
+                            ForEach(detail.lineShares.filter { $0.lineId == line.id }, id: \.participantId) { share in
+                                HStack {
+                                    Text(share.participantName)
+                                    Spacer()
+                                    Text(detail.money(share.owedMinor).formatted).monospacedDigit()
+                                }
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            }
                         }
                         .font(.subheadline)
                     }
@@ -67,6 +73,7 @@ struct ExpenseDetailView: View {
                 occurredAt: detail.expense.occurredAt,
                 place: detail.place,
                 placeQuery: detail.placeQuery,
+                isReadOnly: detail.isReadOnly,
                 onOpenMap: onOpenMap
             )
             if let note = detail.expense.note, !note.isEmpty {
@@ -199,6 +206,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         let store = AppServices.store
         observation = store.observeExpenseDetail(expenseId: expenseId).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] detail in
             self?.rootView.detail = detail
+            self?.navigationItem.rightBarButtonItem?.isEnabled = detail.map { !$0.isReadOnly } ?? false
         }
     }
 

@@ -32,6 +32,19 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
 }
 
 extension LedgerStore {
+    // A model-supplied receipt must belong to both this ledger and this conversation.
+    static func proposalReceipt(_ db: Database, id: String?, conversationId: EntityID, ledgerId: EntityID) throws -> Receipt? {
+        guard let id else { return nil }
+        guard let receiptId = EntityID(id), let receipt = try Receipt.fetchOne(db, sql: """
+            SELECT r.* FROM receipt r JOIN receiptInput i ON i.receiptId = r.id
+            JOIN message m ON m.id = i.messageId
+            WHERE r.id = ? AND r.ledgerId = ? AND m.conversationId = ?
+            LIMIT 1
+            """, arguments: [receiptId, ledgerId, conversationId]) else { throw ProposalError.malformed }
+        guard receipt.expenseId == nil else { throw ProposalError.notPending }
+        return receipt
+    }
+
     @discardableResult
     public func saveReceipt(ledgerId: EntityID, original: Data, image: Data) throws -> Receipt {
         guard !original.isEmpty, !image.isEmpty else { throw AgentStoreError.invalidMessage }
@@ -61,8 +74,8 @@ extension LedgerStore {
         try ReceiptStatus.fetchAll(db, sql: """
             SELECT receipt.*, r.id AS runId, r.status AS runStatus, r.error,
                 EXISTS(SELECT 1 FROM message m JOIN agentRun ar ON ar.id = m.agentRunId
-                    JOIN receiptInput ri ON ri.messageId = ar.userMessageId
-                    WHERE ri.receiptId = receipt.id AND m.proposalState = 'pending') AS hasProposal
+                    LEFT JOIN receiptInput ri ON ri.messageId = ar.userMessageId
+                    WHERE (ri.receiptId = receipt.id OR json_extract(m.payload, '$.receipt_id') = CAST(receipt.id AS TEXT)) AND m.proposalState = 'pending') AS hasProposal
             FROM receipt LEFT JOIN agentRun r ON r.id = (
                 SELECT ar.id FROM agentRun ar JOIN receiptInput i ON i.messageId = ar.userMessageId
                 WHERE i.receiptId = receipt.id ORDER BY ar.rowid DESC LIMIT 1)

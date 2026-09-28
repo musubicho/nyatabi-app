@@ -156,14 +156,17 @@ extension LedgerStore {
                 guard message.targetLedgerId == ledgerId else { throw ProposalError.notPending }
                 try Self.requireActiveLedger(db, ledgerId)
             }
-            let receipt = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.description])
+            let proposal = try ExpenseProposal.decode(payload)
+            let attached = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.description])
+            let referenced = try Self.proposalReceipt(db, id: proposal.receiptId, conversationId: message.conversationId, ledgerId: ledgerId)
+            if let attached, let referenced, attached.id != referenced.id { throw ProposalError.malformed }
+            let receipt = attached ?? referenced
             if let receipt, receipt.expenseId != nil { throw ProposalError.notPending }
             let participants = try Participant
                 .filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
                 .order(Column("createdAt"))
                 .fetchAll(db)
                 .map { (id: $0.id, name: $0.name) }
-            let proposal = try ExpenseProposal.decode(payload)
             let draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
             var expense = try Self.insertExpense(db, draft, actorId: actorId)
             if let place {

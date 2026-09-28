@@ -11,6 +11,7 @@ final class LedgerSettingsModel {
         var participants: [Participant] = []
         var rates: [ExchangeRate] = []
         var inUse: [String] = []
+        var isReadOnly = false
     }
 
     let ledgerId: EntityID
@@ -24,10 +25,11 @@ final class LedgerSettingsModel {
         let store = AppServices.store
         observation = ValueObservation.tracking { db in
             Snapshot(
-                ledger: try Ledger.fetchOne(db, key: ledgerId.description),
+                ledger: try Ledger.fetchOne(db, key: ledgerId),
                 participants: try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db),
                 rates: try LedgerStore.fetchRates(db, ledgerId: ledgerId),
-                inUse: try LedgerStore.fetchCurrenciesInUse(db, ledgerId: ledgerId)
+                inUse: try LedgerStore.fetchCurrenciesInUse(db, ledgerId: ledgerId),
+                isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledgerId)
             )
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] in self?.snapshot = $0 }
     }
@@ -79,9 +81,11 @@ struct LedgerSettingsView: View {
     @State private var participantError: String?
 
     var body: some View {
+        let snapshot = model.snapshot
+        let settlement = snapshot.ledger?.settlementCurrency ?? ""
         Form {
             Section("成员") {
-                ForEach(model.snapshot.participants) { participant in
+                ForEach(snapshot.participants) { participant in
                     HStack(spacing: Spacing.m) {
                         AvatarView(name: participant.name, avatar: participant.avatar, size: 32)
                         Text(participant.name)
@@ -100,16 +104,19 @@ struct LedgerSettingsView: View {
                 .disabled(participantName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if let participantError { Text(participantError).foregroundStyle(.red) }
             }
+            .listRowBackground(Color.cardBackground)
             Section {
-                Picker("结算币种", selection: Binding(get: { model.settlement }, set: { model.setSettlement($0) })) {
+                Picker("结算币种", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
                     ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }
                 }
             } footer: {
                 Text("余额统一折算成结算币种。切换后原有汇率会清空。")
             }
+            .listRowBackground(Color.cardBackground)
             Section {
                 ForEach(model.foreignCurrencies, id: \.self) { currency in
-                    RateRow(currency: currency, settlement: model.settlement, rate: model.rate(for: currency)) {
+                    RateRow(currency: currency, settlement: settlement, rate: snapshot.rates.first { $0.currency == currency }) {
+                        guard model.settlement == settlement else { return }
                         model.setManualRate(currency, $0)
                     }
                 }
@@ -130,7 +137,11 @@ struct LedgerSettingsView: View {
             } footer: {
                 Text(model.message ?? "汇率不会自动更新。点「更新汇率」从欧洲央行数据拉取一次，之后仍可手改。")
             }
+            .listRowBackground(Color.cardBackground)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.pageBackground)
+        .disabled(snapshot.isReadOnly)
     }
 }
 
@@ -139,13 +150,17 @@ private struct RateRow: View {
     var settlement: String
     var rate: ExchangeRate?
     var onCommit: (Decimal?) -> Void
-    @State private var value: Decimal?
+    @State private var text = ""
+    @State private var originalText = ""
+    @FocusState private var editing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("1 \(currency) =")
-                TextField("未设置", value: $value, format: .number.precision(.fractionLength(0...8)))
+                TextField("未设置", text: $text)
+                    .focused($editing)
+                    .accessibilityLabel("\(currency) 兑 \(settlement) 汇率")
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
@@ -156,9 +171,33 @@ private struct RateRow: View {
                 .font(.caption)
                 .foregroundStyle(rate == nil ? .orange : .secondary)
         }
-        .onAppear { value = rate?.rate }
-        .onChange(of: rate?.rate) { _, new in value = new }
-        .onChange(of: value) { _, new in onCommit(new) }
+        .onAppear { text = displayRate(rate?.rate) }
+        .onChange(of: rate?.rate) { _, new in
+            if !editing { text = displayRate(new) }
+        }
+        .onChange(of: editing) { _, focused in
+            if focused {
+                text = rate?.rate.description ?? ""
+                originalText = text
+            } else {
+                finishEditing()
+            }
+        }
+        .onDisappear { if editing { finishEditing() } }
+    }
+
+    private func finishEditing() {
+        if text != originalText, let value = ExchangeRateFetcher.manualRate(text) {
+            onCommit(value)
+            text = displayRate(value)
+        } else {
+            text = displayRate(rate?.rate)
+        }
+        originalText = text
+    }
+
+    private func displayRate(_ value: Decimal?) -> String {
+        value?.formatted(.number.precision(.significantDigits(1...4)).grouping(.never)) ?? ""
     }
 
     private var sourceLabel: String {

@@ -108,3 +108,15 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
     #expect(aggregate.entries.reduce(Int64(0)) { $0 + $1.amountMinor } == 0)
     #expect(aggregate.entries.filter { $0.participantId == other }.reduce(Int64(0)) { $0 + $1.amountMinor } == -1000)
 }
+
+@Test func receiptQuantityIsMetadataAndDoesNotMultiplyTheSubtotalAgain() throws {
+    let json = #"{"merchant":"食堂","amount":"56","currency":"CNY","payer":"innei","items":[{"name":"牛肉面","quantity":2,"amount":"56","consumers":["innei","nuka"]}]}"#
+    let draft = try ExpenseProposal.decode(json).draft(ledgerId: ledger, participants: members)
+    #expect(draft.lines[0].quantity == 2)
+    #expect(draft.totalMinor == 5600)
+    let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(members.map(\.id)), actorId: me)
+    #expect(aggregate.entries.filter { $0.lineId != nil }.map(\.amountMinor).sorted() == [-2800, -2800])
+    #expect(throws: ProposalError.invalidQuantity) {
+        try ExpenseProposal.decode(json.replacingOccurrences(of: "\"quantity\":2", with: "\"quantity\":0")).draft(ledgerId: ledger, participants: members)
+    }
+}

@@ -4,6 +4,7 @@ import Network
 @preconcurrency import NearbyInteraction
 import Observation
 import Security
+import UIKit
 
 @MainActor @Observable
 final class NearbyChannel: NSObject {
@@ -49,6 +50,7 @@ final class NearbyChannel: NSObject {
 
     @ObservationIgnored private let role: Role
     @ObservationIgnored private let displayName: String
+    @ObservationIgnored private var started = false
     @ObservationIgnored private var browser: NWBrowser?
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var endpoints: [String: NWEndpoint] = [:]
@@ -63,6 +65,16 @@ final class NearbyChannel: NSObject {
     }
 
     func start() {
+        guard !started else { return }
+        started = true
+        NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(suspend), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        resume()
+    }
+
+    @objc private func resume() {
+        guard started, UIApplication.shared.applicationState != .background else { return }
+        suspend()
         switch role {
         case .inviter: startBrowsing()
         case .joiner: startListening()
@@ -70,6 +82,12 @@ final class NearbyChannel: NSObject {
     }
 
     func stop() {
+        started = false
+        NotificationCenter.default.removeObserver(self)
+        suspend()
+    }
+
+    @objc private func suspend() {
         browser?.cancel()
         browser = nil
         listener?.cancel()
@@ -99,8 +117,11 @@ final class NearbyChannel: NSObject {
 
     private func startBrowsing() {
         let browser = NWBrowser(for: .bonjourWithTXTRecord(type: Self.serviceType, domain: nil), using: Self.parameters(identity: nil))
-        browser.browseResultsChangedHandler = { results, _ in
-            MainActor.assumeIsolated { self.browsed(results) }
+        browser.browseResultsChangedHandler = { [weak self, weak browser] results, _ in
+            MainActor.assumeIsolated {
+                guard let self, let browser, self.browser === browser else { return }
+                self.browsed(results)
+            }
         }
         browser.start(queue: .main)
         self.browser = browser
@@ -139,8 +160,11 @@ final class NearbyChannel: NSObject {
     private func startListening() {
         guard let identity = Self.identity, let listener = try? NWListener(using: Self.parameters(identity: identity)) else { return }
         listener.service = NWListener.Service(name: UUID().uuidString, type: Self.serviceType, txtRecord: NWTXTRecord(["name": displayName]))
-        listener.newConnectionHandler = { connection in
-            MainActor.assumeIsolated { self.accepted(connection) }
+        listener.newConnectionHandler = { [weak self, weak listener] connection in
+            MainActor.assumeIsolated {
+                guard let self, let listener, self.listener === listener else { connection.cancel(); return }
+                self.accepted(connection)
+            }
         }
         listener.start(queue: .main)
         self.listener = listener
@@ -171,6 +195,7 @@ final class NearbyChannel: NSObject {
             connection.cancel()
             connections.removeValue(forKey: id)
             ranging.removeValue(forKey: id)?.invalidate()
+            closeSince[id] = nil
             guard case .inviter = role, let index = peers.firstIndex(where: { $0.id == id }) else { return }
             peers[index].connected = false
             peers[index].distance = nil
@@ -194,12 +219,12 @@ final class NearbyChannel: NSObject {
     private func receive(on connection: NWConnection, id: String) {
         connection.receive(minimumIncompleteLength: 4, maximumLength: 4) { header, _, _, error in
             MainActor.assumeIsolated {
-                guard error == nil, let header, header.count == 4 else { return }
+                guard self.connections[id] === connection, error == nil, let header, header.count == 4 else { return }
                 let length = Int(header.reduce(0) { $0 << 8 | UInt32($1) })
                 guard length > 0, length <= 64 * 1024 else { return connection.cancel() }
                 connection.receive(minimumIncompleteLength: length, maximumLength: length) { body, _, _, error in
                     MainActor.assumeIsolated {
-                        guard error == nil, let body else { return }
+                        guard self.connections[id] === connection, error == nil, let body else { return }
                         self.received(body, from: id)
                         self.receive(on: connection, id: id)
                     }

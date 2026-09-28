@@ -13,6 +13,7 @@ struct LedgerHomeRow: Identifiable {
     var firstAt: Date?
     var lastAt: Date?
     var touchedAt: Date
+    var isReadOnly = false
     var id: EntityID { ledger.id }
 }
 

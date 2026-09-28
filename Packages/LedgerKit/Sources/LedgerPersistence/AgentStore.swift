@@ -71,7 +71,7 @@ extension LedgerStore {
             if let receiptId {
                 guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.expenseId == nil,
                       try Conversation.fetchOne(db, key: conversationId.description)?.ledgerId == receipt.ledgerId else { throw AgentStoreError.invalidMessage }
-                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId JOIN receiptInput i ON i.messageId = r.userMessageId WHERE i.receiptId = ? AND m.proposalState = 'pending')", arguments: [receiptId.description])! else { throw AgentStoreError.needsRecovery }
+                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId LEFT JOIN receiptInput i ON i.messageId = r.userMessageId WHERE (i.receiptId = ? OR json_extract(m.payload, '$.receipt_id') = ?) AND m.proposalState = 'pending')", arguments: [receiptId.description, receiptId.description])! else { throw AgentStoreError.needsRecovery }
                 images = [AgentImage(mimeType: "image/jpeg", data: try receiptImage(id: receiptId, original: false))]
             }
             try Self.requireIdle(db, conversationId)
@@ -374,11 +374,11 @@ extension LedgerStore {
                 _ = try LedgerProposal.decode(call.arguments)
             case (.home, .proposal):
                 let target = try resolveLedger(db, named: ExpenseProposal.targetLedger(call.arguments))
-                try validateExpense(db, call.arguments, ledgerId: target, actorId: actorId, now: now, timeZone: timeZone)
+                try validateExpense(db, call.arguments, conversationId: conversationId, ledgerId: target, actorId: actorId, now: now, timeZone: timeZone)
                 targetLedgerId = target
             case (.ledger, .proposal):
                 guard let ledgerId = conversation.ledgerId else { throw ProposalError.malformed }
-                try validateExpense(db, call.arguments, ledgerId: ledgerId, actorId: actorId, now: now, timeZone: timeZone)
+                try validateExpense(db, call.arguments, conversationId: conversationId, ledgerId: ledgerId, actorId: actorId, now: now, timeZone: timeZone)
             case (.ledger, .repayment):
                 guard let ledgerId = conversation.ledgerId else { throw ProposalError.malformed }
                 let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
@@ -412,9 +412,11 @@ extension LedgerStore {
         return AgentToolExecution(resultJSON: result, proposalId: proposalId, isError: errorText != nil, errorMessage: errorText)
     }
 
-    private static func validateExpense(_ db: Database, _ arguments: String, ledgerId: EntityID, actorId: EntityID, now: Date, timeZone: TimeZone) throws {
+    private static func validateExpense(_ db: Database, _ arguments: String, conversationId: EntityID, ledgerId: EntityID, actorId: EntityID, now: Date, timeZone: TimeZone) throws {
         let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
-        let draft = try ExpenseProposal.decode(arguments).draft(ledgerId: ledgerId, participants: participants.map { ($0.id, $0.name) }, now: now, timeZone: timeZone)
+        let proposal = try ExpenseProposal.decode(arguments)
+        _ = try proposalReceipt(db, id: proposal.receiptId, conversationId: conversationId, ledgerId: ledgerId)
+        let draft = try proposal.draft(ledgerId: ledgerId, participants: participants.map { ($0.id, $0.name) }, now: now, timeZone: timeZone)
         _ = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: actorId, now: now)
     }
 

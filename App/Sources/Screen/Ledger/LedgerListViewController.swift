@@ -15,7 +15,7 @@ final class LedgerListViewController: UICollectionViewController {
     private let targetButton = UIButton(type: .system)
     private let targetRow = UIView()
     private let bottomBar = UIStackView()
-    private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil } }
+    private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil && !$0.isReadOnly } }
     private var target: LedgerHomeRow? {
         active.first { $0.id == targetId }
             ?? active.first { $0.id.description == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
@@ -104,7 +104,8 @@ final class LedgerListViewController: UICollectionViewController {
                     status: status, tone: tone,
                     expenseCount: activity?["count"] ?? 0,
                     firstAt: activity?["first"], lastAt: activity?["last"],
-                    touchedAt: activity?["touched"] ?? ledger.createdAt
+                    touchedAt: activity?["touched"] ?? ledger.createdAt,
+                    isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id)
                 )
             }.sorted { $0.touchedAt > $1.touchedAt }
         }.start(
@@ -200,7 +201,7 @@ final class LedgerListViewController: UICollectionViewController {
         configuration.headerMode = .supplementary
         configuration.backgroundColor = .pageBackground
         configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, let row = row(at: indexPath) else { return nil }
+            guard let self, let row = row(at: indexPath), !row.isReadOnly else { return nil }
             let delete = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, done in
                 self?.confirmDelete(row)
                 done(false)
@@ -285,7 +286,7 @@ final class LedgerListViewController: UICollectionViewController {
     }
 
     override func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let indexPath = indexPaths.first, let row = row(at: indexPath) else { return nil }
+        guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isReadOnly else { return nil }
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             guard let self else { return nil }
             var actions: [UIMenuElement] = []

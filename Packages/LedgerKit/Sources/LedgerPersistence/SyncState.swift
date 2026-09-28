@@ -27,6 +27,11 @@ public struct OverwrittenExpense: Hashable, Sendable {
 }
 
 extension LedgerStore {
+    public static func isLedgerReadOnly(_ db: Database, ledgerId: EntityID) throws -> Bool {
+        guard let state = try SyncLedger.fetchOne(db, key: ledgerId.description)?.state else { return false }
+        return state != .active
+    }
+
     public func syncLedgers() throws -> [SyncLedger] {
         try writer.read { try SyncLedger.order(Column("sharedAt")).fetchAll($0) }
     }

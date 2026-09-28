@@ -84,8 +84,9 @@ private struct ReadOnlyBanner: View {
             Button("删除本地副本", role: .destructive, action: onDiscard)
                 .font(.footnote.weight(.semibold))
         }
-        .padding(Spacing.m)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+        .padding(.horizontal, Spacing.l)
+        .padding(.vertical, Spacing.m)
+        .glassEffect(.regular, in: .rect(corners: .concentric(minimum: .fixed(32)), isUniform: true))
         .padding(.horizontal, Spacing.l)
         .padding(.bottom, Spacing.s)
     }

@@ -349,3 +349,37 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(try store.writer.read { try AgentRunRecord.fetchCount($0) } == 0)
     #expect(try store.receiptImage(id: receipt.id) == Data([1]))
 }
+
+@Test func receiptClarificationKeepsAttachmentAndRejectsForeignReferences() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "Receipt clarification", currency: "USD", myName: "me")
+    let conversation = try store.openConversation(ledgerId: ledger.id)
+    let receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: Data([2]))
+    let first = try store.beginAgentRun(conversationId: conversation.id, text: "他的午饭", receiptId: receipt.id)
+    try store.checkpointAgentMessage(conversationId: conversation.id, runId: first.run.id,
+                                    id: first.run.id.description + ":1", payload: assistant(text: "具体是谁？", stop: "stop"))
+    try store.finishAgentRun(conversationId: conversation.id, runId: first.run.id, status: .complete)
+    let followup = try store.beginAgentRun(conversationId: conversation.id, text: "是我")
+    var payload = try object(proposalArgs)
+    payload["receipt_id"] = receipt.id.description
+    let args = try json(payload)
+    try store.checkpointAgentMessage(conversationId: conversation.id, runId: followup.run.id,
+                                    id: followup.run.id.description + ":1", payload: assistant([args, args]))
+    let execution = try tool(store, followup, args: args)
+    let card = try #require(execution.proposalId)
+    #expect(try store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first?.hasProposal } == true)
+    try store.checkpointAgentMessage(conversationId: conversation.id, runId: followup.run.id,
+                                    id: followup.run.id.description + ":2", payload: execution.resultJSON)
+    let duplicate = try #require(try tool(store, followup, index: 1, args: args).proposalId)
+    let expense = try store.acceptProposal(messageId: card, ledgerId: ledger.id)
+    #expect(try store.expenseReceipts(expenseId: expense.id).map(\.id) == [receipt.id])
+    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: duplicate, ledgerId: ledger.id) }
+    #expect(try store.writer.read { try Expense.fetchCount($0) } == 1)
+    let foreign = try store.saveReceipt(ledgerId: ledger.id, original: Data([3]), image: Data([4]))
+    #expect(throws: ProposalError.malformed) {
+        try store.writer.read { try LedgerStore.proposalReceipt($0, id: foreign.id.description, conversationId: conversation.id, ledgerId: ledger.id) }
+    }
+    #expect(throws: ProposalError.malformed) {
+        try store.writer.read { try LedgerStore.proposalReceipt($0, id: receipt.id.description, conversationId: EntityID(), ledgerId: ledger.id) }
+    }
+}

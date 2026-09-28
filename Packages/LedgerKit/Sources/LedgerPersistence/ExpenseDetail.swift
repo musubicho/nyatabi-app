@@ -11,6 +11,7 @@ public struct ExpenseDetail: Hashable, Sendable {
     }
 
     public struct Share: Hashable, Sendable, Decodable, FetchableRecord {
+        public var lineId: EntityID?
         public var participantId: EntityID
         public var participantName: String
         public var participantAvatar: String?
@@ -21,10 +22,12 @@ public struct ExpenseDetail: Hashable, Sendable {
     public var lines: [ExpenseLine]
     public var payments: [Payment]
     public var shares: [Share]
+    public var lineShares: [Share] = []
     public var settlementCurrency: String
     public var rate: Decimal?
     public var place: Place?
     public var placeQuery: String?
+    public var isReadOnly = false
 
     public var total: Money { Money(minor: lines.reduce(0) { $0 + $1.amountMinor }, currency: expense.currency) }
 
@@ -38,9 +41,9 @@ public struct ExpenseDetail: Hashable, Sendable {
 
 extension LedgerStore {
     public static func fetchExpenseDetail(_ db: Database, expenseId: EntityID) throws -> ExpenseDetail? {
-        let id = expenseId.description
+        let id = expenseId
         guard let expense = try Expense.fetchOne(db, key: id), expense.deletedAt == nil,
-              let ledger = try Ledger.fetchOne(db, key: expense.ledgerId.description) else { return nil }
+              let ledger = try Ledger.fetchOne(db, key: expense.ledgerId) else { return nil }
         let lines = try ExpenseLine.filter(Column("expenseId") == id).order(Column("sortOrder")).fetchAll(db)
         let payments = try ExpenseDetail.Payment.fetchAll(db, sql: """
                 SELECT p.name AS participantName, p.avatar AS participantAvatar, ep.amountMinor, ep.method
@@ -58,6 +61,16 @@ extension LedgerStore {
                 HAVING owedMinor != 0
                 ORDER BY owedMinor DESC, p.name
                 """, arguments: [id])
+        let lineShares = try ExpenseDetail.Share.fetchAll(db, sql: """
+                SELECT je.lineId, je.participantId, p.name AS participantName, p.avatar AS participantAvatar,
+                       -SUM(je.amountMinor) AS owedMinor
+                FROM journalEntry je
+                JOIN journalTx t ON t.id = je.txId
+                JOIN participant p ON p.id = je.participantId
+                WHERE t.sourceType = 'expense' AND t.sourceId = ? AND je.lineId IS NOT NULL
+                GROUP BY je.lineId, je.participantId
+                ORDER BY p.name, je.participantId
+                """, arguments: [id])
         let rate = try ExchangeRate
             .filter(Column("ledgerId") == ledger.id.description && Column("currency") == expense.currency)
             .fetchOne(db)?.rate
@@ -68,8 +81,9 @@ extension LedgerStore {
                           longitude: longitude, provider: "gps", createdAt: expense.createdAt, updatedAt: expense.updatedAt)
         }
         return ExpenseDetail(
-            expense: expense, lines: lines, payments: payments, shares: shares,
-            settlementCurrency: ledger.settlementCurrency, rate: rate, place: place, placeQuery: expense.placeQuery
+            expense: expense, lines: lines, payments: payments, shares: shares, lineShares: lineShares,
+            settlementCurrency: ledger.settlementCurrency, rate: rate, place: place, placeQuery: expense.placeQuery,
+            isReadOnly: try isLedgerReadOnly(db, ledgerId: ledger.id)
         )
     }
 

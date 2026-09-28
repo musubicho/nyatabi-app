@@ -20,13 +20,13 @@ extension ActivityViewController {
 
     func expenseMenu(id: EntityID) -> UIMenu {
         var actions: [UIMenuElement] = [
-            UIAction(title: "编辑", image: UIImage(systemName: "pencil")) { [weak self] _ in self?.editExpense(id: id) },
+            UIAction(title: "编辑", image: UIImage(systemName: "pencil"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in self?.editExpense(id: id) },
         ]
         if let placeId = rows[id]?.placeId {
             actions.append(UIAction(title: "在地图中查看", image: UIImage(systemName: "map")) { [weak self] _ in self?.openMap(placeId: placeId) })
         }
         actions.append(UIMenu(options: .displayInline, children: [
-            UIAction(title: "删除", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
+            UIAction(title: "删除", image: UIImage(systemName: "trash"), attributes: isReadOnly ? [.destructive, .disabled] : .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
         ]))
         return UIMenu(children: actions)
     }

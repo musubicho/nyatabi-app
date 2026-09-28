@@ -33,6 +33,19 @@ extension LedgerStore {
             return (try conversation?.ledgerId.flatMap { try Ledger.fetchOne(db, key: $0.description) }, conversation)
         }
         var lines: [String] = []
+        let receipts = try writer.read { db in
+            try Receipt.fetchAll(db, sql: """
+                SELECT DISTINCT r.* FROM receipt r
+                JOIN receiptInput i ON i.receiptId = r.id
+                JOIN message m ON m.id = i.messageId
+                WHERE m.conversationId = ? AND r.expenseId IS NULL
+                ORDER BY r.createdAt DESC LIMIT 10
+                """, arguments: [conversationId])
+        }
+        if !receipts.isEmpty {
+            lines.append("本对话尚未入账的小票编号（最新在前）：" + receipts.map { $0.id.description }.joined(separator: "、"))
+            lines.append("根据对应小票生成消费时，将编号填入 receipt_id；用户补充分摊说明后仍关联原小票。无明确分摊要求时全员均摊、小票未注明付款人时用当前成员，直接生成待确认卡片。")
+        }
         if let note = ledger?.note { lines.append("账本描述：\(note)") }
         if let dates = ledger.flatMap(Self.dateRange) { lines.append("行程日期：\(dates)") }
         if let reference = conversation?.referenceConversationId, let until = conversation?.referenceUntil,

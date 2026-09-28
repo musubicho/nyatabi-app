@@ -13,6 +13,7 @@ struct ExpenseFormView: View {
     var onCancel: () -> Void
     var onSave: (ExpenseDraft) async throws -> Void
 
+    @State private var itemLines: [LineDraft]
     @State private var merchant: String
     @State private var amount: String
     @State private var currency: String
@@ -37,6 +38,7 @@ struct ExpenseFormView: View {
         self.base = base
         self.onCancel = onCancel
         self.onSave = onSave
+        _itemLines = State(initialValue: base.lines)
         _merchant = State(initialValue: base.merchant)
         _amount = State(initialValue: base.totalMinor > 0 ? Money(minor: base.totalMinor, currency: base.currency).plainText : "")
         _currency = State(initialValue: base.currency)
@@ -57,7 +59,7 @@ struct ExpenseFormView: View {
         _originalCurrency = State(initialValue: base.original?.currency ?? currencies.first { $0 != base.currency } ?? "JPY")
     }
 
-    private var isItemized: Bool { base.lines.count > 1 }
+    private var isItemized: Bool { base.lines.count > 1 || base.lines.first.map { $0.name != base.merchant || $0.quantity > 1 } == true }
     private var timeZone: TimeZone { TimeZone(identifier: base.timeZone) ?? .current }
 
     var body: some View {
@@ -81,25 +83,61 @@ struct ExpenseFormView: View {
                         ForEach(Self.categories + (Self.categories.contains(category) || category.isEmpty ? [] : [category]), id: \.self) { Text($0).tag($0) }
                     }
                 }
-                Section("付款人") {
-                    Picker("付款人", selection: $payer) {
+                Section("垫付人") {
+                    Picker("垫付人", selection: $payer) {
                         ForEach(participants) { Text($0.name).tag($0.id) }
                     }
                     .pickerStyle(.segmented)
                 }
                 if isItemized {
                     Section {
-                        ForEach(base.lines, id: \.self) { line in
-                            HStack {
-                                Text(line.name)
-                                Spacer()
-                                Text(Money(minor: line.amountMinor, currency: base.currency).formatted).monospacedDigit()
+                        Button("全部由所有人均摊") {
+                            for index in itemLines.indices {
+                                setItemConsumers(index, ids: Set(participants.map(\.id)))
+                            }
+                        }
+                        ForEach(itemLines.indices, id: \.self) { index in
+                            DisclosureGroup {
+                                ForEach(participants) { participant in
+                                    Toggle(participant.name, isOn: Binding(
+                                        get: { itemLines[index].consumers.contains { $0.participantId == participant.id } },
+                                        set: { selected in
+                                            var ids = Set(itemLines[index].consumers.map(\.participantId))
+                                            if selected { ids.insert(participant.id) } else { ids.remove(participant.id) }
+                                            setItemConsumers(index, ids: ids)
+                                        }
+                                    ))
+                                    .accessibilityLabel("\(itemLines[index].name)，\(participant.name)参与分摊")
+                                }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(itemLines[index].name)
+                                        if itemLines[index].quantity > 1 { Text("× \(itemLines[index].quantity)").foregroundStyle(.secondary) }
+                                        Spacer()
+                                        Text(Money(minor: itemLines[index].amountMinor, currency: currency).formatted).monospacedDigit()
+                                    }
+                                    Text(itemSplitLabel(itemLines[index]))
+                                        .font(.caption)
+                                        .foregroundStyle(itemLines[index].consumers.isEmpty && itemLines[index].splitRule != .proportional ? Color.orange : Color.secondary)
+                                }
                             }
                         }
                     } header: {
-                        Text("项目明细")
+                        Text("商品分摊 · \(itemLines.count) 项")
                     } footer: {
-                        Text("多项目账单的金额和分摊暂时只能通过 Agent 修改。")
+                        Text("点开商品选择由谁承担，选多人时均摊。付款人只表示谁先垫付；修改参与人会将该项改为均摊。")
+                    }
+                    Section("每人应承担") {
+                        if let totals = itemTotals {
+                            ForEach(participants) { participant in
+                                LabeledContent(participant.name, value: Money(minor: totals[participant.id, default: 0], currency: currency).formatted)
+                                    .monospacedDigit()
+                            }
+                        } else {
+                            Label("还有商品待分配", systemImage: "exclamationmark.circle")
+                                .foregroundStyle(.orange)
+                        }
                     }
                 } else {
                     Section {
@@ -162,9 +200,6 @@ struct ExpenseFormView: View {
                 Section("备注") {
                     TextField("备注", text: $note, axis: .vertical)
                 }
-                if let error {
-                    Text(error).foregroundStyle(.red)
-                }
             }
             .navigationTitle(base.totalMinor > 0 ? "编辑消费" : "记一笔")
             .navigationBarTitleDisplayMode(.inline)
@@ -172,8 +207,32 @@ struct ExpenseFormView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("取消", action: onCancel).disabled(saving) }
                 ToolbarItem(placement: .confirmationAction) { Button(saving ? "保存中…" : "保存", action: save).disabled(saving || merchant.trimmingCharacters(in: .whitespaces).isEmpty) }
             }
+            .alert("保存失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("好", role: .cancel) { error = nil }
+            } message: { Text(error ?? "") }
             .interactiveDismissDisabled(saving)
         }
+    }
+
+    private func setItemConsumers(_ index: Int, ids: Set<EntityID>) {
+        itemLines[index].splitRule = .weighted
+        itemLines[index].consumers = participants.filter { ids.contains($0.id) }.map { ConsumerDraft($0.id) }
+    }
+
+    private func itemSplitLabel(_ line: LineDraft) -> String {
+        if line.splitRule == .proportional { return "按商品金额比例分摊" }
+        let names = participants.filter { person in line.consumers.contains { $0.participantId == person.id } }.map(\.name)
+        if names.isEmpty { return "待分配" }
+        let rule = line.splitRule == .exact ? "指定金额" : line.consumers.contains { $0.weight != 1 } ? "按份额" : names.count == 1 ? "独享" : "均摊"
+        return names.joined(separator: "、") + " · " + rule
+    }
+
+    private var itemTotals: [EntityID: Int64]? {
+        var draft = base
+        draft.lines = itemLines
+        guard let aggregate = try? ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: base.ledgerId) else { return nil }
+        return Dictionary(grouping: aggregate.entries.filter { $0.lineId != nil }, by: \.participantId)
+            .mapValues { -$0.reduce(0) { $0 + $1.amountMinor } }
     }
 
     private var exactRemaining: Money? {
@@ -208,7 +267,11 @@ struct ExpenseFormView: View {
         }
         let total: Int64
         if isItemized {
-            total = base.totalMinor
+            guard itemLines.allSatisfy({ $0.splitRule == .proportional || !$0.consumers.isEmpty }) else {
+                throw FormError("请为每件商品选择参与分摊的人")
+            }
+            draft.lines = itemLines
+            total = draft.totalMinor
         } else {
             guard let money = Money(parsing: amount, currency: currency) else { throw FormError("金额无效") }
             total = money.minor
@@ -245,6 +308,7 @@ enum ExpenseForm {
     static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }) {
         let store = AppServices.store
         do {
+            guard try !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
             let participants = try store.participants(ledgerId: ledger.id)
             guard !participants.isEmpty else { return }
             let editable = try expenseId.map { try store.editableExpense(id: $0) }
@@ -258,6 +322,7 @@ enum ExpenseForm {
             let form = ExpenseFormView(participants: participants, currencies: currencies, base: base) {
                 controller?.dismiss(animated: true)
             } onSave: { draft in
+                guard try await !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
                 guard let controller, try await ExpenseRateCompletion.ensure(currency: draft.currency, ledgerId: ledger.id, from: controller) else { return }
                 if let expenseId, let editable {
                     try store.updateExpense(id: expenseId, draft, expectedVersion: editable.version)

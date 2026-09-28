@@ -6,11 +6,18 @@ import SwiftUI
 struct ProposalPreview {
     struct Line {
         var name: String
+        var quantity: Int64
         var amount: Money
         var consumers: [String]
         var exact = false
     }
 
+    struct Share {
+        var name: String
+        var amount: Money
+    }
+
+    var shares: [Share]
     var merchant: String
     var total: Money
     var settled: Money?
@@ -27,9 +34,15 @@ struct ProposalPreview {
             let participants = try store.participants(ledgerId: ledger.id)
             let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
             let draft = try ExpenseProposal.decode(payload ?? "").draft(ledgerId: ledger.id, participants: participants.map { (id: $0.id, name: $0.name) }, now: createdAt)
+            let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: store.actorId)
+            let totals = Dictionary(grouping: aggregate.entries.filter { $0.lineId != nil }, by: \.participantId)
+                .mapValues { -$0.reduce(0) { $0 + $1.amountMinor } }
+            let shares = participants.compactMap { person in
+                totals[person.id].map { Share(name: person.name, amount: Money(minor: $0, currency: draft.currency)) }
+            }
             let total = Money(minor: draft.totalMinor, currency: draft.currency)
             let lines = draft.lines.map { line in
-                Line(name: line.name, amount: Money(minor: line.amountMinor, currency: draft.currency),
+                Line(name: line.name, quantity: line.quantity, amount: Money(minor: line.amountMinor, currency: draft.currency),
                      consumers: line.consumers.compactMap { consumer in
                          names[consumer.participantId].map { name in
                              consumer.exactMinor.map { "\(name) \(Money(minor: $0, currency: draft.currency).formatted)" } ?? name
@@ -43,6 +56,7 @@ struct ProposalPreview {
                 return (settlement, rate)
             }
             return ProposalPreview(
+                shares: shares,
                 merchant: draft.merchant,
                 total: total,
                 settled: settlement != draft.currency ? rate.map { total.converted(to: settlement, rate: $0) } : nil,
@@ -131,6 +145,7 @@ struct ProposalCardView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Text(line.name)
+                                if line.quantity > 1 { Text("× \(line.quantity)").foregroundStyle(.secondary) }
                                 Spacer()
                                 Text(line.amount.formatted).monospacedDigit()
                             }
@@ -139,6 +154,18 @@ struct ProposalCardView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                }
+            }
+            if preview.lines.count > 1 {
+                Divider()
+                Text("每人应承担").font(.subheadline.weight(.semibold))
+                ForEach(preview.shares.indices, id: \.self) { index in
+                    HStack {
+                        Text(preview.shares[index].name)
+                        Spacer()
+                        Text(preview.shares[index].amount.formatted).monospacedDigit()
+                    }
+                    .font(.subheadline)
                 }
             }
             placeRowContent
