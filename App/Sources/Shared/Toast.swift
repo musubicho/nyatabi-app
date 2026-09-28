@@ -35,13 +35,11 @@ final class ToastModel {
         }
     }
 
-    static let height: CGFloat = 56
-
     var item: Item?
     var island: CGRect?
     var anchor = CGPoint.zero
     var maxWidth: CGFloat = 320
-    var contentWidth: CGFloat = 0
+    var contentSize = CGSize.zero
     var dropProgress: CGFloat = 0
     var dropOpacity: Double = 0
     var bodyVisible = false
@@ -51,15 +49,17 @@ final class ToastModel {
 
     var collapsedSize: CGSize { island?.size ?? CGSize(width: 126, height: 37) }
 
+    var center: CGPoint { CGPoint(x: anchor.x, y: anchor.y + contentSize.height / 2) }
+
     var bodyCenter: CGPoint {
-        guard let island else { return anchor }
-        return CGPoint(x: anchor.x, y: island.midY + (anchor.y - island.midY) * dropProgress)
+        guard let island else { return center }
+        return CGPoint(x: center.x, y: island.midY + (center.y - island.midY) * dropProgress)
     }
 
     var hitFrame: CGRect {
         guard item != nil, expanded else { return .null }
-        let width = min(contentWidth, maxWidth)
-        return CGRect(x: anchor.x - width / 2, y: anchor.y - Self.height / 2, width: width, height: Self.height)
+        let width = min(contentSize.width, maxWidth)
+        return CGRect(x: anchor.x - width / 2, y: anchor.y, width: width, height: contentSize.height)
     }
 }
 
@@ -118,14 +118,14 @@ final class ToastCenter {
         let bounds = host.bounds
         let top = host.safeAreaInsets.top
         model.maxWidth = bounds.width - 32
-        // ponytail: no public API reports the Dynamic Island frame; estimated from the safe-area inset (59 pt on 14 Pro, 62 pt on 16 Pro and later), tune here if a model looks off.
+        // No public API reports the Dynamic Island width, and it shrinks each generation (126 pt on 14–17 Pro, 95 pt on 18 Pro). Only its height and center are stable, so the toast drops from and merges into a 37 pt disc at the center; the cutout hides that disc on every island width.
         if UIDevice.current.userInterfaceIdiom == .phone, bounds.height > bounds.width, top >= 59 {
-            let island = CGRect(x: bounds.midX - 63, y: top - 48, width: 126, height: 37)
+            let island = CGRect(x: bounds.midX - 18.5, y: top - 48, width: 37, height: 37)
             model.island = island
-            model.anchor = CGPoint(x: bounds.midX, y: island.maxY + 10 + ToastModel.height / 2)
+            model.anchor = CGPoint(x: bounds.midX, y: island.maxY + 10)
         } else {
             model.island = nil
-            model.anchor = CGPoint(x: bounds.midX, y: top + 8 + ToastModel.height / 2)
+            model.anchor = CGPoint(x: bounds.midX, y: top + 8)
         }
         return true
     }
@@ -164,13 +164,14 @@ final class ToastCenter {
             model.bodyVisible = false
             return
         }
-        withAnimation(.easeIn(duration: 0.12)) { model.contentVisible = false }
-        withAnimation(.easeIn(duration: 0.18).delay(0.04)) {
+        // Mirrors reveal() played backwards over its 0.48 s: each step runs at 0.48 - end ..< 0.48 - start with its curve reversed.
+        withAnimation(.smooth(duration: 0.24).delay(0.04)) { model.contentVisible = false }
+        withAnimation(.timingCurve(0.7, 0, 0.8, 0.1, duration: 0.42)) { model.expanded = false }
+        withAnimation(.easeIn(duration: 0.26).delay(0.14)) {
             model.ink = 1
             model.dropOpacity = 1
         }
-        withAnimation(.timingCurve(0.5, 0, 0.8, 0.4, duration: 0.24).delay(0.04)) { model.expanded = false }
-        await animate(.timingCurve(0.5, 0, 0.3, 1, duration: 0.28).delay(0.12)) { model.dropProgress = 0 }
+        await animate(.timingCurve(0.6, 0, 0.7, 0.2, duration: 0.3).delay(0.18)) { model.dropProgress = 0 }
         model.bodyVisible = false
         model.dropOpacity = 0
     }
@@ -220,7 +221,7 @@ private struct ToastOverlay: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let island = model.island {
-                IslandDrop(island: island, targetY: model.anchor.y, progress: model.dropProgress)
+                IslandDrop(island: island, targetY: model.center.y, progress: model.dropProgress)
                     .opacity(model.dropOpacity)
             }
             if let item = model.item {
@@ -243,7 +244,7 @@ private struct ToastBody: View {
     let onAction: () -> Void
 
     var body: some View {
-        let size = model.expanded ? CGSize(width: min(model.contentWidth, model.maxWidth), height: ToastModel.height) : model.collapsedSize
+        let size = model.expanded ? CGSize(width: min(model.contentSize.width, model.maxWidth), height: model.contentSize.height) : model.collapsedSize
         ZStack {
             Capsule().fill(.black.opacity(model.ink))
             content
@@ -257,7 +258,7 @@ private struct ToastBody: View {
         .opacity(model.island == nil && !model.expanded ? 0 : 1)
         .background {
             content.fixedSize().hidden()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.contentWidth = $0 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { model.contentSize = $0 }
         }
         .accessibilityElement(children: .combine)
     }
@@ -280,14 +281,17 @@ private struct ToastBody: View {
             }
             .lineLimit(1)
             if let action = item.action {
-                Button(action.title, action: onAction)
-                    .buttonStyle(.glass)
-                    .fontWeight(.semibold)
+                Button(action.title, systemImage: "arrow.uturn.backward", action: onAction)
+                    .labelStyle(.titleAndIcon)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .buttonStyle(.borderless)
+                    .font(.subheadline.weight(.semibold))
             }
         }
-        .padding(.leading, item.style == .plain ? 20 : 14)
-        .padding(.trailing, item.action == nil ? 22 : 8)
-        .frame(height: ToastModel.height)
+        .padding(.vertical, 10)
+        .padding(.leading, item.style == .plain ? 20 : 10)
+        .padding(.trailing, 20)
     }
 }
 
