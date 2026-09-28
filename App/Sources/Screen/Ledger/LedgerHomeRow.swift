@@ -21,11 +21,12 @@ struct LedgerHomeRowView: View {
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: isTrip ? "suitcase.rolling.fill" : "book.closed.fill")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(tint)
+            Image("cover-" + LedgerCovers.cover(type: row.ledger.type, name: row.ledger.name))
+                .resizable()
+                .scaledToFit()
                 .frame(width: 40, height: 40)
-                .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .saturation(isArchived ? 0 : 1)
+                .opacity(isArchived ? 0.6 : 1)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.ledger.name).font(.body.weight(.semibold)).lineLimit(1)
@@ -49,8 +50,6 @@ struct LedgerHomeRowView: View {
     }
 
     private var isArchived: Bool { row.ledger.archivedAt != nil }
-    private var isTrip: Bool { row.ledger.type == "trip" }
-    private var tint: Color { isArchived ? .secondary : isTrip ? .accentColor : .kin }
 
     private var meta: String {
         var parts = ["\(row.members) 人"]

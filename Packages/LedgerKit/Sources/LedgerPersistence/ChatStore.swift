@@ -205,7 +205,7 @@ extension LedgerStore {
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description), conversation.scope == .home
             else { throw ProposalError.notPending }
             let proposal = try LedgerProposal.decode(payload)
-            let (ledger, _) = try Self.insertLedger(db, actorId: actorId, name: proposal.name, type: "trip", currency: proposal.currency,
+            let (ledger, _) = try Self.insertLedger(db, actorId: actorId, name: proposal.name, type: proposal.cover ?? "trip", currency: proposal.currency,
                                                     settlementCurrency: proposal.settlementCurrency, note: proposal.note,
                                                     startsOn: proposal.startsOn, endsOn: proposal.endsOn, members: proposal.members,
                                                     myName: myName ?? (try Profile.fetchOne(db, key: actorId.description) == nil ? proposal.myName : nil))

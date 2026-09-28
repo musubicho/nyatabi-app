@@ -24,45 +24,62 @@ struct LedgerProposalCardView: View {
     }
 
     private func card(_ proposal: LedgerProposal) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Label("新建账本", systemImage: "suitcase.rolling.fill")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.bottom, Spacing.s)
-            field("名称") { Text(proposal.name).fontWeight(.medium) }
-            if let note = proposal.note, !note.isEmpty { field("描述") { Text(note) } }
-            field("成员") { members(proposal) }
-            field("币种") {
-                Text(proposal.settlementCurrency.map { $0 == proposal.currency ? proposal.currency : "\(proposal.currency) 记账 · \($0) 结算" } ?? proposal.currency)
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            HStack(spacing: Spacing.m + 2) {
+                Image("cover-" + LedgerCovers.cover(type: proposal.cover ?? "", name: proposal.name))
+                    .resizable().scaledToFit().frame(width: 72, height: 72)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text("新建账本").font(.caption.weight(.semibold)).foregroundStyle(Color.kin)
+                    Text(proposal.name).font(.system(.title3, design: .rounded, weight: .bold))
+                    Text(Self.meta(proposal)).font(.footnote).foregroundStyle(.secondary)
+                }
             }
-            if let dates = Self.dateLabel(proposal) { field("日期", last: true) { Text(dates) } }
+            if let note = proposal.note, !note.isEmpty {
+                Text(note)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.s + 2)
+                    .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            members(proposal)
             HStack(spacing: Spacing.s) {
-                Button("改一下", action: onRevise).buttonStyle(.bordered)
-                Button("创建账本", action: onAccept).buttonStyle(.borderedProminent)
+                Spacer(minLength: 0)
+                Button("改一下", action: onRevise).buttonStyle(.glass)
+                Button("创建账本", action: onAccept).buttonStyle(.glassProminent)
             }
-            .controlSize(.large)
-            .frame(maxWidth: .infinity)
             .padding(.top, Spacing.m)
+            .overlay(alignment: .top) { Divider() }
         }
-        .padding(Spacing.m)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+        .padding(Spacing.l + 2)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius + 6, style: .continuous))
     }
 
     private var createdRow: some View {
         Button(action: onOpen) {
             HStack(spacing: Spacing.m) {
-                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Color.matcha)
-                    .frame(width: 28, height: 28).background(Color.matcha.opacity(0.16), in: Circle())
+                Image("cover-" + LedgerCovers.cover(type: created?.type ?? proposal?.cover ?? "", name: created?.name ?? proposal?.name ?? ""))
+                    .resizable().scaledToFit().frame(width: 48, height: 48)
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                            .frame(width: 20, height: 20)
+                            .background(Color.matcha, in: Circle())
+                            .overlay(Circle().stroke(Color.cardBackground, lineWidth: 2))
+                            .offset(x: 4, y: 4)
+                    }
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("已创建 \(created?.name ?? proposal?.name ?? "")").font(.subheadline.weight(.semibold))
-                    if let proposal { Text(Self.meta(proposal)).font(.caption).foregroundStyle(.secondary) }
+                    Text(created?.name ?? proposal?.name ?? "").font(.body.weight(.semibold)).lineLimit(1)
+                    Text((["已创建"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Text("打开账本").font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                Text("打开").font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tint)
             }
-            .padding(Spacing.m)
-            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+            .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.m + 2)
+            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius + 4, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -71,31 +88,30 @@ struct LedgerProposalCardView: View {
 
     private func members(_ proposal: LedgerProposal) -> some View {
         let me = myName ?? proposal.myName ?? "我"
-        return HStack(spacing: Spacing.xs) {
-            Text("\(me)（我）").font(.footnote.weight(.medium)).foregroundStyle(.tint)
-                .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
-                .background(Color.accentColor.opacity(0.12), in: Capsule())
-            ForEach(proposal.members, id: \.self) { name in
-                Text(name).font(.footnote.weight(.medium))
-                    .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
-                    .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+        let tints: [Color] = [.kin, .matcha, .secondary]
+        return HStack(spacing: Spacing.s + 2) {
+            HStack(spacing: -8) {
+                ForEach(Array(([me] + proposal.members).prefix(4).enumerated()), id: \.offset) { index, name in
+                    let tint = index == 0 ? Color.accentColor : tints[(index - 1) % tints.count]
+                    Text(String(name.prefix(1)))
+                        .font(.caption.weight(.bold)).foregroundStyle(tint)
+                        .frame(width: 30, height: 30)
+                        .background(tint.opacity(0.16), in: Circle())
+                        .background(Color.cardBackground, in: Circle())
+                        .overlay(Circle().stroke(Color.cardBackground, lineWidth: 2))
+                }
             }
+            .accessibilityHidden(true)
+            (Text(me).foregroundStyle(.tint).fontWeight(.semibold)
+                + Text(proposal.members.map { "、" + $0 }.joined()).foregroundStyle(.secondary))
+                .font(.subheadline)
+                .accessibilityLabel(([me + "，我"] + proposal.members).joined(separator: "、"))
         }
-    }
-
-    private func field<Content: View>(_ title: String, last: Bool = false, @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
-            Text(title).foregroundStyle(.secondary)
-            Spacer(minLength: Spacing.s)
-            content().multilineTextAlignment(.trailing)
-        }
-        .font(.subheadline)
-        .padding(.vertical, Spacing.s + 2)
-        .overlay(alignment: .bottom) { if !last { Divider() } }
     }
 
     private static func meta(_ proposal: LedgerProposal) -> String {
-        ["\(proposal.members.count + 1) 人", dateLabel(proposal), proposal.currency].compactMap { $0 }.joined(separator: " · ")
+        let currency = proposal.settlementCurrency.map { $0 == proposal.currency ? proposal.currency : "\(proposal.currency) 记账 · \($0) 结算" } ?? proposal.currency
+        return ["\(proposal.members.count + 1) 人", dateLabel(proposal), currency].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func dateLabel(_ proposal: LedgerProposal) -> String? {
@@ -106,6 +122,7 @@ struct LedgerProposalCardView: View {
         let start = proposal.startsOn.flatMap(parts)
         let end = proposal.endsOn.flatMap(parts)
         switch (start, end) {
+        case let ((m1, d1)?, (m2, d2)?) where m1 == m2 && d1 == d2: return "\(m1)月\(d1)日"
         case let ((m1, d1)?, (m2, d2)?): return m1 == m2 ? "\(m1)月\(d1)日 – \(d2)日" : "\(m1)月\(d1)日 – \(m2)月\(d2)日"
         case let ((m, d)?, nil): return "\(m)月\(d)日起"
         case let (nil, (m, d)?): return "至 \(m)月\(d)日"

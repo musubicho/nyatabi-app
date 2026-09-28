@@ -10,6 +10,7 @@ struct NewLedgerInput: Codable, Sendable {
     var startsOn: String?
     var endsOn: String?
     var myName: String?
+    var cover: String?
 }
 
 struct CreateLedgerView: View {
@@ -27,6 +28,7 @@ struct CreateLedgerView: View {
     @State private var startsOn = Date()
     @State private var endsOn = Date()
     @State private var myName = ""
+    @State private var cover: String?
     @State private var error: String?
     @State private var assistant = CreateLedgerAssistant()
     @State private var instruction = ""
@@ -284,7 +286,7 @@ struct CreateLedgerView: View {
     private var currentInput: NewLedgerInput {
         NewLedgerInput(name: name, note: note, members: members, currency: currency, settlementCurrency: settlementCurrency,
                        startsOn: hasDates ? Self.day(startsOn) : nil, endsOn: hasDates ? Self.day(endsOn) : nil,
-                       myName: knowsMe ? nil : myName)
+                       myName: knowsMe ? nil : myName, cover: cover)
     }
 
     private func apply(_ proposal: LedgerProposal) {
@@ -300,6 +302,7 @@ struct CreateLedgerView: View {
         currency = proposal.currency
         settlementCurrency = proposal.settlementCurrency ?? proposal.currency
         if !knowsMe { myName = proposal.myName ?? myName }
+        cover = proposal.cover ?? cover
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)

@@ -9,6 +9,7 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
     public var startsOn: String?
     public var endsOn: String?
     public var myName: String?
+    public var cover: String?
 
     public static let inputSchema = """
         {"type":"object","additionalProperties":false,"required":["name","currency","members"],"properties":{
@@ -19,7 +20,8 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
         "settlementCurrency":{"type":"string","description":"最后结算用的币种 ISO 代码，省略表示与记账币种相同"},
         "startsOn":{"type":"string","description":"开始日期 yyyy-MM-dd"},
         "endsOn":{"type":"string","description":"结束日期 yyyy-MM-dd"},
-        "myName":{"type":"string","description":"用户自己的称呼；只有系统提示说还不知道用户是谁时才填，填用户告诉你的名字"}}}
+        "myName":{"type":"string","description":"用户自己的称呼；只有系统提示说还不知道用户是谁时才填，填用户告诉你的名字"},
+        "cover":{"type":"string","enum":[\(LedgerCovers.all.map { "\"\($0)\"" }.joined(separator: ","))],"description":"\(LedgerCovers.schemaDescription)"}}}
         """
 
     public static func decode(_ json: String) throws -> LedgerProposal {
@@ -28,6 +30,7 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
         guard !proposal.name.isEmpty else { throw ProposalError.malformed }
         proposal.myName = proposal.myName?.trimmingCharacters(in: .whitespacesAndNewlines)
         if proposal.myName?.isEmpty == true { proposal.myName = nil }
+        if let cover = proposal.cover, !LedgerCovers.all.contains(cover) { proposal.cover = nil }
         var seen: Set<String> = Set([proposal.myName?.lowercased()].compactMap { $0 })
         proposal.members = proposal.members
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
