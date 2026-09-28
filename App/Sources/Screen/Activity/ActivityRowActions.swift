@@ -34,7 +34,7 @@ extension ActivityViewController {
     func editExpense(id: EntityID) {
         ExpenseForm.present(from: self, ledger: ledger, expenseId: id) { [weak self] previous in
             guard let self, let previous else { return }
-            UndoToast.show(in: navigationController?.view ?? view, message: "已修改") {
+            Toast.show("已修改") {
                 let current = try AppServices.store.editableExpense(id: id)
                 try AppServices.store.updateExpense(id: id, previous.draft, expectedVersion: current.version)
             }
@@ -51,7 +51,7 @@ extension ActivityViewController {
             present(alert, animated: true)
             return
         }
-        UndoToast.show(in: navigationController?.view ?? view, message: "已删除「\(merchant)」") {
+        Toast.show("已删除「\(merchant)」") {
             try AppServices.store.restoreExpense(id: id)
         }
     }

@@ -161,7 +161,7 @@ final class LedgerListViewController: UICollectionViewController {
     private func confirmArchive(_ row: LedgerHomeRow) {
         let archive = { [weak self] in
             guard let self, perform({ try AppServices.store.archiveLedger(id: row.id) }) else { return }
-            UndoToast.show(in: navigationController?.view ?? view, message: "「\(row.ledger.name)」已完成") {
+            Toast.show("「\(row.ledger.name)」已完成") {
                 try AppServices.store.unarchiveLedger(id: row.id)
             }
         }
@@ -176,7 +176,7 @@ final class LedgerListViewController: UICollectionViewController {
         let sheet = UIAlertController(title: "删除「\(row.ledger.name)」？", message: "账本和其中的 \(row.expenseCount) 笔账目都会移除，可以撤销。", preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: "删除账本", style: .destructive) { [weak self] _ in
             guard let self, perform({ try AppServices.store.deleteLedger(id: row.id) }) else { return }
-            UndoToast.show(in: navigationController?.view ?? view, message: "已删除「\(row.ledger.name)」") {
+            Toast.show("已删除「\(row.ledger.name)」") {
                 try AppServices.store.restoreLedger(id: row.id)
             }
         })

@@ -6,6 +6,7 @@ struct ShareLedgerView: View {
     @State var model: ShareLedgerModel
     var onLeft: () -> Void
     @State private var confirmingLeave = false
+    @State private var confirmingRevoke = false
 
     var body: some View {
         List {
@@ -51,12 +52,13 @@ struct ShareLedgerView: View {
                 } else if model.loading {
                     HStack { ProgressView(); Text("正在准备邀请…").foregroundStyle(.secondary) }
                 }
-                Button("作废所有邀请链接") { Task { await model.revokeLinks() } }
+                Button("作废所有邀请链接") { confirmingRevoke = true }
                     .disabled(model.inviteURL == nil)
+                    .confirmationDialog("作废后，之前发出的邀请链接都不能再用来加入。已经加入的成员不受影响。", isPresented: $confirmingRevoke, titleVisibility: .visible) {
+                        Button("作废链接", role: .destructive) { Task { await model.revokeLinks() } }
+                    }
             } header: {
                 Text("远程邀请")
-            } footer: {
-                if let message = model.message { Text(message).foregroundStyle(.red) }
             }
             .listRowBackground(Color.cardBackground)
 

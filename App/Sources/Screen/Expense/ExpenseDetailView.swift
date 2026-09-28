@@ -220,7 +220,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         let id = expenseId
         ExpenseForm.present(from: self, ledger: ledger, expenseId: id) { [weak self] previous in
             guard let self, let previous else { return }
-            UndoToast.show(in: view, message: "已修改") {
+            Toast.show("已修改") {
                 let current = try AppServices.store.editableExpense(id: id)
                 try AppServices.store.updateExpense(id: id, previous.draft, expectedVersion: current.version)
             }
@@ -241,9 +241,8 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
                 present(failure, animated: true)
                 return
             }
-            let container = navigationController?.view ?? view!
             navigationController?.popViewController(animated: true)
-            UndoToast.show(in: container, message: "已删除「\(merchant)」") {
+            Toast.show("已删除「\(merchant)」") {
                 try AppServices.store.restoreExpense(id: id)
             }
         })

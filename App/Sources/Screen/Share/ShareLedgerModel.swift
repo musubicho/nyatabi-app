@@ -18,7 +18,6 @@ final class ShareLedgerModel {
     private(set) var inviteURL: URL?
     private(set) var members: [MemberRow] = []
     private(set) var loading = false
-    var message: String?
 
     init(ledger: Ledger) {
         self.ledger = ledger
@@ -34,7 +33,7 @@ final class ShareLedgerModel {
 
     func inviteNearby(_ peer: String) async {
         guard let found = nearby.peers.first(where: { $0.id == peer }), !isMember(found), nearby.claimInvite(for: peer) else { return }
-        await attempt {
+        await attempt("没能发送邀请") {
             do {
                 let invite = try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .nearby)
                 try nearby.send(invite: invite.token, ledgerName: ledger.name, inviterName: myName, to: peer)
@@ -48,7 +47,7 @@ final class ShareLedgerModel {
     func prepare() async {
         loading = true
         defer { loading = false }
-        await attempt {
+        await attempt("没能准备邀请") {
             try await AppServices.sync.share(ledgerId: ledger.id)
             AppServices.startSyncIfNeeded()
             inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
@@ -61,23 +60,23 @@ final class ShareLedgerModel {
     }
 
     func remove(_ member: MemberRow) async {
-        await attempt {
+        await attempt("没能移除成员") {
             try await AppServices.relay.removeMember(ledgerId: ledger.id, deviceId: member.id)
             try await reloadMembers()
         }
     }
 
     func revokeLinks() async {
-        await attempt {
+        await attempt("没能作废链接") {
             try await AppServices.relay.revokeInvites(ledgerId: ledger.id)
             inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
-            message = "旧链接已作废，下面是新的邀请链接"
+            Toast.show("旧链接已作废", detail: "之后发送的是新链接", style: .success)
         }
     }
 
     func leave() async -> Bool {
         var left = false
-        await attempt {
+        await attempt("没能退出共享") {
             try await AppServices.sync.leave(ledgerId: ledger.id)
             left = true
         }
@@ -98,12 +97,11 @@ final class ShareLedgerModel {
         members = devices.map { MemberRow(id: $0.deviceId, name: byActor[$0.deviceId] ?? "还没认领名字的成员", isMe: $0.deviceId == AppServices.actorId) }
     }
 
-    private func attempt(_ work: () async throws -> Void) async {
-        message = nil
+    private func attempt(_ failure: String, _ work: () async throws -> Void) async {
         do {
             try await work()
         } catch {
-            message = AppServices.syncMessage(for: error)
+            Toast.show(failure, detail: AppServices.syncMessage(for: error), style: .failure)
         }
     }
 }
