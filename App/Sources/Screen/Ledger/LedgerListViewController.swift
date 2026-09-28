@@ -70,6 +70,7 @@ final class LedgerListViewController: UICollectionViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.navigationBar.prefersLargeTitles = true
+        reclaimComposer()
         updateComposer()
     }
 
@@ -127,7 +128,7 @@ final class LedgerListViewController: UICollectionViewController {
         let knowsMe = (try? AppServices.store.profile()) != nil
         let form = CreateLedgerView(knowsMe: knowsMe) { [weak self] input in
             let (ledger, _) = try AppServices.store.createLedger(
-                name: input.name, currency: input.currency, settlementCurrency: input.settlementCurrency, note: input.note,
+                name: input.name, type: input.cover ?? "trip", currency: input.currency, settlementCurrency: input.settlementCurrency, note: input.note,
                 startsOn: input.startsOn, endsOn: input.endsOn, members: input.members, myName: input.myName)
             self?.dismiss(animated: true) { [weak self] in
                 self?.openLedger(ledger)
@@ -329,8 +330,21 @@ private extension LedgerListViewController {
             bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
         ])
+        bindComposer()
+        updateComposer()
+    }
+
+    func bindComposer() {
+        composing = false
+        targetRow.isHidden = target == nil
         composer.placeholder = "说一笔消费…"
+        composer.notice = nil
+        composer.isEnabled = true
+        composer.isStreaming = false
         composer.attachScrollEdge(to: collectionView)
+        composer.onStop = nil
+        composer.onNoticeTap = nil
+        composer.onModelTap = nil
         composer.onFocusChange = { [weak self] focused in
             guard let self else { return }
             composing = focused
@@ -343,17 +357,30 @@ private extension LedgerListViewController {
         }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         composer.onSend = { [weak self] text in
-            guard let self else { return }
+            guard let self, let navigationController else { return }
+            let origin = composer.sendOrigin()
             do {
-                let chat = try ChatViewController(scope: .home, defaultTargetId: target?.id)
-                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                let chat = try ChatViewController(scope: .home, defaultTargetId: target?.id, composer: composer)
+                if let window = view.window {
+                    let frame = composer.convert(composer.bounds, to: window)
+                    window.addSubview(composer)
+                    composer.translatesAutoresizingMaskIntoConstraints = true
+                    composer.frame = frame
+                }
+                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), origin: origin)
                 composer.clear()
-                composer.focusInput(false)
-                navigationController?.pushViewController(chat, animated: true)
+                navigationController.pushViewController(chat, animated: false)
             } catch {
+                reclaimComposer()
                 showError(error, offerSettings: !AgentSettings.load().isConfigured)
             }
         }
+    }
+
+    func reclaimComposer() {
+        guard composer.superview !== bottomBar else { return }
+        bottomBar.addArrangedSubview(composer)
+        bindComposer()
         updateComposer()
     }
 

@@ -19,6 +19,7 @@ final class ChatViewController: UIViewController {
     private var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
     private var pinnedToBottom = true
+    private var anchoredMessageId: EntityID?
     var placeLookups: [EntityID: PlaceLookup] = [:]
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     private var acceptingProposal: EntityID?
@@ -55,6 +56,13 @@ final class ChatViewController: UIViewController {
         refreshProviderState()
     }
 
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        guard pendingSend != nil else { return }
+        // Until the sent message lands in the data source, self-sizing rows leave the offset mid-history for a frame or two.
+        collectionView.alpha = 0
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded() }
@@ -67,15 +75,34 @@ final class ChatViewController: UIViewController {
         cancelSendAnimation?()
         cancelSendAnimation = nil
         pendingSend = nil
+        collectionView.alpha = 1
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        guard composer.superview === view else { return }
-        let bottom = max(0, view.bounds.maxY - composer.frame.minY - view.safeAreaInsets.bottom) + 8
+        updateBottomInset()
+    }
+
+    // Extra bottom inset makes "scrolled to bottom" place the just-sent message at the top; it shrinks to zero as the reply fills the screen.
+    private func updateBottomInset() {
+        guard composer.window != nil, view.window != nil else { return }
+        let base = max(0, view.bounds.maxY - composer.convert(composer.bounds, to: view).minY - view.safeAreaInsets.bottom) + 8
+        var space: CGFloat = 0
+        if let id = anchoredMessageId, let index = dataSource.indexPath(for: id),
+           let frame = collectionView.layoutAttributesForItem(at: index)?.frame {
+            let naturalBottom = collectionView.contentSize.height - collectionView.bounds.height + collectionView.safeAreaInsets.bottom + base
+            space = max(0, frame.minY - collectionView.adjustedContentInset.top - naturalBottom)
+        }
+        let bottom = base + space
         guard collectionView.contentInset.bottom != bottom else { return }
         collectionView.contentInset.bottom = bottom
-        collectionView.verticalScrollIndicatorInsets.bottom = bottom
+        collectionView.verticalScrollIndicatorInsets.bottom = base
+    }
+
+    private func scrollToBottom() {
+        let inset = collectionView.adjustedContentInset
+        let y = max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
+        collectionView.setContentOffset(CGPoint(x: 0, y: y), animated: false)
     }
 
     private func configureViews() {
@@ -139,6 +166,7 @@ final class ChatViewController: UIViewController {
     func startMessage(_ text: String, images: [AgentImage] = [], origin: ChatSendOrigin? = nil) throws {
         loadViewIfNeeded()
         let id = try session.send(text, images: images)
+        anchoredMessageId = id
         if let origin { pendingSend = (id, origin) }
         pinnedToBottom = true
     }
@@ -147,8 +175,10 @@ final class ChatViewController: UIViewController {
         guard view.window != nil, let (id, origin) = pendingSend,
               let index = dataSource.indexPath(for: id) else { return }
         collectionView.layoutIfNeeded()
-        collectionView.scrollToItem(at: index, at: .bottom, animated: false)
+        updateBottomInset()
+        scrollToBottom()
         collectionView.layoutIfNeeded()
+        collectionView.alpha = 1
         guard let cell = collectionView.cellForItem(at: index) else { return }
         pendingSend = nil
         cancelSendAnimation = animateMessageSend(from: origin, to: cell.contentView) { [weak self] in
@@ -452,8 +482,9 @@ final class ChatViewController: UIViewController {
     }
 
     private func scrollToBottomIfPinned() {
-        guard cancelSendAnimation == nil, pinnedToBottom, let last = dataSource.snapshot().itemIdentifiers.last, let indexPath = dataSource.indexPath(for: last) else { return }
-        collectionView.scrollToItem(at: indexPath, at: .bottom, animated: false)
+        guard cancelSendAnimation == nil, pinnedToBottom else { return }
+        updateBottomInset()
+        scrollToBottom()
     }
 
     private func refreshProviderState() {

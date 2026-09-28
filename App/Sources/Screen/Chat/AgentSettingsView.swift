@@ -59,22 +59,26 @@ struct AgentSettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Section {
-                Button("保存") {
-                    if !myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        do { try AppServices.store.setProfileName(myName) } catch {
-                            nameError = error.localizedDescription
-                            return
-                        }
-                    }
-                    settings.save()
-                    AgentMemoryExtractor.shared.start()
-                    onSave()
-                }
-                .disabled(settings.model.isEmpty)
+        }
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("保存", systemImage: "checkmark", action: save)
+                    .disabled(settings.model.isEmpty)
             }
         }
         .sheet(isPresented: $showsMemory) { AgentMemoryView() }
+    }
+
+    private func save() {
+        if !myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            do { try AppServices.store.setProfileName(myName) } catch {
+                nameError = error.localizedDescription
+                return
+            }
+        }
+        settings.save()
+        AgentMemoryExtractor.shared.start()
+        onSave()
     }
 }
 
