@@ -34,7 +34,11 @@ final class LedgerListViewController: UICollectionViewController {
         settings.accessibilityLabel = "AI 设置"
         let create = UIBarButtonItem(systemItem: .add, primaryAction: UIAction { [weak self] _ in self?.createLedger() })
         create.accessibilityLabel = "新建账本"
-        navigationItem.rightBarButtonItems = [create, settings]
+        let join = UIBarButtonItem(image: UIImage(systemName: "person.2.wave.2"), primaryAction: UIAction { [weak self] _ in
+            self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
+        })
+        join.accessibilityLabel = "加入附近的账本"
+        navigationItem.rightBarButtonItems = [create, join, settings]
         #if DEBUG
         let debug = UIBarButtonItem(image: UIImage(systemName: "ladybug"), primaryAction: UIAction { [weak self] _ in
             self?.navigationController?.pushViewController(DebugViewController(), animated: true)

@@ -26,6 +26,7 @@ struct ExpenseDetailView: View {
                     .padding(.horizontal, Spacing.s)
                     .listRowInsets(EdgeInsets())
             }
+            ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version)
             Section("分账") {
                 ForEach(detail.payments, id: \.self) { payment in
                     PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))

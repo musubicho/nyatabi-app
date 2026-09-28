@@ -1,0 +1,119 @@
+import LedgerDomain
+import SwiftUI
+import UIKit
+
+struct ShareLedgerView: View {
+    @State var model: ShareLedgerModel
+    var onLeft: () -> Void
+    @State private var confirmingLeave = false
+
+    var body: some View {
+        List {
+            Section {
+                if model.nearby.peers.isEmpty {
+                    HStack(spacing: Spacing.m) {
+                        ProgressView()
+                        Text("正在寻找附近的 iPhone…").foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(model.nearby.peers) { peer in
+                    HStack(spacing: Spacing.m) {
+                        tileRow("iphone", peer.peerID.displayName, detail: peer.distance.map { String(format: "约 %.1f 米", $0) } ?? "在附近")
+                        Spacer()
+                        if peer.invited {
+                            Label("已发送", systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(Color.matcha)
+                        } else {
+                            Button("邀请") { Task { await model.inviteNearby(peer.peerID) } }
+                                .font(.footnote.weight(.semibold))
+                                .disabled(model.inviteURL == nil)
+                        }
+                    }
+                }
+            } header: {
+                Text("附近的 iPhone")
+            } footer: {
+                Text(model.nearby.supportsUWB
+                     ? "请对方打开 Musubicho，点账本列表右上角的「加入附近的账本」。两台 iPhone 碰一下会自动发送邀请。"
+                     : "请对方打开 Musubicho，点账本列表右上角的「加入附近的账本」，然后在这里点对方的名字。")
+            }
+            .listRowBackground(Color.cardBackground)
+
+            Section {
+                if let url = model.inviteURL {
+                    ShareLink(item: url, subject: Text("加入「\(model.ledger.name)」"), message: Text("一起在 Musubicho 记「\(model.ledger.name)」的账")) {
+                        tileRow("link", "发送邀请链接", detail: "7 天内有效，发到群里谁都能加入")
+                    }
+                    .tint(.primary)
+                } else if model.loading {
+                    HStack { ProgressView(); Text("正在准备邀请…").foregroundStyle(.secondary) }
+                }
+                Button("作废所有邀请链接") { Task { await model.revokeLinks() } }
+                    .disabled(model.inviteURL == nil)
+            } header: {
+                Text("远程邀请")
+            } footer: {
+                if let message = model.message { Text(message).foregroundStyle(.red) }
+            }
+            .listRowBackground(Color.cardBackground)
+
+            if !model.members.isEmpty {
+                Section("成员设备") {
+                    ForEach(model.members) { member in
+                        Text(member.isMe ? "\(member.name)（你）" : member.name)
+                            .swipeActions {
+                                if !member.isMe {
+                                    Button("移除", role: .destructive) { Task { await model.remove(member) } }
+                                }
+                            }
+                    }
+                }
+                .listRowBackground(Color.cardBackground)
+            }
+
+            Section {
+                Button("退出共享", role: .destructive) { confirmingLeave = true }
+                    .confirmationDialog("退出后这个账本在你的手机上变为只读，其他成员不受影响。", isPresented: $confirmingLeave, titleVisibility: .visible) {
+                        Button("退出共享", role: .destructive) {
+                            Task { if await model.leave() { onLeft() } }
+                        }
+                    }
+            }
+            .listRowBackground(Color.cardBackground)
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.pageBackground)
+        .listSectionSpacing(Spacing.l)
+        .task { await model.prepare() }
+        .onAppear { model.nearby.start() }
+        .onDisappear { model.nearby.stop() }
+        .refreshable { await model.prepare() }
+    }
+
+    private func tileRow(_ symbol: String, _ title: String, detail: String) -> some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: symbol)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 32, height: 32)
+                .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.medium))
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+final class ShareLedgerViewController: UIHostingController<ShareLedgerView> {
+    init(ledger: Ledger) {
+        weak var weakSelf: ShareLedgerViewController?
+        super.init(rootView: ShareLedgerView(model: ShareLedgerModel(ledger: ledger)) { weakSelf?.navigationController?.popViewController(animated: true) })
+        weakSelf = self
+        title = "共享账本"
+        navigationItem.largeTitleDisplayMode = .never
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+}

@@ -1,0 +1,101 @@
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import LedgerSync
+@preconcurrency import MultipeerConnectivity
+import UIKit
+
+@MainActor @Observable
+final class ShareLedgerModel {
+    struct MemberRow: Identifiable, Hashable {
+        var id: UUID
+        var name: String
+        var isMe: Bool
+    }
+
+    let ledger: Ledger
+    let nearby: NearbyChannel
+    private let myName: String
+    private(set) var inviteURL: URL?
+    private(set) var members: [MemberRow] = []
+    private(set) var loading = false
+    var message: String?
+
+    init(ledger: Ledger) {
+        self.ledger = ledger
+        myName = (try? AppServices.store.profile()?.displayName) ?? UIDevice.current.name
+        nearby = NearbyChannel(role: .inviter(ledgerName: ledger.name), displayName: myName)
+        nearby.onTouch = { [weak self] peer in Task { await self?.inviteNearby(peer) } }
+    }
+
+    func inviteNearby(_ peer: MCPeerID) async {
+        guard nearby.claimInvite(for: peer) else { return }
+        await attempt {
+            do {
+                let invite = try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .nearby)
+                try nearby.send(invite: invite.token, ledgerName: ledger.name, inviterName: myName, to: peer)
+            } catch {
+                nearby.releaseInvite(for: peer)
+                throw error
+            }
+        }
+    }
+
+    func prepare() async {
+        loading = true
+        defer { loading = false }
+        await attempt {
+            try await AppServices.sync.share(ledgerId: ledger.id)
+            AppServices.startSyncIfNeeded()
+            inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
+            try await reloadMembers()
+        }
+    }
+
+    func remove(_ member: MemberRow) async {
+        await attempt {
+            try await AppServices.relay.removeMember(ledgerId: ledger.id, deviceId: member.id)
+            try await reloadMembers()
+        }
+    }
+
+    func revokeLinks() async {
+        await attempt {
+            try await AppServices.relay.revokeInvites(ledgerId: ledger.id)
+            inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
+            message = "旧链接已作废，下面是新的邀请链接"
+        }
+    }
+
+    func leave() async -> Bool {
+        var left = false
+        await attempt {
+            try await AppServices.sync.leave(ledgerId: ledger.id)
+            left = true
+        }
+        return left
+    }
+
+    private func reloadMembers() async throws {
+        let devices = try await AppServices.relay.members(ledgerId: ledger.id)
+        let ledgerId = ledger.id
+        let byActor = try await AppServices.store.writer.read { db in
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT m.actorId, p.name FROM member m JOIN participant p ON p.id = m.participantId
+                WHERE m.ledgerId = ? AND m.deletedAt IS NULL
+                """, arguments: [ledgerId.uuidString])
+            return Dictionary(rows.compactMap { row in (row["actorId"] as String?).flatMap(UUID.init(uuidString:)).map { ($0, row["name"] as String) } },
+                              uniquingKeysWith: { first, _ in first })
+        }
+        members = devices.map { MemberRow(id: $0.deviceId, name: byActor[$0.deviceId] ?? "还没认领名字的成员", isMe: $0.deviceId == AppServices.actorId) }
+    }
+
+    private func attempt(_ work: () async throws -> Void) async {
+        message = nil
+        do {
+            try await work()
+        } catch {
+            message = AppServices.syncMessage(for: error)
+        }
+    }
+}

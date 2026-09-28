@@ -1,0 +1,39 @@
+import LedgerPersistence
+import SwiftUI
+
+struct ExpenseOverwrittenSection: View {
+    let expenseId: UUID
+    // Unused in body on purpose: a changed version makes SwiftUI re-evaluate the section after sync or restore.
+    let version: Int64
+    @State private var error: String?
+
+    var body: some View {
+        if let overwritten = try? AppServices.store.overwrittenExpense(id: expenseId) {
+            Section {
+                HStack(spacing: Spacing.m) {
+                    Image(systemName: "person.2.wave.2")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.kin)
+                        .frame(width: 32, height: 32)
+                        .background(Color.kin.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+                    Text("最后由 \(overwritten.editorName ?? "其他成员") 修改")
+                        .font(.body.weight(.medium))
+                    Spacer()
+                    Button("恢复我的版本") { restore() }
+                        .font(.footnote.weight(.semibold))
+                }
+            } footer: {
+                if let error { Text(error).foregroundStyle(.red) }
+            }
+            .listRowBackground(Color.cardBackground)
+        }
+    }
+
+    private func restore() {
+        do {
+            try AppServices.store.restoreMyVersion(expenseId: expenseId)
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}

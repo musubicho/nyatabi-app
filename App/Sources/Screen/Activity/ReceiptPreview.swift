@@ -7,14 +7,20 @@ struct ReceiptPreview: View {
     @State private var image: UIImage?
     @State private var error: String?
 
+    private var remote: Bool {
+        !FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(receipt.id.uuidString)/original").path)
+    }
+
     var body: some View {
         ScrollView {
             if let image {
                 Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("小票凭证")
+            } else if remote {
+                ContentUnavailableView("图片在其他成员的设备上", systemImage: "iphone.gen3", description: Text("小票原图不会同步，账目与分摊已经同步过来了。"))
             } else if let error {
                 ContentUnavailableView("无法读取凭证", systemImage: "doc.questionmark", description: Text(error))
             } else { ProgressView() }
-            if let onRecognize, receipt.expenseId == nil {
+            if let onRecognize, receipt.expenseId == nil, !remote {
                 Button("识别 / 查看结果", action: onRecognize).buttonStyle(.borderedProminent).padding()
             }
         }

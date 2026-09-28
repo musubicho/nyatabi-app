@@ -19,7 +19,7 @@ enum DebugSeed {
 
     static func reset(_ store: LedgerStore) throws {
         try store.writer.write { db in
-            for table in ["message", "conversation", "exchangeRate", "journalEntry", "journalTx", "lineConsumer", "expensePayment", "expenseLine", "expense", "place", "transfer", "member", "participant", "ledger"] {
+            for table in ["action", "message", "conversation", "exchangeRate", "journalEntry", "journalTx", "lineConsumer", "expensePayment", "expenseLine", "expense", "place", "transfer", "member", "participant", "ledger"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
         }

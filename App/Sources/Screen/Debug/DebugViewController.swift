@@ -23,6 +23,7 @@ struct DebugView: View {
                 row("open-ledger-settings", "账本设置 / 汇率", "gearshape")
                 row("open-chat", "Agent Chat", "sparkles")
                 row("open-agent-settings", "AI 设置", "key")
+                row("open-sync", "同步", "arrow.triangle.2.circlepath")
             }
             Section("数据") {
                 ForEach(counts, id: \.0) { table, count in
@@ -120,6 +121,10 @@ final class DebugViewController: UIHostingController<DebugView> {
             return try? ChatViewController(ledger: fixtures.ledger)
         case "open-agent-settings":
             return AgentSettingsViewController()
+        case "open-sync":
+            let controller = UIHostingController(rootView: SyncDebugView())
+            controller.title = "同步"
+            return controller
         default:
             return nil
         }

@@ -38,6 +38,8 @@ targets:
         product: LedgerDomain
       - package: LedgerKit
         product: LedgerPersistence
+      - package: LedgerKit
+        product: LedgerSync
       - package: ChatKit
         product: ChatKit
       - package: MarkdownView
@@ -62,6 +64,14 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.innei.musubicho.join
+            CFBundleURLSchemes: [musubicho]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: 发现身边打开了 Musubicho 的 iPhone，碰一下就能邀请对方加入账本。
+        NSBonjourServices: [_musubicho-join._tcp, _musubicho-join._udp]
+        NSNearbyInteractionUsageDescription: 测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho
@@ -73,6 +83,11 @@ targets:
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         GENERATE_INFOPLIST_FILE: false
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: App/Musubicho.Debug.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: App/Musubicho.entitlements
 schemes:
   Musubicho:
     build:
@@ -94,6 +109,7 @@ schemes:
       targets:
         - package: LedgerKit/LedgerDomainTests
         - package: LedgerKit/LedgerPersistenceTests
+        - package: LedgerKit/LedgerSyncTests
     archive:
       preActions:
         - *agent-runtime

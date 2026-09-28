@@ -33,7 +33,7 @@ enum ExpenseRateCompletion {
             rate = manual
             source = .manual
         }
-        try await store.writer.write { db in
+        try await store.syncWrite { db in
             guard let ledger = try Ledger.fetchOne(db, key: ledgerId.uuidString), ledger.settlementCurrency == settlement else {
                 throw RateError.settlementChanged
             }
@@ -41,6 +41,7 @@ enum ExpenseRateCompletion {
             guard !(try LedgerStore.fetchRates(db, ledgerId: ledgerId)).contains(where: { $0.currency == currency && $0.rate > 0 }) else { return }
             try ExchangeRate(ledgerId: ledgerId, currency: currency, rate: rate, source: source,
                              asOf: source == .fetched ? result?.asOf : nil, updatedAt: Date()).upsert(db)
+            try SyncLog.touch(db, .ledger, ledgerId)
         }
         return true
     }

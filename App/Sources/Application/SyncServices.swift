@@ -1,0 +1,50 @@
+import Foundation
+import LedgerPersistence
+import LedgerSync
+
+extension AppServices {
+    static let relayURLKey = "relayBaseURL"
+    static let inviteHost = "musubicho.innei.dev"
+
+    static let relayBaseURL: URL = {
+        if let raw = UserDefaults.standard.string(forKey: relayURLKey), let url = URL(string: raw) { return url }
+        #if DEBUG
+        return URL(string: "http://localhost:3000")!
+        #else
+        return URL(string: "https://\(inviteHost)")!
+        #endif
+    }()
+
+    static let relay = RelayClient(baseURL: relayBaseURL, actorId: actorId)
+    static let sync = SyncEngine(store: store, client: relay)
+
+    @MainActor private static var syncStarted = false
+
+    @MainActor static func startSyncIfNeeded() {
+        guard !syncStarted, !((try? store.syncLedgers()) ?? []).isEmpty else { return }
+        syncStarted = true
+        Task.detached { await sync.run() }
+    }
+
+    static func inviteURL(token: String) -> URL {
+        URL(string: "https://\(inviteHost)/join/")!.appending(path: token)
+    }
+
+    static func joinToken(from url: URL) -> String? {
+        if url.scheme == "musubicho", url.host == "join" {
+            return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "token" }?.value
+        }
+        guard url.host == inviteHost, url.pathComponents.count == 3, url.pathComponents[1] == "join" else { return nil }
+        return url.pathComponents[2]
+    }
+
+    static func syncMessage(for error: Error) -> String {
+        switch error as? RelayError {
+        case .gone: "邀请已失效，请对方重新分享"
+        case .offline: "网络不可用，请联网后重试"
+        case .identityLost: "这台设备的同步身份已失效"
+        case .forbidden: "你已不在这个账本中"
+        default: error.localizedDescription
+        }
+    }
+}

@@ -38,6 +38,11 @@ final class ActivityViewController: UIViewController {
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private let bottomBar = ChatComposerView()
+    private lazy var syncChrome = LedgerSyncChrome(controller: self, ledger: ledger, onReadOnly: { [weak self] in self?.bottomBar.isHidden = $0 }) { [weak self] in
+        self?.loadMyParticipant()
+        self?.reloadBalance()
+        self?.applyFilter(animated: false)
+    }
 
     init(ledger: Ledger, receiptSource: ReceiptSource? = nil) {
         self.receiptSource = receiptSource
@@ -47,6 +52,9 @@ final class ActivityViewController: UIViewController {
         title = ledger.name
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
             UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
+            UIAction(title: "共享账本", image: UIImage(systemName: "person.2")) { [weak self] _ in
+                self?.navigationController?.pushViewController(ShareLedgerViewController(ledger: ledger), animated: true)
+            },
             UIAction(title: "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
@@ -63,11 +71,13 @@ final class ActivityViewController: UIViewController {
         configureDataSource()
         loadMyParticipant()
         observe()
+        syncChrome.attach()
 
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        syncChrome.claimIfNeeded()
         if let source = receiptSource {
             receiptSource = nil
             scanReceipt(source: source)
@@ -173,10 +183,11 @@ final class ActivityViewController: UIViewController {
 
     func openReceipt(_ id: UUID, recognize: Bool = false) {
         guard let receipt = receipts.first(where: { $0.receipt.id == id }) ?? (try? AppServices.store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == id } }) else { return }
-        if recognize { recognizeReceipt(receipt); return }
-        let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt) { [weak self] in
+        let hasImage = FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(id.uuidString)/original").path)
+        if recognize, hasImage { recognizeReceipt(receipt); return }
+        let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt, onRecognize: hasImage ? { [weak self] in
             self?.recognizeReceipt(receipt)
-        })
+        } : nil))
         host.title = receipt.title
         navigationController?.pushViewController(host, animated: true)
     }

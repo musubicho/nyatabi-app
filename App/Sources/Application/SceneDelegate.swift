@@ -11,6 +11,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
         self.window = window
         AgentMemoryExtractor.shared.start()
+        AppServices.startSyncIfNeeded()
+        if let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL {
+            JoinCoordinator.open(url, in: navigation)
+        }
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-debug-open") {
@@ -21,6 +25,20 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
         }
         #endif
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard let url = URLContexts.first?.url else { return }
+        JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        guard let url = userActivity.webpageURL else { return }
+        JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        Task { await AppServices.sync.syncAll() }
     }
 }
 

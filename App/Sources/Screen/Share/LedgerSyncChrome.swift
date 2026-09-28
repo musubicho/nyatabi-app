@@ -1,0 +1,92 @@
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import SwiftUI
+import UIKit
+
+@MainActor
+final class LedgerSyncChrome {
+    private weak var controller: UIViewController?
+    private let ledger: Ledger
+    private let onReadOnly: (Bool) -> Void
+    private let onClaimed: () -> Void
+    private var observation: AnyDatabaseCancellable?
+    private var banner: UIView?
+    private var state: SyncLedgerState?
+
+    init(controller: UIViewController, ledger: Ledger, onReadOnly: @escaping (Bool) -> Void, onClaimed: @escaping () -> Void) {
+        self.controller = controller
+        self.ledger = ledger
+        self.onReadOnly = onReadOnly
+        self.onClaimed = onClaimed
+    }
+
+    func attach() {
+        observation = AppServices.store.observeSyncLedger(ledgerId: ledger.id).start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] in
+            self?.render($0?.state)
+        }
+    }
+
+    func claimIfNeeded() {
+        guard state == .active, let controller, controller.presentedViewController == nil,
+              (try? AppServices.store.hasClaimed(ledgerId: ledger.id)) == false else { return }
+        let sheet = UIHostingController(rootView: ClaimParticipantView(ledgerId: ledger.id, ledgerName: ledger.name) { [weak self, weak controller] in
+            controller?.dismiss(animated: true)
+            self?.onClaimed()
+        })
+        sheet.isModalInPresentation = true
+        controller.present(sheet, animated: true)
+    }
+
+    private func render(_ state: SyncLedgerState?) {
+        self.state = state
+        onReadOnly(state == .removed)
+        guard let controller else { return }
+        if state == .removed, banner == nil {
+            let host = UIHostingController(rootView: ReadOnlyBanner { [weak self] in self?.discard() })
+            host.view.backgroundColor = .clear
+            host.view.translatesAutoresizingMaskIntoConstraints = false
+            controller.addChild(host)
+            controller.view.addSubview(host.view)
+            NSLayoutConstraint.activate([
+                host.view.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor),
+                host.view.trailingAnchor.constraint(equalTo: controller.view.trailingAnchor),
+                host.view.bottomAnchor.constraint(equalTo: controller.view.safeAreaLayoutGuide.bottomAnchor),
+            ])
+            host.didMove(toParent: controller)
+            banner = host.view
+        } else if state != .removed {
+            banner?.removeFromSuperview()
+            banner = nil
+        }
+        if state == .active { claimIfNeeded() }
+    }
+
+    private func discard() {
+        try? AppServices.store.discardLocalCopy(ledgerId: ledger.id)
+        controller?.navigationController?.popToRootViewController(animated: true)
+    }
+}
+
+private struct ReadOnlyBanner: View {
+    var onDiscard: () -> Void
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: "lock.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.orange)
+                .frame(width: 32, height: 32)
+                .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+            Text("这个账本已停止共享，只能查看")
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("删除本地副本", role: .destructive, action: onDiscard)
+                .font(.footnote.weight(.semibold))
+        }
+        .padding(Spacing.m)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+        .padding(.horizontal, Spacing.l)
+        .padding(.bottom, Spacing.s)
+    }
+}

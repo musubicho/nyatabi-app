@@ -18,14 +18,39 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.innei.musubicho.join</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>musubicho</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_musubicho-join._tcp</string>
+		<string>_musubicho-join._udp</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>拍摄小票，交给 Agent 识别记账。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>发现身边打开了 Musubicho 的 iPhone，碰一下就能邀请对方加入账本。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给你配置的 AI 服务进行识别。</string>
+	<key>NSNearbyInteractionUsageDescription</key>
+	<string>测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
