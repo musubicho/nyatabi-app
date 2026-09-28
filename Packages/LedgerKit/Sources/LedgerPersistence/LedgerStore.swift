@@ -4,9 +4,11 @@ import LedgerDomain
 
 public final class LedgerStore: Sendable {
     public let writer: any DatabaseWriter
+    public let receiptDirectory: URL
     public let actorId: UUID
 
-    public init(writer: any DatabaseWriter, actorId: UUID) throws {
+    public init(writer: any DatabaseWriter, actorId: UUID, receiptDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)) throws {
+        self.receiptDirectory = receiptDirectory
         self.writer = writer
         self.actorId = actorId
         try Migrations.migrator.migrate(writer)
@@ -20,7 +22,7 @@ public final class LedgerStore: Sendable {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         var config = Configuration()
         config.foreignKeysEnabled = true
-        return try LedgerStore(writer: try DatabasePool(path: url.path, configuration: config), actorId: actorId)
+        return try LedgerStore(writer: try DatabasePool(path: url.path, configuration: config), actorId: actorId, receiptDirectory: url.deletingLastPathComponent().appendingPathComponent("Receipts"))
     }
 
     public static func inMemory(actorId: UUID = UUID()) throws -> LedgerStore {

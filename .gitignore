@@ -12,3 +12,5 @@ Secrets.xcconfig
 .superpowers/
 Packages/LedgerKit/Package.resolved
 Packages/AgentSDK/Sources/AgentClient/Resources/agent.js
+
+*.pyc

@@ -21,9 +21,11 @@ open Musubicho.xcodeproj
 `Musubicho.xcodeproj` 由 `project.yml` 生成，不入库；改动工程配置改 `project.yml` 后重新生成。
 命令行：
 
+日常安装、调试和 UI 验证统一使用 **iPhone 18 Pro / iOS 27.0**（UDID：`2A11521C-A47C-4442-81A6-7C86F87B1E99`）。本机有同名模拟器，使用 UDID 避免选错设备。
+
 ```bash
-xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
-xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination 'platform=iOS Simulator,id=2A11521C-A47C-4442-81A6-7C86F87B1E99' build
+xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination 'platform=iOS Simulator,id=2A11521C-A47C-4442-81A6-7C86F87B1E99' test
 ```
 
 - `App/`：App target（`dev.innei.musubicho`，iOS 26.0+，iPhone only，Swift 6）

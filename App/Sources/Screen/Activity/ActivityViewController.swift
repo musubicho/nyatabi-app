@@ -11,6 +11,7 @@ final class ActivityViewController: UIViewController {
     }
 
     fileprivate enum Item: Hashable {
+        case receipt(UUID)
         case balance
         case filterSpacer
         case filterResult
@@ -19,6 +20,7 @@ final class ActivityViewController: UIViewController {
         case transfer(UUID)
     }
 
+    private var receipts: [ReceiptStatus] = []
     private var receiptSource: ReceiptSource?
     var receiptCaptureLocation: ReceiptCaptureLocation?
     let ledger: Ledger
@@ -169,6 +171,32 @@ final class ActivityViewController: UIViewController {
         return chat
     }
 
+    func openReceipt(_ id: UUID, recognize: Bool = false) {
+        guard let receipt = receipts.first(where: { $0.receipt.id == id }) ?? (try? AppServices.store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == id } }) else { return }
+        if recognize { recognizeReceipt(receipt); return }
+        let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt) { [weak self] in
+            self?.recognizeReceipt(receipt)
+        })
+        host.title = receipt.title
+        navigationController?.pushViewController(host, animated: true)
+    }
+
+    private func recognizeReceipt(_ receipt: ReceiptStatus) {
+        do {
+            guard let current = try AppServices.store.writer.read({ try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == receipt.receipt.id } }) else { throw AgentStoreError.invalidMessage }
+            let chat = try ChatViewController(ledger: ledger)
+            if current.runStatus != "running" { try chat.session.recognizeReceipt(current) }
+            navigationController?.pushViewController(chat, animated: true)
+        } catch {
+            let alert = UIAlertController(title: "小票已保存，暂时无法识别", message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "稍后重试", style: .cancel))
+            alert.addAction(UIAlertAction(title: "AI 设置", style: .default) { [weak self] _ in
+                self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
+            })
+            (navigationController?.topViewController ?? self).present(alert, animated: true)
+        }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let inset = max(0, view.bounds.maxY - bottomBar.frame.minY - view.safeAreaInsets.bottom) + 8
@@ -258,6 +286,14 @@ final class ActivityViewController: UIViewController {
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in
             cell.configurationUpdateHandler = nil
             switch item {
+            case .receipt(let id):
+                guard let receipt = receipts.first(where: { $0.receipt.id == id }) else { return }
+                var content = cell.defaultContentConfiguration()
+                content.text = "小票 · " + receipt.title
+                content.secondaryText = receipt.error ?? "已保存在本机，点击查看或重试"
+                content.image = UIImage(systemName: "doc.text.viewfinder")
+                cell.contentConfiguration = content
+                cell.accessories = [.disclosureIndicator()]
             case .balance:
                 cell.contentConfiguration = UIHostingConfiguration {
                     LedgerSummaryCardsView(
@@ -348,6 +384,12 @@ final class ActivityViewController: UIViewController {
 
     private func observe() {
         let store = AppServices.store
+        observations.append(ValueObservation.tracking { [ledger] db in
+            try LedgerStore.receipts(db, ledgerId: ledger.id)
+        }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] receipts in
+            self?.receipts = receipts
+            self?.applyFilter()
+        })
         observations.append(store.observeStats(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] stats in
             self?.total = Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency)
             self?.missingRates = stats.missingRates
@@ -382,6 +424,7 @@ final class ActivityViewController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.summary])
         snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
+        snapshot.appendItems(receipts.filter { $0.receipt.expenseId == nil }.map { .receipt($0.receipt.id) }, toSection: .summary)
         if filter.isActive { snapshot.appendItems(rows.isEmpty ? [.filterResult, .empty] : [.filterResult], toSection: .summary) }
         else if rows.isEmpty { snapshot.appendItems([.empty], toSection: .summary) }
         let grouped = Dictionary(grouping: rows) { $0.day }
@@ -391,7 +434,7 @@ final class ActivityViewController: UIViewController {
         }
         let previous = dataSource.snapshot()
         snapshot.reloadSections(snapshot.sectionIdentifiers.filter { $0 != .summary && previous.sectionIdentifiers.contains($0) })
-        let reconfigurable = [Item.filterResult, .empty].filter { previous.indexOfItem($0) != nil && snapshot.indexOfItem($0) != nil }
+        let reconfigurable = ([Item.filterResult, .empty] + receipts.map { .receipt($0.receipt.id) }).filter { previous.indexOfItem($0) != nil && snapshot.indexOfItem($0) != nil }
         if !reconfigurable.isEmpty { snapshot.reconfigureItems(reconfigurable) }
         dataSource.apply(snapshot, animatingDifferences: animated && view.window != nil) { [weak self] in self?.positionFilterBar() }
     }
@@ -445,11 +488,13 @@ extension ActivityViewController: UICollectionViewDelegate {
     }
 
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        if case .receipt = dataSource.itemIdentifier(for: indexPath) { return true }
         if case .expense = dataSource.itemIdentifier(for: indexPath) { return true }
         return false
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        if case .receipt(let id) = dataSource.itemIdentifier(for: indexPath) { openReceipt(id); return }
         guard case .expense(let id) = dataSource.itemIdentifier(for: indexPath) else { return }
         navigationController?.pushViewController(ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId), animated: true)
     }

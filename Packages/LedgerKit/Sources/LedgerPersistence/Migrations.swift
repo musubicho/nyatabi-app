@@ -260,6 +260,42 @@ enum Migrations {
                 );
                 """)
         }
+        migrator.registerMigration("v11") { db in
+            try db.execute(sql: """
+                CREATE TABLE receipt (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    ledgerId TEXT NOT NULL REFERENCES ledger(id),
+                    createdAt DATETIME NOT NULL,
+                    expenseId TEXT REFERENCES expense(id)
+                );
+                CREATE TABLE receiptInput (
+                    messageId TEXT PRIMARY KEY NOT NULL REFERENCES message(id),
+                    receiptId TEXT NOT NULL REFERENCES receipt(id)
+                );
+                """)
+        }
+        migrator.registerMigration("v12") { db in
+            try db.execute(sql: """
+                CREATE TABLE contextSession (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    conversationId TEXT NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+                    configurationKey TEXT NOT NULL,
+                    systemPrompt TEXT NOT NULL,
+                    createdAt DATETIME NOT NULL
+                );
+                CREATE INDEX contextSession_conversation ON contextSession(conversationId);
+                CREATE TABLE contextRequest (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sessionId TEXT NOT NULL REFERENCES contextSession(id) ON DELETE CASCADE,
+                    runId TEXT NOT NULL REFERENCES agentRun(id) ON DELETE CASCADE,
+                    boundary TEXT NOT NULL,
+                    snapshot TEXT NOT NULL,
+                    contributions TEXT NOT NULL,
+                    createdAt DATETIME NOT NULL,
+                    UNIQUE(runId, boundary)
+                );
+                """)
+        }
         return migrator
     }
 

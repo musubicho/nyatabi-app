@@ -2,25 +2,12 @@ import CoreLocation
 import LedgerPersistence
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 enum ReceiptSource { case camera, library }
 
 extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
     func scanReceipt(source: ReceiptSource) {
-        let settings = AgentSettings.load()
-        guard settings.isConfigured, settings.readsImages else {
-            let alert = UIAlertController(
-                title: "无法识别小票",
-                message: settings.isConfigured ? "当前模型没有开启读图片。请换用 Claude、GPT-4o 等模型，并在 AI 设置里打开「模型可以读图片」。" : "还没有配置 AI 服务。",
-                preferredStyle: .alert
-            )
-            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-            alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
-                self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
-            })
-            present(alert, animated: true)
-            return
-        }
         if source == .camera, UIImagePickerController.isSourceTypeAvailable(.camera) {
             receiptCaptureLocation = ReceiptCaptureLocation()
             receiptCaptureLocation?.start()
@@ -43,7 +30,7 @@ extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationC
         receiptCaptureLocation?.stop()
         receiptCaptureLocation = nil
         picker.dismiss(animated: true)
-        if let image = info[.originalImage] as? UIImage { sendReceipt(image, location: location, capturedAt: capturedAt ?? Date()) }
+        if let image = info[.originalImage] as? UIImage { sendReceipt(image, original: (info[.imageURL] as? URL).flatMap { try? Data(contentsOf: $0) }, location: location, capturedAt: capturedAt ?? Date()) }
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
@@ -54,17 +41,36 @@ extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationC
 
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         picker.dismiss(animated: true)
-        guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self) else { return }
-        provider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
-            guard let image = object as? UIImage else { return }
-            Task { @MainActor in self?.sendReceipt(image) }
+        guard let provider = results.first?.itemProvider else { return }
+        provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
+            Task { @MainActor in
+                guard let data, let image = UIImage(data: data) else {
+                    self?.receiptFailure(error?.localizedDescription ?? "无法读取所选照片")
+                    return
+                }
+                self?.sendReceipt(image, original: data)
+            }
         }
     }
 
-    private func sendReceipt(_ image: UIImage, location: CLLocation? = nil, capturedAt: Date = Date()) {
-        guard let jpeg = Self.receiptJPEG(image) else { return }
-        let data = ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt)
-        openChat()?.send("记这张小票", images: [AgentImage(mimeType: "image/jpeg", data: data)])
+    private func sendReceipt(_ image: UIImage, original: Data? = nil, location: CLLocation? = nil, capturedAt: Date = Date()) {
+        do {
+            guard let jpeg = Self.receiptJPEG(image), let source = original ?? image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage }
+            let data = ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt)
+            let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, original: source, image: data)
+            openReceipt(receipt.id, recognize: AgentSettings.load().isConfigured && AgentSettings.load().readsImages)
+        } catch {
+            let alert = UIAlertController(title: "小票保存失败", message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "重试保存", style: .default) { [weak self] _ in self?.sendReceipt(image, original: original, location: location, capturedAt: capturedAt) })
+            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+            present(alert, animated: true)
+        }
+    }
+
+    private func receiptFailure(_ message: String) {
+        let alert = UIAlertController(title: "读取照片失败", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "好", style: .cancel))
+        present(alert, animated: true)
     }
 
     private static func receiptJPEG(_ image: UIImage) -> Data? {

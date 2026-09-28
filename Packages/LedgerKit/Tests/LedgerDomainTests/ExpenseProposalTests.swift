@@ -96,3 +96,15 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
             .draft(ledgerId: ledger, participants: members)
     }
 }
+
+@Test func receiptDiscountKeepsForeignCurrencyAndBalancedShares() throws {
+    let me = UUID(), other = UUID()
+    let proposal = try ExpenseProposal.decode(#"{"merchant":"HARBOUR TEST CAFE","amount":"20.00","currency":"SGD","payer":"me","items":[{"name":"Latte","amount":"12.00"},{"name":"Sandwich","amount":"14.00"},{"name":"Voucher discount","amount":"-6.00"}]}"#)
+    let draft = try proposal.draft(ledgerId: UUID(), participants: [(me, "me"), (other, "Alex")])
+    let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: [me, other], actorId: UUID())
+    #expect(aggregate.expense.currency == "SGD")
+    #expect(aggregate.lines.last?.kind == .discount)
+    #expect(aggregate.lines.map(\.amountMinor) == [1200, 1400, -600])
+    #expect(aggregate.entries.reduce(Int64(0)) { $0 + $1.amountMinor } == 0)
+    #expect(aggregate.entries.filter { $0.participantId == other }.reduce(Int64(0)) { $0 + $1.amountMinor } == -1000)
+}

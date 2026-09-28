@@ -158,6 +158,8 @@ extension LedgerStore {
                 guard message.targetLedgerId == ledgerId else { throw ProposalError.notPending }
                 try Self.requireActiveLedger(db, ledgerId)
             }
+            let receipt = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.uuidString])
+            if let receipt, receipt.expenseId != nil { throw ProposalError.notPending }
             let participants = try Participant
                 .filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil)
                 .order(Column("createdAt"))
@@ -179,6 +181,9 @@ extension LedgerStore {
                 sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
                 arguments: [expense.id.uuidString, Date(), messageId.uuidString]
             )
+            if let receipt {
+                try db.execute(sql: "UPDATE receipt SET expenseId = ? WHERE id = ?", arguments: [expense.id.uuidString, receipt.id.uuidString])
+            }
             return expense
         }
     }

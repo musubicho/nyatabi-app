@@ -46,6 +46,18 @@ final class ChatSession {
         return prepared.run.userMessageId
     }
 
+    func recognizeReceipt(_ receipt: ReceiptStatus) throws {
+        guard task == nil else { throw AgentStoreError.busy }
+        guard receipt.receipt.expenseId == nil, !receipt.hasProposal else { return }
+        guard AgentSettings.load().isConfigured, AgentSettings.load().readsImages else { throw ChatSessionError.notConfigured }
+        if let runId = receipt.runId, ["failed", "aborted", "interrupted"].contains(receipt.runStatus ?? "") {
+            do {
+                if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared); return }
+            } catch AgentStoreError.cannotResume { }
+        }
+        run(try store.beginAgentRun(conversationId: conversation.id, text: "记这张小票", receiptId: receipt.receipt.id))
+    }
+
     func retry(_ assistant: Message) throws {
         guard task == nil else { throw AgentStoreError.busy }
         guard AgentSettings.load().isConfigured else { throw ChatSessionError.notConfigured }
@@ -98,11 +110,26 @@ final class ChatSession {
             var errorText: String?
             do {
                 let settings = AgentSettings.load()
-                let prompt = try AgentContextBuilder.systemPrompt(store: store, scope: scope, conversationId: conversation.id, defaultTargetId: defaultTargetId)
-                let cards = try store.agentProposalContext(conversationId: conversation.id)
-                let system = cards.isEmpty ? prompt : prompt + "\n\n现有记账卡片状态：\n" + cards
-                let config = try settings.configuration(conversationId: conversation.id, systemPrompt: system)
-                let runtime = try AgentSession(configuration: config, snapshot: prepared.agentSnapshot(), tools: store.agentTools(for: scope),
+                let tools = try store.agentTools(for: scope)
+                let fixedPrompt = AgentContextBuilder.systemPrompt(for: scope)
+                var config = try settings.configuration(conversationId: conversation.id, systemPrompt: fixedPrompt)
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys]
+                let modelKey = String(decoding: try encoder.encode(config.model), as: UTF8.self)
+                let toolKey = try tools.map { tool in
+                    tool.name + "\n" + tool.description + "\n" + String(decoding: try encoder.encode(tool.parameters), as: UTF8.self)
+                }.joined(separator: "\n")
+                let configurationKey = modelKey + "\n" + fixedPrompt + "\n" + toolKey
+                let request = try store.prepareContext(prepared, configurationKey: configurationKey, systemPrompt: fixedPrompt,
+                    middleware: Self.contextMiddleware(store: store, scope: scope, defaultTargetId: defaultTargetId, runId: runId))
+                config.systemPrompt = request.systemPrompt
+                var hooks = AgentHooks()
+                hooks.prepareNextTurn = { _ in
+                    let next = try store.prepareContext(prepared, configurationKey: configurationKey,
+                                                        systemPrompt: fixedPrompt, afterTools: true, middleware: [])
+                    return AgentTurnUpdate(messages: next.snapshot.entries.map(\.message))
+                }
+                let runtime = try AgentSession(configuration: config, snapshot: request.snapshot, tools: tools, hooks: [hooks],
                     checkpoint: { checkpoint in try store.saveAgentCheckpoint(checkpoint) },
                     onEvent: { [weak self] event in
                         guard let self else { throw CancellationError() }
@@ -110,8 +137,7 @@ final class ChatSession {
                     })
                 self.runtime = runtime
                 let result: AgentRunResult
-                if let input = try prepared.agentInput() { result = try await runtime.prompt(input, runID: runId.uuidString) }
-                else { result = try await runtime.continue(runID: runId.uuidString) }
+                result = try await runtime.continue(runID: runId.uuidString)
                 switch result {
                 case .complete: status = .complete
                 case .aborted: status = .aborted

@@ -3,6 +3,7 @@ import UIKit
 final class ChatComposerView: UIView, UITextViewDelegate {
     private static let maximumInputHeight: CGFloat = 140
     private let container = UIVisualEffectView(effect: nil)
+    private let edgeFade = ComposerEdgeFade()
     private let inputSurface = UIVisualEffectView(effect: nil)
     private let attachSurface = UIVisualEffectView(effect: nil)
     private let input = UITextView()
@@ -24,6 +25,9 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private var attachPlacement: [NSLayoutConstraint] = []
     private var expanded = false
     private var measuredWidth: CGFloat = 0
+    private lazy var dismissOnOutsideTouch = ComposerDismissGesture { [weak self] in
+        self?.focusInput(false)
+    }
 
     var onTextChange: ((String) -> Void)?
     var onFocusChange: ((Bool) -> Void)?
@@ -139,6 +143,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         noticeButton.titleLabel?.numberOfLines = 0
         noticeButton.addAction(UIAction { [weak self] _ in self?.onNoticeTap?() }, for: .primaryActionTriggered)
 
+        addSubview(edgeFade)
         addSubview(container)
         container.contentView.addSubview(noticeButton)
         container.contentView.addSubview(attachSurface)
@@ -213,6 +218,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        edgeFade.frame = CGRect(x: 0, y: -20, width: bounds.width,
+                                height: bounds.height + 20 + (window?.safeAreaInsets.bottom ?? 0))
         if abs(input.bounds.width - measuredWidth) > 0.5 {
             measuredWidth = input.bounds.width
             update()
@@ -220,13 +227,9 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     }
 
     func attachScrollEdge(to scrollView: UIScrollView) {
+        scrollView.addGestureRecognizer(dismissOnOutsideTouch)
         interactions.filter { $0 is UIScrollEdgeElementContainerInteraction }.forEach(removeInteraction)
-        scrollView.bottomEdgeEffect.isHidden = false
-        scrollView.bottomEdgeEffect.style = .automatic
-        let edge = UIScrollEdgeElementContainerInteraction()
-        edge.scrollView = scrollView
-        edge.edge = .bottom
-        addInteraction(edge)
+        scrollView.bottomEdgeEffect.isHidden = true
     }
 
     func clear() {
@@ -328,5 +331,58 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             if expanded { placeAttach() }
             attach.layoutIfNeeded()
         }
+    }
+}
+
+// Same cosine fade as lody-ios's LodyEdgeFade; only the opaque tail stretches.
+private final class ComposerEdgeFade: UIView {
+    private static let fadeMask: UIImage = {
+        let height: CGFloat = 60
+        let colors = (0...24).map { step in
+            UIColor(white: 0, alpha: (1 - cos(.pi * CGFloat(step) / 24)) / 2).cgColor
+        }
+        let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!
+        return UIGraphicsImageRenderer(size: CGSize(width: 1, height: height + 1)).image { context in
+            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: height), options: [])
+            UIColor.black.setFill()
+            context.fill(CGRect(x: 0, y: height, width: 1, height: 1))
+        }.resizableImage(withCapInsets: UIEdgeInsets(top: height, left: 0, bottom: 0, right: 0), resizingMode: .stretch)
+    }()
+    private let fadeMask = UIImageView(image: ComposerEdgeFade.fadeMask)
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        accessibilityElementsHidden = true
+        backgroundColor = .pageBackground
+        alpha = 0.85
+        mask = fadeMask
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        fadeMask.frame = bounds
+    }
+}
+
+// Observe touch-down without claiming the gesture, so selection, scrolling and
+// context menus keep receiving the original touch sequence.
+private final class ComposerDismissGesture: UIGestureRecognizer {
+    private let dismiss: () -> Void
+
+    init(dismiss: @escaping () -> Void) {
+        self.dismiss = dismiss
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        dismiss()
+        state = .failed
     }
 }

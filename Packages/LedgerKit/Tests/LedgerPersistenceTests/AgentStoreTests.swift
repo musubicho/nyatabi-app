@@ -321,3 +321,51 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(entries[1].message.toolCalls.first?.id == entries.last?.message.toolCallID)
     #expect(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchCount($0) } == 1)
 }
+
+@Test func receiptSurvivesRestartAndRetryCannotBookTwice() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let actor = UUID()
+    let url = directory.appendingPathComponent("ledger.sqlite")
+    var store = try LedgerStore.onDisk(at: url, actorId: actor)
+    let (ledger, _) = try store.createLedger(name: "Trip", currency: "USD", myName: "me")
+    let original = Data("original receipt".utf8), image = Data("model image".utf8)
+    let receipt = try store.saveReceipt(ledgerId: ledger.id, original: original, image: image)
+    store = try LedgerStore.onDisk(at: url, actorId: actor)
+    #expect(try store.receiptImage(id: receipt.id) == original)
+    #expect(try store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first?.runId } == nil)
+    let conversation = try store.openConversation(ledgerId: ledger.id)
+    let first = try store.beginAgentRun(conversationId: conversation.id, text: "receipt", receiptId: receipt.id)
+    // Reopening marks the unfinished network request interrupted, without losing its image.
+    store = try LedgerStore.onDisk(at: url, actorId: actor)
+    let pending = try #require(try store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first })
+    #expect(pending.runStatus == "interrupted")
+    let resumed = try #require(try store.resumeAgentRun(runId: first.run.id))
+    #expect(resumed.historyJSON.contains(image.base64EncodedString()))
+    try store.checkpointAgentMessage(conversationId: conversation.id, runId: resumed.run.id,
+                                    id: resumed.run.id.uuidString + ":1", payload: assistant([proposalArgs, proposalArgs]))
+    let execution = try tool(store, resumed)
+    let card = try #require(execution.proposalId)
+    try store.checkpointAgentMessage(conversationId: conversation.id, runId: resumed.run.id,
+                                    id: resumed.run.id.uuidString + ":2", payload: execution.resultJSON)
+    let duplicate = try #require(try tool(store, resumed, index: 1).proposalId)
+    let expense = try store.acceptProposal(messageId: card, ledgerId: ledger.id)
+    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: duplicate, ledgerId: ledger.id) }
+    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: card, ledgerId: ledger.id) }
+    #expect(try store.expenseReceipts(expenseId: expense.id).map(\.id) == [receipt.id])
+    #expect(try store.writer.read { try Expense.fetchCount($0) } == 1)
+    #expect(try store.receiptImage(id: receipt.id) == original)
+}
+
+@Test func missingReceiptFileDoesNotCreateAgentRun() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try LedgerStore.onDisk(at: directory.appendingPathComponent("ledger.sqlite"), actorId: UUID())
+    let (ledger, _) = try store.createLedger(name: "Trip", currency: "USD", myName: "me")
+    let receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: Data([2]))
+    try FileManager.default.removeItem(at: store.receiptDirectory.appendingPathComponent(receipt.id.uuidString).appendingPathComponent("image.jpg"))
+    let conversation = try store.openConversation(ledgerId: ledger.id)
+    #expect(throws: (any Error).self) { try store.beginAgentRun(conversationId: conversation.id, text: "receipt", receiptId: receipt.id) }
+    #expect(try store.writer.read { try AgentRunRecord.fetchCount($0) } == 0)
+    #expect(try store.receiptImage(id: receipt.id) == Data([1]))
+}

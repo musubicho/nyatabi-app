@@ -4,11 +4,28 @@ import LedgerPersistence
 import SwiftUI
 import UIKit
 
-final class LedgerListViewController: UIHostingController<LedgerListView> {
+final class LedgerListViewController: UICollectionViewController {
+    private enum Section: Hashable { case active, archived }
+    private enum Item: Hashable { case empty, ledger(UUID) }
+    private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
+    private var rows: [LedgerHomeRow] = []
+    private var targetId: UUID?
+    private var composing = false
+    private let composer = ChatComposerView()
+    private let targetButton = UIButton(type: .system)
+    private let targetRow = UIView()
+    private let bottomBar = UIStackView()
+    private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil } }
+    private var target: LedgerHomeRow? {
+        active.first { $0.id == targetId }
+            ?? active.first { $0.id.uuidString == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
+            ?? active.first
+    }
     private var observation: AnyDatabaseCancellable?
 
     init() {
-        super.init(rootView: LedgerListView())
+        super.init(collectionViewLayout: UICollectionViewFlowLayout())
+        clearsSelectionOnViewWillAppear = true
         title = "账本"
         navigationItem.largeTitleDisplayMode = .always
         let settings = UIBarButtonItem(image: UIImage(systemName: "gearshape"), primaryAction: UIAction { [weak self] _ in
@@ -31,13 +48,31 @@ final class LedgerListViewController: UIHostingController<LedgerListView> {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    override func loadView() {
+        super.loadView()
+        let list = collectionView!
+        view = UIView()
+        view.backgroundColor = .pageBackground
+        list.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(list)
+        NSLayoutConstraint.activate([
+            list.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            list.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            list.topAnchor.constraint(equalTo: view.topAnchor),
+            list.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.navigationBar.prefersLargeTitles = true
+        updateComposer()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        configureCollectionView()
+        configureComposer()
         let actorId = AppServices.actorId
         observation = ValueObservation.tracking { db in
             try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> LedgerHomeRow in
@@ -75,6 +110,15 @@ final class LedgerListViewController: UIHostingController<LedgerListView> {
         )
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let covered = max(0, view.bounds.maxY - bottomBar.frame.minY - view.safeAreaInsets.bottom) + Spacing.s
+        if collectionView.contentInset.bottom != covered {
+            collectionView.contentInset.bottom = covered
+            collectionView.verticalScrollIndicatorInsets.bottom = covered
+        }
+    }
+
     private func createLedger() {
         let knowsMe = (try? AppServices.store.profile()) != nil
         let form = CreateLedgerView(knowsMe: knowsMe) { [weak self] input in
@@ -105,28 +149,9 @@ final class LedgerListViewController: UIHostingController<LedgerListView> {
     }
 
     private func render(_ rows: [LedgerHomeRow]) {
-        rootView = LedgerListView(rows: rows, onCreate: { [weak self] in self?.createLedger() }, onSelect: { [weak self] ledger in
-            self?.openLedger(ledger)
-        }, onSend: { [weak self] ledger, text in
-            guard let self else { return false }
-            do {
-                let chat = try ChatViewController(scope: .home, defaultTargetId: ledger?.id)
-                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines))
-                navigationController?.pushViewController(chat, animated: true)
-                return true
-            } catch {
-                showError(error, offerSettings: !AgentSettings.load().isConfigured)
-                return false
-            }
-        }, onScan: { [weak self] ledger, source in
-            UserDefaults.standard.set(ledger.id.uuidString, forKey: "lastOpenedLedger")
-            self?.navigationController?.pushViewController(ActivityViewController(ledger: ledger, receiptSource: source), animated: true)
-        }, onArchive: { [weak self] row in self?.confirmArchive(row) },
-        onUnarchive: { [weak self] row in self?.perform { try AppServices.store.unarchiveLedger(id: row.id) } },
-        onDelete: { [weak self] row in self?.confirmDelete(row) },
-        onSettings: { [weak self] ledger in
-            self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
-        })
+        self.rows = rows
+        reload()
+        updateComposer()
     }
 
     private func confirmArchive(_ row: LedgerHomeRow) {
@@ -164,5 +189,203 @@ final class LedgerListViewController: UIHostingController<LedgerListView> {
             showError(error)
             return false
         }
+    }
+    private func configureCollectionView() {
+        var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
+        configuration.headerMode = .supplementary
+        configuration.backgroundColor = .pageBackground
+        configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
+            guard let self, let row = row(at: indexPath) else { return nil }
+            let delete = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, done in
+                self?.confirmDelete(row)
+                done(false)
+            }
+            let archived = row.ledger.archivedAt != nil
+            let archive = UIContextualAction(style: .normal, title: archived ? "重新打开" : "完成") { [weak self] _, _, done in
+                guard let self else { done(false); return }
+                if archived { perform { try AppServices.store.unarchiveLedger(id: row.id) } } else { confirmArchive(row) }
+                done(false)
+            }
+            archive.backgroundColor = archived ? .kin : .tintColor
+            return UISwipeActionsConfiguration(actions: [delete, archive])
+        }
+        collectionView.collectionViewLayout = UICollectionViewCompositionalLayout.list(using: configuration)
+        collectionView.backgroundColor = .pageBackground
+        collectionView.keyboardDismissMode = .interactive
+        let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in
+            cell.configurationUpdateHandler = nil
+            guard case .ledger(let id) = item else {
+                cell.contentConfiguration = UIHostingConfiguration {
+                    LedgerHomeEmptyView { [weak self] in self?.createLedger() }
+                }.margins(.all, 0)
+                cell.backgroundConfiguration = .clear()
+                return
+            }
+            guard let row = rows.first(where: { $0.id == id }) else { return }
+            cell.contentConfiguration = UIHostingConfiguration {
+                LedgerHomeRowView(row: row)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+            }.margins(.vertical, 0).margins(.horizontal, Spacing.m)
+            cell.configurationUpdateHandler = { cell, state in
+                var background = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
+                if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
+                cell.backgroundConfiguration = background
+            }
+        }
+        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] cell, _, indexPath in
+            var configuration = UIListContentConfiguration.groupedHeader()
+            configuration.text = rows.isEmpty ? nil : dataSource.sectionIdentifier(for: indexPath.section) == .active ? "进行中" : "已完成"
+            cell.contentConfiguration = configuration
+        }
+        dataSource = UICollectionViewDiffableDataSource<Section, Item>(collectionView: collectionView) { view, indexPath, id in
+            view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
+        }
+        dataSource.supplementaryViewProvider = { view, _, indexPath in
+            view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
+        }
+        reload()
+    }
+
+    private func reload() {
+        guard isViewLoaded else { return }
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
+        for section in [Section.active, .archived] {
+            let rows = self.rows.filter { ($0.ledger.archivedAt != nil) == (section == .archived) }
+            guard !rows.isEmpty else { continue }
+            snapshot.appendSections([section])
+            snapshot.appendItems(rows.map { .ledger($0.id) }, toSection: section)
+        }
+        if rows.isEmpty {
+            snapshot.appendSections([.active])
+            snapshot.appendItems([.empty])
+        }
+        let previous = Set(dataSource.snapshot().itemIdentifiers)
+        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { previous.contains($0) })
+        dataSource.apply(snapshot, animatingDifferences: false)
+    }
+
+    private func row(at indexPath: IndexPath) -> LedgerHomeRow? {
+        guard case .ledger(let id) = dataSource.itemIdentifier(for: indexPath) else { return nil }
+        return rows.first { $0.id == id }
+    }
+
+    override func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        row(at: indexPath) != nil
+    }
+
+    override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        guard let row = row(at: indexPath) else { return }
+        openLedger(row.ledger)
+    }
+
+    override func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
+        guard let indexPath = indexPaths.first, let row = row(at: indexPath) else { return nil }
+        return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
+            guard let self else { return nil }
+            var actions: [UIMenuElement] = []
+            if row.ledger.archivedAt != nil {
+                actions.append(UIAction(title: "重新打开", image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.perform { try AppServices.store.unarchiveLedger(id: row.id) } })
+            } else {
+                actions.append(UIAction(title: "记一笔到这里", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in self?.compose(in: row) })
+                actions.append(UIAction(title: "标记为已完成", image: UIImage(systemName: "checkmark.seal")) { [weak self] _ in self?.confirmArchive(row) })
+                actions.append(UIAction(title: "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
+            }
+            actions.append(UIMenu(options: .displayInline, children: [
+                UIAction(title: "删除账本", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete(row) }
+            ]))
+            return UIMenu(children: actions)
+        })
+    }
+}
+
+private extension LedgerListViewController {
+    func configureComposer() {
+        bottomBar.axis = .vertical
+        bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        bottomBar.addArrangedSubview(targetRow)
+        bottomBar.addArrangedSubview(composer)
+        targetRow.addSubview(targetButton)
+        targetButton.translatesAutoresizingMaskIntoConstraints = false
+        var configuration = UIButton.Configuration.glass()
+        configuration.baseForegroundColor = .label
+        configuration.image = UIImage(systemName: "chevron.down")
+        configuration.imagePlacement = .trailing
+        configuration.imagePadding = 6
+        targetButton.configuration = configuration
+        targetButton.showsMenuAsPrimaryAction = true
+        view.addSubview(bottomBar)
+        NSLayoutConstraint.activate([
+            targetRow.heightAnchor.constraint(equalToConstant: 44),
+            targetButton.leadingAnchor.constraint(equalTo: targetRow.leadingAnchor, constant: Spacing.l),
+            targetButton.centerYAnchor.constraint(equalTo: targetRow.centerYAnchor),
+            targetButton.trailingAnchor.constraint(lessThanOrEqualTo: targetRow.trailingAnchor, constant: -Spacing.l),
+            bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+        ])
+        composer.placeholder = "说一笔消费…"
+        composer.attachScrollEdge(to: collectionView)
+        composer.onFocusChange = { [weak self] focused in
+            guard let self else { return }
+            composing = focused
+            targetRow.isHidden = focused || target == nil
+            view.setNeedsLayout()
+        }
+        composer.onTextChange = { [weak self] text in
+            guard let self, !text.isEmpty, targetId == nil else { return }
+            targetId = target?.id
+        }
+        composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
+        composer.onSend = { [weak self] text in
+            guard let self else { return }
+            do {
+                let chat = try ChatViewController(scope: .home, defaultTargetId: target?.id)
+                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                composer.clear()
+                composer.focusInput(false)
+                navigationController?.pushViewController(chat, animated: true)
+            } catch {
+                showError(error, offerSettings: !AgentSettings.load().isConfigured)
+            }
+        }
+        updateComposer()
+    }
+
+    func updateComposer() {
+        guard isViewLoaded else { return }
+        let target = target
+        targetButton.configuration?.title = target.map { "✦ 记到 \($0.ledger.name)" }
+        targetButton.accessibilityLabel = target.map { "记到 \($0.ledger.name)" }
+        let menu = UIMenu(children: active.map { row in
+            UIAction(title: row.ledger.name, state: row.id == target?.id ? .on : .off) { [weak self] _ in
+                self?.targetId = row.id
+                self?.updateComposer()
+            }
+        })
+        targetButton.menu = menu
+        composer.targetMenu = menu
+        composer.modelTitle = target?.ledger.name ?? ""
+        composer.showsAttachments = target != nil
+        if target == nil { targetRow.isHidden = true }
+        else if !composing { targetRow.isHidden = false }
+        composer.attachmentMenu = target.map { row in
+            UIMenu(children: [
+                UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scan(row.ledger, source: .camera) },
+                UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scan(row.ledger, source: .library) },
+            ])
+        }
+    }
+
+    func compose(in row: LedgerHomeRow) {
+        targetId = row.id
+        updateComposer()
+        composer.focusInput(true)
+    }
+
+    func scan(_ ledger: Ledger, source: ReceiptSource) {
+        composer.focusInput(false)
+        UserDefaults.standard.set(ledger.id.uuidString, forKey: "lastOpenedLedger")
+        navigationController?.pushViewController(ActivityViewController(ledger: ledger, receiptSource: source), animated: true)
     }
 }

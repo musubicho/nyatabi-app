@@ -66,9 +66,16 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
 }
 
 extension LedgerStore {
-    public func beginAgentRun(conversationId: UUID, text: String, images: [AgentImage] = []) throws -> PreparedAgentRun {
-        guard images.count > 0 || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
+    public func beginAgentRun(conversationId: UUID, text: String, images: [AgentImage] = [], receiptId: UUID? = nil) throws -> PreparedAgentRun {
+        guard receiptId != nil || images.count > 0 || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
         return try writer.write { db in
+            var images = images
+            if let receiptId {
+                guard let receipt = try Receipt.fetchOne(db, key: receiptId.uuidString), receipt.expenseId == nil,
+                      try Conversation.fetchOne(db, key: conversationId.uuidString)?.ledgerId == receipt.ledgerId else { throw AgentStoreError.invalidMessage }
+                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId JOIN receiptInput i ON i.messageId = r.userMessageId WHERE i.receiptId = ? AND m.proposalState = 'pending')", arguments: [receiptId.uuidString])! else { throw AgentStoreError.needsRecovery }
+                images = [AgentImage(mimeType: "image/jpeg", data: try receiptImage(id: receiptId, original: false))]
+            }
             try Self.requireIdle(db, conversationId)
             try Self.importAgentHistory(db, conversationId)
             let history = try Self.contextEntries(Self.transcript(db, conversationId))
@@ -77,6 +84,9 @@ extension LedgerStore {
             let user = Message(id: UUID(), conversationId: conversationId, role: .user, text: text,
                                status: .complete, createdAt: now, updatedAt: now)
             try user.insert(db)
+            if let receiptId {
+                try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [user.id.uuidString, receiptId.uuidString])
+            }
             var content: [[String: Any]] = []
             for image in images {
                 let id = UUID()
@@ -248,7 +258,7 @@ extension LedgerStore {
         }
     }
 
-    /// Added to the next system context; original tool results remain immutable.
+    /// Added as a harness context update; original tool results remain immutable.
     public func agentProposalContext(conversationId: UUID) throws -> String {
         try writer.read { db in
             let proposals = try Message.filter(Column("conversationId") == conversationId.uuidString && ["proposal", "repayment", "ledgerProposal"].contains(Column("kind")))
@@ -272,13 +282,13 @@ extension LedgerStore {
         if try AgentRunRecord.filter(Column("conversationId") == conversationId.uuidString && Column("status") == "running").fetchCount(db) > 0 { throw AgentStoreError.busy }
     }
 
-    private static func transcript(_ db: Database, _ conversationId: UUID) throws -> [AgentTranscriptEntry] {
+    static func transcript(_ db: Database, _ conversationId: UUID) throws -> [AgentTranscriptEntry] {
         let entries = try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.uuidString).order(Column("sequence")).fetchAll(db)
         guard entries.allSatisfy({ $0.formatVersion == 1 }) else { throw AgentStoreError.invalidMessage }
         return entries
     }
 
-    private static func contextEntries(_ entries: [AgentTranscriptEntry]) throws -> [AgentTranscriptEntry] {
+    static func contextEntries(_ entries: [AgentTranscriptEntry]) throws -> [AgentTranscriptEntry] {
         let incompleteIds = Set(try entries.filter { AgentJSON.incomplete(try AgentJSON.object($0.payload)) }.map(\.id))
         return entries.filter { !incompleteIds.contains($0.id) && !incompleteIds.contains($0.sourceMessageId ?? "") }
     }
@@ -289,8 +299,9 @@ extension LedgerStore {
         })
     }
 
-    /// Photos are sent once, with the turn that attached them; later turns see a text stand-in to keep requests small.
-    private static func modelMessage(_ db: Database, _ message: [String: Any], inlineImages: Bool) throws -> [String: Any] {
+    /// Legacy snapshot callers may request a text stand-in. ContextPipeline always
+    /// materializes images before sealing a request and preserves them thereafter.
+    static func modelMessage(_ db: Database, _ message: [String: Any], inlineImages: Bool) throws -> [String: Any] {
         guard message["role"] as? String == "user", let blocks = message["content"] as? [[String: Any]] else { return message }
         var result = message
         result["content"] = try blocks.map { block -> [String: Any] in
@@ -388,6 +399,8 @@ extension LedgerStore {
                                    createdAt: now, updatedAt: now, kind: kind, payload: call.arguments, proposalState: .pending,
                                    targetLedgerId: targetLedgerId)
             try proposal.insert(db)
+            try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
+                           arguments: [conversationId.uuidString, source, proposalId.uuidString])
             text = try AgentJSON.encode(["proposalId": proposalId.uuidString, "status": "pending_confirmation"])
         } else { text = errorText ?? "工具参数无效" }
         let result = try AgentJSON.encode([
@@ -446,7 +459,7 @@ extension LedgerStore {
     }
 }
 
-private enum AgentJSON {
+enum AgentJSON {
     struct Call { let id: String; let name: String; let arguments: String }
     static func encode(_ value: Any) throws -> String {
         String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed]), as: UTF8.self)
