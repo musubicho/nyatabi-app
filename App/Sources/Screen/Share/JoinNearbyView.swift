@@ -9,11 +9,11 @@ struct JoinNearbyView: View {
     var body: some View {
         VStack(spacing: Spacing.l) {
             Spacer()
-            Image(systemName: "person.2.wave.2")
-                .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 72, height: 72)
-                .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+            Image("state-nearby")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 160, height: 160)
+                .accessibilityHidden(true)
             Text("等待附近的朋友邀请你")
                 .font(.system(.title2, design: .rounded, weight: .bold))
             Text(channel.supportsUWB

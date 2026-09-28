@@ -17,7 +17,15 @@ struct ReceiptPreview: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("小票凭证")
             } else if remote {
-                ContentUnavailableView("图片在其他成员的设备上", systemImage: "iphone.gen3", description: Text("小票原图不会同步，账目与分摊已经同步过来了。"))
+                ContentUnavailableView {
+                    Label {
+                        Text("图片在其他成员的设备上")
+                    } icon: {
+                        Image("state-receipt").resizable().scaledToFit().frame(width: 120, height: 120)
+                    }
+                } description: {
+                    Text("小票原图不会同步，账目与分摊已经同步过来了。")
+                }
             } else if let error {
                 ContentUnavailableView("无法读取凭证", systemImage: "doc.questionmark", description: Text(error))
             } else { ProgressView() }

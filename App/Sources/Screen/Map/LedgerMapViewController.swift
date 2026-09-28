@@ -34,7 +34,7 @@ final class LedgerMapViewController: UIViewController {
     private let initialPlaceId: EntityID?
     private var didSelectInitialPlace = false
     private let mapView = MKMapView()
-    private let emptyLabel = UILabel()
+    private let emptyView = UIView()
     private var previewHost: UIHostingController<MapPreviewCard>?
     private var pinsById: [EntityID: LedgerPersistence.MapPin] = [:]
     private var selectedPinId: EntityID?
@@ -58,7 +58,7 @@ final class LedgerMapViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         configureMapView()
-        configureEmptyLabel()
+        configureEmptyView()
         loadMyParticipant()
         observe()
     }
@@ -91,19 +91,37 @@ final class LedgerMapViewController: UIViewController {
         ])
     }
 
-    private func configureEmptyLabel() {
-        emptyLabel.text = "还没有带地点的消费。记账时说出店名或分店，Agent 会帮你找到位置。"
-        emptyLabel.numberOfLines = 0
-        emptyLabel.textAlignment = .center
-        emptyLabel.textColor = .secondaryLabel
-        emptyLabel.font = .preferredFont(forTextStyle: .subheadline)
-        emptyLabel.isHidden = true
-        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(emptyLabel)
+    private func configureEmptyView() {
+        let image = UIImageView(image: UIImage(named: "state-map"))
+        image.contentMode = .scaleAspectFit
+        let label = UILabel()
+        label.text = "还没有带地点的消费。记账时说出店名或分店，Agent 会帮你找到位置。"
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.textColor = .secondaryLabel
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        let stack = UIStackView(arrangedSubviews: [image, label])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = Spacing.m
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        emptyView.backgroundColor = .cardBackground
+        emptyView.layer.cornerRadius = Spacing.radius
+        emptyView.layer.cornerCurve = .continuous
+        emptyView.isHidden = true
+        emptyView.translatesAutoresizingMaskIntoConstraints = false
+        emptyView.addSubview(stack)
+        view.addSubview(emptyView)
         NSLayoutConstraint.activate([
-            emptyLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            emptyLabel.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 32),
-            emptyLabel.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -32),
+            image.widthAnchor.constraint(equalToConstant: 120),
+            image.heightAnchor.constraint(equalToConstant: 120),
+            stack.topAnchor.constraint(equalTo: emptyView.topAnchor, constant: Spacing.xl),
+            stack.bottomAnchor.constraint(equalTo: emptyView.bottomAnchor, constant: -Spacing.xl),
+            stack.leadingAnchor.constraint(equalTo: emptyView.leadingAnchor, constant: Spacing.l),
+            stack.trailingAnchor.constraint(equalTo: emptyView.trailingAnchor, constant: -Spacing.l),
+            emptyView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            emptyView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 32),
+            emptyView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -32),
         ])
     }
 
@@ -147,7 +165,7 @@ final class LedgerMapViewController: UIViewController {
 
         pinsById = newById
         latestPins = pins
-        emptyLabel.isHidden = !pins.isEmpty
+        emptyView.isHidden = !pins.isEmpty
 
         if !didSelectInitialPlace, let initialPlaceId, let initialPin = pinsById[initialPlaceId] {
             didSelectInitialPlace = true

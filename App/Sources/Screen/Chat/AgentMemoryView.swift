@@ -18,7 +18,15 @@ struct AgentMemoryView: View {
                 }
                 if let error { Text(error).foregroundStyle(.red) }
                 if memories.isEmpty {
-                    ContentUnavailableView("还没有保存的记忆", systemImage: "brain", description: Text("你可以在聊天时说明希望长期遵循的偏好。"))
+                    ContentUnavailableView {
+                        Label {
+                            Text("还没有保存的记忆")
+                        } icon: {
+                            Image("state-memory").resizable().scaledToFit().frame(width: 120, height: 120)
+                        }
+                    } description: {
+                        Text("你可以在聊天时说明希望长期遵循的偏好。")
+                    }
                 } else {
                     ForEach(memories) { memory in
                         VStack(alignment: .leading, spacing: 6) {
