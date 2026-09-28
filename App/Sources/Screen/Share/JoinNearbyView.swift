@@ -45,7 +45,7 @@ final class JoinNearbyViewController: UIHostingController<JoinNearbyView> {
     init() {
         weak var weakSelf: JoinNearbyViewController?
         let name = (try? AppServices.store.profile()?.displayName) ?? UIDevice.current.name
-        super.init(rootView: JoinNearbyView(channel: NearbyChannel(role: .joiner, displayName: name)) { token in
+        super.init(rootView: JoinNearbyView(channel: NearbyChannel(role: .joiner(deviceId: AppServices.actorId), displayName: name)) { token in
             guard let navigation = weakSelf?.navigationController else { return }
             JoinCoordinator.join(token: token, in: navigation)
         })

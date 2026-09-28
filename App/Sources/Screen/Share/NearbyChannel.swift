@@ -1,18 +1,22 @@
 import Foundation
-@preconcurrency import MultipeerConnectivity
+import LedgerDomain
+import Network
 @preconcurrency import NearbyInteraction
 import Observation
+import Security
 
 @MainActor @Observable
 final class NearbyChannel: NSObject {
     enum Role {
         case inviter(ledgerName: String)
-        case joiner
+        case joiner(deviceId: EntityID)
     }
 
     struct Peer: Identifiable {
-        var id: MCPeerID { peerID }
-        let peerID: MCPeerID
+        let id: String
+        var name: String
+        var deviceId: EntityID?
+        var connected = false
         var distance: Float?
         var invited = false
     }
@@ -24,8 +28,14 @@ final class NearbyChannel: NSObject {
         var inviterName: String
     }
 
-    static let serviceType = "musubicho-join"
-    static let touchDistance: Float = 0.15
+    enum ChannelError: Error {
+        case notConnected
+    }
+
+    static let serviceType = "_musubicho-join._tcp"
+    static let touchDistance: Float = 0.10
+    static let touchHold: Duration = .milliseconds(500)
+    static let retryDelay: Duration = .seconds(2)
 
     #if targetEnvironment(simulator)
     // The simulator claims precise ranging and then reports 0 m, which would auto-send every invite.
@@ -35,68 +45,188 @@ final class NearbyChannel: NSObject {
     #endif
     private(set) var peers: [Peer] = []
     var offer: Offer?
-    @ObservationIgnored var onTouch: ((MCPeerID) -> Void)?
+    @ObservationIgnored var onTouch: ((String) -> Void)?
 
     @ObservationIgnored private let role: Role
-    @ObservationIgnored private let me: MCPeerID
-    // MCSession is thread-safe but predates Sendable; the advertiser delegate must hand it back off the main actor.
-    @ObservationIgnored nonisolated(unsafe) private let session: MCSession
-    @ObservationIgnored private var browser: MCNearbyServiceBrowser?
-    @ObservationIgnored private var advertiser: MCNearbyServiceAdvertiser?
-    @ObservationIgnored private var ranging: [MCPeerID: NISession] = [:]
+    @ObservationIgnored private let displayName: String
+    @ObservationIgnored private var browser: NWBrowser?
+    @ObservationIgnored private var listener: NWListener?
+    @ObservationIgnored private var endpoints: [String: NWEndpoint] = [:]
+    @ObservationIgnored private var connections: [String: NWConnection] = [:]
+    @ObservationIgnored private var ranging: [String: NISession] = [:]
+    @ObservationIgnored private var closeSince: [String: ContinuousClock.Instant] = [:]
 
     init(role: Role, displayName: String) {
         self.role = role
-        me = MCPeerID(displayName: String(displayName.prefix(30)))
-        session = MCSession(peer: me, securityIdentity: nil, encryptionPreference: .required)
+        self.displayName = String(displayName.prefix(30))
         super.init()
-        session.delegate = self
     }
 
     func start() {
         switch role {
-        case .inviter:
-            let browser = MCNearbyServiceBrowser(peer: me, serviceType: Self.serviceType)
-            browser.delegate = self
-            browser.startBrowsingForPeers()
-            self.browser = browser
-        case .joiner:
-            let advertiser = MCNearbyServiceAdvertiser(peer: me, discoveryInfo: nil, serviceType: Self.serviceType)
-            advertiser.delegate = self
-            advertiser.startAdvertisingPeer()
-            self.advertiser = advertiser
+        case .inviter: startBrowsing()
+        case .joiner: startListening()
         }
     }
 
     func stop() {
-        browser?.stopBrowsingForPeers()
-        advertiser?.stopAdvertisingPeer()
+        browser?.cancel()
+        browser = nil
+        listener?.cancel()
+        listener = nil
+        connections.values.forEach { $0.cancel() }
+        connections.removeAll()
         ranging.values.forEach { $0.invalidate() }
         ranging.removeAll()
-        session.disconnect()
+        closeSince.removeAll()
+        endpoints.removeAll()
         peers.removeAll()
     }
 
-    func claimInvite(for peer: MCPeerID) -> Bool {
-        guard let index = peers.firstIndex(where: { $0.peerID == peer }), !peers[index].invited else { return false }
+    func claimInvite(for peer: String) -> Bool {
+        guard let index = peers.firstIndex(where: { $0.id == peer }), peers[index].connected, !peers[index].invited else { return false }
         peers[index].invited = true
         return true
     }
 
-    func releaseInvite(for peer: MCPeerID) {
-        if let index = peers.firstIndex(where: { $0.peerID == peer }) { peers[index].invited = false }
+    func releaseInvite(for peer: String) {
+        if let index = peers.firstIndex(where: { $0.id == peer }) { peers[index].invited = false }
     }
 
-    func send(invite token: String, ledgerName: String, inviterName: String, to peer: MCPeerID) throws {
+    func send(invite token: String, ledgerName: String, inviterName: String, to peer: String) throws {
         try send(["kind": "invite", "token": token, "ledgerName": ledgerName, "inviterName": inviterName], to: peer)
     }
 
-    private func send(_ message: [String: String], to peer: MCPeerID) throws {
-        try session.send(try JSONEncoder().encode(message), toPeers: [peer], with: .reliable)
+    private func startBrowsing() {
+        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: Self.serviceType, domain: nil), using: Self.parameters(identity: nil))
+        browser.browseResultsChangedHandler = { results, _ in
+            MainActor.assumeIsolated { self.browsed(results) }
+        }
+        browser.start(queue: .main)
+        self.browser = browser
     }
 
-    private func connected(_ peer: MCPeerID) {
-        if case .inviter = role, !peers.contains(where: { $0.peerID == peer }) { peers.append(Peer(peerID: peer)) }
+    private func browsed(_ results: Set<NWBrowser.Result>) {
+        var found: [String: (NWEndpoint, String)] = [:]
+        for result in results {
+            guard case let .service(name, _, _, _) = result.endpoint,
+                  case let .bonjour(txt) = result.metadata, let peerName = txt["name"] else { continue }
+            found[name] = (result.endpoint, peerName)
+        }
+        for id in endpoints.keys where found[id] == nil { drop(id) }
+        for (id, (endpoint, name)) in found where endpoints[id] == nil {
+            endpoints[id] = endpoint
+            peers.append(Peer(id: id, name: name))
+            connect(id)
+        }
+    }
+
+    private func connect(_ id: String) {
+        guard let endpoint = endpoints[id] else { return }
+        let connection = NWConnection(to: endpoint, using: Self.parameters(identity: nil))
+        connections[id] = connection
+        open(connection, id: id)
+    }
+
+    private func drop(_ id: String) {
+        endpoints.removeValue(forKey: id)
+        connections.removeValue(forKey: id)?.cancel()
+        ranging.removeValue(forKey: id)?.invalidate()
+        closeSince[id] = nil
+        peers.removeAll { $0.id == id }
+    }
+
+    private func startListening() {
+        guard let identity = Self.identity, let listener = try? NWListener(using: Self.parameters(identity: identity)) else { return }
+        listener.service = NWListener.Service(name: UUID().uuidString, type: Self.serviceType, txtRecord: NWTXTRecord(["name": displayName]))
+        listener.newConnectionHandler = { connection in
+            MainActor.assumeIsolated { self.accepted(connection) }
+        }
+        listener.start(queue: .main)
+        self.listener = listener
+    }
+
+    private func accepted(_ connection: NWConnection) {
+        let id = UUID().uuidString
+        connections[id] = connection
+        open(connection, id: id)
+    }
+
+    private func open(_ connection: NWConnection, id: String) {
+        connection.stateUpdateHandler = { state in
+            MainActor.assumeIsolated { self.changed(state, of: connection, id: id) }
+        }
+        connection.start(queue: .main)
+    }
+
+    private func changed(_ state: NWConnection.State, of connection: NWConnection, id: String) {
+        guard connections[id] === connection else { return }
+        switch state {
+        case .ready:
+            if let index = peers.firstIndex(where: { $0.id == id }) { peers[index].connected = true }
+            receive(on: connection, id: id)
+            if case let .joiner(deviceId) = role { try? send(["kind": "hello", "device": deviceId.description], to: id) }
+            startRanging(id)
+        case .waiting, .failed:
+            connection.cancel()
+            connections.removeValue(forKey: id)
+            ranging.removeValue(forKey: id)?.invalidate()
+            guard case .inviter = role, let index = peers.firstIndex(where: { $0.id == id }) else { return }
+            peers[index].connected = false
+            peers[index].distance = nil
+            Task {
+                try? await Task.sleep(for: Self.retryDelay)
+                if connections[id] == nil, endpoints[id] != nil { connect(id) }
+            }
+        default:
+            break
+        }
+    }
+
+    private func send(_ message: [String: String], to peer: String) throws {
+        guard let connection = connections[peer], connection.state == .ready else { throw ChannelError.notConnected }
+        let body = try JSONEncoder().encode(message)
+        var frame = withUnsafeBytes(of: UInt32(body.count).bigEndian) { Data($0) }
+        frame.append(body)
+        connection.send(content: frame, completion: .contentProcessed { _ in })
+    }
+
+    private func receive(on connection: NWConnection, id: String) {
+        connection.receive(minimumIncompleteLength: 4, maximumLength: 4) { header, _, _, error in
+            MainActor.assumeIsolated {
+                guard error == nil, let header, header.count == 4 else { return }
+                let length = Int(header.reduce(0) { $0 << 8 | UInt32($1) })
+                guard length > 0, length <= 64 * 1024 else { return connection.cancel() }
+                connection.receive(minimumIncompleteLength: length, maximumLength: length) { body, _, _, error in
+                    MainActor.assumeIsolated {
+                        guard error == nil, let body else { return }
+                        self.received(body, from: id)
+                        self.receive(on: connection, id: id)
+                    }
+                }
+            }
+        }
+    }
+
+    private func received(_ data: Data, from peer: String) {
+        guard let message = try? JSONDecoder().decode([String: String].self, from: data) else { return }
+        switch message["kind"] {
+        case "ni":
+            guard let raw = message["token"].flatMap({ Data(base64Encoded: $0) }),
+                  let token = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NIDiscoveryToken.self, from: raw) else { return }
+            ranging[peer]?.run(NINearbyPeerConfiguration(peerToken: token))
+        case "hello":
+            guard let index = peers.firstIndex(where: { $0.id == peer }) else { return }
+            peers[index].deviceId = message["device"].flatMap(EntityID.init)
+        case "invite":
+            guard case .joiner = role, let token = message["token"] else { return }
+            offer = Offer(token: token, ledgerName: message["ledgerName"] ?? "", inviterName: message["inviterName"] ?? "")
+        default:
+            break
+        }
+    }
+
+    private func startRanging(_ peer: String) {
         guard supportsUWB else { return }
         let ni = NISession()
         ni.delegate = self
@@ -106,70 +236,41 @@ final class NearbyChannel: NSObject {
         try? send(["kind": "ni", "token": data.base64EncodedString()], to: peer)
     }
 
-    private func disconnected(_ peer: MCPeerID) {
-        peers.removeAll { $0.peerID == peer }
-        ranging.removeValue(forKey: peer)?.invalidate()
-    }
-
-    private func received(_ data: Data, from peer: MCPeerID) {
-        guard let message = try? JSONDecoder().decode([String: String].self, from: data) else { return }
-        switch message["kind"] {
-        case "ni":
-            guard let raw = message["token"].flatMap({ Data(base64Encoded: $0) }),
-                  let token = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NIDiscoveryToken.self, from: raw) else { return }
-            ranging[peer]?.run(NINearbyPeerConfiguration(peerToken: token))
-        case "invite":
-            guard case .joiner = role, let token = message["token"] else { return }
-            offer = Offer(token: token, ledgerName: message["ledgerName"] ?? "", inviterName: message["inviterName"] ?? peer.displayName)
-        default:
-            break
-        }
-    }
-
     private func ranged(_ distance: Float, session ni: NISession) {
         guard let peer = ranging.first(where: { $0.value === ni })?.key,
-              let index = peers.firstIndex(where: { $0.peerID == peer }) else { return }
+              let index = peers.firstIndex(where: { $0.id == peer }) else { return }
         peers[index].distance = distance
-        if distance < Self.touchDistance, !peers[index].invited { onTouch?(peer) }
-    }
-}
-
-extension NearbyChannel: MCSessionDelegate {
-    nonisolated func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
-        Task { @MainActor in
-            switch state {
-            case .connected: self.connected(peerID)
-            case .notConnected: self.disconnected(peerID)
-            default: break
-            }
+        guard distance < Self.touchDistance else {
+            closeSince[peer] = nil
+            return
         }
+        let now = ContinuousClock.now
+        let since = closeSince[peer] ?? now
+        closeSince[peer] = since
+        if now - since >= Self.touchHold, !peers[index].invited { onTouch?(peer) }
     }
 
-    nonisolated func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
-        Task { @MainActor in self.received(data, from: peerID) }
-    }
+    // Every install shares this identity, so TLS only stops passive eavesdropping; the invite it carries is single-use and expires in 10 minutes.
+    private static let identity: SecIdentity? = {
+        guard let url = Bundle.main.url(forResource: "NearbyIdentity", withExtension: "p12"), let data = try? Data(contentsOf: url) else { return nil }
+        var items: CFArray?
+        let status = SecPKCS12Import(data as CFData, [kSecImportExportPassphrase as String: "musubicho"] as CFDictionary, &items)
+        guard status == errSecSuccess, let first = (items as? [[String: Any]])?.first,
+              let identity = first[kSecImportItemIdentity as String] else { return nil }
+        return (identity as! SecIdentity)
+    }()
 
-    nonisolated func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
-    nonisolated func session(_ session: MCSession, didStartReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, with progress: Progress) {}
-    nonisolated func session(_ session: MCSession, didFinishReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, at localURL: URL?, withError error: (any Error)?) {}
-}
-
-extension NearbyChannel: MCNearbyServiceBrowserDelegate {
-    nonisolated func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
-        Task { @MainActor in
-            guard case let .inviter(ledgerName) = self.role else { return }
-            let context = try? JSONEncoder().encode(["ledgerName": ledgerName, "inviterName": self.me.displayName])
-            browser.invitePeer(peerID, to: self.session, withContext: context, timeout: 30)
+    private static func parameters(identity: SecIdentity?) -> NWParameters {
+        let tls = NWProtocolTLS.Options()
+        sec_protocol_options_set_min_tls_protocol_version(tls.securityProtocolOptions, .TLSv13)
+        if let identity, let secIdentity = sec_identity_create(identity) {
+            sec_protocol_options_set_local_identity(tls.securityProtocolOptions, secIdentity)
+        } else {
+            sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { _, _, complete in complete(true) }, .main)
         }
-    }
-
-    nonisolated func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {}
-}
-
-extension NearbyChannel: MCNearbyServiceAdvertiserDelegate {
-    nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?,
-                                invitationHandler: @escaping (Bool, MCSession?) -> Void) {
-        invitationHandler(true, session)
+        let parameters = NWParameters(tls: tls)
+        parameters.includePeerToPeer = true
+        return parameters
     }
 }
 

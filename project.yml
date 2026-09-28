@@ -70,7 +70,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: 发现身边打开了 Musubicho 的 iPhone，碰一下就能邀请对方加入账本。
-        NSBonjourServices: [_musubicho-join._tcp, _musubicho-join._udp]
+        NSBonjourServices: [_musubicho-join._tcp]
         NSNearbyInteractionUsageDescription: 测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。
     settings:
       base:

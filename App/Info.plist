@@ -41,7 +41,6 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_musubicho-join._tcp</string>
-		<string>_musubicho-join._udp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>拍摄小票，交给 Agent 识别记账。</string>

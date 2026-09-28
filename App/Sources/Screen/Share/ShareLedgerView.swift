@@ -18,14 +18,18 @@ struct ShareLedgerView: View {
                 }
                 ForEach(model.nearby.peers) { peer in
                     HStack(spacing: Spacing.m) {
-                        tileRow("iphone", peer.peerID.displayName, detail: peer.distance.map { String(format: "约 %.1f 米", $0) } ?? "在附近")
+                        tileRow("iphone", peer.name, detail: peer.connected ? peer.distance.map { String(format: "约 %.1f 米", $0) } ?? "在附近" : "连接中…")
                         Spacer()
-                        if peer.invited {
+                        if model.isMember(peer) {
+                            Text("已加入").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        } else if peer.invited {
                             Label("已发送", systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(Color.matcha)
-                        } else {
-                            Button("邀请") { Task { await model.inviteNearby(peer.peerID) } }
+                        } else if peer.connected {
+                            Button("邀请") { Task { await model.inviteNearby(peer.id) } }
                                 .font(.footnote.weight(.semibold))
                                 .disabled(model.inviteURL == nil)
+                        } else {
+                            ProgressView()
                         }
                     }
                 }
@@ -84,7 +88,14 @@ struct ShareLedgerView: View {
         .scrollContentBackground(.hidden)
         .background(Color.pageBackground)
         .listSectionSpacing(Spacing.l)
-        .task { await model.prepare() }
+        .task {
+            await model.prepare()
+            // ponytail: polls the relay every 5 s while this page is open; switch to an SSE membership event if the relay grows one.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                await model.refreshMembers()
+            }
+        }
         .onAppear { model.nearby.start() }
         .onDisappear { model.nearby.stop() }
         .refreshable { await model.prepare() }

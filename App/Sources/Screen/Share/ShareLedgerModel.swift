@@ -2,7 +2,6 @@ import GRDB
 import LedgerDomain
 import LedgerPersistence
 import LedgerSync
-@preconcurrency import MultipeerConnectivity
 import UIKit
 
 @MainActor @Observable
@@ -28,8 +27,13 @@ final class ShareLedgerModel {
         nearby.onTouch = { [weak self] peer in Task { await self?.inviteNearby(peer) } }
     }
 
-    func inviteNearby(_ peer: MCPeerID) async {
-        guard nearby.claimInvite(for: peer) else { return }
+    func isMember(_ peer: NearbyChannel.Peer) -> Bool {
+        guard let deviceId = peer.deviceId else { return false }
+        return members.contains { $0.id == deviceId }
+    }
+
+    func inviteNearby(_ peer: String) async {
+        guard let found = nearby.peers.first(where: { $0.id == peer }), !isMember(found), nearby.claimInvite(for: peer) else { return }
         await attempt {
             do {
                 let invite = try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .nearby)
@@ -50,6 +54,10 @@ final class ShareLedgerModel {
             inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
             try await reloadMembers()
         }
+    }
+
+    func refreshMembers() async {
+        try? await reloadMembers()
     }
 
     func remove(_ member: MemberRow) async {
