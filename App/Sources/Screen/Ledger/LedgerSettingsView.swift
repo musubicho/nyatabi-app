@@ -13,19 +13,19 @@ final class LedgerSettingsModel {
         var inUse: [String] = []
     }
 
-    let ledgerId: UUID
+    let ledgerId: EntityID
     private(set) var snapshot = Snapshot()
     private(set) var fetching = false
     var message: String?
     @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-    init(ledgerId: UUID) {
+    init(ledgerId: EntityID) {
         self.ledgerId = ledgerId
         let store = AppServices.store
         observation = ValueObservation.tracking { db in
             Snapshot(
-                ledger: try Ledger.fetchOne(db, key: ledgerId.uuidString),
-                participants: try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db),
+                ledger: try Ledger.fetchOne(db, key: ledgerId.description),
+                participants: try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db),
                 rates: try LedgerStore.fetchRates(db, ledgerId: ledgerId),
                 inUse: try LedgerStore.fetchCurrenciesInUse(db, ledgerId: ledgerId)
             )
@@ -168,7 +168,7 @@ private struct RateRow: View {
 }
 
 final class LedgerSettingsViewController: UIHostingController<LedgerSettingsView> {
-    init(ledgerId: UUID) {
+    init(ledgerId: EntityID) {
         super.init(rootView: LedgerSettingsView(model: LedgerSettingsModel(ledgerId: ledgerId)))
         title = "账本设置"
         navigationItem.largeTitleDisplayMode = .never

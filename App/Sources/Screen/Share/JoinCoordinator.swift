@@ -19,7 +19,7 @@ enum JoinCoordinator {
             do {
                 let ledgerId = try await AppServices.sync.join(token: token)
                 AppServices.startSyncIfNeeded()
-                guard let ledger = try await AppServices.store.writer.read({ try Ledger.fetchOne($0, key: ledgerId.uuidString) }) else {
+                guard let ledger = try await AppServices.store.writer.read({ try Ledger.fetchOne($0, key: ledgerId.description) }) else {
                     throw AgentStoreError.invalidMessage
                 }
                 progress.dismiss(animated: true) {

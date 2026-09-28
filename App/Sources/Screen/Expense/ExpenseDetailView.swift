@@ -6,8 +6,8 @@ import UIKit
 
 struct ExpenseDetailView: View {
     var detail: ExpenseDetail?
-    var myParticipantId: UUID?
-    var onOpenMap: (UUID) -> Void = { _ in }
+    var myParticipantId: EntityID?
+    var onOpenMap: (EntityID) -> Void = { _ in }
 
     var body: some View {
         if let detail {
@@ -94,14 +94,12 @@ struct ExpenseDetailView: View {
 
     private func header(_ detail: ExpenseDetail) -> some View {
         let category = detail.expense.category
-        let color = Color(uiColor: CategoryStyle.color(for: category))
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.s) {
-                Image(systemName: CategoryStyle.symbol(for: category))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(color)
+                Image(CategoryStyle.illustration(for: category))
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 28, height: 28)
-                    .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
                 Text(category?.isEmpty == false ? category! : "未分类")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
@@ -192,9 +190,9 @@ private struct PersonRow: View {
 final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> {
     private var observation: AnyDatabaseCancellable?
 
-    private let expenseId: UUID
+    private let expenseId: EntityID
 
-    init(expenseId: UUID, myParticipantId: UUID?) {
+    init(expenseId: EntityID, myParticipantId: EntityID?) {
         self.expenseId = expenseId
         super.init(rootView: ExpenseDetailView(detail: nil, myParticipantId: myParticipantId))
         navigationItem.largeTitleDisplayMode = .never
@@ -214,7 +212,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
 
     private var ledger: Ledger? {
         guard let ledgerId = rootView.detail?.expense.ledgerId else { return nil }
-        return try? AppServices.store.writer.read { try Ledger.fetchOne($0, key: ledgerId.uuidString) }
+        return try? AppServices.store.writer.read { try Ledger.fetchOne($0, key: ledgerId.description) }
     }
 
     private func edit() {
@@ -253,7 +251,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         present(alert, animated: true)
     }
 
-    private func openMap(placeId: UUID) {
+    private func openMap(placeId: EntityID) {
         guard let ledgerId = rootView.detail?.expense.ledgerId else { return }
         navigationController?.pushViewController(LedgerMapViewController(ledgerId: ledgerId, initialPlaceId: placeId), animated: true)
     }

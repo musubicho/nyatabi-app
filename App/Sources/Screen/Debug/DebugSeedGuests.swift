@@ -29,7 +29,7 @@ enum DebugSeedGuests {
         _ = try store.createLedger(name: "成都出差", currency: "CNY", myName: "innei")
     }
 
-    private static func seedHomeChat(_ store: LedgerStore, okinawa: UUID) throws {
+    private static func seedHomeChat(_ store: LedgerStore, okinawa: EntityID) throws {
         let home = try store.openConversation(scope: .home)
         let base = Date().addingTimeInterval(-3600)
         let ledger = #"{"name":"京都 2026.11","note":"赏枫，住四条","currency":"JPY","settlementCurrency":"CNY","members":["百合","阿猫"],"startsOn":"2026-11-20","endsOn":"2026-11-23"}"#
@@ -39,8 +39,8 @@ enum DebugSeedGuests {
             ("assistant", "text", "好呀～新账本看看对不对：", nil, nil),
             ("assistant", "ledgerProposal", "", ledger, nil),
             ("user", "text", "对了，冲绳那次最后吃的冰淇淋 1200 日元，我付的", nil, nil),
-            ("assistant", "proposal", "", expense, okinawa.uuidString),
-            ("assistant", "proposal", "", #"{"merchant":"便利店","amount":"800","currency":"JPY","payer":"Momo","ledger":"冲绳 2026.08"}"#, okinawa.uuidString),
+            ("assistant", "proposal", "", expense, okinawa.description),
+            ("assistant", "proposal", "", #"{"merchant":"便利店","amount":"800","currency":"JPY","payer":"Momo","ledger":"冲绳 2026.08"}"#, okinawa.description),
         ]
         try store.writer.write { db in
             for (index, row) in rows.enumerated() {
@@ -48,10 +48,10 @@ enum DebugSeedGuests {
                 try db.execute(sql: """
                     INSERT INTO message (id, conversationId, role, text, status, kind, payload, proposalState, targetLedgerId, createdAt, updatedAt)
                     VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?)
-                    """, arguments: [UUID().uuidString, home.id.uuidString, row.0, row.2, row.1, row.3, row.3 == nil ? nil : "pending", row.4, at, at])
+                    """, arguments: [EntityID().description, home.id.description, row.0, row.2, row.1, row.3, row.3 == nil ? nil : "pending", row.4, at, at])
             }
             try db.execute(sql: "INSERT INTO conversation (id, ledgerId, scope, referenceConversationId, referenceUntil, createdAt, updatedAt) VALUES (?, ?, 'ledger', ?, ?, ?, ?)",
-                           arguments: [UUID().uuidString, okinawa.uuidString, home.id.uuidString, base.addingTimeInterval(15), base, base])
+                           arguments: [EntityID().description, okinawa.description, home.id.description, base.addingTimeInterval(15), base, base])
         }
     }
 

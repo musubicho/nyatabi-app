@@ -1,6 +1,7 @@
 import AgentClient
 import Foundation
 import GRDB
+import LedgerDomain
 
 public enum ContextPlacement: String, Codable, Sendable {
     case sessionStart, beforeCurrentUserMessage, afterCurrentUserMessage, afterToolResults
@@ -13,21 +14,21 @@ public struct ContextContribution: Codable, Equatable, Sendable {
     public let placement: ContextPlacement
     public let content: [AgentContent]
     public let source: String
-    public let sourceSessionId: UUID?
+    public let sourceSessionId: EntityID?
 
     public init(id: String, kind: Kind, placement: ContextPlacement, content: [AgentContent], source: String,
-                sourceSessionId: UUID? = nil) {
+                sourceSessionId: EntityID? = nil) {
         self.id = id; self.kind = kind; self.placement = placement; self.content = content
         self.source = source; self.sourceSessionId = sourceSessionId
     }
 }
 
 public struct ContextAssembly: Sendable {
-    public let sessionId: UUID
+    public let sessionId: EntityID
     public let isNewSession: Bool
     public let isAfterTools: Bool
-    public let conversationId: UUID
-    public let userMessageId: UUID
+    public let conversationId: EntityID
+    public let userMessageId: EntityID
     public let previousContributions: [ContextContribution]
 }
 
@@ -42,7 +43,7 @@ public struct ContextMiddleware {
 }
 
 public struct ContextRequest: Sendable {
-    public let sessionId: UUID
+    public let sessionId: EntityID
     public let systemPrompt: String
     public let snapshot: AgentSnapshot
 }
@@ -54,7 +55,7 @@ extension LedgerStore {
                                afterTools: Bool = false, compaction: ContextCompaction? = nil, middleware: [ContextMiddleware]) throws -> ContextRequest {
         let run = prepared.run
         let raw = try writer.read { db in
-            guard try AgentRunRecord.fetchOne(db, key: run.id.uuidString)?.status == .running else { throw AgentStoreError.staleRun }
+            guard try AgentRunRecord.fetchOne(db, key: run.id.description)?.status == .running else { throw AgentStoreError.staleRun }
             return try Self.contextEntries(Self.transcript(db, run.conversationId))
         }
         let boundary = afterTools ? "tools:\(raw.last?.id ?? "")" : "input"
@@ -63,28 +64,28 @@ extension LedgerStore {
             let prior = try Row.fetchOne(db, sql: """
                 SELECT q.* FROM contextRequest q JOIN agentRun r ON r.id = q.runId
                 WHERE r.userMessageId = ? ORDER BY q.id DESC LIMIT 1
-                """, arguments: [run.userMessageId.uuidString])
+                """, arguments: [run.userMessageId.description])
             let session: Row?
             if let prior {
-                session = try Row.fetchOne(db, sql: "SELECT * FROM contextSession WHERE id = ?", arguments: [prior["sessionId"] as String])
+                session = try Row.fetchOne(db, sql: "SELECT * FROM contextSession WHERE id = ?", arguments: [prior["sessionId"] as EntityID])
             } else {
-                session = try Row.fetchOne(db, sql: "SELECT * FROM contextSession WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1", arguments: [run.conversationId.uuidString])
+                session = try Row.fetchOne(db, sql: "SELECT * FROM contextSession WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1", arguments: [run.conversationId.description])
             }
             if let session, (session["configurationKey"] as String) != configurationKey {
                 if prior != nil { throw AgentStoreError.identityConflict }
             }
-            let latest = try session.flatMap { try Row.fetchOne(db, sql: "SELECT * FROM contextRequest WHERE sessionId = ? ORDER BY id DESC LIMIT 1", arguments: [$0["id"] as String]) }
-            let existing = try Row.fetchOne(db, sql: "SELECT * FROM contextRequest WHERE runId = ? AND boundary = ?", arguments: [run.id.uuidString, boundary])
+            let latest = try session.flatMap { try Row.fetchOne(db, sql: "SELECT * FROM contextRequest WHERE sessionId = ? ORDER BY id DESC LIMIT 1", arguments: [$0["id"] as EntityID]) }
+            let existing = try Row.fetchOne(db, sql: "SELECT * FROM contextRequest WHERE runId = ? AND boundary = ?", arguments: [run.id.description, boundary])
             return (session, latest, existing, prior != nil)
         }
-        let originalSessionId: String? = state.0?["id"]
+        let originalSessionId: EntityID? = state.0?["id"]
         let originalRequestId: Int64? = state.1?["id"]
         var coveredSequence: Int = state.0?["coveredSequence"] ?? 0
         var summary: String = state.0?["summary"] ?? ""
         if let compaction {
             guard !afterTools, !state.3, state.2 == nil,
                   compaction.plan.runId == run.id,
-                  compaction.plan.sessionId == state.0.flatMap({ UUID(uuidString: $0["id"]) }),
+                  compaction.plan.sessionId == state.0.map({ $0["id"] as EntityID }),
                   compaction.plan.requestId == (state.1?["id"] as Int64?),
                   compaction.plan.coveredSequence > coveredSequence,
                   !compaction.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -102,7 +103,7 @@ extension LedgerStore {
         func decode<T: Decodable>(_ type: T.Type, _ value: String) throws -> T {
             try JSONDecoder().decode(type, from: Data(value.utf8))
         }
-        let sessionId = state.0.flatMap { UUID(uuidString: $0["id"]) } ?? UUID()
+        let sessionId = state.0.map { $0["id"] as EntityID } ?? EntityID()
         let fixedSystem: String = state.0?["systemPrompt"] ?? systemPrompt
         if let existing = state.2 {
             return ContextRequest(sessionId: sessionId, systemPrompt: fixedSystem,
@@ -157,7 +158,7 @@ extension LedgerStore {
             guard entries.last?.message.role == .toolResult else { throw AgentStoreError.invalidMessage }
             result += entries
             try append(.afterToolResults)
-        } else if let index = entries.firstIndex(where: { $0.id == run.userMessageId.uuidString }) {
+        } else if let index = entries.firstIndex(where: { $0.id == run.userMessageId.description }) {
             result += entries[..<index]
             try append(.beforeCurrentUserMessage)
             result.append(entries[index])
@@ -188,18 +189,18 @@ extension LedgerStore {
         let snapshotJSON = String(decoding: try encoder.encode(snapshot), as: UTF8.self)
         let contributionsJSON = String(decoding: try encoder.encode(contributions), as: UTF8.self)
         try writer.write { db in
-            guard try AgentRunRecord.fetchOne(db, key: run.id.uuidString)?.status == .running else { throw AgentStoreError.staleRun }
-            let latest = try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId = ?", arguments: [sessionId.uuidString])
+            guard try AgentRunRecord.fetchOne(db, key: run.id.description)?.status == .running else { throw AgentStoreError.staleRun }
+            let latest = try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId = ?", arguments: [sessionId.description])
             let expected: Int64? = state.1?["id"]
             guard latest == expected else { throw AgentStoreError.staleRun }
             if state.0 == nil {
-                let currentSession = try String.fetchOne(db, sql: "SELECT id FROM contextSession WHERE conversationId=? ORDER BY rowid DESC LIMIT 1", arguments: [run.conversationId.uuidString])
+                let currentSession = try EntityID.fetchOne(db, sql: "SELECT id FROM contextSession WHERE conversationId=? ORDER BY rowid DESC LIMIT 1", arguments: [run.conversationId.description])
                 let currentRequest = try currentSession.flatMap { try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId=?", arguments: [$0]) }
                 guard currentSession == originalSessionId, currentRequest == originalRequestId else { throw AgentStoreError.staleRun }
-                try db.execute(sql: "INSERT INTO contextSession(id,conversationId,configurationKey,systemPrompt,createdAt,coveredSequence,summary) VALUES (?, ?, ?, ?, ?, ?, ?)", arguments: [sessionId.uuidString, run.conversationId.uuidString, configurationKey, fixedSystem, run.createdAt, coveredSequence, summary])
+                try db.execute(sql: "INSERT INTO contextSession(id,conversationId,configurationKey,systemPrompt,createdAt,coveredSequence,summary) VALUES (?, ?, ?, ?, ?, ?, ?)", arguments: [sessionId.description, run.conversationId.description, configurationKey, fixedSystem, run.createdAt, coveredSequence, summary])
             }
             try db.execute(sql: "INSERT INTO contextRequest(sessionId,runId,boundary,snapshot,contributions,createdAt) VALUES (?,?,?,?,?,?)",
-                           arguments: [sessionId.uuidString, run.id.uuidString, boundary, snapshotJSON, contributionsJSON, Date()])
+                           arguments: [sessionId.description, run.id.description, boundary, snapshotJSON, contributionsJSON, Date()])
         }
         return ContextRequest(sessionId: sessionId, systemPrompt: fixedSystem, snapshot: snapshot)
     }

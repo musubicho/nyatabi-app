@@ -46,7 +46,7 @@ func replica(of store: LedgerStore) throws -> LedgerStore {
 }
 
 @discardableResult
-func exerciseEveryWrite(_ store: LedgerStore) throws -> UUID {
+func exerciseEveryWrite(_ store: LedgerStore) throws -> EntityID {
     let (ledger, me) = try store.createLedger(name: "冲绳", currency: "JPY", settlementCurrency: "CNY", members: ["neko"], myName: "innei")
     let momo = try store.addParticipant(ledgerId: ledger.id, name: "momo")
     let draft = ExpenseDraft(ledgerId: ledger.id, merchant: "晚饭", occurredAt: Date(), currency: "JPY",

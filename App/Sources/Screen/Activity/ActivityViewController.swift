@@ -11,13 +11,13 @@ final class ActivityViewController: UIViewController {
     }
 
     fileprivate enum Item: Hashable {
-        case receipt(UUID)
+        case receipt(EntityID)
         case balance
         case filterSpacer
         case filterResult
         case empty
-        case expense(UUID)
-        case transfer(UUID)
+        case expense(EntityID)
+        case transfer(EntityID)
     }
 
     private var receipts: [ReceiptStatus] = []
@@ -27,13 +27,13 @@ final class ActivityViewController: UIViewController {
     private var total = Money(minor: 0, currency: "CNY")
     private var missingRates: [String] = []
     private var settlementHost: UIHostingController<AnyView>?
-    var rows: [UUID: ActivityRow] = [:]
+    var rows: [EntityID: ActivityRow] = [:]
     private var allRows: [ActivityRow] = []
     private var filter = ActivityFilter()
     private var rates: [String: Decimal] = [:]
     private let filterBar = ActivityFilterBar()
     private var settlement = Settlement(currency: "", rows: [], missingRates: [])
-    private var myParticipantId: UUID?
+    private var myParticipantId: EntityID?
     private var observations: [AnyDatabaseCancellable] = []
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
@@ -145,7 +145,7 @@ final class ActivityViewController: UIViewController {
         navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id), animated: true)
     }
 
-    func openMap(placeId: UUID? = nil) {
+    func openMap(placeId: EntityID? = nil) {
         navigationController?.pushViewController(LedgerMapViewController(ledgerId: ledger.id, initialPlaceId: placeId), animated: true)
     }
 
@@ -181,9 +181,9 @@ final class ActivityViewController: UIViewController {
         return chat
     }
 
-    func openReceipt(_ id: UUID, recognize: Bool = false) {
+    func openReceipt(_ id: EntityID, recognize: Bool = false) {
         guard let receipt = receipts.first(where: { $0.receipt.id == id }) ?? (try? AppServices.store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == id } }) else { return }
-        let hasImage = FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(id.uuidString)/original").path)
+        let hasImage = FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(id.description)/original").path)
         if recognize, hasImage { recognizeReceipt(receipt); return }
         let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt, onRecognize: hasImage ? { [weak self] in
             self?.recognizeReceipt(receipt)
@@ -388,7 +388,7 @@ final class ActivityViewController: UIViewController {
     private func loadMyParticipant() {
         let store = AppServices.store
         myParticipantId = try? store.writer.read { db in
-            try Member.filter(Column("ledgerId") == ledger.id.uuidString && Column("actorId") == store.actorId.uuidString)
+            try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == store.actorId.description)
                 .fetchOne(db)?.participantId
         }
     }

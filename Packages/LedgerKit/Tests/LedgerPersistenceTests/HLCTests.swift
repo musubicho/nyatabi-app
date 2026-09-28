@@ -1,14 +1,15 @@
 import Foundation
+import LedgerDomain
 import LedgerPersistence
 import Testing
 
-private let device = UUID(uuidString: "00000000-0000-0000-0000-00000000000A")!
+private let device = EntityID(rawValue: 10)
 private func at(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
 @Test func hlcFormatSortsLexicographically() {
     var clock = HybridClock()
     let id = clock.tick(now: at(1_700_000_000_123), device: device)
-    #expect(id.id == "1700000000123-0000-00000000-0000-0000-0000-00000000000A")
+    #expect(id.id == "1700000000123-0000-10")
     #expect(HLC(id.id) == id)
 }
 
@@ -30,7 +31,7 @@ private func at(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 
 
 @Test func hlcOrdersAfterObservedRemoteEvenWithSlowClock() {
     var clock = HybridClock()
-    let remote = HLC(physicalMs: 600_000, counter: 7, deviceId: UUID())
+    let remote = HLC(physicalMs: 600_000, counter: 7, deviceId: EntityID())
     clock.observe(remote, now: at(1000))
     let local = clock.tick(now: at(1000), device: device)
     #expect(local.id > remote.id)
@@ -44,5 +45,6 @@ private func at(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 
 
 @Test func hlcRejectsMalformedIds() {
     #expect(HLC("nonsense") == nil)
-    #expect(HLC("1700000000123-zzzz-00000000-0000-0000-0000-00000000000A") == nil)
+    #expect(HLC("1700000000123-zzzz-10") == nil)
+    #expect(HLC("1700000000123-0000-8D6A3F5E-0B1C-4A7E-9D2F-1E2D3C4B5A69") == nil)
 }

@@ -17,8 +17,8 @@ public struct RepaymentProposal: Hashable, Sendable, Codable {
         """
 
     public struct Resolved: Hashable, Sendable {
-        public var from: UUID
-        public var to: UUID
+        public var from: EntityID
+        public var to: EntityID
         public var amount: Money
         public var note: String?
     }
@@ -27,8 +27,8 @@ public struct RepaymentProposal: Hashable, Sendable, Codable {
         do { return try JSONDecoder().decode(RepaymentProposal.self, from: Data(json.utf8)) } catch { throw ProposalError.malformed }
     }
 
-    public func resolve(participants: [(id: UUID, name: String)]) throws -> Resolved {
-        func member(_ name: String) throws -> UUID {
+    public func resolve(participants: [(id: EntityID, name: String)]) throws -> Resolved {
+        func member(_ name: String) throws -> EntityID {
             let key = name.trimmingCharacters(in: .whitespaces)
             guard let match = participants.first(where: { $0.name.caseInsensitiveCompare(key) == .orderedSame }) else { throw ProposalError.unknownMember(key) }
             return match.id

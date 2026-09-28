@@ -6,12 +6,12 @@ import UIKit
 @MainActor
 enum ExpenseRateCompletion {
     /// Finish the rate before committing the entry, so totals never briefly omit it.
-    static func ensure(currency: String, ledgerId: UUID, from presenter: UIViewController) async throws -> Bool {
+    static func ensure(currency: String, ledgerId: EntityID, from presenter: UIViewController) async throws -> Bool {
         let currency = currency.trimmingCharacters(in: .whitespaces).uppercased()
         guard currency.count == 3 else { throw ProposalError.invalidCurrency(currency) }
         let store = AppServices.store
         let settlement = try await store.writer.read { db in
-            guard let ledger = try Ledger.fetchOne(db, key: ledgerId.uuidString) else { throw ProposalError.ledgerUnavailable }
+            guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description) else { throw ProposalError.ledgerUnavailable }
             return ledger.settlementCurrency
         }
         let existing = try await store.writer.read { try LedgerStore.fetchRates($0, ledgerId: ledgerId) }
@@ -34,7 +34,7 @@ enum ExpenseRateCompletion {
             source = .manual
         }
         try await store.syncWrite { db in
-            guard let ledger = try Ledger.fetchOne(db, key: ledgerId.uuidString), ledger.settlementCurrency == settlement else {
+            guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description), ledger.settlementCurrency == settlement else {
                 throw RateError.settlementChanged
             }
             // Preserve a rate entered elsewhere while the request or alert was pending.

@@ -6,10 +6,10 @@ import UIKit
 
 final class LedgerListViewController: UICollectionViewController {
     private enum Section: Hashable { case active, archived }
-    private enum Item: Hashable { case empty, ledger(UUID) }
+    private enum Item: Hashable { case empty, ledger(EntityID) }
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private var rows: [LedgerHomeRow] = []
-    private var targetId: UUID?
+    private var targetId: EntityID?
     private var composing = false
     private let composer = ChatComposerView()
     private let targetButton = UIButton(type: .system)
@@ -18,7 +18,7 @@ final class LedgerListViewController: UICollectionViewController {
     private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil } }
     private var target: LedgerHomeRow? {
         active.first { $0.id == targetId }
-            ?? active.first { $0.id.uuidString == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
+            ?? active.first { $0.id.description == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
             ?? active.first
     }
     private var observation: AnyDatabaseCancellable?
@@ -82,7 +82,7 @@ final class LedgerListViewController: UICollectionViewController {
             try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> LedgerHomeRow in
                 let stats = try LedgerStore.fetchStats(db, ledgerId: ledger.id)
                 let settlement = try LedgerStore.fetchSettlement(db, ledgerId: ledger.id)
-                let me = try Member.filter(Column("ledgerId") == ledger.id.uuidString && Column("actorId") == actorId.uuidString).fetchOne(db)?.participantId
+                let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == actorId.description).fetchOne(db)?.participantId
                 let net = settlement.rows.first { $0.participantId == me }?.net
                 let incomplete = !stats.missingRates.isEmpty || !settlement.missingRates.isEmpty
                 let status: String
@@ -95,10 +95,10 @@ final class LedgerListViewController: UICollectionViewController {
                 let activity = try Row.fetchOne(db, sql: """
                         SELECT COUNT(*) AS count, MIN(occurredAt) AS first, MAX(COALESCE(endsAt, occurredAt)) AS last, MAX(createdAt) AS touched
                         FROM expense WHERE ledgerId = ? AND deletedAt IS NULL
-                        """, arguments: [ledger.id.uuidString])
+                        """, arguments: [ledger.id.description])
                 return LedgerHomeRow(
                     ledger: ledger,
-                    members: try Participant.filter(Column("ledgerId") == ledger.id.uuidString && Column("deletedAt") == nil).fetchCount(db),
+                    members: try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).fetchCount(db),
                     total: Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency),
                     status: status, tone: tone,
                     expenseCount: activity?["count"] ?? 0,
@@ -137,7 +137,7 @@ final class LedgerListViewController: UICollectionViewController {
     }
 
     private func openLedger(_ ledger: Ledger) {
-        UserDefaults.standard.set(ledger.id.uuidString, forKey: "lastOpenedLedger")
+        UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
         navigationController?.pushViewController(ActivityViewController(ledger: ledger), animated: true)
     }
 
@@ -398,7 +398,7 @@ private extension LedgerListViewController {
 
     func scan(_ ledger: Ledger, source: ReceiptSource) {
         composer.focusInput(false)
-        UserDefaults.standard.set(ledger.id.uuidString, forKey: "lastOpenedLedger")
+        UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
         navigationController?.pushViewController(ActivityViewController(ledger: ledger, receiptSource: source), animated: true)
     }
 }

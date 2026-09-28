@@ -17,7 +17,7 @@ import Testing
     #expect(firstExpense.placeId != nil)
 
     try store.appendProposal(conversationId: conversation.id, payload: #"{"merchant":"五味八珍","amount":"2000","currency":"JPY","payer":"innei"}"#)
-    let second = try #require(try store.writer.read { try Message.filter(Column("kind") == "proposal" && Column("id") != first.id.uuidString).fetchOne($0) })
+    let second = try #require(try store.writer.read { try Message.filter(Column("kind") == "proposal" && Column("id") != first.id.description).fetchOne($0) })
     let secondExpense = try store.acceptProposal(messageId: second.id, ledgerId: ledger.id, place: candidate)
 
     #expect(secondExpense.placeId == firstExpense.placeId)
@@ -73,7 +73,7 @@ import Testing
 
     let candidate = Candidate(name: "店", latitude: 35.0, longitude: 139.0, providerId: "p1")
     try store.setExpensePlace(expenseId: expense.id, candidate: candidate)
-    let assigned = try store.writer.read { try Expense.fetchOne($0, key: expense.id.uuidString) }
+    let assigned = try store.writer.read { try Expense.fetchOne($0, key: expense.id.description) }
     #expect(assigned?.placeId != nil)
     #expect(assigned?.version == expense.version + 1)
     #expect(assigned?.updatedBy == store.actorId)
@@ -81,16 +81,16 @@ import Testing
     // A manually selected map point has no provider ID and must replace the old place.
     let mapPoint = Candidate(name: "地图选点", latitude: 35.001, longitude: 139.002)
     try store.setExpensePlace(expenseId: expense.id, candidate: mapPoint)
-    let replaced = try store.writer.read { try Expense.fetchOne($0, key: expense.id.uuidString) }
+    let replaced = try store.writer.read { try Expense.fetchOne($0, key: expense.id.description) }
     let placeId = try #require(replaced?.placeId)
-    let savedPlace = try store.writer.read { try Place.fetchOne($0, key: placeId.uuidString) }
+    let savedPlace = try store.writer.read { try Place.fetchOne($0, key: placeId.description) }
     #expect(savedPlace?.name == mapPoint.name)
     #expect(savedPlace?.latitude == mapPoint.latitude)
     #expect(savedPlace?.longitude == mapPoint.longitude)
     #expect(replaced?.placeId != assigned?.placeId)
 
     try store.setExpensePlace(expenseId: expense.id, candidate: nil)
-    let removed = try store.writer.read { try Expense.fetchOne($0, key: expense.id.uuidString) }
+    let removed = try store.writer.read { try Expense.fetchOne($0, key: expense.id.description) }
     #expect(removed?.placeId == nil)
     #expect(removed?.version == expense.version + 3)
 }
@@ -127,7 +127,7 @@ import Testing
     let store = try LedgerStore.inMemory()
     let (ledger, me) = try store.createLedger(name: "Trip", currency: "JPY", myName: "Me")
     let friend = try store.addParticipant(ledgerId: ledger.id, name: "Friend")
-    var locatedId: UUID?
+    var locatedId: EntityID?
     for (currency, amount) in [("JPY", Int64(1000)), ("JPY", 2000), ("CNY", 500)] {
         let expense = try store.createExpense(ExpenseDraft(
             ledgerId: ledger.id, merchant: "Lunch", category: "餐饮", occurredAt: Date(), currency: currency,

@@ -1,4 +1,5 @@
 import Foundation
+import LedgerDomain
 import LedgerPersistence
 
 public enum RelayError: Error, Equatable, Sendable {
@@ -22,7 +23,7 @@ public struct RelayInvite: Hashable, Sendable, Decodable {
 }
 
 public struct RelayMember: Hashable, Sendable, Decodable {
-    public var deviceId: UUID
+    public var deviceId: EntityID
     public var joinedAt: String
 }
 
@@ -36,13 +37,13 @@ public final class RelayClient: Sendable {
     public static let tokenKey = "relayToken"
 
     public let baseURL: URL
-    public let actorId: UUID
+    public let actorId: EntityID
     // UserDefaults is documented thread-safe but not annotated Sendable.
     nonisolated(unsafe) let defaults: UserDefaults
     let session: URLSession
     private let registration = Registration()
 
-    public init(baseURL: URL, actorId: UUID, defaults: UserDefaults = .standard, session: URLSession = .shared) {
+    public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.actorId = actorId
         self.defaults = defaults
@@ -52,44 +53,44 @@ public final class RelayClient: Sendable {
     public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
 
     @discardableResult
-    public func ensureLedger(_ ledgerId: UUID) async throws -> Bool {
-        try await send("PUT", "ledgers/\(ledgerId.uuidString)", as: Ignored.self).status == 201
+    public func ensureLedger(_ ledgerId: EntityID) async throws -> Bool {
+        try await send("PUT", "ledgers/\(ledgerId.description)", as: Ignored.self).status == 201
     }
 
-    public func push(ledgerId: UUID, actions: [SyncAction]) async throws -> [(id: String, seq: Int64)] {
+    public func push(ledgerId: EntityID, actions: [SyncAction]) async throws -> [(id: String, seq: Int64)] {
         struct Accepted: Decodable { var accepted: [Item] }
         struct Item: Decodable { var id: String; var seq: Int64 }
         let items = try actions.map { action -> String in
-            let head = String(decoding: try JSONEncoder().encode(["id": action.id, "entity": action.entity.rawValue, "entityId": action.entityId.uuidString]), as: UTF8.self)
+            let head = String(decoding: try JSONEncoder().encode(["id": action.id, "entity": action.entity.rawValue, "entityId": action.entityId.description]), as: UTF8.self)
             return head.dropLast() + #","payload":"# + action.payload + "}"
         }
         let body = Data(#"{"actions":["#.utf8) + Data(items.joined(separator: ",").utf8) + Data("]}".utf8)
-        return try await send("POST", "ledgers/\(ledgerId.uuidString)/actions", body: body, as: Accepted.self).value.accepted.map { ($0.id, $0.seq) }
+        return try await send("POST", "ledgers/\(ledgerId.description)/actions", body: body, as: Accepted.self).value.accepted.map { ($0.id, $0.seq) }
     }
 
-    public func pull(ledgerId: UUID, after: Int64, limit: Int) async throws -> PullPage {
-        try await send("GET", "ledgers/\(ledgerId.uuidString)/actions", query: ["after": "\(after)", "limit": "\(limit)"], as: PullPage.self).value
+    public func pull(ledgerId: EntityID, after: Int64, limit: Int) async throws -> PullPage {
+        try await send("GET", "ledgers/\(ledgerId.description)/actions", query: ["after": "\(after)", "limit": "\(limit)"], as: PullPage.self).value
     }
 
-    public func members(ledgerId: UUID) async throws -> [RelayMember] {
-        try await send("GET", "ledgers/\(ledgerId.uuidString)/members", as: [RelayMember].self).value
+    public func members(ledgerId: EntityID) async throws -> [RelayMember] {
+        try await send("GET", "ledgers/\(ledgerId.description)/members", as: [RelayMember].self).value
     }
 
-    public func removeMember(ledgerId: UUID, deviceId: UUID) async throws {
-        _ = try await send("DELETE", "ledgers/\(ledgerId.uuidString)/members/\(deviceId.uuidString)", as: Ignored.self)
+    public func removeMember(ledgerId: EntityID, deviceId: EntityID) async throws {
+        _ = try await send("DELETE", "ledgers/\(ledgerId.description)/members/\(deviceId.description)", as: Ignored.self)
     }
 
-    public func createInvite(ledgerId: UUID, kind: InviteKind) async throws -> RelayInvite {
+    public func createInvite(ledgerId: EntityID, kind: InviteKind) async throws -> RelayInvite {
         let body = try JSONEncoder().encode(["kind": kind.rawValue])
-        return try await send("POST", "ledgers/\(ledgerId.uuidString)/invites", body: body, as: RelayInvite.self).value
+        return try await send("POST", "ledgers/\(ledgerId.description)/invites", body: body, as: RelayInvite.self).value
     }
 
-    public func revokeInvites(ledgerId: UUID) async throws {
-        _ = try await send("DELETE", "ledgers/\(ledgerId.uuidString)/invites", as: Ignored.self)
+    public func revokeInvites(ledgerId: EntityID) async throws {
+        _ = try await send("DELETE", "ledgers/\(ledgerId.description)/invites", as: Ignored.self)
     }
 
-    public func redeem(token: String) async throws -> UUID {
-        struct Redeemed: Decodable { var ledgerId: UUID }
+    public func redeem(token: String) async throws -> EntityID {
+        struct Redeemed: Decodable { var ledgerId: EntityID }
         let path = "invites/\(token.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? token)/redeem"
         return try await send("POST", path, as: Redeemed.self).value.ledgerId
     }
@@ -118,7 +119,7 @@ public final class RelayClient: Sendable {
         return try await registration.run {
             if let token = self.defaults.string(forKey: Self.tokenKey) { return token }
             struct Registered: Decodable { var token: String }
-            let body = try JSONEncoder().encode(["actorId": self.actorId.uuidString])
+            let body = try JSONEncoder().encode(["actorId": self.actorId.description])
             do {
                 let token = try await self.request("POST", "devices", body: body, token: nil, as: Registered.self).value.token
                 self.defaults.set(token, forKey: Self.tokenKey)

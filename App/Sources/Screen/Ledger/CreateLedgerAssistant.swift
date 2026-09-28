@@ -8,7 +8,7 @@ import SwiftUI
 final class CreateLedgerAssistant {
     private(set) var isRunning = false
     struct Message: Identifiable {
-        let id = UUID()
+        let id = EntityID()
         let isUser: Bool
         var text: String
     }
@@ -21,7 +21,7 @@ final class CreateLedgerAssistant {
     private(set) var revision = 0
     private var task: Task<Void, Never>?
     private var snapshot = AgentSnapshot()
-    private let conversationId = UUID()
+    private let conversationId = EntityID()
 
     func send(_ text: String, current: NewLedgerInput, knowsMe: Bool) {
         guard !isRunning else { return }

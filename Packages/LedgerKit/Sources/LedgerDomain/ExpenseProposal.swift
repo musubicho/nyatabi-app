@@ -88,8 +88,8 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         }
     }
 
-    public func draft(ledgerId: UUID, participants: [(id: UUID, name: String)], now: Date = Date(), timeZone: TimeZone = .current) throws -> ExpenseDraft {
-        func resolve(_ name: String) throws -> UUID {
+    public func draft(ledgerId: EntityID, participants: [(id: EntityID, name: String)], now: Date = Date(), timeZone: TimeZone = .current) throws -> ExpenseDraft {
+        func resolve(_ name: String) throws -> EntityID {
             let key = name.trimmingCharacters(in: .whitespaces)
             guard let match = participants.first(where: { $0.name.caseInsensitiveCompare(key) == .orderedSame }) else {
                 throw ProposalError.unknownMember(key)
@@ -105,8 +105,8 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         let minor = try minorUnits(amount)
 
         let payerId = try resolve(payer)
-        func consumerIds(_ names: [String]?) throws -> [UUID] {
-            var ids: [UUID] = []
+        func consumerIds(_ names: [String]?) throws -> [EntityID] {
+            var ids: [EntityID] = []
             for id in try (names?.isEmpty == false ? names! : participants.map(\.name)).map(resolve) where !ids.contains(id) {
                 ids.append(id)
             }
@@ -132,7 +132,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             guard total == minor else { throw ProposalError.itemTotalMismatch }
         } else if let shares {
             guard !shares.isEmpty else { throw ProposalError.emptyItems }
-            var seen = Set<UUID>()
+            var seen = Set<EntityID>()
             let exact = try shares.map { share -> ConsumerDraft in
                 let id = try resolve(share.member)
                 guard seen.insert(id).inserted else { throw ProposalError.shareTotalMismatch }

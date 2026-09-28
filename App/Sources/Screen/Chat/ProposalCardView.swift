@@ -38,7 +38,7 @@ struct ProposalPreview {
                      exact: line.splitRule == .exact)
             }
             let (settlement, rate) = try store.writer.read { db in
-                let settlement = try Ledger.fetchOne(db, key: ledger.id.uuidString)?.settlementCurrency ?? ledger.settlementCurrency
+                let settlement = try Ledger.fetchOne(db, key: ledger.id.description)?.settlementCurrency ?? ledger.settlementCurrency
                 let rate = try LedgerStore.fetchRates(db, ledgerId: ledger.id).first { $0.currency == draft.currency }?.rate
                 return (settlement, rate)
             }

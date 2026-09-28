@@ -1,8 +1,9 @@
+import LedgerDomain
 import LedgerPersistence
 import SwiftUI
 
 struct ExpenseOverwrittenSection: View {
-    let expenseId: UUID
+    let expenseId: EntityID
     // Unused in body on purpose: a changed version makes SwiftUI re-evaluate the section after sync or restore.
     let version: Int64
     @State private var error: String?

@@ -112,7 +112,7 @@ struct DebugGalleryView: View {
 
 struct DebugFixtures {
     var ledger: Ledger
-    var me: UUID?
+    var me: EntityID?
     var settlement: Settlement
     var rows: [ActivityRow]
     var names: [String]
@@ -122,14 +122,14 @@ struct DebugFixtures {
     static func load(store: LedgerStore) -> DebugFixtures? {
         try? store.writer.read { db in
             guard let ledger = try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt")).fetchOne(db) else { return nil }
-            let me = try Member.filter(Column("ledgerId") == ledger.id.uuidString && Column("actorId") == store.actorId.uuidString).fetchOne(db)?.participantId
+            let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == store.actorId.description).fetchOne(db)?.participantId
             let activity = try LedgerStore.fetchActivity(db, ledgerId: ledger.id)
             let picks = [
                 activity.first { $0.consumerCount > 2 },
                 activity.first { $0.consumerCount == 1 },
                 activity.first { $0.currency != ledger.defaultCurrency },
             ].compactMap { $0 }
-            let names = try Participant.filter(Column("ledgerId") == ledger.id.uuidString).order(Column("createdAt")).fetchAll(db).map(\.name)
+            let names = try Participant.filter(Column("ledgerId") == ledger.id.description).order(Column("createdAt")).fetchAll(db).map(\.name)
             let mapPins = try LedgerStore.fetchMapPins(db, ledgerId: ledger.id)
             let rates = Dictionary(uniqueKeysWithValues: try LedgerStore.fetchRates(db, ledgerId: ledger.id).map { ($0.currency, $0.rate) })
             return DebugFixtures(

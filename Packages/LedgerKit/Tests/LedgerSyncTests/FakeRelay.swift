@@ -1,4 +1,5 @@
 import Foundation
+import LedgerDomain
 import LedgerPersistence
 
 final class FakeRelay: @unchecked Sendable {
@@ -13,7 +14,7 @@ final class FakeRelay: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    let host = "relay-\(UUID().uuidString.lowercased()).test"
+    let host = "relay-\(EntityID().description.lowercased()).test"
     var baseURL: URL { URL(string: "http://\(host)")! }
     private var devices: [String: String] = [:]
     private var members: [String: [String: Bool]] = [:]
@@ -45,7 +46,7 @@ final class FakeRelay: @unchecked Sendable {
 
     func revokeAllTokens() { withState { $0.devices.removeAll() } }
 
-    func remove(device: UUID, from ledger: UUID) { withState { $0.members[ledger.uuidString.lowercased()]?[device.uuidString.lowercased()] = false } }
+    func remove(device: EntityID, from ledger: EntityID) { withState { $0.members[ledger.description.lowercased()]?[device.description.lowercased()] = false } }
 
     func handle(_ request: URLRequest) throws -> (Int, Data) {
         try lock.withLock {
@@ -57,7 +58,7 @@ final class FakeRelay: @unchecked Sendable {
             if method == "POST", parts == ["api", "devices"] {
                 let actor = (body["actorId"] as! String).lowercased()
                 if devices.values.contains(actor) { return error(409, "DEVICE_EXISTS") }
-                let token = UUID().uuidString
+                let token = EntityID().description
                 devices[token] = actor
                 return ok(201, ["token": token])
             }
@@ -108,7 +109,7 @@ final class FakeRelay: @unchecked Sendable {
                 }
                 return ok(200, ["actions": page, "lastSeq": log[ledger, default: []].count, "hasMore": rows.count > limit])
             case ("POST", "invites"):
-                let token = "invite-\(UUID().uuidString)"
+                let token = "invite-\(EntityID().description)"
                 invites[token] = ledger
                 return ok(201, ["token": token, "expiresAt": "2026-10-05T00:00:00.000Z"])
             case ("DELETE", "invites"):

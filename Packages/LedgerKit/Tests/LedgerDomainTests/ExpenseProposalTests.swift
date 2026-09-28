@@ -2,8 +2,8 @@ import Foundation
 import LedgerDomain
 import Testing
 
-private let ledger = UUID()
-private let me = UUID(), nuka = UUID(), white = UUID()
+private let ledger = EntityID()
+private let me = EntityID(), nuka = EntityID(), white = EntityID()
 private let members = [(id: me, name: "innei"), (id: nuka, name: "nuka"), (id: white, name: "willow")]
 private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 
@@ -98,10 +98,10 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 }
 
 @Test func receiptDiscountKeepsForeignCurrencyAndBalancedShares() throws {
-    let me = UUID(), other = UUID()
+    let me = EntityID(), other = EntityID()
     let proposal = try ExpenseProposal.decode(#"{"merchant":"HARBOUR TEST CAFE","amount":"20.00","currency":"SGD","payer":"me","items":[{"name":"Latte","amount":"12.00"},{"name":"Sandwich","amount":"14.00"},{"name":"Voucher discount","amount":"-6.00"}]}"#)
-    let draft = try proposal.draft(ledgerId: UUID(), participants: [(me, "me"), (other, "Alex")])
-    let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: [me, other], actorId: UUID())
+    let draft = try proposal.draft(ledgerId: EntityID(), participants: [(me, "me"), (other, "Alex")])
+    let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: [me, other], actorId: EntityID())
     #expect(aggregate.expense.currency == "SGD")
     #expect(aggregate.lines.last?.kind == .discount)
     #expect(aggregate.lines.map(\.amountMinor) == [1200, 1400, -600])

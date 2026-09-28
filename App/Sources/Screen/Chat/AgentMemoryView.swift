@@ -6,7 +6,7 @@ import SwiftUI
 struct AgentMemoryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var memories: [AgentMemory] = []
-    @State private var ledgerNames: [UUID: String] = [:]
+    @State private var ledgerNames: [EntityID: String] = [:]
     @State private var error: String?
 
     var body: some View {

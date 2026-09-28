@@ -1,23 +1,23 @@
 import Foundation
 import GRDB
+import LedgerDomain
 
 public struct Receipt: Codable, FetchableRecord, PersistableRecord, Identifiable, Sendable {
-    public var id: UUID
-    public var ledgerId: UUID
+    public var id: EntityID
+    public var ledgerId: EntityID
     public var createdAt: Date
-    public var expenseId: UUID?
-    public static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .uppercaseString }
+    public var expenseId: EntityID?
 }
 
 public struct ReceiptStatus: FetchableRecord, Sendable {
     public let receipt: Receipt
-    public let runId: UUID?
+    public let runId: EntityID?
     public let runStatus: String?
     public let error: String?
     public let hasProposal: Bool
     public init(row: Row) throws {
         receipt = try Receipt(row: row)
-        runId = (row["runId"] as String?).flatMap(UUID.init(uuidString:))
+        runId = row["runId"]
         runStatus = row["runStatus"]
         error = row["error"]
         hasProposal = row["hasProposal"]
@@ -33,10 +33,10 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
 
 extension LedgerStore {
     @discardableResult
-    public func saveReceipt(ledgerId: UUID, original: Data, image: Data) throws -> Receipt {
+    public func saveReceipt(ledgerId: EntityID, original: Data, image: Data) throws -> Receipt {
         guard !original.isEmpty, !image.isEmpty else { throw AgentStoreError.invalidMessage }
-        let receipt = Receipt(id: UUID(), ledgerId: ledgerId, createdAt: Date())
-        let directory = receiptDirectory.appendingPathComponent(receipt.id.uuidString)
+        let receipt = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: Date())
+        let directory = receiptDirectory.appendingPathComponent(receipt.id.description)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         do {
             try original.write(to: directory.appendingPathComponent("original"), options: .atomic)
@@ -53,11 +53,11 @@ extension LedgerStore {
         return receipt
     }
 
-    public func receiptImage(id: UUID, original: Bool = true) throws -> Data {
-        try Data(contentsOf: receiptDirectory.appendingPathComponent(id.uuidString).appendingPathComponent(original ? "original" : "image.jpg"))
+    public func receiptImage(id: EntityID, original: Bool = true) throws -> Data {
+        try Data(contentsOf: receiptDirectory.appendingPathComponent(id.description).appendingPathComponent(original ? "original" : "image.jpg"))
     }
 
-    public static func receipts(_ db: Database, ledgerId: UUID) throws -> [ReceiptStatus] {
+    public static func receipts(_ db: Database, ledgerId: EntityID) throws -> [ReceiptStatus] {
         try ReceiptStatus.fetchAll(db, sql: """
             SELECT receipt.*, r.id AS runId, r.status AS runStatus, r.error,
                 EXISTS(SELECT 1 FROM message m JOIN agentRun ar ON ar.id = m.agentRunId
@@ -67,10 +67,10 @@ extension LedgerStore {
                 SELECT ar.id FROM agentRun ar JOIN receiptInput i ON i.messageId = ar.userMessageId
                 WHERE i.receiptId = receipt.id ORDER BY ar.rowid DESC LIMIT 1)
             WHERE receipt.ledgerId = ? ORDER BY receipt.createdAt DESC
-            """, arguments: [ledgerId.uuidString])
+            """, arguments: [ledgerId.description])
     }
 
-    public func expenseReceipts(expenseId: UUID) throws -> [Receipt] {
-        try writer.read { try Receipt.filter(Column("expenseId") == expenseId.uuidString).fetchAll($0) }
+    public func expenseReceipts(expenseId: EntityID) throws -> [Receipt] {
+        try writer.read { try Receipt.filter(Column("expenseId") == expenseId.description).fetchAll($0) }
     }
 }

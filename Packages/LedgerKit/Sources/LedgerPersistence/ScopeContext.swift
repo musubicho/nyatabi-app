@@ -3,10 +3,10 @@ import GRDB
 import LedgerDomain
 
 extension LedgerStore {
-    public func homeContext(defaultTargetId: UUID?) throws -> String {
+    public func homeContext(defaultTargetId: EntityID?) throws -> String {
         try writer.read { db in
             var lines: [String] = []
-            if let me = try Profile.fetchOne(db, key: actorId.uuidString) {
+            if let me = try Profile.fetchOne(db, key: actorId.description) {
                 lines.append("正在和你对话的用户是「\(me.displayName)」，用户说的「我」指这个人。")
             } else {
                 lines.append("还不知道用户叫什么。用户要建账本时，先问一句怎么称呼，把回答填进 propose_ledger 的 myName。")
@@ -21,16 +21,16 @@ extension LedgerStore {
                 lines.append("进行中的账本：")
                 for ledger in ledgers { lines.append(try Self.ledgerSummary(db, ledger, actorId: actorId)) }
             }
-            let target = try defaultTargetId.flatMap { try Ledger.fetchOne(db, key: $0.uuidString) }.flatMap { $0.deletedAt == nil && $0.archivedAt == nil ? $0 : nil }
+            let target = try defaultTargetId.flatMap { try Ledger.fetchOne(db, key: $0.description) }.flatMap { $0.deletedAt == nil && $0.archivedAt == nil ? $0 : nil }
             lines.append(target.map { "默认记到：\($0.name)" } ?? "没有默认记到的账本。")
             return lines.joined(separator: "\n")
         }
     }
 
-    public func ledgerContextExtras(conversationId: UUID) throws -> String {
+    public func ledgerContextExtras(conversationId: EntityID) throws -> String {
         let (ledger, conversation) = try writer.read { db -> (Ledger?, Conversation?) in
-            let conversation = try Conversation.fetchOne(db, key: conversationId.uuidString)
-            return (try conversation?.ledgerId.flatMap { try Ledger.fetchOne(db, key: $0.uuidString) }, conversation)
+            let conversation = try Conversation.fetchOne(db, key: conversationId.description)
+            return (try conversation?.ledgerId.flatMap { try Ledger.fetchOne(db, key: $0.description) }, conversation)
         }
         var lines: [String] = []
         if let note = ledger?.note { lines.append("账本描述：\(note)") }
@@ -44,13 +44,13 @@ extension LedgerStore {
         return lines.joined(separator: "\n")
     }
 
-    private static func ledgerSummary(_ db: Database, _ ledger: Ledger, actorId: UUID) throws -> String {
-        let names = try Participant.filter(Column("ledgerId") == ledger.id.uuidString && Column("deletedAt") == nil)
+    private static func ledgerSummary(_ db: Database, _ ledger: Ledger, actorId: EntityID) throws -> String {
+        let names = try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil)
             .order(Column("createdAt")).fetchAll(db).map(\.name)
         var line = "- \(ledger.name)"
         if let dates = dateRange(ledger) { line += "（\(dates)）" }
         line += "：成员 \(names.joined(separator: "、"))；记账 \(ledger.defaultCurrency)，结算 \(ledger.settlementCurrency)"
-        let me = try Member.filter(Column("ledgerId") == ledger.id.uuidString && Column("actorId") == actorId.uuidString).fetchOne(db)?.participantId
+        let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == actorId.description).fetchOne(db)?.participantId
         let settlement = try fetchSettlement(db, ledgerId: ledger.id)
         if let net = settlement.rows.first(where: { $0.participantId == me })?.net, net.minor != 0 {
             line += "；我\(net.minor > 0 ? "应收" : "应付") \(Money(minor: abs(net.minor), currency: net.currency).formatted)"

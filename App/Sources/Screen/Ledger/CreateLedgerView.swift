@@ -31,7 +31,7 @@ struct CreateLedgerView: View {
     @State private var assistant = CreateLedgerAssistant()
     @State private var instruction = ""
     @State private var showsChat = false
-    @State private var pendingSend: (id: UUID, origin: ChatSendOrigin)?
+    @State private var pendingSend: (id: EntityID, origin: ChatSendOrigin)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var conversationHeight: CGFloat = 120
     @State private var changedFields: Set<String> = []

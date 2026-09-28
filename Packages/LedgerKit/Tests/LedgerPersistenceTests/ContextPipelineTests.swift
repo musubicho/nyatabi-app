@@ -18,7 +18,7 @@ struct ContextPipelineTests {
     }
     private func finish(_ store: LedgerStore, _ run: PreparedAgentRun) throws {
         try store.checkpointAgentMessage(conversationId: run.run.conversationId, runId: run.run.id,
-            id: run.run.id.uuidString + ":final",
+            id: run.run.id.description + ":final",
             payload: #"{"role":"assistant","content":[{"type":"text","text":"done"}],"stopReason":"stop","api":"openai-completions","provider":"openai","model":"test","timestamp":1}"#)
         try store.finishAgentRun(conversationId: run.run.conversationId, runId: run.run.id, status: .complete)
     }
@@ -41,17 +41,17 @@ struct ContextPipelineTests {
     }
 
     @Test func preparedRequestSurvivesRestartAndRecoveryWithoutRerunningMiddleware() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let path = dir.appendingPathComponent("ledger.sqlite")
-        let store = try LedgerStore.onDisk(at: path, actorId: UUID())
+        let store = try LedgerStore.onDisk(at: path, actorId: EntityID())
         let run = try start(store)
         let initial = try assemble(store, run, [ContextMiddleware(id: "context") { _ in [contribution("initial", "original")] }])
         let duplicate = try assemble(store, run, [ContextMiddleware(id: "must-not-run") { _ in throw AgentStoreError.invalidMessage }])
         #expect(duplicate.snapshot.entries == initial.snapshot.entries)
         try store.finishAgentRun(conversationId: run.run.conversationId, runId: run.run.id, status: .failed)
-        let reopened = try LedgerStore.onDisk(at: path, actorId: UUID())
+        let reopened = try LedgerStore.onDisk(at: path, actorId: EntityID())
         let resumed = try #require(try reopened.resumeAgentRun(runId: run.run.id))
         let recovered = try assemble(reopened, resumed, [ContextMiddleware(id: "must-not-run") { _ in throw AgentStoreError.invalidMessage }])
         #expect(recovered.sessionId == initial.sessionId)
@@ -62,7 +62,7 @@ struct ContextPipelineTests {
     @Test func memoryProvenanceDeduplicationAndConflict() throws {
         let store = try LedgerStore.inMemory()
         let run = try start(store)
-        let externalSession = UUID()
+        let externalSession = EntityID()
         let provider = ContextMiddleware(id: "memory") { context in
             [
                 ContextContribution(id: "self", kind: .memory, placement: .beforeCurrentUserMessage, content: [.text("already known")], source: "extractor", sourceSessionId: context.sessionId),
@@ -102,20 +102,20 @@ struct ContextPipelineTests {
         let changed = try store.beginAgentRun(conversationId: first.run.conversationId, text: "new model")
         let rotated = try assemble(store, changed, [], key: "new-model")
         #expect(rotated.sessionId != sent.sessionId)
-        #expect(rotated.snapshot.entries.contains { $0.id == image.run.userMessageId.uuidString })
+        #expect(rotated.snapshot.entries.contains { $0.id == image.run.userMessageId.description })
     }
 
     @Test func toolBatchCheckpointAndRecoveryKeepVirtualSuffix() throws {
         let store = try LedgerStore.inMemory()
         let run = try start(store)
         let initial = try assemble(store, run, [])
-        let assistantId = run.run.id.uuidString + ":1"
+        let assistantId = run.run.id.description + ":1"
         let payload = #"{"role":"assistant","content":[{"type":"toolCall","id":"call-1","name":"unknown","arguments":{}}],"stopReason":"toolUse","api":"openai-completions","provider":"openai","model":"test","timestamp":1}"#
         try store.checkpointAgentMessage(conversationId: run.run.conversationId, runId: run.run.id, id: assistantId, payload: payload)
         #expect(throws: AgentStoreError.invalidMessage) {
             try store.prepareContext(run, configurationKey: "config", systemPrompt: "fixed rules", afterTools: true, middleware: [])
         }
-        try store.checkpointAgentMessage(conversationId: run.run.conversationId, runId: run.run.id, id: run.run.id.uuidString + ":2",
+        try store.checkpointAgentMessage(conversationId: run.run.conversationId, runId: run.run.id, id: run.run.id.description + ":2",
             payload: #"{"role":"toolResult","toolCallId":"call-1","toolName":"unknown","content":[{"type":"text","text":"unknown tool"}],"isError":true,"timestamp":2}"#)
         let next = try store.prepareContext(run, configurationKey: "config", systemPrompt: "fixed rules", afterTools: true,
             middleware: [ContextMiddleware(id: "reminder") { _ in [contribution("next", "do not retry unknown tool", .afterToolResults)] }])
@@ -141,14 +141,14 @@ struct ContextPipelineTests {
         let next = try store.beginAgentRun(conversationId: first.run.conversationId, text: "continue")
         #expect(try store.contextCompactionPlan(next) == nil) // Warm prefix stays intact.
         let plan = try #require(try store.contextCompactionPlan(next, now: Date().addingTimeInterval(1900)))
-        #expect(plan.input.contains(first.run.userMessageId.uuidString))
-        #expect(!plan.input.contains(runs.last!.run.userMessageId.uuidString))
+        #expect(plan.input.contains(first.run.userMessageId.description))
+        #expect(!plan.input.contains(runs.last!.run.userMessageId.description))
         let before = try store.agentTranscript(conversationId: first.run.conversationId).count
         let compacted = try store.prepareContext(next, configurationKey: "config", systemPrompt: "fixed rules",
             compaction: ContextCompaction(plan: plan, summary: "Remember the original goal."), middleware: [])
         #expect(compacted.sessionId != plan.sessionId)
-        #expect(!compacted.snapshot.entries.contains { $0.id == first.run.userMessageId.uuidString })
-        #expect(compacted.snapshot.entries.contains { $0.id == runs.last!.run.userMessageId.uuidString })
+        #expect(!compacted.snapshot.entries.contains { $0.id == first.run.userMessageId.description })
+        #expect(compacted.snapshot.entries.contains { $0.id == runs.last!.run.userMessageId.description })
         #expect(compacted.snapshot.entries.first?.message.text.contains("Remember the original goal.") == true)
         #expect(try store.agentTranscript(conversationId: first.run.conversationId).count == before)
         #expect(try store.writer.read { try Message.filter(Column("role") == "user").fetchCount($0) } == 7)
@@ -161,7 +161,7 @@ struct ContextPipelineTests {
         let changed = try store.beginAgentRun(conversationId: first.run.conversationId, text: "new config")
         let rotated = try assemble(store, changed, [], key: "changed")
         #expect(rotated.snapshot.entries.first?.message.text.contains("Remember the original goal.") == true)
-        #expect(!rotated.snapshot.entries.contains { $0.id == first.run.userMessageId.uuidString })
+        #expect(!rotated.snapshot.entries.contains { $0.id == first.run.userMessageId.description })
     }
 
     @Test func hardLimitCompactsAndUnsentFailureCanRetryWithoutCuttingTools() throws {
@@ -190,7 +190,7 @@ struct ContextPipelineTests {
         }
         _ = try store.prepareContext(retry, configurationKey: "config", systemPrompt: "fixed rules",
             compaction: ContextCompaction(plan: retryPlan, summary: "completed history"), middleware: [])
-        try store.checkpointAgentMessage(conversationId: retry.run.conversationId, runId: retry.run.id, id: retry.run.id.uuidString + ":1",
+        try store.checkpointAgentMessage(conversationId: retry.run.conversationId, runId: retry.run.id, id: retry.run.id.description + ":1",
             payload: #"{"role":"assistant","content":[{"type":"toolCall","id":"call-compact","name":"unknown","arguments":{}}],"stopReason":"toolUse","api":"openai-completions","provider":"openai","model":"test","timestamp":1}"#)
         #expect(try store.contextCompactionPlan(retry) == nil)
     }

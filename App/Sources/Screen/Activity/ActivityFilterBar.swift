@@ -1,9 +1,10 @@
+import LedgerDomain
 import LedgerPersistence
 import UIKit
 
 final class ActivityFilterBar: UIView {
     struct Options: Equatable {
-        var members: [(id: UUID, name: String)] = []
+        var members: [(id: EntityID, name: String)] = []
         var categories: [String] = []
         var days: [DateComponents] = []
         var hasMe = false
@@ -112,7 +113,7 @@ final class ActivityFilterBar: UIView {
     }
 
     private func memberMenu() -> UIMenu {
-        func group(_ title: String, _ keyPath: WritableKeyPath<ActivityFilter, Set<UUID>>) -> UIMenu {
+        func group(_ title: String, _ keyPath: WritableKeyPath<ActivityFilter, Set<EntityID>>) -> UIMenu {
             UIMenu(title: title, options: .displayInline, children: options.members.map { member in
                 UIAction(title: member.name, attributes: .keepsMenuPresented, state: filter[keyPath: keyPath].contains(member.id) ? .on : .off) { [weak self] _ in
                     self?.update { $0[keyPath: keyPath].formSymmetricDifference([member.id]) }

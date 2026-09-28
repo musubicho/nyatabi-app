@@ -72,11 +72,11 @@ struct AgentSettings: Equatable {
         return url.scheme == "https" || (url.scheme == "http" && ["127.0.0.1", "localhost", "::1"].contains(host))
     }
 
-    func configuration(conversationId: UUID, systemPrompt: String) throws -> AgentConfiguration {
+    func configuration(conversationId: EntityID, systemPrompt: String) throws -> AgentConfiguration {
         guard let url = URL(string: provider == .anthropic ? "https://api.anthropic.com" : baseURL) else {
             throw AgentError.invalidConfiguration("Invalid provider URL")
         }
-        return AgentConfiguration(conversationID: conversationId.uuidString, systemPrompt: systemPrompt,
+        return AgentConfiguration(conversationID: conversationId.description, systemPrompt: systemPrompt,
             model: AgentModel(id: model, api: provider == .anthropic ? .anthropic : .openAI, baseURL: url,
                               supportsImages: readsImages, maxTokens: provider == .anthropic ? 16_000 : 0), apiKey: apiKey)
     }

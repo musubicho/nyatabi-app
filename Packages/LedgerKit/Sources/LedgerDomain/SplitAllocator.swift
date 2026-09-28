@@ -3,24 +3,24 @@ import Foundation
 public enum DomainError: Error, Equatable, Sendable {
     case noLines
     case noItemLine
-    case noConsumers(lineId: UUID)
-    case exactSharesMismatch(lineId: UUID)
+    case noConsumers(lineId: EntityID)
+    case exactSharesMismatch(lineId: EntityID)
     case noPayments
     case paymentsMismatch(expected: Int64, actual: Int64)
-    case participantNotInLedger(UUID)
+    case participantNotInLedger(EntityID)
     case invalidAmount
     case invalidDateRange
     case sameParticipant
 }
 
 public struct LineAllocation: Hashable, Sendable {
-    public var lineId: UUID
-    public var participantId: UUID
+    public var lineId: EntityID
+    public var participantId: EntityID
     public var owedMinor: Int64
 }
 
 public enum SplitAllocator {
-    public static func allocate(amount: Int64, weights: [UUID: Int64]) -> [UUID: Int64] {
+    public static func allocate(amount: Int64, weights: [EntityID: Int64]) -> [EntityID: Int64] {
         let positive = weights.filter { $0.value > 0 }
         let totalWeight = positive.values.reduce(0, +)
         var result = weights.mapValues { _ in Int64(0) }
@@ -32,7 +32,7 @@ public enum SplitAllocator {
             result[id] = share
             remainder -= share
         }
-        for id in positive.keys.sorted(by: { $0.uuidString < $1.uuidString }) where remainder > 0 {
+        for id in positive.keys.sorted(by: { $0.description < $1.description }) where remainder > 0 {
             result[id]! += 1
             remainder -= 1
         }
@@ -44,11 +44,11 @@ public enum SplitAllocator {
         guard lines.contains(where: { $0.kind == .item }) else { throw DomainError.noItemLine }
         let consumersByLine = Dictionary(grouping: consumers, by: \.lineId)
         var allocations: [LineAllocation] = []
-        var itemSubtotals: [UUID: Int64] = [:]
+        var itemSubtotals: [EntityID: Int64] = [:]
 
         for line in lines.sorted(by: { $0.sortOrder < $1.sortOrder }) where line.splitRule != .proportional {
             let lineConsumers = consumersByLine[line.id] ?? []
-            let shares: [UUID: Int64]
+            let shares: [EntityID: Int64]
             switch line.splitRule {
             case .weighted:
                 let weights = Dictionary(uniqueKeysWithValues: lineConsumers.map { ($0.participantId, $0.weight) })

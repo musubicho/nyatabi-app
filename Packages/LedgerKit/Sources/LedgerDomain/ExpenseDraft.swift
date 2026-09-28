@@ -21,11 +21,11 @@ public struct LineDraft: Hashable, Sendable {
 }
 
 public struct ConsumerDraft: Hashable, Sendable {
-    public var participantId: UUID
+    public var participantId: EntityID
     public var weight: Int64
     public var exactMinor: Int64?
 
-    public init(_ participantId: UUID, weight: Int64 = 1, exactMinor: Int64? = nil) {
+    public init(_ participantId: EntityID, weight: Int64 = 1, exactMinor: Int64? = nil) {
         self.participantId = participantId
         self.weight = weight
         self.exactMinor = exactMinor
@@ -33,11 +33,11 @@ public struct ConsumerDraft: Hashable, Sendable {
 }
 
 public struct PaymentDraft: Hashable, Sendable {
-    public var participantId: UUID
+    public var participantId: EntityID
     public var amountMinor: Int64
     public var method: String?
 
-    public init(_ participantId: UUID, amountMinor: Int64, method: String? = nil) {
+    public init(_ participantId: EntityID, amountMinor: Int64, method: String? = nil) {
         self.participantId = participantId
         self.amountMinor = amountMinor
         self.method = method
@@ -45,7 +45,7 @@ public struct PaymentDraft: Hashable, Sendable {
 }
 
 public struct ExpenseDraft: Hashable, Sendable {
-    public var ledgerId: UUID
+    public var ledgerId: EntityID
     public var merchant: String
     public var note: String?
     public var category: String?
@@ -59,7 +59,7 @@ public struct ExpenseDraft: Hashable, Sendable {
     public var lines: [LineDraft]
     public var payments: [PaymentDraft]
 
-    public init(ledgerId: UUID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft]) {
+    public init(ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft]) {
         self.ledgerId = ledgerId
         self.merchant = merchant
         self.note = note
@@ -88,7 +88,7 @@ public struct ExpenseAggregate: Hashable, Sendable {
 }
 
 public enum ExpenseBuilder {
-    public static func build(_ draft: ExpenseDraft, ledgerParticipantIds: Set<UUID>, actorId: UUID, now: Date = Date(), expenseId: UUID = UUID()) throws -> ExpenseAggregate {
+    public static func build(_ draft: ExpenseDraft, ledgerParticipantIds: Set<EntityID>, actorId: EntityID, now: Date = Date(), expenseId: EntityID = EntityID()) throws -> ExpenseAggregate {
         guard !draft.payments.isEmpty else { throw DomainError.noPayments }
         let paid = draft.payments.reduce(0) { $0 + $1.amountMinor }
         guard paid == draft.totalMinor else { throw DomainError.paymentsMismatch(expected: draft.totalMinor, actual: paid) }
@@ -105,7 +105,7 @@ public enum ExpenseBuilder {
         var lines: [ExpenseLine] = []
         var consumers: [LineConsumer] = []
         for (index, lineDraft) in draft.lines.enumerated() {
-            let line = ExpenseLine(id: UUID(), expenseId: expenseId, kind: lineDraft.kind, name: lineDraft.name, quantity: lineDraft.quantity, unitMinor: lineDraft.unitMinor, amountMinor: lineDraft.amountMinor, splitRule: lineDraft.splitRule, sortOrder: Int64(index))
+            let line = ExpenseLine(id: EntityID(), expenseId: expenseId, kind: lineDraft.kind, name: lineDraft.name, quantity: lineDraft.quantity, unitMinor: lineDraft.unitMinor, amountMinor: lineDraft.amountMinor, splitRule: lineDraft.splitRule, sortOrder: Int64(index))
             lines.append(line)
             consumers += lineDraft.consumers.map { LineConsumer(lineId: line.id, participantId: $0.participantId, weight: $0.weight, exactMinor: $0.exactMinor) }
         }
@@ -117,9 +117,9 @@ public enum ExpenseBuilder {
 
     public static func journal(for expense: Expense, lines: [ExpenseLine], consumers: [LineConsumer], payments: [ExpensePayment]) throws -> (JournalTx, [JournalEntry]) {
         let allocations = try SplitAllocator.allocate(lines: lines, consumers: consumers)
-        let tx = JournalTx(id: UUID(), ledgerId: expense.ledgerId, sourceType: .expense, sourceId: expense.id, occurredAt: expense.occurredAt)
-        var entries = payments.map { JournalEntry(id: UUID(), txId: tx.id, participantId: $0.participantId, currency: expense.currency, amountMinor: $0.amountMinor) }
-        entries += allocations.map { JournalEntry(id: UUID(), txId: tx.id, participantId: $0.participantId, currency: expense.currency, amountMinor: -$0.owedMinor, lineId: $0.lineId) }
+        let tx = JournalTx(id: EntityID(), ledgerId: expense.ledgerId, sourceType: .expense, sourceId: expense.id, occurredAt: expense.occurredAt)
+        var entries = payments.map { JournalEntry(id: EntityID(), txId: tx.id, participantId: $0.participantId, currency: expense.currency, amountMinor: $0.amountMinor) }
+        entries += allocations.map { JournalEntry(id: EntityID(), txId: tx.id, participantId: $0.participantId, currency: expense.currency, amountMinor: -$0.owedMinor, lineId: $0.lineId) }
         return (tx, entries)
     }
 }

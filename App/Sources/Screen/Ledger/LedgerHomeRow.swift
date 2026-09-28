@@ -13,7 +13,7 @@ struct LedgerHomeRow: Identifiable {
     var firstAt: Date?
     var lastAt: Date?
     var touchedAt: Date
-    var id: UUID { ledger.id }
+    var id: EntityID { ledger.id }
 }
 
 struct LedgerHomeRowView: View {

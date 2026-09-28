@@ -8,12 +8,11 @@ public enum SyncLedgerState: String, Hashable, Sendable, Codable {
 
 public struct SyncLedger: Hashable, Sendable, Codable, FetchableRecord, PersistableRecord {
     public static let databaseTableName = "syncLedger"
-    public var ledgerId: UUID
+    public var ledgerId: EntityID
     public var cursor: Int64
     public var state: SyncLedgerState
     public var sharedAt: Date
 
-    public static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .uppercaseString }
 }
 
 public enum SyncWriteError: Error, Equatable, Sendable, LocalizedError {
@@ -32,35 +31,35 @@ extension LedgerStore {
         try writer.read { try SyncLedger.order(Column("sharedAt")).fetchAll($0) }
     }
 
-    public func observeSyncLedger(ledgerId: UUID) -> ValueObservation<ValueReducers.Fetch<SyncLedger?>> {
-        ValueObservation.tracking { try SyncLedger.fetchOne($0, key: ledgerId.uuidString) }
+    public func observeSyncLedger(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<SyncLedger?>> {
+        ValueObservation.tracking { try SyncLedger.fetchOne($0, key: ledgerId.description) }
     }
 
-    public func markShared(ledgerId: UUID) throws {
+    public func markShared(ledgerId: EntityID) throws {
         try writer.write { db in
-            let previous = try SyncLedger.fetchOne(db, key: ledgerId.uuidString)?.state
+            let previous = try SyncLedger.fetchOne(db, key: ledgerId.description)?.state
             try db.execute(sql: """
                 INSERT INTO syncLedger (ledgerId, cursor, state, sharedAt) VALUES (?, 0, 'active', ?)
                 ON CONFLICT(ledgerId) DO UPDATE SET state = 'active'
-                """, arguments: [ledgerId.uuidString, Date()])
+                """, arguments: [ledgerId.description, Date()])
             guard previous == .discarded,
-                  let latest = try SyncAction.filter(Column("entity") == SyncEntity.ledger.rawValue && Column("entityId") == ledgerId.uuidString)
+                  let latest = try SyncAction.filter(Column("entity") == SyncEntity.ledger.rawValue && Column("entityId") == ledgerId.description)
                     .order(Column("id").desc).fetchOne(db) else { return }
             try SyncLog.restore(db, latest)
         }
     }
 
-    public func setSyncState(ledgerId: UUID, _ state: SyncLedgerState) throws {
-        try writer.write { try $0.execute(sql: "UPDATE syncLedger SET state = ? WHERE ledgerId = ?", arguments: [state.rawValue, ledgerId.uuidString]) }
+    public func setSyncState(ledgerId: EntityID, _ state: SyncLedgerState) throws {
+        try writer.write { try $0.execute(sql: "UPDATE syncLedger SET state = ? WHERE ledgerId = ?", arguments: [state.rawValue, ledgerId.description]) }
     }
 
-    public func advanceCursor(ledgerId: UUID, to seq: Int64) throws {
-        try writer.write { try $0.execute(sql: "UPDATE syncLedger SET cursor = MAX(cursor, ?) WHERE ledgerId = ?", arguments: [seq, ledgerId.uuidString]) }
+    public func advanceCursor(ledgerId: EntityID, to seq: Int64) throws {
+        try writer.write { try $0.execute(sql: "UPDATE syncLedger SET cursor = MAX(cursor, ?) WHERE ledgerId = ?", arguments: [seq, ledgerId.description]) }
     }
 
-    public func pendingActions(ledgerId: UUID, limit: Int) throws -> [SyncAction] {
+    public func pendingActions(ledgerId: EntityID, limit: Int) throws -> [SyncAction] {
         try writer.read { db in
-            try SyncAction.filter(Column("ledgerId") == ledgerId.uuidString && Column("serverSeq") == nil).order(Column("id")).limit(limit).fetchAll(db)
+            try SyncAction.filter(Column("ledgerId") == ledgerId.description && Column("serverSeq") == nil).order(Column("id")).limit(limit).fetchAll(db)
         }
     }
 
@@ -82,42 +81,42 @@ extension LedgerStore {
         try writer.read { try SyncAction.filter(Column("serverSeq") == -1).fetchCount($0) }
     }
 
-    public func discardLocalCopy(ledgerId: UUID) throws {
+    public func discardLocalCopy(ledgerId: EntityID) throws {
         try writer.write { db in
-            guard try SyncLedger.fetchOne(db, key: ledgerId.uuidString)?.state == .removed else { return }
-            try db.execute(sql: "UPDATE syncLedger SET state = 'discarded' WHERE ledgerId = ?", arguments: [ledgerId.uuidString])
-            try db.execute(sql: "UPDATE ledger SET deletedAt = ? WHERE id = ?", arguments: [Date(), ledgerId.uuidString])
+            guard try SyncLedger.fetchOne(db, key: ledgerId.description)?.state == .removed else { return }
+            try db.execute(sql: "UPDATE syncLedger SET state = 'discarded' WHERE ledgerId = ?", arguments: [ledgerId.description])
+            try db.execute(sql: "UPDATE ledger SET deletedAt = ? WHERE id = ?", arguments: [Date(), ledgerId.description])
         }
     }
 
-    public func hasClaimed(ledgerId: UUID) throws -> Bool {
+    public func hasClaimed(ledgerId: EntityID) throws -> Bool {
         try writer.read { db in
-            try Member.filter(Column("ledgerId") == ledgerId.uuidString && Column("actorId") == actorId.uuidString && Column("deletedAt") == nil).fetchCount(db) > 0
+            try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == actorId.description && Column("deletedAt") == nil).fetchCount(db) > 0
         }
     }
 
-    public func unclaimedParticipants(ledgerId: UUID) throws -> [Participant] {
+    public func unclaimedParticipants(ledgerId: EntityID) throws -> [Participant] {
         try writer.read { db in
             try Participant.fetchAll(db, sql: """
                 SELECT p.* FROM participant p
                 WHERE p.ledgerId = ? AND p.deletedAt IS NULL
                 AND NOT EXISTS (SELECT 1 FROM member m WHERE m.participantId = p.id AND m.deletedAt IS NULL)
                 ORDER BY p.createdAt, p.name
-                """, arguments: [ledgerId.uuidString])
+                """, arguments: [ledgerId.description])
         }
     }
 
-    public func claim(ledgerId: UUID, participantId: UUID) throws {
+    public func claim(ledgerId: EntityID, participantId: EntityID) throws {
         try syncWrite { db in try Self.insertMember(db, ledgerId: ledgerId, participantId: participantId, actorId: actorId) }
     }
 
     @discardableResult
-    public func claimAsNew(ledgerId: UUID, name: String) throws -> Participant {
+    public func claimAsNew(ledgerId: EntityID, name: String) throws -> Participant {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         return try syncWrite { db in
             let now = Date()
-            let participant = Participant(id: UUID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+            let participant = Participant(id: EntityID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
             try participant.insert(db)
             try SyncLog.touch(db, .participant, participant.id)
             try Self.insertMember(db, ledgerId: ledgerId, participantId: participant.id, actorId: actorId)
@@ -125,34 +124,34 @@ extension LedgerStore {
         }
     }
 
-    private static func insertMember(_ db: Database, ledgerId: UUID, participantId: UUID, actorId: UUID) throws {
+    private static func insertMember(_ db: Database, ledgerId: EntityID, participantId: EntityID, actorId: EntityID) throws {
         let now = Date()
-        let member = Member(id: UUID(), ledgerId: ledgerId, participantId: participantId, actorId: actorId, role: .editor,
+        let member = Member(id: EntityID(), ledgerId: ledgerId, participantId: participantId, actorId: actorId, role: .editor,
                             createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try member.insert(db)
         try SyncLog.touch(db, .member, member.id)
     }
 
-    public func overwrittenExpense(id: UUID) throws -> OverwrittenExpense? {
+    public func overwrittenExpense(id: EntityID) throws -> OverwrittenExpense? {
         try writer.read { db in
-            let latest = SyncAction.filter(Column("entity") == SyncEntity.expense.rawValue && Column("entityId") == id.uuidString).order(Column("id").desc)
+            let latest = SyncAction.filter(Column("entity") == SyncEntity.expense.rawValue && Column("entityId") == id.description).order(Column("id").desc)
             guard let winner = try latest.fetchOne(db), winner.actorId != actorId,
-                  let mine = try latest.filter(Column("actorId") == actorId.uuidString).fetchOne(db) else { return nil }
+                  let mine = try latest.filter(Column("actorId") == actorId.description).fetchOne(db) else { return nil }
             let editor = try String.fetchOne(db, sql: """
                 SELECT p.name FROM member m JOIN participant p ON p.id = m.participantId
                 WHERE m.ledgerId = ? AND m.actorId = ? AND m.deletedAt IS NULL
-                """, arguments: [winner.ledgerId.uuidString, winner.actorId.uuidString])
+                """, arguments: [winner.ledgerId.description, winner.actorId.description])
             return OverwrittenExpense(editorName: editor, mine: mine)
         }
     }
 
-    public func restoreMyVersion(expenseId: UUID) throws {
+    public func restoreMyVersion(expenseId: EntityID) throws {
         guard let overwritten = try overwrittenExpense(id: expenseId) else { return }
         try syncWrite { db in
-            let current = try Expense.fetchOne(db, key: expenseId.uuidString)?.version ?? 0
+            let current = try Expense.fetchOne(db, key: expenseId.description)?.version ?? 0
             try SyncLog.restore(db, overwritten.mine)
             try db.execute(sql: "UPDATE expense SET version = ?, updatedAt = ?, updatedBy = ? WHERE id = ?",
-                           arguments: [current + 1, Date(), actorId.uuidString, expenseId.uuidString])
+                           arguments: [current + 1, Date(), actorId.description, expenseId.description])
             try SyncLog.touch(db, .expense, expenseId)
         }
     }

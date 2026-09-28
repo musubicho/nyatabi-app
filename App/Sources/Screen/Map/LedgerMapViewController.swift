@@ -30,21 +30,21 @@ final class MapPinAnnotation: NSObject, MKAnnotation {
 }
 
 final class LedgerMapViewController: UIViewController {
-    private let ledgerId: UUID
-    private let initialPlaceId: UUID?
+    private let ledgerId: EntityID
+    private let initialPlaceId: EntityID?
     private var didSelectInitialPlace = false
     private let mapView = MKMapView()
     private let emptyLabel = UILabel()
     private var previewHost: UIHostingController<MapPreviewCard>?
-    private var pinsById: [UUID: LedgerPersistence.MapPin] = [:]
-    private var selectedPinId: UUID?
+    private var pinsById: [EntityID: LedgerPersistence.MapPin] = [:]
+    private var selectedPinId: EntityID?
     private var observation: AnyDatabaseCancellable?
     private var didFitInitialPins = false
     private var latestPins: [LedgerPersistence.MapPin] = []
     private var isApplyingDiff = false
-    private var myParticipantId: UUID?
+    private var myParticipantId: EntityID?
 
-    init(ledgerId: UUID, initialPlaceId: UUID? = nil) {
+    init(ledgerId: EntityID, initialPlaceId: EntityID? = nil) {
         self.ledgerId = ledgerId
         self.initialPlaceId = initialPlaceId
         super.init(nibName: nil, bundle: nil)
@@ -66,7 +66,7 @@ final class LedgerMapViewController: UIViewController {
     private func loadMyParticipant() {
         let store = AppServices.store
         myParticipantId = try? store.writer.read { db in
-            try Member.filter(Column("ledgerId") == ledgerId.uuidString && Column("actorId") == store.actorId.uuidString)
+            try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == store.actorId.description)
                 .fetchOne(db)?.participantId
         }
     }
@@ -110,7 +110,7 @@ final class LedgerMapViewController: UIViewController {
     private func fetchRates() -> (currency: String?, rates: [String: Decimal]) {
         let store = AppServices.store
         return (try? store.writer.read { db in
-            let currency = try Ledger.fetchOne(db, key: ledgerId.uuidString)?.settlementCurrency
+            let currency = try Ledger.fetchOne(db, key: ledgerId.description)?.settlementCurrency
             let rates = Dictionary(uniqueKeysWithValues: try LedgerStore.fetchRates(db, ledgerId: ledgerId).map { ($0.currency, $0.rate) })
             return (currency, rates)
         }) ?? (nil, [:])

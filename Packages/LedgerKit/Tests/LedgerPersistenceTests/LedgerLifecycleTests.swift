@@ -4,8 +4,8 @@ import LedgerDomain
 import LedgerPersistence
 import Testing
 
-private func fetch(_ store: LedgerStore, _ id: UUID) throws -> Ledger? {
-    try store.writer.read { try Ledger.fetchOne($0, key: id.uuidString) }
+private func fetch(_ store: LedgerStore, _ id: EntityID) throws -> Ledger? {
+    try store.writer.read { try Ledger.fetchOne($0, key: id.description) }
 }
 
 @Test func archiveAndUnarchiveToggleArchivedAt() throws {
@@ -36,6 +36,6 @@ private func fetch(_ store: LedgerStore, _ id: UUID) throws -> Ledger? {
 
 @Test func lifecycleChangesOnMissingLedgerThrow() throws {
     let store = try LedgerStore.inMemory()
-    #expect(throws: (any Error).self) { try store.archiveLedger(id: UUID()) }
-    #expect(throws: (any Error).self) { try store.deleteLedger(id: UUID()) }
+    #expect(throws: (any Error).self) { try store.archiveLedger(id: EntityID()) }
+    #expect(throws: (any Error).self) { try store.deleteLedger(id: EntityID()) }
 }

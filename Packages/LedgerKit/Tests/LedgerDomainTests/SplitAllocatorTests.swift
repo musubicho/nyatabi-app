@@ -2,9 +2,9 @@ import Foundation
 import LedgerDomain
 import Testing
 
-private let a = UUID(uuidString: "00000000-0000-0000-0000-00000000000A")!
-private let b = UUID(uuidString: "00000000-0000-0000-0000-00000000000B")!
-private let c = UUID(uuidString: "00000000-0000-0000-0000-00000000000C")!
+private let a = EntityID(rawValue: 10)
+private let b = EntityID(rawValue: 11)
+private let c = EntityID(rawValue: 12)
 
 @Test func equalSplitDistributesRemainderByIdAscending() {
     let result = SplitAllocator.allocate(amount: 100, weights: [c: 1, a: 1, b: 1])
@@ -27,8 +27,8 @@ private let c = UUID(uuidString: "00000000-0000-0000-0000-00000000000C")!
 }
 
 @Test func expenseAllocationCoversAllRules() throws {
-    let expenseId = UUID()
-    let pasta = UUID(), drink = UUID(), chicken = UUID(), tax = UUID()
+    let expenseId = EntityID()
+    let pasta = EntityID(), drink = EntityID(), chicken = EntityID(), tax = EntityID()
     let lines = [
         ExpenseLine(id: pasta, expenseId: expenseId, kind: .item, name: "pasta", quantity: 1, amountMinor: 1200, splitRule: .weighted, sortOrder: 0),
         ExpenseLine(id: drink, expenseId: expenseId, kind: .item, name: "drink", quantity: 1, amountMinor: 400, splitRule: .exact, sortOrder: 1),
@@ -51,7 +51,7 @@ private let c = UUID(uuidString: "00000000-0000-0000-0000-00000000000C")!
 }
 
 @Test func exactMustSumToLineAmount() {
-    let expenseId = UUID(), line = UUID()
+    let expenseId = EntityID(), line = EntityID()
     let lines = [ExpenseLine(id: line, expenseId: expenseId, kind: .item, name: "x", quantity: 1, amountMinor: 100, splitRule: .exact, sortOrder: 0)]
     let consumers = [LineConsumer(lineId: line, participantId: a, exactMinor: 60), LineConsumer(lineId: line, participantId: b, exactMinor: 30)]
     #expect(throws: DomainError.exactSharesMismatch(lineId: line)) {
@@ -60,7 +60,7 @@ private let c = UUID(uuidString: "00000000-0000-0000-0000-00000000000C")!
 }
 
 @Test func weightedLineNeedsPositiveWeight() {
-    let expenseId = UUID(), line = UUID()
+    let expenseId = EntityID(), line = EntityID()
     let lines = [ExpenseLine(id: line, expenseId: expenseId, kind: .item, name: "x", quantity: 1, amountMinor: 100, splitRule: .weighted, sortOrder: 0)]
     #expect(throws: DomainError.noConsumers(lineId: line)) {
         try SplitAllocator.allocate(lines: lines, consumers: [LineConsumer(lineId: line, participantId: a, weight: 0)])

@@ -40,7 +40,7 @@ import Testing
     #expect(settlement.currency == "CNY")
     #expect(settlement.missingRates.isEmpty)
 
-    let expected: [UUID: Int64] = [willow.id: 1_061_051, innei.id: -279_312, nuka.id: -232_715, razumi.id: -549_023]
+    let expected: [EntityID: Int64] = [willow.id: 1_061_051, innei.id: -279_312, nuka.id: -232_715, razumi.id: -549_023]
     let net = Dictionary(uniqueKeysWithValues: settlement.rows.map { ($0.participantId, $0.net.minor) })
     for (id, cents) in expected {
         // Shares are rounded to 1 yen / 1 US cent before conversion, while the spreadsheet divides converted totals exactly.
@@ -86,7 +86,7 @@ import Testing
     #expect(stored.first?.asOf == "2026-09-22")
 
     try store.setSettlementCurrency(ledgerId: ledger.id, currency: "USD")
-    let after = try store.writer.read { db in (try Ledger.fetchOne(db, key: ledger.id.uuidString), try LedgerStore.fetchRates(db, ledgerId: ledger.id)) }
+    let after = try store.writer.read { db in (try Ledger.fetchOne(db, key: ledger.id.description), try LedgerStore.fetchRates(db, ledgerId: ledger.id)) }
     #expect(after.0?.settlementCurrency == "USD")
     #expect(after.1.isEmpty)
 }

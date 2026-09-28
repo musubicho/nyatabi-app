@@ -19,17 +19,17 @@ public struct EditableExpense: Hashable, Sendable {
 }
 
 extension LedgerStore {
-    public func editableExpense(id: UUID) throws -> EditableExpense {
+    public func editableExpense(id: EntityID) throws -> EditableExpense {
         try writer.read { db in
-            guard let expense = try Expense.fetchOne(db, key: id.uuidString), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+            guard let expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
             return EditableExpense(draft: try Self.storedDraft(db, expense), version: expense.version)
         }
     }
 
     @discardableResult
-    public func updateExpense(id: UUID, _ draft: ExpenseDraft, expectedVersion: Int64) throws -> Int64 {
+    public func updateExpense(id: EntityID, _ draft: ExpenseDraft, expectedVersion: Int64) throws -> Int64 {
         try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: id.uuidString), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
             guard expense.version == expectedVersion else { throw ExpenseStoreError.versionConflict }
             expense.merchant = draft.merchant
             expense.note = draft.note
@@ -45,22 +45,22 @@ extension LedgerStore {
         }
     }
 
-    public func deleteExpense(id: UUID) throws {
+    public func deleteExpense(id: EntityID) throws {
         try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: id.uuidString), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
             expense.deletedAt = Date()
             expense.updatedAt = Date()
             expense.updatedBy = actorId
             expense.version += 1
             try expense.update(db)
-            try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [id.uuidString])
+            try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [id.description])
             try SyncLog.touch(db, .expense, id)
         }
     }
 
-    public func restoreExpense(id: UUID) throws {
+    public func restoreExpense(id: EntityID) throws {
         try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: id.uuidString), expense.deletedAt != nil else { throw ExpenseStoreError.notFound }
+            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt != nil else { throw ExpenseStoreError.notFound }
             let draft = try Self.storedDraft(db, expense)
             expense.deletedAt = nil
             try Self.replaceContents(db, &expense, draft, actorId: actorId)
@@ -68,9 +68,9 @@ extension LedgerStore {
     }
 
     static func storedDraft(_ db: Database, _ expense: Expense) throws -> ExpenseDraft {
-        let lines = try ExpenseLine.filter(Column("expenseId") == expense.id.uuidString).order(Column("sortOrder")).fetchAll(db)
-        let consumers = try LineConsumer.filter(lines.map(\.id.uuidString).contains(Column("lineId"))).fetchAll(db)
-        let payments = try ExpensePayment.filter(Column("expenseId") == expense.id.uuidString).fetchAll(db)
+        let lines = try ExpenseLine.filter(Column("expenseId") == expense.id.description).order(Column("sortOrder")).fetchAll(db)
+        let consumers = try LineConsumer.filter(lines.map(\.id.description).contains(Column("lineId"))).fetchAll(db)
+        let payments = try ExpensePayment.filter(Column("expenseId") == expense.id.description).fetchAll(db)
         let location = expense.latitude.flatMap { latitude in
             expense.longitude.map { Location(latitude: latitude, longitude: $0, horizontalAccuracy: expense.horizontalAccuracy, source: expense.locationSource ?? .manual) }
         }
@@ -87,14 +87,14 @@ extension LedgerStore {
         )
     }
 
-    private static func replaceContents(_ db: Database, _ expense: inout Expense, _ draft: ExpenseDraft, actorId: UUID) throws {
+    private static func replaceContents(_ db: Database, _ expense: inout Expense, _ draft: ExpenseDraft, actorId: EntityID) throws {
         let participantIds = try Participant
-            .filter(Column("ledgerId") == expense.ledgerId.uuidString && Column("deletedAt") == nil)
+            .filter(Column("ledgerId") == expense.ledgerId.description && Column("deletedAt") == nil)
             .fetchAll(db).map(\.id)
         let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participantIds), actorId: actorId, expenseId: expense.id)
-        try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [expense.id.uuidString])
-        try ExpensePayment.filter(Column("expenseId") == expense.id.uuidString).deleteAll(db)
-        try ExpenseLine.filter(Column("expenseId") == expense.id.uuidString).deleteAll(db)
+        try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [expense.id.description])
+        try ExpensePayment.filter(Column("expenseId") == expense.id.description).deleteAll(db)
+        try ExpenseLine.filter(Column("expenseId") == expense.id.description).deleteAll(db)
         expense.updatedAt = Date()
         expense.updatedBy = actorId
         expense.version += 1

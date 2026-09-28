@@ -9,7 +9,7 @@ import Testing
     let (ledger, _) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     try store.writer.write { db in
         for _ in 0..<2 {
-            try Place(id: UUID(), ledgerId: ledger.id, name: "Lawson", latitude: 26, longitude: 127, provider: "apple", providerId: "p1",
+            try Place(id: EntityID(), ledgerId: ledger.id, name: "Lawson", latitude: 26, longitude: 127, provider: "apple", providerId: "p1",
                       createdAt: Date(), updatedAt: Date()).insert(db)
         }
     }
@@ -35,7 +35,7 @@ import Testing
     #expect(forExpense.first?.entity == .expense && forExpense.first?.serverSeq == nil)
 }
 
-private func twoDevices() throws -> (LedgerStore, LedgerStore, UUID) {
+private func twoDevices() throws -> (LedgerStore, LedgerStore, EntityID) {
     let a = try LedgerStore.inMemory()
     let (ledger, _) = try a.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     let b = try replica(of: a)
@@ -51,9 +51,9 @@ private func sendNew(from source: LedgerStore, to target: LedgerStore) throws {
     let (a, b, ledgerId) = try twoDevices()
     let participant = try a.addParticipant(ledgerId: ledgerId, name: "neko")
     try sendNew(from: a, to: b)
-    try a.writer.write { try $0.execute(sql: "UPDATE participant SET name = 'A' WHERE id = ?", arguments: [participant.id.uuidString]) }
+    try a.writer.write { try $0.execute(sql: "UPDATE participant SET name = 'A' WHERE id = ?", arguments: [participant.id.description]) }
     _ = try a.syncWrite { try SyncLog.touch($0, .participant, participant.id) }
-    try b.writer.write { try $0.execute(sql: "UPDATE participant SET name = 'B' WHERE id = ?", arguments: [participant.id.uuidString]) }
+    try b.writer.write { try $0.execute(sql: "UPDATE participant SET name = 'B' WHERE id = ?", arguments: [participant.id.description]) }
     _ = try b.syncWrite { try SyncLog.touch($0, .participant, participant.id) }
 
     let lastA = try #require(try actions(a).last { $0.entityId == participant.id })
@@ -62,7 +62,7 @@ private func sendNew(from source: LedgerStore, to target: LedgerStore) throws {
 
     try sendNew(from: a, to: b)
     try sendNew(from: b, to: a)
-    let names = try [a, b].map { store in try store.writer.read { try Participant.fetchOne($0, key: participant.id.uuidString)?.name } }
+    let names = try [a, b].map { store in try store.writer.read { try Participant.fetchOne($0, key: participant.id.description)?.name } }
     #expect(names == [winner, winner])
 }
 
@@ -94,12 +94,12 @@ private func sendNew(from source: LedgerStore, to target: LedgerStore) throws {
     let victim = try a.addParticipant(ledgerId: other.id, name: "momo")
     try sendNew(from: a, to: b)
     var forged = try #require(try actions(a).last { $0.entityId == victim.id })
-    forged.id = HLC(physicalMs: Int64(Date().timeIntervalSince1970 * 1000) + 60_000, counter: 0, deviceId: UUID()).id
+    forged.id = HLC(physicalMs: Int64(Date().timeIntervalSince1970 * 1000) + 60_000, counter: 0, deviceId: EntityID()).id
     forged.ledgerId = ledgerId
-    forged.payload = forged.payload.replacingOccurrences(of: other.id.uuidString, with: ledgerId.uuidString)
+    forged.payload = forged.payload.replacingOccurrences(of: other.id.description, with: ledgerId.description)
         .replacingOccurrences(of: "momo", with: "pwned")
     #expect(try b.applyRemote(delivered([forged])).isEmpty)
-    #expect(try b.writer.read { try Participant.fetchOne($0, key: victim.id.uuidString)?.name } == "momo")
+    #expect(try b.writer.read { try Participant.fetchOne($0, key: victim.id.description)?.name } == "momo")
     #expect(try actions(b).contains { $0.id == forged.id } == false)
 }
 
@@ -120,7 +120,7 @@ private func sendNew(from source: LedgerStore, to target: LedgerStore) throws {
 
 @Test func reopeningBackfillsActionsForRowsWrittenBeforeSync() throws {
     let queue = try DatabaseQueue()
-    let actor = UUID()
+    let actor = EntityID()
     let store = try LedgerStore(writer: queue, actorId: actor)
     try exerciseEveryWrite(store)
     try queue.write { try $0.execute(sql: "DELETE FROM action") }
@@ -162,7 +162,7 @@ func concurrentEditsConvergeUnderAnyDeliveryOrderAndClockSkew(seed: UInt64) thro
     let shared = Set(try actions(a).map(\.id))
 
     let dinner = try #require(try a.writer.read {
-        try Expense.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).order(Column("createdAt")).fetchOne($0)
+        try Expense.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchOne($0)
     })
     let editable = try a.editableExpense(id: dinner.id)
     var draft = editable.draft
@@ -197,7 +197,7 @@ func concurrentEditsConvergeUnderAnyDeliveryOrderAndClockSkew(seed: UInt64) thro
 
     try b.archiveLedger(id: ledger.id)
     try deliver(delivered(try actions(b).filter { $0.serverSeq == nil }), to: a)
-    let archived = try [a, b].map { store in try store.writer.read { try Ledger.fetchOne($0, key: ledger.id.uuidString)?.archivedAt != nil } }
+    let archived = try [a, b].map { store in try store.writer.read { try Ledger.fetchOne($0, key: ledger.id.description)?.archivedAt != nil } }
     #expect(archived == [true, true])
 }
 
@@ -213,8 +213,8 @@ func concurrentEditsConvergeUnderAnyDeliveryOrderAndClockSkew(seed: UInt64) thro
     let index = try #require(fresh.firstIndex { $0.entity == .expense })
     fresh[index].payload = fresh[index].payload.replacingOccurrences(of: #""source":"manual""#, with: #""source":"hologram""#)
     #expect(try b.applyRemote(delivered(fresh)).isEmpty)
-    #expect(try b.writer.read { try Expense.fetchOne($0, key: expense.id.uuidString) } == nil)
-    #expect(try b.writer.read { try Participant.fetchOne($0, key: neko.id.uuidString) } != nil)
+    #expect(try b.writer.read { try Expense.fetchOne($0, key: expense.id.description) } == nil)
+    #expect(try b.writer.read { try Participant.fetchOne($0, key: neko.id.description) } != nil)
 }
 
 @Test func actionFromFarFutureIsDeferredAndDoesNotMoveTheClock() throws {
@@ -242,9 +242,48 @@ func concurrentEditsConvergeUnderAnyDeliveryOrderAndClockSkew(seed: UInt64) thro
     try deliver(delivered(fromA), to: b)
     let views = try [a, b].map { store in
         try store.writer.read { db in
-            (try Ledger.fetchOne(db, key: ledger.id.uuidString)!.settlementCurrency, try LedgerStore.fetchRates(db, ledgerId: ledger.id).map(\.currency))
+            (try Ledger.fetchOne(db, key: ledger.id.description)!.settlementCurrency, try LedgerStore.fetchRates(db, ledgerId: ledger.id).map(\.currency))
         }
     }
     #expect(views.map(\.0) == ["CNY", "CNY"])
     #expect(views.map(\.1) == [["JPY"], ["JPY"]])
+}
+
+@Test func everyEntityIDColumnStoresIntegers() throws {
+    let store = try LedgerStore.inMemory()
+    try exerciseEveryWrite(store)
+    let textIds = try store.writer.read { db in
+        try String.fetchAll(db, sql: """
+            SELECT 'ledger.id' FROM ledger WHERE typeof(id) != 'integer'
+            UNION ALL SELECT 'expense.ledgerId' FROM expense WHERE typeof(ledgerId) != 'integer'
+            UNION ALL SELECT 'expense.placeId' FROM expense WHERE placeId IS NOT NULL AND typeof(placeId) != 'integer'
+            UNION ALL SELECT 'member.actorId' FROM member WHERE typeof(actorId) != 'integer'
+            UNION ALL SELECT 'lineConsumer.participantId' FROM lineConsumer WHERE typeof(participantId) != 'integer'
+            UNION ALL SELECT 'receipt.expenseId' FROM receipt WHERE expenseId IS NOT NULL AND typeof(expenseId) != 'integer'
+            UNION ALL SELECT 'message.id' FROM message WHERE typeof(id) != 'integer'
+            UNION ALL SELECT 'action.entityId' FROM action WHERE typeof(entityId) != 'integer'
+            UNION ALL SELECT 'action.actorId' FROM action WHERE typeof(actorId) != 'integer'
+            """)
+    }
+    #expect(textIds.isEmpty)
+}
+
+@Test func expenseLineWithANonIntegerIdIsDroppedWithoutStallingTheBatch() throws {
+    let a = try LedgerStore.inMemory()
+    let (ledger, me) = try a.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    let expense = try a.createExpense(ExpenseDraft(ledgerId: ledger.id, merchant: "坏数据", occurredAt: Date(), currency: "JPY",
+                                                   lines: [LineDraft(name: "x", amountMinor: 100, consumers: [ConsumerDraft(me.id)])],
+                                                   payments: [PaymentDraft(me.id, amountMinor: 100)]))
+    let neko = try a.addParticipant(ledgerId: ledger.id, name: "neko")
+    var batch = try actions(a)
+    let index = try #require(batch.firstIndex { $0.entity == .expense })
+    var tables = try #require(try JSONSerialization.jsonObject(with: Data(batch[index].payload.utf8)) as? [String: [[String: Any]]])
+    var stray = try #require(tables["expenseLine"]?.first)
+    stray["id"] = "not-a-number"
+    tables["expenseLine"]?.append(stray)
+    batch[index].payload = String(decoding: try JSONSerialization.data(withJSONObject: tables, options: [.sortedKeys]), as: UTF8.self)
+    let b = try LedgerStore.inMemory()
+    #expect(try b.applyRemote(delivered(batch)).isEmpty)
+    #expect(try b.writer.read { try Expense.fetchOne($0, key: expense.id) } == nil)
+    #expect(try b.writer.read { try Participant.fetchOne($0, key: neko.id) } != nil)
 }

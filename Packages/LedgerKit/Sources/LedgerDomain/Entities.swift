@@ -1,7 +1,7 @@
 import Foundation
 
 public struct Ledger: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
+    public var id: EntityID
     public var name: String
     public var type: String
     public var defaultCurrency: String
@@ -14,10 +14,10 @@ public struct Ledger: Hashable, Sendable, Codable, Identifiable {
     public var startsOn: String?
     public var endsOn: String?
     public var version: Int64
-    public var createdBy: UUID
-    public var updatedBy: UUID
+    public var createdBy: EntityID
+    public var updatedBy: EntityID
 
-    public init(id: UUID, name: String, type: String, defaultCurrency: String, settlementCurrency: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, archivedAt: Date? = nil, note: String? = nil, startsOn: String? = nil, endsOn: String? = nil, version: Int64, createdBy: UUID, updatedBy: UUID) {
+    public init(id: EntityID, name: String, type: String, defaultCurrency: String, settlementCurrency: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, archivedAt: Date? = nil, note: String? = nil, startsOn: String? = nil, endsOn: String? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
         self.id = id
         self.name = name
         self.type = type
@@ -41,14 +41,14 @@ public enum RateSource: String, Sendable, Codable {
 }
 
 public struct ExchangeRate: Hashable, Sendable, Codable {
-    public var ledgerId: UUID
+    public var ledgerId: EntityID
     public var currency: String
     public var rate: Decimal
     public var source: RateSource
     public var asOf: String?
     public var updatedAt: Date
 
-    public init(ledgerId: UUID, currency: String, rate: Decimal, source: RateSource, asOf: String? = nil, updatedAt: Date) {
+    public init(ledgerId: EntityID, currency: String, rate: Decimal, source: RateSource, asOf: String? = nil, updatedAt: Date) {
         self.ledgerId = ledgerId
         self.currency = currency
         self.rate = rate
@@ -59,17 +59,17 @@ public struct ExchangeRate: Hashable, Sendable, Codable {
 }
 
 public struct Participant: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var ledgerId: UUID
+    public var id: EntityID
+    public var ledgerId: EntityID
     public var name: String
     public var createdAt: Date
     public var updatedAt: Date
     public var deletedAt: Date?
     public var version: Int64
-    public var createdBy: UUID
-    public var updatedBy: UUID
+    public var createdBy: EntityID
+    public var updatedBy: EntityID
 
-    public init(id: UUID, ledgerId: UUID, name: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: UUID, updatedBy: UUID) {
+    public init(id: EntityID, ledgerId: EntityID, name: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
         self.id = id
         self.ledgerId = ledgerId
         self.name = name
@@ -87,19 +87,19 @@ public enum MemberRole: String, Sendable, Codable {
 }
 
 public struct Member: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var ledgerId: UUID
-    public var participantId: UUID
-    public var actorId: UUID
+    public var id: EntityID
+    public var ledgerId: EntityID
+    public var participantId: EntityID
+    public var actorId: EntityID
     public var role: MemberRole
     public var createdAt: Date
     public var updatedAt: Date
     public var deletedAt: Date?
     public var version: Int64
-    public var createdBy: UUID
-    public var updatedBy: UUID
+    public var createdBy: EntityID
+    public var updatedBy: EntityID
 
-    public init(id: UUID, ledgerId: UUID, participantId: UUID, actorId: UUID, role: MemberRole, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: UUID, updatedBy: UUID) {
+    public init(id: EntityID, ledgerId: EntityID, participantId: EntityID, actorId: EntityID, role: MemberRole, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
         self.id = id
         self.ledgerId = ledgerId
         self.participantId = participantId
@@ -137,8 +137,8 @@ public enum ExpenseSource: String, Sendable, Codable {
 }
 
 public struct Expense: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var ledgerId: UUID
+    public var id: EntityID
+    public var ledgerId: EntityID
     public var merchant: String
     public var note: String?
     public var category: String?
@@ -154,15 +154,15 @@ public struct Expense: Hashable, Sendable, Codable, Identifiable {
     public var updatedAt: Date
     public var deletedAt: Date?
     public var version: Int64
-    public var createdBy: UUID
-    public var updatedBy: UUID
-    public var placeId: UUID?
+    public var createdBy: EntityID
+    public var updatedBy: EntityID
+    public var placeId: EntityID?
     public var placeQuery: String?
     public var endsAt: Date?
     public var originalCurrency: String?
     public var originalMinor: Int64?
 
-    public init(id: UUID, ledgerId: UUID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: UUID, updatedBy: UUID, placeId: UUID? = nil, placeQuery: String? = nil) {
+    public init(id: EntityID, ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID, placeId: EntityID? = nil, placeQuery: String? = nil) {
         self.id = id
         self.ledgerId = ledgerId
         self.merchant = merchant
@@ -196,8 +196,8 @@ public struct Expense: Hashable, Sendable, Codable, Identifiable {
 }
 
 public struct Place: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var ledgerId: UUID
+    public var id: EntityID
+    public var ledgerId: EntityID
     public var name: String
     public var branch: String?
     public var address: String?
@@ -210,7 +210,7 @@ public struct Place: Hashable, Sendable, Codable, Identifiable {
     public var createdAt: Date
     public var updatedAt: Date
 
-    public init(id: UUID, ledgerId: UUID, name: String, branch: String? = nil, address: String? = nil, phone: String? = nil, category: String? = nil, latitude: Double, longitude: Double, provider: String, providerId: String? = nil, createdAt: Date, updatedAt: Date) {
+    public init(id: EntityID, ledgerId: EntityID, name: String, branch: String? = nil, address: String? = nil, phone: String? = nil, category: String? = nil, latitude: Double, longitude: Double, provider: String, providerId: String? = nil, createdAt: Date, updatedAt: Date) {
         self.id = id
         self.ledgerId = ledgerId
         self.name = name
@@ -236,8 +236,8 @@ public enum SplitRule: String, Sendable, Codable {
 }
 
 public struct ExpenseLine: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var expenseId: UUID
+    public var id: EntityID
+    public var expenseId: EntityID
     public var kind: LineKind
     public var name: String
     public var quantity: Int64
@@ -246,7 +246,7 @@ public struct ExpenseLine: Hashable, Sendable, Codable, Identifiable {
     public var splitRule: SplitRule
     public var sortOrder: Int64
 
-    public init(id: UUID, expenseId: UUID, kind: LineKind, name: String, quantity: Int64, unitMinor: Int64? = nil, amountMinor: Int64, splitRule: SplitRule, sortOrder: Int64) {
+    public init(id: EntityID, expenseId: EntityID, kind: LineKind, name: String, quantity: Int64, unitMinor: Int64? = nil, amountMinor: Int64, splitRule: SplitRule, sortOrder: Int64) {
         self.id = id
         self.expenseId = expenseId
         self.kind = kind
@@ -260,12 +260,12 @@ public struct ExpenseLine: Hashable, Sendable, Codable, Identifiable {
 }
 
 public struct LineConsumer: Hashable, Sendable, Codable {
-    public var lineId: UUID
-    public var participantId: UUID
+    public var lineId: EntityID
+    public var participantId: EntityID
     public var weight: Int64
     public var exactMinor: Int64?
 
-    public init(lineId: UUID, participantId: UUID, weight: Int64 = 1, exactMinor: Int64? = nil) {
+    public init(lineId: EntityID, participantId: EntityID, weight: Int64 = 1, exactMinor: Int64? = nil) {
         self.lineId = lineId
         self.participantId = participantId
         self.weight = weight
@@ -274,12 +274,12 @@ public struct LineConsumer: Hashable, Sendable, Codable {
 }
 
 public struct ExpensePayment: Hashable, Sendable, Codable {
-    public var expenseId: UUID
-    public var participantId: UUID
+    public var expenseId: EntityID
+    public var participantId: EntityID
     public var amountMinor: Int64
     public var method: String?
 
-    public init(expenseId: UUID, participantId: UUID, amountMinor: Int64, method: String? = nil) {
+    public init(expenseId: EntityID, participantId: EntityID, amountMinor: Int64, method: String? = nil) {
         self.expenseId = expenseId
         self.participantId = participantId
         self.amountMinor = amountMinor
@@ -292,10 +292,10 @@ public enum TransferKind: String, Sendable, Codable {
 }
 
 public struct Transfer: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var ledgerId: UUID
-    public var fromParticipantId: UUID
-    public var toParticipantId: UUID
+    public var id: EntityID
+    public var ledgerId: EntityID
+    public var fromParticipantId: EntityID
+    public var toParticipantId: EntityID
     public var currency: String
     public var amountMinor: Int64
     public var settlesCurrency: String
@@ -309,10 +309,10 @@ public struct Transfer: Hashable, Sendable, Codable, Identifiable {
     public var updatedAt: Date
     public var deletedAt: Date?
     public var version: Int64
-    public var createdBy: UUID
-    public var updatedBy: UUID
+    public var createdBy: EntityID
+    public var updatedBy: EntityID
 
-    public init(id: UUID, ledgerId: UUID, fromParticipantId: UUID, toParticipantId: UUID, currency: String, amountMinor: Int64, settlesCurrency: String, settlesMinor: Int64, method: String? = nil, externalRef: String? = nil, occurredAt: Date, kind: TransferKind, note: String? = nil, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: UUID, updatedBy: UUID) {
+    public init(id: EntityID, ledgerId: EntityID, fromParticipantId: EntityID, toParticipantId: EntityID, currency: String, amountMinor: Int64, settlesCurrency: String, settlesMinor: Int64, method: String? = nil, externalRef: String? = nil, occurredAt: Date, kind: TransferKind, note: String? = nil, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
         self.id = id
         self.ledgerId = ledgerId
         self.fromParticipantId = fromParticipantId
@@ -340,14 +340,14 @@ public enum JournalSourceType: String, Sendable, Codable {
 }
 
 public struct JournalTx: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var ledgerId: UUID
+    public var id: EntityID
+    public var ledgerId: EntityID
     public var sourceType: JournalSourceType
-    public var sourceId: UUID
+    public var sourceId: EntityID
     public var occurredAt: Date
-    public var reversesTxId: UUID?
+    public var reversesTxId: EntityID?
 
-    public init(id: UUID, ledgerId: UUID, sourceType: JournalSourceType, sourceId: UUID, occurredAt: Date, reversesTxId: UUID? = nil) {
+    public init(id: EntityID, ledgerId: EntityID, sourceType: JournalSourceType, sourceId: EntityID, occurredAt: Date, reversesTxId: EntityID? = nil) {
         self.id = id
         self.ledgerId = ledgerId
         self.sourceType = sourceType
@@ -358,14 +358,14 @@ public struct JournalTx: Hashable, Sendable, Codable, Identifiable {
 }
 
 public struct JournalEntry: Hashable, Sendable, Codable, Identifiable {
-    public var id: UUID
-    public var txId: UUID
-    public var participantId: UUID
+    public var id: EntityID
+    public var txId: EntityID
+    public var participantId: EntityID
     public var currency: String
     public var amountMinor: Int64
-    public var lineId: UUID?
+    public var lineId: EntityID?
 
-    public init(id: UUID, txId: UUID, participantId: UUID, currency: String, amountMinor: Int64, lineId: UUID? = nil) {
+    public init(id: EntityID, txId: EntityID, participantId: EntityID, currency: String, amountMinor: Int64, lineId: EntityID? = nil) {
         self.id = id
         self.txId = txId
         self.participantId = participantId

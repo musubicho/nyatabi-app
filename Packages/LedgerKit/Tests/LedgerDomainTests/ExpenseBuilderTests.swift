@@ -2,9 +2,9 @@ import Foundation
 import LedgerDomain
 import Testing
 
-private let ledger = UUID()
-private let me = UUID(), a = UUID(), b = UUID(), c = UUID()
-private let actor = UUID()
+private let ledger = EntityID()
+private let me = EntityID(), a = EntityID(), b = EntityID(), c = EntityID()
+private let actor = EntityID()
 
 private func draft(lines: [LineDraft], payments: [PaymentDraft]) -> ExpenseDraft {
     ExpenseDraft(ledgerId: ledger, merchant: "焼肉 弘", occurredAt: Date(), currency: "JPY", lines: lines, payments: payments)

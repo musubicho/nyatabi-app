@@ -4,12 +4,12 @@ import MapKit
 import SwiftUI
 
 struct ExpensePlaceSection: View {
-    var expenseId: UUID
-    var ledgerId: UUID
+    var expenseId: EntityID
+    var ledgerId: EntityID
     var occurredAt: Date
     var place: Place?
     var placeQuery: String?
-    var onOpenMap: (UUID) -> Void
+    var onOpenMap: (EntityID) -> Void
 
     @State private var errorMessage: String?
     @State private var searchRequest: PlaceSearchRequest?
@@ -148,7 +148,7 @@ private struct PlaceResultsSheet: View {
     @State private var searching = false
     @State private var searched = false
     @State private var request: PlaceHint?
-    @State private var searchID = UUID()
+    @State private var searchID = EntityID()
 
     var body: some View {
         NavigationStack {
@@ -208,7 +208,7 @@ private struct PlaceResultsSheet: View {
                     [initialHint.name, initialHint.branch, initialHint.area].compactMap { $0 }.joined(separator: " ")
                 if !query.isEmpty {
                     request = initialHint
-                    searchID = UUID()
+                    searchID = EntityID()
                 }
             }
             .task(id: searchID) {
@@ -268,7 +268,7 @@ private struct PlaceResultsSheet: View {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         request = PlaceHint(name: text)
-        searchID = UUID()
+        searchID = EntityID()
     }
 
     private func select(_ candidate: Candidate) {
@@ -452,8 +452,8 @@ private struct PlaceSnapshotView: View {
 @MainActor
 private final class PlaceSnapshotCache {
     static let shared = PlaceSnapshotCache()
-    private var images: [UUID: UIImage] = [:]
+    private var images: [EntityID: UIImage] = [:]
 
-    func image(for placeId: UUID) -> UIImage? { images[placeId] }
-    func store(_ image: UIImage, for placeId: UUID) { images[placeId] = image }
+    func image(for placeId: EntityID) -> UIImage? { images[placeId] }
+    func store(_ image: UIImage, for placeId: EntityID) { images[placeId] = image }
 }

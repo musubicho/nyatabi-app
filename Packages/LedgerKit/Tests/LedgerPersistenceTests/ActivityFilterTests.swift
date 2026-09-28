@@ -34,7 +34,7 @@ private struct Fixture {
         try store.writer.read { try LedgerStore.fetchActivity($0, ledgerId: ledger.id) }
     }
 
-    func merchants(_ filter: ActivityFilter, me: UUID? = nil) throws -> Set<String> {
+    func merchants(_ filter: ActivityFilter, me: EntityID? = nil) throws -> Set<String> {
         Set(try rows().filter { filter.matches($0, me: me) }.map(\.merchant))
     }
 }

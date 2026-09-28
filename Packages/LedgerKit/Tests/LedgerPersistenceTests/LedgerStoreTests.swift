@@ -33,7 +33,7 @@ import Testing
 @Test func failedValidationRollsBack() throws {
     let store = try LedgerStore.inMemory()
     let (ledger, me) = try store.createLedger(name: "L", currency: "USD", myName: "Me")
-    let outsider = UUID()
+    let outsider = EntityID()
     #expect(throws: DomainError.participantNotInLedger(outsider)) {
         try store.createExpense(ExpenseDraft(
             ledgerId: ledger.id, merchant: "x", occurredAt: Date(), currency: "USD",
@@ -70,13 +70,13 @@ import Testing
 }
 
 @Test func newLedgerCanSplitSettleAndReopen() throws {
-    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let directory = FileManager.default.temporaryDirectory.appending(path: EntityID().description)
     defer { try? FileManager.default.removeItem(at: directory) }
     let url = directory.appending(path: "ledger.sqlite")
-    let actor = UUID()
-    let ledgerId: UUID
-    let meId: UUID
-    let friendId: UUID
+    let actor = EntityID()
+    let ledgerId: EntityID
+    let meId: EntityID
+    let friendId: EntityID
     do {
         let store = try LedgerStore.onDisk(at: url, actorId: actor)
         #expect(throws: (any Error).self) {
@@ -108,8 +108,8 @@ import Testing
     let reopened = try LedgerStore.onDisk(at: url, actorId: actor)
     #expect(Set(try reopened.participants(ledgerId: ledgerId).map(\.id)) == [meId, friendId])
     try reopened.writer.read { db throws in
-        #expect(try Ledger.fetchOne(db, key: ledgerId.uuidString)?.defaultCurrency == "CNY")
-        #expect(try Member.filter(Column("ledgerId") == ledgerId.uuidString && Column("actorId") == actor.uuidString).fetchOne(db)?.participantId == meId)
+        #expect(try Ledger.fetchOne(db, key: ledgerId.description)?.defaultCurrency == "CNY")
+        #expect(try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == actor.description).fetchOne(db)?.participantId == meId)
         #expect(try LedgerStore.fetchActivity(db, ledgerId: ledgerId).count == 2)
         #expect(try LedgerStore.fetchBalances(db, ledgerId: ledgerId).allSatisfy { $0.netMinor == 0 })
     }

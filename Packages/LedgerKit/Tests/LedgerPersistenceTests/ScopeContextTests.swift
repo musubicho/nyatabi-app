@@ -41,7 +41,7 @@ import Testing
     let proposal = #"{"name":"冲绳","note":"住那霸","currency":"JPY","members":["百合"],"startsOn":"2026-10-05","endsOn":"2026-10-09"}"#
     try store.writer.write { db in
         let now = Date()
-        try Message(id: UUID(), conversationId: home.id, role: .assistant, text: "", status: .complete, createdAt: now, updatedAt: now,
+        try Message(id: EntityID(), conversationId: home.id, role: .assistant, text: "", status: .complete, createdAt: now, updatedAt: now,
                     kind: .ledgerProposal, payload: proposal, proposalState: .pending).insert(db)
     }
     let card = try #require(try store.writer.read { try Message.filter(Column("kind") == "ledgerProposal").fetchOne($0) })

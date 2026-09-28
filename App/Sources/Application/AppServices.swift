@@ -1,13 +1,15 @@
 import Foundation
 import LedgerDomain
 import LedgerPersistence
+import LedgerSync
 
 enum AppServices {
-    static let actorId: UUID = {
+    static let actorId: EntityID = {
         let key = "actorId"
-        if let raw = UserDefaults.standard.string(forKey: key), let id = UUID(uuidString: raw) { return id }
-        let id = UUID()
-        UserDefaults.standard.set(id.uuidString, forKey: key)
+        if let raw = UserDefaults.standard.string(forKey: key), let id = EntityID(raw) { return id }
+        let id = EntityID()
+        UserDefaults.standard.set(id.description, forKey: key)
+        UserDefaults.standard.removeObject(forKey: RelayClient.tokenKey)
         return id
     }()
 

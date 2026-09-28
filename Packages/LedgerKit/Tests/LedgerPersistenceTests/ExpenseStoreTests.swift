@@ -4,7 +4,7 @@ import LedgerDomain
 import LedgerPersistence
 import Testing
 
-private func net(_ store: LedgerStore, _ ledger: UUID) throws -> [UUID: Int64] {
+private func net(_ store: LedgerStore, _ ledger: EntityID) throws -> [EntityID: Int64] {
     let balances = try store.writer.read { try LedgerStore.fetchBalances($0, ledgerId: ledger) }
     return Dictionary(uniqueKeysWithValues: balances.map { ($0.participantId, $0.netMinor) })
 }

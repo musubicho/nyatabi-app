@@ -4,14 +4,14 @@ import LedgerDomain
 
 public struct MapPin: Hashable, Sendable, Identifiable {
     public struct ExpenseRef: Hashable, Sendable {
-        public var expenseId: UUID
+        public var expenseId: EntityID
         public var merchant: String
         public var occurredAt: Date
         public var timeZone: String
         public var currency: String
         public var totalMinor: Int64
         public var payerNames: String
-        public var payerParticipantIds: [UUID]
+        public var payerParticipantIds: [EntityID]
         public var consumerCount: Int
     }
 
@@ -21,7 +21,7 @@ public struct MapPin: Hashable, Sendable, Identifiable {
     public var dominantCategory: String?
     public var total: Money?
 
-    public var id: UUID { place.id }
+    public var id: EntityID { place.id }
 }
 
 public struct LodgingPlace: Hashable, Sendable {
@@ -32,11 +32,11 @@ public struct LodgingPlace: Hashable, Sendable {
 
 extension LedgerStore {
     @discardableResult
-    public static func upsertPlace(_ db: Database, ledgerId: UUID, candidate: Candidate) throws -> Place {
+    public static func upsertPlace(_ db: Database, ledgerId: EntityID, candidate: Candidate) throws -> Place {
         let now = Date()
         if let providerId = candidate.providerId,
            var existing = try Place
-            .filter(Column("ledgerId") == ledgerId.uuidString && Column("provider") == "apple" && Column("providerId") == providerId)
+            .filter(Column("ledgerId") == ledgerId.description && Column("provider") == "apple" && Column("providerId") == providerId)
             .order(Column("id"))
             .fetchOne(db) {
             existing.name = candidate.name
@@ -51,7 +51,7 @@ extension LedgerStore {
             return existing
         }
         let place = Place(
-            id: UUID(), ledgerId: ledgerId, name: candidate.name, address: candidate.address, phone: candidate.phone,
+            id: EntityID(), ledgerId: ledgerId, name: candidate.name, address: candidate.address, phone: candidate.phone,
             category: candidate.category, latitude: candidate.latitude, longitude: candidate.longitude,
             provider: "apple", providerId: candidate.providerId, createdAt: now, updatedAt: now
         )
@@ -60,32 +60,32 @@ extension LedgerStore {
         return place
     }
 
-    public func setExpensePlace(expenseId: UUID, candidate: Candidate?) throws {
+    public func setExpensePlace(expenseId: EntityID, candidate: Candidate?) throws {
         try syncWrite { db in
-            guard let expense = try Expense.fetchOne(db, key: expenseId.uuidString) else { return }
+            guard let expense = try Expense.fetchOne(db, key: expenseId.description) else { return }
             if let candidate {
                 let place = try Self.upsertPlace(db, ledgerId: expense.ledgerId, candidate: candidate)
                 try db.execute(
                     sql: "UPDATE expense SET placeId = ?, placeQuery = NULL, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ?",
-                    arguments: [place.id.uuidString, Date(), actorId.uuidString, expenseId.uuidString]
+                    arguments: [place.id.description, Date(), actorId.description, expenseId.description]
                 )
             } else {
                 try db.execute(
                     sql: "UPDATE expense SET placeId = NULL, placeQuery = NULL, latitude = NULL, longitude = NULL, horizontalAccuracy = NULL, locationSource = NULL, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ?",
-                    arguments: [Date(), actorId.uuidString, expenseId.uuidString]
+                    arguments: [Date(), actorId.description, expenseId.description]
                 )
             }
             try SyncLog.touch(db, .expense, expenseId)
         }
     }
 
-    public static func fetchPlaces(_ db: Database, ledgerId: UUID) throws -> [Place] {
-        try Place.filter(Column("ledgerId") == ledgerId.uuidString).order(Column("name")).fetchAll(db)
+    public static func fetchPlaces(_ db: Database, ledgerId: EntityID) throws -> [Place] {
+        try Place.filter(Column("ledgerId") == ledgerId.description).order(Column("name")).fetchAll(db)
     }
 
-    public static func fetchLodgingPlaces(_ db: Database, ledgerId: UUID) throws -> [LodgingPlace] {
+    public static func fetchLodgingPlaces(_ db: Database, ledgerId: EntityID) throws -> [LodgingPlace] {
         struct Row: Decodable, FetchableRecord {
-            var placeId: UUID
+            var placeId: EntityID
             var name: String
             var branch: String?
             var address: String?
@@ -109,7 +109,7 @@ extension LedgerStore {
                 WHERE p.ledgerId = ? AND e.category = '住宿'
                 GROUP BY p.id
                 ORDER BY startAt
-                """, arguments: [ledgerId.uuidString])
+                """, arguments: [ledgerId.description])
         return rows.map {
             LodgingPlace(
                 place: Place(
@@ -122,9 +122,9 @@ extension LedgerStore {
         }
     }
 
-    public static func fetchMapPins(_ db: Database, ledgerId: UUID) throws -> [MapPin] {
+    public static func fetchMapPins(_ db: Database, ledgerId: EntityID) throws -> [MapPin] {
         struct Row: Decodable, FetchableRecord {
-            var placeId: UUID
+            var placeId: EntityID
             var name: String
             var branch: String?
             var address: String?
@@ -136,7 +136,7 @@ extension LedgerStore {
             var providerId: String?
             var createdAt: Date
             var updatedAt: Date
-            var expenseId: UUID
+            var expenseId: EntityID
             var merchant: String
             var occurredAt: Date
             var timeZone: String
@@ -160,16 +160,16 @@ extension LedgerStore {
                 WHERE e.ledgerId = ? AND e.deletedAt IS NULL
                   AND (p.id IS NOT NULL OR (e.latitude BETWEEN -90 AND 90 AND e.longitude BETWEEN -180 AND 180))
                 ORDER BY name, e.occurredAt
-                """, arguments: [ledgerId.uuidString])
+                """, arguments: [ledgerId.description])
         guard !rows.isEmpty else { return [] }
 
-        let settlementCurrency = try Ledger.fetchOne(db, key: ledgerId.uuidString)?.settlementCurrency
+        let settlementCurrency = try Ledger.fetchOne(db, key: ledgerId.description)?.settlementCurrency
         let rates = Dictionary(uniqueKeysWithValues: try fetchRates(db, ledgerId: ledgerId).map { ($0.currency, $0.rate) })
 
-        var order: [UUID] = []
-        var places: [UUID: Place] = [:]
-        var expensesByPlace: [UUID: [MapPin.ExpenseRef]] = [:]
-        var categoryCounts: [UUID: [String: Int]] = [:]
+        var order: [EntityID] = []
+        var places: [EntityID: Place] = [:]
+        var expensesByPlace: [EntityID: [MapPin.ExpenseRef]] = [:]
+        var categoryCounts: [EntityID: [String: Int]] = [:]
 
         for row in rows {
             if places[row.placeId] == nil {
@@ -184,7 +184,7 @@ extension LedgerStore {
                 expenseId: row.expenseId, merchant: row.merchant, occurredAt: row.occurredAt,
                 timeZone: row.timeZone, currency: row.currency, totalMinor: row.totalMinor,
                 payerNames: row.payerNames,
-                payerParticipantIds: row.payerParticipantIds.split(separator: ",").compactMap { UUID(uuidString: String($0)) },
+                payerParticipantIds: row.payerParticipantIds.split(separator: ",").compactMap { EntityID(String($0)) },
                 consumerCount: row.consumerCount
             ))
             if let category = row.expenseCategory {
@@ -215,7 +215,7 @@ extension LedgerStore {
         }
     }
 
-    public func observeMapPins(ledgerId: UUID) -> ValueObservation<ValueReducers.Fetch<[MapPin]>> {
+    public func observeMapPins(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<[MapPin]>> {
         ValueObservation.tracking { try Self.fetchMapPins($0, ledgerId: ledgerId) }
     }
 }

@@ -1,11 +1,12 @@
 import Foundation
+import LedgerDomain
 
 public struct HLC: Hashable, Sendable, Comparable {
     public var physicalMs: Int64
     public var counter: Int
-    public var deviceId: UUID
+    public var deviceId: EntityID
 
-    public init(physicalMs: Int64, counter: Int, deviceId: UUID) {
+    public init(physicalMs: Int64, counter: Int, deviceId: EntityID) {
         self.physicalMs = physicalMs
         self.counter = counter
         self.deviceId = deviceId
@@ -15,12 +16,12 @@ public struct HLC: Hashable, Sendable, Comparable {
         let parts = id.split(separator: "-", maxSplits: 2)
         guard parts.count == 3, parts[0].count == 13, parts[1].count == 4,
               let physicalMs = Int64(parts[0]), let counter = Int(parts[1], radix: 16),
-              let deviceId = UUID(uuidString: String(parts[2])) else { return nil }
+              let deviceId = EntityID(String(parts[2])) else { return nil }
         self.init(physicalMs: physicalMs, counter: counter, deviceId: deviceId)
     }
 
     public var id: String {
-        String(format: "%013lld-%04x-", physicalMs, counter) + deviceId.uuidString
+        String(format: "%013lld-%04x-", physicalMs, counter) + deviceId.description
     }
 
     public static func < (lhs: HLC, rhs: HLC) -> Bool { lhs.id < rhs.id }
@@ -35,7 +36,7 @@ public struct HybridClock: Hashable, Sendable {
         self.counter = counter
     }
 
-    public mutating func tick(now: Date, device: UUID) -> HLC {
+    public mutating func tick(now: Date, device: EntityID) -> HLC {
         let wall = Self.milliseconds(now)
         if wall > physicalMs {
             physicalMs = wall

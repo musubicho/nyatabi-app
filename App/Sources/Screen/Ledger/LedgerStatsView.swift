@@ -76,7 +76,7 @@ private struct StatsRow: View {
 final class LedgerStatsViewController: UIHostingController<LedgerStatsView> {
     private var observation: AnyDatabaseCancellable?
 
-    init(ledgerId: UUID) {
+    init(ledgerId: EntityID) {
         super.init(rootView: LedgerStatsView())
         title = "统计"
         navigationItem.largeTitleDisplayMode = .never

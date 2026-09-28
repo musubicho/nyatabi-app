@@ -1,6 +1,7 @@
 import AgentClient
 import Foundation
 import GRDB
+import LedgerDomain
 @testable import LedgerPersistence
 import Testing
 
@@ -12,7 +13,7 @@ struct MemoryStoreTests {
         return (run, request)
     }
     private func finish(_ store: LedgerStore, _ run: PreparedAgentRun) throws {
-        try store.checkpointAgentMessage(conversationId: run.run.conversationId, runId: run.run.id, id: run.run.id.uuidString + ":final",
+        try store.checkpointAgentMessage(conversationId: run.run.conversationId, runId: run.run.id, id: run.run.id.description + ":final",
             payload: #"{"role":"assistant","content":[{"type":"text","text":"done"}],"stopReason":"stop","api":"openai-completions","provider":"openai","model":"test","timestamp":1}"#)
         try store.finishAgentRun(conversationId: run.run.conversationId, runId: run.run.id, status: .complete)
     }
@@ -67,7 +68,7 @@ struct MemoryStoreTests {
         #expect(try store.memories().isEmpty)
         #expect(try store.memories(ledgerId: b.id).isEmpty)
         #expect(try store.memories(ledgerId: a.id).count == 1)
-        let other = try LedgerStore(writer: store.writer, actorId: UUID())
+        let other = try LedgerStore(writer: store.writer, actorId: EntityID())
         #expect(try other.memories(allLedgers: true).isEmpty)
         #expect(throws: AgentStoreError.staleRun) { try other.completeMemoryExtraction(runId: run.run.id, candidates: []) }
     }

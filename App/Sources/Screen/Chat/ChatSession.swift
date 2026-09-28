@@ -8,24 +8,24 @@ import LedgerPersistence
 final class ChatSession {
     let scope: ChatScope
     let conversation: Conversation
-    var defaultTargetId: UUID?
+    var defaultTargetId: EntityID?
     private let store = AppServices.store
     private var task: Task<Void, Never>?
     private var runtime: AgentSession?
-    private var currentRunId: UUID?
+    private var currentRunId: EntityID?
     private var activeTextId: String?
     private var activeText = ""
     private var lastFlush = Date.distantPast
-    private(set) var streamingMessageId: UUID?
+    private(set) var streamingMessageId: EntityID?
     private(set) var streamingText = ""
     private(set) var toolStatus: String?
-    var onStreamingUpdate: ((UUID, String) -> Void)?
+    var onStreamingUpdate: ((EntityID, String) -> Void)?
     var onStreamingStateChange: (() -> Void)?
     var onRunError: ((String) -> Void)?
 
     var isStreaming: Bool { task != nil }
 
-    init(scope: ChatScope, defaultTargetId: UUID? = nil) throws {
+    init(scope: ChatScope, defaultTargetId: EntityID? = nil) throws {
         self.scope = scope
         self.defaultTargetId = defaultTargetId
         conversation = try store.openConversation(scope: scope.conversationScope)
@@ -34,11 +34,11 @@ final class ChatSession {
     func targetLedger(for message: Message) -> Ledger? {
         if let ledger = scope.ledger { return ledger }
         guard let id = message.targetLedgerId else { return nil }
-        return try? store.writer.read { try Ledger.fetchOne($0, key: id.uuidString) }
+        return try? store.writer.read { try Ledger.fetchOne($0, key: id.description) }
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = []) throws -> UUID {
+    func send(_ text: String, images: [AgentImage] = []) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy }
         guard AgentSettings.load().isConfigured else { throw ChatSessionError.notConfigured }
         let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images)
@@ -63,7 +63,7 @@ final class ChatSession {
         guard AgentSettings.load().isConfigured else { throw ChatSessionError.notConfigured }
         guard let runId = assistant.agentRunId else {
             let user = try store.writer.read { db in
-                try Message.filter(Column("conversationId") == conversation.id.uuidString && Column("role") == "user" && Column("createdAt") < assistant.createdAt)
+                try Message.filter(Column("conversationId") == conversation.id.description && Column("role") == "user" && Column("createdAt") < assistant.createdAt)
                     .order(Column("createdAt").desc).fetchOne(db)
             }
             guard let user else { throw AgentStoreError.cannotResume }
@@ -94,7 +94,7 @@ final class ChatSession {
         return ledger
     }
 
-    func setTarget(_ proposal: Message, ledgerId: UUID) throws {
+    func setTarget(_ proposal: Message, ledgerId: EntityID) throws {
         try store.setProposalTarget(messageId: proposal.id, ledgerId: ledgerId)
     }
 
@@ -143,7 +143,7 @@ final class ChatSession {
                     })
                 self.runtime = runtime
                 let result: AgentRunResult
-                result = try await runtime.continue(runID: runId.uuidString)
+                result = try await runtime.continue(runID: runId.description)
                 switch result {
                 case .complete: status = .complete
                 case .aborted: status = .aborted
@@ -180,8 +180,8 @@ final class ChatSession {
     }
 
     private func handleEvent(_ event: AgentEvent) throws {
-        guard event.run.conversationID == conversation.id.uuidString,
-              let runId = UUID(uuidString: event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
+        guard event.run.conversationID == conversation.id.description,
+              let runId = EntityID(event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
         switch event.kind {
         case .textDelta(let id, let delta):
             if activeTextId != id {
@@ -195,7 +195,7 @@ final class ChatSession {
                 lastFlush = Date()
             }
             if let message = try store.writer.read({ db in
-                try Message.filter(Column("conversationId") == conversation.id.uuidString && Column("agentMessageId") == id).fetchOne(db)
+                try Message.filter(Column("conversationId") == conversation.id.description && Column("agentMessageId") == id).fetchOne(db)
             }) {
                 streamingMessageId = message.id
                 streamingText = activeText

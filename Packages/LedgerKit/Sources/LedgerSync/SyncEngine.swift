@@ -1,4 +1,5 @@
 import Foundation
+import LedgerDomain
 import LedgerPersistence
 import Network
 
@@ -13,9 +14,9 @@ public actor SyncEngine {
     public let client: RelayClient
     let pageSize: Int
     public private(set) var status: Status = .idle
-    private var running: Set<UUID> = []
-    private var rerun: Set<UUID> = []
-    private var retryScheduled: Set<UUID> = []
+    private var running: Set<EntityID> = []
+    private var rerun: Set<EntityID> = []
+    private var retryScheduled: Set<EntityID> = []
     private var retryDelay: Duration = .seconds(1)
 
     public init(store: LedgerStore, client: RelayClient, pageSize: Int = 500) {
@@ -24,27 +25,27 @@ public actor SyncEngine {
         self.pageSize = pageSize
     }
 
-    public func leave(ledgerId: UUID) async throws {
+    public func leave(ledgerId: EntityID) async throws {
         try await push(ledgerId)
         try await client.removeMember(ledgerId: ledgerId, deviceId: client.actorId)
         try store.setSyncState(ledgerId: ledgerId, .removed)
     }
 
-    public func share(ledgerId: UUID) async throws {
+    public func share(ledgerId: EntityID) async throws {
         try await client.ensureLedger(ledgerId)
         try store.markShared(ledgerId: ledgerId)
         try await sync(ledgerId: ledgerId)
     }
 
     @discardableResult
-    public func join(token: String) async throws -> UUID {
+    public func join(token: String) async throws -> EntityID {
         let ledgerId = try await client.redeem(token: token)
         try store.markShared(ledgerId: ledgerId)
         try await sync(ledgerId: ledgerId)
         return ledgerId
     }
 
-    public func sync(ledgerId: UUID) async throws {
+    public func sync(ledgerId: EntityID) async throws {
         guard try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.state == .active else { return }
         do {
             try await push(ledgerId)
@@ -67,7 +68,7 @@ public actor SyncEngine {
         }
     }
 
-    public func schedule(_ ledgerId: UUID) {
+    public func schedule(_ ledgerId: EntityID) {
         guard !retryScheduled.contains(ledgerId) else { return }
         guard !running.contains(ledgerId) else {
             rerun.insert(ledgerId)
@@ -118,7 +119,7 @@ public actor SyncEngine {
         }
     }
 
-    private func drain(_ ledgerId: UUID) async {
+    private func drain(_ ledgerId: EntityID) async {
         repeat {
             rerun.remove(ledgerId)
             do {
@@ -141,7 +142,7 @@ public actor SyncEngine {
         if running.isEmpty, status == .syncing { status = .idle }
     }
 
-    private func retry(_ ledgerId: UUID) {
+    private func retry(_ ledgerId: EntityID) {
         retryScheduled.remove(ledgerId)
         schedule(ledgerId)
     }
@@ -152,7 +153,7 @@ public actor SyncEngine {
         return delay + .milliseconds(Int.random(in: 0...500))
     }
 
-    private func push(_ ledgerId: UUID) async throws {
+    private func push(_ ledgerId: EntityID) async throws {
         while true {
             let pending = try store.pendingActions(ledgerId: ledgerId, limit: pageSize)
             guard !pending.isEmpty else { return }
@@ -167,7 +168,7 @@ public actor SyncEngine {
         }
     }
 
-    private func upload(_ ledgerId: UUID, _ batch: [SyncAction]) async throws {
+    private func upload(_ ledgerId: EntityID, _ batch: [SyncAction]) async throws {
         do {
             try store.markUploaded(try await client.push(ledgerId: ledgerId, actions: batch))
         } catch let error as RelayError where error.rejectsBatch {
@@ -180,7 +181,7 @@ public actor SyncEngine {
         }
     }
 
-    private func pull(_ ledgerId: UUID) async throws {
+    private func pull(_ ledgerId: EntityID) async throws {
         guard var after = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.cursor else { return }
         var blocked = false
         while true {

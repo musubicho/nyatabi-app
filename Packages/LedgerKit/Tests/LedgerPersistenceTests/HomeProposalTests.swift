@@ -8,7 +8,7 @@ private func encode(_ value: Any) throws -> String {
     String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self)
 }
 
-private func call(_ store: LedgerStore, conversation: UUID, tool: String, args: [String: Any]) throws -> AgentToolExecution {
+private func call(_ store: LedgerStore, conversation: EntityID, tool: String, args: [String: Any]) throws -> AgentToolExecution {
     let prepared = try store.beginAgentRun(conversationId: conversation, text: "go")
     let assistant: [String: Any] = [
         "role": "assistant", "api": "openai-completions", "provider": "openai", "model": "fixture", "stopReason": "toolUse", "timestamp": 1,
@@ -16,11 +16,11 @@ private func call(_ store: LedgerStore, conversation: UUID, tool: String, args: 
         "usage": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0,
                   "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]],
     ]
-    let id = prepared.run.id.uuidString + ":1"
+    let id = prepared.run.id.description + ":1"
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: id, payload: try encode(assistant))
     let execution = try store.executeAgentProposal(conversationId: conversation, runId: prepared.run.id,
                                                    assistantMessageId: id, toolCallId: "call-0", arguments: try encode(args))
-    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.uuidString + ":2", payload: execution.resultJSON)
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":2", payload: execution.resultJSON)
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
     return execution
 }
@@ -39,9 +39,9 @@ private struct World {
         home = try store.openConversation(scope: .home)
     }
 
-    func message(_ id: UUID?) throws -> Message {
+    func message(_ id: EntityID?) throws -> Message {
         let id = try #require(id)
-        return try #require(try store.writer.read { try Message.fetchOne($0, key: id.uuidString) })
+        return try #require(try store.writer.read { try Message.fetchOne($0, key: id.description) })
     }
 }
 
@@ -151,10 +151,10 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
         "usage": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0,
                   "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]],
     ]
-    try w.store.checkpointAgentMessage(conversationId: chat.id, runId: prepared.run.id, id: prepared.run.id.uuidString + ":1", payload: try encode(assistant))
+    try w.store.checkpointAgentMessage(conversationId: chat.id, runId: prepared.run.id, id: prepared.run.id.description + ":1", payload: try encode(assistant))
     try w.store.finishAgentRun(conversationId: chat.id, runId: prepared.run.id, status: .failed, error: "boom")
     _ = try w.store.resumeAgentRun(runId: prepared.run.id)
-    let cards = try w.store.writer.read { try Message.filter(Column("conversationId") == chat.id.uuidString && Column("kind") != "text").fetchCount($0) }
+    let cards = try w.store.writer.read { try Message.filter(Column("conversationId") == chat.id.description && Column("kind") != "text").fetchCount($0) }
     #expect(cards == 0)
 }
 

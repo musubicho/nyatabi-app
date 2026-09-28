@@ -10,7 +10,7 @@ public struct ExpenseDetail: Hashable, Sendable {
     }
 
     public struct Share: Hashable, Sendable, Decodable, FetchableRecord {
-        public var participantId: UUID
+        public var participantId: EntityID
         public var participantName: String
         public var owedMinor: Int64
     }
@@ -35,10 +35,10 @@ public struct ExpenseDetail: Hashable, Sendable {
 }
 
 extension LedgerStore {
-    public static func fetchExpenseDetail(_ db: Database, expenseId: UUID) throws -> ExpenseDetail? {
-        let id = expenseId.uuidString
+    public static func fetchExpenseDetail(_ db: Database, expenseId: EntityID) throws -> ExpenseDetail? {
+        let id = expenseId.description
         guard let expense = try Expense.fetchOne(db, key: id), expense.deletedAt == nil,
-              let ledger = try Ledger.fetchOne(db, key: expense.ledgerId.uuidString) else { return nil }
+              let ledger = try Ledger.fetchOne(db, key: expense.ledgerId.description) else { return nil }
         let lines = try ExpenseLine.filter(Column("expenseId") == id).order(Column("sortOrder")).fetchAll(db)
         let payments = try ExpenseDetail.Payment.fetchAll(db, sql: """
                 SELECT p.name AS participantName, ep.amountMinor, ep.method
@@ -57,9 +57,9 @@ extension LedgerStore {
                 ORDER BY owedMinor DESC, p.name
                 """, arguments: [id])
         let rate = try ExchangeRate
-            .filter(Column("ledgerId") == ledger.id.uuidString && Column("currency") == expense.currency)
+            .filter(Column("ledgerId") == ledger.id.description && Column("currency") == expense.currency)
             .fetchOne(db)?.rate
-        var place = try expense.placeId.flatMap { try Place.fetchOne(db, key: $0.uuidString) }
+        var place = try expense.placeId.flatMap { try Place.fetchOne(db, key: $0.description) }
         if place == nil, let latitude = expense.latitude, let longitude = expense.longitude,
            (-90...90).contains(latitude), (-180...180).contains(longitude) {
             place = Place(id: expense.id, ledgerId: expense.ledgerId, name: "已记录位置", latitude: latitude,
@@ -71,7 +71,7 @@ extension LedgerStore {
         )
     }
 
-    public func observeExpenseDetail(expenseId: UUID) -> ValueObservation<ValueReducers.Fetch<ExpenseDetail?>> {
+    public func observeExpenseDetail(expenseId: EntityID) -> ValueObservation<ValueReducers.Fetch<ExpenseDetail?>> {
         ValueObservation.tracking { try Self.fetchExpenseDetail($0, expenseId: expenseId) }
     }
 }

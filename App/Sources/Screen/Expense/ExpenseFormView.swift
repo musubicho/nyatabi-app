@@ -16,10 +16,10 @@ struct ExpenseFormView: View {
     @State private var merchant: String
     @State private var amount: String
     @State private var currency: String
-    @State private var payer: UUID
-    @State private var consumers: Set<UUID>
+    @State private var payer: EntityID
+    @State private var consumers: Set<EntityID>
     @State private var exactMode: Bool
-    @State private var exactAmounts: [UUID: String]
+    @State private var exactAmounts: [EntityID: String]
     @State private var occurredAt: Date
     @State private var spansDays: Bool
     @State private var endsAt: Date
@@ -242,7 +242,7 @@ private struct FormError: LocalizedError {
 
 enum ExpenseForm {
     @MainActor
-    static func present(from presenter: UIViewController, ledger: Ledger, expenseId: UUID? = nil, onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }) {
+    static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }) {
         let store = AppServices.store
         do {
             let participants = try store.participants(ledgerId: ledger.id)
@@ -277,10 +277,10 @@ enum ExpenseForm {
     }
 
     @MainActor
-    static func myParticipantId(_ ledger: Ledger) -> UUID? {
+    static func myParticipantId(_ ledger: Ledger) -> EntityID? {
         let store = AppServices.store
         return try? store.writer.read { db in
-            try Member.filter(GRDB.Column("ledgerId") == ledger.id.uuidString && GRDB.Column("actorId") == store.actorId.uuidString)
+            try Member.filter(GRDB.Column("ledgerId") == ledger.id.description && GRDB.Column("actorId") == store.actorId.description)
                 .fetchOne(db)?.participantId
         }
     }

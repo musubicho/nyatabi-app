@@ -8,19 +8,18 @@ public enum ConversationKind: String, Sendable, Codable {
 
 public enum ConversationScope: Hashable, Sendable {
     case home
-    case ledger(UUID)
+    case ledger(EntityID)
 }
 
 public struct Conversation: Hashable, Sendable, Codable, Identifiable, FetchableRecord, PersistableRecord {
-    public var id: UUID
-    public var ledgerId: UUID?
+    public var id: EntityID
+    public var ledgerId: EntityID?
     public var scope: ConversationKind = .ledger
-    public var referenceConversationId: UUID?
+    public var referenceConversationId: EntityID?
     public var referenceUntil: Date?
     public var createdAt: Date
     public var updatedAt: Date
 
-    public static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .uppercaseString }
 }
 
 public enum MessageRole: String, Sendable, Codable {
@@ -40,8 +39,8 @@ public enum ProposalState: String, Sendable, Codable {
 }
 
 public struct Message: Hashable, Sendable, Codable, Identifiable, FetchableRecord, PersistableRecord {
-    public var id: UUID
-    public var conversationId: UUID
+    public var id: EntityID
+    public var conversationId: EntityID
     public var role: MessageRole
     public var text: String
     public var status: MessageStatus
@@ -51,16 +50,15 @@ public struct Message: Hashable, Sendable, Codable, Identifiable, FetchableRecor
     public var kind: MessageKind = .text
     public var payload: String?
     public var proposalState: ProposalState?
-    public var expenseId: UUID?
-    public var agentRunId: UUID?
+    public var expenseId: EntityID?
+    public var agentRunId: EntityID?
     public var agentMessageId: String?
-    public var targetLedgerId: UUID?
+    public var targetLedgerId: EntityID?
 
-    public static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .uppercaseString }
 }
 
 extension LedgerStore {
-    public func openConversation(ledgerId: UUID) throws -> Conversation {
+    public func openConversation(ledgerId: EntityID) throws -> Conversation {
         try openConversation(scope: .ledger(ledgerId))
     }
 
@@ -68,14 +66,14 @@ extension LedgerStore {
         try writer.write { try Self.openConversation($0, scope: scope) }
     }
 
-    static func openConversation(_ db: Database, scope: ConversationScope, reference: (id: UUID, until: Date)? = nil) throws -> Conversation {
+    static func openConversation(_ db: Database, scope: ConversationScope, reference: (id: EntityID, until: Date)? = nil) throws -> Conversation {
         let existing = switch scope {
         case .home: try Conversation.filter(Column("scope") == ConversationKind.home.rawValue).fetchOne(db)
-        case .ledger(let id): try Conversation.filter(Column("scope") == ConversationKind.ledger.rawValue && Column("ledgerId") == id.uuidString).fetchOne(db)
+        case .ledger(let id): try Conversation.filter(Column("scope") == ConversationKind.ledger.rawValue && Column("ledgerId") == id.description).fetchOne(db)
         }
         if let existing { return existing }
         let now = Date()
-        var conversation = Conversation(id: UUID(), createdAt: now, updatedAt: now)
+        var conversation = Conversation(id: EntityID(), createdAt: now, updatedAt: now)
         switch scope {
         case .home: conversation.scope = .home
         case .ledger(let id): conversation.ledgerId = id
@@ -86,9 +84,9 @@ extension LedgerStore {
         return conversation
     }
 
-    public func referenceExcerpt(conversationId: UUID, until: Date) throws -> String? {
+    public func referenceExcerpt(conversationId: EntityID, until: Date) throws -> String? {
         let messages = try writer.read { db in
-            try Message.filter(Column("conversationId") == conversationId.uuidString && Column("status") == MessageStatus.complete.rawValue
+            try Message.filter(Column("conversationId") == conversationId.description && Column("status") == MessageStatus.complete.rawValue
                                && Column("kind") == MessageKind.text.rawValue && Column("createdAt") < until && Column("text") != "")
                 .order(Column("createdAt").desc).limit(20).fetchAll(db)
         }
@@ -107,61 +105,61 @@ extension LedgerStore {
         return kept.isEmpty ? nil : kept.reversed().joined(separator: "\n")
     }
 
-    public func appendUserTurn(conversationId: UUID, text: String) throws -> (user: Message, assistant: Message) {
+    public func appendUserTurn(conversationId: EntityID, text: String) throws -> (user: Message, assistant: Message) {
         let now = Date()
-        let user = Message(id: UUID(), conversationId: conversationId, role: .user, text: text, status: .complete, createdAt: now, updatedAt: now)
-        let assistant = Message(id: UUID(), conversationId: conversationId, role: .assistant, text: "", status: .streaming, createdAt: now.addingTimeInterval(0.001), updatedAt: now)
+        let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text, status: .complete, createdAt: now, updatedAt: now)
+        let assistant = Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .streaming, createdAt: now.addingTimeInterval(0.001), updatedAt: now)
         try writer.write { db in
             try user.insert(db)
             try assistant.insert(db)
-            try db.execute(sql: "UPDATE conversation SET updatedAt = ? WHERE id = ?", arguments: [now, conversationId.uuidString])
+            try db.execute(sql: "UPDATE conversation SET updatedAt = ? WHERE id = ?", arguments: [now, conversationId.description])
         }
         return (user, assistant)
     }
 
-    public func restartAssistantTurn(messageId: UUID) throws {
+    public func restartAssistantTurn(messageId: EntityID) throws {
         try writer.write { db in
-            try db.execute(sql: "UPDATE message SET text = '', status = 'streaming', error = NULL, updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.uuidString])
+            try db.execute(sql: "UPDATE message SET text = '', status = 'streaming', error = NULL, updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
         }
     }
 
-    public func updateAssistantTurn(messageId: UUID, text: String, status: MessageStatus, error: String? = nil) throws {
+    public func updateAssistantTurn(messageId: EntityID, text: String, status: MessageStatus, error: String? = nil) throws {
         try writer.write { db in
-            try db.execute(sql: "UPDATE message SET text = ?, status = ?, error = ?, updatedAt = ? WHERE id = ?", arguments: [text, status.rawValue, error, Date(), messageId.uuidString])
+            try db.execute(sql: "UPDATE message SET text = ?, status = ?, error = ?, updatedAt = ? WHERE id = ?", arguments: [text, status.rawValue, error, Date(), messageId.description])
         }
     }
 
-    public func appendProposal(conversationId: UUID, payload: String) throws {
+    public func appendProposal(conversationId: EntityID, payload: String) throws {
         let now = Date()
         let proposal = Message(
-            id: UUID(), conversationId: conversationId, role: .assistant, text: "", status: .complete,
+            id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .complete,
             createdAt: now, updatedAt: now, kind: .proposal, payload: payload, proposalState: .pending
         )
         try writer.write { try proposal.insert($0) }
     }
 
-    public func discardEmptyTurn(messageId: UUID) throws {
+    public func discardEmptyTurn(messageId: EntityID) throws {
         try writer.write { db in
-            try db.execute(sql: "DELETE FROM message WHERE id = ? AND kind = 'text' AND text = ''", arguments: [messageId.uuidString])
+            try db.execute(sql: "DELETE FROM message WHERE id = ? AND kind = 'text' AND text = ''", arguments: [messageId.description])
         }
     }
 
     @discardableResult
-    public func acceptProposal(messageId: UUID, ledgerId: UUID, timeZone: TimeZone = .current, place: Candidate? = nil) throws -> Expense {
+    public func acceptProposal(messageId: EntityID, ledgerId: EntityID, timeZone: TimeZone = .current, place: Candidate? = nil) throws -> Expense {
         try syncWrite { db in
-            guard let message = try Message.fetchOne(db, key: messageId.uuidString), message.kind == .proposal,
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .proposal,
                   message.proposalState == .pending, let payload = message.payload,
-                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.uuidString) else { throw ProposalError.notPending }
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description) else { throw ProposalError.notPending }
             switch conversation.scope {
             case .ledger: guard conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
             case .home:
                 guard message.targetLedgerId == ledgerId else { throw ProposalError.notPending }
                 try Self.requireActiveLedger(db, ledgerId)
             }
-            let receipt = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.uuidString])
+            let receipt = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.description])
             if let receipt, receipt.expenseId != nil { throw ProposalError.notPending }
             let participants = try Participant
-                .filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil)
+                .filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
                 .order(Column("createdAt"))
                 .fetchAll(db)
                 .map { (id: $0.id, name: $0.name) }
@@ -170,56 +168,56 @@ extension LedgerStore {
             var expense = try Self.insertExpense(db, draft, actorId: actorId)
             if let place {
                 let placeRow = try Self.upsertPlace(db, ledgerId: ledgerId, candidate: place)
-                try db.execute(sql: "UPDATE expense SET placeId = ? WHERE id = ?", arguments: [placeRow.id.uuidString, expense.id.uuidString])
+                try db.execute(sql: "UPDATE expense SET placeId = ? WHERE id = ?", arguments: [placeRow.id.description, expense.id.description])
                 expense.placeId = placeRow.id
             } else if let hint = proposal.place {
                 let json = String(data: try JSONEncoder().encode(hint), encoding: .utf8)
-                try db.execute(sql: "UPDATE expense SET placeQuery = ? WHERE id = ?", arguments: [json, expense.id.uuidString])
+                try db.execute(sql: "UPDATE expense SET placeQuery = ? WHERE id = ?", arguments: [json, expense.id.description])
                 expense.placeQuery = json
             }
             try db.execute(
                 sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
-                arguments: [expense.id.uuidString, Date(), messageId.uuidString]
+                arguments: [expense.id.description, Date(), messageId.description]
             )
             if let receipt {
-                try db.execute(sql: "UPDATE receipt SET expenseId = ? WHERE id = ?", arguments: [expense.id.uuidString, receipt.id.uuidString])
+                try db.execute(sql: "UPDATE receipt SET expenseId = ? WHERE id = ?", arguments: [expense.id.description, receipt.id.description])
                 try SyncLog.touch(db, .receipt, receipt.id)
             }
             return expense
         }
     }
 
-    public func setProposalTarget(messageId: UUID, ledgerId: UUID) throws {
+    public func setProposalTarget(messageId: EntityID, ledgerId: EntityID) throws {
         try writer.write { db in
-            guard let message = try Message.fetchOne(db, key: messageId.uuidString), message.kind == .proposal, message.proposalState == .pending,
-                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.uuidString), conversation.scope == .home
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .proposal, message.proposalState == .pending,
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description), conversation.scope == .home
             else { throw ProposalError.notPending }
             try Self.requireActiveLedger(db, ledgerId)
-            try db.execute(sql: "UPDATE message SET targetLedgerId = ?, updatedAt = ? WHERE id = ?", arguments: [ledgerId.uuidString, Date(), messageId.uuidString])
+            try db.execute(sql: "UPDATE message SET targetLedgerId = ?, updatedAt = ? WHERE id = ?", arguments: [ledgerId.description, Date(), messageId.description])
         }
     }
 
     @discardableResult
-    public func acceptLedgerProposal(messageId: UUID, myName: String? = nil) throws -> Ledger {
+    public func acceptLedgerProposal(messageId: EntityID, myName: String? = nil) throws -> Ledger {
         try syncWrite { db in
-            guard let message = try Message.fetchOne(db, key: messageId.uuidString), message.kind == .ledgerProposal,
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .ledgerProposal,
                   message.proposalState == .pending, let payload = message.payload,
-                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.uuidString), conversation.scope == .home
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description), conversation.scope == .home
             else { throw ProposalError.notPending }
             let proposal = try LedgerProposal.decode(payload)
             let (ledger, _) = try Self.insertLedger(db, actorId: actorId, name: proposal.name, type: "trip", currency: proposal.currency,
                                                     settlementCurrency: proposal.settlementCurrency, note: proposal.note,
                                                     startsOn: proposal.startsOn, endsOn: proposal.endsOn, members: proposal.members,
-                                                    myName: myName ?? (try Profile.fetchOne(db, key: actorId.uuidString) == nil ? proposal.myName : nil))
+                                                    myName: myName ?? (try Profile.fetchOne(db, key: actorId.description) == nil ? proposal.myName : nil))
             let now = Date()
             _ = try Self.openConversation(db, scope: .ledger(ledger.id), reference: (conversation.id, now))
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', targetLedgerId = ?, updatedAt = ? WHERE id = ?",
-                           arguments: [ledger.id.uuidString, now, messageId.uuidString])
+                           arguments: [ledger.id.description, now, messageId.description])
             return ledger
         }
     }
 
-    static func resolveLedger(_ db: Database, named name: String) throws -> UUID {
+    static func resolveLedger(_ db: Database, named name: String) throws -> EntityID {
         let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let matches = try Ledger.filter(Column("deletedAt") == nil && Column("archivedAt") == nil).fetchAll(db)
             .filter { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key }
@@ -228,38 +226,38 @@ extension LedgerStore {
         return first.id
     }
 
-    static func requireActiveLedger(_ db: Database, _ id: UUID) throws {
-        guard let ledger = try Ledger.fetchOne(db, key: id.uuidString), ledger.deletedAt == nil, ledger.archivedAt == nil else {
+    static func requireActiveLedger(_ db: Database, _ id: EntityID) throws {
+        guard let ledger = try Ledger.fetchOne(db, key: id.description), ledger.deletedAt == nil, ledger.archivedAt == nil else {
             throw ProposalError.ledgerUnavailable
         }
     }
 
-    public func acceptRepayment(messageId: UUID, ledgerId: UUID) throws {
+    public func acceptRepayment(messageId: EntityID, ledgerId: EntityID) throws {
         try syncWrite { db in
-            guard let message = try Message.fetchOne(db, key: messageId.uuidString), message.kind == .repayment,
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .repayment,
                   message.proposalState == .pending, let payload = message.payload,
-                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.uuidString),
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
                   conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
-            let participants = try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).fetchAll(db)
+            let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
             let resolved = try RepaymentProposal.decode(payload).resolve(participants: participants.map { ($0.id, $0.name) })
             try Self.insertTransfer(db, ledgerId: ledgerId, from: resolved.from, to: resolved.to, amount: resolved.amount,
                                     occurredAt: message.createdAt, note: resolved.note, actorId: actorId)
-            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.uuidString])
+            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
         }
     }
 
-    public func dismissProposal(messageId: UUID) throws {
+    public func dismissProposal(messageId: EntityID) throws {
         try writer.write { db in
             try db.execute(
                 sql: "UPDATE message SET proposalState = 'dismissed', updatedAt = ? WHERE id = ? AND proposalState = 'pending'",
-                arguments: [Date(), messageId.uuidString]
+                arguments: [Date(), messageId.description]
             )
         }
     }
 
-    public func observeMessages(conversationId: UUID) -> ValueObservation<ValueReducers.Fetch<[Message]>> {
+    public func observeMessages(conversationId: EntityID) -> ValueObservation<ValueReducers.Fetch<[Message]>> {
         ValueObservation.tracking { db in
-            try Message.filter(Column("conversationId") == conversationId.uuidString).order(Column("createdAt")).fetchAll(db)
+            try Message.filter(Column("conversationId") == conversationId.description).order(Column("createdAt")).fetchAll(db)
         }
     }
 

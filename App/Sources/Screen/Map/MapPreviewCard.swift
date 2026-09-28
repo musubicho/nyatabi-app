@@ -6,8 +6,8 @@ struct MapPreviewCard: View {
     var pin: LedgerPersistence.MapPin
     var settlementCurrency: String?
     var rates: [String: Decimal]
-    var myParticipantId: UUID?
-    var onSelectExpense: (UUID) -> Void
+    var myParticipantId: EntityID?
+    var onSelectExpense: (EntityID) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

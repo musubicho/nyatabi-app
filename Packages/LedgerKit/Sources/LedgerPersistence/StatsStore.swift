@@ -4,7 +4,7 @@ import LedgerDomain
 
 public struct LedgerStats: Hashable, Sendable {
     public struct Person: Hashable, Sendable {
-        public var participantId: UUID
+        public var participantId: EntityID
         public var name: String
         public var shared: Money
         public var personal: Money
@@ -27,7 +27,7 @@ public struct LedgerStats: Hashable, Sendable {
 
 extension LedgerStore {
     private struct OwedRow: Decodable, FetchableRecord {
-        var participantId: UUID
+        var participantId: EntityID
         var name: String
         var currency: String
         var sharedMinor: Int64
@@ -46,8 +46,8 @@ extension LedgerStore {
              WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0))
             """
 
-    public static func fetchStats(_ db: Database, ledgerId: UUID) throws -> LedgerStats {
-        guard let ledger = try Ledger.fetchOne(db, key: ledgerId.uuidString) else {
+    public static func fetchStats(_ db: Database, ledgerId: EntityID) throws -> LedgerStats {
+        guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description) else {
             return LedgerStats(currency: "", people: [], categories: [], missingRates: [])
         }
         let target = ledger.settlementCurrency
@@ -72,8 +72,8 @@ extension LedgerStore {
                 JOIN participant p ON p.id = je.participantId
                 WHERE t.ledgerId = ? AND je.lineId IS NOT NULL
                 GROUP BY je.participantId, je.currency
-                """, arguments: [ledgerId.uuidString])
-        var people: [UUID: LedgerStats.Person] = [:]
+                """, arguments: [ledgerId.description])
+        var people: [EntityID: LedgerStats.Person] = [:]
         for row in owed {
             var person = people[row.participantId] ?? .init(participantId: row.participantId, name: row.name,
                                                             shared: Money(minor: 0, currency: target), personal: Money(minor: 0, currency: target))
@@ -89,7 +89,7 @@ extension LedgerStore {
                 FROM expense e JOIN expenseLine l ON l.expenseId = e.id
                 WHERE e.ledgerId = ? AND e.deletedAt IS NULL
                 GROUP BY e.category, e.currency
-                """, arguments: [ledgerId.uuidString])
+                """, arguments: [ledgerId.description])
         var categories: [String: LedgerStats.Category] = [:]
         for row in byCategory {
             let name = row.category?.isEmpty == false ? row.category! : "其他"
@@ -108,7 +108,7 @@ extension LedgerStore {
         )
     }
 
-    public func observeStats(ledgerId: UUID) -> ValueObservation<ValueReducers.Fetch<LedgerStats>> {
+    public func observeStats(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<LedgerStats>> {
         ValueObservation.tracking { try Self.fetchStats($0, ledgerId: ledgerId) }
     }
 }

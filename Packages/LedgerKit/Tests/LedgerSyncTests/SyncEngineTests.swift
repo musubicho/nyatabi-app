@@ -11,14 +11,14 @@ private struct Device {
     let engine: SyncEngine
 
     init(_ relay: FakeRelay, pageSize: Int = 500) throws {
-        let actor = UUID()
+        let actor = EntityID()
         store = try LedgerStore.inMemory(actorId: actor)
         client = makeClient(relay, actorId: actor)
         engine = SyncEngine(store: store, client: client, pageSize: pageSize)
     }
 }
 
-private func draft(_ ledgerId: UUID, payer: UUID, merchant: String) -> ExpenseDraft {
+private func draft(_ ledgerId: EntityID, payer: EntityID, merchant: String) -> ExpenseDraft {
     ExpenseDraft(ledgerId: ledgerId, merchant: merchant, occurredAt: Date(), currency: "JPY",
                  lines: [LineDraft(name: "x", amountMinor: 1200, consumers: [ConsumerDraft(payer)])],
                  payments: [PaymentDraft(payer, amountMinor: 1200)])
@@ -28,7 +28,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     try store.writer.read { try String.fetchAll($0, sql: "SELECT merchant FROM expense WHERE deletedAt IS NULL ORDER BY merchant") }
 }
 
-private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws -> (Device, Device, UUID, Participant) {
+private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws -> (Device, Device, EntityID, Participant) {
     let a = try Device(relay, pageSize: pageSize)
     let b = try Device(relay, pageSize: pageSize)
     let (ledger, me) = try a.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
@@ -102,10 +102,10 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
 
 @Test func eventStreamParsesSeqAndRemovedEvents() {
     var parser = SyncEventParser()
-    let lines = ["event: seq", #"data: {"ledgerId":"8d6a3f5e-0b1c-4a7e-9d2f-1e2d3c4b5a69","seq":7}"#, "", "event: ping", "data: {}", "",
-                 "event: removed", #"data: {"ledgerId":"8d6a3f5e-0b1c-4a7e-9d2f-1e2d3c4b5a69"}"#]
+    let lines = ["event: seq", #"data: {"ledgerId":"123456789","seq":7}"#, "", "event: ping", "data: {}", "",
+                 "event: removed", #"data: {"ledgerId":"123456789"}"#]
     let events = lines.compactMap { parser.feed($0) }
-    let id = UUID(uuidString: "8d6a3f5e-0b1c-4a7e-9d2f-1e2d3c4b5a69")!
+    let id = EntityID("123456789")!
     #expect(events == [.seq(ledgerId: id, seq: 7), .removed(ledgerId: id)])
 }
 
@@ -143,11 +143,11 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     try b.store.discardLocalCopy(ledgerId: ledgerId)
     let invite = try await a.client.createInvite(ledgerId: ledgerId, kind: .link)
     _ = try await b.engine.join(token: invite.token)
-    #expect(try await b.store.writer.read { try Ledger.fetchOne($0, key: ledgerId.uuidString)?.deletedAt } == nil)
+    #expect(try await b.store.writer.read { try Ledger.fetchOne($0, key: ledgerId.description)?.deletedAt } == nil)
     try b.store.setRates(ledgerId: ledgerId, ["USD": 150], source: .manual)
     try await b.engine.sync(ledgerId: ledgerId)
     try await a.engine.sync(ledgerId: ledgerId)
-    #expect(try await a.store.writer.read { try Ledger.fetchOne($0, key: ledgerId.uuidString)?.deletedAt } == nil)
+    #expect(try await a.store.writer.read { try Ledger.fetchOne($0, key: ledgerId.description)?.deletedAt } == nil)
 }
 
 @Test func concurrentRequestsAfterTokenLossRegisterOnce() async throws {

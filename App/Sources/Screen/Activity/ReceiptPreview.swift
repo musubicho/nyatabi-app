@@ -1,3 +1,4 @@
+import LedgerDomain
 import LedgerPersistence
 import SwiftUI
 
@@ -8,7 +9,7 @@ struct ReceiptPreview: View {
     @State private var error: String?
 
     private var remote: Bool {
-        !FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(receipt.id.uuidString)/original").path)
+        !FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(receipt.id.description)/original").path)
     }
 
     var body: some View {
@@ -35,7 +36,7 @@ struct ReceiptPreview: View {
 }
 
 struct ExpenseReceiptSection: View {
-    let expenseId: UUID
+    let expenseId: EntityID
     @State private var receipts: [Receipt] = []
     @State private var selected: Receipt?
     @State private var error: String?

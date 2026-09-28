@@ -6,29 +6,29 @@ import UIKit
 
 final class ChatViewController: UIViewController {
     private enum Section { case main }
-    private static let referenceItem = UUID(uuidString: "00000000-0000-0000-0000-00000000C0DE")!
+    private static let referenceItem = EntityID(rawValue: 0)
     enum PlaceLookup { case searching, candidates([Candidate]) }
 
     let session: ChatSession
-    private var messages: [UUID: Message] = [:]
+    private var messages: [EntityID: Message] = [:]
     private var observation: AnyDatabaseCancellable?
     private var collectionView: UICollectionView!
-    private var dataSource: UICollectionViewDiffableDataSource<Section, UUID>!
+    private var dataSource: UICollectionViewDiffableDataSource<Section, EntityID>!
     let composer: ChatComposerView
-    private var pendingSend: (UUID, ChatSendOrigin)?
+    private var pendingSend: (EntityID, ChatSendOrigin)?
     private var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
     private var pinnedToBottom = true
-    var placeLookups: [UUID: PlaceLookup] = [:]
-    var placeOverrides: [UUID: ProposalPlaceChoice] = [:]
-    private var acceptingProposal: UUID?
-    private var images: [UUID: [UIImage]] = [:]
+    var placeLookups: [EntityID: PlaceLookup] = [:]
+    var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
+    private var acceptingProposal: EntityID?
+    private var images: [EntityID: [UIImage]] = [:]
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
         try self.init(scope: .ledger(ledger), composer: composer)
     }
 
-    init(scope: ChatScope, defaultTargetId: UUID? = nil, composer: ChatComposerView? = nil) throws {
+    init(scope: ChatScope, defaultTargetId: EntityID? = nil, composer: ChatComposerView? = nil) throws {
         self.composer = composer ?? ChatComposerView()
         focusOnArrival = composer != nil
         session = try ChatSession(scope: scope, defaultTargetId: defaultTargetId)
@@ -208,7 +208,7 @@ final class ChatViewController: UIViewController {
                                        onOpen: { [weak self] in created.map { self?.openLedger($0) } })
             }
         }
-        let reference = UICollectionView.CellRegistration<UICollectionViewListCell, UUID> { [unowned self] cell, _, _ in
+        let reference = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
             cell.contentConfiguration = UIHostingConfiguration {
                 Label("引用 首屏对话\(day) ›", systemImage: "arrow.uturn.backward")
@@ -252,7 +252,7 @@ final class ChatViewController: UIViewController {
             cell.backgroundColor = .clear
             return cell
         }
-        func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: UUID) -> UICollectionViewCell {
+        func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: EntityID) -> UICollectionViewCell {
             if id == Self.referenceItem {
                 return collectionView.dequeueConfiguredReusableCell(using: reference, for: indexPath, item: id)
             }
@@ -305,13 +305,13 @@ final class ChatViewController: UIViewController {
     private func apply(_ list: [Message]) {
         let previous = messages
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
-        var snapshot = NSDiffableDataSourceSnapshot<Section, UUID>()
+        var snapshot = NSDiffableDataSourceSnapshot<Section, EntityID>()
         snapshot.appendSections([.main])
         if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
         snapshot.appendItems(list.map(\.id))
         let existing = Set(dataSource.snapshot().itemIdentifiers)
-        var reload: [UUID] = []
-        var reconfigure: [UUID] = []
+        var reload: [EntityID] = []
+        var reconfigure: [EntityID] = []
         for message in list where existing.contains(message.id) {
             if previous[message.id].map(cellKind) != cellKind(message) {
                 reload.append(message.id)
@@ -327,7 +327,7 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    private func userImages(_ messageId: UUID) -> [UIImage] {
+    private func userImages(_ messageId: EntityID) -> [UIImage] {
         if let cached = images[messageId] { return cached }
         let loaded = ((try? AppServices.store.messageImages(messageId: messageId)) ?? []).compactMap(UIImage.init(data:))
         images[messageId] = loaded
@@ -418,25 +418,25 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    private func refreshPlaceRow(for messageId: UUID) {
+    private func refreshPlaceRow(for messageId: EntityID) {
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(messageId) != nil else { return }
         snapshot.reconfigureItems([messageId])
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    private func acceptedPlace(expenseId: UUID) -> Place? {
+    private func acceptedPlace(expenseId: EntityID) -> Place? {
         try? AppServices.store.writer.read { db in
-            guard let expense = try Expense.fetchOne(db, key: expenseId.uuidString), let placeId = expense.placeId else { return nil }
-            return try Place.fetchOne(db, key: placeId.uuidString)
+            guard let expense = try Expense.fetchOne(db, key: expenseId.description), let placeId = expense.placeId else { return nil }
+            return try Place.fetchOne(db, key: placeId.description)
         }
     }
 
-    private func openExpense(_ expenseId: UUID?, ledgerId: UUID?) {
+    private func openExpense(_ expenseId: EntityID?, ledgerId: EntityID?) {
         guard let expenseId, let ledgerId else { return }
         let store = AppServices.store
         let me = try? store.writer.read { db in
-            try Member.filter(Column("ledgerId") == ledgerId.uuidString && Column("actorId") == store.actorId.uuidString).fetchOne(db)?.participantId
+            try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == store.actorId.description).fetchOne(db)?.participantId
         }
         navigationController?.pushViewController(ExpenseDetailViewController(expenseId: expenseId, myParticipantId: me), animated: true)
     }

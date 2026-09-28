@@ -8,7 +8,7 @@ import os
 enum PlaceSearch {
     private static let logger = Logger(subsystem: "dev.innei.musubicho", category: "PlaceSearch")
 
-    static func search(hint: PlaceHint, ledgerId: UUID, occurredAt: Date, receiptRunId: UUID? = nil, expenseId: UUID? = nil) async -> [Candidate] {
+    static func search(hint: PlaceHint, ledgerId: EntityID, occurredAt: Date, receiptRunId: EntityID? = nil, expenseId: EntityID? = nil) async -> [Candidate] {
         let query = hint.address?.isEmpty == false ? hint.address! : [hint.name, hint.branch, hint.area].compactMap { $0 }.joined(separator: " ")
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
 
@@ -43,7 +43,7 @@ enum PlaceSearch {
         }
     }
 
-    private static func captureLocation(runId: UUID?, expenseId: UUID?, occurredAt: Date) -> CLLocation? {
+    private static func captureLocation(runId: EntityID?, expenseId: EntityID?, occurredAt: Date) -> CLLocation? {
         guard runId != nil || expenseId != nil else { return nil }
         let images = try? AppServices.store.writer.read { db in
             try Data.fetchAll(db, sql: """
@@ -51,12 +51,12 @@ enum PlaceSearch {
                 JOIN agentRun r ON r.userMessageId = i.messageId
                 JOIN message m ON m.agentRunId = r.id
                 WHERE r.id = ? OR m.expenseId = ?
-                """, arguments: [runId?.uuidString, expenseId?.uuidString])
+                """, arguments: [runId?.description, expenseId?.description])
         }
         return images?.compactMap { ReceiptPhotoMetadata.location(in: $0, occurredAt: occurredAt) }.first
     }
 
-    private static func biasRegion(ledgerId: UUID, occurredAt: Date) -> MKCoordinateRegion? {
+    private static func biasRegion(ledgerId: EntityID, occurredAt: Date) -> MKCoordinateRegion? {
         try? AppServices.store.writer.read { db -> MKCoordinateRegion? in
             let dayStart = Calendar.current.startOfDay(for: occurredAt)
             let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? occurredAt
@@ -64,7 +64,7 @@ enum PlaceSearch {
                     SELECT DISTINCT p.* FROM place p
                     JOIN expense e ON e.placeId = p.id AND e.deletedAt IS NULL
                     WHERE p.ledgerId = ? AND e.occurredAt >= ? AND e.occurredAt < ?
-                    """, arguments: [ledgerId.uuidString, dayStart, dayEnd])
+                    """, arguments: [ledgerId.description, dayStart, dayEnd])
             if let region = region(for: sameDay) { return region }
 
             let lodging = try LedgerStore.fetchLodgingPlaces(db, ledgerId: ledgerId).map(\.place)

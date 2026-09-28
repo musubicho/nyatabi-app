@@ -1,8 +1,9 @@
+import LedgerDomain
 import LedgerPersistence
 import UIKit
 
 extension ActivityViewController {
-    func expenseSwipeActions(id: UUID) -> UISwipeActionsConfiguration {
+    func expenseSwipeActions(id: EntityID) -> UISwipeActionsConfiguration {
         let delete = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, done in
             self?.deleteExpense(id: id)
             done(true)
@@ -17,7 +18,7 @@ extension ActivityViewController {
         return UISwipeActionsConfiguration(actions: [delete, edit])
     }
 
-    func expenseMenu(id: UUID) -> UIMenu {
+    func expenseMenu(id: EntityID) -> UIMenu {
         var actions: [UIMenuElement] = [
             UIAction(title: "编辑", image: UIImage(systemName: "pencil")) { [weak self] _ in self?.editExpense(id: id) },
         ]
@@ -30,7 +31,7 @@ extension ActivityViewController {
         return UIMenu(children: actions)
     }
 
-    func editExpense(id: UUID) {
+    func editExpense(id: EntityID) {
         ExpenseForm.present(from: self, ledger: ledger, expenseId: id) { [weak self] previous in
             guard let self, let previous else { return }
             UndoToast.show(in: navigationController?.view ?? view, message: "已修改") {
@@ -40,7 +41,7 @@ extension ActivityViewController {
         }
     }
 
-    func deleteExpense(id: UUID) {
+    func deleteExpense(id: EntityID) {
         let merchant = rows[id]?.merchant ?? "这笔消费"
         do {
             try AppServices.store.deleteExpense(id: id)

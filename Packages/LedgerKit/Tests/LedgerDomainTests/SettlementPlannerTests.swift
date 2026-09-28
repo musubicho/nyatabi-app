@@ -3,8 +3,8 @@ import LedgerDomain
 import Testing
 
 @Test func planSettlesEveryoneWithAtMostNMinusOneTransfers() {
-    let white = UUID(), innei = UUID(), nuka = UUID(), razumi = UUID()
-    let net: [UUID: Int64] = [white: 1_061_051, innei: -279_312, nuka: -232_715, razumi: -549_024]
+    let white = EntityID(), innei = EntityID(), nuka = EntityID(), razumi = EntityID()
+    let net: [EntityID: Int64] = [white: 1_061_051, innei: -279_312, nuka: -232_715, razumi: -549_024]
     let plan = SettlementPlanner.plan(net)
     #expect(plan.count == 3)
     #expect(plan.allSatisfy { $0.to == white && $0.minor > 0 })
@@ -19,7 +19,7 @@ import Testing
 }
 
 @Test func planHandlesMultipleCreditorsAndSettledLedgers() {
-    let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+    let a = EntityID(), b = EntityID(), c = EntityID(), d = EntityID()
     let plan = SettlementPlanner.plan([a: -700, b: -300, c: 600, d: 400])
     #expect(plan.reduce(0) { $0 + $1.minor } == 1000)
     #expect(plan.count <= 3)
@@ -28,6 +28,6 @@ import Testing
 }
 
 @Test func planLeavesRoundingResidueUnassigned() {
-    let a = UUID(), b = UUID()
+    let a = EntityID(), b = EntityID()
     #expect(SettlementPlanner.plan([a: -101, b: 100]) == [PlannedTransfer(from: a, to: b, minor: 100)])
 }

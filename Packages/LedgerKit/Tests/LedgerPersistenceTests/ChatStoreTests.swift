@@ -12,7 +12,7 @@ import Testing
 
     let (user, assistant) = try store.appendUserTurn(conversationId: first.id, text: "hi")
     try store.updateAssistantTurn(messageId: assistant.id, text: "hello", status: .complete)
-    let messages = try store.writer.read { try Message.filter(Column("conversationId") == first.id.uuidString).order(Column("createdAt")).fetchAll($0) }
+    let messages = try store.writer.read { try Message.filter(Column("conversationId") == first.id.description).order(Column("createdAt")).fetchAll($0) }
     #expect(messages.map(\.id) == [user.id, assistant.id])
     #expect(messages[1].text == "hello")
     #expect(messages[1].status == .complete)
@@ -20,14 +20,14 @@ import Testing
 
 @Test func interruptedStreamsBecomeFailedOnStartup() throws {
     let queue = try DatabaseQueue()
-    let actor = UUID()
+    let actor = EntityID()
     let store = try LedgerStore(writer: queue, actorId: actor)
     let (ledger, _) = try store.createLedger(name: "L", currency: "JPY", myName: "me")
     let conversation = try store.openConversation(ledgerId: ledger.id)
     let (_, assistant) = try store.appendUserTurn(conversationId: conversation.id, text: "hi")
 
     let reopened = try LedgerStore(writer: queue, actorId: actor)
-    let message = try reopened.writer.read { try Message.fetchOne($0, key: assistant.id.uuidString) }
+    let message = try reopened.writer.read { try Message.fetchOne($0, key: assistant.id.description) }
     #expect(message?.status == .failed)
     #expect(message?.error == "interrupted")
 }
@@ -44,7 +44,7 @@ import Testing
     #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id) }
     try store.dismissProposal(messageId: proposal.id)
 
-    let (count, stored) = try store.writer.read { db in (try Expense.fetchCount(db), try Message.fetchOne(db, key: proposal.id.uuidString)) }
+    let (count, stored) = try store.writer.read { db in (try Expense.fetchCount(db), try Message.fetchOne(db, key: proposal.id.description)) }
     #expect(count == 1)
     #expect(stored?.proposalState == .accepted)
     #expect(stored?.expenseId == expense.id)
@@ -59,7 +59,7 @@ import Testing
 
     #expect(throws: ProposalError.unknownMember("ghost")) { try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id) }
     try store.dismissProposal(messageId: proposal.id)
-    let (count, stored) = try store.writer.read { db in (try Expense.fetchCount(db), try Message.fetchOne(db, key: proposal.id.uuidString)) }
+    let (count, stored) = try store.writer.read { db in (try Expense.fetchCount(db), try Message.fetchOne(db, key: proposal.id.description)) }
     #expect(count == 0)
     #expect(stored?.proposalState == .dismissed)
 }

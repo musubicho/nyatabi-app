@@ -7,7 +7,7 @@ import SwiftUI
 
 struct SyncDebugView: View {
     struct LedgerState: Identifiable {
-        var id: UUID { sync.ledgerId }
+        var id: EntityID { sync.ledgerId }
         var sync: SyncLedger
         var name: String
         var pending: Int
@@ -27,7 +27,7 @@ struct SyncDebugView: View {
                     .autocorrectionDisabled()
                     .onSubmit { UserDefaults.standard.set(serverURL, forKey: AppServices.relayURLKey) }
                 LabeledContent("当前生效", value: AppServices.relayBaseURL.absoluteString)
-                LabeledContent("actorId", value: AppServices.actorId.uuidString)
+                LabeledContent("actorId", value: AppServices.actorId.description)
                 LabeledContent("token", value: AppServices.relay.hasToken ? "已注册" : "未注册")
                 LabeledContent("状态", value: status)
                 LabeledContent("HLC", value: clock)
@@ -68,8 +68,8 @@ struct SyncDebugView: View {
         let store = AppServices.store
         rejected = (try? store.rejectedActionCount()) ?? 0
         ledgers = ((try? store.syncLedgers()) ?? []).map { sync in
-            let name = (try? store.writer.read { try Ledger.fetchOne($0, key: sync.ledgerId.uuidString)?.name }) ?? nil
-            return LedgerState(sync: sync, name: name ?? sync.ledgerId.uuidString, pending: (try? store.pendingActions(ledgerId: sync.ledgerId, limit: 10_000).count) ?? 0)
+            let name = (try? store.writer.read { try Ledger.fetchOne($0, key: sync.ledgerId.description)?.name }) ?? nil
+            return LedgerState(sync: sync, name: name ?? sync.ledgerId.description, pending: (try? store.pendingActions(ledgerId: sync.ledgerId, limit: 10_000).count) ?? 0)
         }
         clock = ((try? store.writer.read { db in
             try Row.fetchOne(db, sql: "SELECT physicalMs, counter FROM syncClock").map { "\($0["physicalMs"] as Int64)-\($0["counter"] as Int)" }

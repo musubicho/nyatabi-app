@@ -4,20 +4,20 @@ import LedgerDomain
 
 extension LedgerStore {
     @discardableResult
-    public func recordTransfer(ledgerId: UUID, from: UUID, to: UUID, amount: Money, occurredAt: Date = Date(), note: String? = nil) throws -> Transfer {
+    public func recordTransfer(ledgerId: EntityID, from: EntityID, to: EntityID, amount: Money, occurredAt: Date = Date(), note: String? = nil) throws -> Transfer {
         try syncWrite { db in
             try Self.insertTransfer(db, ledgerId: ledgerId, from: from, to: to, amount: amount, occurredAt: occurredAt, note: note, actorId: actorId)
         }
     }
 
     @discardableResult
-    static func insertTransfer(_ db: Database, ledgerId: UUID, from: UUID, to: UUID, amount: Money, occurredAt: Date, note: String?, actorId: UUID) throws -> Transfer {
+    static func insertTransfer(_ db: Database, ledgerId: EntityID, from: EntityID, to: EntityID, amount: Money, occurredAt: Date, note: String?, actorId: EntityID) throws -> Transfer {
         guard amount.minor > 0 else { throw DomainError.invalidAmount }
         guard from != to else { throw DomainError.sameParticipant }
-        let members = Set(try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).fetchAll(db).map(\.id))
+        let members = Set(try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db).map(\.id))
         for id in [from, to] where !members.contains(id) { throw DomainError.participantNotInLedger(id) }
         let now = Date()
-        let transfer = Transfer(id: UUID(), ledgerId: ledgerId, fromParticipantId: from, toParticipantId: to,
+        let transfer = Transfer(id: EntityID(), ledgerId: ledgerId, fromParticipantId: from, toParticipantId: to,
                                 currency: amount.currency, amountMinor: amount.minor,
                                 settlesCurrency: amount.currency, settlesMinor: amount.minor,
                                 occurredAt: occurredAt, kind: .settlement, note: note,
@@ -29,17 +29,17 @@ extension LedgerStore {
     }
 
     static func insertJournal(_ db: Database, for transfer: Transfer) throws {
-        let tx = JournalTx(id: UUID(), ledgerId: transfer.ledgerId, sourceType: .transfer, sourceId: transfer.id, occurredAt: transfer.occurredAt)
+        let tx = JournalTx(id: EntityID(), ledgerId: transfer.ledgerId, sourceType: .transfer, sourceId: transfer.id, occurredAt: transfer.occurredAt)
         try tx.insert(db)
-        try JournalEntry(id: UUID(), txId: tx.id, participantId: transfer.fromParticipantId, currency: transfer.currency, amountMinor: transfer.amountMinor).insert(db)
-        try JournalEntry(id: UUID(), txId: tx.id, participantId: transfer.toParticipantId, currency: transfer.currency, amountMinor: -transfer.amountMinor).insert(db)
+        try JournalEntry(id: EntityID(), txId: tx.id, participantId: transfer.fromParticipantId, currency: transfer.currency, amountMinor: transfer.amountMinor).insert(db)
+        try JournalEntry(id: EntityID(), txId: tx.id, participantId: transfer.toParticipantId, currency: transfer.currency, amountMinor: -transfer.amountMinor).insert(db)
     }
 
-    public func deleteTransfer(id: UUID) throws {
+    public func deleteTransfer(id: EntityID) throws {
         try syncWrite { db in
             try db.execute(sql: "UPDATE transfer SET deletedAt = ?, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ? AND deletedAt IS NULL",
-                           arguments: [Date(), Date(), actorId.uuidString, id.uuidString])
-            try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'transfer' AND sourceId = ?", arguments: [id.uuidString])
+                           arguments: [Date(), Date(), actorId.description, id.description])
+            try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'transfer' AND sourceId = ?", arguments: [id.description])
             try SyncLog.touch(db, .transfer, id)
         }
     }

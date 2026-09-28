@@ -4,8 +4,8 @@ import LedgerDomain
 public struct ActivityFilter: Hashable, Sendable {
     public static let uncategorized = ""
 
-    public var payers: Set<UUID> = []
-    public var consumers: Set<UUID> = []
+    public var payers: Set<EntityID> = []
+    public var consumers: Set<EntityID> = []
     public var categories: Set<String> = []
     public var day: DateComponents?
     public var mineOnly = false
@@ -19,7 +19,7 @@ public struct ActivityFilter: Hashable, Sendable {
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    public func matches(_ row: ActivityRow, me: UUID?) -> Bool {
+    public func matches(_ row: ActivityRow, me: EntityID?) -> Bool {
         let payerIds = Set(row.payerIds)
         let consumerIds = Set(row.consumerIds)
         if !payers.isEmpty && payers.isDisjoint(with: payerIds) { return false }

@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 struct ClaimParticipantView: View {
-    let ledgerId: UUID
+    let ledgerId: EntityID
     let ledgerName: String
     var onDone: () -> Void
     @State private var participants: [Participant] = []

@@ -8,7 +8,7 @@ import UIKit
 @MainActor @Observable
 final class ShareLedgerModel {
     struct MemberRow: Identifiable, Hashable {
-        var id: UUID
+        var id: EntityID
         var name: String
         var isMe: Bool
     }
@@ -83,8 +83,8 @@ final class ShareLedgerModel {
             let rows = try Row.fetchAll(db, sql: """
                 SELECT m.actorId, p.name FROM member m JOIN participant p ON p.id = m.participantId
                 WHERE m.ledgerId = ? AND m.deletedAt IS NULL
-                """, arguments: [ledgerId.uuidString])
-            return Dictionary(rows.compactMap { row in (row["actorId"] as String?).flatMap(UUID.init(uuidString:)).map { ($0, row["name"] as String) } },
+                """, arguments: [ledgerId.description])
+            return Dictionary(rows.compactMap { row in (row["actorId"] as EntityID?).map { ($0, row["name"] as String) } },
                               uniquingKeysWith: { first, _ in first })
         }
         members = devices.map { MemberRow(id: $0.deviceId, name: byActor[$0.deviceId] ?? "还没认领名字的成员", isMe: $0.deviceId == AppServices.actorId) }

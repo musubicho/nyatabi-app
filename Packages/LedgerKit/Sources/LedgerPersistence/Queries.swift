@@ -5,7 +5,7 @@ import LedgerDomain
 public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Identifiable {
     public enum Kind: String, Hashable, Sendable, Decodable { case expense, transfer }
 
-    public var id: UUID
+    public var id: EntityID
     public var kind: Kind
     public var merchant: String
     public var occurredAt: Date
@@ -16,7 +16,7 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
     public var payerNames: String
     public var consumerCount: Int
     public var category: String?
-    public var placeId: UUID?
+    public var placeId: EntityID?
     public var placeName: String?
     public var placeBranch: String?
     public var placeAddress: String?
@@ -24,8 +24,8 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
     private var consumerParticipantIds: String
 
     public var total: Money { Money(minor: totalMinor, currency: currency) }
-    public var payerIds: [UUID] { Self.ids(payerParticipantIds) }
-    public var consumerIds: [UUID] { Self.ids(consumerParticipantIds) }
+    public var payerIds: [EntityID] { Self.ids(payerParticipantIds) }
+    public var consumerIds: [EntityID] { Self.ids(consumerParticipantIds) }
 
     public var day: DateComponents {
         var calendar = Calendar(identifier: .gregorian)
@@ -33,8 +33,8 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
         return calendar.dateComponents([.year, .month, .day], from: occurredAt)
     }
 
-    private static func ids(_ joined: String) -> [UUID] {
-        joined.split(separator: ",").compactMap { UUID(uuidString: String($0)) }
+    private static func ids(_ joined: String) -> [EntityID] {
+        joined.split(separator: ",").compactMap { EntityID(String($0)) }
     }
 
     public static func expenseTotals(_ rows: [ActivityRow]) -> [Money] {
@@ -45,7 +45,7 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
 }
 
 public struct BalanceRow: Hashable, Sendable, Decodable, FetchableRecord {
-    public var participantId: UUID
+    public var participantId: EntityID
     public var participantName: String
     public var currency: String
     public var netMinor: Int64
@@ -73,11 +73,11 @@ extension LedgerStore {
         }
     }
 
-    public func observeActivity(ledgerId: UUID) -> ValueObservation<ValueReducers.Fetch<[ActivityRow]>> {
+    public func observeActivity(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<[ActivityRow]>> {
         ValueObservation.tracking { try Self.fetchActivity($0, ledgerId: ledgerId) }
     }
 
-    public static func fetchActivity(_ db: Database, ledgerId: UUID) throws -> [ActivityRow] {
+    public static func fetchActivity(_ db: Database, ledgerId: EntityID) throws -> [ActivityRow] {
         try ActivityRow.fetchAll(db, sql: """
                 SELECT e.id, 'expense' AS kind, e.merchant, e.occurredAt, e.endsAt, e.timeZone, e.currency,
                   (SELECT COALESCE(SUM(amountMinor), 0) FROM expenseLine WHERE expenseId = e.id) AS totalMinor,
@@ -94,22 +94,22 @@ extension LedgerStore {
                 JOIN participant pt ON pt.id = tr.toParticipantId
                 WHERE tr.ledgerId = ? AND tr.deletedAt IS NULL
                 ORDER BY occurredAt DESC
-                """, arguments: [ledgerId.uuidString, TimeZone.current.identifier, ledgerId.uuidString])
+                """, arguments: [ledgerId.description, TimeZone.current.identifier, ledgerId.description])
     }
 
-    public static func fetchCategories(_ db: Database, ledgerId: UUID) throws -> [String] {
+    public static func fetchCategories(_ db: Database, ledgerId: EntityID) throws -> [String] {
         try String.fetchAll(db, sql: """
                 SELECT TRIM(category) AS name FROM expense
                 WHERE ledgerId = ? AND deletedAt IS NULL AND TRIM(COALESCE(category, '')) != ''
                 GROUP BY name ORDER BY COUNT(*) DESC, name
-                """, arguments: [ledgerId.uuidString])
+                """, arguments: [ledgerId.description])
     }
 
-    public func observeBalances(ledgerId: UUID) -> ValueObservation<ValueReducers.Fetch<[BalanceRow]>> {
+    public func observeBalances(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<[BalanceRow]>> {
         ValueObservation.tracking { try Self.fetchBalances($0, ledgerId: ledgerId) }
     }
 
-    public static func fetchBalances(_ db: Database, ledgerId: UUID) throws -> [BalanceRow] {
+    public static func fetchBalances(_ db: Database, ledgerId: EntityID) throws -> [BalanceRow] {
         try BalanceRow.fetchAll(db, sql: """
                 SELECT je.participantId, p.name AS participantName, je.currency, SUM(je.amountMinor) AS netMinor
                 FROM journalEntry je
@@ -118,12 +118,12 @@ extension LedgerStore {
                 WHERE t.ledgerId = ?
                 GROUP BY je.participantId, je.currency
                 ORDER BY p.name
-                """, arguments: [ledgerId.uuidString])
+                """, arguments: [ledgerId.description])
     }
 
-    public func participants(ledgerId: UUID) throws -> [Participant] {
+    public func participants(ledgerId: EntityID) throws -> [Participant] {
         try writer.read { db in
-            try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
+            try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
         }
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 struct RepaymentCardView: View {
     var state: ProposalState
     var repayment: Result<RepaymentProposal.Resolved, Error>
-    var names: [UUID: String]
+    var names: [EntityID: String]
     var onAccept: () -> Void
     var onDismiss: () -> Void
 

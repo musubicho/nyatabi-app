@@ -7,11 +7,10 @@ struct ExpenseRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            Image(systemName: row.kind == .transfer ? "arrow.left.arrow.right" : CategoryStyle.symbol(for: row.category))
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color(uiColor: CategoryStyle.color(for: row.category)))
+            Image(row.kind == .transfer ? "category-transfer" : CategoryStyle.illustration(for: row.category))
+                .resizable()
+                .scaledToFit()
                 .frame(width: 32, height: 32)
-                .background(Color(uiColor: CategoryStyle.color(for: row.category)).opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
@@ -64,7 +63,7 @@ struct LedgerSummaryCardsView: View {
     var missingRates: [String]
     var expenseCount: Int
     var settlement: Settlement
-    var myParticipantId: UUID?
+    var myParticipantId: EntityID?
     var onSettlement: () -> Void
     var onStats: () -> Void
 
@@ -168,7 +167,7 @@ struct FilterResultView: View {
 
 struct BalanceCardView: View {
     var settlement: Settlement
-    var myParticipantId: UUID?
+    var myParticipantId: EntityID?
     var onSettle: (PlannedTransfer) -> Void = { _ in }
 
     var body: some View {

@@ -1,8 +1,9 @@
 import Foundation
+import LedgerDomain
 
 public enum SyncEvent: Hashable, Sendable {
-    case seq(ledgerId: UUID, seq: Int64)
-    case removed(ledgerId: UUID)
+    case seq(ledgerId: EntityID, seq: Int64)
+    case removed(ledgerId: EntityID)
 }
 
 struct SyncEventParser {
@@ -15,7 +16,7 @@ struct SyncEventParser {
         }
         guard line.hasPrefix("data:"), let name = event else { return nil }
         event = nil
-        struct Payload: Decodable { var ledgerId: UUID; var seq: Int64? }
+        struct Payload: Decodable { var ledgerId: EntityID; var seq: Int64? }
         guard let payload = try? JSONDecoder().decode(Payload.self, from: Data(line.dropFirst(5).trimmingCharacters(in: .whitespaces).utf8)) else { return nil }
         switch name {
         case "seq": return payload.seq.map { .seq(ledgerId: payload.ledgerId, seq: $0) }

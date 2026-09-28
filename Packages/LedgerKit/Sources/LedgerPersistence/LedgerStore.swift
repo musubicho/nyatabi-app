@@ -5,16 +5,19 @@ import LedgerDomain
 public final class LedgerStore: Sendable {
     public let writer: any DatabaseWriter
     public let receiptDirectory: URL
-    public let actorId: UUID
+    public let actorId: EntityID
     let clock: @Sendable () -> Date
 
-    public init(writer: any DatabaseWriter, actorId: UUID, receiptDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+    public init(writer: any DatabaseWriter, actorId: EntityID, receiptDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description),
                 clock: @escaping @Sendable () -> Date = { Date() }) throws {
         self.receiptDirectory = receiptDirectory
         self.writer = writer
         self.actorId = actorId
         self.clock = clock
         try Migrations.migrator.migrate(writer)
+        try writer.read { db in
+            if let highest = try Migrations.highestEntityID(db) { EntityID.advance(beyond: highest) }
+        }
         try writer.write { db in
             try Self.failInterruptedStreams(db)
             try Self.backfillProfile(db, actorId: actorId)
@@ -23,14 +26,19 @@ public final class LedgerStore: Sendable {
         }
     }
 
-    public static func onDisk(at url: URL, actorId: UUID) throws -> LedgerStore {
+    public static func onDisk(at url: URL, actorId: EntityID) throws -> LedgerStore {
+        let receipts = url.deletingLastPathComponent().appendingPathComponent("Receipts")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if try Migrations.isLegacy(at: url) {
+            for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
+            try? FileManager.default.removeItem(at: receipts)
+        }
         var config = Configuration()
         config.foreignKeysEnabled = true
-        return try LedgerStore(writer: try DatabasePool(path: url.path, configuration: config), actorId: actorId, receiptDirectory: url.deletingLastPathComponent().appendingPathComponent("Receipts"))
+        return try LedgerStore(writer: try DatabasePool(path: url.path, configuration: config), actorId: actorId, receiptDirectory: receipts)
     }
 
-    public static func inMemory(actorId: UUID = UUID(), clock: @escaping @Sendable () -> Date = { Date() }) throws -> LedgerStore {
+    public static func inMemory(actorId: EntityID = EntityID(), clock: @escaping @Sendable () -> Date = { Date() }) throws -> LedgerStore {
         var config = Configuration()
         config.foreignKeysEnabled = true
         return try LedgerStore(writer: try DatabaseQueue(configuration: config), actorId: actorId, clock: clock)
@@ -46,22 +54,22 @@ public final class LedgerStore: Sendable {
         }
     }
 
-    static func insertLedger(_ db: Database, actorId: UUID, name: String, type: String, currency: String, settlementCurrency: String?,
+    static func insertLedger(_ db: Database, actorId: EntityID, name: String, type: String, currency: String, settlementCurrency: String?,
                              note: String?, startsOn: String?, endsOn: String?, members: [String], myName: String?) throws -> (ledger: Ledger, me: Participant) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         try validateDates(startsOn, endsOn)
         let given = myName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let stored = try Profile.fetchOne(db, key: actorId.uuidString)
+        let stored = try Profile.fetchOne(db, key: actorId.description)
         guard let myName = given.flatMap({ $0.isEmpty ? nil : $0 }) ?? stored?.displayName else { throw LedgerInputError.unknownMe }
         if stored == nil { try Profile(actorId: actorId, displayName: myName, updatedAt: Date()).insert(db) }
         let now = Date()
         let note = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ledger = Ledger(id: UUID(), name: name, type: type, defaultCurrency: currency, settlementCurrency: settlementCurrency ?? currency,
+        let ledger = Ledger(id: EntityID(), name: name, type: type, defaultCurrency: currency, settlementCurrency: settlementCurrency ?? currency,
                             createdAt: now, updatedAt: now, note: note?.isEmpty == false ? note : nil, startsOn: startsOn, endsOn: endsOn,
                             version: 1, createdBy: actorId, updatedBy: actorId)
-        let me = Participant(id: UUID(), ledgerId: ledger.id, name: myName, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
-        let member = Member(id: UUID(), ledgerId: ledger.id, participantId: me.id, actorId: actorId, role: .owner, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        let me = Participant(id: EntityID(), ledgerId: ledger.id, name: myName, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        let member = Member(id: EntityID(), ledgerId: ledger.id, participantId: me.id, actorId: actorId, role: .owner, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try ledger.insert(db)
         try me.insert(db)
         try member.insert(db)
@@ -72,7 +80,7 @@ public final class LedgerStore: Sendable {
         for raw in members {
             let member = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !member.isEmpty, seen.insert(member.lowercased()).inserted else { continue }
-            let participant = Participant(id: UUID(), ledgerId: ledger.id, name: member, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+            let participant = Participant(id: EntityID(), ledgerId: ledger.id, name: member, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
             try participant.insert(db)
             try SyncLog.touch(db, .participant, participant.id)
         }
@@ -92,11 +100,11 @@ public final class LedgerStore: Sendable {
     }
 
     @discardableResult
-    public func addParticipant(ledgerId: UUID, name: String) throws -> Participant {
+    public func addParticipant(ledgerId: EntityID, name: String) throws -> Participant {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         let now = Date()
-        let participant = Participant(id: UUID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        let participant = Participant(id: EntityID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try syncWrite { db in
             try participant.insert(db)
             try SyncLog.touch(db, .participant, participant.id)
@@ -109,9 +117,9 @@ public final class LedgerStore: Sendable {
         try syncWrite { try Self.insertExpense($0, draft, actorId: actorId) }
     }
 
-    static func insertExpense(_ db: Database, _ draft: ExpenseDraft, actorId: UUID) throws -> Expense {
+    static func insertExpense(_ db: Database, _ draft: ExpenseDraft, actorId: EntityID) throws -> Expense {
         let participantIds = try Participant
-            .filter(Column("ledgerId") == draft.ledgerId.uuidString && Column("deletedAt") == nil)
+            .filter(Column("ledgerId") == draft.ledgerId.description && Column("deletedAt") == nil)
             .fetchAll(db)
             .map(\.id)
         let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participantIds), actorId: actorId)

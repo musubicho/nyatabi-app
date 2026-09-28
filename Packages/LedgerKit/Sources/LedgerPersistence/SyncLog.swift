@@ -12,14 +12,14 @@ public enum SyncEntity: String, Sendable, Codable, CaseIterable {
 public struct SyncAction: Hashable, Sendable, Codable, FetchableRecord, PersistableRecord {
     public static let databaseTableName = "action"
     public var id: String
-    public var ledgerId: UUID
+    public var ledgerId: EntityID
     public var entity: SyncEntity
-    public var entityId: UUID
+    public var entityId: EntityID
     public var payload: String
-    public var actorId: UUID
+    public var actorId: EntityID
     public var serverSeq: Int64?
 
-    public init(id: String, ledgerId: UUID, entity: SyncEntity, entityId: UUID, payload: String, actorId: UUID, serverSeq: Int64?) {
+    public init(id: String, ledgerId: EntityID, entity: SyncEntity, entityId: EntityID, payload: String, actorId: EntityID, serverSeq: Int64?) {
         self.id = id
         self.ledgerId = ledgerId
         self.entity = entity
@@ -29,7 +29,6 @@ public struct SyncAction: Hashable, Sendable, Codable, FetchableRecord, Persista
         self.serverSeq = serverSeq
     }
 
-    public static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .uppercaseString }
 }
 
 public enum SyncError: Error, Equatable, Sendable {
@@ -40,22 +39,22 @@ public enum SyncError: Error, Equatable, Sendable {
 public enum SyncLog {
     typealias Tables = [String: [[String: DatabaseValue]]]
 
-    public static func touch(_ db: Database, _ entity: SyncEntity, _ id: UUID) throws {
+    public static func touch(_ db: Database, _ entity: SyncEntity, _ id: EntityID) throws {
         try createPending(db)
-        try db.execute(sql: "INSERT OR IGNORE INTO syncPending (entity, entityId) VALUES (?, ?)", arguments: [entity.rawValue, id.uuidString])
+        try db.execute(sql: "INSERT OR IGNORE INTO syncPending (entity, entityId) VALUES (?, ?)", arguments: [entity.rawValue, id.description])
     }
 
-    static func flush(_ db: Database, actorId: UUID, now: Date, enforceReadOnly: Bool = true) throws {
+    static func flush(_ db: Database, actorId: EntityID, now: Date, enforceReadOnly: Bool = true) throws {
         try createPending(db)
         let pending = try Row.fetchAll(db, sql: "SELECT entity, entityId FROM syncPending ORDER BY rowid")
-            .compactMap { row in SyncEntity(rawValue: row["entity"]).flatMap { entity in UUID(uuidString: row["entityId"]).map { (entity, $0) } } }
+            .compactMap { row in SyncEntity(rawValue: row["entity"]).flatMap { entity in EntityID(row["entityId"]).map { (entity, $0) } } }
         guard !pending.isEmpty else { return }
         let rank = Dictionary(uniqueKeysWithValues: SyncEntity.allCases.enumerated().map { ($1, $0) })
         var clock = try loadClock(db)
         for (entity, id) in pending.enumerated().sorted(by: { (rank[$0.element.0]!, $0.offset) < (rank[$1.element.0]!, $1.offset) }).map(\.element) {
             let tables = try snapshot(db, entity, id)
             guard let ledgerId = ledgerId(of: entity, id, tables) else { throw SyncError.invalidAction("\(entity.rawValue) \(id) has no row") }
-            if enforceReadOnly, let state = try SyncLedger.fetchOne(db, key: ledgerId.uuidString)?.state, state != .active {
+            if enforceReadOnly, let state = try SyncLedger.fetchOne(db, key: ledgerId.description)?.state, state != .active {
                 throw SyncWriteError.ledgerReadOnly
             }
             try SyncAction(id: clock.tick(now: now, device: actorId).id, ledgerId: ledgerId, entity: entity, entityId: id,
@@ -67,11 +66,11 @@ public enum SyncLog {
 
     static func backfill(_ db: Database) throws {
         for entity in SyncEntity.allCases {
-            let ids = try String.fetchAll(db, sql: """
+            let ids = try EntityID.fetchAll(db, sql: """
                 SELECT t.id FROM \(entity.table) t
                 WHERE NOT EXISTS (SELECT 1 FROM action a WHERE a.entity = ? AND a.entityId = t.id)
                 """, arguments: [entity.rawValue])
-            for id in ids.compactMap(UUID.init(uuidString:)) { try touch(db, entity, id) }
+            for id in ids { try touch(db, entity, id) }
         }
     }
 
@@ -86,7 +85,7 @@ public enum SyncLog {
         clock.observe(hlc, now: now)
         try saveClock(db, clock)
         let latest = try String.fetchOne(db, sql: "SELECT MAX(id) FROM action WHERE entity = ? AND entityId = ?",
-                                         arguments: [action.entity.rawValue, action.entityId.uuidString])
+                                         arguments: [action.entity.rawValue, action.entityId.description])
         guard latest == action.id else { return }
         try materialize(db, action.entity, action.entityId, tables)
     }
@@ -111,8 +110,8 @@ public enum SyncLog {
             """, arguments: [clock.physicalMs, clock.counter])
     }
 
-    private static func snapshot(_ db: Database, _ entity: SyncEntity, _ id: UUID) throws -> Tables {
-        let key = id.uuidString
+    private static func snapshot(_ db: Database, _ entity: SyncEntity, _ id: EntityID) throws -> Tables {
+        let key = id.description
         func rows(_ sql: String) throws -> [[String: DatabaseValue]] {
             try Row.fetchAll(db, sql: sql, arguments: [key]).map { row in
                 Dictionary(uniqueKeysWithValues: row.columnNames.map { ($0, row[$0] as DatabaseValue) })
@@ -139,10 +138,10 @@ public enum SyncLog {
         }
     }
 
-    private static func ledgerId(of entity: SyncEntity, _ id: UUID, _ tables: Tables) -> UUID? {
+    private static func ledgerId(of entity: SyncEntity, _ id: EntityID, _ tables: Tables) -> EntityID? {
         switch entity {
         case .ledger: tables["ledger"]?.isEmpty == false ? id : nil
-        default: tables[entity.table]?.first?["ledgerId"].flatMap { String.fromDatabaseValue($0) }.flatMap(UUID.init(uuidString:))
+        default: tables[entity.table]?.first?["ledgerId"].flatMap { EntityID.fromDatabaseValue($0) }
         }
     }
 
@@ -182,8 +181,8 @@ public enum SyncLog {
     }
 
     private static func validate(_ db: Database, _ action: SyncAction, _ tables: Tables) throws {
-        func uuid(_ row: [String: DatabaseValue], _ column: String) -> UUID? {
-            row[column].flatMap { String.fromDatabaseValue($0) }.flatMap(UUID.init(uuidString:))
+        func uuid(_ row: [String: DatabaseValue], _ column: String) -> EntityID? {
+            row[column].flatMap { EntityID.fromDatabaseValue($0) }
         }
         let invalid = SyncError.invalidAction(action.id)
         let ledger = action.ledgerId
@@ -192,19 +191,19 @@ public enum SyncLog {
             guard action.entityId == ledger, (tables["exchangeRate"] ?? []).allSatisfy({ uuid($0, "ledgerId") == ledger }) else { throw invalid }
         } else {
             guard uuid(roots[0], "ledgerId") == ledger else { throw invalid }
-            let stored = try String.fetchOne(db, sql: "SELECT ledgerId FROM \(action.entity.table) WHERE id = ?", arguments: [action.entityId.uuidString])
-            guard stored == nil || stored == ledger.uuidString else { throw invalid }
+            let stored = try EntityID.fetchOne(db, sql: "SELECT ledgerId FROM \(action.entity.table) WHERE id = ?", arguments: [action.entityId])
+            guard stored == nil || stored == ledger else { throw invalid }
         }
         guard action.entity == .expense else { return }
         let lines = tables["expenseLine"] ?? []
         let lineIds = Set(lines.compactMap { uuid($0, "id") })
-        guard lines.allSatisfy({ uuid($0, "expenseId") == action.entityId }),
+        guard lineIds.count == lines.count, lines.allSatisfy({ uuid($0, "expenseId") == action.entityId }),
               (tables["expensePayment"] ?? []).allSatisfy({ uuid($0, "expenseId") == action.entityId }),
               (tables["lineConsumer"] ?? []).allSatisfy({ uuid($0, "lineId").map(lineIds.contains) == true }) else { throw invalid }
     }
 
-    private static func materialize(_ db: Database, _ entity: SyncEntity, _ id: UUID, _ tables: Tables) throws {
-        let key = id.uuidString
+    private static func materialize(_ db: Database, _ entity: SyncEntity, _ id: EntityID, _ tables: Tables) throws {
+        let key = id.description
         switch entity {
         case .ledger:
             try upsert(db, "ledger", tables["ledger"]![0])
@@ -220,7 +219,7 @@ public enum SyncLog {
             }
             guard let expense = try Expense.fetchOne(db, key: key), expense.deletedAt == nil else { return }
             let lines = try ExpenseLine.filter(Column("expenseId") == key).order(Column("sortOrder")).fetchAll(db)
-            let consumers = try LineConsumer.filter(lines.map(\.id.uuidString).contains(Column("lineId"))).fetchAll(db)
+            let consumers = try LineConsumer.filter(lines.map(\.id.description).contains(Column("lineId"))).fetchAll(db)
             let payments = try ExpensePayment.filter(Column("expenseId") == key).fetchAll(db)
             let (tx, entries) = try ExpenseBuilder.journal(for: expense, lines: lines, consumers: consumers, payments: payments)
             try tx.insert(db)
@@ -283,7 +282,7 @@ extension LedgerStore {
                     deferred.append(action)
                 } catch SyncError.fromFuture {
                     deferred.append(action)
-                } catch let error as DatabaseError where error.resultCode != .SQLITE_CONSTRAINT {
+                } catch let error as DatabaseError where error.resultCode != .SQLITE_CONSTRAINT && error.resultCode != .SQLITE_MISMATCH {
                     throw error
                 } catch {
                     // A payload this device cannot store (unknown enum from a newer app, broken peer) must not stall every later action.

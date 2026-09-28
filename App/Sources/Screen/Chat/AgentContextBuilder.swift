@@ -24,10 +24,10 @@ enum AgentContextBuilder {
         }
     }
 
-    static func sessionContext(store: LedgerStore, scope: ChatScope, conversationId: UUID, defaultTargetId: UUID?) throws -> String {
+    static func sessionContext(store: LedgerStore, scope: ChatScope, conversationId: EntityID, defaultTargetId: EntityID?) throws -> String {
         switch scope {
         case .ledger(let original):
-            guard let ledger = try store.writer.read({ try Ledger.fetchOne($0, key: original.id.uuidString) }), ledger.deletedAt == nil else {
+            guard let ledger = try store.writer.read({ try Ledger.fetchOne($0, key: original.id.description) }), ledger.deletedAt == nil else {
                 throw ProposalError.ledgerUnavailable
             }
             let extras = try store.ledgerContextExtras(conversationId: conversationId)
@@ -45,7 +45,7 @@ enum AgentContextBuilder {
                 try LedgerStore.fetchActivity(db, ledgerId: ledger.id),
                 try LedgerStore.fetchSettlement(db, ledgerId: ledger.id),
                 try LedgerStore.fetchRates(db, ledgerId: ledger.id),
-                try Member.filter(Column("ledgerId") == ledger.id.uuidString && Column("actorId") == store.actorId.uuidString).fetchOne(db),
+                try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == store.actorId.description).fetchOne(db),
                 try LedgerStore.fetchLodgingPlaces(db, ledgerId: ledger.id),
                 try LedgerStore.fetchCategories(db, ledgerId: ledger.id)
             )

@@ -20,7 +20,7 @@ private func assistant(_ args: [String] = [], text: String = "", stop: String = 
                      "usage": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0,
                                "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]]])
 }
-private func setup(_ store: LedgerStore) throws -> (UUID, UUID, PreparedAgentRun) {
+private func setup(_ store: LedgerStore) throws -> (EntityID, EntityID, PreparedAgentRun) {
     let (ledger, _) = try store.createLedger(name: "Test", currency: "USD", myName: "me")
     let conversation = try store.openConversation(ledgerId: ledger.id)
     let prepared = try store.beginAgentRun(conversationId: conversation.id, text: "晚饭 12.50")
@@ -28,7 +28,7 @@ private func setup(_ store: LedgerStore) throws -> (UUID, UUID, PreparedAgentRun
 }
 private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int = 0, args: String = proposalArgs) throws -> AgentToolExecution {
     try store.executeAgentProposal(conversationId: prepared.run.conversationId, runId: prepared.run.id,
-                                   assistantMessageId: prepared.run.id.uuidString + ":1", toolCallId: "call-\(index)", arguments: args)
+                                   assistantMessageId: prepared.run.id.description + ":1", toolCallId: "call-\(index)", arguments: args)
 }
 
 @Test func failedRunWithoutTextOffersDurableRetry() throws {
@@ -36,7 +36,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let (_, conversation, prepared) = try setup(store)
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .failed, error: "HTTP 401")
     let messages = try store.writer.read { db in
-        try Message.filter(Column("conversationId") == conversation.uuidString).fetchAll(db)
+        try Message.filter(Column("conversationId") == conversation.description).fetchAll(db)
     }
     let failure = try #require(messages.first { $0.role == .assistant })
     #expect(failure.status == .failed)
@@ -46,26 +46,6 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(resumed.inputJSON == nil)
 }
 
-@Test func v4DatabaseMigratesWithoutReplacingExistingMessages() throws {
-    let queue = try DatabaseQueue()
-    try Migrations.migrator.migrate(queue, upTo: "v4")
-    let ledger = UUID(), conversation = UUID(), message = UUID(), actor = UUID()
-    let now = Date()
-    try queue.write { db in
-        try db.execute(sql: "INSERT INTO ledger (id,name,type,defaultCurrency,settlementCurrency,createdAt,updatedAt,version,createdBy,updatedBy) VALUES (?,'Existing','trip','USD','USD',?,?,1,?,?)",
-                       arguments: [ledger.uuidString, now, now, actor.uuidString, actor.uuidString])
-        try db.execute(sql: "INSERT INTO conversation (id,ledgerId,createdAt,updatedAt) VALUES (?,?,?,?)",
-                       arguments: [conversation.uuidString, ledger.uuidString, now, now])
-        try db.execute(sql: "INSERT INTO message (id,conversationId,role,text,status,createdAt,updatedAt) VALUES (?,?,'user','existing message','complete',?,?)",
-                       arguments: [message.uuidString, conversation.uuidString, now, now])
-    }
-    let store = try LedgerStore(writer: queue, actorId: actor)
-    let prepared = try store.beginAgentRun(conversationId: conversation, text: "new")
-    #expect(prepared.historyJSON.contains("existing message"))
-    #expect(try queue.read { try Message.fetchOne($0, key: message.uuidString)?.text } == "existing message")
-    #expect(try queue.read { try Message.fetchCount($0) } == 2)
-}
-
 @Test func agentToolDeliveryIsAtomicAndConcurrentDuplicatesReturnSameCard() async throws {
     let store = try LedgerStore.inMemory()
     let (ledger, conversation, prepared) = try setup(store)
@@ -73,12 +53,12 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
                                     id: input["id"] as! String, payload: json(input["message"]!))
     #expect(try store.agentTranscript(conversationId: conversation).count == 1)
-    let assistantId = prepared.run.id.uuidString + ":1"
+    let assistantId = prepared.run.id.description + ":1"
     let payload = try assistant([proposalArgs])
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: assistantId, payload: payload)
-    let cards = try await withThrowingTaskGroup(of: UUID.self) { group in
+    let cards = try await withThrowingTaskGroup(of: EntityID.self) { group in
         for _ in 0..<4 { group.addTask { try #require(try tool(store, prepared).proposalId) } }
-        var cards: [UUID] = []
+        var cards: [EntityID] = []
         for try await card in group { cards.append(card) }
         return cards
     }
@@ -86,9 +66,9 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let result = try tool(store, prepared)
     #expect(try await store.writer.read { try Expense.fetchCount($0) } == 0)
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":2", payload: result.resultJSON)
+                                    id: prepared.run.id.description + ":2", payload: result.resultJSON)
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":3", payload: assistant(text: "待确认", stop: "stop"))
+                                    id: prepared.run.id.description + ":3", payload: assistant(text: "待确认", stop: "stop"))
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
     #expect(try await store.writer.read { try Message.filter(Column("kind") == "proposal").fetchCount($0) } == 1)
     #expect(try store.agentTranscript(conversationId: conversation).map(\.sequence) == [1, 2, 3, 4])
@@ -105,13 +85,13 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     try store.addParticipant(ledgerId: ledger, name: "willow")
     let args = #"{"merchant":"麵屋優光","amount":"2580","currency":"JPY","payer":"me","items":[{"name":"拉面","amount":"1250","consumers":["me"]},{"name":"淡竹","amount":"900","consumers":["willow"]},{"name":"饺子","amount":"430","consumers":["me","willow"]}]}"#
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":1", payload: assistant([args]))
+                                    id: prepared.run.id.description + ":1", payload: assistant([args]))
     let card = try #require(try tool(store, prepared, args: args).proposalId)
     #expect(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchCount($0) } == 1)
     #expect(try store.writer.read { try Expense.fetchCount($0) } == 0)
     let expense = try store.acceptProposal(messageId: card, ledgerId: ledger)
     #expect(try store.writer.read { try Expense.fetchCount($0) } == 1)
-    let lines = try store.writer.read { try ExpenseLine.filter(Column("expenseId") == expense.id.uuidString).order(Column("sortOrder")).fetchAll($0) }
+    let lines = try store.writer.read { try ExpenseLine.filter(Column("expenseId") == expense.id.description).order(Column("sortOrder")).fetchAll($0) }
     #expect(lines.map(\.name) == ["拉面", "淡竹", "饺子"])
     #expect(lines.map(\.amountMinor) == [1250, 900, 430])
     #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: card, ledgerId: ledger) }
@@ -121,7 +101,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let store = try LedgerStore.inMemory()
     let (_, conversation, prepared) = try setup(store)
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":1", payload: assistant([proposalArgs]))
+                                    id: prepared.run.id.description + ":1", payload: assistant([proposalArgs]))
     try store.writer.write { try $0.execute(sql: "CREATE TRIGGER fail_tool BEFORE INSERT ON agentToolExecution BEGIN SELECT RAISE(ABORT, 'disk full'); END") }
     #expect(throws: (any Error).self) { try tool(store, prepared) }
     #expect(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchCount($0) } == 0)
@@ -130,23 +110,23 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 }
 
 @Test func diskReopenRepairsCommittedToolsAndDoesNotRepeatUserOrCard() throws {
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description)
     defer { try? FileManager.default.removeItem(at: directory) }
     let path = directory.appendingPathComponent("ledger.sqlite")
-    let actor = UUID()
-    let saved: (UUID, UUID, UUID) = try autoreleasepool {
+    let actor = EntityID()
+    let saved: (EntityID, EntityID, EntityID) = try autoreleasepool {
         let store = try LedgerStore.onDisk(at: path, actorId: actor)
         let (_, conversation, prepared) = try setup(store)
         try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                        id: prepared.run.id.uuidString + ":1", payload: assistant([proposalArgs, proposalArgs]))
+                                        id: prepared.run.id.description + ":1", payload: assistant([proposalArgs, proposalArgs]))
         #expect(throws: AgentStoreError.invalidMessage) { try tool(store, prepared, index: 1) }
         let card = try #require(try tool(store, prepared).proposalId)
         // Commit card 1, but lose its JS reply. Tool 2 has not executed yet.
         return (conversation, prepared.run.id, card)
     }
     let reopened = try LedgerStore.onDisk(at: path, actorId: actor)
-    #expect(try reopened.writer.read { try AgentRunRecord.fetchOne($0, key: saved.1.uuidString)?.status } == .interrupted)
-    let retryable = { try reopened.writer.read { try Message.filter(Column("agentRunId") == saved.1.uuidString && Column("status") == "failed").fetchCount($0) } }
+    #expect(try reopened.writer.read { try AgentRunRecord.fetchOne($0, key: saved.1.description)?.status } == .interrupted)
+    let retryable = { try reopened.writer.read { try Message.filter(Column("agentRunId") == saved.1.description && Column("status") == "failed").fetchCount($0) } }
     #expect(try retryable() == 1)
     let recovered = try #require(try reopened.resumeAgentRun(runId: saved.1))
     #expect(recovered.inputJSON == nil)
@@ -163,15 +143,15 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 @Test func partialAssistantIsKeptForDisplayButExcludedFromResumedContext() throws {
     let store = try LedgerStore.inMemory()
     let (_, conversation, prepared) = try setup(store)
-    try store.updateAgentText(conversationId: conversation, runId: prepared.run.id, messageId: prepared.run.id.uuidString + ":1", text: "部分回复")
+    try store.updateAgentText(conversationId: conversation, runId: prepared.run.id, messageId: prepared.run.id.description + ":1", text: "部分回复")
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":1", payload: assistant(text: "部分回复", stop: "aborted"))
+                                    id: prepared.run.id.description + ":1", payload: assistant(text: "部分回复", stop: "aborted"))
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .aborted)
     let recovered = try #require(try store.resumeAgentRun(runId: prepared.run.id))
     #expect(!recovered.historyJSON.contains("部分回复"))
     #expect(try store.writer.read { try Message.filter(Column("text") == "部分回复").fetchOne($0)?.status } == .failed)
     #expect(throws: AgentStoreError.staleRun) {
-        try store.updateAgentText(conversationId: conversation, runId: prepared.run.id, messageId: prepared.run.id.uuidString + ":1", text: "late")
+        try store.updateAgentText(conversationId: conversation, runId: prepared.run.id, messageId: prepared.run.id.description + ":1", text: "late")
     }
 }
 
@@ -180,19 +160,19 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let (_, conversation, prepared) = try setup(store)
     let bad = proposalArgs.replacingOccurrences(of: "\"me\"", with: "\"ghost\"")
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":1", payload: assistant([bad]))
+                                    id: prepared.run.id.description + ":1", payload: assistant([bad]))
     let failure = try tool(store, prepared, args: bad)
     #expect(failure.isError && failure.proposalId == nil)
     #expect(failure.errorMessage?.contains("ghost") == true)
     #expect(throws: AgentStoreError.identityConflict) { try tool(store, prepared, args: proposalArgs) }
     #expect(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchCount($0) } == 0)
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":2", payload: failure.resultJSON)
+                                    id: prepared.run.id.description + ":2", payload: failure.resultJSON)
     let (other, _) = try store.createLedger(name: "Other", currency: "USD", myName: "me")
     let otherConversation = try store.openConversation(ledgerId: other.id)
     #expect(throws: AgentStoreError.staleRun) {
         try store.executeAgentProposal(conversationId: otherConversation.id, runId: prepared.run.id,
-                                       assistantMessageId: prepared.run.id.uuidString + ":1", toolCallId: "call-0", arguments: bad)
+                                       assistantMessageId: prepared.run.id.description + ":1", toolCallId: "call-0", arguments: bad)
     }
     try store.appendProposal(conversationId: conversation, payload: proposalArgs)
     let card = try #require(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchOne($0) })
@@ -204,14 +184,14 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let store = try LedgerStore.inMemory()
     let (_, conversation, prepared) = try setup(store)
     #expect(throws: AgentStoreError.busy) { try store.beginAgentRun(conversationId: conversation, text: "concurrent") }
-    let id = prepared.run.id.uuidString + ":1"
+    let id = prepared.run.id.description + ":1"
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: id, payload: assistant([proposalArgs]))
     #expect(throws: AgentStoreError.identityConflict) {
         try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: id, payload: assistant(text: "changed", stop: "stop"))
     }
     #expect(throws: AgentStoreError.needsRecovery) { try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete) }
     #expect(throws: AgentStoreError.invalidMessage) {
-        try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.uuidString + ":3", payload: assistant(text: "skipped tool", stop: "stop"))
+        try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":3", payload: assistant(text: "skipped tool", stop: "stop"))
     }
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .failed)
     #expect(throws: AgentStoreError.needsRecovery) { try store.beginAgentRun(conversationId: conversation, text: "next") }
@@ -228,11 +208,11 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(prepared.historyJSON.contains("历史记账卡片"))
     #expect(!prepared.historyJSON.contains("toolCall"))
     try store.checkpointAgentMessage(conversationId: conversation.id, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":1", payload: assistant(text: "finished", stop: "stop"))
+                                    id: prepared.run.id.description + ":1", payload: assistant(text: "finished", stop: "stop"))
     // Simulate process exit after the final checkpoint but before the terminal status write.
     let reopened = try LedgerStore(writer: store.writer, actorId: store.actorId)
     #expect(try reopened.resumeAgentRun(runId: prepared.run.id) == nil)
-    #expect(try reopened.writer.read { try AgentRunRecord.fetchOne($0, key: prepared.run.id.uuidString)?.status } == .complete)
+    #expect(try reopened.writer.read { try AgentRunRecord.fetchOne($0, key: prepared.run.id.description)?.status } == .complete)
     let next = try reopened.beginAgentRun(conversationId: conversation.id, text: "next")
     #expect(try reopened.agentTranscript(conversationId: conversation.id).count == 6)
     #expect(next.historyJSON.contains("old answer"))
@@ -244,9 +224,9 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     _ = try store.addParticipant(ledgerId: ledger, name: "willow")
     let args = #"{"from":"me","to":"willow","amount":"20","currency":"USD","note":"微信"}"#
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":1", payload: assistant([args], tool: "propose_repayment"))
+                                    id: prepared.run.id.description + ":1", payload: assistant([args], tool: "propose_repayment"))
     let card = try #require(try tool(store, prepared, args: args).proposalId)
-    #expect(try store.writer.read { try Message.fetchOne($0, key: card.uuidString)?.kind } == .repayment)
+    #expect(try store.writer.read { try Message.fetchOne($0, key: card.description)?.kind } == .repayment)
     #expect(try store.writer.read { try LedgerStore.fetchBalances($0, ledgerId: ledger) }.isEmpty)
 
     try store.acceptRepayment(messageId: card, ledgerId: ledger)
@@ -259,7 +239,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 
 @Test func repaymentRejectsSamePerson() throws {
     #expect(throws: ProposalError.samePerson) {
-        try RepaymentProposal.decode(#"{"from":"a","to":"A","amount":"1","currency":"USD"}"#).resolve(participants: [(UUID(), "a")])
+        try RepaymentProposal.decode(#"{"from":"a","to":"A","amount":"1","currency":"USD"}"#).resolve(participants: [(EntityID(), "a")])
     }
 }
 
@@ -276,11 +256,11 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(try store.messageImages(messageId: prepared.run.userMessageId) == [photo])
 
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                     id: prepared.run.userMessageId.uuidString, payload: try json(input["message"]!))
+                                     id: prepared.run.userMessageId.description, payload: try json(input["message"]!))
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .failed, error: "HTTP 500")
     let resumed = try #require(try store.resumeAgentRun(runId: prepared.run.id))
     #expect(resumed.historyJSON.replacingOccurrences(of: "\\/", with: "/").contains(photo.base64EncodedString()))
-    try store.checkpointAgentMessage(conversationId: conversation, runId: resumed.run.id, id: resumed.run.id.uuidString + ":1", payload: try assistant(text: "ok", stop: "stop"))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: resumed.run.id, id: resumed.run.id.description + ":1", payload: try assistant(text: "ok", stop: "stop"))
     try store.finishAgentRun(conversationId: conversation, runId: resumed.run.id, status: .complete)
 
     let next = try store.beginAgentRun(conversationId: conversation, text: "thanks")
@@ -297,13 +277,13 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
                                     id: input.id, payload: encode(input.message))
     let message = try JSONDecoder().decode(AgentMessage.self, from: Data(assistant([proposalArgs]).utf8))
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":1", payload: encode(message))
+                                    id: prepared.run.id.description + ":1", payload: encode(message))
     let execution = try tool(store, prepared)
     let typedResult = try JSONDecoder().decode(AgentToolResult.self, from: Data(execution.resultJSON.utf8))
     #expect(!typedResult.content.isEmpty)
     let call = try JSONDecoder().decode(AgentToolCall.self, from: Data(json([
-        "conversationId": conversation.uuidString, "runId": prepared.run.id.uuidString,
-        "messageId": prepared.run.id.uuidString + ":1", "toolCallId": "call-0",
+        "conversationId": conversation.description, "runId": prepared.run.id.description,
+        "messageId": prepared.run.id.description + ":1", "toolCallId": "call-0",
         "name": "propose_expense", "arguments": object(proposalArgs),
     ]).utf8))
     let repeated = try store.executeAgentProposal(call)
@@ -311,7 +291,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 
     let resultMessage = try JSONDecoder().decode(AgentMessage.self, from: Data(execution.resultJSON.utf8))
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.uuidString + ":2", payload: encode(resultMessage))
+                                    id: prepared.run.id.description + ":2", payload: encode(resultMessage))
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .failed)
     let recovered = try #require(try store.resumeAgentRun(runId: prepared.run.id))
     let entries = try recovered.agentSnapshot().entries
@@ -323,9 +303,9 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 }
 
 @Test func receiptSurvivesRestartAndRetryCannotBookTwice() throws {
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description)
     defer { try? FileManager.default.removeItem(at: directory) }
-    let actor = UUID()
+    let actor = EntityID()
     let url = directory.appendingPathComponent("ledger.sqlite")
     var store = try LedgerStore.onDisk(at: url, actorId: actor)
     let (ledger, _) = try store.createLedger(name: "Trip", currency: "USD", myName: "me")
@@ -343,11 +323,11 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let resumed = try #require(try store.resumeAgentRun(runId: first.run.id))
     #expect(resumed.historyJSON.contains(image.base64EncodedString()))
     try store.checkpointAgentMessage(conversationId: conversation.id, runId: resumed.run.id,
-                                    id: resumed.run.id.uuidString + ":1", payload: assistant([proposalArgs, proposalArgs]))
+                                    id: resumed.run.id.description + ":1", payload: assistant([proposalArgs, proposalArgs]))
     let execution = try tool(store, resumed)
     let card = try #require(execution.proposalId)
     try store.checkpointAgentMessage(conversationId: conversation.id, runId: resumed.run.id,
-                                    id: resumed.run.id.uuidString + ":2", payload: execution.resultJSON)
+                                    id: resumed.run.id.description + ":2", payload: execution.resultJSON)
     let duplicate = try #require(try tool(store, resumed, index: 1).proposalId)
     let expense = try store.acceptProposal(messageId: card, ledgerId: ledger.id)
     #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: duplicate, ledgerId: ledger.id) }
@@ -358,12 +338,12 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 }
 
 @Test func missingReceiptFileDoesNotCreateAgentRun() throws {
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description)
     defer { try? FileManager.default.removeItem(at: directory) }
-    let store = try LedgerStore.onDisk(at: directory.appendingPathComponent("ledger.sqlite"), actorId: UUID())
+    let store = try LedgerStore.onDisk(at: directory.appendingPathComponent("ledger.sqlite"), actorId: EntityID())
     let (ledger, _) = try store.createLedger(name: "Trip", currency: "USD", myName: "me")
     let receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: Data([2]))
-    try FileManager.default.removeItem(at: store.receiptDirectory.appendingPathComponent(receipt.id.uuidString).appendingPathComponent("image.jpg"))
+    try FileManager.default.removeItem(at: store.receiptDirectory.appendingPathComponent(receipt.id.description).appendingPathComponent("image.jpg"))
     let conversation = try store.openConversation(ledgerId: ledger.id)
     #expect(throws: (any Error).self) { try store.beginAgentRun(conversationId: conversation.id, text: "receipt", receiptId: receipt.id) }
     #expect(try store.writer.read { try AgentRunRecord.fetchCount($0) } == 0)

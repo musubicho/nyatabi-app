@@ -1,5 +1,6 @@
 import AgentClient
 import Foundation
+import LedgerDomain
 
 // Compatibility with the existing on-disk transcript. UI and SDK never handle this legacy encoding.
 extension PreparedAgentRun {
@@ -13,15 +14,15 @@ extension PreparedAgentRun {
 
 extension LedgerStore {
     public func saveAgentCheckpoint(_ checkpoint: AgentCheckpoint) throws {
-        guard let conversationID = UUID(uuidString: checkpoint.run.conversationID),
-              let runID = UUID(uuidString: checkpoint.run.runID) else { throw AgentStoreError.invalidMessage }
+        guard let conversationID = EntityID(checkpoint.run.conversationID),
+              let runID = EntityID(checkpoint.run.runID) else { throw AgentStoreError.invalidMessage }
         try checkpointAgentMessage(conversationId: conversationID, runId: runID, id: checkpoint.entry.id,
                                    payload: String(decoding: JSONEncoder().encode(checkpoint.entry.message), as: UTF8.self))
     }
 
     public func executeAgentProposal(_ call: AgentToolCall) throws -> AgentToolResult {
-        guard let conversationID = UUID(uuidString: call.conversationID),
-              let runID = UUID(uuidString: call.runID) else { throw AgentStoreError.invalidMessage }
+        guard let conversationID = EntityID(call.conversationID),
+              let runID = EntityID(call.runID) else { throw AgentStoreError.invalidMessage }
         let execution = try executeAgentProposal(conversationId: conversationID, runId: runID,
             assistantMessageId: call.messageID, toolCallId: call.toolCallID,
             arguments: String(decoding: JSONEncoder().encode(call.arguments), as: UTF8.self))

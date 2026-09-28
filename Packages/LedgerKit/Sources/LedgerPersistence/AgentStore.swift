@@ -6,26 +6,24 @@ public enum AgentRunStatus: String, Codable, Sendable { case running, complete, 
 
 public struct AgentRunRecord: Codable, FetchableRecord, PersistableRecord, Sendable {
     public static let databaseTableName = "agentRun"
-    public var id: UUID
-    public var conversationId: UUID
-    public var userMessageId: UUID
+    public var id: EntityID
+    public var conversationId: EntityID
+    public var userMessageId: EntityID
     public var status: AgentRunStatus
     public var error: String?
     public var createdAt: Date
     public var updatedAt: Date
-    public static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .uppercaseString }
 }
 
 public struct AgentTranscriptEntry: Codable, FetchableRecord, PersistableRecord, Sendable {
     public static let databaseTableName = "agentTranscript"
-    public var conversationId: UUID
+    public var conversationId: EntityID
     public var id: String
     public var sequence: Int
-    public var runId: UUID?
+    public var runId: EntityID?
     public var sourceMessageId: String?
     public var formatVersion: Int = 1
     public var payload: String
-    public static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .uppercaseString }
 }
 
 public struct PreparedAgentRun: Sendable {
@@ -46,7 +44,7 @@ public struct AgentImage: Sendable {
 
 public struct AgentToolExecution: Sendable {
     public let resultJSON: String
-    public let proposalId: UUID?
+    public let proposalId: EntityID?
     public let isError: Bool
     public let errorMessage: String?
 }
@@ -66,14 +64,14 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
 }
 
 extension LedgerStore {
-    public func beginAgentRun(conversationId: UUID, text: String, images: [AgentImage] = [], receiptId: UUID? = nil) throws -> PreparedAgentRun {
+    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], receiptId: EntityID? = nil) throws -> PreparedAgentRun {
         guard receiptId != nil || images.count > 0 || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
         return try writer.write { db in
             var images = images
             if let receiptId {
-                guard let receipt = try Receipt.fetchOne(db, key: receiptId.uuidString), receipt.expenseId == nil,
-                      try Conversation.fetchOne(db, key: conversationId.uuidString)?.ledgerId == receipt.ledgerId else { throw AgentStoreError.invalidMessage }
-                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId JOIN receiptInput i ON i.messageId = r.userMessageId WHERE i.receiptId = ? AND m.proposalState = 'pending')", arguments: [receiptId.uuidString])! else { throw AgentStoreError.needsRecovery }
+                guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.expenseId == nil,
+                      try Conversation.fetchOne(db, key: conversationId.description)?.ledgerId == receipt.ledgerId else { throw AgentStoreError.invalidMessage }
+                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId JOIN receiptInput i ON i.messageId = r.userMessageId WHERE i.receiptId = ? AND m.proposalState = 'pending')", arguments: [receiptId.description])! else { throw AgentStoreError.needsRecovery }
                 images = [AgentImage(mimeType: "image/jpeg", data: try receiptImage(id: receiptId, original: false))]
             }
             try Self.requireIdle(db, conversationId)
@@ -81,46 +79,46 @@ extension LedgerStore {
             let history = try Self.contextEntries(Self.transcript(db, conversationId))
             guard try Self.pendingCalls(history).isEmpty else { throw AgentStoreError.needsRecovery }
             let now = Date()
-            let user = Message(id: UUID(), conversationId: conversationId, role: .user, text: text,
+            let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text,
                                status: .complete, createdAt: now, updatedAt: now)
             try user.insert(db)
             if let receiptId {
-                try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [user.id.uuidString, receiptId.uuidString])
+                try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [user.id.description, receiptId.description])
             }
             var content: [[String: Any]] = []
             for image in images {
-                let id = UUID()
+                let id = EntityID()
                 try db.execute(sql: "INSERT INTO messageImage (id, messageId, mimeType, data, createdAt) VALUES (?, ?, ?, ?, ?)",
-                               arguments: [id.uuidString, user.id.uuidString, image.mimeType, image.data, now])
-                content.append(["type": "image", "mimeType": image.mimeType, "imageId": id.uuidString])
+                               arguments: [id.description, user.id.description, image.mimeType, image.data, now])
+                content.append(["type": "image", "mimeType": image.mimeType, "imageId": id.description])
             }
             if !text.isEmpty { content.append(["type": "text", "text": text]) }
-            let run = AgentRunRecord(id: UUID(), conversationId: conversationId, userMessageId: user.id,
+            let run = AgentRunRecord(id: EntityID(), conversationId: conversationId, userMessageId: user.id,
                                      status: .running, createdAt: now, updatedAt: now)
             try run.insert(db)
             let payload = try AgentJSON.encode(["role": "user", "content": images.isEmpty ? text as Any : content, "timestamp": now.timeIntervalSince1970 * 1000])
-            try Self.insertTranscript(db, conversationId, id: user.id.uuidString, runId: run.id, payload: payload)
+            try Self.insertTranscript(db, conversationId, id: user.id.description, runId: run.id, payload: payload)
             try db.execute(sql: "UPDATE message SET agentRunId = ?, agentMessageId = ? WHERE id = ?",
-                           arguments: [run.id.uuidString, user.id.uuidString, user.id.uuidString])
+                           arguments: [run.id.description, user.id.description, user.id.description])
             try Self.touchConversation(db, conversationId)
             let input = try Self.modelMessage(db, AgentJSON.object(payload), inlineImages: true)
             return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, history, inlineFor: nil),
-                                    inputJSON: try AgentJSON.encode(["id": user.id.uuidString, "message": input]))
+                                    inputJSON: try AgentJSON.encode(["id": user.id.description, "message": input]))
         }
     }
 
-    public func messageImages(messageId: UUID) throws -> [Data] {
+    public func messageImages(messageId: EntityID) throws -> [Data] {
         try writer.read { db in
-            try Data.fetchAll(db, sql: "SELECT data FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [messageId.uuidString])
+            try Data.fetchAll(db, sql: "SELECT data FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [messageId.description])
         }
     }
 
-    public func agentTranscript(conversationId: UUID) throws -> [AgentTranscriptEntry] {
+    public func agentTranscript(conversationId: EntityID) throws -> [AgentTranscriptEntry] {
         try writer.read { try Self.transcript($0, conversationId) }
     }
 
     /// Complete pi messages only. UI partial text is stored separately and never used to execute tools.
-    public func checkpointAgentMessage(conversationId: UUID, runId: UUID, id: String, payload: String) throws {
+    public func checkpointAgentMessage(conversationId: EntityID, runId: EntityID, id: String, payload: String) throws {
         let object = try AgentJSON.message(payload)
         let canonical = try AgentJSON.encode(object)
         try writer.write { db in
@@ -130,7 +128,7 @@ extension LedgerStore {
                 guard existing.runId == run.id, try AgentJSON.identity(existing.payload) == AgentJSON.identity(canonical) else { throw AgentStoreError.identityConflict }
                 return
             }
-            guard !id.isEmpty, id.hasPrefix(runId.uuidString + ":") else { throw AgentStoreError.invalidMessage }
+            guard !id.isEmpty, id.hasPrefix(runId.description + ":") else { throw AgentStoreError.invalidMessage }
             let role = object["role"] as! String
             guard role != "user" else { throw AgentStoreError.invalidMessage } // user was committed by beginAgentRun
             var sourceId: String?
@@ -166,11 +164,11 @@ extension LedgerStore {
         }
     }
 
-    public func updateAgentText(conversationId: UUID, runId: UUID, messageId: String, text: String) throws {
+    public func updateAgentText(conversationId: EntityID, runId: EntityID, messageId: String, text: String) throws {
         try writer.write { db in
             let run = try Self.activeRun(db, conversationId, runId)
-            guard messageId.hasPrefix(runId.uuidString + ":"),
-                  try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.uuidString && Column("id") == messageId).fetchCount(db) == 0 else {
+            guard messageId.hasPrefix(runId.description + ":"),
+                  try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.description && Column("id") == messageId).fetchCount(db) == 0 else {
                 throw AgentStoreError.staleRun
             }
             try Self.projectText(db, run, id: messageId, text: text, status: .streaming)
@@ -178,7 +176,7 @@ extension LedgerStore {
     }
 
     /// The caller must throw errorMessage back to pi when isError is true; never turn a storage error into tool success.
-    public func executeAgentProposal(conversationId: UUID, runId: UUID, assistantMessageId: String,
+    public func executeAgentProposal(conversationId: EntityID, runId: EntityID, assistantMessageId: String,
                                      toolCallId: String, arguments: String, timeZone: TimeZone = .current) throws -> AgentToolExecution {
         let canonical = try AgentJSON.encode(AgentJSON.object(arguments))
         return try writer.write { db in
@@ -191,10 +189,10 @@ extension LedgerStore {
         }
     }
 
-    public func finishAgentRun(conversationId: UUID, runId: UUID, status: AgentRunStatus, error: String? = nil) throws {
+    public func finishAgentRun(conversationId: EntityID, runId: EntityID, status: AgentRunStatus, error: String? = nil) throws {
         guard [.complete, .failed, .aborted].contains(status) else { throw AgentStoreError.invalidMessage }
         try writer.write { db in
-            guard let run = try AgentRunRecord.fetchOne(db, key: runId.uuidString), run.conversationId == conversationId else { throw AgentStoreError.staleRun }
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.conversationId == conversationId else { throw AgentStoreError.staleRun }
             if run.status == status { return }
             guard run.status == .running else { throw AgentStoreError.staleRun }
             if status == .complete {
@@ -204,9 +202,9 @@ extension LedgerStore {
                       try Self.pendingCalls(Self.contextEntries(entries)).isEmpty else { throw AgentStoreError.needsRecovery }
             }
             try db.execute(sql: "UPDATE agentRun SET status = ?, error = ?, updatedAt = ? WHERE id = ?",
-                           arguments: [status.rawValue, error, Date(), runId.uuidString])
+                           arguments: [status.rawValue, error, Date(), runId.description])
             try db.execute(sql: "UPDATE message SET status = 'failed', error = ?, updatedAt = ? WHERE agentRunId = ? AND status = 'streaming'",
-                           arguments: [error ?? (status == .aborted ? "已停止" : "interrupted"), Date(), runId.uuidString])
+                           arguments: [error ?? (status == .aborted ? "已停止" : "interrupted"), Date(), runId.description])
             if status == .complete { try Self.queueMemoryExtraction(db, runId: runId, actorId: actorId) }
             if status != .complete {
                 try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "已停止" : "运行失败"))
@@ -221,30 +219,30 @@ extension LedgerStore {
     }
 
     private static func ensureFailureMessage(_ db: Database, _ run: AgentRunRecord, error: String) throws {
-        guard try Message.filter(Column("agentRunId") == run.id.uuidString && Column("status") == "failed").fetchCount(db) == 0 else { return }
-        try projectText(db, run, id: run.id.uuidString + ":failure", text: "", status: .failed, error: error)
+        guard try Message.filter(Column("agentRunId") == run.id.description && Column("status") == "failed").fetchCount(db) == 0 else { return }
+        try projectText(db, run, id: run.id.description + ":failure", text: "", status: .failed, error: error)
     }
 
     /// Explicit retry only. Repair committed results first; never discard or repeat an already committed tool effect.
     /// nil means the final assistant message was already committed; only the terminal run status needed repair.
-    public func resumeAgentRun(runId: UUID, timeZone: TimeZone = .current) throws -> PreparedAgentRun? {
+    public func resumeAgentRun(runId: EntityID, timeZone: TimeZone = .current) throws -> PreparedAgentRun? {
         try writer.write { db in
-            guard let previous = try AgentRunRecord.fetchOne(db, key: runId.uuidString),
+            guard let previous = try AgentRunRecord.fetchOne(db, key: runId.description),
                   [.failed, .aborted, .interrupted].contains(previous.status) else { throw AgentStoreError.cannotResume }
             try Self.requireIdle(db, previous.conversationId)
-            let latest = try AgentRunRecord.fetchOne(db, sql: "SELECT * FROM agentRun WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1", arguments: [previous.conversationId.uuidString])
+            let latest = try AgentRunRecord.fetchOne(db, sql: "SELECT * FROM agentRun WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1", arguments: [previous.conversationId.description])
             guard latest?.id == previous.id else { throw AgentStoreError.cannotResume }
             let history = try Self.contextEntries(Self.transcript(db, previous.conversationId))
             let pending = try Self.pendingCalls(history)
             try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND agentMessageId = ?",
-                           arguments: [previous.id.uuidString, previous.id.uuidString + ":failure"])
+                           arguments: [previous.id.description, previous.id.description + ":failure"])
             if let last = history.last, pending.isEmpty, (try AgentJSON.object(last.payload))["role"] as? String == "assistant" {
-                try db.execute(sql: "UPDATE agentRun SET status = 'complete', error = NULL, updatedAt = ? WHERE id = ?", arguments: [Date(), previous.id.uuidString])
+                try db.execute(sql: "UPDATE agentRun SET status = 'complete', error = NULL, updatedAt = ? WHERE id = ?", arguments: [Date(), previous.id.description])
                 try Self.queueMemoryExtraction(db, runId: previous.id, actorId: actorId)
                 return nil
             }
             let now = Date()
-            let run = AgentRunRecord(id: UUID(), conversationId: previous.conversationId, userMessageId: previous.userMessageId,
+            let run = AgentRunRecord(id: EntityID(), conversationId: previous.conversationId, userMessageId: previous.userMessageId,
                                      status: .running, createdAt: now, updatedAt: now)
             try run.insert(db)
             for (source, call) in pending {
@@ -256,36 +254,36 @@ extension LedgerStore {
             guard let last = recovered.last, ["user", "toolResult"].contains(try AgentJSON.object(last.payload)["role"] as? String ?? "") else {
                 throw AgentStoreError.cannotResume
             }
-            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, recovered, inlineFor: previous.userMessageId.uuidString), inputJSON: nil)
+            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, recovered, inlineFor: previous.userMessageId.description), inputJSON: nil)
         }
     }
 
     /// Added as a harness context update; original tool results remain immutable.
-    public func agentProposalContext(conversationId: UUID) throws -> String {
+    public func agentProposalContext(conversationId: EntityID) throws -> String {
         try writer.read { db in
-            let proposals = try Message.filter(Column("conversationId") == conversationId.uuidString && ["proposal", "repayment", "ledgerProposal"].contains(Column("kind")))
+            let proposals = try Message.filter(Column("conversationId") == conversationId.description && ["proposal", "repayment", "ledgerProposal"].contains(Column("kind")))
                 .order(Column("createdAt")).fetchAll(db)
             return try proposals.map { message in
-                let ledger = try message.targetLedgerId.flatMap { try Ledger.fetchOne(db, key: $0.uuidString)?.name }.map { "（账本：\($0)）" } ?? ""
-                return "卡片 \(message.id.uuidString)\(ledger)：\(message.proposalState?.rawValue ?? "pending")；\(message.payload ?? "")"
+                let ledger = try message.targetLedgerId.flatMap { try Ledger.fetchOne(db, key: $0.description)?.name }.map { "（账本：\($0)）" } ?? ""
+                return "卡片 \(message.id.description)\(ledger)：\(message.proposalState?.rawValue ?? "pending")；\(message.payload ?? "")"
             }.joined(separator: "\n")
         }
     }
 
-    private static func activeRun(_ db: Database, _ conversationId: UUID, _ id: UUID) throws -> AgentRunRecord {
-        guard let run = try AgentRunRecord.fetchOne(db, key: id.uuidString), run.conversationId == conversationId, run.status == .running else {
+    private static func activeRun(_ db: Database, _ conversationId: EntityID, _ id: EntityID) throws -> AgentRunRecord {
+        guard let run = try AgentRunRecord.fetchOne(db, key: id.description), run.conversationId == conversationId, run.status == .running else {
             throw AgentStoreError.staleRun
         }
         return run
     }
 
-    private static func requireIdle(_ db: Database, _ conversationId: UUID) throws {
-        guard try Conversation.fetchOne(db, key: conversationId.uuidString) != nil else { throw AgentStoreError.invalidMessage }
-        if try AgentRunRecord.filter(Column("conversationId") == conversationId.uuidString && Column("status") == "running").fetchCount(db) > 0 { throw AgentStoreError.busy }
+    private static func requireIdle(_ db: Database, _ conversationId: EntityID) throws {
+        guard try Conversation.fetchOne(db, key: conversationId.description) != nil else { throw AgentStoreError.invalidMessage }
+        if try AgentRunRecord.filter(Column("conversationId") == conversationId.description && Column("status") == "running").fetchCount(db) > 0 { throw AgentStoreError.busy }
     }
 
-    static func transcript(_ db: Database, _ conversationId: UUID) throws -> [AgentTranscriptEntry] {
-        let entries = try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.uuidString).order(Column("sequence")).fetchAll(db)
+    static func transcript(_ db: Database, _ conversationId: EntityID) throws -> [AgentTranscriptEntry] {
+        let entries = try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.description).order(Column("sequence")).fetchAll(db)
         guard entries.allSatisfy({ $0.formatVersion == 1 }) else { throw AgentStoreError.invalidMessage }
         return entries
     }
@@ -317,8 +315,8 @@ extension LedgerStore {
         return result
     }
 
-    private static func insertTranscript(_ db: Database, _ conversationId: UUID, id: String, runId: UUID?, source: String? = nil, payload: String) throws {
-        let sequence = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) + 1 FROM agentTranscript WHERE conversationId = ?", arguments: [conversationId.uuidString])!
+    private static func insertTranscript(_ db: Database, _ conversationId: EntityID, id: String, runId: EntityID?, source: String? = nil, payload: String) throws {
+        let sequence = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) + 1 FROM agentTranscript WHERE conversationId = ?", arguments: [conversationId.description])!
         try AgentTranscriptEntry(conversationId: conversationId, id: id, sequence: sequence, runId: runId, sourceMessageId: source, payload: payload).insert(db)
     }
 
@@ -338,36 +336,36 @@ extension LedgerStore {
         return pending
     }
 
-    private static func execution(_ db: Database, _ conversationId: UUID, _ source: String, _ callId: String) throws -> AgentToolExecution? {
-        guard let row = try Row.fetchOne(db, sql: "SELECT * FROM agentToolExecution WHERE conversationId = ? AND assistantMessageId = ? AND toolCallId = ?", arguments: [conversationId.uuidString, source, callId]) else { return nil }
+    private static func execution(_ db: Database, _ conversationId: EntityID, _ source: String, _ callId: String) throws -> AgentToolExecution? {
+        guard let row = try Row.fetchOne(db, sql: "SELECT * FROM agentToolExecution WHERE conversationId = ? AND assistantMessageId = ? AND toolCallId = ?", arguments: [conversationId.description, source, callId]) else { return nil }
         let result: String = row["result"]
         let object = try AgentJSON.object(result)
         let isError = object["isError"] as? Bool == true
-        return AgentToolExecution(resultJSON: result, proposalId: (row["proposalId"] as String?).flatMap(UUID.init(uuidString:)), isError: isError,
+        return AgentToolExecution(resultJSON: result, proposalId: row["proposalId"], isError: isError,
                                   errorMessage: isError ? AgentJSON.text(object) : nil)
     }
 
-    private static func saveExecution(_ db: Database, _ conversationId: UUID, _ source: String, _ call: AgentJSON.Call, result: String, proposalId: UUID?) throws {
+    private static func saveExecution(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, result: String, proposalId: EntityID?) throws {
         try db.execute(sql: "INSERT INTO agentToolExecution (conversationId, assistantMessageId, toolCallId, name, arguments, result, proposalId, completedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                       arguments: [conversationId.uuidString, source, call.id, call.name, call.arguments, result, proposalId?.uuidString, Date()])
+                       arguments: [conversationId.description, source, call.id, call.name, call.arguments, result, proposalId?.description, Date()])
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger"]
 
-    private static func performProposal(_ db: Database, _ conversationId: UUID, _ source: String, _ call: AgentJSON.Call, actorId: UUID, timeZone: TimeZone) throws -> AgentToolExecution {
+    private static func performProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, actorId: EntityID, timeZone: TimeZone) throws -> AgentToolExecution {
         if let existing = try execution(db, conversationId, source, call.id) { return existing }
         guard let next = try pendingCalls(contextEntries(transcript(db, conversationId))).first,
               next.0.id == source, next.1.id == call.id else { throw AgentStoreError.invalidMessage }
-        guard let conversation = try Conversation.fetchOne(db, key: conversationId.uuidString) else { throw AgentStoreError.invalidMessage }
+        guard let conversation = try Conversation.fetchOne(db, key: conversationId.description) else { throw AgentStoreError.invalidMessage }
         let now = Date()
-        var proposalId: UUID?
+        var proposalId: EntityID?
         var errorText: String?
         let kind: MessageKind = switch call.name {
         case "propose_repayment": .repayment
         case "propose_ledger": .ledgerProposal
         default: .proposal
         }
-        var targetLedgerId: UUID?
+        var targetLedgerId: EntityID?
         // Only domain failures become durable tool errors. SQL/storage failures must abort the entire transaction.
         do {
             guard cardTools.contains(call.name) else { throw ProposalError.malformed }
@@ -383,27 +381,27 @@ extension LedgerStore {
                 try validateExpense(db, call.arguments, ledgerId: ledgerId, actorId: actorId, now: now, timeZone: timeZone)
             case (.ledger, .repayment):
                 guard let ledgerId = conversation.ledgerId else { throw ProposalError.malformed }
-                let participants = try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).fetchAll(db)
+                let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
                 _ = try RepaymentProposal.decode(call.arguments).resolve(participants: participants.map { ($0.id, $0.name) })
             default:
                 throw ProposalError.malformed
             }
-            proposalId = UUID()
+            proposalId = EntityID()
         } catch let error as ProposalError { errorText = error.localizedDescription }
         catch let error as DomainError { errorText = String(describing: error) }
         let text: String
         if let proposalId {
             if kind == .ledgerProposal {
                 try db.execute(sql: "UPDATE message SET proposalState = 'dismissed', updatedAt = ? WHERE conversationId = ? AND kind = 'ledgerProposal' AND proposalState = 'pending'",
-                               arguments: [now, conversationId.uuidString])
+                               arguments: [now, conversationId.description])
             }
             let proposal = Message(id: proposalId, conversationId: conversationId, role: .assistant, text: "", status: .complete,
                                    createdAt: now, updatedAt: now, kind: kind, payload: call.arguments, proposalState: .pending,
                                    targetLedgerId: targetLedgerId)
             try proposal.insert(db)
             try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
-                           arguments: [conversationId.uuidString, source, proposalId.uuidString])
-            text = try AgentJSON.encode(["proposalId": proposalId.uuidString, "status": "pending_confirmation"])
+                           arguments: [conversationId.description, source, proposalId.description])
+            text = try AgentJSON.encode(["proposalId": proposalId.description, "status": "pending_confirmation"])
         } else { text = errorText ?? "工具参数无效" }
         let result = try AgentJSON.encode([
             "role": "toolResult", "toolCallId": call.id, "toolName": call.name,
@@ -414,34 +412,34 @@ extension LedgerStore {
         return AgentToolExecution(resultJSON: result, proposalId: proposalId, isError: errorText != nil, errorMessage: errorText)
     }
 
-    private static func validateExpense(_ db: Database, _ arguments: String, ledgerId: UUID, actorId: UUID, now: Date, timeZone: TimeZone) throws {
-        let participants = try Participant.filter(Column("ledgerId") == ledgerId.uuidString && Column("deletedAt") == nil).fetchAll(db)
+    private static func validateExpense(_ db: Database, _ arguments: String, ledgerId: EntityID, actorId: EntityID, now: Date, timeZone: TimeZone) throws {
+        let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
         let draft = try ExpenseProposal.decode(arguments).draft(ledgerId: ledgerId, participants: participants.map { ($0.id, $0.name) }, now: now, timeZone: timeZone)
         _ = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: actorId, now: now)
     }
 
     private static func projectText(_ db: Database, _ run: AgentRunRecord, id: String, text: String, status: MessageStatus, error: String? = nil) throws {
-        let existing = try Message.filter(Column("conversationId") == run.conversationId.uuidString && Column("agentMessageId") == id).fetchOne(db)
+        let existing = try Message.filter(Column("conversationId") == run.conversationId.description && Column("agentMessageId") == id).fetchOne(db)
         if text.isEmpty && status == .complete {
             if let existing { try existing.delete(db) }
             return
         }
         let now = Date()
-        let message = Message(id: existing?.id ?? UUID(), conversationId: run.conversationId, role: .assistant, text: text,
+        let message = Message(id: existing?.id ?? EntityID(), conversationId: run.conversationId, role: .assistant, text: text,
                               status: status, error: error, createdAt: existing?.createdAt ?? now, updatedAt: now,
                               agentRunId: run.id, agentMessageId: id)
         try message.save(db)
     }
 
-    private static func touchConversation(_ db: Database, _ id: UUID) throws {
-        try db.execute(sql: "UPDATE conversation SET updatedAt = ? WHERE id = ?", arguments: [Date(), id.uuidString])
+    private static func touchConversation(_ db: Database, _ id: EntityID) throws {
+        try db.execute(sql: "UPDATE conversation SET updatedAt = ? WHERE id = ?", arguments: [Date(), id.description])
     }
 
-    private static func importAgentHistory(_ db: Database, _ conversationId: UUID) throws {
-        let version = try Int.fetchOne(db, sql: "SELECT agentHistoryVersion FROM conversation WHERE id = ?", arguments: [conversationId.uuidString])
+    private static func importAgentHistory(_ db: Database, _ conversationId: EntityID) throws {
+        let version = try Int.fetchOne(db, sql: "SELECT agentHistoryVersion FROM conversation WHERE id = ?", arguments: [conversationId.description])
         guard version == 0 || version == 1 else { throw AgentStoreError.invalidMessage }
         if version == 1 { return }
-        let messages = try Message.filter(Column("conversationId") == conversationId.uuidString && Column("status") == "complete")
+        let messages = try Message.filter(Column("conversationId") == conversationId.description && Column("status") == "complete")
             .order(Column("createdAt"), Column("id")).fetchAll(db)
         for message in messages {
             let text = message.kind != .text
@@ -454,10 +452,10 @@ extension LedgerStore {
                 payload["usage"] = ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0,
                                     "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]]
             }
-            try insertTranscript(db, conversationId, id: message.id.uuidString, runId: nil, payload: AgentJSON.encode(payload))
-            try db.execute(sql: "UPDATE message SET agentMessageId = ? WHERE id = ?", arguments: [message.id.uuidString, message.id.uuidString])
+            try insertTranscript(db, conversationId, id: message.id.description, runId: nil, payload: AgentJSON.encode(payload))
+            try db.execute(sql: "UPDATE message SET agentMessageId = ? WHERE id = ?", arguments: [message.id.description, message.id.description])
         }
-        try db.execute(sql: "UPDATE conversation SET agentHistoryVersion = 1 WHERE id = ?", arguments: [conversationId.uuidString])
+        try db.execute(sql: "UPDATE conversation SET agentHistoryVersion = 1 WHERE id = ?", arguments: [conversationId.description])
     }
 }
 
