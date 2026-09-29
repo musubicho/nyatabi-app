@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 import LedgerDomain
-import LedgerPersistence
+@testable import LedgerPersistence
 @testable import LedgerSync
 import Testing
 
@@ -21,9 +21,9 @@ private struct Harness {
         socket = server.socket()
     }
 
-    func chat() throws -> CloudChat {
+    func chat(token: @escaping () -> String? = { nil }) throws -> CloudChat {
         try CloudChat(store: store, relay: client, socket: socket, scope: .home, defaults: UserDefaults(suiteName: EntityID().description)!,
-                      sessionToken: { [token] in token },
+                      sessionToken: { [fallback = self.token] in token() ?? fallback },
                       context: { CloudTurnContext(locale: "zh-CN", timeZone: "Asia/Tokyo", actorId: EntityID(), displayName: "小明") })
     }
 
@@ -86,6 +86,84 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     let rows = try harness.messages(chat)
     #expect(rows.map(\.status) == [.complete, .failed])
     #expect(rows[1].error == "本月免费 AI 额度已用完")
+    chat.clearQuota()
+    #expect(chat.quota == nil)
+}
+
+@MainActor @Test func replayDoesNotRestreamAMessageTheServerAlreadyFinished() async throws {
+    let harness = try await Harness()
+    let runId = EntityID().description
+    let userId = EntityID().description
+    let chat = try harness.chat()
+    harness.relay.withState {
+        $0.agentMessages = [row(userId, role: "user", text: "你好", runId: runId, agentMessageId: userId, at: 1_790_000_001_000),
+                            row(EntityID().description, text: "你好呀", runId: runId, agentMessageId: "\(runId):a", at: 1_790_000_002_000)]
+        $0.agentActiveRunId = runId
+    }
+    harness.server.script = { frame, connection in
+        guard frame["type"] as? String == "run.subscribe" else { return }
+        connection.push(event(runId, 1, ["type": "text", "messageId": "\(runId):a", "delta": "你好呀"]))
+        connection.push(event(runId, 2, ["type": "message_end", "entry": ["id": "\(runId):a"]]))
+        connection.push(event(runId, 3, ["type": "text", "messageId": "\(runId):b", "delta": "再见"]))
+        harness.relay.withState { $0.agentActiveRunId = nil }
+        connection.push(settled(runId, 4))
+    }
+    var streamed: [String] = []
+    chat.onStreamingUpdate = { _, text in streamed.append(text) }
+    await chat.resume()
+    #expect(!streamed.contains("你好呀"))
+    #expect(streamed.contains("再见"))
+}
+
+@MainActor @Test func aRunSettledByARestartIsFollowedToTheRecoveredRun() async throws {
+    let harness = try await Harness()
+    let old = EntityID().description
+    let recovered = EntityID().description
+    let userId = EntityID().description
+    let chat = try harness.chat()
+    harness.relay.withState {
+        $0.agentMessages = [row(userId, role: "user", text: "你好", runId: old, agentMessageId: userId, at: 1_790_000_001_000)]
+        $0.agentActiveRunId = old
+    }
+    harness.server.script = { frame, connection in
+        guard frame["type"] as? String == "run.subscribe", let runId = frame["runId"] as? String else { return }
+        if runId == old {
+            harness.relay.withState { $0.agentActiveRunId = recovered }
+            return connection.push(["type": "run.settled", "runId": old, "seq": 0, "result": ["status": "failed", "error": "interrupted"]])
+        }
+        connection.push(event(recovered, 1, ["type": "text", "messageId": "\(recovered):a", "delta": "接上了"]))
+        harness.relay.withState {
+            $0.agentActiveRunId = nil
+            $0.agentMessages.append(row(EntityID().description, text: "接上了", runId: recovered, agentMessageId: "\(recovered):a", at: 1_790_000_002_000))
+        }
+        connection.push(settled(recovered, 2))
+    }
+    await chat.resume()
+    #expect(try harness.messages(chat).map(\.text) == ["你好", "接上了"])
+    #expect(!chat.isRunning)
+}
+
+@MainActor @Test func stoppingATurnTheServerNeverAnsweredEndsIt() async throws {
+    let harness = try await Harness()
+    let chat = try harness.chat()
+    try chat.send("晚饭")
+    try await waitUntil { harness.server.connections.first?.sent.contains { $0["type"] as? String == "turn.start" } == true }
+    chat.stop()
+    try await waitUntil { !chat.isRunning }
+    #expect(try harness.messages(chat).last?.error == "已停止")
+}
+
+@MainActor @Test func aCardAcceptRejectedForAnExpiredSessionStaysQueued() async throws {
+    let harness = try await Harness()
+    var token: String? = "expired"
+    let chat = try harness.chat(token: { token })
+    let card = Message(id: EntityID(), conversationId: chat.conversation.id, role: .assistant, text: "", status: .complete, createdAt: Date(), updatedAt: Date())
+    chat.accepted(card, expenseId: EntityID(), ledgerId: nil)
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(harness.relay.withState { $0.cardActions }.isEmpty)
+    token = nil
+    await chat.resume()
+    try await waitUntil { harness.relay.withState { $0.cardActions }.count == 1 }
 }
 
 @MainActor @Test func reopeningAChatReplaysTheRunningTurnFromTheStart() async throws {

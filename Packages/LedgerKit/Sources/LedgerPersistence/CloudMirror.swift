@@ -93,7 +93,8 @@ extension LedgerStore {
                 let message = Message(id: previous?.id ?? server.id, conversationId: conversationId, role: server.role, text: server.text,
                                       status: server.status, error: server.error, createdAt: date(server.createdAt), updatedAt: date(server.updatedAt),
                                       kind: server.kind, payload: server.payload, proposalState: settled ? previous?.proposalState : server.proposalState,
-                                      expenseId: try exists(db, "expense", expenseId) ? expenseId : nil, agentRunId: previous?.agentRunId,
+                                      expenseId: try exists(db, "expense", expenseId) ? expenseId : nil,
+                                      agentRunId: previous?.conversationId == conversationId ? previous?.agentRunId : nil,
                                       agentMessageId: server.agentMessageId,
                                       targetLedgerId: try exists(db, "ledger", targetLedgerId) ? targetLedgerId : nil)
                 try message.save(db)
@@ -150,19 +151,18 @@ extension LedgerStore {
     }
 
     /// Replayed deltas never overwrite text the server has already finalized.
-    public func streamCloudText(conversationId: EntityID, runId: EntityID?, agentMessageId: String, text: String) throws -> EntityID {
+    public func streamCloudText(conversationId: EntityID, runId: EntityID?, agentMessageId: String, text: String) throws -> (id: EntityID, isStreaming: Bool) {
         try writer.write { db in
             if let existing = try Message.filter(Column("conversationId") == conversationId.description && Column("agentMessageId") == agentMessageId).fetchOne(db) {
-                if existing.status == .streaming {
-                    try db.execute(sql: "UPDATE message SET text = ?, updatedAt = ? WHERE id = ?", arguments: [text, Date(), existing.id.description])
-                }
-                return existing.id
+                guard existing.status == .streaming else { return (existing.id, false) }
+                try db.execute(sql: "UPDATE message SET text = ?, updatedAt = ? WHERE id = ?", arguments: [text, Date(), existing.id.description])
+                return (existing.id, true)
             }
             let now = Date()
             let message = Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: text, status: .streaming, createdAt: now,
                                   updatedAt: now, agentRunId: try exists(db, "agentRun", runId) ? runId : nil, agentMessageId: agentMessageId)
             try message.insert(db)
-            return message.id
+            return (message.id, true)
         }
     }
 

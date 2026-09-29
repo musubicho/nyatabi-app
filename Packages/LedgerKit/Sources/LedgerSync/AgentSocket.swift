@@ -7,6 +7,11 @@ public struct ServerFrame: Decodable, Sendable {
         public var messageId: String?
         public var delta: String?
         public var name: String?
+        public var entry: Entry?
+    }
+
+    public struct Entry: Decodable, Sendable {
+        public var id: String
     }
 
     public struct Result: Decodable, Sendable {
@@ -103,6 +108,7 @@ public actor AgentSocket {
     private var requests: [String: Request] = [:]
     private var runs: [EntityID: Watch] = [:]
     private var observers: [UUID: AsyncStream<Bool>.Continuation] = [:]
+    private var isLive = false
     private var lastReceived = ContinuousClock.now
 
     public init(staleAfter: Duration = .seconds(45), connect: @escaping @Sendable () async throws -> any AgentSocketConnection) {
@@ -116,13 +122,13 @@ public actor AgentSocket {
         let (stream, continuation) = AsyncStream.makeStream(of: Bool.self, bufferingPolicy: .bufferingNewest(1))
         let id = UUID()
         observers[id] = continuation
-        continuation.yield(connection != nil)
+        continuation.yield(isLive)
         continuation.onTermination = { _ in Task { await self.removeObserver(id) } }
         return stream
     }
 
-    public func startRun(_ frame: [String: any Sendable], resendable: Bool) async throws -> (started: ServerFrame, frames: AsyncStream<ServerFrame>) {
-        let requestId = UUID().uuidString
+    public func startRun(_ frame: [String: any Sendable], requestId: String = UUID().uuidString,
+                         resendable: Bool) async throws -> (started: ServerFrame, frames: AsyncStream<ServerFrame>) {
         let json = try Self.encode(frame, requestId: requestId)
         return try await withCheckedThrowingContinuation { continuation in
             register(requestId, Request(json: json, resendable: resendable, waiter: .run(continuation)))
@@ -148,6 +154,11 @@ public actor AgentSocket {
 
     public func cancel(runId: EntityID) {
         send(["type": "run.cancel", "runId": runId.description])
+    }
+
+    public func abandon(requestId: String) {
+        guard let request = requests.removeValue(forKey: requestId) else { return }
+        fail(request.waiter, CancellationError())
     }
 
     public func unwatch(runId: EntityID) {
@@ -188,9 +199,10 @@ public actor AgentSocket {
         loop = Task { await run() }
     }
 
-    private func setConnection(_ value: (any AgentSocketConnection)?) {
-        connection = value
-        for observer in observers.values { observer.yield(value != nil) }
+    private func setLive(_ value: Bool) {
+        guard isLive != value else { return }
+        isLive = value
+        for observer in observers.values { observer.yield(value) }
     }
 
     private func run() async {
@@ -199,9 +211,8 @@ public actor AgentSocket {
             var fatal: AgentSocketError?
             do {
                 let opened = try await connect()
-                setConnection(opened)
+                connection = opened
                 lastReceived = .now
-                delay = 1
                 for (runId, watch) in runs {
                     send(["type": "run.subscribe", "requestId": "subscribe:\(runId.description)", "runId": runId.description, "after": watch.lastSeq])
                 }
@@ -213,12 +224,18 @@ public actor AgentSocket {
                     }
                 }
                 defer { watchdog.cancel() }
-                while true { receive(try await opened.receive()) }
+                while true {
+                    let text = try await opened.receive()
+                    delay = 1
+                    setLive(true)
+                    receive(text)
+                }
             } catch let error as AgentSocketError {
                 fatal = error
             } catch {}
             connection?.close()
-            setConnection(nil)
+            connection = nil
+            setLive(false)
             if let fatal {
                 failAll(fatal)
                 loop = nil

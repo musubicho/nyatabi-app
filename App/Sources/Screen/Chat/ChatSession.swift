@@ -43,7 +43,7 @@ final class ChatSession {
             let cloud = try CloudChat(store: store, relay: AppServices.relay, socket: AppServices.agentSocket, scope: scope.conversationScope,
                                       sessionToken: { AISource.sessionToken }, context: AISource.cloudContext)
             cloud.defaultTargetId = defaultTargetId
-            cloud.prepare = { await CloudImporter.shared.wait() }
+            cloud.prepare = { await CloudImporter.shared.prepare() }
             self.cloud = cloud
             conversation = cloud.conversation
         } else {
@@ -63,6 +63,10 @@ final class ChatSession {
     func resume() {
         guard let cloud else { return }
         Task { await cloud.resume() }
+    }
+
+    func syncCards() async {
+        await cloud?.sync()
     }
 
     private static func toolStatus(_ name: String) -> String {

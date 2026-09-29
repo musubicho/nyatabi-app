@@ -7,29 +7,30 @@ import OSLog
 final class CloudImporter {
     static let shared = CloudImporter()
     private var task: Task<Void, Never>?
+    private var attempted = false
     private let log = Logger(subsystem: "dev.innei.musubicho", category: "import")
 
-    func start() {
-        guard task == nil, AISource.isCloud, let token = AISource.sessionToken else { return }
+    // A cloud send before the import would give the server scope messages, and the import would then skip that scope for good.
+    func prepare() async {
+        start()
+        await task?.value
+    }
+
+    func start(force: Bool = false) {
+        guard task == nil, force || !attempted, AISource.isCloud, let token = AISource.sessionToken else { return }
+        attempted = true
         task = Task { [log] in
             defer { task = nil }
             do {
                 guard let account = try await AppServices.relay.account() else { return }
                 let key = "cloud.imported.\(account.userId)"
                 guard !UserDefaults.standard.bool(forKey: key) else { return }
-                let store = AppServices.store
-                for conversation in try store.cloudImportConversations() {
-                    _ = try await AppServices.relay.importHistory(sessionToken: token, conversations: [conversation], memories: [])
+                if try await AppServices.relay.importLocalHistory(sessionToken: token, store: AppServices.store) {
+                    UserDefaults.standard.set(true, forKey: key)
                 }
-                _ = try await AppServices.relay.importHistory(sessionToken: token, conversations: [], memories: try store.cloudImportMemories())
-                UserDefaults.standard.set(true, forKey: key)
             } catch {
-                log.error("Import of local chats failed; retrying next launch")
+                log.error("Import of local chats failed; retrying after the next account sync")
             }
         }
-    }
-
-    func wait() async {
-        await task?.value
     }
 }

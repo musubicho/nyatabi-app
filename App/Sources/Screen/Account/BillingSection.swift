@@ -59,6 +59,7 @@ struct BillingSection: View {
 struct ProStoreView: View {
     @Environment(\.dismiss) private var dismiss
     private let model = BillingModel.shared
+    var onFinish: () -> Void = {}
 
     var body: some View {
         SubscriptionStoreView(productIDs: BillingModel.productIds) {
@@ -86,6 +87,7 @@ struct ProStoreView: View {
         .onInAppPurchaseCompletion { _, result in
             if case .success(.success(let verification)) = result {
                 await model.record(verification)
+                onFinish()
                 dismiss()
             }
         }

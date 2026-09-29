@@ -52,6 +52,11 @@ public final class CloudChat {
     private var runId: EntityID?
     private var texts: [String: String] = [:]
     private var lastFlush = Date.distantPast
+    private var streamingAgentId: String?
+    private var finished: Set<String> = []
+    private var pendingRequest: String?
+    private var refreshing = false
+    private var refreshAgain = false
     private var observing: Task<Void, Never>?
 
     public init(store: LedgerStore, relay: RelayClient, socket: AgentSocket, scope: ConversationScope, defaults: UserDefaults = .standard,
@@ -94,7 +99,7 @@ public final class CloudChat {
                 var frame = self.frame()
                 frame["type"] = "run.retry"
                 frame["runId"] = previous.description
-                let (started, frames) = try await self.socket.startRun(frame, resendable: false)
+                let (started, frames) = try await self.startRun(frame, resendable: false)
                 let user = try await self.store.writer.read { try AgentRunRecord.fetchOne($0, key: previous.description)?.userMessageId }
                 return (try Self.runId(started), user, frames)
             }
@@ -104,9 +109,22 @@ public final class CloudChat {
         }
     }
 
+    public func clearQuota() {
+        quota = nil
+        isUnavailable = false
+        onChange?()
+    }
+
     public func stop() {
-        guard let runId else { return }
-        Task { await socket.cancel(runId: runId) }
+        if let runId {
+            Task { await socket.cancel(runId: runId) }
+        } else if let pendingRequest {
+            Task { await socket.abandon(requestId: pendingRequest) }
+        }
+    }
+
+    public func sync() async {
+        _ = try? await refresh()
     }
 
     public func resume() async {
@@ -150,11 +168,10 @@ public final class CloudChat {
                     try await relay.acceptCard(sessionToken: token, messageId: cardId, expenseId: action["expenseId"].flatMap(EntityID.init),
                                                ledgerId: action["ledgerId"].flatMap(EntityID.init))
                 }
-            } catch RelayError.offline {
+            } catch RelayError.rejected, RelayError.gone {
+            } catch {
                 continue
-            } catch RelayError.server {
-                continue
-            } catch {}
+            }
             var pending = defaults.dictionary(forKey: Self.pendingCardsKey) as? [String: [String: String]] ?? [:]
             pending[id] = nil
             defaults.set(pending, forKey: Self.pendingCardsKey)
@@ -170,8 +187,15 @@ public final class CloudChat {
         frame["text"] = user.text
         frame["receiptId"] = receiptId?.description
         if !images.isEmpty { frame["images"] = images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] } }
-        let (started, frames) = try await socket.startRun(frame, resendable: true)
+        let (started, frames) = try await startRun(frame, resendable: true)
         return (try Self.runId(started), user.id, frames)
+    }
+
+    private func startRun(_ frame: [String: any Sendable], resendable: Bool) async throws -> (ServerFrame, AsyncStream<ServerFrame>) {
+        let requestId = UUID().uuidString
+        pendingRequest = requestId
+        defer { pendingRequest = nil }
+        return try await socket.startRun(frame, requestId: requestId, resendable: resendable)
     }
 
     private func frame() -> [String: any Sendable] {
@@ -205,6 +229,7 @@ public final class CloudChat {
 
     private func describe(_ error: Error) -> String {
         switch error {
+        case is CancellationError: return "已停止"
         case AgentSocketError.server(let code, let message, let plan, let resetsAt):
             switch code {
             case "quotaExceeded":
@@ -256,38 +281,64 @@ public final class CloudChat {
                 if frame.type == "run.settled" { successor = frame.supersededBy }
                 else if let event = frame.event { await handle(event, runId: runId) }
             }
-            guard let next = successor else { break }
-            try? store.dropCloudStreams(conversationId: conversation.id)
+            var next = successor
+            if next == nil, let active = try? await refresh() {
+                if active == runId { try? await Task.sleep(for: .seconds(1)) }
+                next = active
+            }
+            guard let next else { break }
+            if next != runId { try? store.dropCloudStreams(conversationId: conversation.id) }
             texts.removeAll()
+            finished.removeAll()
             streamingMessageId = nil
+            streamingAgentId = nil
             runId = next
             frames = await socket.subscribe(runId: next, after: 0)
         }
-        _ = try? await refresh()
+    }
+
+    private func scheduleRefresh() {
+        guard !refreshing else { return refreshAgain = true }
+        refreshing = true
+        Task {
+            repeat {
+                refreshAgain = false
+                _ = try? await refresh()
+            } while refreshAgain
+            refreshing = false
+        }
     }
 
     private func handle(_ event: ServerFrame.Event, runId: EntityID) async {
         switch event.type {
         case "text":
-            guard let id = event.messageId, let delta = event.delta else { return }
+            guard let id = event.messageId, let delta = event.delta, !finished.contains(id) else { return }
             let text = (texts[id] ?? "") + delta
             texts[id] = text
-            streamingText = text
-            if streamingMessageId == nil || Date().timeIntervalSince(lastFlush) > 0.3 {
+            if streamingAgentId != id || Date().timeIntervalSince(lastFlush) > 0.3 {
                 lastFlush = Date()
-                streamingMessageId = try? store.streamCloudText(conversationId: conversation.id, runId: runId, agentMessageId: id, text: text)
+                guard let row = try? store.streamCloudText(conversationId: conversation.id, runId: runId, agentMessageId: id, text: text) else { return }
+                guard row.isStreaming else {
+                    finished.insert(id)
+                    return
+                }
+                streamingMessageId = row.id
+                streamingAgentId = id
             }
+            streamingText = text
             if let streamingMessageId { onStreamingUpdate?(streamingMessageId, text) }
         case "message_end":
             if let id = streamingMessageId { onStreamingUpdate?(id, streamingText) }
             streamingMessageId = nil
-            _ = try? await refresh()
+            streamingAgentId = nil
+            if let id = event.entry?.id, finished.contains(id) { return }
+            scheduleRefresh()
         case "tool_start":
             toolName = event.name
             onChange?()
         case "tool_end":
             toolName = nil
-            _ = try? await refresh()
+            scheduleRefresh()
             onChange?()
         default:
             break
@@ -298,9 +349,11 @@ public final class CloudChat {
         isRunning = false
         runId = nil
         streamingMessageId = nil
+        streamingAgentId = nil
         streamingText = ""
         toolName = nil
         texts.removeAll()
+        finished.removeAll()
         onChange?()
     }
 }

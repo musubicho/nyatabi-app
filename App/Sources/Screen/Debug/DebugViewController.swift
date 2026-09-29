@@ -20,7 +20,7 @@ struct DebugView: View {
                 }
                 .accessibilityIdentifier("ai-source")
                 .onChange(of: aiSource) { _, source in
-                    if source == .cloud { CloudImporter.shared.start() }
+                    if source == .cloud { CloudImporter.shared.start(force: true) }
                 }
                 row("open-local-ai", "本地 AI", "cpu")
             }

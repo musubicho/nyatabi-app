@@ -400,6 +400,7 @@ final class ChatViewController: UIViewController {
                     ? RepaymentProposal.decode(message.payload ?? "").currency
                     : ExpenseProposal.decode(message.payload ?? "").currency
                 guard try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: ledger.id, from: self) else { return }
+                await session.syncCards()
                 try session.accept(message, place: candidate)
             } catch {
                 showFailure("记账失败", error)

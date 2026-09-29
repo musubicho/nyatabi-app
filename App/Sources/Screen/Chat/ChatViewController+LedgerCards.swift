@@ -25,7 +25,10 @@ extension ChatViewController {
     }
 
     func acceptLedger(_ message: Message, myName: String?) {
-        do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("创建账本失败", error) }
+        Task {
+            await session.syncCards()
+            do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("创建账本失败", error) }
+        }
     }
 
     func askName(_ completion: @escaping (String) -> Void) {

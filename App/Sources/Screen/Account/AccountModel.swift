@@ -80,7 +80,7 @@ final class AccountModel {
         try await AppServices.sync.shareLocalLedgers()
         try await AppServices.sync.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
         await AppServices.startSyncIfNeeded()
-        await CloudImporter.shared.start()
+        await CloudImporter.shared.start(force: true)
     }
 
     private static func bind(_ session: String, conflict: Error?) async throws -> RelayAccount {

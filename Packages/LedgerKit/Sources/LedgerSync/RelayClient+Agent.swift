@@ -76,3 +76,33 @@ extension RelayClient {
         return request
     }
 }
+
+extension RelayClient {
+    /// True only when nothing is left to retry: a ledger the server does not know yet is tried again after the next account sync.
+    public func importLocalHistory(sessionToken: String, store: LedgerStore) async throws -> Bool {
+        var done = true
+        for conversation in try store.cloudImportConversations() {
+            if try await importConversation(sessionToken: sessionToken, conversation) == "notMember" { done = false }
+        }
+        do {
+            _ = try await importHistory(sessionToken: sessionToken, conversations: [], memories: try store.cloudImportMemories())
+        } catch RelayError.rejected, RelayError.tooLarge {}
+        return done
+    }
+
+    private func importConversation(sessionToken: String, _ conversation: CloudImportConversation) async throws -> String? {
+        var bare = conversation
+        bare.transcript = []
+        do {
+            let reason = try await importHistory(sessionToken: sessionToken, conversations: [conversation], memories: []).skipped.first?.reason
+            guard reason == "invalid", !conversation.transcript.isEmpty else { return reason }
+        } catch RelayError.rejected, RelayError.tooLarge {
+            guard !conversation.transcript.isEmpty else { return "invalid" }
+        }
+        do {
+            return try await importHistory(sessionToken: sessionToken, conversations: [bare], memories: []).skipped.first?.reason
+        } catch RelayError.rejected, RelayError.tooLarge {
+            return "invalid"
+        }
+    }
+}

@@ -60,6 +60,7 @@ final class FakeAgentServer: @unchecked Sendable {
     private var opened: [FakeAgentConnection] = []
     var script: (_ frame: [String: Any], _ connection: FakeAgentConnection) -> Void = { _, _ in }
     var refuse: Error?
+    var dropOnConnect = false
 
     var connections: [FakeAgentConnection] { lock.withLock { opened } }
 
@@ -68,6 +69,7 @@ final class FakeAgentServer: @unchecked Sendable {
             if let refuse { throw refuse }
             let connection = FakeAgentConnection(server: self)
             lock.withLock { opened.append(connection) }
+            if dropOnConnect { connection.drop() }
             return connection
         }
     }

@@ -82,3 +82,16 @@ private func collect(_ frames: AsyncStream<ServerFrame>) async -> [String] {
         _ = try await refused.startRun(["type": "turn.start", "text": "hi"], resendable: true)
     }
 }
+
+@Test func aSocketThatDropsBeforeAnyFrameNeverReportsConnected() async throws {
+    let server = FakeAgentServer()
+    server.dropOnConnect = true
+    let socket = server.socket()
+    let states = await socket.connectionStates()
+    let pending = Task { try await socket.startRun(["type": "turn.start", "text": "hi"], resendable: true) }
+    let seen = Task { var all: [Bool] = []; for await state in states { all.append(state) }; return all }
+    try await Task.sleep(for: .milliseconds(1_500))
+    seen.cancel()
+    pending.cancel()
+    #expect(!(await seen.value).contains(true))
+}

@@ -5,7 +5,10 @@ import UIKit
 extension ChatViewController {
     func openNotice() {
         if quotaExceeded, BillingModel.shared.status?.plan != .pro {
-            present(UIHostingController(rootView: ProStoreView()), animated: true)
+            present(UIHostingController(rootView: ProStoreView { [weak self] in
+                self?.session.cloud?.clearQuota()
+                self?.refreshProviderState()
+            }), animated: true)
             return
         }
         navigationController?.pushViewController(AISource.settingsController(), animated: true)

@@ -31,6 +31,8 @@ final class FakeRelay: @unchecked Sendable {
     var agentMessages: [[String: Any]] = []
     var agentActiveRunId: String?
     var cardActions: [String] = []
+    var importReply: (_ conversation: [String: Any]) -> (Int, String?) = { _ in (200, nil) }
+    var importedMemories = 0
     private var agentConversations: [String: [String: Any]] = [:]
 
     private static let registry = NSLock()
@@ -177,6 +179,18 @@ final class FakeRelay: @unchecked Sendable {
         case ("GET", let path) where path.count == 5 && path[2] == "conversations" && path[4] == "messages":
             let cursor = agentMessages.compactMap { $0["updatedAt"] as? Double }.max()
             return ok(200, ["messages": agentMessages, "activeRunId": agentActiveRunId as Any? ?? NSNull(), "cursor": cursor as Any? ?? NSNull()])
+        case ("POST", ["api", "agent", "import"]):
+            let conversations = body["conversations"] as? [[String: Any]] ?? []
+            importedMemories += (body["memories"] as? [Any])?.count ?? 0
+            var imported: [String] = []
+            var skipped: [[String: Any]] = []
+            for conversation in conversations {
+                let id = (conversation["conversation"] as? [String: Any])?["id"] as? String ?? ""
+                let (status, reason) = importReply(conversation)
+                if status != 200 { return error(status, "REJECTED") }
+                if let reason { skipped.append(["conversationId": id, "reason": reason]) } else { imported.append(id) }
+            }
+            return ok(200, ["imported": imported, "skipped": skipped])
         case ("POST", let path) where path.count == 5 && path[2] == "cards":
             cardActions.append("\(path[4]) \(path[3]) \(body["expenseId"] ?? "-")")
             return ok(200, ["state": path[4] == "accept" ? "accepted" : "dismissed"])

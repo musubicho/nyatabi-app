@@ -59,10 +59,10 @@ extension LedgerStore {
                 """)
             return try conversations.map { conversation in
                 let messages = try Message.filter(Column("conversationId") == conversation.id.description).order(Column("createdAt"), Column("id")).fetchAll(db)
-                let transcript = try Self.transcript(db, conversation.id).map { entry in
+                let transcript = (try? Self.transcript(db, conversation.id).map { entry in
                     CloudImportConversation.Entry(id: entry.id, sequence: entry.sequence, sourceMessageId: entry.sourceMessageId,
                                                   payload: try Self.withoutPhotos(entry.payload))
-                }
+                }) ?? []
                 return CloudImportConversation(
                     conversation: .init(id: conversation.id, scope: conversation.scope, ledgerId: conversation.ledgerId,
                                         referenceConversationId: conversation.referenceConversationId,
