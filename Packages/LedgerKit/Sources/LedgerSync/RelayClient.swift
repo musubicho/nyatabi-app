@@ -178,7 +178,7 @@ public final class RelayClient: Sendable {
         if defaults.string(forKey: Self.tokenKey) == failed { defaults.removeObject(forKey: Self.tokenKey) }
     }
 
-    private struct Ignored: Decodable {}
+    struct Ignored: Decodable {}
     private struct Envelope<T: Decodable>: Decodable { var data: T }
     private struct ErrorEnvelope: Decodable {
         struct Body: Decodable { var code: String; var message: String }
@@ -211,7 +211,7 @@ public final class RelayClient: Sendable {
         }
     }
 
-    private func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
+    func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
         let (data, response) = try await load(method, path, query: query, body: body, token: token)
         if T.self == Ignored.self { return (Ignored() as! T, response.statusCode) }
         return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode)

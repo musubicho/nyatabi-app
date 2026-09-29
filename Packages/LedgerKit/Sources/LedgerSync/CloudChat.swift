@@ -1,0 +1,304 @@
+import Foundation
+import LedgerDomain
+import LedgerPersistence
+
+public struct CloudTurnContext: Sendable {
+    public var locale: String
+    public var timeZone: String
+    public var actorId: EntityID
+    public var displayName: String?
+    public var defaultTargetId: EntityID?
+
+    public init(locale: String, timeZone: String, actorId: EntityID, displayName: String?, defaultTargetId: EntityID?) {
+        self.locale = locale
+        self.timeZone = timeZone
+        self.actorId = actorId
+        self.displayName = displayName
+        self.defaultTargetId = defaultTargetId
+    }
+
+    var frame: [String: any Sendable] {
+        var frame: [String: any Sendable] = ["env": ["locale": locale, "timeZone": timeZone, "actorId": actorId.description]]
+        frame["displayName"] = displayName
+        frame["defaultTargetId"] = defaultTargetId?.description
+        return frame
+    }
+}
+
+public struct CloudQuota: Equatable, Sendable {
+    public var isPro: Bool
+    public var resetsAt: Date?
+}
+
+/// The server keeps running a turn after the phone leaves; opening the chat again replays the run from seq 0 over the mirrored history.
+@MainActor
+public final class CloudChat {
+    public private(set) var conversation: Conversation
+    public private(set) var streamingMessageId: EntityID?
+    public private(set) var streamingText = ""
+    public private(set) var toolName: String?
+    public private(set) var isRunning = false
+    public private(set) var isConnected = true
+    public private(set) var quota: CloudQuota?
+    public private(set) var isUnavailable = false
+    public var onChange: (() -> Void)?
+    public var onStreamingUpdate: ((EntityID, String) -> Void)?
+    public var onConversationChange: (() -> Void)?
+
+    private static let pendingCardsKey = "cloud.pendingCards"
+    private let store: LedgerStore
+    private let relay: RelayClient
+    private let socket: AgentSocket
+    private let scope: ConversationScope
+    private let defaults: UserDefaults
+    private let sessionToken: () -> String?
+    private let context: () -> CloudTurnContext
+    private var opened = false
+    private var cursor: Double?
+    private var runId: EntityID?
+    private var texts: [String: String] = [:]
+    private var lastFlush = Date.distantPast
+    private var observing: Task<Void, Never>?
+
+    public init(store: LedgerStore, relay: RelayClient, socket: AgentSocket, scope: ConversationScope, defaults: UserDefaults = .standard,
+                sessionToken: @escaping () -> String?, context: @escaping () -> CloudTurnContext) throws {
+        self.store = store
+        self.relay = relay
+        self.socket = socket
+        self.scope = scope
+        self.defaults = defaults
+        self.sessionToken = sessionToken
+        self.context = context
+        conversation = try store.openCloudConversation(scope: scope)
+        observing = Task { [weak self, socket] in
+            for await connected in await socket.connectionStates() {
+                guard let self else { return }
+                isConnected = connected
+                onChange?()
+            }
+        }
+    }
+
+    isolated deinit {
+        observing?.cancel()
+    }
+
+    @discardableResult
+    public func send(_ text: String, images: [AgentImage] = [], receiptId: EntityID? = nil) throws -> EntityID {
+        guard !isRunning else { throw AgentStoreError.busy }
+        let user = try store.appendCloudUserMessage(conversationId: conversation.id, text: text, images: images, receiptId: receiptId)
+        begin { try await self.startTurn(user, images: images, receiptId: receiptId) }
+        return user.id
+    }
+
+    public func retry(_ failed: Message) throws {
+        guard !isRunning else { throw AgentStoreError.busy }
+        if let previous = failed.agentRunId {
+            if failed.agentMessageId?.hasSuffix(":failure") == true { _ = try store.writer.write { try failed.delete($0) } }
+            begin {
+                try await self.ensureOpen()
+                var frame = self.context().frame
+                frame["type"] = "run.retry"
+                frame["runId"] = previous.description
+                let (started, frames) = try await self.socket.startRun(frame, resendable: false)
+                let user = try await self.store.writer.read { try AgentRunRecord.fetchOne($0, key: previous.description)?.userMessageId }
+                return (try Self.runId(started), user, frames)
+            }
+        } else {
+            guard let retry = try store.takeCloudRetry(failed: failed) else { throw AgentStoreError.cannotResume }
+            begin { try await self.startTurn(retry.user, images: retry.images, receiptId: retry.receiptId) }
+        }
+    }
+
+    public func stop() {
+        guard let runId else { return }
+        Task { await socket.cancel(runId: runId) }
+    }
+
+    public func resume() async {
+        guard !isRunning, sessionToken() != nil else { return }
+        do {
+            try await ensureOpen()
+            cursor = nil
+            let active = try await refresh()
+            await flushPendingCards()
+            guard let active, !isRunning else { return }
+            isRunning = true
+            onChange?()
+            await follow(await socket.subscribe(runId: active, after: 0), runId: active)
+            finish()
+        } catch {}
+    }
+
+    public func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?) {
+        queueCard(card.id, ["action": "accept", "expenseId": expenseId?.description, "ledgerId": ledgerId?.description].compactMapValues { $0 })
+    }
+
+    public func dismissed(_ card: Message) {
+        queueCard(card.id, ["action": "dismiss"])
+    }
+
+    private func queueCard(_ id: EntityID, _ action: [String: String]) {
+        var pending = defaults.dictionary(forKey: Self.pendingCardsKey) as? [String: [String: String]] ?? [:]
+        pending[id.description] = action
+        defaults.set(pending, forKey: Self.pendingCardsKey)
+        Task { await flushPendingCards() }
+    }
+
+    private func flushPendingCards() async {
+        guard let token = sessionToken() else { return }
+        for (id, action) in defaults.dictionary(forKey: Self.pendingCardsKey) as? [String: [String: String]] ?? [:] {
+            guard let cardId = EntityID(id) else { continue }
+            do {
+                if action["action"] == "dismiss" {
+                    try await relay.dismissCard(sessionToken: token, messageId: cardId)
+                } else {
+                    try await relay.acceptCard(sessionToken: token, messageId: cardId, expenseId: action["expenseId"].flatMap(EntityID.init),
+                                               ledgerId: action["ledgerId"].flatMap(EntityID.init))
+                }
+            } catch RelayError.offline {
+                continue
+            } catch RelayError.server {
+                continue
+            } catch {}
+            var pending = defaults.dictionary(forKey: Self.pendingCardsKey) as? [String: [String: String]] ?? [:]
+            pending[id] = nil
+            defaults.set(pending, forKey: Self.pendingCardsKey)
+        }
+    }
+
+    private func startTurn(_ user: Message, images: [AgentImage], receiptId: EntityID?) async throws -> (EntityID, EntityID?, AsyncStream<ServerFrame>) {
+        try await ensureOpen()
+        var frame = context().frame
+        frame["type"] = "turn.start"
+        frame["conversationId"] = conversation.id.description
+        frame["messageId"] = user.id.description
+        frame["text"] = user.text
+        frame["receiptId"] = receiptId?.description
+        if !images.isEmpty { frame["images"] = images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] } }
+        if case .ledger = scope { frame["defaultTargetId"] = nil }
+        let (started, frames) = try await socket.startRun(frame, resendable: true)
+        return (try Self.runId(started), user.id, frames)
+    }
+
+    private static func runId(_ frame: ServerFrame) throws -> EntityID {
+        guard let runId = frame.runId else { throw AgentStoreError.invalidMessage }
+        return runId
+    }
+
+    private func begin(_ start: @escaping () async throws -> (EntityID, EntityID?, AsyncStream<ServerFrame>)) {
+        isRunning = true
+        quota = nil
+        onChange?()
+        Task {
+            do {
+                let (runId, userMessageId, frames) = try await start()
+                if let userMessageId { try? store.startCloudRun(conversationId: conversation.id, userMessageId: userMessageId, runId: runId) }
+                await follow(frames, runId: runId)
+            } catch {
+                _ = try? store.failCloudTurn(conversationId: conversation.id, error: describe(error))
+            }
+            finish()
+        }
+    }
+
+    private func describe(_ error: Error) -> String {
+        switch error {
+        case AgentSocketError.server(let code, let message, let plan, let resetsAt):
+            switch code {
+            case "quotaExceeded":
+                quota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt.map { Date(timeIntervalSince1970: $0 / 1000) })
+                return plan == "pro" ? "本期 AI 额度已用完" : "本月免费 AI 额度已用完"
+            case "agentDisabled", "forbidden":
+                isUnavailable = true
+                return "AI 暂不可用"
+            case "busy": return AgentStoreError.busy.errorDescription ?? code
+            default: return message.isEmpty ? code : message
+            }
+        case AgentSocketError.closed(4401), RelayError.unauthorized: return "登录已过期，请重新登录"
+        case AgentSocketError.closed, RelayError.forbidden:
+            isUnavailable = true
+            return "AI 暂不可用"
+        case AgentSocketError.offline, RelayError.offline: return "网络不可用，请联网后重试"
+        default: return error.localizedDescription
+        }
+    }
+
+    private func ensureOpen() async throws {
+        guard !opened else { return }
+        guard let token = sessionToken() else { throw RelayError.unauthorized }
+        let server = try await relay.openConversation(sessionToken: token, scope: scope, id: conversation.id)
+        guard let mirrored = try store.mirrorCloudConversation(server) else { throw ProposalError.ledgerUnavailable }
+        opened = true
+        let moved = mirrored.id != conversation.id
+        conversation = mirrored
+        if moved { onConversationChange?() }
+    }
+
+    @discardableResult
+    private func refresh() async throws -> EntityID? {
+        guard let token = sessionToken() else { return nil }
+        let page = try await relay.messages(sessionToken: token, conversationId: conversation.id, after: cursor.map { $0 - 5_000 })
+        try store.mirrorCloudMessages(conversationId: conversation.id, page.messages, activeRunId: page.activeRunId)
+        if let next = page.cursor { cursor = max(cursor ?? next, next) }
+        return page.activeRunId
+    }
+
+    private func follow(_ frames: AsyncStream<ServerFrame>, runId: EntityID) async {
+        var frames = frames
+        var runId = runId
+        while true {
+            self.runId = runId
+            var successor: EntityID?
+            for await frame in frames {
+                if frame.type == "run.settled" { successor = frame.supersededBy }
+                else if let event = frame.event { await handle(event, runId: runId) }
+            }
+            guard let next = successor else { break }
+            try? store.dropCloudStreams(conversationId: conversation.id)
+            texts.removeAll()
+            streamingMessageId = nil
+            runId = next
+            frames = await socket.subscribe(runId: next, after: 0)
+        }
+        _ = try? await refresh()
+    }
+
+    private func handle(_ event: ServerFrame.Event, runId: EntityID) async {
+        switch event.type {
+        case "text":
+            guard let id = event.messageId, let delta = event.delta else { return }
+            let text = (texts[id] ?? "") + delta
+            texts[id] = text
+            streamingText = text
+            if streamingMessageId == nil || Date().timeIntervalSince(lastFlush) > 0.3 {
+                lastFlush = Date()
+                streamingMessageId = try? store.streamCloudText(conversationId: conversation.id, runId: runId, agentMessageId: id, text: text)
+            }
+            if let streamingMessageId { onStreamingUpdate?(streamingMessageId, text) }
+        case "message_end":
+            if let id = streamingMessageId { onStreamingUpdate?(id, streamingText) }
+            streamingMessageId = nil
+            _ = try? await refresh()
+        case "tool_start":
+            toolName = event.name
+            onChange?()
+        case "tool_end":
+            toolName = nil
+            _ = try? await refresh()
+            onChange?()
+        default:
+            break
+        }
+    }
+
+    private func finish() {
+        isRunning = false
+        runId = nil
+        streamingMessageId = nil
+        streamingText = ""
+        toolName = nil
+        texts.removeAll()
+        onChange?()
+    }
+}

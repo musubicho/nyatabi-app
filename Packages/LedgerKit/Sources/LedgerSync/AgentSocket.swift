@@ -1,0 +1,304 @@
+import Foundation
+import LedgerDomain
+
+public struct ServerFrame: Decodable, Sendable {
+    public struct Event: Decodable, Sendable {
+        public var type: String
+        public var messageId: String?
+        public var delta: String?
+        public var name: String?
+    }
+
+    public struct Result: Decodable, Sendable {
+        public var status: String
+        public var error: String?
+    }
+
+    public var type: String
+    public var requestId: String?
+    public var runId: EntityID?
+    public var userMessageId: EntityID?
+    public var seq: Int?
+    public var event: Event?
+    public var result: Result?
+    public var supersededBy: EntityID?
+    public var code: String?
+    public var message: String?
+    public var plan: String?
+    public var resetsAt: Double?
+    public var raw = Data()
+
+    private enum CodingKeys: String, CodingKey {
+        case type, requestId, runId, userMessageId, seq, event, result, supersededBy, code, message, plan, resetsAt
+    }
+}
+
+public enum AgentSocketError: Error, Equatable, Sendable {
+    case server(code: String, message: String, plan: String?, resetsAt: Double?)
+    case closed(Int)
+    case offline
+}
+
+public protocol AgentSocketConnection: Sendable {
+    func send(_ text: String) async throws
+    func receive() async throws -> String
+    func close()
+}
+
+public final class URLSessionAgentConnection: AgentSocketConnection, @unchecked Sendable {
+    private let task: URLSessionWebSocketTask
+
+    public init(request: URLRequest, session: URLSession = .shared) {
+        task = session.webSocketTask(with: request)
+        task.maximumMessageSize = 32 * 1024 * 1024
+        task.resume()
+    }
+
+    public func send(_ text: String) async throws {
+        try await task.send(.string(text))
+    }
+
+    public func receive() async throws -> String {
+        do {
+            switch try await task.receive() {
+            case .string(let text): return text
+            case .data(let data): return String(decoding: data, as: UTF8.self)
+            @unknown default: return ""
+            }
+        } catch {
+            let code = task.closeCode.rawValue
+            if code >= 4000 { throw AgentSocketError.closed(code) }
+            throw error
+        }
+    }
+
+    public func close() {
+        task.cancel(with: .goingAway, reason: nil)
+    }
+}
+
+/// One socket shared by every cloud chat. Runs are resubscribed from their last seq after a reconnect;
+/// turn.start frames are resent because the server recognizes the message id it already started.
+public actor AgentSocket {
+    private struct Watch {
+        var lastSeq: Int
+        let continuation: AsyncStream<ServerFrame>.Continuation
+    }
+
+    private enum Waiter {
+        case run(CheckedContinuation<(ServerFrame, AsyncStream<ServerFrame>), Error>)
+        case stream(AsyncThrowingStream<ServerFrame, Error>.Continuation)
+    }
+
+    private struct Request {
+        let json: String
+        let resendable: Bool
+        let waiter: Waiter
+    }
+
+    private let connect: @Sendable () async throws -> any AgentSocketConnection
+    private let staleAfter: Duration
+    private var connection: (any AgentSocketConnection)?
+    private var loop: Task<Void, Never>?
+    private var requests: [String: Request] = [:]
+    private var runs: [EntityID: Watch] = [:]
+    private var observers: [UUID: AsyncStream<Bool>.Continuation] = [:]
+    private var lastReceived = ContinuousClock.now
+
+    public init(staleAfter: Duration = .seconds(45), connect: @escaping @Sendable () async throws -> any AgentSocketConnection) {
+        self.connect = connect
+        self.staleAfter = staleAfter
+    }
+
+    public var isConnected: Bool { connection != nil }
+
+    public func connectionStates() -> AsyncStream<Bool> {
+        let (stream, continuation) = AsyncStream.makeStream(of: Bool.self, bufferingPolicy: .bufferingNewest(1))
+        let id = UUID()
+        observers[id] = continuation
+        continuation.yield(connection != nil)
+        continuation.onTermination = { _ in Task { await self.removeObserver(id) } }
+        return stream
+    }
+
+    public func startRun(_ frame: [String: any Sendable], resendable: Bool) async throws -> (started: ServerFrame, frames: AsyncStream<ServerFrame>) {
+        let requestId = UUID().uuidString
+        let json = try Self.encode(frame, requestId: requestId)
+        return try await withCheckedThrowingContinuation { continuation in
+            register(requestId, Request(json: json, resendable: resendable, waiter: .run(continuation)))
+        }
+    }
+
+    public func ledgerForm(_ frame: [String: any Sendable]) throws -> AsyncThrowingStream<ServerFrame, Error> {
+        let requestId = UUID().uuidString
+        let json = try Self.encode(frame, requestId: requestId)
+        let (stream, continuation) = AsyncThrowingStream.makeStream(of: ServerFrame.self)
+        register(requestId, Request(json: json, resendable: false, waiter: .stream(continuation)))
+        return stream
+    }
+
+    public func subscribe(runId: EntityID, after: Int) -> AsyncStream<ServerFrame> {
+        let stream = watch(runId, after: after)
+        send(["type": "run.subscribe", "requestId": "subscribe:\(runId.description)", "runId": runId.description, "after": after])
+        ensureLoop()
+        return stream
+    }
+
+    public func cancel(runId: EntityID) {
+        send(["type": "run.cancel", "runId": runId.description])
+    }
+
+    public func unwatch(runId: EntityID) {
+        runs.removeValue(forKey: runId)?.continuation.finish()
+    }
+
+    private func removeObserver(_ id: UUID) {
+        observers[id] = nil
+    }
+
+    private func register(_ requestId: String, _ request: Request) {
+        requests[requestId] = request
+        if let connection { Task { try? await connection.send(request.json) } }
+        ensureLoop()
+    }
+
+    private func watch(_ runId: EntityID, after: Int) -> AsyncStream<ServerFrame> {
+        runs.removeValue(forKey: runId)?.continuation.finish()
+        let (stream, continuation) = AsyncStream.makeStream(of: ServerFrame.self)
+        runs[runId] = Watch(lastSeq: after, continuation: continuation)
+        return stream
+    }
+
+    private func send(_ frame: [String: any Sendable]) {
+        guard let connection, let data = try? JSONSerialization.data(withJSONObject: frame) else { return }
+        let text = String(decoding: data, as: UTF8.self)
+        Task { try? await connection.send(text) }
+    }
+
+    private static func encode(_ frame: [String: any Sendable], requestId: String) throws -> String {
+        var frame = frame
+        frame["requestId"] = requestId
+        return String(decoding: try JSONSerialization.data(withJSONObject: frame), as: UTF8.self)
+    }
+
+    private func ensureLoop() {
+        guard loop == nil else { return }
+        loop = Task { await run() }
+    }
+
+    private func setConnection(_ value: (any AgentSocketConnection)?) {
+        connection = value
+        for observer in observers.values { observer.yield(value != nil) }
+    }
+
+    private func run() async {
+        var delay = 1
+        while !Task.isCancelled {
+            var fatal: AgentSocketError?
+            do {
+                let opened = try await connect()
+                setConnection(opened)
+                lastReceived = .now
+                delay = 1
+                for (runId, watch) in runs {
+                    send(["type": "run.subscribe", "requestId": "subscribe:\(runId.description)", "runId": runId.description, "after": watch.lastSeq])
+                }
+                for request in requests.values { try await opened.send(request.json) }
+                let watchdog = Task { [staleAfter] in
+                    while !Task.isCancelled {
+                        try await Task.sleep(for: staleAfter / 3)
+                        if await self.isStale(staleAfter) { opened.close(); return }
+                    }
+                }
+                defer { watchdog.cancel() }
+                while true { receive(try await opened.receive()) }
+            } catch let error as AgentSocketError {
+                fatal = error
+            } catch {}
+            connection?.close()
+            setConnection(nil)
+            if let fatal {
+                failAll(fatal)
+                loop = nil
+                return
+            }
+            for (id, request) in requests where !request.resendable {
+                requests[id] = nil
+                fail(request.waiter, AgentSocketError.offline)
+            }
+            if requests.isEmpty && runs.isEmpty {
+                loop = nil
+                return
+            }
+            try? await Task.sleep(for: .seconds(delay))
+            delay = min(delay * 2, 30)
+        }
+        loop = nil
+    }
+
+    private func isStale(_ limit: Duration) -> Bool {
+        ContinuousClock.now - lastReceived > limit
+    }
+
+    private func failAll(_ error: Error) {
+        for request in requests.values { fail(request.waiter, error) }
+        requests.removeAll()
+        for watch in runs.values { watch.continuation.finish() }
+        runs.removeAll()
+    }
+
+    private func fail(_ waiter: Waiter, _ error: Error) {
+        switch waiter {
+        case .run(let continuation): continuation.resume(throwing: error)
+        case .stream(let continuation): continuation.finish(throwing: error)
+        }
+    }
+
+    private func receive(_ text: String) {
+        lastReceived = .now
+        let data = Data(text.utf8)
+        guard var frame = try? JSONDecoder().decode(ServerFrame.self, from: data) else { return }
+        frame.raw = data
+        if frame.type == "ping" { return send(["type": "pong"]) }
+        if let requestId = frame.requestId, requestId.hasPrefix("subscribe:"), frame.type == "error" {
+            if let runId = EntityID(String(requestId.dropFirst("subscribe:".count))) { unwatch(runId: runId) }
+            return
+        }
+        if let requestId = frame.requestId, let request = requests[requestId] {
+            return answer(requestId, request, frame)
+        }
+        guard let runId = frame.runId, var watch = runs[runId] else { return }
+        if frame.type == "run.settled" {
+            watch.continuation.yield(frame)
+            unwatch(runId: runId)
+        } else if frame.type == "run.event", let seq = frame.seq, seq > watch.lastSeq {
+            watch.lastSeq = seq
+            runs[runId] = watch
+            watch.continuation.yield(frame)
+        }
+    }
+
+    private func answer(_ requestId: String, _ request: Request, _ frame: ServerFrame) {
+        let error = frame.type == "error"
+            ? AgentSocketError.server(code: frame.code ?? "internal", message: frame.message ?? "", plan: frame.plan, resetsAt: frame.resetsAt) : nil
+        switch request.waiter {
+        case .run(let continuation):
+            requests[requestId] = nil
+            if let error { return continuation.resume(throwing: error) }
+            guard frame.type == "turn.started", let runId = frame.runId else {
+                return continuation.resume(throwing: AgentSocketError.server(code: "invalid", message: frame.type, plan: nil, resetsAt: nil))
+            }
+            continuation.resume(returning: (frame, watch(runId, after: 0)))
+        case .stream(let continuation):
+            if let error {
+                requests[requestId] = nil
+                return continuation.finish(throwing: error)
+            }
+            continuation.yield(frame)
+            if frame.type == "ledgerForm.settled" {
+                requests[requestId] = nil
+                continuation.finish()
+            }
+        }
+    }
+}

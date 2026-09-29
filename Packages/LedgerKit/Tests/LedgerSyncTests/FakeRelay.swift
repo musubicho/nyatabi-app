@@ -28,6 +28,10 @@ final class FakeRelay: @unchecked Sendable {
     var forcedPushStatus: Int?
     var requests: [String] = []
     var cookie: String?
+    var agentMessages: [[String: Any]] = []
+    var agentActiveRunId: String?
+    var cardActions: [String] = []
+    private var agentConversations: [String: [String: Any]] = [:]
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -164,6 +168,18 @@ final class FakeRelay: @unchecked Sendable {
                 members[ledger]?["user:\(user)"] = true
             }
             return ok(200, account(user))
+        case ("POST", ["api", "agent", "conversations"]):
+            let key = "\(user)/\(body["scope"] ?? "")/\(body["ledgerId"] ?? "")"
+            let conversation = agentConversations[key] ?? ["id": body["id"] ?? EntityID().description, "scope": body["scope"] ?? "home", "ledgerId": body["ledgerId"] ?? NSNull(),
+                                                           "createdAt": 1_790_000_000_000, "updatedAt": 1_790_000_000_000]
+            agentConversations[key] = conversation
+            return ok(200, conversation)
+        case ("GET", let path) where path.count == 5 && path[2] == "conversations" && path[4] == "messages":
+            let cursor = agentMessages.compactMap { $0["updatedAt"] as? Double }.max()
+            return ok(200, ["messages": agentMessages, "activeRunId": agentActiveRunId as Any? ?? NSNull(), "cursor": cursor as Any? ?? NSNull()])
+        case ("POST", let path) where path.count == 5 && path[2] == "cards":
+            cardActions.append("\(path[4]) \(path[3]) \(body["expenseId"] ?? "-")")
+            return ok(200, ["state": path[4] == "accept" ? "accepted" : "dismissed"])
         case ("GET", ["api", "billing", "status"]):
             return ok(200, billingStatus(user))
         case ("POST", ["api", "billing", "transactions"]):

@@ -166,6 +166,10 @@ extension LedgerStore {
         }
     }
 
+    public func dropCloudStreams(conversationId: EntityID) throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM message WHERE conversationId = ? AND status = 'streaming'", arguments: [conversationId.description]) }
+    }
+
     public func failCloudTurn(conversationId: EntityID, error: String) throws -> Message {
         try writer.write { db in
             let now = Date()
