@@ -68,6 +68,9 @@ final class FakeRelay: @unchecked Sendable {
             if parts.starts(with: ["api", "auth"]), method != "GET", request.value(forHTTPHeaderField: "Cookie") != nil {
                 return error(403, "MISSING_OR_NULL_ORIGIN")
             }
+            if parts.starts(with: ["api", "auth"]), method == "POST", request.value(forHTTPHeaderField: "Content-Type") != "application/json" {
+                return error(415, "UNSUPPORTED_MEDIA_TYPE")
+            }
             if method == "POST", parts == ["api", "auth", "sign-in", "social"] {
                 guard body["provider"] as? String == "apple", let idToken = body["idToken"] as? [String: String],
                       let user = idToken["token"], idToken["nonce"] != nil else { return error(400, "BAD_REQUEST") }

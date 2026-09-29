@@ -130,7 +130,7 @@ public final class RelayClient: Sendable {
     }
 
     public func endSession(_ sessionToken: String) async {
-        _ = try? await load("POST", "auth/sign-out", body: nil, token: sessionToken)
+        _ = try? await load("POST", "auth/sign-out", body: Data("{}".utf8), token: sessionToken)
     }
 
     public func deleteAccount(sessionToken: String, authorizationCode: String) async throws -> [EntityID] {
