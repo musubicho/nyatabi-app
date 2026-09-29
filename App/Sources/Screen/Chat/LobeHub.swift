@@ -10,7 +10,7 @@ enum LobeHub {
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-lobehub-client-id"), arguments.indices.contains(index + 1) { return arguments[index + 1] }
         #endif
-        return "lca_REPLACE_WITH_MUSUBICHO_CLIENT"
+        return "lca_H8uzS6VCzE95NasjGTKpOJQ0"
     }()
 
     static let modelIds = ["deepseek-flash", "gemini-3.8-flash", "claude-sonnet-5-5"]
@@ -18,9 +18,19 @@ enum LobeHub {
     private static let refreshAccount = "lobehub.refresh"
     private static let modelKey = "lobehub.model"
 
-    static let client = LobeHubClient(clientId: clientId,
-                                      loadRefreshToken: { Keychain.read(account: refreshAccount).flatMap { $0.isEmpty ? nil : $0 } },
-                                      saveRefreshToken: { Keychain.write($0 ?? "", account: refreshAccount) })
+    static let client: LobeHubClient = {
+        var injected: String?
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-lobehub-access-token"), arguments.indices.contains(index + 1) {
+            injected = arguments[index + 1]
+            Keychain.write("debug-injected", account: refreshAccount)
+        }
+        #endif
+        return LobeHubClient(clientId: clientId, accessToken: injected,
+                             loadRefreshToken: { Keychain.read(account: refreshAccount).flatMap { $0.isEmpty ? nil : $0 } },
+                             saveRefreshToken: { Keychain.write($0 ?? "", account: refreshAccount) })
+    }()
 
     static var storedModel: LobeHubModel? {
         UserDefaults.standard.data(forKey: modelKey).flatMap { try? JSONDecoder().decode(LobeHubModel.self, from: $0) }

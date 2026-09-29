@@ -49,7 +49,7 @@ public actor LobeHubClient {
     private var access: (token: String, expiresAt: Date)?
     private var refreshing: Task<String, Error>?
 
-    public init(baseURL: URL = URL(string: "https://app.lobehub.com")!, clientId: String, session: URLSession = .shared,
+    public init(baseURL: URL = URL(string: "https://app.lobehub.com")!, clientId: String, session: URLSession = .shared, accessToken: String? = nil,
                 loadRefreshToken: @escaping @Sendable () -> String?, saveRefreshToken: @escaping @Sendable (String?) -> Void,
                 now: @escaping @Sendable () -> Date = { Date() }) {
         self.baseURL = baseURL
@@ -58,6 +58,7 @@ public actor LobeHubClient {
         self.loadRefreshToken = loadRefreshToken
         self.saveRefreshToken = saveRefreshToken
         self.now = now
+        access = accessToken.map { ($0, now().addingTimeInterval(3000)) }
     }
 
     public nonisolated var isSignedIn: Bool { loadRefreshToken() != nil }

@@ -114,3 +114,15 @@ for (const [name, amount] of [['tool-call', '1200'], ['receipt-image', '210']] a
     assert.ok(result.usage.input > 0);
   });
 }
+
+test('runs without queueMicrotask, which the phone JavaScriptCore runtime lacks', async () => {
+  const original = globalThis.queueMicrotask;
+  // @ts-expect-error simulating the JSC global scope
+  delete globalThis.queueMicrotask;
+  try {
+    const { result } = await run(stream(['event: text\ndata: "好"\n\n', 'event: stop\ndata: "stop"\n\n']));
+    assert.equal(result.stopReason, 'stop');
+  } finally {
+    globalThis.queueMicrotask = original;
+  }
+});

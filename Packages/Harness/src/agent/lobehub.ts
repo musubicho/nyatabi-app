@@ -186,6 +186,6 @@ export function streamLobeHub(model: Model<any>, context: Context, options: Lobe
     stopReason: 'stop', timestamp: Date.now(),
   };
   const stream = createAssistantMessageEventStream();
-  queueMicrotask(() => void run(stream, output, model, context, options));
+  void Promise.resolve().then(() => run(stream, output, model, context, options));
   return stream;
 }
