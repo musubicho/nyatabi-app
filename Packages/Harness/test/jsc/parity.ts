@@ -1,0 +1,27 @@
+import { checkContextText } from '../parity/context.ts';
+import { checkPrompts } from '../parity/prompts.ts';
+import type { Fixture } from '../parity/support.ts';
+
+declare const read: (path: string) => string;
+declare const print: (...values: unknown[]) => void;
+
+const checks: [string, (fixture: Fixture) => string[] | Promise<string[]>][] = [
+  ['prompts', checkPrompts],
+  ['ledger-conversation', checkContextText],
+  ['home-conversation', checkContextText],
+  ['home-empty', checkContextText],
+  ['compaction', checkContextText],
+];
+
+(async () => {
+  const [root] = (globalThis as unknown as { arguments: string[] }).arguments;
+  let failed = 0;
+  for (const locale of ['en-US', 'en-CN', 'en-JP']) {
+    for (const [file, check] of checks) {
+      const failures = await check(JSON.parse(read(`${root}/${locale}/${file}.json`)));
+      if (failures.length) failed += failures.length;
+      print(`${failures.length ? '✖' : '✔'} ${locale} ${file}${failures.length ? '\n' + failures.join('\n') : ''}`);
+    }
+  }
+  print(failed ? `PARITY FAIL ${failed}` : 'PARITY OK');
+})().catch(error => print(`PARITY ERROR ${error?.stack ?? error}`));

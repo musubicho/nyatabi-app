@@ -7,10 +7,12 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "test:jsc": "node scripts/jsc-parity.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "rolldown": "1.2.11"
   }
 }
