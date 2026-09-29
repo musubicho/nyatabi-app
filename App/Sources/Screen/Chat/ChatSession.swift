@@ -113,13 +113,7 @@ final class ChatSession {
                 let tools = try store.agentTools(for: scope)
                 let fixedPrompt = AgentContextBuilder.systemPrompt(for: scope)
                 var config = try settings.configuration(conversationId: conversation.id, systemPrompt: fixedPrompt)
-                let encoder = JSONEncoder()
-                encoder.outputFormatting = [.sortedKeys]
-                let modelKey = String(decoding: try encoder.encode(config.model), as: UTF8.self)
-                let toolKey = try tools.map { tool in
-                    tool.name + "\n" + tool.description + "\n" + String(decoding: try encoder.encode(tool.parameters), as: UTF8.self)
-                }.joined(separator: "\n")
-                let configurationKey = modelKey + "\n" + fixedPrompt + "\n" + toolKey
+                let configurationKey = try Self.configurationKey(model: config.model, systemPrompt: fixedPrompt, tools: tools)
                 let compaction: ContextCompaction?
                 if let plan = try store.contextCompactionPlan(prepared) {
                     compaction = try await AgentContextCompressor.compress(plan, settings: settings)
@@ -177,6 +171,16 @@ final class ChatSession {
             onStreamingStateChange?()
         }
         onStreamingStateChange?()
+    }
+
+    static func configurationKey(model: AgentModel, systemPrompt: String, tools: [AgentTool]) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let modelKey = String(decoding: try encoder.encode(model), as: UTF8.self)
+        let toolKey = try tools.map { tool in
+            tool.name + "\n" + tool.description + "\n" + String(decoding: try encoder.encode(tool.parameters), as: UTF8.self)
+        }.joined(separator: "\n")
+        return modelKey + "\n" + systemPrompt + "\n" + toolKey
     }
 
     private func handleEvent(_ event: AgentEvent) throws {

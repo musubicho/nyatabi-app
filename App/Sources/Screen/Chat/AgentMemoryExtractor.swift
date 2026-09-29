@@ -11,7 +11,7 @@ final class AgentMemoryExtractor {
     private var task: Task<Void, Never>?
     private let log = Logger(subsystem: "dev.innei.musubicho", category: "memory")
 
-    private static let prompt = """
+    static let prompt = """
     从用户原话中提取明确、长期有效的偏好和规则。你只能输出 JSON：
     {"memories":[{"key":"stable_ascii_key","text":"简洁的偏好或规则","evidence":"用户原话的连续片段","operation":"remember"}]}
     最多 5 条。没有值得记忆的信息时输出 {"memories":[]}。
@@ -46,18 +46,22 @@ final class AgentMemoryExtractor {
         }
     }
 
+    static func input(_ job: MemoryExtractionJob, store: LedgerStore) throws -> String {
+        let existing = try store.memories(ledgerId: job.ledgerId).filter { !$0.deleted && $0.ledgerId == job.ledgerId }
+        let input: [String: Any] = ["scope": job.ledgerId == nil ? "user" : "ledger", "userText": job.text,
+                                   "existing": existing.prefix(40).map { ["key": $0.key, "text": $0.text] }]
+        return String(decoding: try JSONSerialization.data(withJSONObject: input, options: [.sortedKeys]), as: UTF8.self)
+    }
+
     private func extract(_ job: MemoryExtractionJob, store: LedgerStore) async throws -> [MemoryCandidate] {
         let settings = AgentSettings.load()
         var configuration = try settings.configuration(conversationId: job.runId, systemPrompt: Self.prompt)
         configuration.model.maxTokens = 2048
         configuration.timeoutMilliseconds = 45_000
-        let existing = try store.memories(ledgerId: job.ledgerId).filter { !$0.deleted && $0.ledgerId == job.ledgerId }
-        let input: [String: Any] = ["scope": job.ledgerId == nil ? "user" : "ledger", "userText": job.text,
-                                   "existing": existing.prefix(40).map { ["key": $0.key, "text": $0.text] }]
-        let data = try JSONSerialization.data(withJSONObject: input, options: [.sortedKeys])
+        let input = try Self.input(job, store: store)
         let runtime = try AgentSession(configuration: configuration)
         do {
-            guard case .complete = try await runtime.prompt(String(decoding: data, as: UTF8.self)) else { throw AgentStoreError.invalidMessage }
+            guard case .complete = try await runtime.prompt(input) else { throw AgentStoreError.invalidMessage }
             let snapshot = await runtime.snapshot()
             await runtime.close()
             guard let message = snapshot.entries.last?.message, message.role == .assistant, message.toolCalls.isEmpty else { throw AgentStoreError.invalidMessage }

@@ -1,0 +1,169 @@
+import type { Row } from './journal.ts';
+
+export type { Row };
+
+export interface Env {
+  now: number;
+  locale: string;
+  timeZone: string;
+  actorId: string;
+}
+
+export type ContentBlock = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
+
+export type ModelMessage = Record<string, unknown> & { role: 'user' | 'assistant' | 'toolResult' };
+
+export interface SnapshotEntry {
+  id: string;
+  message: ModelMessage;
+}
+
+export type Placement = 'sessionStart' | 'beforeCurrentUserMessage' | 'afterCurrentUserMessage' | 'afterToolResults';
+
+export interface Contribution {
+  id: string;
+  kind: 'sessionContext' | 'memory' | 'systemReminder' | 'visualMessage';
+  placement: Placement;
+  content: ContentBlock[];
+  source: string;
+  sourceSessionId?: string;
+}
+
+export interface ExpenseRows {
+  expense: Row;
+  lines: Row[];
+  consumers: Row[];
+  payments: Row[];
+}
+
+export interface LedgerFacts {
+  ledger: Row;
+  exchangeRates: Row[];
+  participants: Row[];
+  members: Row[];
+  places: Row[];
+  expenses: ExpenseRows[];
+  transfers: Row[];
+}
+
+export interface ProposalCard {
+  id: string;
+  targetLedgerName: string | null;
+  state: string | null;
+  payload: string | null;
+}
+
+export interface LedgerReader {
+  ledgerFacts(ledgerId: string): Promise<LedgerFacts | null>;
+  activeLedgers(): Promise<Row[]>;
+  ledger(ledgerId: string): Promise<Row | null>;
+  profile(): Promise<{ displayName: string } | null>;
+  conversation(conversationId: string): Promise<Row | null>;
+  pendingReceiptIds(conversationId: string): Promise<string[]>;
+  receipt(receiptId: string, conversationId: string, ledgerId: string): Promise<{ expenseId: string | null } | null>;
+  referenceMessages(conversationId: string, until: string): Promise<{ role: string; text: string }[]>;
+  proposalCards(conversationId: string): Promise<ProposalCard[]>;
+}
+
+export interface ContextSession {
+  id: string;
+  configurationKey: string;
+  systemPrompt: string;
+  coveredSequence: number;
+  summary: string;
+}
+
+export interface ContextState {
+  run: { id: string; conversationId: string; userMessageId: string; createdAt: number };
+  entries: { id: string; sequence: number }[];
+  session: ContextSession | null;
+  latest: { id: number; entries: SnapshotEntry[]; contributions: Contribution[] } | null;
+  existing: { entries: SnapshotEntry[] } | null;
+  recovered: boolean;
+}
+
+export interface SealRequest {
+  runId: string;
+  boundary: string;
+  sessionId: string;
+  newSession: { configurationKey: string; systemPrompt: string; coveredSequence: number; summary: string } | null;
+  expectedLatestRequestId: number | null;
+  originalSessionId: string | null;
+  originalRequestId: number | null;
+  entries: SnapshotEntry[];
+  contributions: Contribution[];
+}
+
+export interface CompactionEntry {
+  id: string;
+  sequence: number;
+  payloadBytes: number;
+  message: ModelMessage;
+}
+
+export interface CompactionState {
+  run: { id: string; userMessageId: string };
+  eligible: boolean;
+  session: ContextSession | null;
+  requestId: number | null;
+  entries: CompactionEntry[];
+  lastActivity: number | null;
+}
+
+export interface Memory {
+  id: string;
+  version: number;
+  ledgerId: string | null;
+  key: string;
+  text: string;
+  deleted: boolean;
+  sourceMessageId: string | null;
+  sourceSessionId: string | null;
+}
+
+export interface MemoryJob {
+  runId: string;
+  text: string;
+  ledgerId: string | null;
+}
+
+export interface MemoryCandidate {
+  key: string;
+  text: string;
+  evidence: string;
+  operation: 'remember' | 'forget';
+}
+
+export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal'; targetLedgerId: string | null } | { error: string };
+
+export interface ToolCommit {
+  conversationId: string;
+  runId: string;
+  assistantMessageId: string;
+  toolCallId: string;
+  name: string;
+  arguments: string;
+  outcome: ToolOutcome;
+  recoveredRunId?: string;
+}
+
+export interface PendingCall {
+  assistantMessageId: string;
+  id: string;
+  name: string;
+  arguments: string;
+}
+
+export interface HarnessStore {
+  loadContext(runId: string, afterTools: boolean): Promise<ContextState>;
+  messages(conversationId: string, ids: string[]): Promise<SnapshotEntry[]>;
+  sealContext(request: SealRequest): Promise<void>;
+  compactionState(runId: string): Promise<CompactionState>;
+  checkpoint(conversationId: string, runId: string, id: string, payload: string): Promise<void>;
+  commitToolExecution(commit: ToolCommit): Promise<{ resultJSON: string; isError: boolean; errorMessage: string | null }>;
+  pendingCalls(conversationId: string): Promise<PendingCall[]>;
+  memories(ledgerId: string | null): Promise<Memory[]>;
+  nextMemoryJob(): Promise<MemoryJob | null>;
+  completeMemoryJob(runId: string, candidates: MemoryCandidate[]): Promise<void>;
+  failMemoryJob(runId: string, error: string): Promise<void>;
+}
