@@ -18,10 +18,16 @@ function substitute(value: unknown, aliases: Map<string, string>): unknown {
 for (const scenario of scenarios) {
   test(`store contract: ${scenario.name}`, async () => {
     const store = new MemoryStore('C');
-    const aliases = new Map([['C', 'C'], ['S1', 'S1']]);
+    const aliases = new Map([['C', 'C'], ['S1', 'S1'], ['S2', 'S2']]);
     const saved = new Map<string, unknown>();
     for (const step of scenario.steps) {
-      if (step.begin) { aliases.set(step.begin, step.begin); store.begin(step.begin, step.text); continue; }
+      if (step.begin) {
+        aliases.set(step.begin, step.begin);
+        let outcome = 'ok';
+        try { store.begin(step.begin, step.text); } catch (error) { outcome = error instanceof StoreError ? error.code : String(error); }
+        assert.equal(outcome, step.expect ?? 'ok', `begin ${step.begin}`);
+        continue;
+      }
       if (step.finish) { store.runs.get(step.finish)!.status = step.status; continue; }
       const [, method] = step.call.split('.');
       let outcome = 'ok';
@@ -32,6 +38,7 @@ for (const scenario of scenarios) {
       if (step.save) saved.set(step.save, result);
       if (step.equals) assert.deepEqual(result, saved.get(step.equals));
       if (step.length !== undefined) assert.equal((result as unknown[]).length, step.length);
+      if (step.present) assert.notEqual((result as Record<string, unknown>)[step.present], null, `${step.call} ${step.present}`);
     }
   });
 }

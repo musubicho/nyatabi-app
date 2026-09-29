@@ -277,6 +277,152 @@
           "expect": "staleRun"
         }
       ]
+    },
+    {
+      "name": "a new session must start from the conversation's current session",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "input",
+              "sessionId": "$S1",
+              "newSession": {
+                "configurationKey": "k",
+                "systemPrompt": "p",
+                "coveredSequence": 0,
+                "summary": ""
+              },
+              "expectedLatestRequestId": null,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "tools:x",
+              "sessionId": "$S2",
+              "newSession": {
+                "configurationKey": "k",
+                "systemPrompt": "p",
+                "coveredSequence": 0,
+                "summary": ""
+              },
+              "expectedLatestRequestId": null,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "staleRun"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "tools:x",
+              "sessionId": "$S2",
+              "newSession": {
+                "configurationKey": "k",
+                "systemPrompt": "p",
+                "coveredSequence": 0,
+                "summary": ""
+              },
+              "expectedLatestRequestId": null,
+              "originalSessionId": "$S1",
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "staleRun"
+        }
+      ]
+    },
+    {
+      "name": "a sealed boundary is reported as existing and cannot be sealed again",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "input",
+              "sessionId": "$S1",
+              "newSession": {
+                "configurationKey": "k",
+                "systemPrompt": "p",
+                "coveredSequence": 0,
+                "summary": ""
+              },
+              "expectedLatestRequestId": null,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.loadContext",
+          "args": [
+            "$R1",
+            false
+          ],
+          "expect": "ok",
+          "present": "existing"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "input",
+              "sessionId": "$S1",
+              "newSession": null,
+              "expectedLatestRequestId": 1,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "identityConflict"
+        }
+      ]
+    },
+    {
+      "name": "a conversation has at most one running run",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "begin": "R2",
+          "text": "再来一笔",
+          "expect": "busy"
+        }
+      ]
     }
   ]
 }

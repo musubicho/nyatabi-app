@@ -33,11 +33,14 @@ struct HarnessContractTests {
         let store = try LedgerStore.inMemory()
         let ledger = try store.createLedger(name: "Contract", currency: "JPY", myName: "小明").ledger
         let conversation = try store.openConversation(ledgerId: ledger.id).id
-        var aliases = ["C": conversation.description, "S1": EntityID().description]
+        var aliases = ["C": conversation.description, "S1": EntityID().description, "S2": EntityID().description]
         var saved: [String: Data] = [:]
         for step in scenario["steps"] as! [[String: Any]] {
             if let alias = step["begin"] as? String {
-                aliases[alias] = try store.beginAgentRun(conversationId: conversation, text: step["text"] as! String).run.id.description
+                var outcome = "ok"
+                do { aliases[alias] = try store.beginAgentRun(conversationId: conversation, text: step["text"] as! String).run.id.description }
+                catch let error as AgentStoreError { outcome = String(describing: error) }
+                #expect(outcome == (step["expect"] as? String ?? "ok"), "\(scenario["name"]!) begin")
                 continue
             }
             if let alias = step["finish"] as? String {
@@ -53,6 +56,9 @@ struct HarnessContractTests {
             #expect(outcome == step["expect"] as? String, "\(scenario["name"]!) \(step["call"]!)")
             if let name = step["save"] as? String { saved[name] = result }
             if let name = step["equals"] as? String { #expect(result == saved[name], "\(scenario["name"]!) replay") }
+            if let key = step["present"] as? String {
+                #expect(!((try JSONSerialization.jsonObject(with: result) as? [String: Any])?[key] is NSNull), "\(scenario["name"]!) \(key)")
+            }
             if let length = step["length"] as? Int {
                 #expect((try JSONSerialization.jsonObject(with: result) as? [Any])?.count == length, "\(scenario["name"]!) length")
             }

@@ -13,5 +13,6 @@ Secrets.xcconfig
 Packages/LedgerKit/Package.resolved
 Packages/AgentSDK/Sources/AgentClient/Resources/agent.js
 
-*.pycnode_modules/
+*.pyc
+node_modules/
 __pycache__/

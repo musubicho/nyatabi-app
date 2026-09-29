@@ -220,6 +220,9 @@ extension LedgerStore {
         let contributionsJSON = try HarnessJSON.encode(contributions)
         try writer.write { db in
             guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun }
+            guard try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM contextRequest WHERE runId = ? AND boundary = ?", arguments: [runId, boundary]) == 0 else {
+                throw AgentStoreError.identityConflict
+            }
             let latest = try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId = ?", arguments: [sessionId])
             guard latest == expected else { throw AgentStoreError.staleRun }
             if let session = request["newSession"] as? [String: Any] {

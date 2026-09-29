@@ -25,6 +25,7 @@ export class MemoryStore implements HarnessStore {
   }
 
   begin(runId: string, text: string, userMessageId = `${runId}-user`): void {
+    if ([...this.runs.values()].some(run => run.status === 'running')) throw new StoreError('busy');
     this.runs.set(runId, { id: runId, userMessageId, status: 'running', createdAt: 1_790_600_000_000 });
     this.append(userMessageId, runId, null, { role: 'user', content: text, timestamp: 1_790_600_000_000 });
   }
@@ -65,6 +66,7 @@ export class MemoryStore implements HarnessStore {
 
   async sealContext(request: SealRequest): Promise<void> {
     this.run(request.runId);
+    if (this.requests.some(q => q.runId === request.runId && q.boundary === request.boundary)) throw new StoreError('identityConflict');
     const latest = this.requests.filter(q => q.sessionId === request.sessionId).at(-1)?.id ?? null;
     if (latest !== request.expectedLatestRequestId) throw new StoreError('staleRun');
     if (request.newSession) {
