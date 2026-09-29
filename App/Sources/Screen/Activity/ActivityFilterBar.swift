@@ -31,6 +31,11 @@ final class ActivityFilterBar: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         search.placeholder = "搜索商户、地点、成员"
+        search.borderStyle = .none
+        search.backgroundColor = .cardBackground
+        search.layer.cornerRadius = 18
+        search.layer.cornerCurve = .continuous
+        search.clipsToBounds = true
         search.returnKeyType = .search
         search.addAction(UIAction { [weak self] _ in
             guard let self, search.markedTextRange == nil else { return }
