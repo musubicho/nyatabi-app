@@ -197,6 +197,7 @@ final class ChatSession {
             }
             await runtime?.close()
             runtime = nil
+            LocalAgent.recover(from: errorText)
             if let activeTextId, !activeText.isEmpty {
                 try? store.updateAgentText(conversationId: conversation.id, runId: runId,
                                            messageId: activeTextId, text: activeText)

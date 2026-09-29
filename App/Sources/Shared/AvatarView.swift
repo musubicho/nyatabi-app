@@ -78,7 +78,7 @@ struct AvatarPicker: View {
                 ToolbarItem(placement: .cancellationAction) { Button("关闭", systemImage: "xmark") { dismiss() } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium])
     }
 
     private func cell(_ key: String?, label: String) -> some View {

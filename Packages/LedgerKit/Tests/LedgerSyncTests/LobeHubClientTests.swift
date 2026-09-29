@@ -11,6 +11,7 @@ final class FakeLobeHub: @unchecked Sendable {
     var accessTokens = ["access-1", "access-2", "access-3"]
     var expiresIn = 3600
     var refreshError: String?
+    var tokenDelay: TimeInterval = 0
     var requests: [(path: String, form: [String: String], headers: [String: String])] = []
 
     private static let registry = NSLock()
@@ -84,7 +85,9 @@ final class FakeLobeHubProtocol: URLProtocol {
             buffer.deallocate()
             stream.close()
         }
-        let (status, json) = FakeLobeHub.server(for: request)!.handle(request, body: body)
+        let server = FakeLobeHub.server(for: request)!
+        if request.url!.path == "/oidc/token" { Thread.sleep(forTimeInterval: server.withState { $0.tokenDelay }) }
+        let (status, json) = server.handle(request, body: body)
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: try! JSONSerialization.data(withJSONObject: json))
@@ -155,4 +158,28 @@ private func makeClient(_ server: FakeLobeHub, store: MemoryTokenStore = MemoryT
     await client.signOut()
     #expect(!client.isSignedIn)
     #expect(server.withState { $0.requests.last?.path } == "/oidc/token/revocation")
+}
+
+@Test func aTemporaryTokenEndpointErrorKeepsTheLogin() async throws {
+    let server = FakeLobeHub()
+    server.withState { $0.refreshError = "temporarily_unavailable" }
+    let store = MemoryTokenStore()
+    store.refreshToken = "kept"
+    let client = makeClient(server, store: store)
+    await #expect(throws: LobeHubError.rejected("temporarily_unavailable")) { try await client.accessToken() }
+    #expect(store.refreshToken == "kept")
+}
+
+@Test func signingOutDuringARefreshStaysSignedOut() async throws {
+    let server = FakeLobeHub()
+    server.withState { $0.tokenDelay = 0.3 }
+    let store = MemoryTokenStore()
+    store.refreshToken = "old"
+    let client = makeClient(server, store: store)
+    let refreshing = Task { try? await client.accessToken() }
+    try await Task.sleep(for: .milliseconds(100))
+    await client.signOut()
+    _ = await refreshing.value
+    #expect(store.refreshToken == nil)
+    #expect(!client.isSignedIn)
 }

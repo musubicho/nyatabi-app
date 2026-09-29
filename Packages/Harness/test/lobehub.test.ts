@@ -126,3 +126,13 @@ test('runs without queueMicrotask, which the phone JavaScriptCore runtime lacks'
     globalThis.queueMicrotask = original;
   }
 });
+
+test('keeps two tool calls apart when the provider sends both at index 0 with their own ids', async () => {
+  const { result } = await run(stream([
+    'event: tool_calls\ndata: [{"index":0,"id":"call-a","type":"function","function":{"name":"propose_expense","arguments":"{\\"amount\\":\\"10\\"}"}}]\n\n',
+    'event: tool_calls\ndata: [{"index":0,"id":"call-b","type":"function","function":{"name":"propose_expense","arguments":"{\\"amount\\":\\"20\\"}"}}]\n\n',
+    'event: stop\ndata: "tool_calls"\n\n',
+  ]));
+  const calls = result.content.filter(block => block.type === 'toolCall') as { id: string; arguments: unknown }[];
+  assert.deepEqual(calls.map(call => [call.id, call.arguments]), [['call-a', { amount: '10' }], ['call-b', { amount: '20' }]]);
+});

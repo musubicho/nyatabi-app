@@ -76,7 +76,8 @@ function usageOf(raw: Json): AssistantMessage['usage'] {
 async function run(stream: AssistantMessageEventStream, output: AssistantMessage, model: Model<any>, context: Context, options: LobeHubOptions) {
   let activeText: number | null = null;
   let activeThinking: number | null = null;
-  const calls = new Map<number, { id: string; name: string; args: string }>();
+  const calls: { id: string; name: string; args: string }[] = [];
+  const slots = new Map<number, number>();
   let stop: string | null = null;
   try {
     stream.push({ type: 'start', partial: structuredClone(output) });
@@ -134,12 +135,16 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
             const call = object(rawCall);
             const fn = object(call?.function);
             const index = number(call?.index, position);
-            const existing = calls.get(index);
-            calls.set(index, {
-              id: text(call?.id) ?? existing?.id ?? `tool-${index}`,
-              name: text(fn?.name) ?? existing?.name ?? 'unknown_tool',
-              args: (existing?.args ?? '') + (text(fn?.arguments) ?? ''),
-            });
+            const id = text(call?.id);
+            const slot = slots.get(index);
+            const existing = slot === undefined ? undefined : calls[slot];
+            if (!existing || (id && id !== existing.id)) {
+              slots.set(index, calls.length);
+              calls.push({ id: id ?? `tool-${calls.length}`, name: text(fn?.name) ?? 'unknown_tool', args: text(fn?.arguments) ?? '' });
+            } else {
+              existing.name = text(fn?.name) ?? existing.name;
+              existing.args += text(fn?.arguments) ?? '';
+            }
           }
         } else if (type === 'stop') {
           stop = text(decoded) ?? text(event.reason);
@@ -154,7 +159,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
       if (block?.type === 'text') stream.push({ type: 'text_end', contentIndex: index!, content: block.text, partial: structuredClone(output) });
       if (block?.type === 'thinking') stream.push({ type: 'thinking_end', contentIndex: index!, content: block.thinking, partial: structuredClone(output) });
     }
-    for (const call of calls.values()) {
+    for (const call of calls) {
       let args: Record<string, any>;
       try {
         args = call.args ? JSON.parse(call.args) : {};
@@ -168,7 +173,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
       stream.push({ type: 'toolcall_delta', contentIndex, delta: call.args, partial: structuredClone(output) });
       stream.push({ type: 'toolcall_end', contentIndex, toolCall, partial: structuredClone(output) });
     }
-    output.stopReason = calls.size ? 'toolUse' : stop === 'length' ? 'length' : 'stop';
+    output.stopReason = calls.length ? 'toolUse' : stop === 'length' ? 'length' : 'stop';
     stream.push({ type: 'done', reason: output.stopReason, message: output });
     stream.end(output);
   } catch (error) {

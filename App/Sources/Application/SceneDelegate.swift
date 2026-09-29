@@ -6,6 +6,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
+        window.backgroundColor = .pageBackground
         let navigation = NavigationController(rootViewController: LedgerListViewController())
         window.rootViewController = navigation
         window.makeKeyAndVisible()
@@ -48,6 +49,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 final class NavigationController: UINavigationController {
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.backgroundColor = .pageBackground
         navigationBar.largeTitleTextAttributes = [.font: Self.rounded(.largeTitle, weight: .bold)]
         navigationBar.titleTextAttributes = [.font: Self.rounded(.headline, weight: .semibold)]
     }

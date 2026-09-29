@@ -116,6 +116,7 @@ final class CreateLedgerAssistant {
     }
 
     private func settleFailed(_ message: String) {
+        LocalAgent.recover(from: message)
         proposal = nil
         reply = "未修改表单：\(message)"
     }

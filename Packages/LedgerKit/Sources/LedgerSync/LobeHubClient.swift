@@ -48,6 +48,7 @@ public actor LobeHubClient {
     private let now: @Sendable () -> Date
     private var access: (token: String, expiresAt: Date)?
     private var refreshing: Task<String, Error>?
+    private var signOuts = 0
 
     public init(baseURL: URL = URL(string: "https://app.lobehub.com")!, clientId: String, session: URLSession = .shared, accessToken: String? = nil,
                 loadRefreshToken: @escaping @Sendable () -> String?, saveRefreshToken: @escaping @Sendable (String?) -> Void,
@@ -118,6 +119,8 @@ public actor LobeHubClient {
     }
 
     public func signOut() async {
+        signOuts += 1
+        refreshing?.cancel()
         let refresh = loadRefreshToken()
         saveRefreshToken(nil)
         access = nil
@@ -128,8 +131,11 @@ public actor LobeHubClient {
 
     private func refresh() async throws -> String {
         guard let refresh = loadRefreshToken() else { throw LobeHubError.signedOut }
+        let generation = signOuts
         let body = try await post("oidc/token", ["client_id": clientId, "grant_type": "refresh_token", "refresh_token": refresh])
-        if body["error"] != nil {
+        guard generation == signOuts else { throw LobeHubError.signedOut }
+        if let error = body["error"] as? String {
+            guard error == "invalid_grant" else { throw LobeHubError.rejected(error) }
             saveRefreshToken(nil)
             access = nil
             throw LobeHubError.signedOut

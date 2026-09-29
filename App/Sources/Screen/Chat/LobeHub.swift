@@ -65,6 +65,12 @@ enum LocalAgent {
         let settings = AgentSettings.load()
         return (try settings.configuration(conversationId: conversationId, systemPrompt: "").model, settings.apiKey)
     }
+
+    /// A token LobeHub rejected before its local expiry would otherwise be reused until it lapses.
+    static func recover(from failure: String?) {
+        guard let failure, failure.contains("LobeHub 登录已失效") else { return }
+        Task { _ = try? await LobeHub.client.accessToken(forceRefresh: true) }
+    }
 }
 
 @MainActor @Observable
