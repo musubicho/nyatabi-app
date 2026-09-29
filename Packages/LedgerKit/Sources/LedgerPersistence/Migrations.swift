@@ -188,6 +188,15 @@ enum Migrations {
         migrator.registerMigration("avatar-v1") { db in
             try db.execute(sql: "ALTER TABLE participant ADD COLUMN avatar TEXT; ALTER TABLE profile ADD COLUMN avatar TEXT")
         }
+        migrator.registerMigration("cloud-source-v1") { db in
+            try db.execute(sql: """
+                ALTER TABLE conversation ADD COLUMN source TEXT NOT NULL DEFAULT 'local' CHECK (source IN ('local', 'cloud'));
+                DROP INDEX conversation_home;
+                DROP INDEX conversation_ledger;
+                CREATE UNIQUE INDEX conversation_home ON conversation(source) WHERE scope = 'home';
+                CREATE UNIQUE INDEX conversation_ledger ON conversation(source, ledgerId) WHERE scope = 'ledger';
+                """)
+        }
         return migrator
     }
 

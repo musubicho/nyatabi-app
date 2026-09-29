@@ -199,8 +199,9 @@ extension LedgerStore {
     }
 
     static func interruptRunningAgents(_ db: Database) throws {
-        let runs = try AgentRunRecord.filter(Column("status") == "running").fetchAll(db)
-        try db.execute(sql: "UPDATE agentRun SET status = 'interrupted', error = 'interrupted', updatedAt = ? WHERE status = 'running'", arguments: [Date()])
+        let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local')"
+        let runs = try AgentRunRecord.fetchAll(db, sql: "SELECT * FROM agentRun WHERE \(local)")
+        try db.execute(sql: "UPDATE agentRun SET status = 'interrupted', error = 'interrupted', updatedAt = ? WHERE \(local)", arguments: [Date()])
         for run in runs { try ensureFailureMessage(db, run, error: "interrupted") }
     }
 

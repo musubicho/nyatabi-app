@@ -6,6 +6,10 @@ public enum ConversationKind: String, Sendable, Codable {
     case home, ledger
 }
 
+public enum ConversationSource: String, Sendable, Codable {
+    case local, cloud
+}
+
 public enum ConversationScope: Hashable, Sendable {
     case home
     case ledger(EntityID)
@@ -19,7 +23,7 @@ public struct Conversation: Hashable, Sendable, Codable, Identifiable, Fetchable
     public var referenceUntil: Date?
     public var createdAt: Date
     public var updatedAt: Date
-
+    public var source: ConversationSource = .local
 }
 
 public enum MessageRole: String, Sendable, Codable {
@@ -66,14 +70,11 @@ extension LedgerStore {
         try writer.write { try Self.openConversation($0, scope: scope) }
     }
 
-    static func openConversation(_ db: Database, scope: ConversationScope, reference: (id: EntityID, until: Date)? = nil) throws -> Conversation {
-        let existing = switch scope {
-        case .home: try Conversation.filter(Column("scope") == ConversationKind.home.rawValue).fetchOne(db)
-        case .ledger(let id): try Conversation.filter(Column("scope") == ConversationKind.ledger.rawValue && Column("ledgerId") == id.description).fetchOne(db)
-        }
-        if let existing { return existing }
+    static func openConversation(_ db: Database, scope: ConversationScope, source: ConversationSource = .local,
+                                 reference: (id: EntityID, until: Date)? = nil) throws -> Conversation {
+        if let existing = try findConversation(db, scope: scope, source: source) { return existing }
         let now = Date()
-        var conversation = Conversation(id: EntityID(), createdAt: now, updatedAt: now)
+        var conversation = Conversation(id: EntityID(), createdAt: now, updatedAt: now, source: source)
         switch scope {
         case .home: conversation.scope = .home
         case .ledger(let id): conversation.ledgerId = id
@@ -192,7 +193,7 @@ extension LedgerStore {
                                                     startsOn: proposal.startsOn, endsOn: proposal.endsOn, members: proposal.members,
                                                     myName: myName ?? (try Profile.fetchOne(db, key: actorId.description) == nil ? proposal.myName : nil))
             let now = Date()
-            _ = try Self.openConversation(db, scope: .ledger(ledger.id), reference: (conversation.id, now))
+            _ = try Self.openConversation(db, scope: .ledger(ledger.id), source: conversation.source, reference: (conversation.id, now))
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', targetLedgerId = ?, updatedAt = ? WHERE id = ?",
                            arguments: [ledger.id.description, now, messageId.description])
             return ledger
@@ -234,8 +235,16 @@ extension LedgerStore {
         }
     }
 
+    static func findConversation(_ db: Database, scope: ConversationScope, source: ConversationSource) throws -> Conversation? {
+        let request = Conversation.filter(Column("source") == source.rawValue)
+        return switch scope {
+        case .home: try request.filter(Column("scope") == ConversationKind.home.rawValue).fetchOne(db)
+        case .ledger(let id): try request.filter(Column("scope") == ConversationKind.ledger.rawValue && Column("ledgerId") == id.description).fetchOne(db)
+        }
+    }
+
     static func failInterruptedStreams(_ db: Database) throws {
-        try db.execute(sql: "UPDATE message SET status = 'failed', error = 'interrupted', updatedAt = ? WHERE status = 'streaming'", arguments: [Date()])
+        try db.execute(sql: "UPDATE message SET status = 'failed', error = 'interrupted', updatedAt = ? WHERE status = 'streaming' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local')", arguments: [Date()])
         try interruptRunningAgents(db)
     }
 }
