@@ -98,7 +98,7 @@ export interface CompactionEntry {
   id: string;
   sequence: number;
   payloadBytes: number;
-  message: ModelMessage;
+  messageJSON: string;
 }
 
 export interface CompactionState {

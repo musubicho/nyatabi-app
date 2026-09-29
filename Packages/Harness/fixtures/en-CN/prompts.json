@@ -5,15 +5,15 @@
     "timeoutMilliseconds" : 60000
   },
   "env" : {
-    "actorId" : "495441256223414",
+    "actorId" : "497875296449410",
     "locale" : "en-CN",
-    "now" : 1790671722431.5259,
+    "now" : 1790672302756.3228,
     "timeZone" : "Asia/Shanghai"
   },
   "ledgerForm" : {
     "inputs" : [
       {
-        "expected" : "当前表单（以此为准，可能经过手动修改）：\n{\"name\":\"\",\"members\":[],\"note\":\"\",\"currency\":\"JPY\",\"settlementCurrency\":\"CNY\"}\n\n用户要求：\n去 京都/大阪，4 天",
+        "expected" : "当前表单（以此为准，可能经过手动修改）：\n{\"settlementCurrency\":\"CNY\",\"name\":\"\",\"currency\":\"JPY\",\"members\":[],\"note\":\"\"}\n\n用户要求：\n去 京都/大阪，4 天",
         "form" : {
           "currency" : "JPY",
           "members" : [
@@ -26,7 +26,7 @@
         "text" : "去 京都/大阪，4 天"
       },
       {
-        "expected" : "当前表单（以此为准，可能经过手动修改）：\n{\"cover\":\"fuji\",\"note\":\"住 \\\"四条\\\"\",\"settlementCurrency\":\"CNY\",\"currency\":\"JPY\",\"startsOn\":\"2026-10-01\",\"members\":[\"小林\",\"Alice\"],\"name\":\"京都\\/大阪 2026.10\",\"endsOn\":\"2026-10-04\",\"myName\":\"小明\"}\n\n用户要求：\n去 京都/大阪，4 天",
+        "expected" : "当前表单（以此为准，可能经过手动修改）：\n{\"endsOn\":\"2026-10-04\",\"currency\":\"JPY\",\"members\":[\"小林\",\"Alice\"],\"note\":\"住 \\\"四条\\\"\",\"settlementCurrency\":\"CNY\",\"cover\":\"fuji\",\"startsOn\":\"2026-10-01\",\"name\":\"京都\\/大阪 2026.10\",\"myName\":\"小明\"}\n\n用户要求：\n去 京都/大阪，4 天",
         "form" : {
           "cover" : "fuji",
           "currency" : "JPY",

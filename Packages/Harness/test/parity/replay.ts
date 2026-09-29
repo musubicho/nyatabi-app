@@ -1,4 +1,4 @@
-import type { LedgerReader } from '../../src/ports.ts';
+import type { HarnessStore, LedgerReader, SealRequest } from '../../src/ports.ts';
 
 export function replayReader(ports: Record<string, any>): LedgerReader {
   const need = (map: Record<string, any>, key: string, label: string) => {
@@ -15,5 +15,22 @@ export function replayReader(ports: Record<string, any>): LedgerReader {
     receipt: async (receiptId, conversationId, ledgerId) => need(ports.receipts, `${receiptId}|${conversationId}|${ledgerId}`, 'receipt') ?? null,
     referenceMessages: async (conversationId, until) => need(ports.referenceMessages, `${conversationId}|${until}`, 'reference'),
     proposalCards: async id => ports.proposalCards[id] ?? [],
+  };
+}
+
+
+export function replayStore(call: Record<string, any>, sealed: SealRequest[]): HarnessStore {
+  const unsupported = async (): Promise<never> => { throw new Error('not recorded'); };
+  return {
+    loadContext: async () => call.loadContext,
+    messages: async (conversationId, ids) => {
+      const all: any[] = call.ports.messages[conversationId];
+      return ids.map(id => all.find(entry => entry.id === id));
+    },
+    compactionState: async () => call.compaction.state,
+    sealContext: async request => { sealed.push(request); },
+    memories: async ledgerId => call.ports.memories[ledgerId ?? 'user'],
+    checkpoint: unsupported, commitToolExecution: unsupported, pendingCalls: unsupported,
+    nextMemoryJob: unsupported, completeMemoryJob: unsupported, failMemoryJob: unsupported,
   };
 }
