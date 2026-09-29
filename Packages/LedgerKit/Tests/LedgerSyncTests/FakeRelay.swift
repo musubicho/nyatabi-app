@@ -22,6 +22,7 @@ final class FakeRelay: @unchecked Sendable {
     private var invites: [String: String] = [:]
     private var sessions: [String: String] = [:]
     private var owners: [String: String] = [:]
+    var subscriptions: [String: String] = [:]
     var offline = false
     var rejectedIds: Set<String> = []
     var forcedPushStatus: Int?
@@ -163,6 +164,13 @@ final class FakeRelay: @unchecked Sendable {
                 members[ledger]?["user:\(user)"] = true
             }
             return ok(200, account(user))
+        case ("GET", ["api", "billing", "status"]):
+            return ok(200, billingStatus(user))
+        case ("POST", ["api", "billing", "transactions"]):
+            guard let jws = body["signedTransaction"] as? String, jws.hasPrefix("jws.") else { return error(400, "INVALID_TRANSACTION") }
+            if let owner = subscriptions[jws], owner != user { return error(409, "SUBSCRIPTION_OWNED") }
+            subscriptions[jws] = user
+            return ok(200, billingStatus(user))
         case ("POST", ["api", "auth", "sign-out"]):
             sessions[session] = nil
             return (200, try JSONSerialization.data(withJSONObject: ["success": true]), [:])
@@ -178,6 +186,12 @@ final class FakeRelay: @unchecked Sendable {
         default:
             return error(404, "NOT_FOUND")
         }
+    }
+
+    private func billingStatus(_ user: String) -> [String: Any] {
+        let pro = subscriptions.values.contains(user)
+        return ["plan": pro ? "pro" : "free", "percentUsed": pro ? 3 : 40, "resetsAt": 1_792_000_000_000,
+                "appAccountToken": "7a1f3c2e-0000-4000-8000-\(String(user.utf8.reduce(0) { $0 &+ Int($1) }, radix: 16).padding(toLength: 12, withPad: "0", startingAt: 0))"]
     }
 
     private func principal(_ device: String) -> String { owners[device].map { "user:\($0)" } ?? device }

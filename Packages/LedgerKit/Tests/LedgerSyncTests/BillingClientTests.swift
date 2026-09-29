@@ -1,0 +1,19 @@
+import Foundation
+@testable import LedgerSync
+import Testing
+
+@Test func readsTheBillingStatusAndRecordsATransaction() async throws {
+    let relay = FakeRelay()
+    let client = makeClient(relay)
+    let session = try await client.signIn(appleIdToken: "alice", nonce: "nonce")
+    let free = try await client.billingStatus(sessionToken: session)
+    #expect(free.plan == .free && free.percentUsed == 40)
+    #expect(free.resetsAt == Date(timeIntervalSince1970: 1_792_000_000))
+    #expect(free.appAccountToken.uuidString.lowercased().hasPrefix("7a1f3c2e"))
+    let pro = try await client.recordTransaction(sessionToken: session, signedTransaction: "jws.alice")
+    #expect(pro.plan == .pro)
+    let bob = try await client.signIn(appleIdToken: "bob", nonce: "nonce")
+    await #expect(throws: RelayError.rejected(409, "SUBSCRIPTION_OWNED")) {
+        try await client.recordTransaction(sessionToken: bob, signedTransaction: "jws.alice")
+    }
+}

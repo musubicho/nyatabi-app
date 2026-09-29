@@ -158,6 +158,17 @@ final class ActivityViewController: UIViewController {
     }
 
     private func exportLedger(to destination: LedgerExportController.Destination) {
+        #if DEBUG
+        Task {
+            await BillingModel.shared.refresh()
+            if BillingModel.shared.isPro { startExport(to: destination) } else { present(UIHostingController(rootView: ProStoreView()), animated: true) }
+        }
+        #else
+        startExport(to: destination)
+        #endif
+    }
+
+    private func startExport(to destination: LedgerExportController.Destination) {
         guard exportController == nil else { return }
         let controller = LedgerExportController()
         exportController = controller

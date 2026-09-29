@@ -33,6 +33,24 @@ public struct RelayAccount: Hashable, Sendable, Decodable {
     public var ledgerIds: [EntityID]
 }
 
+public struct BillingStatus: Sendable, Equatable, Decodable {
+    public enum Plan: String, Sendable, Decodable { case free, pro }
+    public var plan: Plan
+    public var percentUsed: Int
+    public var resetsAt: Date
+    public var appAccountToken: UUID
+
+    private enum CodingKeys: String, CodingKey { case plan, percentUsed, resetsAt, appAccountToken }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        plan = try container.decode(Plan.self, forKey: .plan)
+        percentUsed = try container.decode(Int.self, forKey: .percentUsed)
+        resetsAt = Date(timeIntervalSince1970: Double(try container.decode(Int64.self, forKey: .resetsAt)) / 1000)
+        appAccountToken = try container.decode(UUID.self, forKey: .appAccountToken)
+    }
+}
+
 public struct PullPage: Sendable, Decodable {
     public var actions: [SyncAction]
     public var lastSeq: Int64
@@ -131,6 +149,15 @@ public final class RelayClient: Sendable {
 
     public func endSession(_ sessionToken: String) async {
         _ = try? await load("POST", "auth/sign-out", body: Data("{}".utf8), token: sessionToken)
+    }
+
+    public func billingStatus(sessionToken: String) async throws -> BillingStatus {
+        try await request("GET", "billing/status", body: nil, token: sessionToken, as: BillingStatus.self).value
+    }
+
+    public func recordTransaction(sessionToken: String, signedTransaction: String) async throws -> BillingStatus {
+        let body = try JSONEncoder().encode(["signedTransaction": signedTransaction])
+        return try await request("POST", "billing/transactions", body: body, token: sessionToken, as: BillingStatus.self).value
     }
 
     public func deleteAccount(sessionToken: String, authorizationCode: String) async throws -> [EntityID] {
