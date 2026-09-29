@@ -36,30 +36,26 @@ final class CreateLedgerAssistant {
         reply = ""
         proposal = nil
         task = Task {
-            var session: AgentSession?
+            var session: HarnessSession?
             defer { isRunning = false; task = nil }
             do {
-                let tool = AgentTool(name: Self.toolName, label: Self.toolLabel, description: Self.toolDescription,
-                    parameters: try JSONDecoder().decode(AgentValue.self, from: Data(LedgerProposal.inputSchema.utf8))) { [weak self] call in
-                    let data = try JSONEncoder().encode(call.arguments)
-                    let proposal: LedgerProposal
-                    do { proposal = try LedgerProposal.decode(String(decoding: data, as: UTF8.self)) }
-                    catch { throw AgentToolError(error.localizedDescription) }
-                    try Task.checkCancellation()
-                    try await self?.receive(proposal)
-                    return AgentToolResult(content: [.text(Self.toolResultText)])
-                }
-                let runtime = try AgentSession(
-                    configuration: settings.configuration(conversationId: conversationId, systemPrompt: Self.prompt(knowsMe: knowsMe)),
-                    snapshot: snapshot, tools: [tool], onEvent: { [weak self] event in
-                        if case .textDelta(_, let delta) = event.kind { await self?.append(delta) }
-                    })
+                let model = try settings.configuration(conversationId: conversationId, systemPrompt: "").model
+                let runtime = try HarnessSession(model: model, apiKey: settings.apiKey, ports: { _, _, _ in
+                    throw AgentError.invalidResponse("The ledger form assistant has no store")
+                }, onEvent: { [weak self] event in
+                    switch event {
+                    case .ledgerDraft(let data): try await self?.receive(try JSONDecoder().decode(LedgerProposal.self, from: data))
+                    case .agent(let event): if case .textDelta(_, let delta) = event.kind { await self?.append(delta) }
+                    }
+                })
                 session = runtime
-                let result = try await runtime.prompt(try Self.input(current: current, text: text))
+                let (result, history) = try await runtime.assistLedgerForm(
+                    conversationID: conversationId.description, knowsMe: knowsMe, form: try JSONEncoder().encode(current), text: text,
+                    history: snapshot, environment: HarnessEnvironment(actorId: AppServices.store.actorId.description))
                 try Task.checkCancellation()
                 switch result {
                 case .complete:
-                    snapshot = await runtime.snapshot()
+                    snapshot = history
                     if proposal != nil { revision += 1 }
                     if reply.isEmpty { reply = proposal == nil ? "请补充想创建的账本信息。" : "已填入表单，可以继续修改或点击创建。" }
                 case .failed(let message):

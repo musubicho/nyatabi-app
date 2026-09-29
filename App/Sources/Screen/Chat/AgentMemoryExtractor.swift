@@ -1,5 +1,6 @@
 import AgentClient
 import Foundation
+import LedgerDomain
 import LedgerPersistence
 import OSLog
 
@@ -29,19 +30,16 @@ final class AgentMemoryExtractor {
         task = Task { [self] in
             defer { task = nil }
             let store = AppServices.store
+            let settings = AgentSettings.load()
             do {
-                while !Task.isCancelled, let job = try store.nextMemoryExtraction() {
-                    do {
-                        let candidates = try await extract(job, store: store)
-                        try store.completeMemoryExtraction(runId: job.runId, candidates: candidates)
-                    } catch {
-                        try store.failMemoryExtraction(runId: job.runId, error: String(describing: type(of: error)))
-                        log.error("Memory extraction failed; job remains retryable")
-                        break
-                    }
-                }
+                let model = try settings.configuration(conversationId: EntityID(), systemPrompt: "").model
+                let session = try HarnessSession(model: model, apiKey: settings.apiKey, ports: { target, method, arguments in
+                    try store.harnessCall(target: target, method: method, arguments: arguments)
+                })
+                try await session.extractMemories(environment: HarnessEnvironment(actorId: store.actorId.description))
+                await session.close()
             } catch {
-                log.error("Memory job persistence failed")
+                log.error("Memory extraction failed; job remains retryable")
             }
         }
     }

@@ -11,7 +11,7 @@ final class ChatSession {
     var defaultTargetId: EntityID?
     private let store = AppServices.store
     private var task: Task<Void, Never>?
-    private var runtime: AgentSession?
+    private var runtime: HarnessSession?
     private var currentRunId: EntityID?
     private var activeTextId: String?
     private var activeText = ""
@@ -52,7 +52,7 @@ final class ChatSession {
         guard AgentSettings.load().isConfigured, AgentSettings.load().readsImages else { throw ChatSessionError.notConfigured }
         if let runId = receipt.runId, ["failed", "aborted", "interrupted"].contains(receipt.runStatus ?? "") {
             do {
-                if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared); return }
+                if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true); return }
             } catch AgentStoreError.cannotResume { }
         }
         run(try store.beginAgentRun(conversationId: conversation.id, text: "记这张小票", receiptId: receipt.receipt.id))
@@ -71,7 +71,7 @@ final class ChatSession {
             _ = try? store.writer.write { try assistant.delete($0) }
             return
         }
-        if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared) }
+        if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true) }
     }
 
     func stop() {
@@ -102,7 +102,7 @@ final class ChatSession {
         try? store.dismissProposal(messageId: proposal.id)
     }
 
-    private func run(_ prepared: PreparedAgentRun) {
+    private func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
         let runId = prepared.run.id
         currentRunId = runId
         task = Task { [self, store, conversation, scope, defaultTargetId] in
@@ -110,34 +110,21 @@ final class ChatSession {
             var errorText: String?
             do {
                 let settings = AgentSettings.load()
-                let tools = try store.agentTools(for: scope)
-                let fixedPrompt = AgentContextBuilder.systemPrompt(for: scope)
-                var config = try settings.configuration(conversationId: conversation.id, systemPrompt: fixedPrompt)
-                let configurationKey = try Self.configurationKey(model: config.model, systemPrompt: fixedPrompt, tools: tools)
-                let compaction: ContextCompaction?
-                if let plan = try store.contextCompactionPlan(prepared) {
-                    compaction = try await AgentContextCompressor.compress(plan, settings: settings)
-                } else { compaction = nil }
-                try Task.checkCancellation()
-                let request = try store.prepareContext(prepared, configurationKey: configurationKey, systemPrompt: fixedPrompt, compaction: compaction,
-                    middleware: Self.contextMiddleware(store: store, scope: scope, defaultTargetId: defaultTargetId, runId: runId))
-                config.systemPrompt = request.systemPrompt
-                var hooks = AgentHooks()
-                hooks.prepareNextTurn = { _ in
-                    let next = try store.prepareContext(prepared, configurationKey: configurationKey,
-                                                        systemPrompt: fixedPrompt, afterTools: true,
-                                                        middleware: [ContextMiddleware(id: "memory") { try store.memoryContributions($0) }])
-                    return AgentTurnUpdate(messages: next.snapshot.entries.map(\.message))
-                }
-                let runtime = try AgentSession(configuration: config, snapshot: request.snapshot, tools: tools, hooks: [hooks],
-                    checkpoint: { checkpoint in try store.saveAgentCheckpoint(checkpoint) },
-                    onEvent: { [weak self] event in
-                        guard let self else { throw CancellationError() }
-                        try await self.handleEvent(event)
-                    })
+                let model = try settings.configuration(conversationId: conversation.id, systemPrompt: "").model
+                let runtime = try HarnessSession(model: model, apiKey: settings.apiKey, ports: { target, method, arguments in
+                    try store.harnessCall(target: target, method: method, arguments: arguments)
+                }, onEvent: { [weak self] event in
+                    guard let self else { throw CancellationError() }
+                    if case .agent(let agentEvent) = event { try await self.handleEvent(agentEvent) }
+                })
                 self.runtime = runtime
-                let result: AgentRunResult
-                result = try await runtime.continue(runID: runId.description)
+                let harnessScope: HarnessScope = switch scope {
+                case .ledger(let ledger): .ledger(id: ledger.id.description)
+                case .home: .home(defaultTargetId: defaultTargetId?.description)
+                }
+                let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
+                                                       scope: harnessScope, recover: recover,
+                                                       environment: HarnessEnvironment(actorId: store.actorId.description))
                 switch result {
                 case .complete: status = .complete
                 case .aborted: status = .aborted
