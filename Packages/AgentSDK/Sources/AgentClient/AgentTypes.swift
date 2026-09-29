@@ -54,7 +54,7 @@ public struct AgentModel: Codable, Sendable {
         case id, name, provider, api, reasoning, input, contextWindow, maxTokens, thinkingLevel, cost
         case baseURL = "baseUrl"
     }
-    public enum API: String, Codable, Sendable { case anthropic = "anthropic-messages", openAI = "openai-completions" }
+    public enum API: String, Codable, Sendable { case anthropic = "anthropic-messages", openAI = "openai-completions", lobehub = "lobehub-webapi" }
     public enum Input: String, Codable, Sendable { case text, image }
     public var id: String
     public var name: String
@@ -73,7 +73,7 @@ public struct AgentModel: Codable, Sendable {
                 reasoning: Bool = false, contextWindow: Int = 200_000, maxTokens: Int = 0,
                 thinkingLevel: AgentThinkingLevel? = nil) {
         self.id = id; name = id; self.api = api; self.baseURL = baseURL
-        self.provider = provider ?? (api == .anthropic ? "anthropic" : "openai")
+        self.provider = provider ?? (api == .anthropic ? "anthropic" : api == .lobehub ? "lobehub" : "openai")
         self.reasoning = reasoning; input = [.text, .image]
         self.contextWindow = contextWindow; self.maxTokens = maxTokens; self.thinkingLevel = thinkingLevel
     }

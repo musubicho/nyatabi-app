@@ -158,10 +158,13 @@ final class ActivityViewController: UIViewController {
     }
 
     private func exportLedger(to destination: LedgerExportController.Destination) {
-        guard AISource.isCloud else { return startExport(to: destination) }
+        guard AISource.current != .local else { return startExport(to: destination) }
         guard AccountModel.shared.isSignedIn else {
-            let alert = UIAlertController(title: "导出是 Pro 功能", message: "请先在设置中登录 Apple 账号，再订阅 Musubicho Pro。", preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
+            let alert = UIAlertController(title: "导出是 Musubicho Pro 功能", message: "登录 Musubicho 并订阅 Pro 后即可导出 Excel 账单。", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+            alert.addAction(UIAlertAction(title: "去登录", style: .default) { [weak self] _ in
+                self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
+            })
             return present(alert, animated: true)
         }
         Task {

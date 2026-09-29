@@ -5,9 +5,10 @@ import LedgerDomain
 import LedgerSync
 
 enum AISource: String, CaseIterable, Identifiable {
-    case cloud, local
+    case cloud, local, lobehub
 
     static let debugKey = "debug.aiSource"
+    static let choiceKey = "ai.source"
 
     var id: String { rawValue }
 
@@ -15,15 +16,18 @@ enum AISource: String, CaseIterable, Identifiable {
         switch self {
         case .cloud: "云端"
         case .local: "本地"
+        case .lobehub: "LobeHub"
         }
     }
 
     static var current: AISource {
         #if DEBUG
-        AISource(rawValue: UserDefaults.standard.string(forKey: debugKey) ?? "") ?? .cloud
-        #else
-        .cloud
+        if let forced = AISource(rawValue: UserDefaults.standard.string(forKey: debugKey) ?? "") { return forced }
         #endif
+        let lobehub = LobeHub.client.isSignedIn
+        guard lobehub else { return .cloud }
+        guard sessionToken != nil else { return .lobehub }
+        return UserDefaults.standard.string(forKey: choiceKey) == AISource.lobehub.rawValue ? .lobehub : .cloud
     }
 
     static var isCloud: Bool { current == .cloud }
@@ -36,6 +40,7 @@ enum AISource: String, CaseIterable, Identifiable {
         switch current {
         case .cloud: sessionToken == nil ? "登录后使用 AI 助手" : nil
         case .local: AgentSettings.load().isConfigured ? nil : "未配置本地 AI，点击设置"
+        case .lobehub: LobeHub.client.isSignedIn ? nil : "登录 LobeHub 后使用 AI 助手"
         }
     }
 

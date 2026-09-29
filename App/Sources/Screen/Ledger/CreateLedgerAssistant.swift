@@ -37,13 +37,12 @@ final class CreateLedgerAssistant {
         reply = ""
         proposal = nil
         if AISource.isCloud { return sendToCloud(text, current: current, knowsMe: knowsMe) }
-        let settings = AgentSettings.load()
         task = Task {
             var session: HarnessSession?
             defer { isRunning = false; task = nil }
             do {
-                let model = try settings.configuration(conversationId: conversationId, systemPrompt: "").model
-                let runtime = try HarnessSession(model: model, apiKey: settings.apiKey, ports: { _, _, _ in
+                let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversationId)
+                let runtime = try HarnessSession(model: model, apiKey: apiKey, ports: { _, _, _ in
                     throw AgentError.invalidResponse("The ledger form assistant has no store")
                 }, onEvent: { [weak self] event in
                     switch event {

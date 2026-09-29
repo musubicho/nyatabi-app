@@ -170,9 +170,8 @@ final class ChatSession {
             var status: AgentRunStatus = .failed
             var errorText: String?
             do {
-                let settings = AgentSettings.load()
-                let model = try settings.configuration(conversationId: conversation.id, systemPrompt: "").model
-                let runtime = try HarnessSession(model: model, apiKey: settings.apiKey, ports: { target, method, arguments in
+                let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
+                let runtime = try HarnessSession(model: model, apiKey: apiKey, ports: { target, method, arguments in
                     try store.harnessCall(target: target, method: method, arguments: arguments)
                 }, onEvent: { [weak self] event in
                     guard let self else { throw CancellationError() }

@@ -31,6 +31,12 @@ extension ChatViewController {
         let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? "AI 暂不可用" : nil)
         composer.notice = session.toolStatus ?? unavailable ?? quotaNotice
         composer.isEnabled = unavailable == nil && !quotaExceeded
+        if AISource.current == .lobehub {
+            let name = LobeHub.storedModel?.name ?? "LobeHub"
+            composer.modelTitle = name
+            navigationItem.subtitle = "LobeHub · \(name)"
+            return
+        }
         #if DEBUG
         if AISource.current == .local {
             let model = AgentSettings.load().model

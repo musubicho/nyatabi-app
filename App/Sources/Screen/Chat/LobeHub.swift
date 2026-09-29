@@ -1,0 +1,137 @@
+import AgentClient
+import Foundation
+import LedgerDomain
+import LedgerSync
+import Observation
+
+enum LobeHub {
+    static let clientId: String = {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-lobehub-client-id"), arguments.indices.contains(index + 1) { return arguments[index + 1] }
+        #endif
+        return "lca_REPLACE_WITH_MUSUBICHO_CLIENT"
+    }()
+
+    /// Empty means every vision-capable chat model LobeHub serves.
+    static let modelIds: [String] = []
+
+    private static let refreshAccount = "lobehub.refresh"
+    private static let modelKey = "lobehub.model"
+
+    static let client = LobeHubClient(clientId: clientId,
+                                      loadRefreshToken: { Keychain.read(account: refreshAccount).flatMap { $0.isEmpty ? nil : $0 } },
+                                      saveRefreshToken: { Keychain.write($0 ?? "", account: refreshAccount) })
+
+    static var storedModel: LobeHubModel? {
+        UserDefaults.standard.data(forKey: modelKey).flatMap { try? JSONDecoder().decode(LobeHubModel.self, from: $0) }
+    }
+
+    static func store(_ model: LobeHubModel) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(model), forKey: modelKey)
+    }
+
+    static func availableModels() async throws -> [LobeHubModel] {
+        let served = try await client.models()
+        guard !modelIds.isEmpty else { return served }
+        return modelIds.compactMap { id in served.first { $0.id == id } }
+    }
+
+    static func selectedModel() async throws -> LobeHubModel {
+        if let storedModel { return storedModel }
+        guard let first = try await availableModels().first else { throw LobeHubError.rejected("没有可用的 LobeHub 模型") }
+        store(first)
+        return first
+    }
+}
+
+enum LocalAgent {
+    static func credentials(conversationId: EntityID) async throws -> (model: AgentModel, apiKey: String) {
+        if AISource.current == .lobehub {
+            let chosen = try await LobeHub.selectedModel()
+            var model = AgentModel(id: chosen.id, api: .lobehub, baseURL: LobeHub.client.baseURL,
+                                   contextWindow: chosen.contextWindow, maxTokens: chosen.maxOutput)
+            model.name = chosen.name
+            return (model, try await LobeHub.client.accessToken())
+        }
+        let settings = AgentSettings.load()
+        return (try settings.configuration(conversationId: conversationId, systemPrompt: "").model, settings.apiKey)
+    }
+}
+
+@MainActor @Observable
+final class LobeHubAccount {
+    static let shared = LobeHubAccount()
+
+    private(set) var isSignedIn = LobeHub.client.isSignedIn
+    private(set) var info: LobeHubAccountInfo?
+    private(set) var models: [LobeHubModel] = []
+    private(set) var selectedId = LobeHub.storedModel?.id
+    var verificationURL: URL?
+    var message: String?
+    private var polling: Task<Void, Never>?
+
+    func signIn() {
+        message = nil
+        polling?.cancel()
+        polling = Task {
+            do {
+                let login = try await LobeHub.client.startDeviceLogin()
+                verificationURL = login.verificationURL
+                var interval = login.interval
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(interval))
+                    switch try await LobeHub.client.poll(login) {
+                    case .pending: continue
+                    case .slowDown: interval += 5
+                    case .connected:
+                        verificationURL = nil
+                        isSignedIn = true
+                        await refresh()
+                        return
+                    case .denied:
+                        verificationURL = nil
+                        message = "已取消 LobeHub 授权"
+                        return
+                    case .expired:
+                        verificationURL = nil
+                        message = "授权已过期，请重新登录"
+                        return
+                    }
+                }
+            } catch is CancellationError {
+            } catch {
+                verificationURL = nil
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    func cancelSignIn() {
+        polling?.cancel()
+        polling = nil
+        verificationURL = nil
+    }
+
+    func refresh() async {
+        isSignedIn = LobeHub.client.isSignedIn
+        guard isSignedIn else { return }
+        info = try? await LobeHub.client.account()
+        if let served = try? await LobeHub.availableModels() { models = served }
+        if selectedId == nil, let first = models.first { select(first) }
+        isSignedIn = LobeHub.client.isSignedIn
+    }
+
+    func select(_ model: LobeHubModel) {
+        LobeHub.store(model)
+        selectedId = model.id
+    }
+
+    func signOut() {
+        Task {
+            await LobeHub.client.signOut()
+            isSignedIn = false
+            info = nil
+        }
+    }
+}

@@ -6,7 +6,6 @@ struct AgentSettingsView: View {
     @State private var avatar = try? AppServices.store.profile()?.avatar
     @State private var nameError: String?
     @State private var picksAvatar = false
-    @State private var account = AccountModel.shared
     var onSave: () -> Void
 
     @State private var showsMemory = false
@@ -29,14 +28,8 @@ struct AgentSettingsView: View {
                 Text("新建账本时会用这个名字把你加为成员；已有账本里的名字不会跟着改。头像会同步到你加入的所有账本。")
             }
             AccountSection()
-            if AISource.isCloud {
-                if account.isSignedIn {
-                    BillingSection { showsMemory = true }
-                } else {
-                    Section("AI 助手") {
-                        Text("登录后使用 AI 助手，手动记账不受影响。").foregroundStyle(.secondary)
-                    }
-                }
+            if AISource.current != .local {
+                AIAssistantSection { showsMemory = true }
             } else {
                 Section {
                     Button("查看已保存的记忆") { showsMemory = true }

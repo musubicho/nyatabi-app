@@ -13,14 +13,13 @@ final class AgentMemoryExtractor {
     private let log = Logger(subsystem: "dev.innei.musubicho", category: "memory")
 
     func start() {
-        guard task == nil, AISource.current == .local, AgentSettings.load().isConfigured else { return }
+        guard task == nil, !AISource.isCloud, AISource.unavailableReason == nil else { return }
         task = Task { [self] in
             defer { task = nil }
             let store = AppServices.store
-            let settings = AgentSettings.load()
             do {
-                let model = try settings.configuration(conversationId: EntityID(), systemPrompt: "").model
-                let session = try HarnessSession(model: model, apiKey: settings.apiKey, ports: { target, method, arguments in
+                let (model, apiKey) = try await LocalAgent.credentials(conversationId: EntityID())
+                let session = try HarnessSession(model: model, apiKey: apiKey, ports: { target, method, arguments in
                     try store.harnessCall(target: target, method: method, arguments: arguments)
                 })
                 try await session.extractMemories(environment: HarnessEnvironment(actorId: store.actorId.description))

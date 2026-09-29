@@ -17,7 +17,7 @@ public struct LobeHubAccountInfo: Sendable, Equatable {
     public let email: String?
 }
 
-public struct LobeHubModel: Sendable, Equatable, Identifiable {
+public struct LobeHubModel: Sendable, Equatable, Identifiable, Codable {
     public let id: String
     public let name: String
     public let contextWindow: Int
