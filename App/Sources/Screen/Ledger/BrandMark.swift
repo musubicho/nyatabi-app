@@ -48,25 +48,9 @@ final class BrandMark: UIView {
     }
 }
 
-private struct ProfileBadge: View {
-    var name: String
-    var avatar: String?
-
-    var body: some View {
-        if let avatar, let image = UIImage(named: "avatar-" + avatar) {
-            Image(uiImage: image).resizable().scaledToFit()
-                .frame(width: 19, height: 19)
-                .frame(width: 30, height: 30)
-                .background(Color.kin.opacity(0.3), in: Circle())
-        } else {
-            AvatarView(name: name, avatar: nil, size: 30)
-        }
-    }
-}
-
 extension UIButton {
     @MainActor func showProfile(name: String, avatar: String?) {
-        let renderer = ImageRenderer(content: ProfileBadge(name: name, avatar: avatar)
+        let renderer = ImageRenderer(content: AvatarBadge(name: name, avatar: avatar, size: 30)
             .environment(\.colorScheme, traitCollection.userInterfaceStyle == .dark ? .dark : .light))
         renderer.scale = traitCollection.displayScale
         setImage(renderer.uiImage?.withRenderingMode(.alwaysOriginal), for: .normal)

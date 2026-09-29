@@ -20,6 +20,7 @@ struct AIAssistantSection: View {
                     }
                     .pickerStyle(.segmented)
                 }
+                .listRowBackground(Color.cardBackground)
             }
             if usesLobeHub {
                 LobeHubSection(showsHeader: !both, onShowMemory: onShowMemory)
@@ -29,33 +30,40 @@ struct AIAssistantSection: View {
             if !lobehub.isSignedIn {
                 Section {
                     if !account.isSignedIn {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Musubicho Cloud").fontWeight(.semibold)
-                            Text("登录 Musubicho 后使用。每月有免费额度，订阅 Pro 额度更高。").font(.footnote).foregroundStyle(.secondary)
-                        }
+                        TileRow("Musubicho Cloud", subtitle: "登录后使用，每月有免费额度", symbol: "sparkles", color: .accentColor, titleColor: .secondary)
                     }
                     Button { lobehub.signIn() } label: {
-                        HStack(spacing: Spacing.m) {
-                            Image("LobeHub").resizable().scaledToFit().frame(width: 30, height: 30).clipShape(.rect(cornerRadius: 7))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("用 LobeHub 登录").foregroundStyle(.primary)
-                                Text("已有 LobeHub 账号？用它的额度使用 AI").font(.footnote).foregroundStyle(.secondary)
-                            }
+                        TileRow(title: "LobeHub", subtitle: account.isSignedIn ? "用 LobeHub 额度使用 AI" : "已有 LobeHub 账号？用它的额度", chevron: true) {
+                            LobeHubIcon(size: 32)
+                        } trailing: {
+                            Text("登录")
                         }
                     }
                     .accessibilityIdentifier("lobehub-sign-in")
                 } header: {
-                    Text(account.isSignedIn ? "LobeHub" : "AI 助手")
+                    Text(account.isSignedIn ? "其他 AI 来源" : "AI 助手")
                 } footer: {
                     if let message = lobehub.message { Text(message).foregroundStyle(.red) }
                     else if !account.isSignedIn { Text("两种方式都没有登录时，手动记账照常可用。") }
                 }
+                .listRowBackground(Color.cardBackground)
             }
         }
         .task { await lobehub.refresh() }
         .sheet(isPresented: Binding(get: { lobehub.verificationURL != nil }, set: { if !$0 { lobehub.cancelSignIn() } })) {
             if let url = lobehub.verificationURL { SafariView(url: url).ignoresSafeArea() }
         }
+    }
+}
+
+private struct LobeHubIcon: View {
+    var size: CGFloat
+
+    var body: some View {
+        Image("LobeHub").resizable().scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: size / 4, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
@@ -67,31 +75,26 @@ private struct LobeHubSection: View {
 
     var body: some View {
         Section {
-            HStack(spacing: Spacing.m) {
-                Image("LobeHub").resizable().scaledToFit().frame(width: 40, height: 40).clipShape(.rect(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("LobeHub").fontWeight(.medium)
-                    Text([lobehub.info?.name, lobehub.info?.email].compactMap { $0 }.joined(separator: " · "))
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Spacer()
+            TileRow(title: "LobeHub", subtitle: [lobehub.info?.name, lobehub.info?.email].compactMap { $0 }.joined(separator: " · ")) {
+                LobeHubIcon(size: 32)
+            } trailing: {
                 Text("已连接").font(.caption.weight(.semibold)).foregroundStyle(Color.matcha)
             }
             Button { picksModel = true } label: {
-                HStack {
-                    Text("模型").foregroundStyle(.primary)
-                    Spacer()
-                    Text(lobehub.models.first { $0.id == lobehub.selectedId }?.name ?? LobeHub.storedModel?.name ?? "").foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                TileRow("模型", symbol: "cpu", color: .kin, chevron: true) {
+                    Text(lobehub.models.first { $0.id == lobehub.selectedId }?.name ?? LobeHub.storedModel?.name ?? "")
                 }
             }
-            Button("已保存的记忆", action: onShowMemory)
-            Button("退出 LobeHub", role: .destructive) { lobehub.signOut() }
+            Button(action: onShowMemory) { TileRow("已保存的记忆", symbol: "bookmark", color: .kin, chevron: true) }
+            Button { lobehub.signOut() } label: {
+                TileRow("退出 LobeHub", symbol: "rectangle.portrait.and.arrow.right", color: .accentColor)
+            }
         } header: {
             if showsHeader { Text("AI 助手") }
         } footer: {
             Text("对话保存在本机，用量计入你的 LobeHub 额度。")
         }
+        .listRowBackground(Color.cardBackground)
         .sheet(isPresented: $picksModel) { LobeHubModelPicker() }
     }
 }
@@ -118,7 +121,9 @@ private struct LobeHubModelPicker: View {
                 } footer: {
                     Text("都能看懂小票照片、调用记账工具。用量按 LobeHub 的计价计入你的额度；换模型只影响之后的对话。")
                 }
+                .listRowBackground(Color.cardBackground)
             }
+            .settingsStyle()
             .navigationTitle("模型")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
             .task { await lobehub.refresh() }

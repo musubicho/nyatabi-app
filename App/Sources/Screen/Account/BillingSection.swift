@@ -12,42 +12,38 @@ struct BillingSection: View {
     var body: some View {
         Section {
             if let status = model.status {
-                HStack {
-                    Text("Musubicho Cloud")
-                    Spacer()
-                    Text(status.plan == .pro ? "PRO" : "免费版")
-                        .font(status.plan == .pro ? .caption.weight(.semibold) : .body)
-                        .foregroundStyle(status.plan == .pro ? Color.white : Color.secondary)
-                        .padding(.horizontal, status.plan == .pro ? 8 : 0)
-                        .background(status.plan == .pro ? Color.accentColor : Color.clear, in: .rect(cornerRadius: 6))
+                Button { if status.plan == .pro { managesSubscription = true } else { showsStore = true } } label: {
+                    TileRow("Musubicho Cloud", subtitle: status.plan == .pro ? nil : "升级 Pro，额度更高", symbol: "sparkles", color: .accentColor, chevron: true) {
+                        if status.plan == .pro {
+                            Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Color.accentColor, in: .rect(cornerRadius: 5))
+                        } else {
+                            Text("免费版")
+                        }
+                    }
                 }
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     HStack {
-                        Text(status.plan == .pro ? "本期已用" : "本月已用")
+                        Text(status.plan == .pro ? "本期已用" : "本月已用").font(.subheadline)
                         Spacer()
-                        Text("\(status.percentUsed)%").fontWeight(.semibold)
+                        Text("\(status.percentUsed)%").font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
                     }
-                    ProgressView(value: Double(status.percentUsed), total: 100)
-                        .tint(status.percentUsed >= 90 ? Color.accentColor : Color.blue)
-                    Text(status.plan == .pro ? "\(status.resetsAt.formatted(.dateTime.month().day()))续订后重置" : "\(status.resetsAt.formatted(.dateTime.month().day()))重置")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    ProgressView(value: Double(status.percentUsed), total: 100).tint(.accentColor)
+                    Text("\(status.resetsAt.formatted(.dateTime.month().day().locale(Locale(identifier: "zh-Hans"))))\(status.plan == .pro ? "续订后重置" : "重置")")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
-                if status.plan == .pro {
-                    Button("管理订阅") { managesSubscription = true }
-                } else {
-                    Button("升级到 Musubicho Pro") { showsStore = true }.fontWeight(.semibold)
-                    Button("恢复购买") { Task { await model.restore() } }
-                }
+                .padding(.leading, 32 + Spacing.m)
             } else {
-                ProgressView()
+                ProgressView().frame(maxWidth: .infinity)
             }
-            Button("已保存的记忆", action: onShowMemory)
+            Button(action: onShowMemory) { TileRow("已保存的记忆", symbol: "bookmark", color: .kin, chevron: true) }
         } header: {
             if showsHeader { Text("AI 助手") }
         } footer: {
-            if let message = model.message { Text(message).foregroundStyle(.red) }
+            if let message = model.message { Text(message).foregroundStyle(.red) } else { Text("对话在云端运行，离开 App 也会继续。") }
         }
+        .listRowBackground(Color.cardBackground)
         .task {
             model.start()
             await model.refresh()

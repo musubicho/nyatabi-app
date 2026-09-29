@@ -1,88 +1,67 @@
+import GRDB
+import LedgerPersistence
 import SwiftUI
 import UIKit
 
 struct AgentSettingsView: View {
-    @State private var myName = (try? AppServices.store.profile()?.displayName) ?? ""
-    @State private var avatar = try? AppServices.store.profile()?.avatar
-    @State private var nameError: String?
-    @State private var picksAvatar = false
-    var onSave: () -> Void
-
+    @State private var profile = try? AppServices.store.profile()
     @State private var showsMemory = false
+    var onOpenProfile: () -> Void
 
     var body: some View {
         Form {
-            Section {
-                HStack(spacing: Spacing.m) {
-                    Button { picksAvatar = true } label: {
-                        AvatarView(name: myName.isEmpty ? "我" : myName, avatar: avatar, size: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("选择头像")
-                    TextField("我的名字", text: $myName)
-                }
-                if let nameError { Text(nameError).font(.footnote).foregroundStyle(.red) }
-            } header: {
-                Text("我")
-            } footer: {
-                Text("新建账本时会用这个名字把你加为成员；已有账本里的名字不会跟着改。头像会同步到你加入的所有账本。")
-            }
-            AccountSection()
+            ProfileCard(profile: profile, onOpen: onOpenProfile)
             if AISource.current != .local {
                 AIAssistantSection { showsMemory = true }
             } else {
                 Section {
-                    Button("查看已保存的记忆") { showsMemory = true }
+                    Button { showsMemory = true } label: {
+                        TileRow("已保存的记忆", symbol: "bookmark", color: .kin, chevron: true)
+                    }
                 } header: {
                     Text("AI 助手")
                 } footer: {
                     Text("对话完成后，使用本地 AI 在后台提取明确的长期偏好；你可以随时查看和删除。")
                 }
+                .listRowBackground(Color.cardBackground)
             }
+            Section {
+                TileRow("版本", symbol: "info.circle", color: .secondary) { Text(Self.version) }
+            }
+            .listRowBackground(Color.cardBackground)
         }
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("保存", systemImage: "checkmark", action: save)
-            }
+        .settingsStyle()
+        .task {
+            let actorId = AppServices.actorId
+            let changes = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId.description) }.values(in: AppServices.store.writer)
+            do { for try await value in changes { profile = value } } catch {}
         }
         .sheet(isPresented: $showsMemory) { AgentMemoryView() }
-        .sheet(isPresented: $picksAvatar) {
-            AvatarPicker(name: myName.isEmpty ? "我" : myName, selection: avatar, onPick: pickAvatar)
-        }
     }
 
-    private func pickAvatar(_ key: String?) {
-        do {
-            if !myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { try AppServices.store.setProfileName(myName) }
-            try AppServices.store.setProfileAvatar(key)
-            avatar = key
-            nameError = nil
-        } catch {
-            nameError = error.localizedDescription
-        }
-    }
-
-    private func save() {
-        if !myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            do { try AppServices.store.setProfileName(myName) } catch {
-                nameError = error.localizedDescription
-                return
-            }
-        }
-        onSave()
-    }
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+    }()
 }
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onSave: {}))
-        title = "应用设置"
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}))
+        title = "设置"
         rootView = AgentSettingsView { [weak self] in
-            guard let self else { return }
-            if navigationController?.viewControllers.first === self { dismiss(animated: true) } else { navigationController?.popViewController(animated: true) }
+            self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
         }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        guard presentingViewController != nil, navigationController?.viewControllers.first === self else { return }
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "完成", primaryAction: UIAction { [weak self] _ in
+            self?.dismiss(animated: true)
+        })
+    }
 }

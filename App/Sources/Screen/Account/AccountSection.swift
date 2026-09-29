@@ -1,63 +1,126 @@
 import AuthenticationServices
+import LedgerPersistence
 import SwiftUI
 
-struct AccountSection: View {
+struct ProfileCard: View {
+    var profile: Profile?
+    var onOpen: () -> Void
     @State private var model = AccountModel.shared
-    @State private var confirmsDeletion = false
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Section {
-            if model.isSignedIn {
+            Button(action: onOpen) {
                 HStack(spacing: Spacing.m) {
-                    tile("checkmark.seal.fill", Color.matcha)
-                    Text("已使用 Apple 登录").font(.body.weight(.medium))
-                    Spacer()
-                    if model.isBusy { ProgressView() }
-                }
-                Button { model.signOut() } label: {
-                    HStack(spacing: Spacing.m) {
-                        tile("rectangle.portrait.and.arrow.right", Color.accentColor)
-                        Text("退出").font(.body.weight(.medium)).foregroundStyle(.primary)
+                    AvatarBadge(name: name, avatar: profile?.avatar, size: 56)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(name).font(.title3.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
+                        if model.isSignedIn {
+                            Label { Text("已使用 Apple 登录") } icon: { Circle().fill(Color.matcha).frame(width: 7, height: 7) }
+                                .labelStyle(DotLabelStyle())
+                        } else {
+                            Text("未登录 · 账本只在这台 iPhone 上")
+                        }
                     }
+                    .font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    Spacer(minLength: Spacing.s)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
                 }
-                Button { confirmsDeletion = true } label: {
-                    HStack(spacing: Spacing.m) {
-                        tile("person.crop.circle.badge.xmark", .red)
-                        Text("注销账号").font(.body.weight(.medium)).foregroundStyle(.red)
-                    }
-                }
-            } else {
-                SignInWithAppleButton(.signIn, onRequest: model.prepare, onCompletion: model.signIn)
-                    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                    .frame(height: 44)
-                    .overlay { if model.isBusy { ProgressView() } }
+                .padding(.vertical, Spacing.xs)
+                .contentShape(Rectangle())
             }
-        } header: {
-            Text("账号")
+            .buttonStyle(.plain)
+            .accessibilityLabel("个人资料，\(name)")
+            if !model.isSignedIn { AppleSignInButton() }
         } footer: {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                if let message = model.message { Text(message).foregroundStyle(.red) }
-                Text(model.isSignedIn
-                     ? "退出后，账号中的账本在本机变为只读，重新登录即可恢复。"
-                     : "登录后本机账本会上传到你的账号，在新设备登录即可恢复。")
+            if model.message != nil || !model.isSignedIn {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let message = model.message { Text(message).foregroundStyle(.red) }
+                    if !model.isSignedIn { Text("登录后本机账本会上传到你的账号，换手机登录即可恢复。") }
+                }
             }
         }
         .listRowBackground(Color.cardBackground)
         .disabled(model.isBusy)
-        .alert("注销账号？", isPresented: $confirmsDeletion) {
-            Button("注销", role: .destructive) { model.deleteAccount() }
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text("云端对话与账号将删除，本机账本保留；订阅请到系统设置取消")
-        }
     }
 
-    private func tile(_ symbol: String, _ color: Color) -> some View {
-        Image(systemName: symbol)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(color)
-            .frame(width: 32, height: 32)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+    private var name: String {
+        guard let name = profile?.displayName, !name.isEmpty else { return "我" }
+        return name
+    }
+}
+
+struct AccountSections: View {
+    @State private var model = AccountModel.shared
+    @State private var confirmsDeletion = false
+
+    var body: some View {
+        if model.isSignedIn {
+            Section {
+                TileRow("Apple 登录", subtitle: "账本已同步到你的账号", symbol: "checkmark", color: .matcha) {
+                    if model.isBusy { ProgressView() }
+                }
+                Button { model.signOut() } label: {
+                    TileRow("退出登录", symbol: "rectangle.portrait.and.arrow.right", color: .accentColor)
+                }
+            } header: {
+                Text("账号")
+            } footer: {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let message = model.message { Text(message).foregroundStyle(.red) }
+                    Text("退出后，账号中的账本在本机变为只读，重新登录即可恢复。")
+                }
+            }
+            .listRowBackground(Color.cardBackground)
+            .disabled(model.isBusy)
+            Section {
+                Button { confirmsDeletion = true } label: {
+                    TileRow("注销账号", symbol: "person.crop.circle.badge.xmark", color: .red, titleColor: .red)
+                }
+            } footer: {
+                Text("云端对话与账号将删除，本机账本保留；订阅请到系统设置取消。")
+            }
+            .listRowBackground(Color.cardBackground)
+            .disabled(model.isBusy)
+            .alert("注销账号？", isPresented: $confirmsDeletion) {
+                Button("注销", role: .destructive) { model.deleteAccount() }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("云端对话与账号将删除，本机账本保留；订阅请到系统设置取消")
+            }
+        } else {
+            Section {
+                AppleSignInButton()
+            } header: {
+                Text("账号")
+            } footer: {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let message = model.message { Text(message).foregroundStyle(.red) }
+                    Text("登录后本机账本会上传到你的账号，换手机登录即可恢复。")
+                }
+            }
+            .listRowBackground(Color.cardBackground)
+            .disabled(model.isBusy)
+        }
+    }
+}
+
+private struct AppleSignInButton: View {
+    @State private var model = AccountModel.shared
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        SignInWithAppleButton(.signIn, onRequest: model.prepare, onCompletion: model.signIn)
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 44)
+            .overlay { if model.isBusy { ProgressView() } }
+    }
+}
+
+private struct DotLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon
+            configuration.title
+        }
     }
 }

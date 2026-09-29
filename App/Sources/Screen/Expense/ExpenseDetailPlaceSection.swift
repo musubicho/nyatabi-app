@@ -290,20 +290,6 @@ private extension View {
     }
 }
 
-private struct IconTile: View {
-    var symbol: String
-    var color: Color
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(color)
-            .frame(width: 32, height: 32)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
 private struct CandidateRow: View {
     var candidate: Candidate
 

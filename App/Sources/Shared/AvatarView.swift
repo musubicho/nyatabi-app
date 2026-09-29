@@ -46,6 +46,24 @@ struct AvatarView: View {
     }
 }
 
+struct AvatarBadge: View {
+    var name: String
+    var avatar: String?
+    var size: CGFloat
+
+    var body: some View {
+        if let avatar, let image = UIImage(named: "avatar-" + avatar) {
+            Image(uiImage: image).resizable().scaledToFit()
+                .frame(width: size * 0.64, height: size * 0.64)
+                .frame(width: size, height: size)
+                .background(Color.kin.opacity(0.3), in: Circle())
+                .accessibilityHidden(true)
+        } else {
+            AvatarView(name: name, avatar: nil, size: size)
+        }
+    }
+}
+
 struct AvatarPicker: View {
     var name: String
     var selection: String?
