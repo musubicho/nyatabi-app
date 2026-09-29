@@ -1,0 +1,191 @@
+import type { AssistantMessage, AssistantMessageEventStream, Context, Model, SimpleStreamOptions, ToolCall } from '@earendil-works/pi-ai';
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
+
+export const LOBEHUB_API = 'lobehub-webapi';
+
+type Json = Record<string, any>;
+type LobeHubOptions = SimpleStreamOptions & { fetch: typeof globalThis.fetch };
+
+const object = (value: unknown): Json | null => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : null);
+const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+const number = (value: unknown, fallback = 0) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+
+export function httpError(status: number, body: string): Error {
+  if (status === 401 || status === 403) return new Error('LobeHub 登录已失效');
+  if (status === 402) return new Error('LobeHub 额度不足');
+  if (status === 404) return new Error('LobeHub 模型不可用');
+  if (status === 429) return new Error('LobeHub 请求过于频繁');
+  if (status >= 500) return new Error(`LobeHub 暂时不可用：${body}`);
+  return new Error(`LobeHub 请求失败：${status} ${body}`);
+}
+
+function parseEvents(buffer: string): { events: { event: string | null; data: string }[]; rest: string } {
+  const blocks = buffer.replaceAll('\r\n', '\n').split('\n\n');
+  const rest = blocks.pop() ?? '';
+  return {
+    rest,
+    events: blocks.flatMap((block) => {
+      const lines = block.split('\n');
+      const event = lines.find((line) => line.startsWith('event:'))?.slice(6).trim() ?? null;
+      const data = lines.filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trimStart()).join('\n');
+      return data ? [{ event, data }] : [];
+    }),
+  };
+}
+
+function lobehubMessages(context: Context): Json[] {
+  const messages: Json[] = context.systemPrompt ? [{ role: 'system', content: context.systemPrompt }] : [];
+  for (const message of context.messages) {
+    if (message.role === 'user') {
+      const content = typeof message.content === 'string'
+        ? message.content
+        : message.content.map((part) => part.type === 'text'
+          ? { type: 'text', text: part.text }
+          : { type: 'image_url', image_url: { url: `data:${part.mimeType};base64,${part.data}` } });
+      messages.push({ role: 'user', content });
+    } else if (message.role === 'toolResult') {
+      messages.push({
+        role: 'tool', tool_call_id: message.toolCallId,
+        content: message.content.map((part) => (part.type === 'text' ? part.text : `[image:${part.mimeType}]`)).join('\n'),
+      });
+    } else {
+      const calls = message.content.filter((part): part is ToolCall => part.type === 'toolCall');
+      messages.push({
+        role: 'assistant',
+        content: message.content.filter((part) => part.type === 'text').map((part) => part.text).join(''),
+        ...(calls.length ? {
+          tool_calls: calls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.arguments) } })),
+        } : {}),
+      });
+    }
+  }
+  return messages;
+}
+
+function usageOf(raw: Json): AssistantMessage['usage'] {
+  return {
+    input: number(raw.totalInputTokens ?? raw.inputTokens ?? raw.input),
+    output: number(raw.totalOutputTokens ?? raw.outputTokens ?? raw.output),
+    cacheRead: number(raw.inputCachedTokens ?? raw.cacheRead),
+    cacheWrite: number(raw.cacheWrite),
+    totalTokens: number(raw.totalTokens),
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: number(raw.cost ?? raw.totalCost) },
+  };
+}
+
+async function run(stream: AssistantMessageEventStream, output: AssistantMessage, model: Model<any>, context: Context, options: LobeHubOptions) {
+  let activeText: number | null = null;
+  let activeThinking: number | null = null;
+  const calls = new Map<number, { id: string; name: string; args: string }>();
+  let stop: string | null = null;
+  try {
+    stream.push({ type: 'start', partial: structuredClone(output) });
+    const response = await options.fetch(`${model.baseUrl}/webapi/chat/lobehub`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Oidc-Auth': options.apiKey ?? '' },
+      body: JSON.stringify({
+        model: model.id,
+        messages: lobehubMessages(context),
+        stream: true,
+        ...(context.tools?.length ? { tools: context.tools.map((tool) => ({ type: 'function', function: tool })) } : {}),
+        ...(options.maxTokens === undefined ? {} : { max_tokens: options.maxTokens }),
+      }),
+      signal: options.signal,
+    });
+    if (!response.ok) throw httpError(response.status, (await response.text()).slice(0, 500));
+    if (!response.body) throw new Error('LobeHub 流式响应为空');
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const parsed = parseEvents(buffer);
+      buffer = parsed.rest;
+      for (const raw of parsed.events) {
+        if (raw.data === '[DONE]') continue;
+        const decoded = JSON.parse(raw.data) as unknown;
+        const event = object(decoded) ?? {};
+        const type = raw.event ?? text(event.type);
+        const delta = text(decoded) ?? text(event.text) ?? text(event.content) ?? text(event.delta) ?? '';
+        if ((type === 'text' || type === 'content_part') && delta) {
+          if (activeText === null) {
+            activeText = output.content.length;
+            output.content.push({ type: 'text', text: '' });
+            stream.push({ type: 'text_start', contentIndex: activeText, partial: structuredClone(output) });
+          }
+          const block = output.content[activeText];
+          if (block?.type === 'text') block.text += delta;
+          stream.push({ type: 'text_delta', contentIndex: activeText, delta, partial: structuredClone(output) });
+        } else if ((type === 'reasoning' || type === 'reasoning_part') && delta) {
+          if (activeThinking === null) {
+            activeThinking = output.content.length;
+            output.content.push({ type: 'thinking', thinking: '' });
+            stream.push({ type: 'thinking_start', contentIndex: activeThinking, partial: structuredClone(output) });
+          }
+          const block = output.content[activeThinking];
+          if (block?.type === 'thinking') block.thinking += delta;
+          stream.push({ type: 'thinking_delta', contentIndex: activeThinking, delta, partial: structuredClone(output) });
+        } else if (type === 'usage') {
+          output.usage = usageOf(object(event.usage) ?? object(event.data) ?? event);
+        } else if (type === 'tool_calls') {
+          const list = Array.isArray(decoded) ? decoded : Array.isArray(event.tool_calls) ? event.tool_calls : [];
+          for (const [position, rawCall] of list.entries()) {
+            const call = object(rawCall);
+            const fn = object(call?.function);
+            const index = number(call?.index, position);
+            const existing = calls.get(index);
+            calls.set(index, {
+              id: text(call?.id) ?? existing?.id ?? `tool-${index}`,
+              name: text(fn?.name) ?? existing?.name ?? 'unknown_tool',
+              args: (existing?.args ?? '') + (text(fn?.arguments) ?? ''),
+            });
+          }
+        } else if (type === 'stop') {
+          stop = text(decoded) ?? text(event.reason);
+        } else if (type === 'error') {
+          throw new Error(text(decoded) ?? text(event.message) ?? text(event.error) ?? 'LobeHub 流式调用失败');
+        }
+      }
+      if (done) break;
+    }
+    for (const index of [activeThinking, activeText]) {
+      const block = index === null ? undefined : output.content[index];
+      if (block?.type === 'text') stream.push({ type: 'text_end', contentIndex: index!, content: block.text, partial: structuredClone(output) });
+      if (block?.type === 'thinking') stream.push({ type: 'thinking_end', contentIndex: index!, content: block.thinking, partial: structuredClone(output) });
+    }
+    for (const call of calls.values()) {
+      let args: Record<string, any>;
+      try {
+        args = call.args ? JSON.parse(call.args) : {};
+      } catch {
+        args = { _raw: call.args };
+      }
+      const toolCall: ToolCall = { type: 'toolCall', id: call.id, name: call.name, arguments: args };
+      const contentIndex = output.content.length;
+      output.content.push(toolCall);
+      stream.push({ type: 'toolcall_start', contentIndex, partial: structuredClone(output) });
+      stream.push({ type: 'toolcall_delta', contentIndex, delta: call.args, partial: structuredClone(output) });
+      stream.push({ type: 'toolcall_end', contentIndex, toolCall, partial: structuredClone(output) });
+    }
+    output.stopReason = calls.size ? 'toolUse' : stop === 'length' ? 'length' : 'stop';
+    stream.push({ type: 'done', reason: output.stopReason, message: output });
+    stream.end(output);
+  } catch (error) {
+    output.stopReason = options.signal?.aborted ? 'aborted' : 'error';
+    output.errorMessage = error instanceof Error ? error.message : String(error);
+    stream.push({ type: 'error', reason: output.stopReason, error: output });
+    stream.end(output);
+  }
+}
+
+export function streamLobeHub(model: Model<any>, context: Context, options: LobeHubOptions): AssistantMessageEventStream {
+  const output: AssistantMessage = {
+    role: 'assistant', content: [], api: LOBEHUB_API, provider: model.provider, model: model.id,
+    usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+    stopReason: 'stop', timestamp: Date.now(),
+  };
+  const stream = createAssistantMessageEventStream();
+  queueMicrotask(() => void run(stream, output, model, context, options));
+  return stream;
+}

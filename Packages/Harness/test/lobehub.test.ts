@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { AssistantMessage, Context, Model } from '@earendil-works/pi-ai';
+import { createRuntimeStreamFn } from '../src/agent/modelsRuntime.ts';
+
+const model = {
+  id: 'deepseek-v4-flash', name: 'DeepSeek V4 Flash', api: 'lobehub-webapi', provider: 'lobehub',
+  baseUrl: 'https://app.lobehub.com', reasoning: false, input: ['text', 'image'],
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128_000, maxTokens: 8192,
+} as unknown as Model<'openai-completions'>;
+
+const context: Context = {
+  systemPrompt: '只生成卡片',
+  messages: [{ role: 'user', content: [{ type: 'text', text: '晚饭 1200' }, { type: 'image', mimeType: 'image/jpeg', data: 'AAAA' }], timestamp: 1 }],
+  tools: [{ name: 'propose_expense', description: 'card', parameters: { type: 'object', properties: {} } as never }],
+};
+
+function stream(events: string[], status = 200) {
+  const bytes = new TextEncoder().encode(events.join(''));
+  return new Response(new ReadableStream({ start(controller) {
+    for (const byte of bytes) controller.enqueue(new Uint8Array([byte]));
+    controller.close();
+  } }), { status, headers: { 'content-type': 'text/event-stream' } });
+}
+
+async function run(response: Response) {
+  const requests: { url: string; init: RequestInit }[] = [];
+  const fetch = (async (url: string, init: RequestInit) => {
+    requests.push({ url, init });
+    return response;
+  }) as typeof globalThis.fetch;
+  const events = createRuntimeStreamFn('oidc-token', fetch)(model, context, {});
+  const result: AssistantMessage = await (await events).result();
+  return { result, requests };
+}
+
+test('sends an OpenAI-shaped request to the LobeHub chat route with the OIDC token', async () => {
+  const { requests } = await run(stream(['event: text\ndata: "好"\n\n', 'event: stop\ndata: "stop"\n\n']));
+  assert.equal(requests[0]!.url, 'https://app.lobehub.com/webapi/chat/lobehub');
+  const headers = requests[0]!.init.headers as Record<string, string>;
+  assert.equal(headers['Oidc-Auth'], 'oidc-token');
+  const body = JSON.parse(String(requests[0]!.init.body));
+  assert.equal(body.model, 'deepseek-v4-flash');
+  assert.equal(body.stream, true);
+  assert.deepEqual(body.messages[0], { role: 'system', content: '只生成卡片' });
+  assert.deepEqual(body.messages[1].content[1], { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAAA' } });
+  assert.equal(body.tools[0].function.name, 'propose_expense');
+});
+
+test('turns LobeHub text, reasoning, split tool arguments and usage into one assistant message', async () => {
+  const { result } = await run(stream([
+    'event: reasoning\ndata: "先看金额"\n\n',
+    'event: text\ndata: "已生成"\n\n',
+    'event: tool_calls\ndata: [{"index":0,"id":"call-1","type":"function","function":{"name":"propose_expense","arguments":"{\\"amount\\":"}}]\n\n',
+    'event: tool_calls\ndata: [{"index":0,"function":{"arguments":"\\"1200\\"}"}}]\n\n',
+    'event: usage\ndata: {"totalInputTokens":10,"totalOutputTokens":5,"inputCachedTokens":2,"totalTokens":15,"cost":0.01}\n\n',
+    'event: stop\ndata: "tool_calls"\n\n',
+  ]));
+  assert.equal(result.stopReason, 'toolUse');
+  assert.deepEqual(result.content.map(block => block.type), ['thinking', 'text', 'toolCall']);
+  const call = result.content[2] as { name: string; arguments: unknown; id: string };
+  assert.equal(call.id, 'call-1');
+  assert.equal(call.name, 'propose_expense');
+  assert.deepEqual(call.arguments, { amount: '1200' });
+  assert.equal(result.usage.input, 10);
+  assert.equal(result.usage.cacheRead, 2);
+});
+
+test('reports LobeHub HTTP failures as readable errors', async () => {
+  const { result } = await run(new Response('{"error":"InsufficientBudget"}', { status: 402 }));
+  assert.equal(result.stopReason, 'error');
+  assert.match(result.errorMessage ?? '', /LobeHub 额度不足/);
+  const expired = await run(new Response('', { status: 401 }));
+  assert.match(expired.result.errorMessage ?? '', /LobeHub 登录已失效/);
+});
+
+test('surfaces an error event from the stream', async () => {
+  const { result } = await run(stream(['event: text\ndata: "半"\n\n', 'event: error\ndata: {"message":"upstream failed"}\n\n']));
+  assert.equal(result.stopReason, 'error');
+  assert.match(result.errorMessage ?? '', /upstream failed/);
+});
+
+test('an agent session on a LobeHub model runs the card tool and finishes the turn', async () => {
+  const { createAgentSession } = await import('../src/agent/session.ts');
+  let requests = 0;
+  const calls: unknown[] = [];
+  const saved: string[] = [];
+  const host = {
+    fetch: (async () => ++requests === 1
+      ? stream(['event: tool_calls\ndata: [{"index":0,"id":"call-1","type":"function","function":{"name":"propose_expense","arguments":"{\\"amount\\":\\"1200\\"}"}}]\n\n', 'event: stop\ndata: "tool_calls"\n\n'])
+      : stream(['event: text\ndata: "已生成卡片"\n\n', 'event: stop\ndata: "stop"\n\n'])) as typeof globalThis.fetch,
+    checkpoint: async (_identity: unknown, entry: { message: { role: string } }) => { saved.push(entry.message.role); },
+    executeTool: async (call: unknown) => { calls.push(call); return { content: [{ type: 'text' as const, text: '{"status":"pending_confirmation"}' }], details: {} }; },
+    onEvent: () => {},
+  };
+  const session = createAgentSession({
+    conversationId: 'c', systemPrompt: '只生成卡片', model: model as never, apiKey: 'oidc-token',
+    tools: [{ name: 'propose_expense', label: '记账卡片', description: 'card', parameters: { type: 'object', properties: { amount: { type: 'string' } }, required: ['amount'] } }],
+  }, host as never);
+  assert.deepEqual(await session.run('run-1', { id: 'u1', message: { role: 'user', content: '晚饭 1200', timestamp: 1 } }), { status: 'complete' });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(saved, ['user', 'assistant', 'toolResult', 'assistant']);
+});
