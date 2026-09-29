@@ -1,3 +1,7 @@
+packages:
+  - Packages/AgentSDK/Runtime
+  - Packages/Harness
+
 allowBuilds:
   "@google/genai": false
   core-js: false

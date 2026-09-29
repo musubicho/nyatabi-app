@@ -5,8 +5,8 @@ Swift 业务入口已迁移为类型化 `AgentSession`，支持工具、事件�
 对应 [pi/JSC Spec](../../../docs/superpowers/specs/2026-09-23-pi-agent-runtime-design.md) 的 PI-1 / PI-2；配套持久化在 `LedgerPersistence/AgentStore.swift`（PI-3），App 的 `ChatSession` 已接入（PI-4a）。参考 Kansoku `agentSession.ts` 的会话边界和 AITravelOS 的 JSC bootstrap，使用真实 pi-agent-core / pi-ai 0.85.1；不维护第二套 Agent 循环或 SSE 解析器。
 
 ```sh
+corepack pnpm install --frozen-lockfile --ignore-scripts   # 在仓库根目录
 cd Packages/AgentSDK/Runtime
-corepack pnpm install --frozen-lockfile --ignore-scripts
 corepack pnpm check
 corepack pnpm test
 corepack pnpm build
@@ -19,7 +19,7 @@ python3 verification/run.py --ios <booted-simulator-udid>
 
 运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`pnpm build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
 
-TypeScript、`pnpm-lock.yaml` 和构建脚本位于 AgentSDK 包内的 `Runtime`。`package.json` 的 `packageManager` 固定 pnpm 12.7.0，由 Corepack 调用。`pnpm-workspace.yaml` 把 `@google/genai`、`core-js`、`esbuild`、`protobufjs` 的安装脚本标为不执行。Scheme 在编译 Swift Package 之前执行 `build-for-xcode.sh`：lockfile 变化时 `corepack pnpm install --frozen-lockfile --ignore-scripts`，再运行上述检查和编译，并把产物写入 `Sources/AgentClient/Resources/agent.js`。这份产物不入库。Swift Package 用 `Bundle.module` 加载它。构建机器需要带 Corepack 的 Node，设备不包含 Node。单独跑验证时也可以在本目录执行 `corepack pnpm build`。
+TypeScript 和构建脚本位于 AgentSDK 包内的 `Runtime`；`pnpm-lock.yaml` 与 `pnpm-workspace.yaml` 在仓库根目录，workspace 包含本包与 `Packages/Harness`。根 `package.json` 的 `packageManager` 固定 pnpm 12.7.0，由 Corepack 调用。`pnpm-workspace.yaml` 把 `@google/genai`、`core-js`、`esbuild`、`protobufjs` 的安装脚本标为不执行。Scheme 在编译 Swift Package 之前执行 `build-for-xcode.sh`：根 lockfile 变化时在根目录 `corepack pnpm install --frozen-lockfile --ignore-scripts`，本包或 `Packages/Harness` 源码变化时再运行上述检查和编译，并把产物写入 `Sources/AgentClient/Resources/agent.js`。这份产物不入库。Swift Package 用 `Bundle.module` 加载它。构建机器需要带 Corepack 的 Node，设备不包含 Node。单独跑验证时也可以在本目录执行 `corepack pnpm build`。
 
 ## Kansoku runtime 迁移
 
