@@ -35,6 +35,7 @@ xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination 'platform
   - `Sources/Screen/Debug/`：调试页面与种子数据
 - `Packages/LedgerKit/`：本地 Swift Package，当前只有 `LedgerDomain`
 
+- [Roadmap：从账本演进到 AI Travel OS](ROADMAP.md)
 - [产品 Spec v0.2](docs/product/product-spec-v0.2.md)
 - [技术 Spec v0.1 讨论稿](docs/technical/technical-spec-v0.1.md)
 - [本地数据模型 Spec](docs/superpowers/specs/2026-09-23-local-schema-design.md)
