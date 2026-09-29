@@ -101,3 +101,16 @@ test('an agent session on a LobeHub model runs the card tool and finishes the tu
   assert.equal(calls.length, 1);
   assert.deepEqual(saved, ['user', 'assistant', 'toolResult', 'assistant']);
 });
+
+for (const [name, amount] of [['tool-call', '1200'], ['receipt-image', '210']] as const) {
+  test(`a recorded LobeHub ${name} stream becomes one propose_expense call`, async () => {
+    const recorded = await import('node:fs').then(fs => fs.readFileSync(new URL(`./fixtures/lobehub/${name}.sse`, import.meta.url), 'utf8'));
+    const { result } = await run(stream([recorded]));
+    assert.equal(result.stopReason, 'toolUse');
+    const calls = result.content.filter(block => block.type === 'toolCall') as { name: string; arguments: Record<string, string> }[];
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]!.name, 'propose_expense');
+    assert.match(calls[0]!.arguments.amount ?? '', new RegExp(`^${amount}(\\.00?)?$`));
+    assert.ok(result.usage.input > 0);
+  });
+}

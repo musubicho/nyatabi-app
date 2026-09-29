@@ -109,6 +109,7 @@ public actor LobeHubClient {
         return (body["models"] as? [[String: Any]] ?? []).compactMap { item in
             let abilities = item["abilities"] as? [String: Any] ?? [:]
             guard item["type"] as? String == "chat", item["enabled"] as? Bool != false, abilities["vision"] as? Bool == true,
+                  abilities["functionCall"] as? Bool == true,
                   let id = item["id"] as? String else { return nil }
             return LobeHubModel(id: id, name: item["displayName"] as? String ?? id,
                                 contextWindow: item["contextWindowTokens"] as? Int ?? 128_000, maxOutput: item["maxOutput"] as? Int ?? 8192)

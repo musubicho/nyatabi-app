@@ -58,6 +58,7 @@ final class FakeLobeHub: @unchecked Sendable {
                      "abilities": ["vision": true, "functionCall": true], "contextWindowTokens": 128_000, "maxOutput": 8192],
                     ["id": "text-only", "displayName": "Text Only", "type": "chat", "enabled": true, "abilities": ["functionCall": true]],
                     ["id": "gpt-image", "type": "image", "enabled": true],
+                    ["id": "nano-banana", "type": "chat", "enabled": true, "abilities": ["vision": true, "functionCall": false]],
                 ]])
             default:
                 return (404, ["error": "not_found"])

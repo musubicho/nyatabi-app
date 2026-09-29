@@ -13,8 +13,7 @@ enum LobeHub {
         return "lca_REPLACE_WITH_MUSUBICHO_CLIENT"
     }()
 
-    /// Empty means every vision-capable chat model LobeHub serves.
-    static let modelIds: [String] = []
+    static let modelIds = ["deepseek-flash", "gemini-3.8-flash", "claude-sonnet-5-5"]
 
     private static let refreshAccount = "lobehub.refresh"
     private static let modelKey = "lobehub.model"
@@ -33,7 +32,6 @@ enum LobeHub {
 
     static func availableModels() async throws -> [LobeHubModel] {
         let served = try await client.models()
-        guard !modelIds.isEmpty else { return served }
         return modelIds.compactMap { id in served.first { $0.id == id } }
     }
 

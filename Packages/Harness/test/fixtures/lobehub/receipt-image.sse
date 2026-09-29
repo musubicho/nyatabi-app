@@ -1,0 +1,956 @@
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: data
+data: {"id":"46c83943-fb4a-49cf-8a13-41739b973507","type":"message","role":"assistant","model":"deepseek-flash","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":852,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0,"service_tier":"standard"}}
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: ""
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "The"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " receipt"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: ":"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "海底"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "捞"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "火锅"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "春"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "熙"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "路"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "店"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: ","
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " total"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " CNY"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "210"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "00"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " Let"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " me"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " create"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " the"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " expense"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " card"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: ".\n\n"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "Check"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " line"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " items"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: ":"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "48"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " +"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "96"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " +"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "42"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " +"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "24"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " ="
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "210"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " Correct"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: ".\n\n"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "Call"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " propose"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "_exp"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "ense"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " with"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " merchant"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " \""
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "海底"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "捞"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "火锅"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "春"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "熙"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "路"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "店"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "\","
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " amount"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " \""
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "210"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "00"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "\","
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " currency"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: " \""
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "CN"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "Y"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning
+data: "\"."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: reasoning_signature
+data: "46c83943-fb4a-49cf-8a13-41739b973507"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: data
+data: {"type":"content_block_stop","index":0}
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: data
+data: ""
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "我"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "识别"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "到"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "这张"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "小"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "票"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "的内容"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "如下"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "：\n\n"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "-"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " **"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "商户"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "**"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "："
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "海底"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "捞"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "火锅"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "春"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "熙"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "路"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "店"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "\n"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "-"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " **"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "日期"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "**"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "："
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "202"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "6"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "-"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "09"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "-"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "29"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "12"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: ":"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "30"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "\n"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "-"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " **"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "明细"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "**"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "："
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "番茄"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "锅"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "底"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "48"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "00"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "、"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "肥"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "牛"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "卷"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "96"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "00"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "、"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "虾"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "滑"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "42"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "00"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "、"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "酸"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "梅"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "汤"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "24"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "00"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "\n"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "-"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " **"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "合计"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "**"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "："
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "CN"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "Y"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "210"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "."
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "00"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "（"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "微信"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "支付"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "）\n\n"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "明细"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "相加"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: " "
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "48"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "+"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "96"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "+"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "42"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "+"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "24"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "="
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "210"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "，"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "与"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "合计"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "一致"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "。"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "现在"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "为你"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "生成"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "待"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "确认"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "的"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "记账"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "卡片"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: text
+data: "："
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: data
+data: {"type":"content_block_stop","index":1}
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"","name":"propose_expense"},"id":"call_00_lPRCQfQas1jVL2lPYLnr4191","index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"{"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"mer"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"chant"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":": "},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"海底"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"捞"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"火锅"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":" "},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"春"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"熙"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"路"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"店"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":", "},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"amount"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":": "},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"210"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"."},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"00"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":", "},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"currency"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":": "},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"CN"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"Y"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"\""},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: tool_calls
+data: [{"function":{"arguments":"}"},"index":0,"type":"function"}]
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: data
+data: {"type":"content_block_stop","index":2}
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: stop
+data: "tool_use"
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: usage
+data: {"inputCacheMissTokens":852,"inputCachedTokens":0,"totalInputTokens":852,"totalOutputTokens":273,"totalTokens":1125,"cost":0.000643}
+
+id: output_speed
+event: speed
+data: {"duration":825,"latency":1861,"tps":330.90909090909093,"ttft":1014}
+
+id: 46c83943-fb4a-49cf-8a13-41739b973507
+event: stop
+data: "message_stop"
+
