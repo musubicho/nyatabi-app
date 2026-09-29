@@ -209,3 +209,135 @@ extension LedgerStore {
          "summary": row["summary"] as String]
     }
 }
+
+extension LedgerStore {
+    public func harnessSealContext(_ request: [String: Any]) throws {
+        guard let runId = request["runId"] as? String, let sessionId = request["sessionId"] as? String,
+              let boundary = request["boundary"] as? String, let entries = request["entries"] as? [Any],
+              let contributions = request["contributions"] as? [Any] else { throw AgentStoreError.invalidMessage }
+        let expected = request["expectedLatestRequestId"] as? Int64
+        let snapshot = try HarnessJSON.encode(["entries": entries, "version": 1])
+        let contributionsJSON = try HarnessJSON.encode(contributions)
+        try writer.write { db in
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun }
+            let latest = try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId = ?", arguments: [sessionId])
+            guard latest == expected else { throw AgentStoreError.staleRun }
+            if let session = request["newSession"] as? [String: Any] {
+                let currentSession = try String.fetchOne(db, sql: "SELECT id FROM contextSession WHERE conversationId=? ORDER BY rowid DESC LIMIT 1", arguments: [run.conversationId.description])
+                let currentRequest = try currentSession.flatMap { try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId=?", arguments: [$0]) }
+                guard currentSession == request["originalSessionId"] as? String, currentRequest == request["originalRequestId"] as? Int64 else { throw AgentStoreError.staleRun }
+                guard let key = session["configurationKey"] as? String, let prompt = session["systemPrompt"] as? String,
+                      let covered = session["coveredSequence"] as? Int, let summary = session["summary"] as? String else { throw AgentStoreError.invalidMessage }
+                try db.execute(sql: "INSERT INTO contextSession(id,conversationId,configurationKey,systemPrompt,createdAt,coveredSequence,summary) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                               arguments: [sessionId, run.conversationId.description, key, prompt, run.createdAt, covered, summary])
+            }
+            try db.execute(sql: "INSERT INTO contextRequest(sessionId,runId,boundary,snapshot,contributions,createdAt) VALUES (?,?,?,?,?,?)",
+                           arguments: [sessionId, runId, boundary, snapshot, contributionsJSON, Date()])
+        }
+    }
+
+    public func harnessCommitToolExecution(_ commit: [String: Any]) throws -> [String: Any] {
+        guard let conversationId = (commit["conversationId"] as? String).flatMap(EntityID.init), let runId = (commit["runId"] as? String).flatMap(EntityID.init),
+              let assistantMessageId = commit["assistantMessageId"] as? String, let toolCallId = commit["toolCallId"] as? String,
+              let name = commit["name"] as? String, let arguments = commit["arguments"] as? String,
+              let outcome = commit["outcome"] as? [String: Any] else { throw AgentStoreError.invalidMessage }
+        let recovered = (commit["recoveredRunId"] as? String).flatMap(EntityID.init)
+        let canonical = try AgentJSON.encode(AgentJSON.object(arguments))
+        let decision: ProposalOutcome
+        if let error = outcome["error"] as? String {
+            decision = .rejected(error)
+        } else {
+            guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage }
+            decision = .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init))
+        }
+        let execution = try writer.write { db -> AgentToolExecution in
+            _ = try Self.activeRun(db, conversationId, recovered ?? runId)
+            let entries = try Self.transcript(db, conversationId)
+            guard let source = entries.first(where: { $0.id == assistantMessageId }),
+                  recovered != nil || source.runId == runId, !AgentJSON.incomplete(try AgentJSON.object(source.payload)),
+                  let call = try AgentJSON.calls(source.payload).first(where: { $0.id == toolCallId }),
+                  call.name == name, Self.cardTools.contains(call.name), call.arguments == canonical else { throw AgentStoreError.identityConflict }
+            let execution = try Self.commitProposal(db, conversationId, source.id, call, decision)
+            if let recovered {
+                let id = "recovered:\(source.id):\(call.id)"
+                if !entries.contains(where: { $0.id == id }) {
+                    try Self.insertTranscript(db, conversationId, id: id, runId: recovered, source: source.id, payload: execution.resultJSON)
+                }
+            }
+            return execution
+        }
+        return ["resultJSON": execution.resultJSON, "isError": execution.isError, "errorMessage": orNull(execution.errorMessage)]
+    }
+
+    public func harnessPendingCalls(conversationId: String) throws -> [[String: Any]] {
+        try writer.read { db in
+            try Self.pendingCalls(Self.contextEntries(Self.transcript(db, EntityID(conversationId) ?? EntityID(rawValue: 0)))).map { source, call in
+                ["assistantMessageId": source.id, "id": call.id, "name": call.name, "arguments": call.arguments]
+            }
+        }
+    }
+
+    public func harnessNextMemoryJob() throws -> [String: Any]? {
+        try nextMemoryExtraction().map { ["runId": $0.runId.description, "text": $0.text, "ledgerId": orNull($0.ledgerId?.description)] }
+    }
+
+    public func harnessCompleteMemoryJob(runId: String, candidates: [[String: Any]]) throws {
+        guard let run = EntityID(runId) else { throw AgentStoreError.invalidMessage }
+        try completeMemoryExtraction(runId: run, candidates: try candidates.map { value in
+            guard let key = value["key"] as? String, let text = value["text"] as? String, let evidence = value["evidence"] as? String,
+                  let operation = (value["operation"] as? String).flatMap(MemoryCandidate.Operation.init) else { throw AgentStoreError.invalidMessage }
+            return MemoryCandidate(key: key, text: text, evidence: evidence, operation: operation)
+        })
+    }
+
+    public func harnessCall(target: String, method: String, arguments: Data) throws -> Data {
+        guard let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] else { throw AgentStoreError.invalidMessage }
+        func string(_ index: Int) throws -> String {
+            guard index < args.count, let value = args[index] as? String else { throw AgentStoreError.invalidMessage }
+            return value
+        }
+        func optional(_ index: Int) -> String? { index < args.count ? args[index] as? String : nil }
+        func object(_ index: Int) throws -> [String: Any] {
+            guard index < args.count, let value = args[index] as? [String: Any] else { throw AgentStoreError.invalidMessage }
+            return value
+        }
+        let result: Any = switch (target, method) {
+        case ("reader", "ledgerFacts"): orNull(try harnessLedgerFacts(ledgerId: string(0)))
+        case ("reader", "activeLedgers"): try harnessActiveLedgers()
+        case ("reader", "ledger"): orNull(try harnessLedger(id: string(0)))
+        case ("reader", "profile"): orNull(try harnessProfile())
+        case ("reader", "conversation"): orNull(try harnessConversation(id: string(0)))
+        case ("reader", "pendingReceiptIds"): try harnessPendingReceiptIds(conversationId: string(0))
+        case ("reader", "receipt"): orNull(try harnessReceipt(id: string(0), conversationId: string(1), ledgerId: string(2)))
+        case ("reader", "referenceMessages"): try harnessReferenceMessages(conversationId: string(0), until: string(1))
+        case ("reader", "proposalCards"): try harnessProposalCards(conversationId: string(0))
+        case ("store", "loadContext"): try harnessLoadContext(runId: string(0), afterTools: args.count > 1 && args[1] as? Bool == true)
+        case ("store", "messages"): try harnessMessages(conversationId: string(0), ids: (args.count > 1 ? args[1] as? [String] : nil) ?? [])
+        case ("store", "sealContext"): try { try harnessSealContext(object(0)); return NSNull() }()
+        case ("store", "compactionState"): try harnessCompactionState(runId: string(0))
+        case ("store", "checkpoint"): try {
+            guard let conversation = EntityID(try string(0)), let run = EntityID(try string(1)) else { throw AgentStoreError.invalidMessage }
+            try checkpointAgentMessage(conversationId: conversation, runId: run, id: try string(2), payload: try string(3))
+            return NSNull()
+        }()
+        case ("store", "commitToolExecution"): try harnessCommitToolExecution(object(0))
+        case ("store", "pendingCalls"): try harnessPendingCalls(conversationId: string(0))
+        case ("store", "memories"): try harnessMemories(ledgerId: optional(0))
+        case ("store", "nextMemoryJob"): orNull(try harnessNextMemoryJob())
+        case ("store", "completeMemoryJob"): try {
+            guard args.count > 1, let candidates = args[1] as? [[String: Any]] else { throw AgentStoreError.invalidMessage }
+            try harnessCompleteMemoryJob(runId: string(0), candidates: candidates)
+            return NSNull()
+        }()
+        case ("store", "failMemoryJob"): try {
+            guard let run = EntityID(try string(0)) else { throw AgentStoreError.invalidMessage }
+            try failMemoryExtraction(runId: run, error: try string(1))
+            return NSNull()
+        }()
+        default: throw AgentStoreError.invalidMessage
+        }
+        return try JSONSerialization.data(withJSONObject: result, options: [.fragmentsAllowed, .sortedKeys])
+    }
+}
+
+func orNull(_ value: Any?) -> Any { value ?? NSNull() }

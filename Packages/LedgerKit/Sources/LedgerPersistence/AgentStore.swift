@@ -270,7 +270,7 @@ extension LedgerStore {
         }
     }
 
-    private static func activeRun(_ db: Database, _ conversationId: EntityID, _ id: EntityID) throws -> AgentRunRecord {
+    static func activeRun(_ db: Database, _ conversationId: EntityID, _ id: EntityID) throws -> AgentRunRecord {
         guard let run = try AgentRunRecord.fetchOne(db, key: id.description), run.conversationId == conversationId, run.status == .running else {
             throw AgentStoreError.staleRun
         }
@@ -315,12 +315,12 @@ extension LedgerStore {
         return result
     }
 
-    private static func insertTranscript(_ db: Database, _ conversationId: EntityID, id: String, runId: EntityID?, source: String? = nil, payload: String) throws {
+    static func insertTranscript(_ db: Database, _ conversationId: EntityID, id: String, runId: EntityID?, source: String? = nil, payload: String) throws {
         let sequence = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) + 1 FROM agentTranscript WHERE conversationId = ?", arguments: [conversationId.description])!
         try AgentTranscriptEntry(conversationId: conversationId, id: id, sequence: sequence, runId: runId, sourceMessageId: source, payload: payload).insert(db)
     }
 
-    private static func pendingCalls(_ entries: [AgentTranscriptEntry]) throws -> [(AgentTranscriptEntry, AgentJSON.Call)] {
+    static func pendingCalls(_ entries: [AgentTranscriptEntry]) throws -> [(AgentTranscriptEntry, AgentJSON.Call)] {
         var pending: [(AgentTranscriptEntry, AgentJSON.Call)] = []
         for entry in entries {
             let message = try AgentJSON.object(entry.payload)
@@ -336,7 +336,7 @@ extension LedgerStore {
         return pending
     }
 
-    private static func execution(_ db: Database, _ conversationId: EntityID, _ source: String, _ callId: String) throws -> AgentToolExecution? {
+    static func execution(_ db: Database, _ conversationId: EntityID, _ source: String, _ callId: String) throws -> AgentToolExecution? {
         guard let row = try Row.fetchOne(db, sql: "SELECT * FROM agentToolExecution WHERE conversationId = ? AND assistantMessageId = ? AND toolCallId = ?", arguments: [conversationId.description, source, callId]) else { return nil }
         let result: String = row["result"]
         let object = try AgentJSON.object(result)
@@ -345,27 +345,29 @@ extension LedgerStore {
                                   errorMessage: isError ? AgentJSON.text(object) : nil)
     }
 
-    private static func saveExecution(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, result: String, proposalId: EntityID?) throws {
+    static func saveExecution(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, result: String, proposalId: EntityID?) throws {
         try db.execute(sql: "INSERT INTO agentToolExecution (conversationId, assistantMessageId, toolCallId, name, arguments, result, proposalId, completedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                        arguments: [conversationId.description, source, call.id, call.name, call.arguments, result, proposalId?.description, Date()])
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger"]
 
+    enum ProposalOutcome {
+        case accepted(MessageKind, targetLedgerId: EntityID?)
+        case rejected(String)
+    }
+
     private static func performProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, actorId: EntityID, timeZone: TimeZone) throws -> AgentToolExecution {
         if let existing = try execution(db, conversationId, source, call.id) { return existing }
-        guard let next = try pendingCalls(contextEntries(transcript(db, conversationId))).first,
-              next.0.id == source, next.1.id == call.id else { throw AgentStoreError.invalidMessage }
         guard let conversation = try Conversation.fetchOne(db, key: conversationId.description) else { throw AgentStoreError.invalidMessage }
         let now = Date()
-        var proposalId: EntityID?
-        var errorText: String?
         let kind: MessageKind = switch call.name {
         case "propose_repayment": .repayment
         case "propose_ledger": .ledgerProposal
         default: .proposal
         }
         var targetLedgerId: EntityID?
+        let outcome: ProposalOutcome
         // Only domain failures become durable tool errors. SQL/storage failures must abort the entire transaction.
         do {
             guard cardTools.contains(call.name) else { throw ProposalError.malformed }
@@ -386,23 +388,39 @@ extension LedgerStore {
             default:
                 throw ProposalError.malformed
             }
-            proposalId = EntityID()
-        } catch let error as ProposalError { errorText = error.localizedDescription }
-        catch let error as DomainError { errorText = String(describing: error) }
+            outcome = .accepted(kind, targetLedgerId: targetLedgerId)
+        } catch let error as ProposalError { outcome = .rejected(error.localizedDescription) }
+        catch let error as DomainError { outcome = .rejected(String(describing: error)) }
+        return try commitProposal(db, conversationId, source, call, outcome)
+    }
+
+    static func commitProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, _ outcome: ProposalOutcome) throws -> AgentToolExecution {
+        if let existing = try execution(db, conversationId, source, call.id) { return existing }
+        guard let next = try pendingCalls(contextEntries(transcript(db, conversationId))).first,
+              next.0.id == source, next.1.id == call.id else { throw AgentStoreError.invalidMessage }
+        let now = Date()
+        var proposalId: EntityID?
+        var errorText: String?
         let text: String
-        if let proposalId {
+        switch outcome {
+        case .accepted(let kind, let targetLedgerId):
+            let id = EntityID()
+            proposalId = id
             if kind == .ledgerProposal {
                 try db.execute(sql: "UPDATE message SET proposalState = 'dismissed', updatedAt = ? WHERE conversationId = ? AND kind = 'ledgerProposal' AND proposalState = 'pending'",
                                arguments: [now, conversationId.description])
             }
-            let proposal = Message(id: proposalId, conversationId: conversationId, role: .assistant, text: "", status: .complete,
+            let proposal = Message(id: id, conversationId: conversationId, role: .assistant, text: "", status: .complete,
                                    createdAt: now, updatedAt: now, kind: kind, payload: call.arguments, proposalState: .pending,
                                    targetLedgerId: targetLedgerId)
             try proposal.insert(db)
             try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
-                           arguments: [conversationId.description, source, proposalId.description])
-            text = try AgentJSON.encode(["proposalId": proposalId.description, "status": "pending_confirmation"])
-        } else { text = errorText ?? "工具参数无效" }
+                           arguments: [conversationId.description, source, id.description])
+            text = try AgentJSON.encode(["proposalId": id.description, "status": "pending_confirmation"])
+        case .rejected(let message):
+            errorText = message
+            text = message
+        }
         let result = try AgentJSON.encode([
             "role": "toolResult", "toolCallId": call.id, "toolName": call.name,
             "content": [["type": "text", "text": text]], "details": [:] as [String: String],

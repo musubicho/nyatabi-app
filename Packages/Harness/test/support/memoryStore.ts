@@ -95,7 +95,7 @@ export class MemoryStore implements HarnessStore {
     this.run(runId);
     const existing = this.transcript.find(e => e.id === id);
     if (existing) {
-      if (JSON.stringify(existing.message) !== payload) throw new StoreError('identityConflict');
+      if (JSON.stringify(existing.message) !== JSON.stringify(JSON.parse(payload))) throw new StoreError('identityConflict');
       return;
     }
     const message = JSON.parse(payload);

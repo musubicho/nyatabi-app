@@ -1,0 +1,282 @@
+{
+  "scenarios": [
+    {
+      "name": "checkpoint is idempotent and rejects conflicting content",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:1",
+            "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"\\u597d\\u7684\"}],\"stopReason\":\"stop\",\"api\":\"openai-completions\",\"provider\":\"openai\",\"model\":\"fixture\",\"timestamp\":1790600000000}"
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:1",
+            "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"\\u597d\\u7684\"}],\"stopReason\":\"stop\",\"api\":\"openai-completions\",\"provider\":\"openai\",\"model\":\"fixture\",\"timestamp\":1790600000000}"
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:1",
+            "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"\\u4e0d\\u4e00\\u6837\"}],\"stopReason\":\"stop\",\"api\":\"openai-completions\",\"provider\":\"openai\",\"model\":\"fixture\",\"timestamp\":1790600000000}"
+          ],
+          "expect": "identityConflict"
+        }
+      ]
+    },
+    {
+      "name": "a committed tool execution replays its stored result",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:1",
+            "{\"role\":\"assistant\",\"content\":[{\"type\":\"toolCall\",\"id\":\"call-1\",\"name\":\"propose_expense\",\"arguments\":{\"merchant\":\"\\u665a\\u996d\",\"amount\":\"1200\",\"currency\":\"JPY\",\"payer\":\"\\u5c0f\\u660e\"}}],\"stopReason\":\"toolUse\",\"api\":\"openai-completions\",\"provider\":\"openai\",\"model\":\"fixture\",\"timestamp\":1790600000000}"
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.commitToolExecution",
+          "args": [
+            {
+              "conversationId": "$C",
+              "runId": "$R1",
+              "assistantMessageId": "$R1:1",
+              "toolCallId": "call-1",
+              "name": "propose_expense",
+              "arguments": "{\"merchant\":\"\\u665a\\u996d\",\"amount\":\"1200\",\"currency\":\"JPY\",\"payer\":\"\\u5c0f\\u660e\"}",
+              "outcome": {
+                "kind": "proposal",
+                "targetLedgerId": null
+              }
+            }
+          ],
+          "expect": "ok",
+          "save": "first"
+        },
+        {
+          "call": "store.commitToolExecution",
+          "args": [
+            {
+              "conversationId": "$C",
+              "runId": "$R1",
+              "assistantMessageId": "$R1:1",
+              "toolCallId": "call-1",
+              "name": "propose_expense",
+              "arguments": "{\"merchant\":\"\\u665a\\u996d\",\"amount\":\"1200\",\"currency\":\"JPY\",\"payer\":\"\\u5c0f\\u660e\"}",
+              "outcome": {
+                "error": "ignored on replay"
+              }
+            }
+          ],
+          "expect": "ok",
+          "equals": "first"
+        }
+      ]
+    },
+    {
+      "name": "pending calls shrink as tool results are checkpointed",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:1",
+            "{\"role\":\"assistant\",\"content\":[{\"type\":\"toolCall\",\"id\":\"call-1\",\"name\":\"propose_expense\",\"arguments\":{\"merchant\":\"\\u665a\\u996d\",\"amount\":\"1200\",\"currency\":\"JPY\",\"payer\":\"\\u5c0f\\u660e\"}},{\"type\":\"toolCall\",\"id\":\"call-2\",\"name\":\"propose_expense\",\"arguments\":{\"merchant\":\"\\u665a\\u996d\",\"amount\":\"1200\",\"currency\":\"JPY\",\"payer\":\"\\u5c0f\\u660e\"}}],\"stopReason\":\"toolUse\",\"api\":\"openai-completions\",\"provider\":\"openai\",\"model\":\"fixture\",\"timestamp\":1790600000000}"
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.pendingCalls",
+          "args": [
+            "$C"
+          ],
+          "expect": "ok",
+          "length": 2
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:2",
+            "{\"role\":\"toolResult\",\"toolCallId\":\"call-1\",\"toolName\":\"propose_expense\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}],\"details\":{},\"isError\":true,\"timestamp\":1790600000000}"
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.pendingCalls",
+          "args": [
+            "$C"
+          ],
+          "expect": "ok",
+          "length": 1
+        }
+      ]
+    },
+    {
+      "name": "sealing requires the expected latest request",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "input",
+              "sessionId": "$S1",
+              "newSession": {
+                "configurationKey": "k",
+                "systemPrompt": "p",
+                "coveredSequence": 0,
+                "summary": ""
+              },
+              "expectedLatestRequestId": null,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "ok"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "tools:x",
+              "sessionId": "$S1",
+              "newSession": null,
+              "expectedLatestRequestId": null,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "staleRun"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "tools:y",
+              "sessionId": "$S1",
+              "newSession": null,
+              "expectedLatestRequestId": 1,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "ok"
+        }
+      ]
+    },
+    {
+      "name": "a finished run rejects every write",
+      "steps": [
+        {
+          "begin": "R1",
+          "text": "晚饭"
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:1",
+            "{\"role\":\"assistant\",\"content\":[{\"type\":\"toolCall\",\"id\":\"call-1\",\"name\":\"propose_expense\",\"arguments\":{\"merchant\":\"\\u665a\\u996d\",\"amount\":\"1200\",\"currency\":\"JPY\",\"payer\":\"\\u5c0f\\u660e\"}}],\"stopReason\":\"toolUse\",\"api\":\"openai-completions\",\"provider\":\"openai\",\"model\":\"fixture\",\"timestamp\":1790600000000}"
+          ],
+          "expect": "ok"
+        },
+        {
+          "finish": "R1",
+          "status": "failed"
+        },
+        {
+          "call": "store.checkpoint",
+          "args": [
+            "$C",
+            "$R1",
+            "$R1:2",
+            "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"\\u665a\\u4e86\"}],\"stopReason\":\"stop\",\"api\":\"openai-completions\",\"provider\":\"openai\",\"model\":\"fixture\",\"timestamp\":1790600000000}"
+          ],
+          "expect": "staleRun"
+        },
+        {
+          "call": "store.sealContext",
+          "args": [
+            {
+              "runId": "$R1",
+              "boundary": "input",
+              "sessionId": "$S1",
+              "newSession": {
+                "configurationKey": "k",
+                "systemPrompt": "p",
+                "coveredSequence": 0,
+                "summary": ""
+              },
+              "expectedLatestRequestId": null,
+              "originalSessionId": null,
+              "originalRequestId": null,
+              "entries": [],
+              "contributions": []
+            }
+          ],
+          "expect": "staleRun"
+        },
+        {
+          "call": "store.commitToolExecution",
+          "args": [
+            {
+              "conversationId": "$C",
+              "runId": "$R1",
+              "assistantMessageId": "$R1:1",
+              "toolCallId": "call-1",
+              "name": "propose_expense",
+              "arguments": "{\"merchant\":\"\\u665a\\u996d\",\"amount\":\"1200\",\"currency\":\"JPY\",\"payer\":\"\\u5c0f\\u660e\"}",
+              "outcome": {
+                "kind": "proposal",
+                "targetLedgerId": null
+              }
+            }
+          ],
+          "expect": "staleRun"
+        }
+      ]
+    }
+  ]
+}
