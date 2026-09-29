@@ -16,8 +16,6 @@ struct LedgerHeaderCard: View {
     var onMap: () -> Void
     var onWrite: () -> Void
 
-    static let overhang: CGFloat = 34
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -54,18 +52,14 @@ struct LedgerHeaderCard: View {
         }
         .padding(18)
         .overlay(alignment: .topTrailing) {
-            if isSettled { SettledStamp(size: 40).padding(.top, 58).padding(.trailing, 18) }
-        }
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .padding(.top, Self.overhang)
-        .overlay(alignment: .topTrailing) {
             Image("cover-" + LedgerCovers.cover(type: ledger.type, name: ledger.name))
                 .resizable().scaledToFit()
-                .frame(width: 88, height: 88)
-                .padding(.trailing, 12)
-                .shadow(color: .black.opacity(0.12), radius: 8, y: 6)
+                .frame(width: 72, height: 72)
+                .padding(14)
+                .overlay(alignment: .bottomLeading) { if isSettled { SettledStamp(size: 34).offset(x: -8, y: 6) } }
                 .accessibilityHidden(true)
         }
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private var progress: TripDay? { TripDay.progress(startsOn: ledger.startsOn, endsOn: ledger.endsOn, on: Date()) }
