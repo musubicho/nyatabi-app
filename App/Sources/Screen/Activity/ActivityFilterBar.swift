@@ -22,6 +22,7 @@ final class ActivityFilterBar: UIView {
     var onChange: ((ActivityFilter) -> Void)?
 
     private let search = UISearchTextField()
+    private let chips = UIStackView()
     private let memberChip = ActivityFilterBar.chip()
     private let categoryChip = ActivityFilterBar.chip()
     private let dayChip = ActivityFilterBar.chip()
@@ -40,7 +41,7 @@ final class ActivityFilterBar: UIView {
         mineChip.showsMenuAsPrimaryAction = false
         mineChip.addAction(UIAction { [weak self] _ in self?.update { $0.mineOnly.toggle() } }, for: .primaryActionTriggered)
 
-        let chips = UIStackView(arrangedSubviews: [memberChip, categoryChip, dayChip, mineChip])
+        [memberChip, categoryChip, dayChip, mineChip].forEach(chips.addArrangedSubview)
         chips.spacing = Spacing.s
         chips.translatesAutoresizingMaskIntoConstraints = false
         let scroller = UIScrollView()
@@ -110,6 +111,13 @@ final class ActivityFilterBar: UIView {
         mineChip.isHidden = !options.hasMe
 
         if search.text != filter.query { search.text = filter.query }
+
+        let order = [memberChip, categoryChip, dayChip, mineChip]
+        let selected = { (chip: UIButton) in chip.accessibilityTraits.contains(.selected) }
+        let arranged = order.filter(selected) + order.filter { !selected($0) }
+        if chips.arrangedSubviews != arranged {
+            for (index, chip) in arranged.enumerated() { chips.insertArrangedSubview(chip, at: index) }
+        }
     }
 
     private func memberMenu() -> UIMenu {

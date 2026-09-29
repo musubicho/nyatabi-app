@@ -27,3 +27,10 @@ private var shanghai: Calendar {
     #expect(TripDay(startsOn: "2026-09-15", endsOn: nil, on: day("2026-09-15 12:00"), calendar: shanghai) == nil)
     #expect(TripDay(startsOn: "bad", endsOn: "2026-09-24", on: day("2026-09-15 12:00"), calendar: shanghai) == nil)
 }
+
+@Test func progressClampsBeforeTheStartAndAfterTheEnd() {
+    #expect(TripDay.progress(startsOn: "2026-09-15", endsOn: "2026-09-24", on: day("2026-09-30 10:00"), calendar: shanghai) == TripDay(index: 11, count: 10))
+    #expect(TripDay.progress(startsOn: "2026-09-15", endsOn: "2026-09-24", on: day("2026-09-01 10:00"), calendar: shanghai) == TripDay(index: 0, count: 10))
+    #expect(TripDay.progress(startsOn: "2026-09-15", endsOn: "2026-09-24", on: day("2026-09-18 10:00"), calendar: shanghai) == TripDay(index: 4, count: 10))
+    #expect(TripDay.progress(startsOn: nil, endsOn: "2026-09-24", on: day("2026-09-18 10:00"), calendar: shanghai) == nil)
+}

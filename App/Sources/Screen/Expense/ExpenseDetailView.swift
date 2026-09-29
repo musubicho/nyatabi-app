@@ -198,6 +198,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         self.expenseId = expenseId
         super.init(rootView: ExpenseDetailView(detail: nil, myParticipantId: myParticipantId))
         navigationItem.largeTitleDisplayMode = .never
+        title = "消费详情"
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
             UIAction(title: "编辑", image: UIImage(systemName: "pencil")) { [weak self] _ in self?.edit() },
             UIAction(title: "删除", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete() },
@@ -212,6 +213,16 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    private var isSheetRoot: Bool { presentingViewController != nil && navigationController?.viewControllers.first === self }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        guard isSheetRoot else { return }
+        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
+            self?.dismiss(animated: true)
+        })
+    }
 
     private var ledger: Ledger? {
         guard let ledgerId = rootView.detail?.expense.ledgerId else { return nil }
@@ -244,7 +255,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
                 present(failure, animated: true)
                 return
             }
-            navigationController?.popViewController(animated: true)
+            if isSheetRoot { dismiss(animated: true) } else { navigationController?.popViewController(animated: true) }
             Toast.show("已删除「\(merchant)」") {
                 try AppServices.store.restoreExpense(id: id)
             }

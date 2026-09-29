@@ -10,11 +10,16 @@ public struct TripDay: Hashable, Sendable {
     }
 
     public init?(startsOn: String?, endsOn: String?, on date: Date, calendar: Calendar = .current) {
-        guard let start = startsOn.flatMap({ Self.day($0, calendar) }), let end = endsOn.flatMap({ Self.day($0, calendar) }),
-              let count = calendar.dateComponents([.day], from: start, to: end).day,
-              let index = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day,
-              (0...count).contains(index) else { return nil }
-        self.init(index: index + 1, count: count + 1)
+        guard let progress = Self.progress(startsOn: startsOn, endsOn: endsOn, on: date, calendar: calendar),
+              (1...progress.count).contains(progress.index) else { return nil }
+        self = progress
+    }
+
+    public static func progress(startsOn: String?, endsOn: String?, on date: Date, calendar: Calendar = .current) -> TripDay? {
+        guard let start = startsOn.flatMap({ day($0, calendar) }), let end = endsOn.flatMap({ day($0, calendar) }),
+              let span = calendar.dateComponents([.day], from: start, to: end).day, span >= 0,
+              let offset = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day else { return nil }
+        return TripDay(index: min(max(offset + 1, 0), span + 2), count: span + 1)
     }
 
     private static func day(_ value: String, _ calendar: Calendar) -> Date? {

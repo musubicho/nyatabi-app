@@ -58,92 +58,6 @@ struct ExpenseRowView: View {
     }
 }
 
-struct LedgerSummaryCardsView: View {
-    var total: Money
-    var missingRates: [String]
-    var expenseCount: Int
-    var settlement: Settlement
-    var myParticipantId: EntityID?
-    var onSettlement: () -> Void
-    var onStats: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            HStack(alignment: .top, spacing: Spacing.s) {
-                card(title: balanceTitle, value: balanceValue, valueColor: balanceColor, footnote: pendingText, stamped: isSettled, action: onSettlement)
-                card(title: missingRates.isEmpty ? "累计消费" : "累计消费 · 部分", value: total.formatted, valueColor: .primary,
-                     footnote: "\(expenseCount) 笔 · 统计", stamped: false, action: onStats)
-            }
-            if !missingRates.isEmpty {
-                Text("缺少 \(missingRates.joined(separator: "、")) 汇率，未计入")
-                    .font(.caption).foregroundStyle(.orange)
-                    .padding(.horizontal, Spacing.xs)
-            }
-        }
-    }
-
-    private func card(title: String, value: String?, valueColor: Color, footnote: String?, stamped: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.footnote).foregroundStyle(.secondary)
-                if let value {
-                    Text(value)
-                        .font(.system(.title3, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(valueColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                if let footnote {
-                    HStack(spacing: 3) {
-                        Text(footnote)
-                        Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
-                    }
-                    .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .padding(Spacing.m)
-            .overlay(alignment: .topTrailing) {
-                if stamped { SettledStamp(size: 36).padding(Spacing.s) }
-            }
-            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var mine: SettlementRow? {
-        settlement.rows.first { $0.participantId == myParticipantId }
-    }
-
-    private var balanceTitle: String {
-        guard settlement.missingRates.isEmpty else { return "分账待补全汇率" }
-        guard let mine else { return settlement.rows.isEmpty ? "分账" : "成员分账" }
-        return mine.net.minor == 0 ? "你已两清" : mine.net.minor > 0 ? "你应收" : "你应付"
-    }
-
-    private var balanceValue: String? {
-        guard settlement.missingRates.isEmpty, let mine else { return nil }
-        return Money(minor: abs(mine.net.minor), currency: mine.net.currency).formatted
-    }
-
-    private var balanceColor: Color {
-        guard let mine, mine.net.minor != 0 else { return .primary }
-        return mine.net.minor > 0 ? .matcha : .accentColor
-    }
-
-    private var isSettled: Bool {
-        settlement.missingRates.isEmpty && mine?.net.minor == 0 && expenseCount > 0
-    }
-
-    private var pendingText: String? {
-        let count = settlement.transfers.filter { $0.from == myParticipantId || $0.to == myParticipantId }.count
-        if settlement.rows.isEmpty { return "记一笔后自动计算" }
-        return count > 0 ? "\(count) 笔待结清" : myParticipantId == nil ? "查看分账" : nil
-    }
-}
-
 struct FilterResultView: View {
     var summary: ActivityFilter.Summary
     var onClear: () -> Void
@@ -168,6 +82,7 @@ struct FilterResultView: View {
 struct BalanceCardView: View {
     var settlement: Settlement
     var myParticipantId: EntityID?
+    var participants: [Participant] = []
     var onSettle: (PlannedTransfer) -> Void = { _ in }
 
     var body: some View {
@@ -200,22 +115,32 @@ struct BalanceCardView: View {
                 }
             } else {
                 Divider()
-                Text("结清方式")
+                Text("结清方式 · \(settlement.transfers.count) 笔")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                ForEach(settlement.transfers, id: \.self) { transfer in
-                    Button { onSettle(transfer) } label: {
-                        TransferRow(
-                            from: settlement.name(transfer.from),
-                            to: settlement.name(transfer.to),
-                            amount: Money(minor: transfer.minor, currency: settlement.currency),
-                            involvesMe: transfer.from == myParticipantId || transfer.to == myParticipantId
-                        )
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                ForEach(orderedTransfers, id: \.self) { transfer in
+                    let mine = transfer.from == myParticipantId || transfer.to == myParticipantId
+                    VStack(alignment: .trailing, spacing: Spacing.xs) {
+                        Button { onSettle(transfer) } label: {
+                            TransferRow(
+                                from: settlement.name(transfer.from), fromAvatar: avatar(transfer.from),
+                                to: settlement.name(transfer.to), toAvatar: avatar(transfer.to),
+                                amount: Money(minor: transfer.minor, currency: settlement.currency),
+                                involvesMe: mine
+                            )
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("记录这笔还款")
+                        if mine {
+                            Button("记录还款") { onSettle(transfer) }
+                                .font(.footnote.weight(.semibold)).foregroundStyle(Color.pageBackground)
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                                .background(Color.accentColor, in: Capsule())
+                                .buttonStyle(.plain)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("记录这笔还款")
                 }
             }
         }
@@ -225,27 +150,44 @@ struct BalanceCardView: View {
     private var mine: SettlementRow? {
         settlement.rows.first { $0.participantId == myParticipantId }
     }
+
+    private var orderedTransfers: [PlannedTransfer] {
+        let involves = { (transfer: PlannedTransfer) in transfer.from == myParticipantId || transfer.to == myParticipantId }
+        return settlement.transfers.filter(involves) + settlement.transfers.filter { !involves($0) }
+    }
+
+    private func avatar(_ id: EntityID) -> String? {
+        participants.first { $0.id == id }?.avatar
+    }
 }
 
 private struct TransferRow: View {
     var from: String
+    var fromAvatar: String?
     var to: String
+    var toAvatar: String?
     var amount: Money
     var involvesMe: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text(from)
-            Image(systemName: "arrow.right")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(to)
-            Spacer()
+        HStack(spacing: Spacing.m) {
+            HStack(spacing: 3) {
+                AvatarView(name: from, avatar: fromAvatar, size: 26)
+                Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
+                AvatarView(name: to, avatar: toAvatar, size: 26)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(from).font(.subheadline.weight(involvesMe ? .semibold : .regular))
+                    .foregroundStyle(involvesMe ? Color(uiColor: .label) : Color(uiColor: .secondaryLabel))
+                Text("付给 \(to)").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+            }
+            .lineLimit(1)
+            Spacer(minLength: Spacing.s)
             Text(amount.formatted)
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
                 .monospacedDigit()
+                .foregroundStyle(involvesMe ? Color.accentColor : Color.primary)
         }
-        .font(.subheadline.weight(involvesMe ? .semibold : .regular))
-        .foregroundStyle(involvesMe ? .primary : .secondary)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(from) 转给 \(to) \(amount.formatted)")
     }
@@ -288,10 +230,14 @@ enum ExpenseDates {
 struct DayHeaderView: View {
     var day: DateComponents
     var rows: [ActivityRow] = []
+    var tripDay: Int?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-            Text(label)
+            Text(label).foregroundStyle(Color(uiColor: .label))
+            if let tripDay {
+                Text("第\(LedgerHeroView.kanji(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
+            }
             Spacer(minLength: 0)
             Text(ActivityRow.expenseTotals(rows).map(\.formatted).joined(separator: " · "))
                 .monospacedDigit()

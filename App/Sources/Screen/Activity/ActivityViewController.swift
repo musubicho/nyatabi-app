@@ -35,6 +35,7 @@ final class ActivityViewController: UIViewController {
     private let filterBar = ActivityFilterBar()
     private var settlement = Settlement(currency: "", rows: [], missingRates: [])
     private var myParticipantId: EntityID?
+    private var participants: [Participant] = []
     private var observations: [AnyDatabaseCancellable] = []
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
@@ -57,7 +58,7 @@ final class ActivityViewController: UIViewController {
         self.ledger = ledger
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
-        title = ledger.name
+        navigationItem.backButtonTitle = ledger.name
         configureNavigationMenu()
     }
 
@@ -73,17 +74,34 @@ final class ActivityViewController: UIViewController {
             UIAction(title: "账本设置", image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
-        ])), UIBarButtonItem(image: UIImage(systemName: "map"), primaryAction: UIAction { [weak self] _ in self?.openMap() })]
+        ]))]
         navigationItem.rightBarButtonItems?.first?.accessibilityLabel = "更多"
-        navigationItem.rightBarButtonItems?.last?.accessibilityLabel = "消费地图"
-        if !isReadOnly {
-            let write = UIBarButtonItem(image: UIImage(systemName: "square.and.pencil"), primaryAction: UIAction { [weak self] _ in
-                guard let self else { return }
-                ExpenseForm.present(from: self, ledger: ledger)
-            })
-            write.accessibilityLabel = "记一笔"
-            navigationItem.rightBarButtonItems?.append(write)
-        }
+    }
+
+    private func writeExpense() {
+        guard !isReadOnly else { return }
+        ExpenseForm.present(from: self, ledger: ledger)
+    }
+
+    private var headerCard: LedgerHeaderCard {
+        LedgerHeaderCard(
+            ledger: ledger, participants: participants, total: total, missingRates: missingRates,
+            expenseCount: allRows.count(where: { $0.kind == .expense }), settlement: settlement, myParticipantId: myParticipantId,
+            isReadOnly: isReadOnly,
+            onSettlement: { [weak self] in self?.showSettlement() },
+            onStats: { [weak self] in self?.openStats() },
+            onMap: { [weak self] in self?.openMap() },
+            onWrite: { [weak self] in self?.writeExpense() }
+        )
+    }
+
+    private func updateNavigationTitle() {
+        guard isViewLoaded, let indexPath = dataSource.indexPath(for: .balance) else { return }
+        let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
+        let cardBottom = collectionView.layoutAttributesForItem(at: indexPath)?.frame.maxY ?? 0
+        let scrolledPast = visibleTop > cardBottom - 40
+        navigationItem.title = scrolledPast ? ledger.name : nil
+        navigationItem.subtitle = scrolledPast ? headerCard.navigationSubtitle : nil
     }
 
     @available(*, unavailable)
@@ -199,18 +217,18 @@ final class ActivityViewController: UIViewController {
     private var settlementView: AnyView {
         AnyView(NavigationStack {
             List {
-                BalanceCardView(settlement: settlement, myParticipantId: myParticipantId) { [weak self] transfer in
+                BalanceCardView(settlement: settlement, myParticipantId: myParticipantId, participants: participants) { [weak self] transfer in
                     self?.confirmSettle(transfer)
                 }
                 .disabled(isReadOnly)
+                .listRowBackground(Color.cardBackground)
             }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
-            .listRowBackground(Color.cardBackground)
             .navigationTitle("分账")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) {
-                Button("完成") { [weak self] in self?.dismiss(animated: true) }
+                Button("完成", systemImage: "checkmark") { [weak self] in self?.dismiss(animated: true) }
             } }
         })
     }
@@ -350,14 +368,7 @@ final class ActivityViewController: UIViewController {
                 cell.contentConfiguration = content
                 cell.accessories = [.disclosureIndicator()]
             case .balance:
-                cell.contentConfiguration = UIHostingConfiguration {
-                    LedgerSummaryCardsView(
-                        total: total, missingRates: missingRates, expenseCount: allRows.count(where: { $0.kind == .expense }),
-                        settlement: settlement, myParticipantId: myParticipantId,
-                        onSettlement: { [weak self] in self?.showSettlement() },
-                        onStats: { [weak self] in self?.openStats() }
-                    )
-                }.margins(.all, 0)
+                cell.contentConfiguration = UIHostingConfiguration { headerCard }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 cell.accessories = []
                 return
@@ -405,7 +416,7 @@ final class ActivityViewController: UIViewController {
                 guard let row = rows[id] else { return }
                 cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }.margins(.vertical, 10).margins(.leading, Spacing.m)
                 cell.configurationUpdateHandler = Self.cardBackground
-                cell.accessories = [.disclosureIndicator()]
+                cell.accessories = []
             case .transfer(let id):
                 guard let row = rows[id] else { return }
                 cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }.margins(.vertical, 10).margins(.leading, Spacing.m)
@@ -418,7 +429,8 @@ final class ActivityViewController: UIViewController {
                 view.contentConfiguration = nil
                 return
             }
-            view.contentConfiguration = UIHostingConfiguration { DayHeaderView(day: day, rows: rows.values.filter { $0.day == day }) }
+            let tripDay = Calendar.current.date(from: day).flatMap { TripDay(startsOn: ledger.startsOn, endsOn: ledger.endsOn, on: $0) }?.index
+            view.contentConfiguration = UIHostingConfiguration { DayHeaderView(day: day, rows: rows.values.filter { $0.day == day }, tripDay: tripDay) }
                 .margins(.horizontal, Spacing.xs).margins(.top, Spacing.m).margins(.bottom, Spacing.s)
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { collectionView, indexPath, item in
@@ -454,6 +466,12 @@ final class ActivityViewController: UIViewController {
         observations.append(store.observeActivity(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] rows in
             self?.allRows = rows
             self?.applyFilter()
+        })
+        observations.append(ValueObservation.tracking { [ledger] db in
+            try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
+        }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] participants in
+            self?.participants = participants
+            self?.reloadBalance()
         })
         observations.append(store.observeSettlement(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] settlement in
             self?.settlement = settlement
@@ -518,6 +536,7 @@ final class ActivityViewController: UIViewController {
 
     private func reloadBalance() {
         settlementHost?.rootView = settlementView
+        updateNavigationTitle()
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(.balance) != nil else { return }
         snapshot.reconfigureItems([.balance, .filterResult].filter { snapshot.indexOfItem($0) != nil })
@@ -536,6 +555,7 @@ extension ActivityViewController {
 extension ActivityViewController: UICollectionViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         positionFilterBar()
+        updateNavigationTitle()
     }
 
     func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
@@ -552,7 +572,8 @@ extension ActivityViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         if case .receipt(let id) = dataSource.itemIdentifier(for: indexPath) { openReceipt(id); return }
         guard case .expense(let id) = dataSource.itemIdentifier(for: indexPath) else { return }
-        navigationController?.pushViewController(ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId), animated: true)
+        collectionView.deselectItem(at: indexPath, animated: true)
+        present(UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId)), animated: true)
     }
 }
 
