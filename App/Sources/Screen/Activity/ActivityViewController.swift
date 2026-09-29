@@ -159,6 +159,11 @@ final class ActivityViewController: UIViewController {
 
     private func exportLedger(to destination: LedgerExportController.Destination) {
         #if DEBUG
+        guard AccountModel.shared.isSignedIn else {
+            let alert = UIAlertController(title: "导出是 Pro 功能", message: "请先在设置中登录 Apple 账号，再订阅 Musubicho Pro。", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "好", style: .default))
+            return present(alert, animated: true)
+        }
         Task {
             await BillingModel.shared.refresh()
             if BillingModel.shared.isPro { startExport(to: destination) } else { present(UIHostingController(rootView: ProStoreView()), animated: true) }

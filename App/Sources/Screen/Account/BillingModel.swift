@@ -28,6 +28,7 @@ final class BillingModel {
     func refresh() async {
         guard let session else { return status = nil }
         do { status = try await AppServices.relay.billingStatus(sessionToken: session) } catch { message = error.localizedDescription }
+        for await result in Transaction.unfinished { await record(result) }
     }
 
     func record(_ result: VerificationResult<Transaction>) async {
