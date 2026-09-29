@@ -82,6 +82,22 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     #expect(Set(ledgerIds) == [ledger.id, local.id])
 }
 
+@Test func joiningALedgerTheAccountIsInReusesItsParticipant() async throws {
+    let relay = FakeRelay()
+    let phone = try Device(relay)
+    let tablet = try Device(relay)
+    let (ledger, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    try await phone.engine.share(ledgerId: ledger.id)
+    _ = try await phone.signIn("alice")
+    _ = try await tablet.signIn("alice")
+
+    try await tablet.engine.join(token: try await phone.client.createInvite(ledgerId: ledger.id, kind: .link).token)
+
+    #expect(try tablet.store.hasClaimed(ledgerId: ledger.id))
+    let mine = try await tablet.store.writer.read { try Member.filter(Column("actorId") == tablet.store.actorId.description).fetchAll($0) }
+    #expect(mine.map(\.participantId) == [me.id])
+}
+
 @Test func deletingTheAccountKeepsSoloLedgersEditableAndSharedOnesReadOnly() async throws {
     let relay = FakeRelay()
     let phone = try Device(relay)

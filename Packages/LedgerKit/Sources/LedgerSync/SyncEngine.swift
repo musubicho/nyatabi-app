@@ -42,6 +42,9 @@ public actor SyncEngine {
         let ledgerId = try await client.redeem(token: token)
         try store.markShared(ledgerId: ledgerId)
         try await sync(ledgerId: ledgerId)
+        if let account = try? await client.account() {
+            try store.autoClaim(ledgerId: ledgerId, deviceIds: account.deviceIds)
+        }
         return ledgerId
     }
 
