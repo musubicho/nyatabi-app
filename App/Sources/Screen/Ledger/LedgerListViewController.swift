@@ -277,8 +277,8 @@ final class LedgerListViewController: UICollectionViewController {
                 guard let row = rows.first(where: { $0.id == id }) else { return }
                 cell.contentConfiguration = UIHostingConfiguration {
                     LedgerHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: Date()),
-                                   onActivity: { [weak self] in self?.openLedger(row.ledger) },
-                                   onScan: { [weak self] source in self?.scan(row.ledger, source: source) })
+                                   onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
+                                   onWrite: { [weak self] in self?.writeManually(in: row.ledger) })
                 }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 return
@@ -517,6 +517,11 @@ private extension LedgerListViewController {
         targetId = row.id
         updateComposer()
         composer.focusInput(true)
+    }
+
+    func writeManually(in ledger: Ledger) {
+        composer.focusInput(false)
+        ExpenseForm.present(from: self, ledger: ledger)
     }
 
     func scan(_ ledger: Ledger, source: ReceiptSource) {

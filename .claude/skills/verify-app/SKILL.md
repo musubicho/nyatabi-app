@@ -45,7 +45,7 @@ sim-use tap --device $UDID --id debug-open; sim-use tap --device $UDID --label D
 
 Row ids (also the accessibility identifiers): `gallery-balance`, `gallery-expense-row`, `gallery-proposal`, `gallery-chat`, `gallery-map-preview`, `open-local-ai`, `open-activity`, `open-map`, `open-detail`, `open-ledger-settings`, `open-chat`, `open-agent-settings`, `open-sync`, `data-reset`. Picker `ai-source` switches the AI source between 云端 / 本地 / LobeHub (stored as `debug.aiSource`); cloud needs a signed-in account and a reachable server, local needs the env vars above or 本地 AI settings. There is no offline mock provider. `data-reset` wipes and reseeds without reinstalling.
 
-Composer: the text field's label is the hint (`Ask Agent…`), the send button is `发送给 AI`, the camera button `添加小票`.
+Composer: the text field's label is the hint (`Ask Agent…`), the send button is `发送给 AI`, the attachment button `添加小票` (拍照、照片图库); manual entry is `记一笔` in the ledger header and on the home trip card.
 
 ## Gotchas
 

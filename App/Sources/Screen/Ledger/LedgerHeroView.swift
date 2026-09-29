@@ -4,8 +4,8 @@ import SwiftUI
 struct LedgerHeroView: View {
     var row: LedgerHomeRow
     var day: TripDay?
-    var onActivity: () -> Void
     var onScan: (ReceiptSource) -> Void
+    var onWrite: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
@@ -33,16 +33,16 @@ struct LedgerHeroView: View {
             HStack(spacing: Spacing.s) {
                 faces
                 Spacer(minLength: Spacing.s)
-                Button("流水", action: onActivity)
-                    .buttonStyle(.plain).font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Color.primary.opacity(0.06), in: Capsule())
                 if !row.isReadOnly {
+                    Button("记一笔", action: onWrite)
+                        .buttonStyle(.plain).font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Color.primary.opacity(0.06), in: Capsule())
                     Menu {
                         Button("拍照", systemImage: "camera") { onScan(.camera) }
                         Button("照片图库", systemImage: "photo.on.rectangle") { onScan(.library) }
                     } label: {
-                        Text("拍小票").font(.subheadline.weight(.semibold)).foregroundStyle(Color.pageBackground)
+                        Label("拍小票", systemImage: "camera.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color.pageBackground)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(Color.accentColor, in: Capsule())
                     } primaryAction: { onScan(.camera) }

@@ -10,6 +10,9 @@ struct ExpenseFormView: View {
     let participants: [Participant]
     let currencies: [String]
     let base: ExpenseDraft
+    var ledgerName = ""
+    var settlementCurrency = ""
+    var rates: [String: Decimal] = [:]
     var onCancel: () -> Void
     var onSave: (ExpenseDraft) async throws -> Void
 
@@ -31,11 +34,19 @@ struct ExpenseFormView: View {
     @State private var originalCurrency: String
     @State private var error: String?
     @State private var saving = false
+    @State private var expanded: Bool
+    @State private var categoryTouched = false
+    @FocusState private var amountFocused: Bool
 
-    init(participants: [Participant], currencies: [String], base: ExpenseDraft, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
+    init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
+         rates: [String: Decimal] = [:], onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
         self.participants = participants
         self.currencies = currencies
         self.base = base
+        self.ledgerName = ledgerName
+        self.settlementCurrency = settlementCurrency
+        self.rates = rates
+        _expanded = State(initialValue: base.totalMinor > 0)
         self.onCancel = onCancel
         self.onSave = onSave
         _itemLines = State(initialValue: base.lines)
@@ -62,156 +73,204 @@ struct ExpenseFormView: View {
     private var isItemized: Bool { base.lines.count > 1 || base.lines.first.map { $0.name != base.merchant || $0.quantity > 1 } == true }
     private var timeZone: TimeZone { TimeZone(identifier: base.timeZone) ?? .current }
 
+    private var isNew: Bool { base.totalMinor == 0 }
+
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("商户或事项", text: $merchant)
-                    HStack {
-                        TextField("金额", text: $amount)
-                            .keyboardType(.decimalPad)
-                            .monospacedDigit()
-                            .disabled(isItemized)
-                        Picker("币种", selection: $currency) {
-                            ForEach(currencies, id: \.self) { Text($0).tag($0) }
-                        }
-                        .labelsHidden()
-                        .disabled(isItemized)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    AmountHeader(amount: $amount, currency: $currency, currencies: currencies, approx: approx, locked: isItemized, focus: $amountFocused)
+                        .padding(.horizontal, Spacing.xs)
+                    TextField("商户或事项", text: $merchant).modifier(CapsuleField())
+                    FormCard(title: "谁付的") {
+                        PeoplePicker(participants: participants, selected: [payer], dimsUnselected: false) { payer = $0 }
                     }
-                    Picker("分类", selection: $category) {
-                        Text("未分类").tag("")
-                        ForEach(Self.categories + (Self.categories.contains(category) || category.isEmpty ? [] : [category]), id: \.self) { Text($0).tag($0) }
-                    }
+                    if isItemized { itemCards } else { splitCard }
+                    metaChips
+                    if expanded { details }
                 }
-                Section("垫付人") {
-                    Picker("垫付人", selection: $payer) {
-                        ForEach(participants) { Text($0.name).tag($0.id) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                if isItemized {
-                    Section {
-                        Button("全部由所有人均摊") {
-                            for index in itemLines.indices {
-                                setItemConsumers(index, ids: Set(participants.map(\.id)))
-                            }
-                        }
-                        ForEach(itemLines.indices, id: \.self) { index in
-                            DisclosureGroup {
-                                ForEach(participants) { participant in
-                                    Toggle(participant.name, isOn: Binding(
-                                        get: { itemLines[index].consumers.contains { $0.participantId == participant.id } },
-                                        set: { selected in
-                                            var ids = Set(itemLines[index].consumers.map(\.participantId))
-                                            if selected { ids.insert(participant.id) } else { ids.remove(participant.id) }
-                                            setItemConsumers(index, ids: ids)
-                                        }
-                                    ))
-                                    .accessibilityLabel("\(itemLines[index].name)，\(participant.name)参与分摊")
-                                }
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(itemLines[index].name)
-                                        if itemLines[index].quantity > 1 { Text("× \(itemLines[index].quantity)").foregroundStyle(.secondary) }
-                                        Spacer()
-                                        Text(Money(minor: itemLines[index].amountMinor, currency: currency).formatted).monospacedDigit()
-                                    }
-                                    Text(itemSplitLabel(itemLines[index]))
-                                        .font(.caption)
-                                        .foregroundStyle(itemLines[index].consumers.isEmpty && itemLines[index].splitRule != .proportional ? Color.orange : Color.secondary)
-                                }
-                            }
-                        }
-                    } header: {
-                        Text("商品分摊 · \(itemLines.count) 项")
-                    } footer: {
-                        Text("点开商品选择由谁承担，选多人时均摊。付款人只表示谁先垫付；修改参与人会将该项改为均摊。")
-                    }
-                    Section("每人应承担") {
-                        if let totals = itemTotals {
-                            ForEach(participants) { participant in
-                                LabeledContent(participant.name, value: Money(minor: totals[participant.id, default: 0], currency: currency).formatted)
-                                    .monospacedDigit()
-                            }
-                        } else {
-                            Label("还有商品待分配", systemImage: "exclamationmark.circle")
-                                .foregroundStyle(.orange)
-                        }
-                    }
-                } else {
-                    Section {
-                        Picker("分摊方式", selection: $exactMode) {
-                            Text("均分").tag(false)
-                            Text("指定金额").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        ForEach(participants) { participant in
-                            if exactMode {
-                                HStack {
-                                    Text(participant.name)
-                                    TextField("0", text: Binding(
-                                        get: { exactAmounts[participant.id] ?? "" },
-                                        set: { exactAmounts[participant.id] = $0 }
-                                    ))
-                                    .keyboardType(.decimalPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .monospacedDigit()
-                                }
-                            } else {
-                                Toggle(participant.name, isOn: Binding(
-                                    get: { consumers.contains(participant.id) },
-                                    set: { if $0 { consumers.insert(participant.id) } else { consumers.remove(participant.id) } }
-                                ))
-                            }
-                        }
-                    } header: {
-                        Text(exactMode ? "按金额分摊" : "参与分摊 · \(consumers.count) 人")
-                    } footer: {
-                        if exactMode, let remaining = exactRemaining {
-                            Text(remaining.minor == 0 ? "已分完" : remaining.minor > 0 ? "还差 \(remaining.formatted)" : "超出 \(Money(minor: -remaining.minor, currency: currency).formatted)")
-                        }
-                    }
-                }
-                Section {
-                    DatePicker(spansDays ? "开始" : "时间", selection: $occurredAt)
-                    Toggle("跨天（住宿、租车）", isOn: $spansDays)
-                    if spansDays {
-                        DatePicker("结束", selection: $endsAt, in: occurredAt...)
-                    }
-                }
-                .environment(\.timeZone, timeZone)
-                Section {
-                    Toggle("标价币种不同", isOn: $hasOriginal)
-                    if hasOriginal {
-                        HStack {
-                            TextField("标价金额", text: $originalAmount)
-                                .keyboardType(.decimalPad)
-                                .monospacedDigit()
-                            Picker("标价币种", selection: $originalCurrency) {
-                                ForEach(Set(currencies + [originalCurrency]).sorted(), id: \.self) { Text($0).tag($0) }
-                            }
-                            .labelsHidden()
-                        }
-                    }
-                } footer: {
-                    Text("如支付宝按人民币扣款、小票标价日元。")
-                }
-                Section("备注") {
-                    TextField("备注", text: $note, axis: .vertical)
-                }
+                .padding(.horizontal, Spacing.l)
+                .padding(.bottom, Spacing.xl)
             }
-            .navigationTitle(base.totalMinor > 0 ? "编辑消费" : "记一笔")
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消", action: onCancel).disabled(saving) }
-                ToolbarItem(placement: .confirmationAction) { Button(saving ? "保存中…" : "保存", action: save).disabled(saving || merchant.trimmingCharacters(in: .whitespaces).isEmpty) }
+                ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark", action: onCancel).disabled(saving) }
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(isNew ? "记一笔" : "编辑消费").font(.headline)
+                        if !ledgerName.isEmpty { Text(ledgerName).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel)) }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存", systemImage: "checkmark", action: save)
+                        .disabled(saving || merchant.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
             }
+            .onChange(of: merchant) { _, name in
+                guard !categoryTouched, base.category == nil else { return }
+                category = CategoryPresets.preset(for: name)?.name ?? ""
+            }
+            .onAppear { if isNew { amountFocused = true } }
             .alert("保存失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
             .interactiveDismissDisabled(saving)
+            .environment(\.locale, Locale(identifier: "zh-Hans"))
         }
+    }
+
+    private var pickedCategory: Binding<String> {
+        Binding(get: { category }, set: { category = $0; categoryTouched = true })
+    }
+
+    private var approx: String? {
+        guard currency != settlementCurrency, let rate = rates[currency], let money = Money(parsing: amount, currency: currency) else { return nil }
+        return "≈ " + money.converted(to: settlementCurrency, rate: rate).formatted
+    }
+
+    private var splitHint: String {
+        if exactMode, let remaining = exactRemaining {
+            return remaining.minor == 0 ? "已分完" : remaining.minor > 0 ? "还差 \(remaining.formatted)" : "超出 \(Money(minor: -remaining.minor, currency: currency).formatted)"
+        }
+        guard !consumers.isEmpty else { return "至少选一人" }
+        guard let total = Money(parsing: amount, currency: currency), total.minor > 0 else { return "\(consumers.count) 人均分" }
+        return "\(consumers.count) 人均分 · 每人 \(Money(minor: total.minor / Int64(consumers.count), currency: currency).formatted)"
+    }
+
+    private var splitCard: some View {
+        FormCard(title: "谁分摊", hint: splitHint) {
+            if exactMode {
+                ForEach(participants) { participant in
+                    HStack(spacing: Spacing.s) {
+                        AvatarView(name: participant.name, avatar: participant.avatar, size: 28)
+                        Text(participant.name)
+                        Spacer()
+                        TextField("0", text: Binding(get: { exactAmounts[participant.id] ?? "" }, set: { exactAmounts[participant.id] = $0 }))
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
+                            .frame(width: 96).padding(.vertical, 5).padding(.horizontal, 8)
+                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                }
+            } else {
+                PeoplePicker(participants: participants, selected: consumers, dimsUnselected: true) { id in
+                    if consumers.contains(id) { consumers.remove(id) } else { consumers.insert(id) }
+                }
+            }
+        }
+    }
+
+    private var itemCards: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            FormCard(title: "商品分摊 · \(itemLines.count) 项") {
+                ForEach(itemLines.indices, id: \.self) { index in
+                    let line = itemLines[index]
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        HStack {
+                            Text(line.name)
+                            if line.quantity > 1 { Text("× \(line.quantity)").foregroundStyle(Color(uiColor: .secondaryLabel)) }
+                            Spacer()
+                            Text(Money(minor: line.amountMinor, currency: currency).formatted).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
+                        }
+                        PeoplePicker(participants: participants, selected: Set(line.consumers.map(\.participantId)), dimsUnselected: true, size: 30) { id in
+                            var ids = Set(itemLines[index].consumers.map(\.participantId))
+                            if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
+                            setItemConsumers(index, ids: ids)
+                        }
+                        Text(itemSplitLabel(line)).font(.caption)
+                            .foregroundStyle(line.consumers.isEmpty && line.splitRule != .proportional ? Color.orange : Color(uiColor: .secondaryLabel))
+                    }
+                    .padding(.vertical, Spacing.xs)
+                    if index < itemLines.count - 1 { Divider() }
+                }
+                Button("全部均摊") {
+                    for index in itemLines.indices { setItemConsumers(index, ids: Set(participants.map(\.id))) }
+                }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .background(Color.primary.opacity(0.06), in: Capsule())
+                .padding(.top, Spacing.xs)
+            }
+            FormCard(title: "每人应承担") {
+                if let totals = itemTotals {
+                    ForEach(participants.filter { totals[$0.id, default: 0] != 0 }) { participant in
+                        LabeledContent(participant.name, value: Money(minor: totals[participant.id, default: 0], currency: currency).formatted).monospacedDigit()
+                    }
+                } else {
+                    Label("还有商品待分配", systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                }
+            }
+        }
+    }
+
+    private var timeText: String {
+        let day = Calendar.current.isDateInToday(occurredAt) ? "今天" : occurredAt.formatted(.dateTime.month().day().locale(Locale(identifier: "zh-Hans")))
+        return day + " " + occurredAt.formatted(.dateTime.hour().minute().locale(Locale(identifier: "zh-Hans")))
+    }
+
+    private var metaChips: some View {
+        HStack(spacing: Spacing.s) {
+            Menu {
+                Picker("分类", selection: pickedCategory) {
+                    Text("未分类").tag("")
+                    ForEach(Self.categories, id: \.self) { Text($0).tag($0) }
+                }
+            } label: {
+                MetaChip(title: category.isEmpty ? "未分类" : category, image: CategoryStyle.illustration(for: category))
+            }
+            Button { withAnimation { expanded = true } } label: { MetaChip(title: timeText) }
+            Spacer(minLength: 0)
+            Button { withAnimation { expanded.toggle() } } label: {
+                MetaChip(title: expanded ? "收起" : "更多", tint: .accentColor)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            FormSectionTitle(text: "分类")
+            FormCard { CategoryGrid(category: pickedCategory) }
+            FormCard {
+                DatePicker(spansDays ? "开始" : "时间", selection: $occurredAt)
+                Divider()
+                Toggle("跨天（住宿、租车）", isOn: $spansDays)
+                if spansDays {
+                    Divider()
+                    DatePicker("结束", selection: $endsAt, in: occurredAt...)
+                }
+            }
+            .environment(\.timeZone, timeZone)
+            if !isItemized {
+                FormCard(title: "分摊方式") {
+                    Picker("分摊方式", selection: $exactMode) {
+                        Text("均分").tag(false)
+                        Text("指定金额").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+            FormCard {
+                Toggle("标价币种不同", isOn: $hasOriginal)
+                if hasOriginal {
+                    Divider()
+                    HStack {
+                        TextField("标价金额", text: $originalAmount).keyboardType(.decimalPad).monospacedDigit()
+                        Picker("标价币种", selection: $originalCurrency) {
+                            ForEach(Set(currencies + [originalCurrency]).sorted(), id: \.self) { Text($0).tag($0) }
+                        }
+                        .labelsHidden()
+                    }
+                }
+                Text("如支付宝按人民币扣款、小票标价日元。").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+            }
+            FormCard {
+                TextField("备注", text: $note, axis: .vertical)
+            }
+        }
+        .tint(.accentColor)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
     private func setItemConsumers(_ index: Int, ids: Set<EntityID>) {
@@ -319,7 +378,10 @@ enum ExpenseForm {
             )
             let currencies = Set(CurrencyPresets.common + inUse + [ledger.defaultCurrency, ledger.settlementCurrency, base.currency]).sorted()
             var controller: UIViewController?
-            let form = ExpenseFormView(participants: participants, currencies: currencies, base: base) {
+            let rates = try store.writer.read { try LedgerStore.fetchRates($0, ledgerId: ledger.id) }
+            let form = ExpenseFormView(participants: participants, currencies: currencies, base: base, ledgerName: ledger.name,
+                                       settlementCurrency: ledger.settlementCurrency,
+                                       rates: Dictionary(rates.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 })) {
                 controller?.dismiss(animated: true)
             } onSave: { draft in
                 guard try await !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }

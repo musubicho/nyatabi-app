@@ -76,6 +76,14 @@ final class ActivityViewController: UIViewController {
         ])), UIBarButtonItem(image: UIImage(systemName: "map"), primaryAction: UIAction { [weak self] _ in self?.openMap() })]
         navigationItem.rightBarButtonItems?.first?.accessibilityLabel = "更多"
         navigationItem.rightBarButtonItems?.last?.accessibilityLabel = "消费地图"
+        if !isReadOnly {
+            let write = UIBarButtonItem(image: UIImage(systemName: "square.and.pencil"), primaryAction: UIAction { [weak self] _ in
+                guard let self else { return }
+                ExpenseForm.present(from: self, ledger: ledger)
+            })
+            write.accessibilityLabel = "记一笔"
+            navigationItem.rightBarButtonItems?.append(write)
+        }
     }
 
     @available(*, unavailable)
@@ -296,10 +304,6 @@ final class ActivityViewController: UIViewController {
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         bottomBar.onModelTap = { [weak self] in self?.openChat() }
         bottomBar.attachmentMenu = UIMenu(children: [
-            UIAction(title: "手动记一笔", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in
-                guard let self else { return }
-                ExpenseForm.present(from: self, ledger: ledger)
-            },
             UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
             UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scanReceipt(source: .library) },
             UIAction(title: "聊天记录", image: UIImage(systemName: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
