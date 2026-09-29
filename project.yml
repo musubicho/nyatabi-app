@@ -88,7 +88,32 @@ targets:
           CODE_SIGN_ENTITLEMENTS: App/Musubicho.Debug.entitlements
         Release:
           CODE_SIGN_ENTITLEMENTS: App/Musubicho.entitlements
+  MusubichoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/UITests
+    dependencies:
+      - target: Musubicho
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.uitests
+        TEST_TARGET_NAME: Musubicho
+        GENERATE_INFOPLIST_FILE: true
 schemes:
+  CloudE2E:
+    build:
+      preActions:
+        - name: Build pi Agent runtime
+          script: /bin/sh "$SRCROOT/Packages/AgentSDK/Runtime/build-for-xcode.sh"
+          settingsTarget: Musubicho
+      targets:
+        Musubicho: all
+        MusubichoUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - MusubichoUITests
   Musubicho:
     build:
       preActions:

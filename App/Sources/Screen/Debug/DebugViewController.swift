@@ -92,8 +92,21 @@ final class DebugViewController: UIHostingController<DebugView> {
     }
 
     func open(_ id: String) {
+        if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
         guard let controller = makeController(id) else { return }
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func scanSampleReceipt(ledgerName: String) {
+        let store = AppServices.store
+        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "e2e-receipt.jpg")
+        guard let data = try? Data(contentsOf: file),
+              let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == ledgerName && Column("deletedAt") == nil).fetchOne($0) }),
+              let receipt = try? store.saveReceipt(ledgerId: ledger.id, original: data, image: data) else { return }
+        let activity = ActivityViewController(ledger: ledger)
+        navigationController?.pushViewController(activity, animated: false)
+        activity.loadViewIfNeeded()
+        activity.openReceipt(receipt.id, recognize: true)
     }
 
     private func makeController(_ id: String) -> UIViewController? {

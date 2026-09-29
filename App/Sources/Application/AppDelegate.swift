@@ -3,6 +3,12 @@ import UIKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-account-session"), arguments.indices.contains(index + 1) {
+            Keychain.write(arguments[index + 1], account: AccountModel.sessionKey)
+        }
+        #endif
         BillingModel.shared.start()
         return true
     }
