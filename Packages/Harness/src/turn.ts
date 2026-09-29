@@ -1,0 +1,202 @@
+import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
+import type { AiModel } from './agent/modelsRuntime.ts';
+import { configurationKey, type ModelConfig } from './configuration.ts';
+import { compactionPlan } from './context/compaction.ts';
+import { type ChatScope, chatMiddleware, memoryMiddleware } from './context/middlewares.ts';
+import { prepareContext } from './context/pipeline.ts';
+import { formatNumericDate } from './format.ts';
+import { graphemeCount, trimSwift } from './foundation.ts';
+import { newEntityId } from './ids.ts';
+import { memoryInput, parseCandidates } from './memory.ts';
+import type { Env, HarnessStore, LedgerReader } from './ports.ts';
+import { chatSystemPrompt } from './prompts/chat.ts';
+import { compactionLimits, compactionPrompt } from './prompts/compaction.ts';
+import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from './prompts/ledgerForm.ts';
+import { memoryLimits, memoryPrompt } from './prompts/memory.ts';
+import { ledgerSchema, toolDefinitions } from './tools/definitions.ts';
+import { decodeLedgerProposal, validateTool } from './tools/validate.ts';
+
+export interface HarnessHost {
+  store: HarnessStore;
+  reader: LedgerReader;
+  fetch: typeof globalThis.fetch;
+  emit(event: SessionEvent | { type: 'ledger_draft'; draft: unknown }): void | Promise<void>;
+}
+
+export interface Credentials {
+  model: ModelConfig;
+  apiKey: string;
+  env: Env;
+}
+
+export interface TurnRequest extends Credentials {
+  runId: string;
+  conversationId: string;
+  scope: ChatScope;
+  recover: boolean;
+}
+
+export interface Running<T> {
+  result: Promise<T>;
+  abort(): void;
+}
+
+const COMPACTION_TOO_LARGE = '历史内容超出单次整理上限，原始记录已保留。';
+const COMPACTION_INVALID = '历史整理未完成，请重试。原始记录已保留。';
+
+async function promptOnce(host: HarnessHost, credentials: Credentials, options: {
+  conversationId: string; systemPrompt: string; maxTokens: number; timeoutMs: number; input: string; signal: AbortSignal;
+}): Promise<string> {
+  const session = createAgentSession({
+    conversationId: options.conversationId, systemPrompt: options.systemPrompt,
+    model: { ...credentials.model, maxTokens: options.maxTokens } as AiModel, apiKey: credentials.apiKey, tools: [], timeoutMs: options.timeoutMs,
+  }, {
+    fetch: host.fetch,
+    checkpoint: async () => {},
+    executeTool: async () => { throw new FatalHostError('No tools'); },
+    onEvent: () => {},
+  });
+  const runId = newEntityId();
+  const abort = () => session.abort(runId);
+  options.signal.addEventListener('abort', abort, { once: true });
+  try {
+    const result = await session.run(runId, { id: `${runId}:input`, message: { role: 'user', content: [{ type: 'text', text: options.input }], timestamp: credentials.env.now } });
+    if (result.status !== 'complete') throw new Error(result.status === 'failed' ? result.error : 'Aborted');
+    const last = session.messages.at(-1)?.message;
+    if (last?.role !== 'assistant' || last.content.some(block => block.type === 'toolCall')) throw new Error('invalidResult');
+    return last.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('');
+  } finally {
+    options.signal.removeEventListener('abort', abort);
+    session.dispose();
+  }
+}
+
+async function compress(host: HarnessHost, request: TurnRequest, input: string, signal: AbortSignal): Promise<string> {
+  if (new TextEncoder().encode(input).length > 240_000) throw new Error(COMPACTION_TOO_LARGE);
+  let text: string;
+  try {
+    text = await promptOnce(host, request, { conversationId: request.runId, systemPrompt: compactionPrompt, ...compactionLimits, input, signal });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Error(COMPACTION_INVALID);
+  }
+  let summary: unknown;
+  try { summary = (JSON.parse(text) as { summary?: unknown }).summary; } catch { throw new Error(COMPACTION_INVALID); }
+  if (typeof summary !== 'string' || !trimSwift(summary, 'whitespacesAndNewlines') || graphemeCount(summary) > 8000) throw new Error(COMPACTION_INVALID);
+  return summary;
+}
+
+export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunResult> {
+  const controller = new AbortController();
+  let session: ReturnType<typeof createAgentSession> | undefined;
+  const { store, reader } = host;
+  const { runId, conversationId, scope, env } = request;
+  const context = { reader, env, conversationId };
+  const result = (async (): Promise<RunResult> => {
+    try {
+      if (request.recover) {
+        for (const pending of await store.pendingCalls(conversationId)) {
+          const outcome = await validateTool(pending.name, JSON.parse(pending.arguments), context);
+          await store.commitToolExecution({ conversationId, runId, assistantMessageId: pending.assistantMessageId, toolCallId: pending.id,
+            name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
+        }
+      }
+      const systemPrompt = chatSystemPrompt(scope.kind);
+      const tools = toolDefinitions(scope.kind);
+      const key = configurationKey(request.model, systemPrompt, tools);
+      const plan = await compactionPlan(store, runId, env.now);
+      const compaction = plan ? { plan, summary: await compress(host, request, plan.input, controller.signal), evaluatedAt: env.now } : undefined;
+      if (controller.signal.aborted) return { status: 'aborted' };
+      const prepared = await prepareContext(store, {
+        runId, afterTools: false, configurationKey: key, systemPrompt, compaction,
+        middleware: chatMiddleware(store, reader, env, scope, runId), newId: () => newEntityId(env.now),
+      });
+      session = createAgentSession({
+        conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
+        history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn'],
+      }, {
+        fetch: host.fetch,
+        checkpoint: (identity, entry) => store.checkpoint(identity.conversationId, identity.runId, entry.id, JSON.stringify(entry.message)),
+        executeTool: async call => {
+          let committed;
+          try {
+            const outcome = await validateTool(call.name, call.arguments, context);
+            committed = await store.commitToolExecution({ conversationId, runId, assistantMessageId: call.messageId, toolCallId: call.toolCallId,
+              name: call.name, arguments: JSON.stringify(call.arguments), outcome });
+          } catch (error) {
+            throw new FatalHostError(error instanceof Error ? error.message : String(error));
+          }
+          if (committed.isError) throw new Error(committed.errorMessage ?? '工具执行失败');
+          const { content, details } = JSON.parse(committed.resultJSON);
+          return { content, details };
+        },
+        hook: async () => {
+          const next = await prepareContext(store, {
+            runId, afterTools: true, configurationKey: key, systemPrompt,
+            middleware: [memoryMiddleware(store, reader)], newId: () => newEntityId(env.now),
+          });
+          return { messages: next.entries.map(entry => entry.message) };
+        },
+        onEvent: event => host.emit(event),
+      });
+      if (controller.signal.aborted) return { status: 'aborted' };
+      return await session.run(runId);
+    } catch (error) {
+      if (controller.signal.aborted) return { status: 'aborted' };
+      return { status: 'failed', error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      session?.dispose();
+    }
+  })();
+  return { result, abort: () => { controller.abort(); session?.abort(runId); } };
+}
+
+export async function extractMemories(host: HarnessHost, credentials: Credentials): Promise<void> {
+  const signal = new AbortController().signal;
+  for (let job = await host.store.nextMemoryJob(); job; job = await host.store.nextMemoryJob()) {
+    try {
+      const input = memoryInput(job, await host.store.memories(job.ledgerId));
+      const output = await promptOnce(host, credentials, { conversationId: job.runId, systemPrompt: memoryPrompt, ...memoryLimits, input, signal });
+      await host.store.completeMemoryJob(job.runId, parseCandidates(output, job));
+    } catch (error) {
+      await host.store.failMemoryJob(job.runId, error instanceof Error ? error.constructor.name : 'Error');
+      return;
+    }
+  }
+}
+
+export interface LedgerFormRequest extends Credentials {
+  conversationId: string;
+  knowsMe: boolean;
+  form: LedgerFormDraft;
+  text: string;
+  history: StoredMessage[];
+}
+
+export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest): Running<{ result: RunResult; history: StoredMessage[] }> {
+  const { env } = request;
+  const session = createAgentSession({
+    conversationId: request.conversationId,
+    systemPrompt: ledgerFormPrompt(request.knowsMe, formatNumericDate(env.now, env.timeZone, env.locale)),
+    model: request.model as AiModel, apiKey: request.apiKey, history: request.history,
+    tools: [{ name: ledgerFormTool.name, label: ledgerFormTool.label, description: ledgerFormTool.description, parameters: ledgerSchema as never }],
+  }, {
+    fetch: host.fetch,
+    checkpoint: async () => {},
+    executeTool: async call => {
+      let draft;
+      try { draft = decodeLedgerProposal(call.arguments); } catch (error) { throw new Error((error as Error).message); }
+      await host.emit({ type: 'ledger_draft', draft });
+      return { content: [{ type: 'text', text: ledgerFormTool.resultText }], details: {} };
+    },
+    onEvent: event => host.emit(event),
+  });
+  const runId = newEntityId(env.now);
+  const result = (async () => {
+    const outcome = await session.run(runId, { id: `${runId}:input`, message: { role: 'user', content: [{ type: 'text', text: ledgerFormInput(request.form, request.text) }], timestamp: env.now } });
+    const history = session.messages;
+    session.dispose();
+    return { result: outcome, history };
+  })();
+  return { result, abort: () => session.abort(runId) };
+}

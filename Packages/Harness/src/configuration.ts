@@ -12,7 +12,7 @@ export interface ModelConfig {
   contextWindow: number;
   maxTokens: number;
   thinkingLevel?: string;
-  cost: Record<string, number>;
+  cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
 }
 
 export function configurationKey(model: ModelConfig, systemPrompt: string, tools: ToolDefinition[]): string {
