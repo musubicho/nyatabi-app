@@ -1,11 +1,19 @@
 import GRDB
 import LedgerDomain
 import LedgerPersistence
+import LedgerSync
 import SwiftUI
 
 struct AgentMemoryView: View {
+    struct Item: Identifiable {
+        var id: String
+        var text: String
+        var ledgerId: EntityID?
+        var evidence: String?
+    }
+
     @Environment(\.dismiss) private var dismiss
-    @State private var memories: [AgentMemory] = []
+    @State private var memories: [Item] = []
     @State private var ledgerNames: [EntityID: String] = [:]
     @State private var error: String?
 
@@ -33,33 +41,52 @@ struct AgentMemoryView: View {
                             Text(memory.text)
                             Text(memory.ledgerId.map { "账本 · \(ledgerNames[$0] ?? "已归档账本")" } ?? "通用偏好")
                                 .font(.caption).foregroundStyle(.secondary)
-                            Text("原话：\(memory.evidence)")
-                                .font(.caption).foregroundStyle(.secondary)
+                            if let evidence = memory.evidence {
+                                Text("原话：\(evidence)")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                         .swipeActions {
-                            Button("忘记", role: .destructive) {
-                                do { try AppServices.store.forgetMemory(id: memory.id); reload() }
-                                catch { self.error = error.localizedDescription }
-                            }
+                            Button("忘记", role: .destructive) { Task { await forget(memory) } }
                         }
                     }
                 }
             }
             .navigationTitle("记忆")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
-            .onAppear(perform: reload)
-            .refreshable { reload() }
+            .task { await reload() }
+            .refreshable { await reload() }
         }
     }
 
-    private func reload() {
+    private func reload() async {
         do {
-            ledgerNames = try AppServices.store.writer.read { db in
+            ledgerNames = try await AppServices.store.writer.read { db in
                 Dictionary(uniqueKeysWithValues: try Ledger.fetchAll(db).map { ($0.id, $0.name) })
             }
-            memories = try AppServices.store.memories(allLedgers: true).filter { !$0.deleted }
+            if AISource.isCloud {
+                guard let token = AISource.sessionToken else { return memories = [] }
+                memories = try await AppServices.relay.memories(sessionToken: token).map { Item(id: $0.id, text: $0.text, ledgerId: $0.ledgerId) }
+            } else {
+                memories = try AppServices.store.memories(allLedgers: true).filter { !$0.deleted }
+                    .map { Item(id: $0.id, text: $0.text, ledgerId: $0.ledgerId, evidence: $0.evidence) }
+            }
             error = nil
+        } catch {
+            self.error = AppServices.syncMessage(for: error)
         }
-        catch { self.error = error.localizedDescription }
+    }
+
+    private func forget(_ memory: Item) async {
+        do {
+            if AISource.isCloud, let token = AISource.sessionToken {
+                try await AppServices.relay.forgetMemory(sessionToken: token, id: memory.id)
+            } else {
+                try AppServices.store.forgetMemory(id: memory.id)
+            }
+            await reload()
+        } catch {
+            self.error = AppServices.syncMessage(for: error)
+        }
     }
 }

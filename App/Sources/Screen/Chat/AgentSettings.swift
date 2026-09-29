@@ -27,7 +27,6 @@ struct AgentSettings: Equatable {
     var model: String
     var baseURL: String
     var apiKey: String
-    var readsImages: Bool
 
     static func load() -> AgentSettings {
         let defaults = UserDefaults.standard
@@ -36,15 +35,14 @@ struct AgentSettings: Equatable {
             provider: provider,
             model: defaults.string(forKey: "agent.model.\(provider.rawValue)") ?? provider.defaultModel,
             baseURL: defaults.string(forKey: "agent.baseURL") ?? "https://api.openai.com/v1",
-            apiKey: Keychain.read(account: provider.rawValue) ?? "",
-            readsImages: readsImages(provider)
+            apiKey: Keychain.read(account: provider.rawValue) ?? ""
         )
         #if DEBUG
         let env = ProcessInfo.processInfo.environment
         if settings.apiKey.isEmpty, let key = env["AGENT_API_KEY"] {
             let provider = AgentProviderKind(rawValue: env["AGENT_PROVIDER"] ?? "") ?? .anthropic
             return AgentSettings(provider: provider, model: env["AGENT_MODEL"] ?? provider.defaultModel, baseURL: env["AGENT_BASE_URL"] ?? settings.baseURL,
-                                 apiKey: key, readsImages: env["AGENT_VISION"].map { $0 == "1" } ?? (provider == .anthropic))
+                                 apiKey: key)
         }
         #endif
         return settings
@@ -55,12 +53,7 @@ struct AgentSettings: Equatable {
         defaults.set(provider.rawValue, forKey: "agent.provider")
         defaults.set(model, forKey: "agent.model.\(provider.rawValue)")
         defaults.set(baseURL, forKey: "agent.baseURL")
-        defaults.set(readsImages, forKey: "agent.vision.\(provider.rawValue)")
         Keychain.write(apiKey, account: provider.rawValue)
-    }
-
-    static func readsImages(_ provider: AgentProviderKind) -> Bool {
-        UserDefaults.standard.object(forKey: "agent.vision.\(provider.rawValue)") as? Bool ?? (provider == .anthropic)
     }
 
     var isConfigured: Bool {
@@ -78,7 +71,7 @@ struct AgentSettings: Equatable {
         }
         return AgentConfiguration(conversationID: conversationId.description, systemPrompt: systemPrompt,
             model: AgentModel(id: model, api: provider == .anthropic ? .anthropic : .openAI, baseURL: url,
-                              supportsImages: readsImages, maxTokens: provider == .anthropic ? 16_000 : 0), apiKey: apiKey)
+                              maxTokens: provider == .anthropic ? 16_000 : 0), apiKey: apiKey)
     }
 
 }

@@ -7,22 +7,14 @@ public struct CloudTurnContext: Sendable {
     public var timeZone: String
     public var actorId: EntityID
     public var displayName: String?
-    public var defaultTargetId: EntityID?
 
-    public init(locale: String, timeZone: String, actorId: EntityID, displayName: String?, defaultTargetId: EntityID?) {
+    public init(locale: String, timeZone: String, actorId: EntityID, displayName: String?) {
         self.locale = locale
         self.timeZone = timeZone
         self.actorId = actorId
         self.displayName = displayName
-        self.defaultTargetId = defaultTargetId
     }
 
-    var frame: [String: any Sendable] {
-        var frame: [String: any Sendable] = ["env": ["locale": locale, "timeZone": timeZone, "actorId": actorId.description]]
-        frame["displayName"] = displayName
-        frame["defaultTargetId"] = defaultTargetId?.description
-        return frame
-    }
 }
 
 public struct CloudQuota: Equatable, Sendable {
@@ -44,6 +36,8 @@ public final class CloudChat {
     public var onChange: (() -> Void)?
     public var onStreamingUpdate: ((EntityID, String) -> Void)?
     public var onConversationChange: (() -> Void)?
+    public var defaultTargetId: EntityID?
+    public var prepare: (() async -> Void)?
 
     private static let pendingCardsKey = "cloud.pendingCards"
     private let store: LedgerStore
@@ -97,7 +91,7 @@ public final class CloudChat {
             if failed.agentMessageId?.hasSuffix(":failure") == true { _ = try store.writer.write { try failed.delete($0) } }
             begin {
                 try await self.ensureOpen()
-                var frame = self.context().frame
+                var frame = self.frame()
                 frame["type"] = "run.retry"
                 frame["runId"] = previous.description
                 let (started, frames) = try await self.socket.startRun(frame, resendable: false)
@@ -169,16 +163,23 @@ public final class CloudChat {
 
     private func startTurn(_ user: Message, images: [AgentImage], receiptId: EntityID?) async throws -> (EntityID, EntityID?, AsyncStream<ServerFrame>) {
         try await ensureOpen()
-        var frame = context().frame
+        var frame = frame()
         frame["type"] = "turn.start"
         frame["conversationId"] = conversation.id.description
         frame["messageId"] = user.id.description
         frame["text"] = user.text
         frame["receiptId"] = receiptId?.description
         if !images.isEmpty { frame["images"] = images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] } }
-        if case .ledger = scope { frame["defaultTargetId"] = nil }
         let (started, frames) = try await socket.startRun(frame, resendable: true)
         return (try Self.runId(started), user.id, frames)
+    }
+
+    private func frame() -> [String: any Sendable] {
+        let env = context()
+        var frame: [String: any Sendable] = ["env": ["locale": env.locale, "timeZone": env.timeZone, "actorId": env.actorId.description]]
+        frame["displayName"] = env.displayName
+        if case .home = scope { frame["defaultTargetId"] = defaultTargetId?.description }
+        return frame
     }
 
     private static func runId(_ frame: ServerFrame) throws -> EntityID {
@@ -225,6 +226,7 @@ public final class CloudChat {
     }
 
     private func ensureOpen() async throws {
+        await prepare?()
         guard !opened else { return }
         guard let token = sessionToken() else { throw RelayError.unauthorized }
         let server = try await relay.openConversation(sessionToken: token, scope: scope, id: conversation.id)

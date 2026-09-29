@@ -6,6 +6,7 @@ struct BillingSection: View {
     @State private var model = BillingModel.shared
     @State private var showsStore = false
     @State private var managesSubscription = false
+    var onShowMemory: () -> Void
 
     var body: some View {
         Section {
@@ -40,8 +41,9 @@ struct BillingSection: View {
             } else {
                 ProgressView()
             }
+            Button("已保存的记忆", action: onShowMemory)
         } header: {
-            Text("AI 额度")
+            Text("AI 助手")
         } footer: {
             if let message = model.message { Text(message).foregroundStyle(.red) }
         }

@@ -24,7 +24,7 @@ private struct Harness {
     func chat() throws -> CloudChat {
         try CloudChat(store: store, relay: client, socket: socket, scope: .home, defaults: UserDefaults(suiteName: EntityID().description)!,
                       sessionToken: { [token] in token },
-                      context: { CloudTurnContext(locale: "zh-CN", timeZone: "Asia/Tokyo", actorId: EntityID(), displayName: "小明", defaultTargetId: nil) })
+                      context: { CloudTurnContext(locale: "zh-CN", timeZone: "Asia/Tokyo", actorId: EntityID(), displayName: "小明") })
     }
 
     func messages(_ chat: CloudChat) throws -> [Message] {

@@ -13,7 +13,7 @@ final class AgentMemoryExtractor {
     private let log = Logger(subsystem: "dev.innei.musubicho", category: "memory")
 
     func start() {
-        guard task == nil, AgentSettings.load().isConfigured else { return }
+        guard task == nil, AISource.current == .local, AgentSettings.load().isConfigured else { return }
         task = Task { [self] in
             defer { task = nil }
             let store = AppServices.store

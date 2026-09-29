@@ -10,9 +10,20 @@ struct DebugView: View {
     var onOpen: (String) -> Void
     var onReset: () -> Void
     @State private var confirmingReset = false
+    @AppStorage(AISource.debugKey) private var aiSource = AISource.cloud
 
     var body: some View {
         List {
+            Section("AI") {
+                Picker("AI 来源", selection: $aiSource) {
+                    ForEach(AISource.allCases) { Text($0.title).tag($0) }
+                }
+                .accessibilityIdentifier("ai-source")
+                .onChange(of: aiSource) { _, source in
+                    if source == .cloud { CloudImporter.shared.start() }
+                }
+                row("open-local-ai", "本地 AI", "cpu")
+            }
             Section("组件") {
                 ForEach(DebugGallery.allCases) { row($0.id, $0.title, $0.symbol) }
             }
@@ -22,7 +33,7 @@ struct DebugView: View {
                 row("open-detail", "最近一笔消费详情", "doc.text.magnifyingglass")
                 row("open-ledger-settings", "账本设置 / 汇率", "gearshape")
                 row("open-chat", "Agent Chat", "sparkles")
-                row("open-agent-settings", "AI 设置", "key")
+                row("open-agent-settings", "应用设置", "gearshape.2")
                 row("open-sync", "同步", "arrow.triangle.2.circlepath")
             }
             Section("数据") {
@@ -121,6 +132,8 @@ final class DebugViewController: UIHostingController<DebugView> {
             return try? ChatViewController(ledger: fixtures.ledger)
         case "open-agent-settings":
             return AgentSettingsViewController()
+        case "open-local-ai":
+            return LocalAISettingsViewController()
         case "open-sync":
             let controller = UIHostingController(rootView: SyncDebugView())
             controller.title = "同步"

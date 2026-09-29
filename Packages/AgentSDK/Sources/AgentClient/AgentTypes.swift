@@ -69,12 +69,12 @@ public struct AgentModel: Codable, Sendable {
     // Required by the provider model contract; pricing is not calculated by this facade.
     private var cost = ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0]
 
-    public init(id: String, api: API, baseURL: URL, provider: String? = nil, supportsImages: Bool = false,
+    public init(id: String, api: API, baseURL: URL, provider: String? = nil,
                 reasoning: Bool = false, contextWindow: Int = 200_000, maxTokens: Int = 0,
                 thinkingLevel: AgentThinkingLevel? = nil) {
         self.id = id; name = id; self.api = api; self.baseURL = baseURL
         self.provider = provider ?? (api == .anthropic ? "anthropic" : "openai")
-        self.reasoning = reasoning; input = supportsImages ? [.text, .image] : [.text]
+        self.reasoning = reasoning; input = [.text, .image]
         self.contextWindow = contextWindow; self.maxTokens = maxTokens; self.thinkingLevel = thinkingLevel
     }
 }

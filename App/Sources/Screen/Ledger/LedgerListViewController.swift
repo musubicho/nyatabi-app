@@ -31,7 +31,7 @@ final class LedgerListViewController: UICollectionViewController {
         let settings = UIBarButtonItem(image: UIImage(systemName: "gearshape"), primaryAction: UIAction { [weak self] _ in
             self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
         })
-        settings.accessibilityLabel = "AI 设置"
+        settings.accessibilityLabel = "应用设置"
         let create = UIBarButtonItem(systemItem: .add, primaryAction: UIAction { [weak self] _ in self?.createLedger() })
         create.accessibilityLabel = "新建账本"
         let join = UIBarButtonItem(image: UIImage(systemName: "person.2.wave.2"), primaryAction: UIAction { [weak self] _ in
@@ -148,7 +148,7 @@ final class LedgerListViewController: UICollectionViewController {
         alert.addAction(UIAlertAction(title: "好", style: .default))
         if offerSettings {
             alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
-                self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
+                self?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
             })
         }
         present(alert, animated: true)
@@ -373,7 +373,7 @@ private extension LedgerListViewController {
                 navigationController.pushViewController(chat, animated: false)
             } catch {
                 reclaimComposer()
-                showError(error, offerSettings: !AgentSettings.load().isConfigured)
+                showError(error, offerSettings: AISource.unavailableReason != nil)
             }
         }
     }

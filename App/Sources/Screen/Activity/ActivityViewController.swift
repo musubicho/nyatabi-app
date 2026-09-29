@@ -158,7 +158,7 @@ final class ActivityViewController: UIViewController {
     }
 
     private func exportLedger(to destination: LedgerExportController.Destination) {
-        #if DEBUG
+        guard AISource.isCloud else { return startExport(to: destination) }
         guard AccountModel.shared.isSignedIn else {
             let alert = UIAlertController(title: "导出是 Pro 功能", message: "请先在设置中登录 Apple 账号，再订阅 Musubicho Pro。", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "好", style: .default))
@@ -168,9 +168,6 @@ final class ActivityViewController: UIViewController {
             await BillingModel.shared.refresh()
             if BillingModel.shared.isPro { startExport(to: destination) } else { present(UIHostingController(rootView: ProStoreView()), animated: true) }
         }
-        #else
-        startExport(to: destination)
-        #endif
     }
 
     private func startExport(to destination: LedgerExportController.Destination) {
@@ -241,8 +238,8 @@ final class ActivityViewController: UIViewController {
         } catch {
             let alert = UIAlertController(title: "小票已保存，暂时无法识别", message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "稍后重试", style: .cancel))
-            alert.addAction(UIAlertAction(title: "AI 设置", style: .default) { [weak self] _ in
-                self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
+            alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
+                self?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
             })
             (navigationController?.topViewController ?? self).present(alert, animated: true)
         }
@@ -323,9 +320,9 @@ final class ActivityViewController: UIViewController {
                 configureBottomBar()
                 let alert = UIAlertController(title: "发送失败", message: error.localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: "好", style: .cancel))
-                if !AgentSettings.load().isConfigured {
+                if AISource.unavailableReason != nil {
                     alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
-                        self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
+                        self?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
                     })
                 }
                 present(alert, animated: true)

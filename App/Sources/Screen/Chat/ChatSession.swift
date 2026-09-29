@@ -3,12 +3,16 @@ import Foundation
 import GRDB
 import LedgerDomain
 import LedgerPersistence
+import LedgerSync
 
 @MainActor
 final class ChatSession {
     let scope: ChatScope
-    let conversation: Conversation
-    var defaultTargetId: EntityID?
+    private(set) var conversation: Conversation
+    var defaultTargetId: EntityID? {
+        didSet { cloud?.defaultTargetId = defaultTargetId }
+    }
+    let cloud: CloudChat?
     private let store = AppServices.store
     private var task: Task<Void, Never>?
     private var runtime: HarnessSession?
@@ -16,19 +20,57 @@ final class ChatSession {
     private var activeTextId: String?
     private var activeText = ""
     private var lastFlush = Date.distantPast
-    private(set) var streamingMessageId: EntityID?
-    private(set) var streamingText = ""
-    private(set) var toolStatus: String?
+    private var localStreamingMessageId: EntityID?
+    private var localStreamingText = ""
+    private var localToolStatus: String?
     var onStreamingUpdate: ((EntityID, String) -> Void)?
     var onStreamingStateChange: (() -> Void)?
     var onRunError: ((String) -> Void)?
+    var onConversationChange: (() -> Void)?
 
-    var isStreaming: Bool { task != nil }
+    var isStreaming: Bool { cloud?.isRunning ?? (task != nil) }
+    var streamingMessageId: EntityID? { cloud.map(\.streamingMessageId) ?? localStreamingMessageId }
+    var streamingText: String { cloud?.streamingText ?? localStreamingText }
+    var toolStatus: String? {
+        guard let cloud else { return localToolStatus }
+        if let name = cloud.toolName { return Self.toolStatus(name) }
+        return cloud.isRunning && !cloud.isConnected ? "连接中…" : nil
+    }
 
     init(scope: ChatScope, defaultTargetId: EntityID? = nil) throws {
         self.scope = scope
+        if AISource.isCloud {
+            let cloud = try CloudChat(store: store, relay: AppServices.relay, socket: AppServices.agentSocket, scope: scope.conversationScope,
+                                      sessionToken: { AISource.sessionToken }, context: AISource.cloudContext)
+            cloud.defaultTargetId = defaultTargetId
+            cloud.prepare = { await CloudImporter.shared.wait() }
+            self.cloud = cloud
+            conversation = cloud.conversation
+        } else {
+            cloud = nil
+            conversation = try store.openConversation(scope: scope.conversationScope)
+        }
         self.defaultTargetId = defaultTargetId
-        conversation = try store.openConversation(scope: scope.conversationScope)
+        cloud?.onChange = { [weak self] in self?.onStreamingStateChange?() }
+        cloud?.onStreamingUpdate = { [weak self] id, text in self?.onStreamingUpdate?(id, text) }
+        cloud?.onConversationChange = { [weak self] in
+            guard let self, let cloud = self.cloud else { return }
+            conversation = cloud.conversation
+            onConversationChange?()
+        }
+    }
+
+    func resume() {
+        guard let cloud else { return }
+        Task { await cloud.resume() }
+    }
+
+    private static func toolStatus(_ name: String) -> String {
+        switch name {
+        case "propose_ledger": "正在生成新账本卡片…"
+        case "propose_repayment": "正在生成还款卡片…"
+        default: "正在生成记账卡片…"
+        }
     }
 
     func targetLedger(for message: Message) -> Ledger? {
@@ -39,8 +81,9 @@ final class ChatSession {
 
     @discardableResult
     func send(_ text: String, images: [AgentImage] = []) throws -> EntityID {
+        if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        if let cloud { return try cloud.send(text, images: images) }
         guard task == nil else { throw AgentStoreError.busy }
-        guard AgentSettings.load().isConfigured else { throw ChatSessionError.notConfigured }
         let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images)
         run(prepared)
         return prepared.run.userMessageId
@@ -49,7 +92,12 @@ final class ChatSession {
     func recognizeReceipt(_ receipt: ReceiptStatus) throws {
         guard task == nil else { throw AgentStoreError.busy }
         guard receipt.receipt.expenseId == nil, !receipt.hasProposal else { return }
-        guard AgentSettings.load().isConfigured, AgentSettings.load().readsImages else { throw ChatSessionError.notConfigured }
+        if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        if let cloud {
+            let image = try store.receiptImage(id: receipt.receipt.id, original: false)
+            try cloud.send("记这张小票", images: [AgentImage(mimeType: "image/jpeg", data: image)], receiptId: receipt.receipt.id)
+            return
+        }
         if let runId = receipt.runId, ["failed", "aborted", "interrupted"].contains(receipt.runStatus ?? "") {
             do {
                 if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true); return }
@@ -59,8 +107,9 @@ final class ChatSession {
     }
 
     func retry(_ assistant: Message) throws {
+        if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        if let cloud { return try cloud.retry(assistant) }
         guard task == nil else { throw AgentStoreError.busy }
-        guard AgentSettings.load().isConfigured else { throw ChatSessionError.notConfigured }
         guard let runId = assistant.agentRunId else {
             let user = try store.writer.read { db in
                 try Message.filter(Column("conversationId") == conversation.id.description && Column("role") == "user" && Column("createdAt") < assistant.createdAt)
@@ -75,17 +124,24 @@ final class ChatSession {
     }
 
     func stop() {
+        if let cloud { return cloud.stop() }
         task?.cancel()
     }
 
     func accept(_ proposal: Message, place: Candidate? = nil) throws {
         guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
-        if proposal.kind == .repayment { return try store.acceptRepayment(messageId: proposal.id, ledgerId: ledger.id) }
-        try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id, place: place)
+        if proposal.kind == .repayment {
+            try store.acceptRepayment(messageId: proposal.id, ledgerId: ledger.id)
+            cloud?.accepted(proposal, expenseId: nil, ledgerId: nil)
+            return
+        }
+        let expense = try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id, place: place)
+        cloud?.accepted(proposal, expenseId: expense.id, ledgerId: scope.ledger == nil ? ledger.id : nil)
     }
 
     func acceptLedger(_ proposal: Message, myName: String? = nil) throws -> Ledger {
         let ledger = try store.acceptLedgerProposal(messageId: proposal.id, myName: myName)
+        cloud?.accepted(proposal, expenseId: nil, ledgerId: ledger.id)
         guard ledger.defaultCurrency != ledger.settlementCurrency else { return ledger }
         Task.detached { [store] in
             guard let result = try? await ExchangeRateFetcher.fetch(settlement: ledger.settlementCurrency, currencies: [ledger.defaultCurrency]) else { return }
@@ -100,6 +156,7 @@ final class ChatSession {
 
     func dismiss(_ proposal: Message) {
         try? store.dismissProposal(messageId: proposal.id)
+        cloud?.dismissed(proposal)
     }
 
     private func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
@@ -153,8 +210,8 @@ final class ChatSession {
             task = nil
             activeTextId = nil
             activeText = ""
-            streamingMessageId = nil
-            toolStatus = nil
+            localStreamingMessageId = nil
+            localToolStatus = nil
             onStreamingStateChange?()
         }
         onStreamingStateChange?()
@@ -178,24 +235,20 @@ final class ChatSession {
             if let message = try store.writer.read({ db in
                 try Message.filter(Column("conversationId") == conversation.id.description && Column("agentMessageId") == id).fetchOne(db)
             }) {
-                streamingMessageId = message.id
-                streamingText = activeText
+                localStreamingMessageId = message.id
+                localStreamingText = activeText
                 onStreamingUpdate?(message.id, activeText)
             }
         case .messageEnded:
-            if let id = streamingMessageId {
-                streamingMessageId = nil
+            if let id = localStreamingMessageId {
+                localStreamingMessageId = nil
                 onStreamingUpdate?(id, activeText)
             }
         case .toolStarted(let call):
-            toolStatus = switch call.name {
-            case "propose_ledger": "正在生成新账本卡片…"
-            case "propose_repayment": "正在生成还款卡片…"
-            default: "正在生成记账卡片…"
-            }
+            localToolStatus = Self.toolStatus(call.name)
             onStreamingStateChange?()
         case .toolEnded:
-            toolStatus = nil
+            localToolStatus = nil
             onStreamingStateChange?()
         case .messageStarted, .settled: break
         }
@@ -204,6 +257,10 @@ final class ChatSession {
 }
 
 private enum ChatSessionError: LocalizedError {
-    case notConfigured
-    var errorDescription: String? { "未配置 AI 服务" }
+    case unavailable(String)
+    var errorDescription: String? {
+        switch self {
+        case .unavailable(let reason): reason
+        }
+    }
 }

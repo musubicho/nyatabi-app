@@ -54,6 +54,12 @@ final class ChatViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshProviderState()
+        session.resume()
+        guard session.cloud != nil else { return }
+        Task { [weak self] in
+            await BillingModel.shared.refresh()
+            self?.refreshProviderState()
+        }
     }
 
     override func viewIsAppearing(_ animated: Bool) {
@@ -131,11 +137,8 @@ final class ChatViewController: UIViewController {
         }
         composer.onStop = { [weak self] in self?.session.stop() }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
-        let openSettings: () -> Void = { [weak self] in
-            self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
-        }
-        composer.onNoticeTap = openSettings
-        composer.onModelTap = openSettings
+        composer.onNoticeTap = { [weak self] in self?.openNotice() }
+        composer.onModelTap = { [weak self] in self?.openNotice() }
     }
 
     private func mountComposer() {
@@ -316,7 +319,11 @@ final class ChatViewController: UIViewController {
         session.onStreamingStateChange = { [weak self] in
             guard let self else { return }
             composer.isStreaming = session.isStreaming
-            composer.notice = session.toolStatus ?? (AgentSettings.load().isConfigured ? nil : "未配置 AI 服务，点击设置")
+            refreshProviderState()
+        }
+        session.onConversationChange = { [weak self] in
+            self?.observation = nil
+            self?.observe()
         }
         session.onRunError = { [weak self] message in
             let alert = UIAlertController(title: "保存失败", message: message, preferredStyle: .alert)
@@ -485,14 +492,6 @@ final class ChatViewController: UIViewController {
         guard cancelSendAnimation == nil, pinnedToBottom else { return }
         updateBottomInset()
         scrollToBottom()
-    }
-
-    private func refreshProviderState() {
-        let settings = AgentSettings.load()
-        let configured = settings.isConfigured
-        composer.notice = configured ? nil : "未配置 AI 服务，点击设置"
-        composer.modelTitle = settings.model
-        composer.isEnabled = configured
     }
 }
 

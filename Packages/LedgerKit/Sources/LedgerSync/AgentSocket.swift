@@ -129,9 +129,11 @@ public actor AgentSocket {
         }
     }
 
-    public func ledgerForm(_ frame: [String: any Sendable]) throws -> AsyncThrowingStream<ServerFrame, Error> {
+    public func ledgerForm(_ frame: Data) throws -> AsyncThrowingStream<ServerFrame, Error> {
+        guard var object = try JSONSerialization.jsonObject(with: frame) as? [String: Any] else { throw AgentSocketError.offline }
         let requestId = UUID().uuidString
-        let json = try Self.encode(frame, requestId: requestId)
+        object["requestId"] = requestId
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self)
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: ServerFrame.self)
         register(requestId, Request(json: json, resendable: false, waiter: .stream(continuation)))
         return stream

@@ -17,7 +17,7 @@ final class DeviceTests: XCTestCase {
         let provider = try LoopbackProvider()
         let base = try await provider.start()
         defer { provider.close() }
-        var settings = AgentSettings(provider: .openai, model: "fixture", baseURL: base + "/v1", apiKey: "fixture-secret", readsImages: false)
+        var settings = AgentSettings(provider: .openai, model: "fixture", baseURL: base + "/v1", apiKey: "fixture-secret")
         settings.save()
         let store = AppServices.store
         let (ledger, _) = try store.createLedger(name: "Device SDK verification", currency: "USD", myName: "me")
@@ -68,7 +68,7 @@ final class DeviceTests: XCTestCase {
         try FileManager.default.removeItem(at: keyURL)
         defer { Keychain.write("", account: AgentProviderKind.openai.rawValue) }
         AgentSettings(provider: .openai, model: "deepseek-flash", baseURL: "https://api.deepseek.com",
-                      apiKey: key, readsImages: false).save()
+                      apiKey: key).save()
         let store = AppServices.store
         let name = "Agent Chat 真机测试 " + UUID().uuidString.prefix(8)
         let home = try ChatSession(scope: .home)
