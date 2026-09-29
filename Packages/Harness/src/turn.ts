@@ -21,6 +21,21 @@ export interface HarnessHost {
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
   emit(event: SessionEvent | { type: 'ledger_draft'; draft: unknown }): void | Promise<void>;
+  usage?(record: UsageRecord): void | Promise<void>;
+}
+
+export type UsageKind = 'turn' | 'memory' | 'compaction' | 'ledgerForm';
+
+export interface UsageRecord {
+  kind: UsageKind;
+  runId: string | null;
+  usage: { input: number; cacheRead: number; cacheWrite: number; output: number };
+}
+
+async function reportUsage(host: HarnessHost, kind: UsageKind, runId: string | null, event: SessionEvent) {
+  if (!host.usage || event.type !== 'message_end' || event.entry.message.role !== 'assistant') return;
+  const usage = (event.entry.message as { usage?: Partial<UsageRecord['usage']> }).usage ?? {};
+  await host.usage({ kind, runId, usage: { input: usage.input ?? 0, cacheRead: usage.cacheRead ?? 0, cacheWrite: usage.cacheWrite ?? 0, output: usage.output ?? 0 } });
 }
 
 export interface Credentials {
@@ -46,6 +61,7 @@ const COMPACTION_INVALID = '历史整理未完成，请重试。原始记录已�
 
 async function promptOnce(host: HarnessHost, credentials: Credentials, options: {
   conversationId: string; systemPrompt: string; maxTokens: number; timeoutMs: number; input: string; signal: AbortSignal;
+  usage: { kind: UsageKind; runId: string };
 }): Promise<string> {
   const session = createAgentSession({
     conversationId: options.conversationId, systemPrompt: options.systemPrompt,
@@ -54,7 +70,7 @@ async function promptOnce(host: HarnessHost, credentials: Credentials, options: 
     fetch: host.fetch,
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools'); },
-    onEvent: () => {},
+    onEvent: event => reportUsage(host, options.usage.kind, options.usage.runId, event),
   });
   const runId = newEntityId();
   const abort = () => session.abort(runId);
@@ -75,7 +91,9 @@ async function compress(host: HarnessHost, request: TurnRequest, input: string, 
   if (new TextEncoder().encode(input).length > 240_000) throw new Error(COMPACTION_TOO_LARGE);
   let text: string;
   try {
-    text = await promptOnce(host, request, { conversationId: request.runId, systemPrompt: compactionPrompt, ...compactionLimits, input, signal });
+    text = await promptOnce(host, request, {
+      conversationId: request.runId, systemPrompt: compactionPrompt, ...compactionLimits, input, signal, usage: { kind: 'compaction', runId: request.runId },
+    });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new Error(COMPACTION_INVALID);
@@ -137,7 +155,10 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
           });
           return { messages: next.entries.map(entry => entry.message) };
         },
-        onEvent: event => host.emit(event),
+        onEvent: async event => {
+          await reportUsage(host, 'turn', runId, event);
+          await host.emit(event);
+        },
       });
       if (controller.signal.aborted) return { status: 'aborted' };
       return await session.run(runId);
@@ -156,7 +177,9 @@ export async function extractMemories(host: HarnessHost, credentials: Credential
   for (let job = await host.store.nextMemoryJob(); job; job = await host.store.nextMemoryJob()) {
     try {
       const input = memoryInput(job, await host.store.memories(job.ledgerId));
-      const output = await promptOnce(host, credentials, { conversationId: job.runId, systemPrompt: memoryPrompt, ...memoryLimits, input, signal });
+      const output = await promptOnce(host, credentials, {
+        conversationId: job.runId, systemPrompt: memoryPrompt, ...memoryLimits, input, signal, usage: { kind: 'memory', runId: job.runId },
+      });
       await host.store.completeMemoryJob(job.runId, parseCandidates(output, job));
     } catch (error) {
       await host.store.failMemoryJob(job.runId, error instanceof Error ? error.constructor.name : 'Error');
@@ -189,7 +212,10 @@ export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest):
       await host.emit({ type: 'ledger_draft', draft });
       return { content: [{ type: 'text', text: ledgerFormTool.resultText }], details: {} };
     },
-    onEvent: event => host.emit(event),
+    onEvent: async event => {
+      await reportUsage(host, 'ledgerForm', null, event);
+      await host.emit(event);
+    },
   });
   const runId = newEntityId(env.now);
   const result = (async () => {

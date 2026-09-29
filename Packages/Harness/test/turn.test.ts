@@ -23,9 +23,10 @@ const reader: LedgerReader = {
   pendingReceiptIds: async () => [], receipt: async () => null, referenceMessages: async () => [], proposalCards: async () => [],
 };
 
-function sse(deltas: unknown[], finish = 'stop') {
+function sse(deltas: unknown[], finish = 'stop', usage?: unknown) {
   const chunks = [...deltas.map(delta => ({ delta, finish_reason: null })), { delta: {}, finish_reason: finish }];
-  const text = chunks.map(choice => `data: ${JSON.stringify({ id: 'r', choices: [{ index: 0, ...choice }] })}\n\n`).join('') + 'data: [DONE]\n\n';
+  const text = chunks.map(choice => `data: ${JSON.stringify({ id: 'r', choices: [{ index: 0, ...choice }] })}\n\n`).join('')
+    + (usage ? `data: ${JSON.stringify({ id: 'r', choices: [], usage })}\n\n` : '') + 'data: [DONE]\n\n';
   return new Response(text, { headers: { 'content-type': 'text/event-stream' } });
 }
 const toolCall = (name: string, args: unknown) =>
@@ -109,4 +110,19 @@ test('assistLedgerForm emits the normalized draft and keeps the conversation his
   const draft = events.find(e => e.type === 'ledger_draft').draft;
   assert.deepEqual([draft.name, draft.members], ['冲绳', ['小林']]);
   assert.equal(history.length, 4);
+});
+
+test('the usage callback reports every model response with its kind and run', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', '你好');
+  const records: any[] = [];
+  const billed = (replies: Response[]) => ({ ...host(store, replies), usage: (record: any) => { records.push(record); } });
+  const tokens = { prompt_tokens: 1000, prompt_cache_hit_tokens: 800, completion_tokens: 50 };
+  await runTurn(billed([sse([{ content: '好' }], 'stop', tokens)]), { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+  store.jobs.push({ runId: 'J1', text: '以后聚餐默认均摊', ledgerId: 'L1' });
+  await extractMemories(billed([sse([{ content: '{"memories":[]}' }], 'stop', tokens)]), { model, apiKey: 'k', env });
+  const form = { name: '', note: '', members: [], currency: 'JPY', settlementCurrency: 'JPY' };
+  await assistLedgerForm(billed([sse([{ content: '好' }], 'stop', tokens)]), { conversationId: 'F1', knowsMe: true, form, text: '去冲绳', history: [], model, apiKey: 'k', env }).result;
+  assert.deepEqual(records.map(r => [r.kind, r.runId]), [['turn', 'R1'], ['memory', 'J1'], ['ledgerForm', null]]);
+  assert.deepEqual(records[0].usage, { input: 200, cacheRead: 800, cacheWrite: 0, output: 50 });
 });
