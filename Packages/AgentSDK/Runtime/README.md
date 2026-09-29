@@ -15,7 +15,7 @@ corepack pnpm verify:jsc
 python3 verification/run.py --ios <booted-simulator-udid>
 ```
 
-单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装仍在 `src/session.ts`。`dist/` 只是本地编译中间产物，不入库。
+单元测试使用 Node 24 自带 runner；JSC 验证编译真实 Swift 宿主并请求本地 HTTP fixture，不连接付费模型服务。`dist/agent.js` 是 browser-target IIFE，导出 `MusubichoAgent.configure/run/abort/dispose` 与原生回调入口；TS 会话封装在 `Packages/Harness/src/agent/session.ts`。`dist/` 只是本地编译中间产物，不入库。
 
 运行时源码使用 TypeScript，入口为 `src/jsc.ts`。`pnpm build` 先执行 `tsc --noEmit` 类型检查，再由 Rolldown 编译打包为 JavaScriptCore 可执行的 `dist/agent.js`；类型检查失败会阻断构建。
 
@@ -23,11 +23,11 @@ TypeScript 和构建脚本位于 AgentSDK 包内的 `Runtime`；`pnpm-lock.yaml`
 
 ## Kansoku runtime 迁移
 
-迁移基于 Kansoku `8fa9a03f5fa666d0c6ceca95a7e197f70f63e277` 的 [agentSession.ts](https://github.com/kansoku-trade/kansoku/blob/8fa9a03f5fa666d0c6ceca95a7e197f70f63e277/packages/core/src/ai/agents/agentSession.ts)、`modelsRuntime.ts` 和 `conversationEngine.ts` 的职责划分，按 iOS 宿主适配：
+迁移基于 Kansoku `8fa9a03f5fa666d0c6ceca95a7e197f70f63e277` 的 [agentSession.ts](https://github.com/kansoku-trade/kansoku/blob/8fa9a03f5fa666d0c6ceca95a7e197f70f63e277/packages/core/src/ai/agents/agentSession.ts)、`modelsRuntime.ts` 和 `conversationEngine.ts` 的职责划分，按 iOS 宿主适配。Harness 迁移到 TS 后，前三个文件移到 `Packages/Harness/src/agent/`，由本包 `src/jsc.ts` 引用；本包 `src/` 只保留 JSC 入口、globals 与原生 fetch。
 
-- `src/agentSession.ts`：pi Agent、回合互斥、终态检查、取消、可选整轮超时，以及最多 5 次网络重试（间隔 1/2/4/8/16 秒）。取消和关闭会中断退避等待；超时会取消底层请求，等待其退出后才释放回合。
-- `src/modelsRuntime.ts`：统一 provider 调用，传递 Keychain 注入的凭据和原生 fetch，支持模型 thinkingLevel 的会话配置、OpenRouter 会话亲和头。每个会话独立持有凭据，不引入 Node 环境变量、文件凭据或桌面 OAuth。
-- `src/session.ts`：记账会话适配，负责稳定消息 ID、检查点、工具回调和 UI 事件；持久化继续由 Swift/GRDB 完成。工具执行前和继续请求前必须完成检查点。
+- `agentSession.ts`：pi Agent、回合互斥、终态检查、取消、可选整轮超时，以及最多 5 次网络重试（间隔 1/2/4/8/16 秒）。取消和关闭会中断退避等待；超时会取消底层请求，等待其退出后才释放回合。
+- `modelsRuntime.ts`：统一 provider 调用，传递 Keychain 注入的凭据和原生 fetch，支持模型 thinkingLevel 的会话配置、OpenRouter 会话亲和头。每个会话独立持有凭据，不引入 Node 环境变量、文件凭据或桌面 OAuth。
+- `session.ts`：记账会话适配，负责稳定消息 ID、检查点、工具回调和 UI 事件；持久化继续由 Swift/GRDB 完成。工具执行前和继续请求前必须完成检查点。
 - `src/jsc.ts`：TS 与 Swift 的 JSON 桥接入口。`PiAgentRuntime.swift` 承担 JSC 队列、URLSession、定时器与原生资源清理。
 
 当前 pi 0.85.1 不允许在 assistant 消息后直接 `continue()`，因此重试只从内存上下文移除末尾失败回复，保留原始检查点和已完成工具结果。鉴权失败、主动取消、检查点或事件回调失败均不自动重试。Kansoku 的股票工具、文件存储、用量日志和桌面模型目录不属于这个 iOS runtime。
@@ -58,7 +58,7 @@ JS 在 provider 加载前安装 Web API globals。UTF-8 编解码通过原生 Fo
 - JS stream 高水位 64 KiB，原生每块最多 16 KiB；耗尽消费额度时暂停 URLSessionDataTask，读取后恢复。
 - 非流式响应读取上限 1 MiB；请求空闲超时 60 秒、总资源超时 300 秒。不实现通用浏览器 fetch 或二进制/多部分上传。
 
-`pnpm test` 覆盖 provider、工具和检查点，以及网络重试上限、退避取消、整轮超时和 OpenRouter 会话头。JSC 验证使用 20 个本地请求（含 Swift SDK 闭环），包含工具提交后的一次 503 恢复，并检查工具没有重复执行、鉴权头没有跨源泄露。macOS 与 iOS Simulator 均可通过上面的命令运行。
+`Packages/Harness` 的 `pnpm test`（`test/agent-session.test.ts`）覆盖 provider、工具和检查点，以及网络重试上限、退避取消、整轮超时和 OpenRouter 会话头；本包 `pnpm test` 覆盖传输层的 UTF-8 解码、背压与非 2xx 响应。JSC 验证使用 20 个本地请求（含 Swift SDK 闭环），包含工具提交后的一次 503 恢复，并检查工具没有重复执行、鉴权头没有跨源泄露。macOS 与 iOS Simulator 均可通过上面的命令运行。
 
 ## GRDB 持久化接入约定
 

@@ -5,7 +5,7 @@ description: Use when asked to run, launch, screenshot, or visually verify the M
 
 # Verify App in Simulator
 
-Build → terminate → reinstall → launch → check screen with `describe-ui` → tap by accessibility label → screenshot. Never guess tap coordinates; never pass `CODE_SIGNING_ALLOWED=NO`.
+Build → terminate → reinstall → launch → check screen with `sim-use describe-ui` → tap by accessibility label or `@N` alias → screenshot. Use `sim-use`, not `axe`: under Xcode 27 (DeviceHub) `axe tap` reports success but never reaches the app. Never guess tap coordinates; never pass `CODE_SIGNING_ALLOWED=NO`.
 
 ## Commands
 
@@ -13,52 +13,51 @@ Build → terminate → reinstall → launch → check screen with `describe-ui`
 cd ~/git/innei-repo/accounting-ios
 S=<session scratchpad dir>                          # set this; screenshots go here
 xcodegen generate                                   # Musubicho.xcodeproj is gitignored
-DEST='platform=iOS Simulator,name=iPhone 17 Pro'
+UDID=2A11521C-A47C-4442-81A6-7C86F87B1E99             # iPhone 18 Pro / iOS 27.0; two sims share the name, so use the UDID
+DEST="platform=iOS Simulator,id=$UDID"
 xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" -derivedDataPath DerivedData build 2>&1 | grep -E "error:|BUILD"
 # optional, package tests only:
 xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" -derivedDataPath DerivedData test 2>&1 | grep -E "error:|✘|✔ Test run|TEST"
 
-xcrun simctl boot "iPhone 17 Pro" 2>/dev/null; xcrun simctl bootstatus "iPhone 17 Pro" -b
-UDID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['state']=='Booted'][0])")
-xcrun simctl terminate booted dev.innei.musubicho 2>/dev/null
-xcrun simctl uninstall booted dev.innei.musubicho  # only when you need a fresh DB (Debug seed runs on empty DB)
-xcrun simctl install booted DerivedData/Build/Products/Debug-iphonesimulator/Musubicho.app
-xcrun simctl launch booted dev.innei.musubicho
-# chat page with a real provider (Debug only, no Keychain needed):
-SIMCTL_CHILD_AGENT_PROVIDER=openai SIMCTL_CHILD_AGENT_BASE_URL="$OPENAI_PROXY_URL" SIMCTL_CHILD_AGENT_MODEL=gpt-4o-mini SIMCTL_CHILD_AGENT_API_KEY="$OPENAI_API_KEY" xcrun simctl launch booted dev.innei.musubicho
-open -a Simulator                                   # only if the user wants to watch; screenshots work without it
+xcrun simctl boot $UDID 2>/dev/null; xcrun simctl bootstatus $UDID -b
+xcrun simctl terminate $UDID dev.innei.musubicho 2>/dev/null
+xcrun simctl uninstall $UDID dev.innei.musubicho  # only when you need a fresh DB (Debug seed runs on empty DB)
+xcrun simctl install $UDID DerivedData/Build/Products/Debug-iphonesimulator/Musubicho.app
+xcrun simctl launch $UDID dev.innei.musubicho
+# chat page with a local provider (Debug only, no Keychain needed); Debug builds default to the cloud AI source:
+SIMCTL_CHILD_AGENT_PROVIDER=openai SIMCTL_CHILD_AGENT_BASE_URL="$OPENAI_PROXY_URL" SIMCTL_CHILD_AGENT_MODEL=gpt-4o-mini SIMCTL_CHILD_AGENT_API_KEY="$OPENAI_API_KEY" xcrun simctl launch $UDID dev.innei.musubicho -debug.aiSource local
 
-axe describe-ui --udid $UDID | grep '"AXLabel" : "'   # confirm you are on the ledger list and read labels
-axe tap --label "日本旅行 2026.09, JPY" --udid $UDID   # list rows are "name, currency"
-axe tap --label "Ask Agent…" --udid $UDID; axe tap -x 200 -y 810 --udid $UDID   # open chat, focus composer
-axe type "How much did we spend?" --udid $UDID; axe tap --label "Up" --udid $UDID   # ASCII only; "Up" is the send button
-axe swipe --start-x 200 --start-y 700 --end-x 200 --end-y 150 --udid $UDID
-xcrun simctl io booted screenshot "$S/activity.png" 2>/dev/null   # then Read the PNG
+sim-use describe-ui --device $UDID                    # confirm you are on the ledger list; gives @N aliases
+sim-use tap --device $UDID --label "日本旅行 2026.09, JPY"   # list rows are "name, currency"
+sim-use tap --device $UDID --label "Ask Agent…"       # open chat / focus composer
+sim-use paste --device $UDID "我们一共花了多少？"; sim-use tap --device $UDID --label "发送给 AI"
+sim-use swipe --device $UDID --from 200,700 --to 200,150
+xcrun simctl io $UDID screenshot "$S/activity.png" 2>/dev/null   # then Read the PNG
 ```
 
 ## Debug page (Debug builds only)
 
 ```bash
-xcrun simctl launch booted dev.innei.musubicho -debug-open                    # land on the Debug page
-xcrun simctl launch booted dev.innei.musubicho -debug-open gallery-proposal   # jump straight to one row
-axe tap --id debug-open --udid $UDID                                           # ladybug button on the ledger list
+xcrun simctl launch $UDID dev.innei.musubicho -debug-open                    # land on the Debug page
+xcrun simctl launch $UDID dev.innei.musubicho -debug-open gallery-proposal   # jump straight to one row
+sim-use tap --device $UDID --id debug-open; sim-use tap --device $UDID --label Debug   # avatar menu on the ledger list
 ```
 
-Row ids (also the accessibility identifiers): `gallery-balance`, `gallery-expense-row`, `gallery-proposal`, `gallery-chat`, `open-activity`, `open-detail`, `open-ledger-settings`, `open-chat`, `open-agent-settings`, `data-reset`. Toggle `mock-agent` switches Chat to the offline scripted provider: a number in the message produces an expense card, "fail" produces an error, anything else streams sample Markdown. Use it instead of a real key when you only need to check UI. `data-reset` wipes and reseeds without reinstalling.
+Row ids (also the accessibility identifiers): `gallery-balance`, `gallery-expense-row`, `gallery-proposal`, `gallery-chat`, `gallery-map-preview`, `open-local-ai`, `open-activity`, `open-map`, `open-detail`, `open-ledger-settings`, `open-chat`, `open-agent-settings`, `open-sync`, `data-reset`. Picker `ai-source` switches the AI source between 云端 / 本地 / LobeHub (stored as `debug.aiSource`); cloud needs a signed-in account and a reachable server, local needs the env vars above or 本地 AI settings. There is no offline mock provider. `data-reset` wipes and reseeds without reinstalling.
 
-Composer send button has no accessibility label: tap `-x 361 -y 807`; focus the text field with `-x 175 -y 742` (iPhone 17 Pro).
+Composer: the text field's label is the hint (`Ask Agent…`), the send button is `发送给 AI`, the camera button `添加小票`.
 
 ## Gotchas
 
 | Symptom | Fix |
 |---|---|
 | App is not on the ledger list after launch | Old process survived. `terminate` then `launch` again; re-check with `describe-ui`. |
-| Tap did nothing | Coordinates missed. Use `--label`; get labels from `describe-ui`. |
-| "Apple 账户验证" dialog covers the app | `axe tap --label "以后" --udid $UDID`, then retry. |
+| Tap did nothing | Coordinates missed, or you used `axe`. Use `sim-use tap --label` / `@N`; get them from `describe-ui`. |
+| "Apple 账户验证" dialog covers the app | `sim-use tap --device $UDID --label "以后"`, then retry. |
 | Seed data missing or stale | Uninstall before install; seed only runs when the DB has no ledger. |
-| `osascript` / System Events clicks | Don't. They don't reach the Simulator; `axe` does. |
+| `osascript` / System Events clicks | Don't. They don't reach the Simulator; `sim-use` does. |
 | `No display specified` on screenshot | Harmless stderr noise. |
-| `axe type` fails on Chinese | It only types ASCII. Ask in English. |
+| Chinese text input | Use `sim-use paste`; it goes through the pasteboard and bypasses the IME. |
 | App crashed | `ls -t ~/Library/Logs/DiagnosticReports/Musubicho-*.ips \| head -1`, read `faultingThread` frames from the JSON body. |
 | Build says `'v26' is unavailable` | Package platforms use `.iOS("26.0")`, not `.v26`. |
 

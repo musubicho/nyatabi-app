@@ -8,7 +8,7 @@ Swift 6 Agent SDK，公开模块为 `AgentClient`。支持 iOS 26 / macOS 26。
 - `AgentEvent`：类型化消息、文本增量、工具和终态事件。
 - `checkpoint`：可等待的持久化屏障，保存成功后才继续工具调用。
 
-包不依赖账本业务、GRDB 或 UIKit。Pi 和 JavaScriptCore 属于内部实现。运行时 TypeScript 在本包的 `Runtime` 目录，由仓库的 Xcode 前置步骤生成脚本，业务代码不传脚本路径。
+包不依赖账本业务、GRDB 或 UIKit。Pi 和 JavaScriptCore 属于内部实现。运行时 TypeScript 在本包的 `Runtime` 目录，Agent 会话、工具与上下文管道来自 `Packages/Harness`，由仓库的 Xcode 前置步骤打包成脚本，业务代码不传脚本路径。
 
 ```swift
 import AgentClient
