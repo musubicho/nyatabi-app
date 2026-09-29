@@ -1,5 +1,6 @@
 import { checkContextText } from '../parity/context.ts';
 import { checkDates } from '../parity/dates.ts';
+import { checkMemory } from '../parity/memory.ts';
 import { checkPipeline } from '../parity/pipeline.ts';
 import { checkPrompts } from '../parity/prompts.ts';
 import type { Fixture } from '../parity/support.ts';
@@ -23,6 +24,7 @@ const checks: [string, (fixture: Fixture) => string[] | Promise<string[]>][] = [
   ['tools-home', checkTools],
   ['ledger-conversation', checkTools],
   ['home-conversation', checkTools],
+  ['ledger-conversation', checkMemory],
 ];
 
 (async () => {

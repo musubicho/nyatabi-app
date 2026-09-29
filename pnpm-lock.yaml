@@ -168,12 +168,9 @@ importers:
 
   Packages/AgentSDK/Runtime:
     dependencies:
-      '@earendil-works/pi-agent-core':
-        specifier: 0.85.1
-        version: 0.85.1(ws@8.22.0)
-      '@earendil-works/pi-ai':
-        specifier: 0.85.1
-        version: 0.85.1(ws@8.22.0)
+      '@musubicho/harness':
+        specifier: workspace:*
+        version: link:../../Harness
       abort-controller:
         specifier: 3.0.0
         version: 3.0.0
@@ -204,6 +201,13 @@ importers:
         version: 6.0.3
 
   Packages/Harness:
+    dependencies:
+      '@earendil-works/pi-agent-core':
+        specifier: 0.85.1
+        version: 0.85.1(ws@8.22.0)
+      '@earendil-works/pi-ai':
+        specifier: 0.85.1
+        version: 0.85.1(ws@8.22.0)
     devDependencies:
       '@types/node':
         specifier: 24.10.1

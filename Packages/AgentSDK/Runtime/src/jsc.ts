@@ -1,6 +1,6 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
-import { createAgentSession, FatalHostError, type SessionConfig } from './session.ts';
+import { createAgentSession, FatalHostError, type SessionConfig } from '@musubicho/harness/agent';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
 export { receiveHTTP } from './nativeFetch.ts';

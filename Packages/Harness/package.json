@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./agent": "./src/agent/session.ts"
   },
   "scripts": {
     "check": "tsc --noEmit",
@@ -14,5 +15,9 @@
     "@types/node": "24.10.1",
     "typescript": "^6.0.3",
     "rolldown": "1.2.11"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "0.85.1",
+    "@earendil-works/pi-ai": "0.85.1"
   }
 }

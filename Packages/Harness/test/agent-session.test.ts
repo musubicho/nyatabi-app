@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { Model } from '@earendil-works/pi-ai';
-import { createAgentSession, type SessionConfig, type SessionEvent, type SessionHost, type StoredMessage } from '../src/session.ts';
+import { createAgentSession, type SessionConfig, type SessionEvent, type SessionHost, type StoredMessage } from '../src/agent/session.ts';
 
 const model: Model<'openai-completions'> = {
   id: 'fixture', name: 'fixture', api: 'openai-completions', provider: 'openai',

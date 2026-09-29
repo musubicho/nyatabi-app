@@ -14,3 +14,4 @@ Packages/LedgerKit/Package.resolved
 Packages/AgentSDK/Sources/AgentClient/Resources/agent.js
 
 *.pycnode_modules/
+__pycache__/
