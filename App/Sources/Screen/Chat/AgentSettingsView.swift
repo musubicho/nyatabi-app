@@ -77,7 +77,10 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
     init() {
         super.init(rootView: AgentSettingsView(onSave: {}))
         title = "应用设置"
-        rootView = AgentSettingsView { [weak self] in self?.navigationController?.popViewController(animated: true) }
+        rootView = AgentSettingsView { [weak self] in
+            guard let self else { return }
+            if navigationController?.viewControllers.first === self { dismiss(animated: true) } else { navigationController?.popViewController(animated: true) }
+        }
     }
 
     @available(*, unavailable)

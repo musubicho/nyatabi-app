@@ -170,3 +170,16 @@ private struct Fixture {
     let categories = try f.store.writer.read { try LedgerStore.fetchCategories($0, ledgerId: f.ledger.id) }
     #expect(categories == ["餐饮", "交通"])
 }
+
+@Test func statsCanBeLimitedToADayAndConvertToSettlementCurrency() throws {
+    let f = try Fixture()
+    try f.store.setRates(ledgerId: f.ledger.id, ["JPY": Decimal(string: "0.05")!], source: .manual)
+    let day = Date(timeIntervalSince1970: 1_790_000_000)
+    try f.expense("早饭", 1000, payer: f.me, consumers: [f.me], at: day)
+    try f.expense("晚饭", 3000, payer: f.me, consumers: [f.me, f.lin], at: day.addingTimeInterval(3600))
+    try f.expense("昨天", 9000, payer: f.me, consumers: [f.me], at: day.addingTimeInterval(-86_400))
+    let stats = try f.store.writer.read {
+        try LedgerStore.fetchStats($0, ledgerId: f.ledger.id, in: day..<day.addingTimeInterval(7200))
+    }
+    #expect(stats.categories.reduce(0) { $0 + $1.total.minor } == 20000)
+}

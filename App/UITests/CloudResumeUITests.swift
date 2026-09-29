@@ -53,6 +53,7 @@ final class CloudResumeUITests: XCTestCase {
         app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "http://inneismac-studio.local:3000"]
         if let session = env["E2E_SESSION"] { app.launchArguments += ["-account-session", session] }
         app.launch()
+        app.buttons["添加"].tap()
         app.buttons["新建账本"].tap()
         let input = app.textViews["描述这次旅行，帮你填账本…"]
         XCTAssertTrue(input.waitForExistence(timeout: 10))

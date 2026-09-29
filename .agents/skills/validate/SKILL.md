@@ -20,6 +20,7 @@ Use sim-use for quick accessibility reads and activations; use XCUITest for text
 ```sh
 xcrun devicectl device process launch --device "$qa_device" dev.innei.musubicho
 sim-use ios-device ui --device "$qa_device" --fast
+sim-use ios-device tap --device "$qa_device" --label '添加'
 sim-use ios-device tap --device "$qa_device" --label '新建账本'
 sim-use ios-device tap --device "$qa_device" --id BackButton
 sim-use ios-device screenshot --device "$qa_device" --output /tmp/qa-screen.png
@@ -46,6 +47,7 @@ final class Validate: XCTestCase {
     @MainActor func testCreateLedger() {
         let app = XCUIApplication(bundleIdentifier: "dev.innei.musubicho")
         app.activate() // preserves navigation; launch() is for intentional restarts
+        app.buttons["添加"].tap()
         app.buttons["新建账本"].firstMatch.tap()
         let name = app.textFields["账本名称"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -67,7 +69,7 @@ Amount fields use decimal keyboards. To replace an amount, call `field.tap()` to
 
 Read `verification/sync/README.md` for the established baseline. For a new run:
 
-1. Create a dedicated two-person ledger on A. Open More → 共享账本. On B open 加入附近的账本; observe discovery, invite, accept, and claim the precreated member. Distinguish tapping 邀请 from physically triggering UWB touch.
+1. Create a dedicated two-person ledger on A. Open More → 共享账本. On B open ＋ → 加入附近的账本; observe discovery, invite, accept, and claim the precreated member. Distinguish tapping 邀请 from physically triggering UWB touch.
 2. Enter 100 CNY paid by A and 40 CNY paid by B, equally split. Both must show total 140, A +30 and B −30. Verify both payer and consumers.
 3. Check offline writes, restart durability, conflicting edits, restoration, and member removal. Use concrete expected amounts and check journal-derived balances on both devices, not just merchant names.
 4. Link joining via `musubicho://join?token=…` proves custom URL handling only. Universal links require the deployed HTTPS domain/AASA/entitlement path. Avoid declaring universal links accepted from a local relay or custom URL launch.

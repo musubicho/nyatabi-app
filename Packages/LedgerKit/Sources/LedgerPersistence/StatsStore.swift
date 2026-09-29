@@ -46,7 +46,7 @@ extension LedgerStore {
              WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0))
             """
 
-    public static func fetchStats(_ db: Database, ledgerId: EntityID) throws -> LedgerStats {
+    public static func fetchStats(_ db: Database, ledgerId: EntityID, in range: Range<Date>? = nil) throws -> LedgerStats {
         guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description) else {
             return LedgerStats(currency: "", people: [], categories: [], missingRates: [])
         }
@@ -54,6 +54,8 @@ extension LedgerStore {
         var rates = Dictionary(uniqueKeysWithValues: try fetchRates(db, ledgerId: ledgerId).map { ($0.currency, $0.rate) })
         rates[target] = 1
         var missing = Set<String>()
+        let during = range == nil ? "" : " AND e.occurredAt >= ? AND e.occurredAt < ?"
+        let bounds: [any DatabaseValueConvertible] = range.map { [$0.lowerBound, $0.upperBound] } ?? []
         func convert(_ minor: Int64, _ currency: String) -> Int64 {
             guard let rate = rates[currency] else {
                 if minor != 0 { missing.insert(currency) }
@@ -70,9 +72,9 @@ extension LedgerStore {
                 JOIN journalTx t ON t.id = je.txId AND t.sourceType = 'expense'
                 JOIN expense e ON e.id = t.sourceId AND e.deletedAt IS NULL
                 JOIN participant p ON p.id = je.participantId
-                WHERE t.ledgerId = ? AND je.lineId IS NOT NULL
+                WHERE t.ledgerId = ? AND je.lineId IS NOT NULL\(during)
                 GROUP BY je.participantId, je.currency
-                """, arguments: [ledgerId.description])
+                """, arguments: StatementArguments([ledgerId.description] + bounds))
         var people: [EntityID: LedgerStats.Person] = [:]
         for row in owed {
             var person = people[row.participantId] ?? .init(participantId: row.participantId, name: row.name,
@@ -87,9 +89,9 @@ extension LedgerStore {
                   SUM(CASE WHEN \(consumerCountSQL) > 1 THEN l.amountMinor ELSE 0 END) AS sharedMinor,
                   SUM(CASE WHEN \(consumerCountSQL) > 1 THEN 0 ELSE l.amountMinor END) AS personalMinor
                 FROM expense e JOIN expenseLine l ON l.expenseId = e.id
-                WHERE e.ledgerId = ? AND e.deletedAt IS NULL
+                WHERE e.ledgerId = ? AND e.deletedAt IS NULL\(during)
                 GROUP BY e.category, e.currency
-                """, arguments: [ledgerId.description])
+                """, arguments: StatementArguments([ledgerId.description] + bounds))
         var categories: [String: LedgerStats.Category] = [:]
         for row in byCategory {
             let name = row.category?.isEmpty == false ? row.category! : "其他"

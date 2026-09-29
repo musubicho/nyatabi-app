@@ -5,8 +5,8 @@ import SwiftUI
 import UIKit
 
 final class LedgerListViewController: UICollectionViewController {
-    private enum Section: Hashable { case active, archived }
-    private enum Item: Hashable { case empty, ledger(EntityID) }
+    private enum Section: Hashable { case hero, active, archived }
+    private enum Item: Hashable { case empty, hero(EntityID), ledger(EntityID), archivedToggle }
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private var rows: [LedgerHomeRow] = []
     private var targetId: EntityID?
@@ -15,38 +15,53 @@ final class LedgerListViewController: UICollectionViewController {
     private let targetButton = UIButton(type: .system)
     private let targetRow = UIView()
     private let bottomBar = UIStackView()
+    private let profileButton = UIButton(type: .custom)
+    private var showsArchived = false
     private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil && !$0.isReadOnly } }
     private var target: LedgerHomeRow? {
         active.first { $0.id == targetId }
             ?? active.first { $0.id.description == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
             ?? active.first
     }
+    private var hero: LedgerHomeRow? {
+        active.first { TripDay(startsOn: $0.ledger.startsOn, endsOn: $0.ledger.endsOn, on: Date()) != nil }
+            ?? active.first { $0.id.description == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
+            ?? active.first
+    }
     private var observation: AnyDatabaseCancellable?
+    private var profileObservation: AnyDatabaseCancellable?
 
     init() {
         super.init(collectionViewLayout: UICollectionViewFlowLayout())
         clearsSelectionOnViewWillAppear = true
         title = "账本"
-        navigationItem.largeTitleDisplayMode = .always
-        let settings = UIBarButtonItem(image: UIImage(systemName: "gearshape"), primaryAction: UIAction { [weak self] _ in
-            self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
-        })
-        settings.accessibilityLabel = "应用设置"
-        let create = UIBarButtonItem(systemItem: .add, primaryAction: UIAction { [weak self] _ in self?.createLedger() })
-        create.accessibilityLabel = "新建账本"
-        let join = UIBarButtonItem(image: UIImage(systemName: "person.2.wave.2"), primaryAction: UIAction { [weak self] _ in
-            self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
-        })
-        join.accessibilityLabel = "加入附近的账本"
-        navigationItem.rightBarButtonItems = [create, join, settings]
+        navigationItem.largeTitleDisplayMode = .never
+        navigationItem.titleView = UIView()
+        let brand = UIBarButtonItem(customView: BrandMark())
+        brand.hidesSharedBackground = true
+        navigationItem.leftBarButtonItem = brand
+        let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: [
+            UIAction(title: "新建账本", image: UIImage(systemName: "book.closed")) { [weak self] _ in self?.createLedger() },
+            UIAction(title: "加入附近的账本", image: UIImage(systemName: "person.2.wave.2")) { [weak self] _ in
+                self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
+            },
+        ]))
+        add.accessibilityLabel = "添加"
+        profileButton.accessibilityLabel = "我的"
+        profileButton.addAction(UIAction { [weak self] _ in self?.presentSettings() }, for: .primaryActionTriggered)
         #if DEBUG
-        let debug = UIBarButtonItem(image: UIImage(systemName: "ladybug"), primaryAction: UIAction { [weak self] _ in
-            self?.navigationController?.pushViewController(DebugViewController(), animated: true)
-        })
-        debug.accessibilityIdentifier = "debug-open"
-        debug.accessibilityLabel = "Debug"
-        navigationItem.leftBarButtonItem = debug
+        profileButton.menu = UIMenu(children: [
+            UIAction(title: "应用设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.presentSettings() },
+            UIAction(title: "Debug", image: UIImage(systemName: "ladybug")) { [weak self] _ in
+                self?.navigationController?.pushViewController(DebugViewController(), animated: true)
+            },
+        ])
+        profileButton.showsMenuAsPrimaryAction = true
+        profileButton.accessibilityIdentifier = "debug-open"
         #endif
+        let profile = UIBarButtonItem(customView: profileButton)
+        navigationItem.rightBarButtonItems = [profile, .fixedSpace(0), add]
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.refreshProfile() }
     }
 
     @available(*, unavailable)
@@ -56,7 +71,7 @@ final class LedgerListViewController: UICollectionViewController {
         super.loadView()
         let list = collectionView!
         view = UIView()
-        view.backgroundColor = .pageBackground
+        view.backgroundColor = Washi.background
         list.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(list)
         NSLayoutConstraint.activate([
@@ -79,8 +94,13 @@ final class LedgerListViewController: UICollectionViewController {
         configureCollectionView()
         configureComposer()
         let actorId = AppServices.actorId
+        profileObservation = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId.description) }.start(
+            in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] _ in self?.refreshProfile() })
         observation = ValueObservation.tracking { db in
-            try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> LedgerHomeRow in
+            let calendar = Calendar.current
+            let dayStart = calendar.startOfDay(for: Date())
+            let today = dayStart..<(calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400))
+            return try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> LedgerHomeRow in
                 let stats = try LedgerStore.fetchStats(db, ledgerId: ledger.id)
                 let settlement = try LedgerStore.fetchSettlement(db, ledgerId: ledger.id)
                 let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == actorId.description).fetchOne(db)?.participantId
@@ -93,15 +113,25 @@ final class LedgerListViewController: UICollectionViewController {
                     status = "\(net.minor > 0 ? "你应收" : "你应付") \(Money(minor: abs(net.minor), currency: net.currency).formatted)"
                     tone = net.minor > 0 ? .receive : .owe
                 } else { status = stats.categories.isEmpty ? "还没有消费" : "已两清"; tone = .neutral }
+                let todayStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: today)
+                let todayCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM expense WHERE ledgerId = ? AND deletedAt IS NULL AND occurredAt >= ? AND occurredAt < ?",
+                                                  arguments: [ledger.id.description, today.lowerBound, today.upperBound]) ?? 0
+                let people = try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
+                let lastMerchant = try String.fetchOne(db, sql: "SELECT merchant FROM expense WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY occurredAt DESC LIMIT 1",
+                                                       arguments: [ledger.id.description])
                 let activity = try Row.fetchOne(db, sql: """
                         SELECT COUNT(*) AS count, MIN(occurredAt) AS first, MAX(COALESCE(endsAt, occurredAt)) AS last, MAX(createdAt) AS touched
                         FROM expense WHERE ledgerId = ? AND deletedAt IS NULL
                         """, arguments: [ledger.id.description])
                 return LedgerHomeRow(
                     ledger: ledger,
-                    members: try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).fetchCount(db),
+                    members: people.count,
                     total: Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency),
-                    status: status, tone: tone,
+                    status: status, tone: tone, net: net,
+                    today: Money(minor: todayStats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency),
+                    todayCount: todayCount,
+                    faces: people.map { .init(name: $0.name, avatar: $0.avatar) },
+                    lastMerchant: lastMerchant,
                     expenseCount: activity?["count"] ?? 0,
                     firstAt: activity?["first"], lastAt: activity?["last"],
                     touchedAt: activity?["touched"] ?? ledger.createdAt,
@@ -154,6 +184,15 @@ final class LedgerListViewController: UICollectionViewController {
         present(alert, animated: true)
     }
 
+    private func presentSettings() {
+        present(UINavigationController(rootViewController: AgentSettingsViewController()), animated: true)
+    }
+
+    private func refreshProfile() {
+        let profile = try? AppServices.store.profile()
+        profileButton.showProfile(name: profile?.displayName.isEmpty == false ? profile!.displayName : "我", avatar: profile?.avatar)
+    }
+
     private func render(_ rows: [LedgerHomeRow]) {
         self.rows = rows
         reload()
@@ -198,10 +237,9 @@ final class LedgerListViewController: UICollectionViewController {
     }
     private func configureCollectionView() {
         var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
-        configuration.headerMode = .supplementary
-        configuration.backgroundColor = .pageBackground
+        configuration.backgroundColor = .clear
         configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, let row = row(at: indexPath), !row.isReadOnly else { return nil }
+            guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isReadOnly else { return nil }
             let delete = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, done in
                 self?.confirmDelete(row)
                 done(false)
@@ -215,34 +253,74 @@ final class LedgerListViewController: UICollectionViewController {
             archive.backgroundColor = archived ? .kin : .tintColor
             return UISwipeActionsConfiguration(actions: [delete, archive])
         }
-        collectionView.collectionViewLayout = UICollectionViewCompositionalLayout.list(using: configuration)
-        collectionView.backgroundColor = .pageBackground
+        collectionView.collectionViewLayout = UICollectionViewCompositionalLayout { [weak self] index, environment in
+            var section = configuration
+            let kind = self?.dataSource?.sectionIdentifier(for: index)
+            section.headerMode = kind == .active ? .supplementary : .none
+            if kind != .active { section.showsSeparators = false }
+            let layout = NSCollectionLayoutSection.list(using: section, layoutEnvironment: environment)
+            if kind == .hero { layout.contentInsets.top = Spacing.xs }
+            return layout
+        }
+        collectionView.backgroundColor = .clear
         collectionView.keyboardDismissMode = .interactive
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in
             cell.configurationUpdateHandler = nil
-            guard case .ledger(let id) = item else {
+            switch item {
+            case .empty:
                 cell.contentConfiguration = UIHostingConfiguration {
                     LedgerHomeEmptyView { [weak self] in self?.createLedger() }
                 }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 return
-            }
-            guard let row = rows.first(where: { $0.id == id }) else { return }
-            cell.contentConfiguration = UIHostingConfiguration {
-                LedgerHomeRowView(row: row)
+            case .hero(let id):
+                guard let row = rows.first(where: { $0.id == id }) else { return }
+                cell.contentConfiguration = UIHostingConfiguration {
+                    LedgerHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: Date()),
+                                   onActivity: { [weak self] in self?.openLedger(row.ledger) },
+                                   onScan: { [weak self] source in self?.scan(row.ledger, source: source) })
+                }.margins(.all, 0)
+                cell.backgroundConfiguration = .clear()
+                return
+            case .archivedToggle:
+                let count = rows.count { $0.ledger.archivedAt != nil }
+                let open = showsArchived
+                cell.contentConfiguration = UIHostingConfiguration {
+                    HStack(spacing: Spacing.s) {
+                        Text("已完成 · \(count) 本").font(.subheadline).foregroundStyle(.secondary)
+                        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                            .rotationEffect(.degrees(open ? 0 : -90))
+                        Spacer()
+                        SettledStamp(size: 28)
+                    }
                     .accessibilityElement(children: .combine)
+                    .accessibilityLabel("已完成 \(count) 本")
                     .accessibilityAddTraits(.isButton)
-            }.margins(.vertical, 0).margins(.horizontal, Spacing.m)
-            cell.configurationUpdateHandler = { cell, state in
-                var background = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
-                if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
-                cell.backgroundConfiguration = background
+                }.margins(.horizontal, Spacing.xs).margins(.vertical, Spacing.s)
+                cell.backgroundConfiguration = .clear()
+                return
+            case .ledger(let id):
+                guard let row = rows.first(where: { $0.id == id }) else { return }
+                cell.contentConfiguration = UIHostingConfiguration {
+                    LedgerHomeRowView(row: row)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                }.margins(.vertical, 0).margins(.horizontal, Spacing.m)
+                cell.configurationUpdateHandler = { cell, state in
+                    var background = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
+                    if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
+                    cell.backgroundConfiguration = background
+                }
             }
         }
-        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] cell, _, indexPath in
-            var configuration = UIListContentConfiguration.groupedHeader()
-            configuration.text = rows.isEmpty ? nil : dataSource.sectionIdentifier(for: indexPath.section) == .active ? "进行中" : "已完成"
-            cell.contentConfiguration = configuration
+        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { cell, _, _ in
+            cell.contentConfiguration = UIHostingConfiguration {
+                HStack(spacing: Spacing.s) {
+                    RoundedRectangle(cornerRadius: 1.5).fill(Color.accentColor).frame(width: 7, height: 7).rotationEffect(.degrees(45))
+                    Text("其他账本").font(.custom("Hiragino Mincho ProN", size: 16).weight(.heavy))
+                }
+                .accessibilityAddTraits(.isHeader)
+            }.margins(.horizontal, Spacing.xs).margins(.bottom, Spacing.xs)
         }
         dataSource = UICollectionViewDiffableDataSource<Section, Item>(collectionView: collectionView) { view, indexPath, id in
             view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
@@ -256,13 +334,22 @@ final class LedgerListViewController: UICollectionViewController {
     private func reload() {
         guard isViewLoaded else { return }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
-        for section in [Section.active, .archived] {
-            let rows = self.rows.filter { ($0.ledger.archivedAt != nil) == (section == .archived) }
-            guard !rows.isEmpty else { continue }
-            snapshot.appendSections([section])
-            snapshot.appendItems(rows.map { .ledger($0.id) }, toSection: section)
+        let hero = hero
+        if let hero {
+            snapshot.appendSections([.hero])
+            snapshot.appendItems([.hero(hero.id)], toSection: .hero)
         }
-        if rows.isEmpty {
+        let others = rows.filter { $0.ledger.archivedAt == nil && $0.id != hero?.id }
+        if !others.isEmpty {
+            snapshot.appendSections([.active])
+            snapshot.appendItems(others.map { .ledger($0.id) }, toSection: .active)
+        }
+        let archived = rows.filter { $0.ledger.archivedAt != nil }
+        if !archived.isEmpty {
+            snapshot.appendSections([.archived])
+            snapshot.appendItems([.archivedToggle] + (showsArchived ? archived.map { .ledger($0.id) } : []), toSection: .archived)
+        }
+        if rows.isEmpty, !snapshot.sectionIdentifiers.contains(.active) {
             snapshot.appendSections([.active])
             snapshot.appendItems([.empty])
         }
@@ -272,15 +359,23 @@ final class LedgerListViewController: UICollectionViewController {
     }
 
     private func row(at indexPath: IndexPath) -> LedgerHomeRow? {
-        guard case .ledger(let id) = dataSource.itemIdentifier(for: indexPath) else { return nil }
-        return rows.first { $0.id == id }
+        switch dataSource.itemIdentifier(for: indexPath) {
+        case .ledger(let id), .hero(let id): rows.first { $0.id == id }
+        default: nil
+        }
     }
 
     override func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
-        row(at: indexPath) != nil
+        row(at: indexPath) != nil || dataSource.itemIdentifier(for: indexPath) == .archivedToggle
     }
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        if dataSource.itemIdentifier(for: indexPath) == .archivedToggle {
+            collectionView.deselectItem(at: indexPath, animated: false)
+            showsArchived.toggle()
+            reload()
+            return
+        }
         guard let row = row(at: indexPath) else { return }
         openLedger(row.ledger)
     }

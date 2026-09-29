@@ -3,12 +3,18 @@ import SwiftUI
 
 struct LedgerHomeRow: Identifiable {
     enum Tone { case owe, receive, neutral, warning }
+    struct Face: Hashable { var name: String; var avatar: String? }
 
     var ledger: Ledger
     var members: Int
     var total: Money
     var status: String
     var tone: Tone
+    var net: Money?
+    var today: Money
+    var todayCount = 0
+    var faces: [Face] = []
+    var lastMerchant: String?
     var expenseCount: Int
     var firstAt: Date?
     var lastAt: Date?
@@ -40,9 +46,16 @@ struct LedgerHomeRowView: View {
                 SettledStamp(size: 30)
             } else {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(row.total.formatted).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
-                    Text(row.status).font(.caption).foregroundStyle(statusColor).monospacedDigit()
+                    if let net = row.net, row.tone == .owe || row.tone == .receive {
+                        Text(Money(minor: abs(net.minor), currency: net.currency).formatted)
+                            .font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
+                            .foregroundStyle(statusColor)
+                        Text(row.tone == .owe ? "你应付" : "你应收").font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Text(row.status).font(.subheadline).foregroundStyle(statusColor)
+                    }
                 }
+                .lineLimit(1)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
         }
