@@ -8,7 +8,7 @@ private func encode(_ value: Any) throws -> String {
     String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self)
 }
 
-private func call(_ store: LedgerStore, conversation: EntityID, tool: String, args: [String: Any]) throws -> AgentToolExecution {
+private func call(_ store: LedgerStore, conversation: EntityID, tool: String, args: [String: Any], target: EntityID? = nil) throws -> AgentToolExecution {
     let prepared = try store.beginAgentRun(conversationId: conversation, text: "go")
     let assistant: [String: Any] = [
         "role": "assistant", "api": "openai-completions", "provider": "openai", "model": "fixture", "stopReason": "toolUse", "timestamp": 1,
@@ -18,8 +18,9 @@ private func call(_ store: LedgerStore, conversation: EntityID, tool: String, ar
     ]
     let id = prepared.run.id.description + ":1"
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: id, payload: try encode(assistant))
-    let execution = try store.executeAgentProposal(conversationId: conversation, runId: prepared.run.id,
-                                                   assistantMessageId: id, toolCallId: "call-0", arguments: try encode(args))
+    let kind: MessageKind = tool == "propose_ledger" ? .ledgerProposal : tool == "propose_repayment" ? .repayment : .proposal
+    let execution = try store.commitAgentTool(conversationId: conversation, runId: prepared.run.id, assistantMessageId: id, toolCallId: "call-0",
+                                              name: tool, arguments: try encode(args), outcome: .accepted(kind, targetLedgerId: target))
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":2", payload: execution.resultJSON)
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
     return execution
@@ -47,47 +48,14 @@ private struct World {
 
 private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "currency": "JPY", "payer": "innei", "consumers": ["innei", "百合"], "ledger": "冲绳"] }
 
-@Test func homeExpenseResolvesNamedLedgerAndAcceptsIntoIt() throws {
+@Test func homeExpenseCardAcceptsIntoItsTargetLedger() throws {
     let w = try World()
-    let execution = try call(w.store, conversation: w.home.id, tool: "propose_expense", args: ramen)
+    let execution = try call(w.store, conversation: w.home.id, tool: "propose_expense", args: ramen, target: w.okinawa.id)
     #expect(!execution.isError)
     let card = try w.message(execution.proposalId)
     #expect(card.kind == .proposal && card.targetLedgerId == w.okinawa.id)
     let expense = try w.store.acceptProposal(messageId: card.id, ledgerId: w.okinawa.id)
     #expect(expense.ledgerId == w.okinawa.id)
-}
-
-@Test func homeExpenseRejectsUnknownAmbiguousAndArchivedLedgers() throws {
-    let w = try World()
-    var args = ramen
-    args["ledger"] = "京都"
-    #expect(try call(w.store, conversation: w.home.id, tool: "propose_expense", args: args).errorMessage == ProposalError.unknownLedger("京都").localizedDescription)
-
-    _ = try w.store.createLedger(name: " 冲绳 ", currency: "JPY", members: ["百合"])
-    #expect(try call(w.store, conversation: w.home.id, tool: "propose_expense", args: ramen).errorMessage == ProposalError.ambiguousLedger("冲绳").localizedDescription)
-
-    args["ledger"] = "大阪"
-    try w.store.archiveLedger(id: w.osaka.id)
-    #expect(try call(w.store, conversation: w.home.id, tool: "propose_expense", args: args).isError)
-}
-
-@Test func homeExpenseValidatesMembersAgainstTargetLedger() throws {
-    let w = try World()
-    var args = ramen
-    args["ledger"] = "大阪"
-    let execution = try call(w.store, conversation: w.home.id, tool: "propose_expense", args: args)
-    #expect(execution.errorMessage == ProposalError.unknownMember("百合").localizedDescription)
-}
-
-@Test func toolsAreScopedToTheirConversation() throws {
-    let w = try World()
-    let ledgerChat = try w.store.openConversation(scope: .ledger(w.okinawa.id))
-    let proposal: [String: Any] = ["name": "京都", "currency": "JPY", "members": ["阿猫"]]
-    #expect(try call(w.store, conversation: ledgerChat.id, tool: "propose_ledger", args: proposal).isError)
-    #expect(try call(w.store, conversation: w.home.id, tool: "propose_repayment", args: ["from": "百合", "to": "innei", "amount": "10", "currency": "JPY"]).isError)
-    let execution = try call(w.store, conversation: w.home.id, tool: "propose_ledger", args: proposal)
-    #expect(try w.message(execution.proposalId).kind == .ledgerProposal)
-    #expect(try call(w.store, conversation: w.home.id, tool: "propose_ledger", args: ["name": "x", "currency": "yen", "members": []]).isError)
 }
 
 @Test func acceptingLedgerProposalCreatesLedgerOnceWithReference() throws {
@@ -122,7 +90,7 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
 
 @Test func homeCardTargetCanChangeButMustStayValid() throws {
     let w = try World()
-    let execution = try call(w.store, conversation: w.home.id, tool: "propose_expense", args: ramen)
+    let execution = try call(w.store, conversation: w.home.id, tool: "propose_expense", args: ramen, target: w.okinawa.id)
     let id = try #require(execution.proposalId)
     try w.store.setProposalTarget(messageId: id, ledgerId: w.osaka.id)
     #expect(try w.message(id).targetLedgerId == w.osaka.id)
@@ -153,7 +121,16 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
     ]
     try w.store.checkpointAgentMessage(conversationId: chat.id, runId: prepared.run.id, id: prepared.run.id.description + ":1", payload: try encode(assistant))
     try w.store.finishAgentRun(conversationId: chat.id, runId: prepared.run.id, status: .failed, error: "boom")
-    _ = try w.store.resumeAgentRun(runId: prepared.run.id)
+    let resumed = try #require(try w.store.resumeAgentRun(runId: prepared.run.id))
+    #expect(throws: AgentStoreError.identityConflict) {
+        try w.store.commitAgentTool(conversationId: chat.id, runId: prepared.run.id, assistantMessageId: prepared.run.id.description + ":1",
+                                    toolCallId: "call-0", name: "delete_everything", arguments: try encode(args),
+                                    outcome: .accepted(.proposal, targetLedgerId: nil), recoveredRunId: resumed.run.id)
+    }
+    let rejected = try w.store.commitAgentTool(conversationId: chat.id, runId: prepared.run.id, assistantMessageId: prepared.run.id.description + ":1",
+                                               toolCallId: "call-0", name: "delete_everything", arguments: try encode(args),
+                                               outcome: .rejected("卡片内容无法解析"), recoveredRunId: resumed.run.id)
+    #expect(rejected.isError && rejected.proposalId == nil)
     let cards = try w.store.writer.read { try Message.filter(Column("conversationId") == chat.id.description && Column("kind") != "text").fetchCount($0) }
     #expect(cards == 0)
 }

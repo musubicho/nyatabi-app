@@ -175,20 +175,6 @@ extension LedgerStore {
         }
     }
 
-    /// The caller must throw errorMessage back to pi when isError is true; never turn a storage error into tool success.
-    public func executeAgentProposal(conversationId: EntityID, runId: EntityID, assistantMessageId: String,
-                                     toolCallId: String, arguments: String, timeZone: TimeZone = .current) throws -> AgentToolExecution {
-        let canonical = try AgentJSON.encode(AgentJSON.object(arguments))
-        return try writer.write { db in
-            _ = try Self.activeRun(db, conversationId, runId)
-            guard let source = try Self.transcript(db, conversationId).first(where: { $0.id == assistantMessageId }),
-                  source.runId == runId, !AgentJSON.incomplete(try AgentJSON.object(source.payload)),
-                  let call = try AgentJSON.calls(source.payload).first(where: { $0.id == toolCallId }),
-                  Self.cardTools.contains(call.name), call.arguments == canonical else { throw AgentStoreError.identityConflict }
-            return try Self.performProposal(db, conversationId, source.id, call, actorId: actorId, timeZone: timeZone)
-        }
-    }
-
     public func finishAgentRun(conversationId: EntityID, runId: EntityID, status: AgentRunStatus, error: String? = nil) throws {
         guard [.complete, .failed, .aborted].contains(status) else { throw AgentStoreError.invalidMessage }
         try writer.write { db in
@@ -223,9 +209,9 @@ extension LedgerStore {
         try projectText(db, run, id: run.id.description + ":failure", text: "", status: .failed, error: error)
     }
 
-    /// Explicit retry only. Repair committed results first; never discard or repeat an already committed tool effect.
+    /// Explicit retry only. Pending tool calls are recovered by the harness under the new run; nothing is repeated here.
     /// nil means the final assistant message was already committed; only the terminal run status needed repair.
-    public func resumeAgentRun(runId: EntityID, timeZone: TimeZone = .current) throws -> PreparedAgentRun? {
+    public func resumeAgentRun(runId: EntityID) throws -> PreparedAgentRun? {
         try writer.write { db in
             guard let previous = try AgentRunRecord.fetchOne(db, key: runId.description),
                   [.failed, .aborted, .interrupted].contains(previous.status) else { throw AgentStoreError.cannotResume }
@@ -245,28 +231,7 @@ extension LedgerStore {
             let run = AgentRunRecord(id: EntityID(), conversationId: previous.conversationId, userMessageId: previous.userMessageId,
                                      status: .running, createdAt: now, updatedAt: now)
             try run.insert(db)
-            for (source, call) in pending {
-                let execution = try Self.performProposal(db, previous.conversationId, source.id, call, actorId: actorId, timeZone: timeZone)
-                try Self.insertTranscript(db, previous.conversationId, id: "recovered:\(source.id):\(call.id)",
-                                          runId: run.id, source: source.id, payload: execution.resultJSON)
-            }
-            let recovered = try Self.contextEntries(Self.transcript(db, previous.conversationId))
-            guard let last = recovered.last, ["user", "toolResult"].contains(try AgentJSON.object(last.payload)["role"] as? String ?? "") else {
-                throw AgentStoreError.cannotResume
-            }
-            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, recovered, inlineFor: previous.userMessageId.description), inputJSON: nil)
-        }
-    }
-
-    /// Added as a harness context update; original tool results remain immutable.
-    public func agentProposalContext(conversationId: EntityID) throws -> String {
-        try writer.read { db in
-            let proposals = try Message.filter(Column("conversationId") == conversationId.description && ["proposal", "repayment", "ledgerProposal"].contains(Column("kind")))
-                .order(Column("createdAt")).fetchAll(db)
-            return try proposals.map { message in
-                let ledger = try message.targetLedgerId.flatMap { try Ledger.fetchOne(db, key: $0.description)?.name }.map { "（账本：\($0)）" } ?? ""
-                return "卡片 \(message.id.description)\(ledger)：\(message.proposalState?.rawValue ?? "pending")；\(message.payload ?? "")"
-            }.joined(separator: "\n")
+            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, history, inlineFor: previous.userMessageId.description), inputJSON: nil)
         }
     }
 
@@ -357,43 +322,6 @@ extension LedgerStore {
         case rejected(String)
     }
 
-    private static func performProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, actorId: EntityID, timeZone: TimeZone) throws -> AgentToolExecution {
-        if let existing = try execution(db, conversationId, source, call.id) { return existing }
-        guard let conversation = try Conversation.fetchOne(db, key: conversationId.description) else { throw AgentStoreError.invalidMessage }
-        let now = Date()
-        let kind: MessageKind = switch call.name {
-        case "propose_repayment": .repayment
-        case "propose_ledger": .ledgerProposal
-        default: .proposal
-        }
-        var targetLedgerId: EntityID?
-        let outcome: ProposalOutcome
-        // Only domain failures become durable tool errors. SQL/storage failures must abort the entire transaction.
-        do {
-            guard cardTools.contains(call.name) else { throw ProposalError.malformed }
-            switch (conversation.scope, kind) {
-            case (.home, .ledgerProposal):
-                _ = try LedgerProposal.decode(call.arguments)
-            case (.home, .proposal):
-                let target = try resolveLedger(db, named: ExpenseProposal.targetLedger(call.arguments))
-                try validateExpense(db, call.arguments, conversationId: conversationId, ledgerId: target, actorId: actorId, now: now, timeZone: timeZone)
-                targetLedgerId = target
-            case (.ledger, .proposal):
-                guard let ledgerId = conversation.ledgerId else { throw ProposalError.malformed }
-                try validateExpense(db, call.arguments, conversationId: conversationId, ledgerId: ledgerId, actorId: actorId, now: now, timeZone: timeZone)
-            case (.ledger, .repayment):
-                guard let ledgerId = conversation.ledgerId else { throw ProposalError.malformed }
-                let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
-                _ = try RepaymentProposal.decode(call.arguments).resolve(participants: participants.map { ($0.id, $0.name) })
-            default:
-                throw ProposalError.malformed
-            }
-            outcome = .accepted(kind, targetLedgerId: targetLedgerId)
-        } catch let error as ProposalError { outcome = .rejected(error.localizedDescription) }
-        catch let error as DomainError { outcome = .rejected(String(describing: error)) }
-        return try commitProposal(db, conversationId, source, call, outcome)
-    }
-
     static func commitProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, _ outcome: ProposalOutcome) throws -> AgentToolExecution {
         if let existing = try execution(db, conversationId, source, call.id) { return existing }
         guard let next = try pendingCalls(contextEntries(transcript(db, conversationId))).first,
@@ -428,14 +356,6 @@ extension LedgerStore {
         ])
         try saveExecution(db, conversationId, source, call, result: result, proposalId: proposalId)
         return AgentToolExecution(resultJSON: result, proposalId: proposalId, isError: errorText != nil, errorMessage: errorText)
-    }
-
-    private static func validateExpense(_ db: Database, _ arguments: String, conversationId: EntityID, ledgerId: EntityID, actorId: EntityID, now: Date, timeZone: TimeZone) throws {
-        let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
-        let proposal = try ExpenseProposal.decode(arguments)
-        _ = try proposalReceipt(db, id: proposal.receiptId, conversationId: conversationId, ledgerId: ledgerId)
-        let draft = try proposal.draft(ledgerId: ledgerId, participants: participants.map { ($0.id, $0.name) }, now: now, timeZone: timeZone)
-        _ = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: actorId, now: now)
     }
 
     private static func projectText(_ db: Database, _ run: AgentRunRecord, id: String, text: String, status: MessageStatus, error: String? = nil) throws {

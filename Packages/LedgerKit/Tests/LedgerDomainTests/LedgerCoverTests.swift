@@ -20,7 +20,4 @@ import Testing
     #expect(picked.cover == "camping")
     let bogus = try LedgerProposal.decode(#"{"name":"周末","currency":"CNY","members":[],"cover":"spaceship"}"#)
     #expect(bogus.cover == nil)
-    let schema = try JSONSerialization.jsonObject(with: Data(LedgerProposal.inputSchema.utf8)) as! [String: Any]
-    let cover = (schema["properties"] as! [String: Any])["cover"] as! [String: Any]
-    #expect(cover["enum"] as? [String] == LedgerCovers.all)
 }

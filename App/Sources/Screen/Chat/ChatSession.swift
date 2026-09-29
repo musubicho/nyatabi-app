@@ -160,16 +160,6 @@ final class ChatSession {
         onStreamingStateChange?()
     }
 
-    static func configurationKey(model: AgentModel, systemPrompt: String, tools: [AgentTool]) throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        let modelKey = String(decoding: try encoder.encode(model), as: UTF8.self)
-        let toolKey = try tools.map { tool in
-            tool.name + "\n" + tool.description + "\n" + String(decoding: try encoder.encode(tool.parameters), as: UTF8.self)
-        }.joined(separator: "\n")
-        return modelKey + "\n" + systemPrompt + "\n" + toolKey
-    }
-
     private func handleEvent(_ event: AgentEvent) throws {
         guard event.run.conversationID == conversation.id.description,
               let runId = EntityID(event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }

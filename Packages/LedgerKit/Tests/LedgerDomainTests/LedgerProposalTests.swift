@@ -11,15 +11,6 @@ import Testing
     #expect(blank.myName == nil)
 }
 
-@Test func homeExpenseSchemaRequiresLedger() throws {
-    let schema = try JSONSerialization.jsonObject(with: Data(ExpenseProposal.homeInputSchema.utf8)) as! [String: Any]
-    let required = schema["required"] as? [String] ?? []
-    let properties = schema["properties"] as? [String: Any] ?? [:]
-    #expect(required.contains("ledger") && required.contains("merchant"))
-    #expect(properties["ledger"] != nil && properties["merchant"] != nil)
-    #expect(schema["additionalProperties"] as? Bool == false)
-}
-
 @Test func ledgerFormProposalPreservesSettlementAndRejectsInvalidInput() throws {
     let proposal = try LedgerProposal.decode(#"{"name":"Trip","currency":"JPY","settlementCurrency":"CNY","members":["Alice"],"startsOn":"2026-10-01","endsOn":"2026-10-05"}"#)
     #expect(proposal.currency == "JPY")

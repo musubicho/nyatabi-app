@@ -84,27 +84,6 @@ extension LedgerStore {
         return conversation
     }
 
-    public func referenceExcerpt(conversationId: EntityID, until: Date) throws -> String? {
-        let messages = try writer.read { db in
-            try Message.filter(Column("conversationId") == conversationId.description && Column("status") == MessageStatus.complete.rawValue
-                               && Column("kind") == MessageKind.text.rawValue && Column("createdAt") < until && Column("text") != "")
-                .order(Column("createdAt").desc).limit(20).fetchAll(db)
-        }
-        var kept: [String] = []
-        var used = 0
-        for message in messages {
-            let line = "\(message.role == .user ? "用户" : "助手")：\(message.text)"
-            let cost = line.count + (kept.isEmpty ? 0 : 1)
-            if used + cost > 4000 {
-                if kept.isEmpty { kept.append("…" + line.suffix(3999)) }
-                break
-            }
-            kept.append(line)
-            used += cost
-        }
-        return kept.isEmpty ? nil : kept.reversed().joined(separator: "\n")
-    }
-
     public func appendUserTurn(conversationId: EntityID, text: String) throws -> (user: Message, assistant: Message) {
         let now = Date()
         let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text, status: .complete, createdAt: now, updatedAt: now)
@@ -218,15 +197,6 @@ extension LedgerStore {
                            arguments: [ledger.id.description, now, messageId.description])
             return ledger
         }
-    }
-
-    static func resolveLedger(_ db: Database, named name: String) throws -> EntityID {
-        let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let matches = try Ledger.filter(Column("deletedAt") == nil && Column("archivedAt") == nil).fetchAll(db)
-            .filter { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key }
-        guard let first = matches.first else { throw ProposalError.unknownLedger(name) }
-        guard matches.count == 1 else { throw ProposalError.ambiguousLedger(name) }
-        return first.id
     }
 
     static func requireActiveLedger(_ db: Database, _ id: EntityID) throws {

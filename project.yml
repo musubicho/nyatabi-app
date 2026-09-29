@@ -88,17 +88,6 @@ targets:
           CODE_SIGN_ENTITLEMENTS: App/Musubicho.Debug.entitlements
         Release:
           CODE_SIGN_ENTITLEMENTS: App/Musubicho.entitlements
-  HarnessRecorder:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - HarnessRecorder
-    dependencies:
-      - target: Musubicho
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.harness-recorder
 schemes:
   Musubicho:
     build:
@@ -121,7 +110,6 @@ schemes:
         - package: LedgerKit/LedgerDomainTests
         - package: LedgerKit/LedgerPersistenceTests
         - package: LedgerKit/LedgerSyncTests
-        - HarnessRecorder
     archive:
       preActions:
         - *agent-runtime

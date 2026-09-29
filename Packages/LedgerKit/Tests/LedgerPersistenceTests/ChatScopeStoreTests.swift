@@ -73,7 +73,7 @@ private func insertV9Message(_ db: Database, id: EntityID, conversation: EntityI
     #expect(throws: LedgerInputError.invalidDates) { try store.createLedger(name: "x", currency: "JPY", startsOn: "10/05") }
 }
 
-@Test func referenceExcerptStopsAtCutoffSkipsCardsAndTruncates() throws {
+@Test func referenceMessagesStopAtCutoffAndSkipCardsAndFailures() throws {
     let store = try LedgerStore.inMemory()
     let home = try store.openConversation(scope: .home)
     let base = Date(timeIntervalSince1970: 1_790_000_000)
@@ -92,34 +92,10 @@ private func insertV9Message(_ db: Database, id: EntityID, conversation: EntityI
         try Message(id: EntityID(), conversationId: home.id, role: .user, text: "after cutoff", status: .complete,
                     createdAt: late, updatedAt: late).insert(db)
     }
-    let excerpt = try #require(try store.referenceExcerpt(conversationId: home.id, until: base.addingTimeInterval(50)))
-    #expect(!excerpt.contains("msg4\n") && !excerpt.contains("msg0"))
-    #expect(excerpt.contains("msg5") && excerpt.contains("msg24"))
-    #expect(!excerpt.contains("card") && !excerpt.contains("failed") && !excerpt.contains("after cutoff"))
-
-    try store.writer.write { db in
-        let long = String(repeating: "长", count: 5000)
-        try Message(id: EntityID(), conversationId: home.id, role: .user, text: long, status: .complete,
-                    createdAt: base.addingTimeInterval(200), updatedAt: base.addingTimeInterval(200)).insert(db)
-    }
-    let truncated = try #require(try store.referenceExcerpt(conversationId: home.id, until: base.addingTimeInterval(300)))
-    #expect(truncated.count <= 4000)
-    #expect(try store.referenceExcerpt(conversationId: home.id, until: base) == nil)
-}
-
-@Test func referenceExcerptKeepsWholeMessagesWithinBudget() throws {
-    let store = try LedgerStore.inMemory()
-    let home = try store.openConversation(scope: .home)
-    let base = Date(timeIntervalSince1970: 1_790_000_000)
-    try store.writer.write { db in
-        for (index, mark) in ["A", "B", "C"].enumerated() {
-            let at = base.addingTimeInterval(Double(index))
-            try Message(id: EntityID(), conversationId: home.id, role: .user, text: mark + String(repeating: "x", count: 1500),
-                        status: .complete, createdAt: at, updatedAt: at).insert(db)
-        }
-    }
-    let excerpt = try #require(try store.referenceExcerpt(conversationId: home.id, until: base.addingTimeInterval(10)))
-    #expect(excerpt.count <= 4000)
-    #expect(excerpt.hasPrefix("用户：B"))
-    #expect(excerpt.contains("用户：C"))
+    let until = try store.writer.read { try String.fetchOne($0, sql: "SELECT ?", arguments: [base.addingTimeInterval(50)])! }
+    let messages = try store.harnessReferenceMessages(conversationId: home.id.description, until: until)
+    #expect(messages.compactMap { $0["text"] as? String } == (5..<25).reversed().map { "msg\($0)" })
+    #expect(messages.first?["role"] as? String == "user")
+    let before = try store.writer.read { try String.fetchOne($0, sql: "SELECT ?", arguments: [base])! }
+    #expect(try store.harnessReferenceMessages(conversationId: home.id.description, until: before).isEmpty)
 }

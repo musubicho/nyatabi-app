@@ -242,7 +242,6 @@ extension LedgerStore {
               let name = commit["name"] as? String, let arguments = commit["arguments"] as? String,
               let outcome = commit["outcome"] as? [String: Any] else { throw AgentStoreError.invalidMessage }
         let recovered = (commit["recoveredRunId"] as? String).flatMap(EntityID.init)
-        let canonical = try AgentJSON.encode(AgentJSON.object(arguments))
         let decision: ProposalOutcome
         if let error = outcome["error"] as? String {
             decision = .rejected(error)
@@ -250,23 +249,33 @@ extension LedgerStore {
             guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage }
             decision = .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init))
         }
-        let execution = try writer.write { db -> AgentToolExecution in
-            _ = try Self.activeRun(db, conversationId, recovered ?? runId)
+        let execution = try commitAgentTool(conversationId: conversationId, runId: runId, assistantMessageId: assistantMessageId,
+                                            toolCallId: toolCallId, name: name, arguments: arguments, outcome: decision, recoveredRunId: recovered)
+        return ["resultJSON": execution.resultJSON, "isError": execution.isError, "errorMessage": orNull(execution.errorMessage)]
+    }
+
+    // A recovered call may name a tool that is not a card tool; it can only be committed as a rejection.
+    func commitAgentTool(conversationId: EntityID, runId: EntityID, assistantMessageId: String, toolCallId: String, name: String,
+                         arguments: String, outcome: ProposalOutcome, recoveredRunId: EntityID? = nil) throws -> AgentToolExecution {
+        let canonical = try AgentJSON.encode(AgentJSON.object(arguments))
+        return try writer.write { db -> AgentToolExecution in
+            _ = try Self.activeRun(db, conversationId, recoveredRunId ?? runId)
             let entries = try Self.transcript(db, conversationId)
+            let rejected = if case .rejected = outcome { true } else { false }
             guard let source = entries.first(where: { $0.id == assistantMessageId }),
-                  recovered != nil || source.runId == runId, !AgentJSON.incomplete(try AgentJSON.object(source.payload)),
-                  let call = try AgentJSON.calls(source.payload).first(where: { $0.id == toolCallId }),
-                  call.name == name, Self.cardTools.contains(call.name), call.arguments == canonical else { throw AgentStoreError.identityConflict }
-            let execution = try Self.commitProposal(db, conversationId, source.id, call, decision)
-            if let recovered {
+                  recoveredRunId != nil || source.runId == runId, !AgentJSON.incomplete(try AgentJSON.object(source.payload)),
+                  let call = try AgentJSON.calls(source.payload).first(where: { $0.id == toolCallId }), call.name == name,
+                  Self.cardTools.contains(call.name) || (recoveredRunId != nil && rejected),
+                  call.arguments == canonical else { throw AgentStoreError.identityConflict }
+            let execution = try Self.commitProposal(db, conversationId, source.id, call, outcome)
+            if let recoveredRunId {
                 let id = "recovered:\(source.id):\(call.id)"
                 if !entries.contains(where: { $0.id == id }) {
-                    try Self.insertTranscript(db, conversationId, id: id, runId: recovered, source: source.id, payload: execution.resultJSON)
+                    try Self.insertTranscript(db, conversationId, id: id, runId: recoveredRunId, source: source.id, payload: execution.resultJSON)
                 }
             }
             return execution
         }
-        return ["resultJSON": execution.resultJSON, "isError": execution.isError, "errorMessage": orNull(execution.errorMessage)]
     }
 
     public func harnessPendingCalls(conversationId: String) throws -> [[String: Any]] {

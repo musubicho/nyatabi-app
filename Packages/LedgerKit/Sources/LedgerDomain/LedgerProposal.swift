@@ -11,19 +11,6 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
     public var myName: String?
     public var cover: String?
 
-    public static let inputSchema = """
-        {"type":"object","additionalProperties":false,"required":["name","currency","members"],"properties":{
-        "name":{"type":"string","description":"账本名称，如「冲绳 2026.10」"},
-        "note":{"type":"string","description":"一句话描述：去哪、怎么玩、住哪，供之后记账参考"},
-        "members":{"type":"array","items":{"type":"string"},"description":"同行成员的名字，不含用户自己"},
-        "currency":{"type":"string","description":"记账币种 ISO 4217 代码，如 JPY"},
-        "settlementCurrency":{"type":"string","description":"最后结算用的币种 ISO 代码，省略表示与记账币种相同"},
-        "startsOn":{"type":"string","description":"开始日期 yyyy-MM-dd"},
-        "endsOn":{"type":"string","description":"结束日期 yyyy-MM-dd"},
-        "myName":{"type":"string","description":"用户自己的称呼；只有系统提示说还不知道用户是谁时才填，填用户告诉你的名字"},
-        "cover":{"type":"string","enum":[\(LedgerCovers.all.map { "\"\($0)\"" }.joined(separator: ","))],"description":"\(LedgerCovers.schemaDescription)"}}}
-        """
-
     public static func decode(_ json: String) throws -> LedgerProposal {
         guard var proposal = try? JSONDecoder().decode(LedgerProposal.self, from: Data(json.utf8)) else { throw ProposalError.malformed }
         proposal.name = proposal.name.trimmingCharacters(in: .whitespacesAndNewlines)

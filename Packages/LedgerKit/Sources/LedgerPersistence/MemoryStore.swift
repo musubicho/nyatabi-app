@@ -1,4 +1,3 @@
-import AgentClient
 import Foundation
 import GRDB
 import LedgerDomain
@@ -117,32 +116,6 @@ extension LedgerStore {
             let now = Date()
             try db.execute(sql: "INSERT INTO agentMemory VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                            arguments: [old.id, old.version + 1, actorId.description, old.ledgerId?.description, old.key, "", "", true, nil, nil, now, now])
-        }
-    }
-
-    public func memoryContributions(_ context: ContextAssembly) throws -> [ContextContribution] {
-        let conversation = try writer.read { try Conversation.fetchOne($0, key: context.conversationId.description) }
-        guard let conversation else { throw AgentStoreError.invalidMessage }
-        let rows = try memories(ledgerId: conversation.ledgerId)
-        var budget = 6000
-        var additions = 0
-        return rows.compactMap { memory in
-            guard memory.sourceSessionId != context.sessionId else { return nil }
-            let source = "memory:\(memory.id)"
-            let prior = context.previousContributions.last { $0.source == source }
-            if prior?.id == "memory:\(memory.id):v\(memory.version)" { return nil }
-            if memory.deleted && prior == nil { return nil }
-            let text = memory.deleted
-                ? "记忆 \(memory.key) 已被撤销，不再作为偏好或规则使用。"
-                : "\(memory.ledgerId == nil ? "用户明确的长期偏好" : "当前账本规则")：\(memory.text)\n来源消息：\(memory.sourceMessageId?.description ?? "用户管理")；版本：\(memory.version)"
-            // Existing memories' corrections/retractions must not be starved by new memories.
-            if prior == nil {
-                guard additions < 20, text.count <= budget else { return nil }
-                additions += 1; budget -= text.count
-            }
-            return ContextContribution(id: "\(memory.id):v\(memory.version)", kind: .memory,
-                placement: context.isNewSession ? .sessionStart : (context.isAfterTools ? .afterToolResults : .beforeCurrentUserMessage),
-                content: [.text(text)], source: source, sourceSessionId: memory.sourceSessionId)
         }
     }
 }
