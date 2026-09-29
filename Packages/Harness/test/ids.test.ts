@@ -14,3 +14,7 @@ test('entity ids stay strictly increasing, including past an advanced id', () =>
   const b = BigInt(newEntityId(1_790_553_600_001, 0));
   assert.ok(a > 99999999999999999n && b > a);
 });
+
+test('entity ids accept fractional milliseconds like Swift Date values', () => {
+  assert.equal(BigInt(newEntityId(1_790_553_600_005.75, 0)) >> 22n >= 5n, true);
+});

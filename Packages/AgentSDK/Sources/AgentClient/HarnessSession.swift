@@ -1,0 +1,123 @@
+import Foundation
+
+public struct HarnessEnvironment: Codable, Sendable {
+    public var now: Double
+    public var locale: String
+    public var timeZone: String
+    public var actorId: String
+
+    public init(actorId: String, now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current) {
+        self.now = now.timeIntervalSince1970 * 1000
+        self.locale = locale.identifier(.bcp47)
+        self.timeZone = timeZone.identifier
+        self.actorId = actorId
+    }
+}
+
+public enum HarnessScope: Sendable {
+    case ledger(id: String)
+    case home(defaultTargetId: String?)
+}
+
+public enum HarnessEvent: Sendable {
+    case agent(AgentEvent)
+    case ledgerDraft(Data)
+}
+
+/// Runs the TypeScript harness in JavaScriptCore. Storage and ledger reads stay on the Swift side behind `ports`.
+public actor HarnessSession {
+    public typealias Ports = @Sendable (_ target: String, _ method: String, _ arguments: Data) async throws -> Data
+    private let model: AgentModel
+    private let apiKey: String
+    private let ports: Ports
+    private let onEvent: @Sendable (HarnessEvent) async throws -> Void
+    private var runtime: PiAgentRuntime?
+    private var activeRun: String?
+
+    public init(model: AgentModel, apiKey: String, ports: @escaping Ports,
+                onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void = { _ in }) throws {
+        let url = model.baseURL
+        guard !apiKey.isEmpty, !model.id.isEmpty, let host = url.host, url.user == nil, url.password == nil,
+              url.scheme == "https" || (url.scheme == "http" && ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host)) else {
+            throw AgentError.invalidConfiguration("Invalid agent configuration or provider URL")
+        }
+        self.model = model; self.apiKey = apiKey; self.ports = ports; self.onEvent = onEvent
+    }
+
+    public func runTurn(runID: String, conversationID: String, scope: HarnessScope, recover: Bool,
+                        environment: HarnessEnvironment) async throws -> AgentRunResult {
+        let scopeWire: [String: Any] = switch scope {
+        case .ledger(let id): ["kind": "ledger", "ledgerId": id, "defaultTargetId": NSNull()]
+        case .home(let target): ["kind": "home", "ledgerId": NSNull(), "defaultTargetId": target ?? NSNull()]
+        }
+        let result = try await run(id: runID, entry: "turn", request: [
+            "runId": runID, "conversationId": conversationID, "scope": scopeWire, "recover": recover,
+        ], environment: environment)
+        return try BridgeCodec.decode(ResultWire.self, result).result
+    }
+
+    public func extractMemories(environment: HarnessEnvironment) async throws {
+        _ = try await run(id: UUID().uuidString, entry: "memory", request: [:], environment: environment)
+    }
+
+    public func assistLedgerForm(conversationID: String, knowsMe: Bool, form: Data, text: String, history: AgentSnapshot,
+                                 environment: HarnessEnvironment) async throws -> (AgentRunResult, AgentSnapshot) {
+        let result = try await run(id: UUID().uuidString, entry: "ledgerForm", request: [
+            "conversationId": conversationID, "knowsMe": knowsMe, "form": try JSONSerialization.jsonObject(with: form), "text": text,
+            "history": try JSONSerialization.jsonObject(with: try JSONEncoder().encode(history.entries)),
+        ], environment: environment)
+        struct FormWire: Decodable { let status: String; let error: String?; let history: [AgentEntry]? }
+        let wire = try BridgeCodec.decode(FormWire.self, result)
+        return (try BridgeCodec.decode(ResultWire.self, result).result, AgentSnapshot(entries: wire.history ?? history.entries))
+    }
+
+    public func cancel() { if let activeRun { runtime?.abort(id: activeRun) } }
+    public func close() { runtime?.close(); runtime = nil }
+
+    private func run(id: String, entry: String, request: [String: Any], environment: HarnessEnvironment) async throws -> String {
+        guard activeRun == nil else { throw AgentError.busy }
+        try Task.checkCancellation()
+        activeRun = id
+        defer { activeRun = nil }
+        if runtime == nil {
+            let configuration = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(model))
+            let json = try JSONSerialization.data(withJSONObject: ["harness": true, "model": configuration, "apiKey": apiKey])
+            runtime = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self)) { [weak self] operation, payload in
+                guard let self else { throw CancellationError() }
+                return try await self.handle(operation, payload)
+            }
+        }
+        var body = request
+        body["env"] = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(environment))
+        let input = try JSONSerialization.data(withJSONObject: ["entry": entry, "request": body])
+        do {
+            return try await runtime!.run(id: id, inputJSON: String(decoding: input, as: UTF8.self))
+        } catch is CancellationError { throw CancellationError() }
+        catch let error as AgentError { throw error }
+        catch { throw AgentError.runtime(error.localizedDescription) }
+    }
+
+    private func handle(_ operation: String, _ payload: String) async throws -> String {
+        switch operation {
+        case "port":
+            guard let object = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any],
+                  let target = object["target"] as? String, let method = object["method"] as? String else {
+                throw AgentError.invalidResponse("Invalid harness port call")
+            }
+            let arguments = try JSONSerialization.data(withJSONObject: object["args"] ?? [], options: [.fragmentsAllowed])
+            return String(decoding: try await ports(target, method, arguments), as: UTF8.self)
+        case "event":
+            let object = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any]
+            if object?["type"] as? String == "ledger_draft" {
+                try await onEvent(.ledgerDraft(try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])))
+            } else {
+                let identity = try BridgeCodec.decode(AgentRunIdentity.self, payload)
+                let wire = try BridgeCodec.decode(EventWire.self, payload)
+                try await onEvent(.agent(AgentEvent(run: identity, kind: try wire.kind(payload))))
+            }
+            return "null"
+        default:
+            throw AgentError.invalidResponse("Unknown harness operation")
+        }
+    }
+}

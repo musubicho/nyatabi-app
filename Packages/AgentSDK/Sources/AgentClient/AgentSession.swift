@@ -168,11 +168,11 @@ public actor AgentSession {
     }
 }
 
-private func required<T>(_ value: T?) throws -> T {
+func required<T>(_ value: T?) throws -> T {
     guard let value else { throw AgentError.invalidResponse("Missing agent callback field") }
     return value
 }
-private enum BridgeCodec {
+enum BridgeCodec {
     static func encode<T: Encodable>(_ value: T) throws -> String { String(decoding: try JSONEncoder().encode(value), as: UTF8.self) }
     static func decode<T: Decodable>(_ type: T.Type, _ value: String) throws -> T {
         do { return try JSONDecoder().decode(type, from: Data(value.utf8)) }
@@ -191,7 +191,7 @@ private struct HookWire: Decodable {
     let name: String; let context: AgentContext; let call: AgentToolCall?; let outcome: AgentToolOutcome?
     let message: AgentMessage?; let toolResults: [AgentMessage]?
 }
-private struct ResultWire: Decodable {
+struct ResultWire: Decodable {
     let status: String; let error: String?
     var result: AgentRunResult {
         get throws {
@@ -204,7 +204,7 @@ private struct ResultWire: Decodable {
         }
     }
 }
-private struct EventWire: Decodable {
+struct EventWire: Decodable {
     let type: String; let entry: AgentEntry?; let messageId: String?; let delta: String?
     let toolCallId: String?; let result: AgentValue?; let isError: Bool?
     func kind(_ payload: String) throws -> AgentEvent.Kind {

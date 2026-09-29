@@ -1,6 +1,7 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
 import { createAgentSession, FatalHostError, type SessionConfig } from '@musubicho/harness/agent';
+import { assistLedgerForm, extractMemories, runTurn, type HarnessHost, type ModelConfig, type Running } from '@musubicho/harness';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
 export { receiveHTTP } from './nativeFetch.ts';
@@ -8,6 +9,8 @@ export { receiveHTTP } from './nativeFetch.ts';
 let nextId = 0;
 let closed = false;
 let session: ReturnType<typeof createAgentSession> | undefined;
+let harness: { model: ModelConfig; apiKey: string } | undefined;
+let running: Running<unknown> | undefined;
 const calls = new Map<number, { resolve(value: unknown): void; reject(error: Error): void; cleanup(): void }>();
 
 function call(method: string, payload: unknown, signal?: AbortSignal): Promise<any> {
@@ -32,8 +35,13 @@ export function settle(id: number, success: boolean, json: string) {
 }
 
 export function configure(json: string) {
-  if (session || closed) throw new Error('Runtime already configured or closed');
-  const config: SessionConfig = JSON.parse(json);
+  if (session || harness || closed) throw new Error('Runtime already configured or closed');
+  const parsed = JSON.parse(json);
+  if (parsed.harness) {
+    harness = { model: parsed.model, apiKey: parsed.apiKey };
+    return;
+  }
+  const config: SessionConfig = parsed;
   session = createAgentSession(config, {
     fetch: nativeFetch,
     checkpoint: (identity, entry) => call('checkpoint', { ...identity, entry }),
@@ -47,14 +55,39 @@ export function configure(json: string) {
   });
 }
 
+function port(target: string): any {
+  return new Proxy({}, { get: (_, method) => (...args: unknown[]) => call('port', { target, method, args }) });
+}
+
+function runHarness(runId: string, input: { entry: string; request: Record<string, any> }) {
+  const host: HarnessHost = { store: port('store'), reader: port('reader'), fetch: nativeFetch, emit: event => call('event', event) };
+  const credentials = { model: harness!.model, apiKey: harness!.apiKey, env: input.request.env };
+  const finish = (value: unknown) => native.nativeFinish(runId, JSON.stringify(value));
+  const fail = (error: unknown) => finish({ status: 'failed', error: error instanceof Error ? error.message : String(error) });
+  if (input.entry === 'turn') {
+    const turn = runTurn(host, { ...input.request, ...credentials } as Parameters<typeof runTurn>[1]);
+    running = turn;
+    turn.result.then(finish, fail);
+  } else if (input.entry === 'memory') {
+    extractMemories(host, credentials).then(() => finish({ status: 'complete' }), fail);
+  } else if (input.entry === 'ledgerForm') {
+    const form = assistLedgerForm(host, { ...input.request, ...credentials } as Parameters<typeof assistLedgerForm>[1]);
+    running = form;
+    form.result.then(value => finish({ ...value.result, history: value.history }), fail);
+  } else {
+    fail('Unknown harness entry');
+  }
+}
+
 export function run(runId: string, inputJSON: string) {
+  if (harness && !closed) return runHarness(runId, JSON.parse(inputJSON));
   if (!session || closed) throw new Error('Runtime unavailable');
   session.run(runId, inputJSON ? JSON.parse(inputJSON) : undefined).then(
     result => native.nativeFinish(runId, JSON.stringify(result)),
     error => native.nativeFinish(runId, JSON.stringify({ status: 'failed', error: String(error) })),
   );
 }
-export function abort(runId: string) { session?.abort(runId); }
+export function abort(runId: string) { session?.abort(runId); running?.abort(); }
 export function dispose() {
   closed = true;
   session?.dispose();

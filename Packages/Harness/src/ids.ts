@@ -8,7 +8,7 @@ export function advanceIds(beyond: string): void {
 }
 
 export function newEntityId(nowMs = Date.now(), random = Math.floor(Math.random() * 2 ** 22)): string {
-  const elapsed = BigInt(nowMs) - EPOCH_MS;
+  const elapsed = BigInt(Math.floor(nowMs)) - EPOCH_MS;
   const candidate = ((elapsed > 0n ? elapsed : 0n) << RANDOM_BITS) | (BigInt(random) & ((1n << RANDOM_BITS) - 1n));
   last = candidate > last ? candidate : last + 1n;
   return last.toString();
