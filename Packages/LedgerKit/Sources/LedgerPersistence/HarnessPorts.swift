@@ -187,7 +187,7 @@ extension LedgerStore {
                 "requestId": (request?["id"] as Int64?).map { $0 as Any } ?? NSNull(),
                 "entries": try entries.map { entry in
                     ["id": entry.id, "sequence": entry.sequence, "payloadBytes": entry.payload.utf8.count,
-                     "message": try Self.modelMessage(db, AgentJSON.object(entry.payload), inlineImages: false)] as [String: Any]
+                     "messageJSON": try AgentJSON.encode(Self.modelMessage(db, AgentJSON.object(entry.payload), inlineImages: false))] as [String: Any]
                 },
                 "lastActivity": lastActivity.map { HarnessJSON.milliseconds($0) as Any } ?? NSNull(),
             ]
