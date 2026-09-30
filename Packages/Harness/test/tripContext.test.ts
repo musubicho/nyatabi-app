@@ -99,7 +99,7 @@ test('the ledger state resends only the section that changed', async () => {
   let current = plans;
   const middleware = () => ledgerMiddleware(reader(() => current), env(tokyo('2026-09-30T12:00:00')), { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, 'R1');
   const assembly = (previous: Contribution[], isNewSession: boolean) => ({
-    sessionId: 'S1', isNewSession, isAfterTools: false, conversationId: 'C1', userMessageId: 'M1', previousContributions: previous,
+    sessionId: 'S1', isNewSession, isAfterTools: false, conversationId: 'C1', userMessageId: 'M1', previousContributions: previous, history: [],
   });
   const first = await middleware().collect(assembly([], true));
   assert.deepEqual(first.map(c => c.source), ['ledger-state:overview', 'ledger-state:balances', 'ledger-state:plans']);
@@ -133,7 +133,7 @@ test('a trip lists lodging only in plans: paid stays show as booked, unattached 
   assert.match(text, /- Paid lodging: Hotel Moon 1\/10–1\/12\n<\/plans>$/);
   const sections = await ledgerMiddleware({ ...reader(() => plans), ledgerFacts: async () => withStays }, env(tokyo('2026-09-30T12:00:00')),
     { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, 'R1').collect({
-    sessionId: 'S1', isNewSession: true, isAfterTools: false, conversationId: 'C1', userMessageId: 'M1', previousContributions: [],
+    sessionId: 'S1', isNewSession: true, isAfterTools: false, conversationId: 'C1', userMessageId: 'M1', previousContributions: [], history: [],
   });
   assert.ok(!sections.some(c => c.source === 'ledger-state:lodging'));
 });

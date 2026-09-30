@@ -1,7 +1,7 @@
-import type { ModelConfig } from '../src/configuration.ts';
 import type { LedgerFacts, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
 import { type HarnessHost, runTurn, type UsageRecord } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
+import { model, requireKey } from './support.ts';
 
 type Step = { type: 'text'; text: string } | { type: 'tool'; name: string; input: Record<string, unknown> };
 interface Turn { text: string; replies: Step[][]; later?: number }
@@ -159,13 +159,8 @@ function commonPrefix(a: string, b: string): number {
   return i;
 }
 
-const apiKey = process.env.DEEPSEEK_API_KEY ?? process.env.AGENT_API_KEY;
 const live = process.argv.includes('--live');
-if (live && !apiKey) throw new Error('--live needs DEEPSEEK_API_KEY or AGENT_API_KEY');
-const model: ModelConfig = {
-  id: 'deepseek-flash', name: 'deepseek-flash', provider: 'deepseek', api: 'anthropic-messages', baseUrl: 'https://api.deepseek.com/anthropic',
-  reasoning: false, input: ['text', 'image'], contextWindow: 200_000, maxTokens: 32_768, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-};
+const apiKey = live ? requireKey() : undefined;
 
 const store = new MemoryStore('C1');
 const accepted = new Set<string>();

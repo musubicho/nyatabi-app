@@ -1,6 +1,6 @@
 import { graphemeCount } from '../foundation.ts';
 import { homeText, ledgerSections, proposalCardsText, renderOverview } from '../ledger/context.ts';
-import type { Contribution, Env, HarnessStore, LedgerReader } from '../ports.ts';
+import type { Contribution, Env, HarnessStore, LedgerReader, SnapshotEntry } from '../ports.ts';
 import type { ContextAssembly, Middleware } from './pipeline.ts';
 import { attr, esc } from './tags.ts';
 
@@ -48,6 +48,16 @@ export interface ChatScope {
 
 const LISTS = new Set(['expenses', 'plans', 'cards']);
 const CHANGES = 'update="changes"';
+// Measured in evals/results/2026-10-01-delta-accuracy-60: with changes only, the model misses cards added several blocks back.
+const WHOLE_EVERY = { changes: 4, chars: 16_000 };
+
+function dueForWhole(sent: string[], history: SnapshotEntry[]): boolean {
+  const whole = sent.findLastIndex(text => !text.includes(CHANGES));
+  if (sent.length - whole >= WHOLE_EVERY.changes) return true;
+  const marker = JSON.stringify(sent[whole]).slice(1, -1);
+  const at = history.findLastIndex(entry => JSON.stringify(entry.message).includes(marker));
+  return at >= 0 && history.slice(at + 1).reduce((sum, entry) => sum + JSON.stringify(entry.message).length, 0) >= WHOLE_EVERY.chars;
+}
 
 function minus(lines: string[], other: string[]): string[] {
   const left = [...other];
@@ -134,7 +144,9 @@ export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScop
       const changes = (name: string, full: string | null) => {
         const sent = sentFor(`ledger-state:${name}`);
         if (full == null) return sent.length && sent.at(-1) !== `<${name}/>` ? `<${name}/>` : null;
-        return LISTS.has(name) ? listChanges(sent, full) : sent.at(-1) === full ? null : full;
+        if (!LISTS.has(name)) return sent.at(-1) === full ? null : full;
+        const delta = listChanges(sent, full);
+        return delta != null && delta !== full && dueForWhole(sent, context.history) ? full : delta;
       };
       const cards = await proposalCardsText(reader, context.conversationId);
       if (scope.kind === 'home') {

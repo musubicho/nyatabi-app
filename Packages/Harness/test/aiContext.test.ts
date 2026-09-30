@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { ModelConfig } from '../src/configuration.ts';
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
 import { type Middleware, prepareContext } from '../src/context/pipeline.ts';
-import type { Contribution, HarnessStore, LedgerReader, MemoryCandidate, MemoryJob, ProposalCard, Row } from '../src/ports.ts';
+import type { Contribution, HarnessStore, LedgerReader, MemoryCandidate, MemoryJob, ProposalCard, Row, SnapshotEntry } from '../src/ports.ts';
 import { extractMemories, type HarnessHost, usageLine } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 
@@ -29,8 +29,8 @@ function reader(cards: ProposalCard[] = []): LedgerReader {
   };
 }
 
-const assembly = (previous: Contribution[], isNewSession: boolean, isAfterTools = false) => ({
-  sessionId: 'S1', isNewSession, isAfterTools, conversationId: 'C1', userMessageId: 'M1', previousContributions: previous,
+const assembly = (previous: Contribution[], isNewSession: boolean, isAfterTools = false, history: SnapshotEntry[] = []) => ({
+  sessionId: 'S1', isNewSession, isAfterTools, conversationId: 'C1', userMessageId: 'M1', previousContributions: previous, history,
 });
 const text = (contribution: Contribution) => (contribution.content[0] as { text: string }).text;
 
@@ -192,6 +192,51 @@ test('after the first send, the expense list and plans only carry what changed',
     '<removed>', '- 1/8 10:00 租车 18000 JPY, paid by 小明, split by 1', '</removed>', '</expenses>'].join('\n'));
 
   assert.deepEqual(await turn('R4'), {});
+});
+
+test('a list section is sent whole again on its fourth change in a row, then goes back to changes', async () => {
+  const facts = {
+    ledger, exchangeRates: [], participants: [{ id: 'U1', name: '小明', deletedAt: null }], members: [{ participantId: 'U1', actorId: 'A1' }],
+    places: [], transfers: [], plans: [] as Row[], expenses: [spend('E0', '租车', 18000, '2027-01-08 01:00:00.000')],
+  };
+  const live: LedgerReader = { ...reader(), ledgerFacts: async () => structuredClone(facts) };
+  let previous: Contribution[] = [];
+  const expenses = async (runId: string, isNewSession = false) => {
+    const added = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, runId).collect(assembly(previous, isNewSession));
+    previous = [...previous, ...added];
+    return added.find(c => c.source === 'ledger-state:expenses');
+  };
+  await expenses('R0', true);
+  const kinds: string[] = [];
+  for (let i = 1; i <= 5; i++) {
+    facts.expenses.push(spend(`E${i}`, `便利店${i}`, 500, `2027-01-09 0${i}:00:00.000`));
+    kinds.push(/^<expenses update="changes">/.test(text((await expenses(`R${i}`))!)) ? 'changes' : 'whole');
+  }
+  assert.deepEqual(kinds, ['changes', 'changes', 'changes', 'whole', 'changes']);
+});
+
+test('a list section is sent whole again once 16K characters have piled up since its last whole copy', async () => {
+  const facts = {
+    ledger, exchangeRates: [], participants: [{ id: 'U1', name: '小明', deletedAt: null }], members: [{ participantId: 'U1', actorId: 'A1' }],
+    places: [], transfers: [], plans: [] as Row[], expenses: [spend('E0', '租车', 18000, '2027-01-08 01:00:00.000')],
+  };
+  const live: LedgerReader = { ...reader(), ledgerFacts: async () => structuredClone(facts) };
+  const first = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R0').collect(assembly([], true));
+  const whole = text(first.find(c => c.source === 'ledger-state:expenses')!);
+  const history = (filler: number): SnapshotEntry[] => [
+    { id: 'context', message: { role: 'user', content: [{ type: 'text', text: `<context>\n${whole}\n</context>` }] } },
+    { id: 'answer', message: { role: 'assistant', content: [{ type: 'text', text: '长'.repeat(filler) }] } },
+  ] as unknown as SnapshotEntry[];
+  facts.expenses.push(spend('E1', '便利店', 500, '2027-01-09 01:00:00.000'));
+  const near = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly(first, false, false, history(1000)));
+  assert.match(text(near.find(c => c.source === 'ledger-state:expenses')!), /^<expenses update="changes">/);
+  const far = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly(first, false, false, history(17_000)));
+  assert.match(text(far.find(c => c.source === 'ledger-state:expenses')!), /^<expenses note=/);
+});
+
+test('the system prompt says a section missing from the latest context has not changed', async () => {
+  const { chatSystemPrompt } = await import('../src/prompts/chat.ts');
+  assert.match(chatSystemPrompt('trip'), /A section missing from the latest <context> has not changed/);
 });
 
 test('a trip ledger does not offer rent, utilities or subscriptions as categories', async () => {

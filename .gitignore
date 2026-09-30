@@ -16,3 +16,4 @@ Packages/AgentSDK/Sources/AgentClient/Resources/agent.js
 *.pyc
 node_modules/
 __pycache__/
+Packages/Harness/evals/.variants/

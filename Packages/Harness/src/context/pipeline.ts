@@ -11,6 +11,7 @@ export interface ContextAssembly {
   conversationId: string;
   userMessageId: string;
   previousContributions: Contribution[];
+  history: SnapshotEntry[];
 }
 
 export interface Middleware {
@@ -78,7 +79,7 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
   const contributions = [...(latest?.contributions ?? [])];
   const assembly: ContextAssembly = {
     sessionId, isNewSession: session === null, isAfterTools: afterTools,
-    conversationId: run.conversationId, userMessageId: run.userMessageId, previousContributions: [...contributions],
+    conversationId: run.conversationId, userMessageId: run.userMessageId, previousContributions: [...contributions], history: previous,
   };
   if (new Set(options.middleware.map(m => m.id)).size !== options.middleware.length) throw new StoreError('identityConflict');
   const added: Contribution[] = [];
