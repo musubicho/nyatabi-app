@@ -107,7 +107,7 @@ export const expenseSchema = {
       "properties": {
         "address": {
           "type": "string",
-          "description": "小票或原话中的地址，含 〒，只能从用户原话或小票里抠，不要编造"
+          "description": "地址，含 〒；取自小票、用户原话，或联网搜索确认的唯一结果，不要编造"
         },
         "area": {
           "type": "string",
@@ -115,7 +115,7 @@ export const expenseSchema = {
         },
         "branch": {
           "type": "string",
-          "description": "分店名，如「京都四条河原町店」「ラスカ熱海店」，只能从用户原话或小票里抠，不要编造"
+          "description": "分店名，如「京都四条河原町店」「ラスカ熱海店」；取自小票、用户原话，或联网搜索确认的唯一结果，不要编造"
         },
         "name": {
           "type": "string",

@@ -73,12 +73,15 @@ final class AssistantMessageCell: UICollectionViewCell {
         super.init(frame: frame)
         textView.theme = ChatMarkdownTheme.assistant
         contentView.addSubview(textView)
+        isAccessibilityElement = true
+        accessibilityIdentifier = "assistant-message"
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
     func configure(text: String, streaming: Bool) {
+        accessibilityLabel = text
         if streaming {
             reveal.receive(text, animate: true, at: CACurrentMediaTime())
             startTicking()
