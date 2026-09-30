@@ -21,6 +21,14 @@ extension LedgerStore {
         try updateLedger(id: id, deleted: false) { $0.deletedAt = Date() }
     }
 
+    public func setLedgerDates(id: EntityID, startsOn: String?, endsOn: String?) throws {
+        try Self.validateDates(startsOn, endsOn)
+        try updateLedger(id: id, deleted: false) {
+            $0.startsOn = startsOn
+            $0.endsOn = endsOn
+        }
+    }
+
     public func restoreLedger(id: EntityID) throws {
         try updateLedger(id: id, deleted: true) { $0.deletedAt = nil }
     }

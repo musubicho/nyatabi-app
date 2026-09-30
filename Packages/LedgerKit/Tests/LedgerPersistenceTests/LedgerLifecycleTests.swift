@@ -39,3 +39,15 @@ private func fetch(_ store: LedgerStore, _ id: EntityID) throws -> Ledger? {
     #expect(throws: (any Error).self) { try store.archiveLedger(id: EntityID()) }
     #expect(throws: (any Error).self) { try store.deleteLedger(id: EntityID()) }
 }
+
+@Test func ledgerDatesCanBeSetChangedAndClearedButNotReversed() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "关西", currency: "JPY", settlementCurrency: "CNY", myName: "我")
+    try store.setLedgerDates(id: ledger.id, startsOn: "2026-09-15", endsOn: "2026-09-24")
+    let dated = try #require(try fetch(store, ledger.id))
+    #expect(dated.startsOn == "2026-09-15" && dated.endsOn == "2026-09-24" && dated.version > ledger.version)
+    #expect(throws: LedgerInputError.invalidDates) { try store.setLedgerDates(id: ledger.id, startsOn: "2026-09-24", endsOn: "2026-09-15") }
+    try store.setLedgerDates(id: ledger.id, startsOn: nil, endsOn: nil)
+    let cleared = try #require(try fetch(store, ledger.id))
+    #expect(cleared.startsOn == nil && cleared.endsOn == nil)
+}

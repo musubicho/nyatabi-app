@@ -54,6 +54,31 @@ final class LedgerSettingsModel {
         message = nil
     }
 
+    var dates: (start: Date, end: Date)? {
+        guard let start = snapshot.ledger?.startsOn.flatMap(Self.date), let end = snapshot.ledger?.endsOn.flatMap(Self.date) else { return nil }
+        return (start, end)
+    }
+
+    func setDates(_ dates: (start: Date, end: Date)?) {
+        do {
+            try AppServices.store.setLedgerDates(id: ledgerId, startsOn: dates.map { Self.day($0.start) }, endsOn: dates.map { Self.day(max($0.start, $0.end)) })
+            message = nil
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    private static func day(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    private static func date(_ day: String) -> Date? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
     func setManualRate(_ currency: String, _ rate: Decimal?) {
         guard let rate, rate > 0, rate != self.rate(for: currency)?.rate else { return }
         try? AppServices.store.setRates(ledgerId: ledgerId, [currency: rate], source: .manual)
@@ -105,6 +130,23 @@ struct LedgerSettingsView: View {
                 if let participantError { Text(participantError).foregroundStyle(.red) }
             }
             .listRowBackground(Color.cardBackground)
+            Section {
+                Toggle("设置起止日期", isOn: Binding(get: { model.dates != nil }, set: { on in
+                    let today = Calendar.current.startOfDay(for: .now)
+                    model.setDates(on ? (today, today) : nil)
+                }))
+                .tint(.accentColor)
+                if let dates = model.dates {
+                    DatePicker("开始", selection: Binding(get: { dates.start }, set: { model.setDates(($0, max($0, dates.end))) }), displayedComponents: .date)
+                    DatePicker("结束", selection: Binding(get: { dates.end }, set: { model.setDates((dates.start, $0)) }), in: dates.start..., displayedComponents: .date)
+                }
+            } header: {
+                Text("日期")
+            } footer: {
+                Text("设了起止日期的账本是旅行账本，首页和账本页会显示第几天。")
+            }
+            .listRowBackground(Color.cardBackground)
+            .environment(\.locale, Locale(identifier: "zh-Hans"))
             Section {
                 Picker("结算币种", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
                     ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }

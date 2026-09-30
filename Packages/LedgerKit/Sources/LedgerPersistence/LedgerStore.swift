@@ -87,7 +87,7 @@ public final class LedgerStore: Sendable {
         return (ledger, me)
     }
 
-    private static func validateDates(_ startsOn: String?, _ endsOn: String?) throws {
+    static func validateDates(_ startsOn: String?, _ endsOn: String?) throws {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
