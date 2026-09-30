@@ -131,6 +131,7 @@ private struct PlaceSummary: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
+            if place.provider == "osm" { OpenStreetMapCredit() }
         }
     }
 
@@ -309,8 +310,17 @@ private struct CandidateRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
+                if candidate.provider == "osm" { OpenStreetMapCredit() }
             }
         }
+    }
+}
+
+private struct OpenStreetMapCredit: View {
+    var body: some View {
+        Text("© OpenStreetMap 贡献者")
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
     }
 }
 

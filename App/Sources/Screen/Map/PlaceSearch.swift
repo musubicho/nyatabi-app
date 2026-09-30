@@ -9,21 +9,31 @@ enum PlaceSearch {
     private static let logger = Logger(subsystem: "dev.innei.musubicho", category: "PlaceSearch")
 
     static func search(hint: PlaceHint, ledgerId: EntityID, occurredAt: Date, receiptRunId: EntityID? = nil, expenseId: EntityID? = nil) async -> [Candidate] {
-        let query = hint.address?.isEmpty == false ? hint.address! : [hint.name, hint.branch, hint.area].compactMap { $0 }.joined(separator: " ")
+        var query = hint.address?.isEmpty == false ? hint.address! : [hint.name, hint.branch, hint.area].compactMap { $0 }.joined(separator: " ")
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
 
         let capture = captureLocation(runId: receiptRunId, expenseId: expenseId, occurredAt: occurredAt)
-        let region = capture.map {
+        let captured = capture.map {
             MKCoordinateRegion(center: $0.coordinate, latitudinalMeters: max(2_000, $0.horizontalAccuracy * 4),
                                longitudinalMeters: max(2_000, $0.horizontalAccuracy * 4))
-        } ?? biasRegion(ledgerId: ledgerId, occurredAt: occurredAt)
+        }
+        // An explicit address beats the ledger's other places, and without any hint MapKit falls back to the phone's own location, matching a same-named place at home.
+        var anchor = captured == nil ? await geocode(hint.address) : nil
+        // China-region MapKit (AutoNavi) cannot resolve most places abroad; searching the raw address then lands on a same-numbered street at home.
+        if captured == nil, anchor == nil, hint.address?.isEmpty == false { return await openStreetMap(hint) }
+        var region = captured ?? anchor.map(Self.region(around:)) ?? biasRegion(ledgerId: ledgerId, occurredAt: occurredAt)
+        if region == nil, let item = await geocode(hint.area) {
+            anchor = item
+            region = Self.region(around: item)
+        }
+        if anchor != nil { query = [hint.name, hint.branch].compactMap { $0 }.joined(separator: " ") }
 
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = query
         request.resultTypes = [.pointOfInterest, .address]
         if let region {
             request.region = region
-            request.regionPriority = .default
+            request.regionPriority = anchor == nil ? .default : .required
         }
         logger.debug("search query=\(query, privacy: .private) region=\(region.map { "\($0.center.latitude),\($0.center.longitude) span=\($0.span.latitudeDelta)x\($0.span.longitudeDelta)" } ?? "none", privacy: .private)")
 
@@ -33,14 +43,50 @@ enum PlaceSearch {
             let center = region.map { (latitude: $0.center.latitude, longitude: $0.center.longitude) }
             let ranked = PlaceMatching.rank(candidates: candidates, hint: hint, center: center)
             logger.debug("search query=\(query, privacy: .public) mapItems=\(response.mapItems.count) ranked=\(ranked.count)")
-            return ranked
+            if !ranked.isEmpty { return ranked }
         } catch let error as MKError where error.code == .placemarkNotFound {
             logger.info("search no results query=\(query, privacy: .public) error=\(error as NSError, privacy: .public)")
-            return []
         } catch {
             logger.error("search failed query=\(query, privacy: .public) error=\(error as NSError, privacy: .public)")
             return []
         }
+        if let anchor { return [addressCandidate(anchor, hint: hint)] }
+        return captured == nil ? await openStreetMap(hint) : []
+    }
+
+    private static func openStreetMap(_ hint: PlaceHint) async -> [Candidate] {
+        guard hint.address?.isEmpty == false || hint.area?.isEmpty == false else { return [] }
+        do {
+            let result = try await AppServices.relay.geocode(name: hint.name, address: hint.address, area: hint.area)
+            logger.debug("osm exact=\(result.exact) places=\(result.places.count)")
+            if result.exact {
+                return result.places.map {
+                    Candidate(name: $0.name, address: $0.address, latitude: $0.latitude, longitude: $0.longitude, providerId: $0.id, provider: "osm")
+                }
+            }
+            return result.places.prefix(1).map {
+                Candidate(name: hint.name, address: hint.address ?? $0.address, phone: hint.phone,
+                          latitude: $0.latitude, longitude: $0.longitude, provider: "osm")
+            }
+        } catch {
+            logger.error("osm geocode failed error=\(error as NSError, privacy: .public)")
+            return []
+        }
+    }
+
+    private static func region(around item: MKMapItem) -> MKCoordinateRegion {
+        MKCoordinateRegion(center: item.location.coordinate, latitudinalMeters: 3_000, longitudinalMeters: 3_000)
+    }
+
+    private static func geocode(_ text: String?) async -> MKMapItem? {
+        guard let text, !text.trimmingCharacters(in: .whitespaces).isEmpty, let request = MKGeocodingRequest(addressString: text) else { return nil }
+        return try? await request.mapItems.first
+    }
+
+    private static func addressCandidate(_ item: MKMapItem, hint: PlaceHint) -> Candidate {
+        let coordinate = item.location.coordinate
+        return Candidate(name: hint.name, address: item.address?.fullAddress ?? hint.address, phone: hint.phone,
+                         latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
     private static func captureLocation(runId: EntityID?, expenseId: EntityID?, occurredAt: Date) -> CLLocation? {

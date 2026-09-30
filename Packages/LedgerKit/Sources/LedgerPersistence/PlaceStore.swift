@@ -34,9 +34,10 @@ extension LedgerStore {
     @discardableResult
     public static func upsertPlace(_ db: Database, ledgerId: EntityID, candidate: Candidate) throws -> Place {
         let now = Date()
+        let provider = candidate.provider ?? "apple"
         if let providerId = candidate.providerId,
            var existing = try Place
-            .filter(Column("ledgerId") == ledgerId.description && Column("provider") == "apple" && Column("providerId") == providerId)
+            .filter(Column("ledgerId") == ledgerId.description && Column("provider") == provider && Column("providerId") == providerId)
             .order(Column("id"))
             .fetchOne(db) {
             existing.name = candidate.name
@@ -53,7 +54,7 @@ extension LedgerStore {
         let place = Place(
             id: EntityID(), ledgerId: ledgerId, name: candidate.name, address: candidate.address, phone: candidate.phone,
             category: candidate.category, latitude: candidate.latitude, longitude: candidate.longitude,
-            provider: "apple", providerId: candidate.providerId, createdAt: now, updatedAt: now
+            provider: provider, providerId: candidate.providerId, createdAt: now, updatedAt: now
         )
         try place.insert(db)
         try SyncLog.touch(db, .place, place.id)

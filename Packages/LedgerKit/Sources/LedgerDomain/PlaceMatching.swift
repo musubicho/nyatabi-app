@@ -8,8 +8,9 @@ public struct Candidate: Hashable, Sendable, Codable {
     public var longitude: Double
     public var providerId: String?
     public var category: String?
+    public var provider: String?
 
-    public init(name: String, address: String? = nil, phone: String? = nil, latitude: Double, longitude: Double, providerId: String? = nil, category: String? = nil) {
+    public init(name: String, address: String? = nil, phone: String? = nil, latitude: Double, longitude: Double, providerId: String? = nil, category: String? = nil, provider: String? = nil) {
         self.name = name
         self.address = address
         self.phone = phone
@@ -17,6 +18,7 @@ public struct Candidate: Hashable, Sendable, Codable {
         self.longitude = longitude
         self.providerId = providerId
         self.category = category
+        self.provider = provider
     }
 }
 
