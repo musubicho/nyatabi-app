@@ -1,6 +1,6 @@
 import { currencyExponent } from '../format.ts';
 import { caseInsensitiveEqual, graphemeCount, trimSwift } from '../foundation.ts';
-import type { Env, LedgerReader, Row, ToolOutcome } from '../ports.ts';
+import type { Env, LedgerFacts, LedgerReader, Row, ToolOutcome } from '../ports.ts';
 import { isLedgerDay, parseExpenseDate } from './dates.ts';
 
 export class ProposalFailure extends Error {}
@@ -173,6 +173,28 @@ function validateRepayment(args: Json, participants: Row[]): void {
 
 const isCurrencyCode = (value: string) => graphemeCount(value) === 3 && /^[A-Z]{3}$/.test(value);
 
+function isTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return zone.includes('/') || zone === 'UTC';
+  } catch {
+    return false;
+  }
+}
+
+function validateStays(stays: { area: string; checkIn: string; checkOut: string }[], start?: string, end?: string): void {
+  if (start === undefined || end === undefined) fail('住宿分段需要先定开始和结束日期');
+  const sorted = [...stays].sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  sorted.forEach((stay, index) => {
+    if (!stay.area) fail('住宿分段要写住在哪一片');
+    for (const date of [stay.checkIn, stay.checkOut]) if (!isLedgerDay(date)) invalidDate(date);
+    if (stay.checkOut <= stay.checkIn) fail(`「${stay.area}」退房要晚于入住`);
+    if (stay.checkIn < start! || stay.checkOut > end!) fail(`「${stay.area}」不在行程日期 ${start} 至 ${end} 之内`);
+    const previous = sorted[index - 1];
+    if (previous && stay.checkIn < previous.checkOut) fail(`「${stay.area}」和「${previous.area}」的日期重叠了`);
+  });
+}
+
 export function decodeLedgerProposal(args: unknown) {
   const proposal = object(args);
   const raw = {
@@ -196,7 +218,14 @@ export function decodeLedgerProposal(args: unknown) {
   }
   for (const date of [raw.startsOn, raw.endsOn]) if (date !== undefined && !isLedgerDay(date)) invalidDate(date);
   if (raw.startsOn !== undefined && raw.endsOn !== undefined && raw.startsOn > raw.endsOn) invalidDate(raw.endsOn);
-  return { ...raw, name, myName, cover, members };
+  const timeZone = optionalString(proposal, 'timeZone');
+  if (timeZone !== undefined && !isTimeZone(timeZone)) fail(`时区无效：${timeZone}`);
+  const stays = optionalArray(proposal, 'stays', value => {
+    const stay = object(value);
+    return { area: trimSwift(string(stay, 'area'), 'whitespacesAndNewlines'), checkIn: string(stay, 'checkIn'), checkOut: string(stay, 'checkOut') };
+  });
+  if (stays?.length) validateStays(stays, raw.startsOn, raw.endsOn);
+  return { ...raw, name, myName, cover, members, timeZone, stays };
 }
 
 const PLAN_KINDS = ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'];
@@ -240,7 +269,47 @@ async function resolveLedger(reader: LedgerReader, args: Json): Promise<string> 
   return matches[0].id as string;
 }
 
-export const CARD_TOOLS = new Set(['propose_expense', 'propose_repayment', 'propose_ledger']);
+const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+function validatePlans(args: Json, facts: LedgerFacts | null): void {
+  const plans = Array.isArray(args.plans) ? args.plans.map(object) : malformed();
+  if (plans.length < 1 || plans.length > 8) fail('一张行程卡片放 1 到 8 条');
+  const ledger = facts?.ledger;
+  const key = (title: string) => trimSwift(title, 'whitespacesAndNewlines').toLowerCase();
+  const existing = new Set((facts?.plans ?? []).filter(plan => plan.deletedAt == null).map(plan => key(plan.title as string)));
+  const seen = new Set<string>();
+  for (const plan of plans) {
+    const kind = string(plan, 'kind');
+    if (!PLAN_KINDS.includes(kind)) fail(`行程类型无效：${kind}`);
+    const title = trimSwift(string(plan, 'title'), 'whitespacesAndNewlines');
+    if (!title) fail('行程标题不能为空');
+    if (plan.place !== undefined && plan.place !== null) string(object(plan.place), 'name');
+    optionalString(plan, 'note');
+    const startDate = optionalString(plan, 'startDate');
+    const endDate = optionalString(plan, 'endDate');
+    for (const date of [startDate, endDate]) if (date !== undefined && !isLedgerDay(date)) fail(`日期无效：${date}`);
+    for (const time of [optionalString(plan, 'startTime'), optionalString(plan, 'endTime')]) {
+      if (time === undefined) continue;
+      if (!TIME.test(time)) fail(`时刻无效：${time}`);
+      if (startDate === undefined) fail(`「${title}」有时刻但没有日期`);
+    }
+    if (endDate !== undefined && (startDate === undefined || endDate < startDate)) fail(`「${title}」结束早于开始`);
+    if (kind === 'lodging' && endDate !== undefined && endDate === startDate) fail(`「${title}」退房要晚于入住`);
+    const startTime = optionalString(plan, 'startTime');
+    const endTime = optionalString(plan, 'endTime');
+    if ((endDate ?? startDate) === startDate && startTime !== undefined && endTime !== undefined && endTime < startTime) fail(`「${title}」结束早于开始`);
+    const start = ledger?.startsOn as string | null | undefined;
+    const end = ledger?.endsOn as string | null | undefined;
+    if (startDate !== undefined && start != null && end != null && (startDate < start || (endDate ?? startDate) > end)) {
+      fail(`「${title}」不在行程日期 ${start} 至 ${end} 之内`);
+    }
+    if (existing.has(key(title))) fail(`「${title}」已经在行程里`);
+    if (seen.has(key(title))) fail(`「${title}」在卡片里重复了`);
+    seen.add(key(title));
+  }
+}
+
+export const CARD_TOOLS = new Set(['propose_expense', 'propose_repayment', 'propose_ledger', 'propose_plans']);
 
 export async function validateTool(name: string, args: unknown, context: Context): Promise<ToolOutcome> {
   const conversation = await context.reader.conversation(context.conversationId);
@@ -262,6 +331,11 @@ export async function validateTool(name: string, args: unknown, context: Context
       if (!ledgerId) malformed();
       await validateExpense(object(args), ledgerId!, context);
       return { kind: 'proposal', targetLedgerId: null };
+    }
+    if (scope === 'ledger' && name === 'propose_plans') {
+      if (!ledgerId) malformed();
+      validatePlans(object(args), await context.reader.ledgerFacts(ledgerId!));
+      return { kind: 'planProposal', targetLedgerId: null };
     }
     if (scope === 'ledger' && name === 'propose_repayment') {
       if (!ledgerId) malformed();

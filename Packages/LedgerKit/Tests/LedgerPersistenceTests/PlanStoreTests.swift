@@ -82,3 +82,14 @@ private func tripStore() throws -> (LedgerStore, Ledger) {
     #expect(edited.endPlaceId == flight.endPlaceId)
     #expect(try store.writer.read { try Place.fetchCount($0) } == 2)
 }
+
+@Test func agentFactsIncludeLivePlans() throws {
+    let (store, ledger) = try tripStore()
+    let kept = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .sight, title: "浅草寺", startDate: "2026-12-16"))
+    let removed = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .meal, title: "一兰"))
+    try store.deletePlan(id: removed.id)
+    let facts = try #require(try store.harnessLedgerFacts(ledgerId: ledger.id.description))
+    let plans = try #require(facts["plans"] as? [[String: Any]])
+    #expect(plans.map { $0["id"] as? String } == [kept.id.description])
+    #expect(plans.first?["title"] as? String == "浅草寺")
+}

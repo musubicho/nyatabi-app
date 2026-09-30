@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { LedgerReader } from '../src/ports.ts';
+import { ledgerSchema, toolDefinitions } from '../src/tools/definitions.ts';
+import { validateTool } from '../src/tools/validate.ts';
+
+const reader: LedgerReader = {
+  ledgerFacts: async () => null, activeLedgers: async () => [], ledger: async () => null, profile: async () => ({ displayName: '小明' }),
+  conversation: async id => ({ id, scope: 'home', ledgerId: null, referenceConversationId: null, referenceUntil: null }),
+  pendingReceiptIds: async () => [], receipt: async () => null, referenceMessages: async () => [], proposalCards: async () => [],
+};
+const env = { now: Date.parse('2026-09-30T12:00:00+08:00'), locale: 'en-US', timeZone: 'Asia/Shanghai', actorId: 'A1' };
+const trip = (extra: Record<string, unknown> = {}) => ({
+  name: '冲绳 2027', members: ['小周'], currency: 'JPY', startsOn: '2027-01-08', endsOn: '2027-01-12', timeZone: 'Asia/Tokyo',
+  stays: [{ area: '那霸', checkIn: '2027-01-08', checkOut: '2027-01-10' }, { area: '恩纳', checkIn: '2027-01-10', checkOut: '2027-01-12' }],
+  ...extra,
+});
+const propose = (args: unknown) => validateTool('propose_ledger', args, { reader, env, conversationId: 'C1' });
+
+test('the new-ledger card takes a time zone and stays, the ledger form does not', () => {
+  const tool = toolDefinitions('home').find(t => t.name === 'propose_ledger')!;
+  const properties = (tool.parameters as { properties: Record<string, unknown> }).properties;
+  assert.ok('timeZone' in properties && 'stays' in properties);
+  assert.ok(!('stays' in ledgerSchema.properties) && !('timeZone' in ledgerSchema.properties));
+});
+
+test('a trip with a time zone and back-to-back stays is a valid card', async () => {
+  assert.deepEqual(await propose(trip()), { kind: 'ledgerProposal', targetLedgerId: null });
+});
+
+test('the time zone must be a real IANA zone', async () => {
+  assert.deepEqual(await propose(trip({ timeZone: 'Mars/Base' })), { error: '时区无效：Mars/Base' });
+});
+
+test('stays need trip dates, an area, a checkout after check-in, the trip range and no overlap', async () => {
+  assert.deepEqual(await propose(trip({ startsOn: undefined, endsOn: undefined })), { error: '住宿分段需要先定开始和结束日期' });
+  assert.deepEqual(await propose(trip({ stays: [{ area: ' ', checkIn: '2027-01-08', checkOut: '2027-01-10' }] })), { error: '住宿分段要写住在哪一片' });
+  assert.deepEqual(await propose(trip({ stays: [{ area: '那霸', checkIn: '2027-01-10', checkOut: '2027-01-10' }] })), { error: '「那霸」退房要晚于入住' });
+  assert.deepEqual(await propose(trip({ stays: [{ area: '恩纳', checkIn: '2027-01-10', checkOut: '2027-01-13' }] })), { error: '「恩纳」不在行程日期 2027-01-08 至 2027-01-12 之内' });
+  assert.deepEqual(await propose(trip({ stays: [{ area: '那霸', checkIn: '2027-01-08', checkOut: '2027-01-11' }, { area: '恩纳', checkIn: '2027-01-10', checkOut: '2027-01-12' }] })),
+    { error: '「恩纳」和「那霸」的日期重叠了' });
+});
+
+test('the home chat only starts trips and ledgers, it no longer records expenses', async () => {
+  assert.deepEqual(toolDefinitions('home').map(t => t.name), ['propose_ledger']);
+  const { homeText } = await import('../src/ledger/context.ts');
+  const text = await homeText(reader, env);
+  assert.doesNotMatch(text, /propose_expense|默认记到/);
+});

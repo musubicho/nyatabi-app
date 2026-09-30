@@ -73,6 +73,20 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
     #expect(throws: ProposalError.notPending) { try w.store.acceptLedgerProposal(messageId: #require(execution.proposalId)) }
 }
 
+@Test func acceptingTripProposalSetsItsTimeZoneAndUnbookedStays() throws {
+    let w = try World()
+    let proposal: [String: Any] = ["name": "冲绳 2027", "currency": "JPY", "members": ["百合"], "startsOn": "2027-01-08", "endsOn": "2027-01-12",
+                                   "timeZone": "Asia/Tokyo",
+                                   "stays": [["area": "那霸", "checkIn": "2027-01-08", "checkOut": "2027-01-10"], ["area": "恩纳", "checkIn": "2027-01-10", "checkOut": "2027-01-12"]]]
+    let execution = try call(w.store, conversation: w.home.id, tool: "propose_ledger", args: proposal)
+    let ledger = try w.store.acceptLedgerProposal(messageId: #require(execution.proposalId))
+    #expect(ledger.timeZone == "Asia/Tokyo")
+    let plans = try w.store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }.sorted { ($0.startDate ?? "") < ($1.startDate ?? "") }
+    #expect(plans.map(\.title) == ["那霸住宿", "恩纳住宿"])
+    #expect(plans.allSatisfy { $0.kind == .lodging && $0.placeId == nil && $0.confirmation == nil && $0.startTime == nil })
+    #expect(plans.map(\.startDate) == ["2027-01-08", "2027-01-10"] && plans.map(\.endDate) == ["2027-01-10", "2027-01-12"])
+}
+
 @Test func acceptingLedgerProposalWithoutIdentityNeedsAName() throws {
     let store = try LedgerStore.inMemory()
     let home = try store.openConversation(scope: .home)

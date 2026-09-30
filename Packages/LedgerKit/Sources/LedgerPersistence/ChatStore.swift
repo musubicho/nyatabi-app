@@ -35,7 +35,7 @@ public enum MessageStatus: String, Sendable, Codable {
 }
 
 public enum MessageKind: String, Sendable, Codable {
-    case text, proposal, repayment, ledgerProposal
+    case text, proposal, repayment, ledgerProposal, planProposal
 }
 
 public enum ProposalState: String, Sendable, Codable {
@@ -191,7 +191,12 @@ extension LedgerStore {
             let (ledger, _) = try Self.insertLedger(db, actorId: actorId, name: proposal.name, type: proposal.cover ?? "trip", currency: proposal.currency,
                                                     settlementCurrency: proposal.settlementCurrency, note: proposal.note,
                                                     startsOn: proposal.startsOn, endsOn: proposal.endsOn, members: proposal.members,
-                                                    myName: myName ?? (try Profile.fetchOne(db, key: actorId.description) == nil ? proposal.myName : nil))
+                                                    myName: myName ?? (try Profile.fetchOne(db, key: actorId.description) == nil ? proposal.myName : nil),
+                                                    timeZone: proposal.timeZone)
+            for stay in proposal.stays ?? [] {
+                try Self.insertPlan(db, PlanDraft(ledgerId: ledger.id, kind: .lodging, title: "\(stay.area)住宿", startDate: stay.checkIn, endDate: stay.checkOut),
+                                    actorId: actorId)
+            }
             let now = Date()
             _ = try Self.openConversation(db, scope: .ledger(ledger.id), source: conversation.source, reference: (conversation.id, now))
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', targetLedgerId = ?, updatedAt = ? WHERE id = ?",
@@ -217,6 +222,21 @@ extension LedgerStore {
             try Self.insertTransfer(db, ledgerId: ledgerId, from: resolved.from, to: resolved.to, amount: resolved.amount,
                                     occurredAt: message.createdAt, note: resolved.note, actorId: actorId)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
+        }
+    }
+
+    public func acceptPlans(messageId: EntityID, ledgerId: EntityID, selected: [Int]) throws -> [Plan] {
+        try syncWrite { db in
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .planProposal,
+                  message.proposalState == .pending, let payload = message.payload,
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
+                  conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
+            let items = try PlanProposal.decode(payload).plans
+            let plans = try Set(selected).sorted().filter(items.indices.contains).map {
+                try Self.insertPlan(db, items[$0].draft(ledgerId: ledgerId), actorId: actorId)
+            }
+            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
+            return plans
         }
     }
 

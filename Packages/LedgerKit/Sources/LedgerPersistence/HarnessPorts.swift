@@ -54,6 +54,7 @@ extension LedgerStore {
                     ] as [String: Any]
                 },
                 "transfers": try HarnessJSON.rows(db, "SELECT * FROM transfer WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId]),
+                "plans": try HarnessJSON.rows(db, "SELECT * FROM plan WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY startDate, startTime, rowid", [ledgerId]),
             ]
         }
     }
@@ -115,9 +116,9 @@ extension LedgerStore {
     public func harnessProposalCards(conversationId: String) throws -> [[String: Any]] {
         try writer.read { db in
             try HarnessJSON.rows(db, """
-                SELECT m.id, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
+                SELECT m.id, m.kind, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
                 LEFT JOIN ledger l ON l.id = m.targetLedgerId
-                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'repayment', 'ledgerProposal')
+                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'repayment', 'ledgerProposal', 'planProposal')
                 ORDER BY m.createdAt
                 """, [conversationId])
         }

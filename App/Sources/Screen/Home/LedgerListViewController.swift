@@ -5,30 +5,33 @@ import SwiftUI
 import UIKit
 
 final class LedgerListViewController: UICollectionViewController {
-    private enum Section: Hashable { case hero, active, archived }
+    private enum Section: Hashable { case hero, trips, ledgers, archived }
     private enum Item: Hashable { case empty, hero(EntityID), ledger(EntityID), archivedToggle }
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
-    private var rows: [LedgerHomeRow] = []
-    private var targetId: EntityID?
-    private var composing = false
-    private let composer = ChatComposerView()
-    private let targetButton = UIButton(type: .system)
-    private let targetRow = UIView()
-    private let bottomBar = UIStackView()
+    var rows: [LedgerHomeRow] = []
+    var targetChoice: HomeTarget?
+    var targetChosenExplicitly = false
+    var composing = false
+    let composer = ChatComposerView()
+    let targetButton = UIButton(type: .system)
+    let targetRow = UIView()
+    let bottomBar = UIStackView()
     private let profileButton = UIButton(type: .custom)
     private var showsArchived = false
-    private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil && !$0.isReadOnly } }
-    private var target: LedgerHomeRow? {
-        active.first { $0.id == targetId }
-            ?? active.first { $0.id.description == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
-            ?? active.first
+    private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil } }
+    var choosable: [LedgerHomeRow] {
+        active.filter { !$0.isReadOnly && (TripStage(ledger: $0.ledger, now: Date()) != .finished || $0.id == target?.id) }
     }
-    private var hero: LedgerHomeRow? {
-        active.first { TripDay(startsOn: $0.ledger.startsOn, endsOn: $0.ledger.endsOn, on: Date()) != nil }
-            ?? active.first { $0.id.description == UserDefaults.standard.string(forKey: "lastOpenedLedger") }
-            ?? active.first
+    var target: LedgerHomeRow? {
+        let writable = Set(active.filter { !$0.isReadOnly }.map(\.id))
+        return TripHome.target(targetChoice, ledgers: active.map(\.ledger), writable: writable, now: Date())
+            .flatMap { ledger in active.first { $0.id == ledger.id } }
+    }
+    var hero: LedgerHomeRow? {
+        TripHome.featured(active.map(\.ledger), now: Date()).flatMap { featured in active.first { $0.id == featured.id } }
     }
     private var observation: AnyDatabaseCancellable?
+    private var clockTimer: Timer?
     private var profileObservation: AnyDatabaseCancellable?
 
     init() {
@@ -86,13 +89,26 @@ final class LedgerListViewController: UICollectionViewController {
         super.viewWillAppear(animated)
         navigationController?.navigationBar.prefersLargeTitles = true
         reclaimComposer()
+        refreshForClock()
+    }
+
+    @objc func refreshForClock() {
+        reload()
         updateComposer()
+        clockTimer?.invalidate()
+        guard let hero, let next = TripProgress.nextPlan(hero.plans, now: Date(), timeZone: TripHome.zone(of: hero.ledger)),
+              let start = LocalClock.instant(next.startDate, next.startTime, TripHome.zone(of: hero.ledger).identifier) else { return }
+        clockTimer = Timer.scheduledTimer(withTimeInterval: max(1, start.timeIntervalSinceNow + 1), repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshForClock() }
+        }
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         configureCollectionView()
         configureComposer()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.significantTimeChangeNotification, object: nil)
         let actorId = AppServices.actorId
         profileObservation = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId.description) }.start(
             in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] _ in self?.refreshProfile() })
@@ -135,7 +151,8 @@ final class LedgerListViewController: UICollectionViewController {
                     expenseCount: activity?["count"] ?? 0,
                     firstAt: activity?["first"], lastAt: activity?["last"],
                     touchedAt: activity?["touched"] ?? ledger.createdAt,
-                    isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id)
+                    isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id),
+                    plans: ledger.startsOn == nil ? [] : try LedgerStore.fetchPlans(db, ledgerId: ledger.id)
                 )
             }.sorted { $0.touchedAt > $1.touchedAt }
         }.start(
@@ -168,12 +185,12 @@ final class LedgerListViewController: UICollectionViewController {
         present(UIHostingController(rootView: form), animated: true)
     }
 
-    private func openLedger(_ ledger: Ledger) {
+    func openLedger(_ ledger: Ledger) {
         UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
         navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: true)
     }
 
-    private func showError(_ error: Error, offerSettings: Bool = false) {
+    func showError(_ error: Error, offerSettings: Bool = false) {
         let alert = UIAlertController(title: "暂时无法完成", message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default))
         if offerSettings {
@@ -195,8 +212,7 @@ final class LedgerListViewController: UICollectionViewController {
 
     private func render(_ rows: [LedgerHomeRow]) {
         self.rows = rows
-        reload()
-        updateComposer()
+        refreshForClock()
     }
 
     private func confirmArchive(_ row: LedgerHomeRow) {
@@ -256,8 +272,9 @@ final class LedgerListViewController: UICollectionViewController {
         collectionView.collectionViewLayout = UICollectionViewCompositionalLayout { [weak self] index, environment in
             var section = configuration
             let kind = self?.dataSource?.sectionIdentifier(for: index)
-            section.headerMode = kind == .active ? .supplementary : .none
-            if kind != .active { section.showsSeparators = false }
+            let listed = kind == .trips || kind == .ledgers
+            section.headerMode = listed ? .supplementary : .none
+            if !listed { section.showsSeparators = false }
             let layout = NSCollectionLayoutSection.list(using: section, layoutEnvironment: environment)
             if kind == .hero { layout.contentInsets.top = Spacing.xs }
             return layout
@@ -275,10 +292,15 @@ final class LedgerListViewController: UICollectionViewController {
                 return
             case .hero(let id):
                 guard let row = rows.first(where: { $0.id == id }) else { return }
+                let now = Date()
                 cell.contentConfiguration = UIHostingConfiguration {
-                    LedgerHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: Date()),
+                    LedgerHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: now),
+                                   stage: TripStage(ledger: row.ledger, now: now),
+                                   next: TripProgress.nextPlan(row.plans, now: now, timeZone: TripHome.zone(of: row.ledger)),
                                    onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
-                                   onWrite: { [weak self] in self?.writeManually(in: row.ledger) })
+                                   onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
+                                   onOpen: { [weak self] in self?.openLedger(row.ledger) },
+                                   onNavigate: { [weak self] plan in self?.navigate(to: plan) })
                 }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 return
@@ -313,11 +335,12 @@ final class LedgerListViewController: UICollectionViewController {
                 }
             }
         }
-        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { cell, _, _ in
+        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] cell, _, indexPath in
+            let title = dataSource.sectionIdentifier(for: indexPath.section) == .trips ? "其他旅行" : "长期账本"
             cell.contentConfiguration = UIHostingConfiguration {
                 HStack(spacing: Spacing.s) {
                     RoundedRectangle(cornerRadius: 1.5).fill(Color.accentColor).frame(width: 7, height: 7).rotationEffect(.degrees(45))
-                    Text("其他账本").font(.custom("Hiragino Mincho ProN", size: 16).weight(.heavy))
+                    Text(title).font(.custom("Hiragino Mincho ProN", size: 16).weight(.heavy))
                 }
                 .accessibilityAddTraits(.isHeader)
             }.margins(.horizontal, Spacing.xs).margins(.bottom, Spacing.xs)
@@ -339,18 +362,24 @@ final class LedgerListViewController: UICollectionViewController {
             snapshot.appendSections([.hero])
             snapshot.appendItems([.hero(hero.id)], toSection: .hero)
         }
-        let others = rows.filter { $0.ledger.archivedAt == nil && $0.id != hero?.id }
-        if !others.isEmpty {
-            snapshot.appendSections([.active])
-            snapshot.appendItems(others.map { .ledger($0.id) }, toSection: .active)
+        let now = Date()
+        let trips = TripHome.otherTrips(active.map(\.ledger), featured: hero?.ledger, now: now)
+        if !trips.isEmpty {
+            snapshot.appendSections([.trips])
+            snapshot.appendItems(trips.map { .ledger($0.id) }, toSection: .trips)
+        }
+        let ledgers = active.filter { $0.id != hero?.id && TripStage(ledger: $0.ledger, now: now) == nil }
+        if !ledgers.isEmpty {
+            snapshot.appendSections([.ledgers])
+            snapshot.appendItems(ledgers.map { .ledger($0.id) }, toSection: .ledgers)
         }
         let archived = rows.filter { $0.ledger.archivedAt != nil }
         if !archived.isEmpty {
             snapshot.appendSections([.archived])
             snapshot.appendItems([.archivedToggle] + (showsArchived ? archived.map { .ledger($0.id) } : []), toSection: .archived)
         }
-        if rows.isEmpty, !snapshot.sectionIdentifiers.contains(.active) {
-            snapshot.appendSections([.active])
+        if rows.isEmpty, !snapshot.sectionIdentifiers.contains(.ledgers) {
+            snapshot.appendSections([.ledgers])
             snapshot.appendItems([.empty])
         }
         let previous = Set(dataSource.snapshot().itemIdentifiers)
@@ -397,136 +426,5 @@ final class LedgerListViewController: UICollectionViewController {
             ]))
             return UIMenu(children: actions)
         })
-    }
-}
-
-private extension LedgerListViewController {
-    func configureComposer() {
-        bottomBar.axis = .vertical
-        bottomBar.translatesAutoresizingMaskIntoConstraints = false
-        bottomBar.addArrangedSubview(targetRow)
-        bottomBar.addArrangedSubview(composer)
-        targetRow.addSubview(targetButton)
-        targetButton.translatesAutoresizingMaskIntoConstraints = false
-        var configuration = UIButton.Configuration.glass()
-        configuration.buttonSize = .small
-        configuration.image = UIImage(systemName: "chevron.up.chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))?
-            .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
-        configuration.imagePlacement = .trailing
-        configuration.imagePadding = 4
-        targetButton.configuration = configuration
-        targetButton.showsMenuAsPrimaryAction = true
-        view.addSubview(bottomBar)
-        NSLayoutConstraint.activate([
-            targetRow.heightAnchor.constraint(equalToConstant: 44),
-            targetButton.leadingAnchor.constraint(equalTo: targetRow.leadingAnchor, constant: Spacing.l),
-            targetButton.centerYAnchor.constraint(equalTo: targetRow.centerYAnchor),
-            targetButton.trailingAnchor.constraint(lessThanOrEqualTo: targetRow.trailingAnchor, constant: -Spacing.l),
-            bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
-        ])
-        bindComposer()
-        updateComposer()
-    }
-
-    func bindComposer() {
-        composing = false
-        targetRow.isHidden = target == nil
-        composer.placeholder = "说一笔消费…"
-        composer.notice = nil
-        composer.isEnabled = true
-        composer.isStreaming = false
-        composer.attachScrollEdge(to: collectionView)
-        composer.onStop = nil
-        composer.onNoticeTap = nil
-        composer.onModelTap = nil
-        composer.onFocusChange = { [weak self] focused in
-            guard let self else { return }
-            composing = focused
-            targetRow.isHidden = focused || target == nil
-            view.setNeedsLayout()
-        }
-        composer.onTextChange = { [weak self] text in
-            guard let self, !text.isEmpty, targetId == nil else { return }
-            targetId = target?.id
-        }
-        composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
-        composer.onSend = { [weak self] text in
-            guard let self, let navigationController else { return }
-            let origin = composer.sendOrigin()
-            do {
-                let chat = try ChatViewController(scope: .home, defaultTargetId: target?.id, composer: composer)
-                if let window = view.window {
-                    let frame = composer.convert(composer.bounds, to: window)
-                    window.addSubview(composer)
-                    composer.translatesAutoresizingMaskIntoConstraints = true
-                    composer.frame = frame
-                }
-                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), origin: origin)
-                composer.clear()
-                navigationController.pushViewController(chat, animated: false)
-            } catch {
-                reclaimComposer()
-                showError(error, offerSettings: AISource.unavailableReason != nil)
-            }
-        }
-    }
-
-    func reclaimComposer() {
-        guard composer.superview !== bottomBar else { return }
-        bottomBar.addArrangedSubview(composer)
-        bindComposer()
-        updateComposer()
-    }
-
-    func updateComposer() {
-        guard isViewLoaded else { return }
-        let target = target
-        targetButton.configuration?.attributedTitle = target.map {
-            var prefix = AttributedString("记到 ")
-            prefix.font = .systemFont(ofSize: 15)
-            prefix.foregroundColor = .secondaryLabel
-            var name = AttributedString($0.ledger.name)
-            name.font = .systemFont(ofSize: 15, weight: .medium)
-            name.foregroundColor = .label
-            return prefix + name
-        }
-        targetButton.accessibilityLabel = target.map { "记到 \($0.ledger.name)" }
-        let menu = UIMenu(children: active.map { row in
-            UIAction(title: row.ledger.name, state: row.id == target?.id ? .on : .off) { [weak self] _ in
-                self?.targetId = row.id
-                self?.updateComposer()
-            }
-        })
-        targetButton.menu = menu
-        composer.targetMenu = menu
-        composer.modelTitle = target?.ledger.name ?? ""
-        composer.showsAttachments = target != nil
-        if target == nil { targetRow.isHidden = true }
-        else if !composing { targetRow.isHidden = false }
-        composer.attachmentMenu = target.map { row in
-            UIMenu(children: [
-                UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scan(row.ledger, source: .camera) },
-                UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scan(row.ledger, source: .library) },
-            ])
-        }
-    }
-
-    func compose(in row: LedgerHomeRow) {
-        targetId = row.id
-        updateComposer()
-        composer.focusInput(true)
-    }
-
-    func writeManually(in ledger: Ledger) {
-        composer.focusInput(false)
-        ExpenseForm.present(from: self, ledger: ledger)
-    }
-
-    func scan(_ ledger: Ledger, source: ReceiptSource) {
-        composer.focusInput(false)
-        UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
-        navigationController?.pushViewController(LedgerViewController(ledger: ledger, receiptSource: source), animated: true)
     }
 }

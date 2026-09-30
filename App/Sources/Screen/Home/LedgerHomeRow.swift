@@ -20,6 +20,7 @@ struct LedgerHomeRow: Identifiable {
     var lastAt: Date?
     var touchedAt: Date
     var isReadOnly = false
+    var plans: [Plan] = []
     var id: EntityID { ledger.id }
 }
 

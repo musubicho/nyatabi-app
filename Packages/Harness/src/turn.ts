@@ -7,7 +7,7 @@ import { prepareContext } from './context/pipeline.ts';
 import { formatNumericDate } from './format.ts';
 import { graphemeCount, trimSwift } from './foundation.ts';
 import { newEntityId } from './ids.ts';
-import { memoryInput, parseCandidates } from './memory.ts';
+import { memoryInput, mightHoldMemory, parseCandidates } from './memory.ts';
 import type { Env, HarnessStore, LedgerReader } from './ports.ts';
 import { chatSystemPrompt } from './prompts/chat.ts';
 import { compactionLimits, compactionPrompt } from './prompts/compaction.ts';
@@ -177,6 +177,10 @@ export async function extractMemories(host: HarnessHost, credentials: Credential
   const signal = new AbortController().signal;
   for (let job = await host.store.nextMemoryJob(); job; job = await host.store.nextMemoryJob()) {
     try {
+      if (!mightHoldMemory(job.text)) {
+        await host.store.completeMemoryJob(job.runId, []);
+        continue;
+      }
       const input = memoryInput(job, await host.store.memories(job.ledgerId));
       const output = await promptOnce(host, credentials, {
         conversationId: job.runId, systemPrompt: memoryPrompt, ...memoryLimits, input, signal, usage: { kind: 'memory', runId: job.runId },

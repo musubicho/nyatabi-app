@@ -28,7 +28,7 @@ private func setup(_ store: LedgerStore) throws -> (EntityID, EntityID, Prepared
 }
 private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int = 0, args: String = proposalArgs, name: String = "propose_expense",
                   rejection: String? = nil, recoveredRunId: EntityID? = nil) throws -> AgentToolExecution {
-    let kind: MessageKind = name == "propose_repayment" ? .repayment : .proposal
+    let kind: MessageKind = name == "propose_repayment" ? .repayment : name == "propose_plans" ? .planProposal : .proposal
     return try store.commitAgentTool(conversationId: prepared.run.conversationId, runId: prepared.run.id,
                                      assistantMessageId: prepared.run.id.description + ":1", toolCallId: "call-\(index)", name: name, arguments: args,
                                      outcome: rejection.map { .rejected($0) } ?? .accepted(kind, targetLedgerId: nil), recoveredRunId: recoveredRunId)
@@ -240,6 +240,23 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(throws: ProposalError.notPending) { try store.acceptRepayment(messageId: card, ledgerId: ledger) }
 
     #expect(try tool(store, prepared, args: args, name: "propose_repayment").proposalId == card)
+}
+
+@Test func planToolCreatesCardAndAcceptAddsOnlyTheSelectedPlans() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, conversation, prepared) = try setup(store)
+    let args = #"{"plans":[{"kind":"sight","title":"美ら海水族馆","note":"最后入馆 17:30"},{"kind":"sight","title":"古宇利岛"},{"kind":"meal","title":"きしもと食堂"}]}"#
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
+                                    id: prepared.run.id.description + ":1", payload: assistant([args], tool: "propose_plans"))
+    let card = try #require(try tool(store, prepared, args: args, name: "propose_plans").proposalId)
+    #expect(try store.writer.read { try Message.fetchOne($0, key: card.description)?.kind } == .planProposal)
+
+    let added = try store.acceptPlans(messageId: card, ledgerId: ledger, selected: [0, 2])
+    #expect(added.map(\.title) == ["美ら海水族馆", "きしもと食堂"])
+    #expect(added[0].note == "最后入馆 17:30")
+    #expect(try store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger) }.map(\.title).sorted() == ["きしもと食堂", "美ら海水族馆"])
+    #expect(try store.writer.read { try Message.fetchOne($0, key: card.description)?.proposalState } == .accepted)
+    #expect(throws: ProposalError.notPending) { try store.acceptPlans(messageId: card, ledgerId: ledger, selected: [1]) }
 }
 
 @Test func repaymentRejectsSamePerson() throws {

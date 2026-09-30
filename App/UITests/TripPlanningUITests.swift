@@ -1,0 +1,92 @@
+import XCTest
+
+final class TripPlanningUITests: XCTestCase {
+    private let env = ProcessInfo.processInfo.environment
+    private var relay: String { env["E2E_RELAY"] ?? "https://musubicho.innei.dev" }
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testANewTripStartsFromTheHomeScreenAndCollectsIdeas() throws {
+        let name = "QA冲绳\(Int.random(in: 1000...9999))"
+        let app = XCUIApplication()
+        app.launchArguments = ["-relayBaseURL", relay]
+        app.launch()
+
+        let chip = app.buttons.matching(NSPredicate(format: "label == '新旅行' OR label BEGINSWITH '发到 '")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 20), "the home chip is missing")
+        if chip.label != "新旅行" {
+            chip.tap()
+            let item = app.buttons["新旅行"].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "the chip menu has no 新旅行")
+            item.tap()
+        }
+        send(app, "明年 1 月 8 日到 12 日和小周去冲绳，前两晚住那霸，后两晚住恩纳。账本就叫\(name)")
+        let build = app.buttons["建立行程"]
+        XCTAssertTrue(build.waitForExistence(timeout: 180), "no trip framing card")
+        waitForReply(app)
+        keep(app, "trip-framing-card")
+        build.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '已建立'")).firstMatch.waitForExistence(timeout: 20), "the trip was not created")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 10), "the new trip is not on the home screen")
+        let home = app.buttons.matching(NSPredicate(format: "label == '新旅行' OR label BEGINSWITH '发到 '")).firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(home.label, "新旅行", "the chip stayed on 新旅行 after the trip was created")
+        keep(app, "home-after-trip")
+
+        app.terminate()
+        app.launchArguments = ["-relayBaseURL", relay, "-debug-open", "open-ledger-chat:\(name)"]
+        app.launch()
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20), "the trip chat did not open")
+        send(app, "第三天想去美ら海水族馆，附近还有什么值得去的？推荐 3 个")
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '加入 '")).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 180), "no ideas card")
+        waitForReply(app)
+        reveal(app, add)
+        keep(app, "ideas-card")
+        let tick = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '不加「'")).firstMatch
+        XCTAssertTrue(tick.exists, "the ideas card has no rows")
+        let title = String(tick.label.dropFirst(3).dropLast())
+        add.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '已加入 '")).firstMatch.waitForExistence(timeout: 20), "ideas were not added")
+        keep(app, "ideas-added")
+
+        app.buttons["打开行程"].firstMatch.tap()
+        let added = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(app.descendants(matching: .any)["在这天添加行程"].firstMatch.waitForExistence(timeout: 10), "Journey did not open")
+        for _ in 0..<10 where !added.exists { app.swipeUp() }
+        XCTAssertTrue(added.exists, "Journey does not show 「\(title)」")
+        keep(app, "journey-ideas")
+    }
+
+    private func send(_ app: XCUIApplication, _ text: String) {
+        let input = app.textViews.firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 10), "no input")
+        input.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { input.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard never appeared")
+        input.typeText(text)
+        app.buttons["发送给 AI"].tap()
+        XCTAssertTrue(app.buttons["停止生成"].waitForExistence(timeout: 30), "the reply never started")
+    }
+
+    private func waitForReply(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 180), "reply never finished")
+    }
+
+    private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            app.collectionViews.firstMatch.swipeDown()
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "\(element) is not on screen")
+    }
+
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+}

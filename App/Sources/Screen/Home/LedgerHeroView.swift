@@ -4,8 +4,12 @@ import SwiftUI
 struct LedgerHeroView: View {
     var row: LedgerHomeRow
     var day: TripDay?
+    var stage: TripStage?
+    var next: Plan?
     var onScan: (ReceiptSource) -> Void
     var onWrite: () -> Void
+    var onOpen: () -> Void = {}
+    var onNavigate: (Plan) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
@@ -17,36 +21,18 @@ struct LedgerHeroView: View {
                 }
                 Spacer(minLength: 92)
             }
-            if let day {
-                KnotCord(day: day).frame(height: 28)
-            } else if let last = row.lastMerchant, let at = row.lastAt {
-                Text("最近一笔：\(last) · \(at.formatted(.relative(presentation: .named).locale(Locale(identifier: "zh-Hans"))))")
-                    .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-            }
-            HStack(alignment: .center, spacing: Spacing.l) {
-                stat("今天", row.today.formatted, detail: row.todayCount > 0 ? "\(row.todayCount) 笔" : nil, tint: .primary)
-                Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 36)
-                stat(balanceLabel, balanceAmount, detail: nil, tint: balanceTint)
-            }
-            .padding(.top, Spacing.m)
-            .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
-            HStack(spacing: Spacing.s) {
-                faces
-                Spacer(minLength: Spacing.s)
-                if !row.isReadOnly {
-                    Button("记一笔", action: onWrite)
-                        .buttonStyle(.plain).font(.subheadline.weight(.semibold))
+            if case .upcoming = stage, let start = row.ledger.startsOn, let end = row.ledger.endsOn {
+                checklist(TripProgress(plans: row.plans, startsOn: start, endsOn: end))
+                HStack(spacing: Spacing.s) {
+                    faces
+                    Spacer(minLength: Spacing.s)
+                    Button("打开行程", action: onOpen)
+                        .buttonStyle(.plain).font(.subheadline.weight(.semibold)).foregroundStyle(Color.pageBackground)
                         .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(Color.primary.opacity(0.06), in: Capsule())
-                    Menu {
-                        Button("拍照", systemImage: "camera") { onScan(.camera) }
-                        Button("照片图库", systemImage: "photo.on.rectangle") { onScan(.library) }
-                    } label: {
-                        Label("拍小票", systemImage: "camera.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color.pageBackground)
-                            .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(Color.accentColor, in: Capsule())
-                    } primaryAction: { onScan(.camera) }
+                        .background(Color.accentColor, in: Capsule())
                 }
+            } else {
+                live
             }
         }
         .padding(18)
@@ -63,9 +49,92 @@ struct LedgerHeroView: View {
         }
     }
 
+    @ViewBuilder
+    private var live: some View {
+        if let day {
+            KnotCord(day: day).frame(height: 28)
+            if let next { upNext(next) }
+        } else if let last = row.lastMerchant, let at = row.lastAt {
+            Text("最近一笔：\(last) · \(at.formatted(.relative(presentation: .named).locale(Locale(identifier: "zh-Hans"))))")
+                .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+        }
+        HStack(alignment: .center, spacing: Spacing.l) {
+            stat("今天", row.today.formatted, detail: row.todayCount > 0 ? "\(row.todayCount) 笔" : nil, tint: .primary)
+            Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 36)
+            stat(balanceLabel, balanceAmount, detail: nil, tint: balanceTint)
+        }
+        .padding(.top, Spacing.m)
+        .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+        HStack(spacing: Spacing.s) {
+            faces
+            Spacer(minLength: Spacing.s)
+            if !row.isReadOnly {
+                Button("记一笔", action: onWrite)
+                    .buttonStyle(.plain).font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.primary.opacity(0.06), in: Capsule())
+                Menu {
+                    Button("拍照", systemImage: "camera") { onScan(.camera) }
+                    Button("照片图库", systemImage: "photo.on.rectangle") { onScan(.library) }
+                } label: {
+                    Label("拍小票", systemImage: "camera.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color.pageBackground)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Color.accentColor, in: Capsule())
+                } primaryAction: { onScan(.camera) }
+            }
+        }
+    }
+
+    private func checklist(_ progress: TripProgress) -> some View {
+        Grid(horizontalSpacing: Spacing.s, verticalSpacing: Spacing.s) {
+            GridRow {
+                status("框架", "已定", tint: .matcha)
+                status("想去", "\(progress.ideas) 项", tint: .primary)
+            }
+            GridRow {
+                status("机票 · 酒店", progress.unbooked == 0 ? "已订" : "\(progress.unbooked) 项未订", tint: progress.unbooked == 0 ? .matcha : .accentColor)
+                status("每天安排", "\(progress.scheduledDays) / \(progress.totalDays) 天", tint: .primary)
+            }
+        }
+    }
+
+    private func status(_ label: String, _ value: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(tint).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.s + 2)
+        .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func upNext(_ plan: Plan) -> some View {
+        HStack(spacing: Spacing.m) {
+            PlanTile(kind: plan.kind)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("接下来 · \(plan.startTime ?? "")").font(.caption).foregroundStyle(.secondary)
+                Text(plan.title).font(.body.weight(.semibold)).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if plan.placeId != nil {
+                Button { onNavigate(plan) } label: {
+                    Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
+                        .frame(width: 44, height: 44)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("导航到\(plan.title)")
+            }
+        }
+        .padding(Spacing.m)
+        .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
     private static let overhang: CGFloat = 34
 
     private var caption: String {
+        if case .upcoming(let days) = stage { return "出发前 · 还有 \(days) 天" }
         guard let day else { return "最近" }
         return "第\(Self.kanji(day.index))日 · 全\(Self.kanji(day.count))日"
     }

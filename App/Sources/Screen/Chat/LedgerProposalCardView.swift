@@ -45,10 +45,16 @@ struct LedgerProposalCardView: View {
                     .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             members(proposal)
+            if let zone = Self.zoneLabel(proposal) {
+                Label(zone, systemImage: "clock").font(.subheadline).foregroundStyle(.secondary)
+            }
+            if let stays = proposal.stays, !stays.isEmpty, let start = proposal.startsOn, let end = proposal.endsOn {
+                StaysBar(stays: stays, startsOn: start, endsOn: end)
+            }
             HStack(spacing: Spacing.s) {
                 Spacer(minLength: 0)
                 Button("改一下", action: onRevise).buttonStyle(.glass)
-                Button("创建账本", action: onAccept).buttonStyle(.glassProminent)
+                Button(proposal.startsOn == nil ? "创建账本" : "建立行程", action: onAccept).buttonStyle(.glassProminent)
             }
             .padding(.top, Spacing.m)
             .overlay(alignment: .top) { Divider() }
@@ -72,7 +78,7 @@ struct LedgerProposalCardView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(created?.name ?? proposal?.name ?? "").font(.body.weight(.semibold)).lineLimit(1)
-                    Text((["已创建"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
+                    Text(([proposal?.startsOn == nil ? "已创建" : "已建立"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -121,6 +127,16 @@ struct LedgerProposalCardView: View {
         return ["\(proposal.members.count + 1) 人", dateLabel(proposal), currency].compactMap { $0 }.joined(separator: " · ")
     }
 
+    static func zoneLabel(_ proposal: LedgerProposal, here: TimeZone = .current) -> String? {
+        guard let id = proposal.timeZone, let zone = TimeZone(identifier: id), let day = LocalClock.instant(proposal.startsOn, "12:00", id) else { return nil }
+        let difference = zone.secondsFromGMT(for: day) - here.secondsFromGMT(for: day)
+        guard difference != 0 else { return nil }
+        let hours = Double(abs(difference)) / 3600
+        let amount = hours == hours.rounded() ? String(Int(hours)) : String(format: "%.1f", hours)
+        let name = zone.localizedName(for: .generic, locale: Locale(identifier: "zh-Hans")) ?? id
+        return "\(name)，比这里\(difference > 0 ? "快" : "慢") \(amount) 小时"
+    }
+
     static func dateLabel(_ proposal: LedgerProposal) -> String? {
         func parts(_ day: String) -> (Int, Int)? {
             let pieces = day.split(separator: "-").compactMap { Int($0) }
@@ -135,6 +151,35 @@ struct LedgerProposalCardView: View {
         case let (nil, (m, d)?): return "至 \(m)月\(d)日"
         default: return nil
         }
+    }
+}
+
+private struct StaysBar: View {
+    var stays: [LedgerProposal.Stay]
+    var startsOn: String
+    var endsOn: String
+
+    private static let tints: [Color] = [.purple, .teal]
+
+    var body: some View {
+        let total = max(1, (LocalClock.days(from: startsOn, to: endsOn) ?? 0))
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("住在哪").font(.footnote).foregroundStyle(.secondary)
+            GeometryReader { proxy in
+                ForEach(Array(stays.enumerated()), id: \.offset) { index, stay in
+                    let offset = CGFloat(LocalClock.days(from: startsOn, to: stay.checkIn) ?? 0) / CGFloat(total)
+                    let width = CGFloat(LocalClock.days(from: stay.checkIn, to: stay.checkOut) ?? 1) / CGFloat(total)
+                    let tint = Self.tints[index % Self.tints.count]
+                    Text("\(stay.area) · \(LocalClock.days(from: stay.checkIn, to: stay.checkOut) ?? 1) 晚")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(width: max(0, proxy.size.width * width - 3), height: 34)
+                        .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .offset(x: proxy.size.width * offset)
+                }
+            }
+            .frame(height: 34)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

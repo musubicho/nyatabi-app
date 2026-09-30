@@ -368,10 +368,13 @@ private final class ComposerEdgeFade: UIView {
     }
 }
 
-// Observe touch-down without claiming the gesture, so selection, scrolling and
-// context menus keep receiving the original touch sequence.
+// Observe taps without claiming the gesture, so selection, scrolling and
+// context menus keep receiving the original touch sequence. Dismissing on
+// touch-down shifts the list under the finger, so a card button's touch-up
+// lands outside it; dismiss after the tap ends instead.
 private final class ComposerDismissGesture: UIGestureRecognizer {
     private let dismiss: () -> Void
+    private var start: CGPoint?
 
     init(dismiss: @escaping () -> Void) {
         self.dismiss = dismiss
@@ -382,7 +385,24 @@ private final class ComposerDismissGesture: UIGestureRecognizer {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        dismiss()
+        start = touches.first?.location(in: nil)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let start, let point = touches.first?.location(in: nil), hypot(point.x - start.x, point.y - start.y) > 10 else { return }
         state = .failed
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        DispatchQueue.main.async(execute: dismiss)
+        state = .failed
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        state = .failed
+    }
+
+    override func reset() {
+        start = nil
     }
 }

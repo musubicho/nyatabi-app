@@ -157,15 +157,6 @@ export const expenseSchema = {
   }
 };
 
-export const homeExpenseSchema = {
-  ...expenseSchema,
-  required: ['ledger', ...expenseSchema.required],
-  properties: { ...expenseSchema.properties, ledger: {
-  "type": "string",
-  "description": "记到哪个账本，填账本名称；用户没说时用系统提示里的默认目标"
-} },
-};
-
 export const repaymentSchema = {
   "type": "object",
   "additionalProperties": false,
@@ -229,6 +220,44 @@ export const planSchema = {
     note: { type: 'string', description: '其他需要记下的细节' },
     place: planPlaceSchema('地点；交通是出发地'),
     endPlace: planPlaceSchema('只给交通用：到达地'),
+  },
+} as const;
+
+export const plansSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['plans'],
+  properties: {
+    plans: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 8,
+      description: '要加入行程的 plan；没有日期的是「想去」',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['kind', 'title'],
+        properties: {
+          kind: { type: 'string', enum: ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'], description: '行程类型' },
+          title: { type: 'string', description: '标题：景点名、餐厅名、酒店名、航班号或车次' },
+          place: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['name'],
+            description: '地点，用于之后在地图上找到它',
+            properties: {
+              name: { type: 'string', description: '地点名' },
+              area: { type: 'string', description: '城市或街区，如「本部」「那霸」' },
+            },
+          },
+          note: { type: 'string', description: '一句话：需要预约、最后入场时间、休息日等' },
+          startDate: { type: 'string', description: '日期 yyyy-MM-dd；想去的不填' },
+          startTime: { type: 'string', description: '开始时刻 HH:mm，当地时间' },
+          endDate: { type: 'string', description: '结束日期 yyyy-MM-dd，跨天时填' },
+          endTime: { type: 'string', description: '结束时刻 HH:mm，当地时间' },
+        },
+      },
+    },
   },
 } as const;
 
@@ -301,6 +330,28 @@ export const ledgerSchema = {
   }
 };
 
+export const proposeLedgerSchema = {
+  ...ledgerSchema,
+  properties: {
+    ...ledgerSchema.properties,
+    timeZone: { type: 'string', description: '目的地的 IANA 时区，如 Asia/Tokyo；按目的地推断' },
+    stays: {
+      type: 'array',
+      description: '住宿分段，只在用户说了住哪几晚时填；需要先有 startsOn 和 endsOn',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['area', 'checkIn', 'checkOut'],
+        properties: {
+          area: { type: 'string', description: '住在哪一片，如「那霸」「恩纳」' },
+          checkIn: { type: 'string', description: '入住日期 yyyy-MM-dd' },
+          checkOut: { type: 'string', description: '退房日期 yyyy-MM-dd' },
+        },
+      },
+    },
+  },
+};
+
 const expenseDescription = "为一张账单生成一张待确认记账卡片；逐项目分摊时用 items，按指定金额分摊时用 shares，一次确认整张账单。";
 
 export function toolDefinitions(scope: 'ledger' | 'home'): ToolDefinition[] {
@@ -308,9 +359,9 @@ export function toolDefinitions(scope: 'ledger' | 'home'): ToolDefinition[] {
     ? [
         { name: 'propose_expense', label: "记账卡片", description: expenseDescription, parameters: expenseSchema },
         { name: 'propose_repayment', label: "还款卡片", description: "成员之间直接转账还钱（不是消费）时，生成一张待确认还款卡片。", parameters: repaymentSchema },
+        { name: 'propose_plans', label: "行程卡片", description: "把一到八条 plan 做成一张待确认的行程卡片，用户勾选后加入行程；没有日期的是「想去」。", parameters: plansSchema },
       ]
     : [
-        { name: 'propose_ledger', label: "新建账本卡片", description: "用户要开始一段新的旅行或聚会时，生成一张待确认的新建账本卡片。", parameters: ledgerSchema },
-        { name: 'propose_expense', label: "记账卡片", description: expenseDescription + "必须用 ledger 指明记到哪个账本。", parameters: homeExpenseSchema },
+        { name: 'propose_ledger', label: "新建账本卡片", description: "用户要开始一段新的旅行或聚会时，生成一张待确认的新建账本卡片。", parameters: proposeLedgerSchema },
       ];
 }

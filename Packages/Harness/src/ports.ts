@@ -44,10 +44,12 @@ export interface LedgerFacts {
   places: Row[];
   expenses: ExpenseRows[];
   transfers: Row[];
+  plans: Row[];
 }
 
 export interface ProposalCard {
   id: string;
+  kind: string;
   targetLedgerName: string | null;
   state: string | null;
   payload: string | null;
@@ -134,7 +136,7 @@ export interface MemoryCandidate {
   operation: 'remember' | 'forget';
 }
 
-export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal'; targetLedgerId: string | null } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal'; targetLedgerId: string | null } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

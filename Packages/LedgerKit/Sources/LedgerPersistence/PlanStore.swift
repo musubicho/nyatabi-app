@@ -15,13 +15,7 @@ extension LedgerStore {
             if let place { draft.placeId = try Self.upsertPlace(db, ledgerId: draft.ledgerId, candidate: place).id }
             if let endPlace { draft.endPlaceId = try Self.upsertPlace(db, ledgerId: draft.ledgerId, candidate: endPlace).id }
             draft = try Self.validated(db, draft)
-            guard let id else {
-                let now = Date()
-                let plan = Plan(id: EntityID(), draft: draft, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
-                try plan.insert(db)
-                try SyncLog.touch(db, .plan, plan.id)
-                return plan
-            }
+            guard let id else { return try Self.insertPlan(db, draft, actorId: actorId) }
             guard var plan = try Plan.fetchOne(db, key: id.description), plan.deletedAt == nil else { throw PlanError.notFound }
             plan.draft = draft
             plan.updatedAt = Date()
@@ -31,6 +25,15 @@ extension LedgerStore {
             try SyncLog.touch(db, .plan, id)
             return plan
         }
+    }
+
+    @discardableResult
+    static func insertPlan(_ db: Database, _ draft: PlanDraft, actorId: EntityID) throws -> Plan {
+        let now = Date()
+        let plan = Plan(id: EntityID(), draft: try validated(db, draft), createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        try plan.insert(db)
+        try SyncLog.touch(db, .plan, plan.id)
+        return plan
     }
 
     @discardableResult

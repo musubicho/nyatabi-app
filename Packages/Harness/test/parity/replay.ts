@@ -6,7 +6,7 @@ export function replayReader(ports: Record<string, any>): LedgerReader {
     return map[key];
   };
   return {
-    ledgerFacts: async id => ports.ledgerFacts[id] ?? null,
+    ledgerFacts: async id => (ports.ledgerFacts[id] ? { plans: [], ...ports.ledgerFacts[id] } : null),
     activeLedgers: async () => ports.activeLedgers,
     ledger: async id => ports.ledgers[id] ?? null,
     profile: async () => ports.profile ?? null,

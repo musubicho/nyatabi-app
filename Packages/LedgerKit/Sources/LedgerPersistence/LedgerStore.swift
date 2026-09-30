@@ -55,7 +55,7 @@ public final class LedgerStore: Sendable {
     }
 
     static func insertLedger(_ db: Database, actorId: EntityID, name: String, type: String, currency: String, settlementCurrency: String?,
-                             note: String?, startsOn: String?, endsOn: String?, members: [String], myName: String?) throws -> (ledger: Ledger, me: Participant) {
+                             note: String?, startsOn: String?, endsOn: String?, members: [String], myName: String?, timeZone: String? = nil) throws -> (ledger: Ledger, me: Participant) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         try validateDates(startsOn, endsOn)
@@ -67,7 +67,7 @@ public final class LedgerStore: Sendable {
         let note = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         let ledger = Ledger(id: EntityID(), name: name, type: type, defaultCurrency: currency, settlementCurrency: settlementCurrency ?? currency,
                             createdAt: now, updatedAt: now, note: note?.isEmpty == false ? note : nil, startsOn: startsOn, endsOn: endsOn,
-                            timeZone: startsOn == nil ? nil : TimeZone.current.identifier, version: 1, createdBy: actorId, updatedBy: actorId)
+                            timeZone: startsOn == nil ? nil : timeZone ?? TimeZone.current.identifier, version: 1, createdBy: actorId, updatedBy: actorId)
         let me = Participant(id: EntityID(), ledgerId: ledger.id, name: myName, avatar: stored?.avatar, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         let member = Member(id: EntityID(), ledgerId: ledger.id, participantId: me.id, actorId: actorId, role: .owner, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try ledger.insert(db)

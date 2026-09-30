@@ -253,6 +253,7 @@ final class ChatViewController: UIViewController {
                     .frame(maxWidth: .infinity)
             }
         }
+        let plans = planProposalRegistration()
         let repayment = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let participants = session.targetLedger(for: message).flatMap { try? AppServices.store.participants(ledgerId: $0.id) } ?? []
             let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
@@ -298,6 +299,9 @@ final class ChatViewController: UIViewController {
             }
             if message.kind == .repayment {
                 return collectionView.dequeueConfiguredReusableCell(using: repayment, for: indexPath, item: message)
+            }
+            if message.kind == .planProposal {
+                return collectionView.dequeueConfiguredReusableCell(using: plans, for: indexPath, item: message)
             }
             switch (message.role, message.status) {
             case (.user, _):
@@ -375,6 +379,7 @@ final class ChatViewController: UIViewController {
         if message.kind == .ledgerProposal { return 5 }
         if message.kind == .proposal { return 3 }
         if message.kind == .repayment { return 4 }
+        if message.kind == .planProposal { return 6 }
         return switch (message.role, message.status) {
         case (.user, _): 0
         case (.assistant, .failed): 1

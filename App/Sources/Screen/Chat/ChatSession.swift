@@ -73,6 +73,7 @@ final class ChatSession {
         switch name {
         case "propose_ledger": "正在生成新账本卡片…"
         case "propose_repayment": "正在生成还款卡片…"
+        case "propose_plans": "正在生成行程卡片…"
         default: "正在生成记账卡片…"
         }
     }
@@ -141,6 +142,24 @@ final class ChatSession {
         }
         let expense = try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id, place: place)
         cloud?.accepted(proposal, expenseId: expense.id, ledgerId: scope.ledger == nil ? ledger.id : nil)
+    }
+
+    func acceptPlans(_ proposal: Message, selected: [Int]) throws {
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
+        let items = try PlanProposal.decode(proposal.payload ?? "").plans
+        let plans = try store.acceptPlans(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
+        cloud?.accepted(proposal, expenseId: nil, ledgerId: nil)
+        let places = Set(selected).sorted().filter(items.indices.contains).map { items[$0].place }
+        Task { [store] in
+            for (plan, place) in zip(plans, places) {
+                guard let place else { continue }
+                let found = await PlaceSearch.search(hint: PlaceHint(name: place.name, area: place.area), ledgerId: ledger.id, occurredAt: Date())
+                guard let match = PlaceMatching.confident(found),
+                      let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
+                      current.deletedAt == nil, current.placeId == nil else { continue }
+                _ = try? store.savePlan(id: plan.id, current.draft, place: match, endPlace: nil)
+            }
+        }
     }
 
     func acceptLedger(_ proposal: Message, myName: String? = nil) throws -> Ledger {

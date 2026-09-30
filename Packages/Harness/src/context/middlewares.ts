@@ -1,6 +1,6 @@
-import { formatISO8601 } from '../format.ts';
 import { graphemeCount } from '../foundation.ts';
-import { homeText, ledgerScopeText, proposalCardsText } from '../ledger/context.ts';
+import { homeText, ledgerSections, proposalCardsText } from '../ledger/context.ts';
+import { clockText } from '../ledger/trip.ts';
 import type { Contribution, Env, HarnessStore, LedgerReader } from '../ports.ts';
 import type { ContextAssembly, Middleware } from './pipeline.ts';
 
@@ -39,13 +39,19 @@ export function memoryMiddleware(store: HarnessStore, reader: LedgerReader): Mid
   };
 }
 
-export function clockMiddleware(env: Env): Middleware {
+export function clockMiddleware(reader: LedgerReader, env: Env, scope: ChatScope, runId: string): Middleware {
   return {
     id: 'session',
     async collect(context) {
-      if (!context.isNewSession) return [];
-      const text = `Session 开始时间：${formatISO8601(env.now, env.timeZone)}；时区：${env.timeZone}。这不是后续轮次的当前时间。`;
-      return [{ id: 'clock', kind: 'sessionContext', placement: 'sessionStart', content: [{ type: 'text', text }], source: 'harness.clock' }];
+      if (context.isAfterTools) return [];
+      const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
+      const text = clockText(env, ledger);
+      const previous = context.previousContributions.findLast(c => c.source === 'harness.clock');
+      if (previous?.content[0]?.type === 'text' && previous.content[0].text === text) return [];
+      return [{
+        id: `${runId}:clock`, kind: context.isNewSession ? 'sessionContext' : 'systemReminder',
+        placement: context.isNewSession ? 'sessionStart' : 'beforeCurrentUserMessage', content: [{ type: 'text', text }], source: 'harness.clock',
+      }];
     },
   };
 }
@@ -60,21 +66,27 @@ export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScop
   return {
     id: 'ledger',
     async collect(context) {
-      const state = scope.kind === 'ledger'
-        ? await ledgerScopeText(reader, env, scope.ledgerId!, context.conversationId)
-        : await homeText(reader, env, scope.defaultTargetId);
-      const text = `${state}\n现有记账卡片状态：\n${await proposalCardsText(reader, context.conversationId)}`;
-      const previous = context.previousContributions.findLast(c => c.source === 'ledger-state');
-      if (previous && previous.content.length === 1 && previous.content[0].type === 'text' && previous.content[0].text === text) return [];
-      return [{
-        id: runId, kind: context.isNewSession ? 'sessionContext' : 'systemReminder',
-        placement: context.isNewSession ? 'sessionStart' : 'beforeCurrentUserMessage',
-        content: [{ type: 'text', text }], source: 'ledger-state',
-      }];
+      const cards = await proposalCardsText(reader, context.conversationId);
+      const sections: [string, string | null][] = scope.kind === 'ledger'
+        ? Object.entries(await ledgerSections(reader, env, scope.ledgerId!, context.conversationId))
+        : [['overview', await homeText(reader, env)]];
+      const result: Contribution[] = [];
+      for (const [name, text] of [...sections, ['cards', cards] as [string, string | null]]) {
+        if (text == null) continue;
+        const source = `ledger-state:${name}`;
+        const previous = context.previousContributions.findLast(c => c.source === source);
+        if (previous && previous.content.length === 1 && previous.content[0].type === 'text' && previous.content[0].text === text) continue;
+        result.push({
+          id: `${runId}:${name}`, kind: context.isNewSession ? 'sessionContext' : 'systemReminder',
+          placement: context.isNewSession ? 'sessionStart' : 'beforeCurrentUserMessage',
+          content: [{ type: 'text', text }], source,
+        });
+      }
+      return result;
     },
   };
 }
 
 export function chatMiddleware(store: HarnessStore, reader: LedgerReader, env: Env, scope: ChatScope, runId: string): Middleware[] {
-  return [memoryMiddleware(store, reader), clockMiddleware(env), ledgerMiddleware(reader, env, scope, runId)];
+  return [memoryMiddleware(store, reader), clockMiddleware(reader, env, scope, runId), ledgerMiddleware(reader, env, scope, runId)];
 }

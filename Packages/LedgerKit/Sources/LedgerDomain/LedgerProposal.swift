@@ -10,6 +10,20 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
     public var endsOn: String?
     public var myName: String?
     public var cover: String?
+    public var timeZone: String?
+    public var stays: [Stay]?
+
+    public struct Stay: Hashable, Sendable, Codable {
+        public var area: String
+        public var checkIn: String
+        public var checkOut: String
+
+        public init(area: String, checkIn: String, checkOut: String) {
+            self.area = area
+            self.checkIn = checkIn
+            self.checkOut = checkOut
+        }
+    }
 
     public static func decode(_ json: String) throws -> LedgerProposal {
         guard var proposal = try? JSONDecoder().decode(LedgerProposal.self, from: Data(json.utf8)) else { throw ProposalError.malformed }
@@ -29,6 +43,17 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
             throw ProposalError.invalidDate(date)
         }
         if let start = proposal.startsOn, let end = proposal.endsOn, start > end { throw ProposalError.invalidDate(end) }
+        if let zone = proposal.timeZone, TimeZone(identifier: zone) == nil || !zone.contains("/") { throw ProposalError.malformed }
+        if var stays = proposal.stays, !stays.isEmpty {
+            guard let start = proposal.startsOn, let end = proposal.endsOn else { throw ProposalError.malformed }
+            stays = stays.map { Stay(area: $0.area.trimmingCharacters(in: .whitespacesAndNewlines), checkIn: $0.checkIn, checkOut: $0.checkOut) }
+                .sorted { $0.checkIn < $1.checkIn }
+            for (index, stay) in stays.enumerated() {
+                guard !stay.area.isEmpty, isDay(stay.checkIn), isDay(stay.checkOut), stay.checkIn < stay.checkOut,
+                      stay.checkIn >= start, stay.checkOut <= end, index == 0 || stays[index - 1].checkOut <= stay.checkIn else { throw ProposalError.malformed }
+            }
+            proposal.stays = stays
+        }
         return proposal
     }
 

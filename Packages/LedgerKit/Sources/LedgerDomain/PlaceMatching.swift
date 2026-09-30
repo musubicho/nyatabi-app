@@ -36,6 +36,10 @@ public enum PlaceMatching {
         }
     }
 
+    public static func confident(_ candidates: [Candidate]) -> Candidate? {
+        candidates.count == 1 && candidates[0].providerId != nil ? candidates[0] : nil
+    }
+
     public static func normalizePhone(_ raw: String) -> String {
         let digits = raw.filter(\.isNumber)
         guard digits.hasPrefix("81") else { return digits }

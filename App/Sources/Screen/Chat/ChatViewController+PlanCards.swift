@@ -1,0 +1,29 @@
+import LedgerDomain
+import LedgerPersistence
+import SwiftUI
+import UIKit
+
+extension ChatViewController {
+    func planProposalRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
+        UICollectionView.CellRegistration { [unowned self] cell, _, message in
+            let ledger = session.targetLedger(for: message)
+            let plans = ledger.flatMap { ledger in try? AppServices.store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) } } ?? []
+            cell.contentConfiguration = UIHostingConfiguration {
+                PlanProposalCardView(state: message.proposalState ?? .dismissed,
+                                     proposal: Result { try PlanProposal.decode(message.payload ?? "") },
+                                     addedTitles: Set(plans.map { PlanProposalCardView.key($0.title) }),
+                                     onAccept: { [weak self] selected in self?.acceptPlans(message, selected: selected) },
+                                     onDismiss: { [weak self] in self?.session.dismiss(message) },
+                                     onOpen: { [weak self] in ledger.map { self?.openLedger($0) } })
+                    .id(message.id)
+            }
+        }
+    }
+
+    func acceptPlans(_ message: Message, selected: [Int]) {
+        Task {
+            await session.syncCards()
+            do { try session.acceptPlans(message, selected: selected) } catch { showFailure("没能加入行程", error) }
+        }
+    }
+}

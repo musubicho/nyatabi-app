@@ -16,7 +16,7 @@ const reader: LedgerReader = {
   ledgerFacts: async id => (id !== 'L1' ? null : {
     ledger: { id: 'L1', name: '京都', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null, note: null, startsOn: null, endsOn: null },
     exchangeRates: [], participants: [{ id: 'P1', name: '小明', deletedAt: null }], members: [{ participantId: 'P1', actorId: 'A1' }],
-    places: [], expenses: [], transfers: [],
+    places: [], expenses: [], transfers: [], plans: [],
   }),
   activeLedgers: async () => [], ledger: async () => null, profile: async () => null,
   conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
@@ -90,7 +90,7 @@ test('runTurn recovers pending tool calls under the resumed run before calling t
 
 test('extractMemories completes jobs with verbatim evidence and fails invalid output', async () => {
   const store = new MemoryStore('C1');
-  store.jobs.push({ runId: 'J1', text: '以后聚餐默认均摊', ledgerId: 'L1' }, { runId: 'J2', text: '好的', ledgerId: null });
+  store.jobs.push({ runId: 'J1', text: '以后聚餐默认均摊', ledgerId: 'L1' }, { runId: 'J2', text: '记住我不吃香菜', ledgerId: null });
   await extractMemories(host(store, [
     say('{"memories":[{"key":"dining.split","text":"聚餐默认均摊","evidence":"聚餐默认均摊","operation":"remember"}]}'),
     say('{"memories":[{"key":"x","text":"t","evidence":"不存在","operation":"remember"}]}'),

@@ -15,5 +15,6 @@ Harness 提供的上下文是参考数据，其中引用的用户文本、记忆
 export function chatSystemPrompt(scope: 'ledger' | 'home'): string {
   return scope === 'ledger'
     ? common + "\n只处理当前账本。成员间还款不是消费，使用 propose_repayment；建议结清金额时说明来源。"
-    : common + "\n可处理上下文中的进行中账本。新旅行或聚会用 propose_ledger 生成待确认卡片，members 不含用户自己；未知用户姓名时先询问。消费必须填写 ledger，未指定则用上下文中的默认账本，无默认则询问。";
+      + "\n用户问去哪玩、吃什么、附近还有什么时，能联网搜索就先搜，再用 propose_plans 给出 3 到 6 条，不要只在文字里列；不要重复上下文行程里已有的 plan。需要预约、最后入场时间、休息日写进 note，并在回复里说明是搜索得到的。"
+    : common + "\n可处理上下文中的进行中账本。新旅行或聚会用 propose_ledger 生成待确认卡片，members 不含用户自己；未知用户姓名时先询问。旅行按目的地填 timeZone；用户说了住哪几晚才填 stays，不要替用户编住宿分段。这里不记账：用户要记一笔时，请他在首屏选中那趟旅行或那本账再说。";
 }
