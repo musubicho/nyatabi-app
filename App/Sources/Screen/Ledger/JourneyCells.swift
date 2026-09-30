@@ -1,0 +1,187 @@
+import LedgerDomain
+import LedgerPersistence
+import SwiftUI
+
+struct PlanTile: View {
+    var kind: PlanKind
+    var size: CGFloat = 32
+
+    var body: some View {
+        let color = Color(uiColor: PlanStyle.color(for: kind))
+        Image(systemName: PlanStyle.symbol(for: kind))
+            .font(size < 32 ? .caption2.weight(.semibold) : .footnote.weight(.semibold))
+            .foregroundStyle(color)
+            .frame(width: size, height: size)
+            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: size < 32 ? 6 : Spacing.s, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+struct PlanRowView: View {
+    enum Variant: Hashable { case start, checkout, night(index: Int, count: Int), idea }
+
+    var plan: Plan
+    var variant: Variant
+    var places: [EntityID: Place]
+    var ledgerTimeZone: String
+
+    private var canceled: Bool { plan.canceledAt != nil }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            if variant != .idea {
+                Text(time).font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                    .strikethrough(canceled).frame(width: 40, alignment: .leading).padding(.top, 7)
+            }
+            PlanTile(kind: plan.kind)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Text(title).font(.body.weight(.semibold)).strikethrough(canceled).lineLimit(2)
+                    Spacer(minLength: Spacing.xs)
+                    if canceled { Text("已取消").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
+                }
+                ForEach(details, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            }
+        }
+        .opacity(canceled ? 0.5 : 1)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var time: String {
+        switch variant {
+        case .start: plan.startTime ?? ""
+        case .checkout: plan.endTime ?? ""
+        case .night, .idea: ""
+        }
+    }
+
+    private var title: String {
+        switch variant {
+        case .start where plan.kind == .lodging: "\(plan.title) 入住"
+        case .checkout: "\(plan.title) 退房"
+        default: plan.title
+        }
+    }
+
+    private var nights: Int? {
+        guard let start = plan.startDate, let end = plan.endDate else { return nil }
+        return LocalClock.days(from: start, to: end)
+    }
+
+    private var details: [String] {
+        let place = plan.placeId.flatMap { places[$0] }.map(Self.name)
+        switch variant {
+        case .night(let index, let count):
+            return [(["第 \(index) 晚 / 共 \(count) 晚", place].compactMap { $0 }).joined(separator: " · ")]
+        case .checkout:
+            return [(["退房", place].compactMap { $0 }).joined(separator: " · ")]
+        case .start where plan.kind == .lodging:
+            return [([nights.map { "住 \($0) 晚" }, place, plan.confirmation.map { "订单 \($0)" }].compactMap { $0 }).joined(separator: " · ")]
+        case .start where plan.kind.isTransport:
+            let destination = plan.endPlaceId.flatMap { places[$0] }.map(Self.name)
+            var lines = [[place, destination].compactMap { $0 }.joined(separator: " → ")].filter { !$0.isEmpty }
+            if let arrival { lines.append(arrival) }
+            if let note = plan.note { lines.append(note) }
+            return lines.isEmpty ? [PlanStyle.label(for: plan.kind)] : lines
+        default:
+            return [([PlanStyle.label(for: plan.kind), place, plan.note].compactMap { $0 }).joined(separator: " · ")]
+        }
+    }
+
+    private var arrival: String? {
+        guard let endTime = plan.endTime else { return nil }
+        var text = "\(endTime) 到达"
+        let zone = plan.endTimeZone ?? plan.timeZone
+        if let zone, zone != ledgerTimeZone, let name = TimeZone(identifier: zone)?.localizedName(for: .shortGeneric, locale: Locale(identifier: "zh_Hans")) {
+            text += "（\(name)）"
+        }
+        if let start = plan.startDate, let end = plan.endDate, let days = LocalClock.days(from: start, to: end), days > 0 { text += " +\(days) 天" }
+        if let seat = plan.confirmation { text += " · \(seat)" }
+        return text
+    }
+
+    static func name(_ place: Place) -> String {
+        [place.name, place.branch].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
+struct LinkedExpenseRowView: View {
+    var row: LedgerRow
+    var planDate: String?
+
+    var body: some View {
+        HStack(spacing: Spacing.s) {
+            let color = Color(uiColor: CategoryStyle.color(for: row.category))
+            Image(systemName: CategoryStyle.symbol(for: row.category))
+                .font(.caption2.weight(.semibold)).foregroundStyle(color)
+                .frame(width: 20, height: 20)
+                .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .accessibilityHidden(true)
+            Text(label).font(.subheadline).lineLimit(1)
+            Spacer(minLength: Spacing.xs)
+            Text(row.total.formatted).font(.system(.subheadline, design: .rounded, weight: .medium)).monospacedDigit()
+        }
+        .padding(.leading, 96)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var label: String {
+        let zone = TimeZone(identifier: row.timeZone) ?? .current
+        var parts = [row.merchant, row.consumerCount > 1 ? "\(row.consumerCount) 人分摊" : "个人"]
+        if LocalClock.string(row.occurredAt, in: zone) != planDate { parts.append(ExpenseDates.day(row.occurredAt, timeZone: zone)) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+struct JourneyExpenseRowView: View {
+    var row: LedgerRow
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            Text(ExpenseDates.time(row.occurredAt, timeZone: TimeZone(identifier: row.timeZone) ?? .current))
+                .font(.footnote).monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .leading).padding(.top, 7)
+            ExpenseRowView(row: row)
+        }
+    }
+}
+
+struct JourneyDayHeaderView: View {
+    var date: String
+    var tripDay: Int?
+    var totals: [Money]
+    var onAdd: (() -> Void)?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.s) {
+            Text(LocalClock.day(date).map(DayHeaderView.label(for:)) ?? date).foregroundStyle(Color(uiColor: .label))
+            if let tripDay {
+                Text("第\(LedgerHeroView.kanji(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
+            }
+            Spacer(minLength: 0)
+            Text(totals.map(\.formatted).joined(separator: " · ")).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            if let onAdd {
+                Button(action: onAdd) {
+                    Image(systemName: "plus").font(.footnote.weight(.bold)).frame(width: 28, height: 28)
+                        .background(Color.cardBackground, in: Circle())
+                }
+                .foregroundStyle(Color.accentColor)
+                .accessibilityLabel("在这天添加行程")
+            }
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(.secondary)
+    }
+}
+
+struct EmptyDayView: View {
+    var daytimeOnly: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(daytimeOnly ? "白天还没安排 · " : "还没安排 · ").foregroundStyle(.secondary)
+            Text("添加行程").foregroundStyle(Color.accentColor).fontWeight(.medium)
+        }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity, minHeight: 28)
+    }
+}

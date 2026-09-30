@@ -13,11 +13,12 @@ public struct Ledger: Hashable, Sendable, Codable, Identifiable {
     public var note: String?
     public var startsOn: String?
     public var endsOn: String?
+    public var timeZone: String?
     public var version: Int64
     public var createdBy: EntityID
     public var updatedBy: EntityID
 
-    public init(id: EntityID, name: String, type: String, defaultCurrency: String, settlementCurrency: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, archivedAt: Date? = nil, note: String? = nil, startsOn: String? = nil, endsOn: String? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
+    public init(id: EntityID, name: String, type: String, defaultCurrency: String, settlementCurrency: String, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, archivedAt: Date? = nil, note: String? = nil, startsOn: String? = nil, endsOn: String? = nil, timeZone: String? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
         self.id = id
         self.name = name
         self.type = type
@@ -30,6 +31,7 @@ public struct Ledger: Hashable, Sendable, Codable, Identifiable {
         self.note = note
         self.startsOn = startsOn
         self.endsOn = endsOn
+        self.timeZone = timeZone
         self.version = version
         self.createdBy = createdBy
         self.updatedBy = updatedBy
@@ -163,8 +165,9 @@ public struct Expense: Hashable, Sendable, Codable, Identifiable {
     public var endsAt: Date?
     public var originalCurrency: String?
     public var originalMinor: Int64?
+    public var planId: EntityID?
 
-    public init(id: EntityID, ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID, placeId: EntityID? = nil, placeQuery: String? = nil) {
+    public init(id: EntityID, ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID, placeId: EntityID? = nil, placeQuery: String? = nil, planId: EntityID? = nil) {
         self.id = id
         self.ledgerId = ledgerId
         self.merchant = merchant
@@ -189,6 +192,7 @@ public struct Expense: Hashable, Sendable, Codable, Identifiable {
         self.endsAt = endsAt
         self.originalCurrency = original?.currency
         self.originalMinor = original?.minor
+        self.planId = planId
     }
 
     public var original: Money? {

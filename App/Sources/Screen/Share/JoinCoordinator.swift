@@ -24,7 +24,7 @@ enum JoinCoordinator {
                 }
                 progress.dismiss(animated: true) {
                     navigation.popToRootViewController(animated: false)
-                    navigation.pushViewController(ActivityViewController(ledger: ledger), animated: true)
+                    navigation.pushViewController(LedgerViewController(ledger: ledger), animated: true)
                 }
             } catch {
                 progress.dismiss(animated: true) {

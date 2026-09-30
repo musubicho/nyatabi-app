@@ -66,7 +66,7 @@ struct ExpenseDetailView: View {
                     }
                 }
             }
-            ExpenseReceiptSection(expenseId: detail.expense.id)
+            ExpenseReceiptSection(expenseId: detail.expense.id).id(detail.expense.id)
             ExpensePlaceSection(
                 expenseId: detail.expense.id,
                 ledgerId: detail.expense.ledgerId,

@@ -30,16 +30,16 @@ private struct Fixture {
         ))
     }
 
-    func rows() throws -> [ActivityRow] {
-        try store.writer.read { try LedgerStore.fetchActivity($0, ledgerId: ledger.id) }
+    func rows() throws -> [LedgerRow] {
+        try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) }
     }
 
-    func merchants(_ filter: ActivityFilter, me: EntityID? = nil) throws -> Set<String> {
+    func merchants(_ filter: ExpenseFilter, me: EntityID? = nil) throws -> Set<String> {
         Set(try rows().filter { filter.matches($0, me: me) }.map(\.merchant))
     }
 }
 
-@Test func activityRowsExposePayerAndConsumerIds() throws {
+@Test func ledgerRowsExposePayerAndConsumerIds() throws {
     let f = try Fixture()
     try f.expense("拉面", 3000, payer: f.lin, consumers: [f.me, f.lin])
     try f.store.recordTransfer(ledgerId: f.ledger.id, from: f.cat.id, to: f.me.id, amount: Money(minor: 30000, currency: "CNY"))
@@ -59,13 +59,13 @@ private struct Fixture {
     try f.expense("手信", 2000, payer: f.cat, consumers: [f.cat])
     try f.store.recordTransfer(ledgerId: f.ledger.id, from: f.cat.id, to: f.lin.id, amount: Money(minor: 100, currency: "CNY"))
 
-    var filter = ActivityFilter()
+    var filter = ExpenseFilter()
     filter.payers = [f.lin.id]
     #expect(try f.merchants(filter) == ["拉面"])
     filter.payers = [f.lin.id, f.me.id]
     #expect(try f.merchants(filter) == ["拉面", "电车"])
 
-    filter = ActivityFilter()
+    filter = ExpenseFilter()
     filter.consumers = [f.cat.id]
     #expect(try f.merchants(filter) == ["电车", "手信", "阿猫 → 小林"])
 
@@ -81,10 +81,10 @@ private struct Fixture {
     try f.expense("空白", 500, category: "", payer: f.me, consumers: [f.me])
     try f.store.recordTransfer(ledgerId: f.ledger.id, from: f.cat.id, to: f.me.id, amount: Money(minor: 100, currency: "CNY"))
 
-    var filter = ActivityFilter()
+    var filter = ExpenseFilter()
     filter.categories = ["餐饮", "交通"]
     #expect(try f.merchants(filter) == ["拉面", "电车"])
-    filter.categories = [ActivityFilter.uncategorized]
+    filter.categories = [ExpenseFilter.uncategorized]
     #expect(try f.merchants(filter) == ["杂项", "空白"])
 }
 
@@ -95,7 +95,7 @@ private struct Fixture {
     try f.expense("早饭", 800, payer: f.me, consumers: [f.me], at: ISO8601DateFormatter().date(from: "2026-09-26T23:00:00Z")!)
     try f.expense("傍晚", 800, payer: f.me, consumers: [f.me], at: ISO8601DateFormatter().date(from: "2026-09-26T08:00:00Z")!)
 
-    var filter = ActivityFilter()
+    var filter = ExpenseFilter()
     filter.day = DateComponents(year: 2026, month: 9, day: 27)
     #expect(try f.merchants(filter) == ["深夜拉面", "早饭"])
     let row = try #require(try f.rows().first { $0.merchant == "深夜拉面" })
@@ -109,7 +109,7 @@ private struct Fixture {
     try f.expense("无关", 1000, payer: f.lin, consumers: [f.cat])
     try f.store.recordTransfer(ledgerId: f.ledger.id, from: f.cat.id, to: f.me.id, amount: Money(minor: 100, currency: "CNY"))
 
-    var filter = ActivityFilter()
+    var filter = ExpenseFilter()
     filter.mineOnly = true
     #expect(try f.merchants(filter, me: f.me.id) == ["我付的", "我吃的", "阿猫 → 我"])
     #expect(try f.merchants(filter, me: nil).count == 4)
@@ -120,7 +120,7 @@ private struct Fixture {
     try f.expense("% Arabica", 1000, payer: f.cat, consumers: [f.cat])
     try f.expense("拉面", 1000, payer: f.lin, consumers: [f.lin])
 
-    var filter = ActivityFilter()
+    var filter = ExpenseFilter()
     filter.query = "  arabica "
     #expect(try f.merchants(filter) == ["% Arabica"])
     filter.query = "小林"
@@ -138,13 +138,13 @@ private struct Fixture {
     try f.store.recordTransfer(ledgerId: f.ledger.id, from: f.cat.id, to: f.me.id, amount: Money(minor: 100, currency: "CNY"))
     let rows = try f.rows()
 
-    let cnyOnly = ActivityFilter.summary(rows.filter { $0.currency == "CNY" }, rates: ["CNY": 1], target: "CNY")
+    let cnyOnly = ExpenseFilter.summary(rows.filter { $0.currency == "CNY" }, rates: ["CNY": 1], target: "CNY")
     #expect(cnyOnly.count == 2)
     #expect(cnyOnly.total == Money(minor: 1500, currency: "CNY"))
     #expect(!cnyOnly.approximate)
     #expect(cnyOnly.missingRates.isEmpty)
 
-    let all = ActivityFilter.summary(rows, rates: ["CNY": 1, "JPY": Decimal(string: "0.05")!], target: "CNY")
+    let all = ExpenseFilter.summary(rows, rates: ["CNY": 1, "JPY": Decimal(string: "0.05")!], target: "CNY")
     #expect(all.count == 4)
     #expect(all.total == Money(minor: 1500 + 5000, currency: "CNY"))
     #expect(all.approximate)

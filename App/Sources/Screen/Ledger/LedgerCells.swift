@@ -3,7 +3,7 @@ import LedgerPersistence
 import SwiftUI
 
 struct ExpenseRowView: View {
-    var row: ActivityRow
+    var row: LedgerRow
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
@@ -59,7 +59,7 @@ struct ExpenseRowView: View {
 }
 
 struct FilterResultView: View {
-    var summary: ActivityFilter.Summary
+    var summary: ExpenseFilter.Summary
     var onClear: () -> Void
 
     var body: some View {
@@ -229,7 +229,7 @@ enum ExpenseDates {
 
 struct DayHeaderView: View {
     var day: DateComponents
-    var rows: [ActivityRow] = []
+    var rows: [LedgerRow] = []
     var tripDay: Int?
 
     var body: some View {
@@ -239,7 +239,7 @@ struct DayHeaderView: View {
                 Text("第\(LedgerHeroView.kanji(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
             }
             Spacer(minLength: 0)
-            Text(ActivityRow.expenseTotals(rows).map(\.formatted).joined(separator: " · "))
+            Text(LedgerRow.expenseTotals(rows).map(\.formatted).joined(separator: " · "))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

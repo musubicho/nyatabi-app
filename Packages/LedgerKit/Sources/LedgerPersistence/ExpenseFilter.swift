@@ -1,7 +1,7 @@
 import Foundation
 import LedgerDomain
 
-public struct ActivityFilter: Hashable, Sendable {
+public struct ExpenseFilter: Hashable, Sendable {
     public static let uncategorized = ""
 
     public var payers: Set<EntityID> = []
@@ -19,7 +19,7 @@ public struct ActivityFilter: Hashable, Sendable {
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    public func matches(_ row: ActivityRow, me: EntityID?) -> Bool {
+    public func matches(_ row: LedgerRow, me: EntityID?) -> Bool {
         let payerIds = Set(row.payerIds)
         let consumerIds = Set(row.consumerIds)
         if !payers.isEmpty && payers.isDisjoint(with: payerIds) { return false }
@@ -44,7 +44,7 @@ public struct ActivityFilter: Hashable, Sendable {
         public var missingRates: [String]
     }
 
-    public static func summary(_ rows: [ActivityRow], rates: [String: Decimal], target: String) -> Summary {
+    public static func summary(_ rows: [LedgerRow], rates: [String: Decimal], target: String) -> Summary {
         var total: Int64 = 0
         var approximate = false
         var missing = Set<String>()

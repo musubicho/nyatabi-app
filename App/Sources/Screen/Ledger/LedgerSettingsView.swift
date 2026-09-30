@@ -68,6 +68,17 @@ final class LedgerSettingsModel {
         }
     }
 
+    var timeZone: String { snapshot.ledger?.timeZone ?? TimeZone.current.identifier }
+
+    func setTimeZone(_ identifier: String) {
+        do {
+            try AppServices.store.setLedgerTimeZone(id: ledgerId, timeZone: identifier)
+            message = nil
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
     private static func day(_ date: Date) -> String {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
@@ -139,11 +150,16 @@ struct LedgerSettingsView: View {
                 if let dates = model.dates {
                     DatePicker("开始", selection: Binding(get: { dates.start }, set: { model.setDates(($0, max($0, dates.end))) }), displayedComponents: .date)
                     DatePicker("结束", selection: Binding(get: { dates.end }, set: { model.setDates((dates.start, $0)) }), in: dates.start..., displayedComponents: .date)
+                    Picker("时区", selection: Binding(get: { model.timeZone }, set: { model.setTimeZone($0) })) {
+                        ForEach(Array(Set(PlanFormView.zones + [model.timeZone, TimeZone.current.identifier])).sorted(), id: \.self) {
+                            Text(PlanFormView.zoneName($0)).tag($0)
+                        }
+                    }
                 }
             } header: {
                 Text("日期")
             } footer: {
-                Text("设了起止日期的账本是旅行账本，首页和账本页会显示第几天。")
+                Text("设了起止日期的账本是旅行账本，首页和账本页会显示第几天。时区用来安排行程的当地时间。")
             }
             .listRowBackground(Color.cardBackground)
             .environment(\.locale, Locale(identifier: "zh-Hans"))

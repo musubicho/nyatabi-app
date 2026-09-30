@@ -13,6 +13,7 @@ struct ExpenseFormView: View {
     var ledgerName = ""
     var settlementCurrency = ""
     var rates: [String: Decimal] = [:]
+    var plans: [Plan] = []
     var onCancel: () -> Void
     var onSave: (ExpenseDraft) async throws -> Void
 
@@ -36,16 +37,19 @@ struct ExpenseFormView: View {
     @State private var saving = false
     @State private var expanded: Bool
     @State private var categoryTouched = false
+    @State private var planId: EntityID?
     @FocusState private var amountFocused: Bool
 
     init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
-         rates: [String: Decimal] = [:], onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
+         rates: [String: Decimal] = [:], plans: [Plan] = [], onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
         self.participants = participants
         self.currencies = currencies
         self.base = base
         self.ledgerName = ledgerName
         self.settlementCurrency = settlementCurrency
         self.rates = rates
+        self.plans = plans
+        _planId = State(initialValue: base.planId)
         _expanded = State(initialValue: base.totalMinor > 0)
         self.onCancel = onCancel
         self.onSave = onSave
@@ -86,6 +90,7 @@ struct ExpenseFormView: View {
                         PeoplePicker(participants: participants, selected: [payer], dimsUnselected: false) { payer = $0 }
                     }
                     if isItemized { itemCards } else { splitCard }
+                    if !dayPlans.isEmpty { planCard }
                     metaChips
                     if expanded { details }
                 }
@@ -204,6 +209,40 @@ struct ExpenseFormView: View {
         }
     }
 
+    private var dayPlans: [Plan] {
+        let day = LocalClock.string(occurredAt, in: timeZone)
+        func key(_ plan: Plan) -> (Int, String, Date) { (plan.canceledAt == nil ? 0 : 1, plan.startTime ?? "", plan.createdAt) }
+        return plans.filter { $0.startDate == day || $0.id == planId }.sorted { key($0) < key($1) }
+    }
+
+    private var planCard: some View {
+        FormCard(title: "行程") {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.s) {
+                    planChip(nil, title: "无", kind: nil)
+                    ForEach(dayPlans) { plan in planChip(plan.id, title: [plan.startTime, plan.title].compactMap { $0 }.joined(separator: " "), kind: plan.kind) }
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private func planChip(_ id: EntityID?, title: String, kind: PlanKind?) -> some View {
+        let on = planId == id
+        return Button { planId = id } label: {
+            HStack(spacing: Spacing.xs) {
+                if let kind { Image(systemName: PlanStyle.symbol(for: kind)).font(.caption) }
+                Text(title).lineLimit(1)
+            }
+            .font(.subheadline.weight(on ? .semibold : .regular))
+            .padding(.horizontal, 12).frame(height: 34)
+            .foregroundStyle(on ? Color.accentColor : Color(uiColor: .label))
+            .background(on ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.06), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private var timeText: String {
         let day = Calendar.current.isDateInToday(occurredAt) ? "今天" : occurredAt.formatted(.dateTime.month().day().locale(Locale(identifier: "zh-Hans")))
         return day + " " + occurredAt.formatted(.dateTime.hour().minute().locale(Locale(identifier: "zh-Hans")))
@@ -318,6 +357,7 @@ struct ExpenseFormView: View {
         draft.occurredAt = occurredAt
         draft.endsAt = spansDays ? endsAt : nil
         draft.currency = currency
+        draft.planId = planId
         if hasOriginal {
             guard let original = Money(parsing: originalAmount, currency: originalCurrency) else { throw FormError("标价金额无效") }
             draft.original = original
@@ -364,7 +404,7 @@ private struct FormError: LocalizedError {
 
 enum ExpenseForm {
     @MainActor
-    static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }) {
+    static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, plan: Plan? = nil, onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }) {
         let store = AppServices.store
         do {
             guard try !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
@@ -372,16 +412,20 @@ enum ExpenseForm {
             guard !participants.isEmpty else { return }
             let editable = try expenseId.map { try store.editableExpense(id: $0) }
             let inUse = try store.writer.read { try LedgerStore.fetchCurrenciesInUse($0, ledgerId: ledger.id) }
+            let planStart = plan.flatMap { $0.draft.startInstant(defaultTimeZone: ledger.timeZone ?? TimeZone.current.identifier) }
             let base = editable?.draft ?? ExpenseDraft(
-                ledgerId: ledger.id, merchant: "", occurredAt: .now, currency: ledger.defaultCurrency, lines: [],
-                payments: [PaymentDraft(myParticipantId(ledger) ?? participants[0].id, amountMinor: 0)]
+                ledgerId: ledger.id, merchant: plan?.title ?? "", occurredAt: planStart ?? .now, timeZone: plan.map { $0.timeZone ?? ledger.timeZone ?? TimeZone.current.identifier } ?? TimeZone.current.identifier,
+                currency: ledger.defaultCurrency, lines: [],
+                payments: [PaymentDraft(myParticipantId(ledger) ?? participants[0].id, amountMinor: 0)], planId: plan?.id
             )
+            let plans = try store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }
             let currencies = Set(CurrencyPresets.common + inUse + [ledger.defaultCurrency, ledger.settlementCurrency, base.currency]).sorted()
             var controller: UIViewController?
             let rates = try store.writer.read { try LedgerStore.fetchRates($0, ledgerId: ledger.id) }
             let form = ExpenseFormView(participants: participants, currencies: currencies, base: base, ledgerName: ledger.name,
                                        settlementCurrency: ledger.settlementCurrency,
-                                       rates: Dictionary(rates.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 })) {
+                                       rates: Dictionary(rates.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 }),
+                                       plans: ledger.startsOn == nil ? [] : plans) {
                 controller?.dismiss(animated: true)
             } onSave: { draft in
                 guard try await !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }

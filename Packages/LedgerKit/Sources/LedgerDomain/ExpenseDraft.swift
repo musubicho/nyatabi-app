@@ -58,8 +58,9 @@ public struct ExpenseDraft: Hashable, Sendable {
     public var source: ExpenseSource
     public var lines: [LineDraft]
     public var payments: [PaymentDraft]
+    public var planId: EntityID?
 
-    public init(ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft]) {
+    public init(ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft], planId: EntityID? = nil) {
         self.ledgerId = ledgerId
         self.merchant = merchant
         self.note = note
@@ -73,6 +74,7 @@ public struct ExpenseDraft: Hashable, Sendable {
         self.source = source
         self.lines = lines
         self.payments = payments
+        self.planId = planId
     }
 
     public var totalMinor: Int64 { lines.reduce(0) { $0 + $1.amountMinor } }
@@ -100,7 +102,7 @@ public enum ExpenseBuilder {
             throw DomainError.participantNotInLedger(outsider)
         }
 
-        let expense = Expense(id: expenseId, ledgerId: draft.ledgerId, merchant: draft.merchant, note: draft.note, category: draft.category, occurredAt: draft.occurredAt, endsAt: draft.endsAt, timeZone: draft.timeZone, currency: draft.currency, original: draft.original, location: draft.location, source: draft.source, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        let expense = Expense(id: expenseId, ledgerId: draft.ledgerId, merchant: draft.merchant, note: draft.note, category: draft.category, occurredAt: draft.occurredAt, endsAt: draft.endsAt, timeZone: draft.timeZone, currency: draft.currency, original: draft.original, location: draft.location, source: draft.source, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId, planId: draft.planId)
 
         var lines: [ExpenseLine] = []
         var consumers: [LineConsumer] = []

@@ -48,7 +48,7 @@ extension ChatViewController {
     }
 
     func openLedger(_ ledger: Ledger) {
-        navigationController?.pushViewController(ActivityViewController(ledger: ledger), animated: true)
+        navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: true)
     }
 
     func showFailure(_ title: String, _ error: Error) {

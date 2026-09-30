@@ -114,7 +114,7 @@ struct DebugFixtures {
     var ledger: Ledger
     var me: EntityID?
     var settlement: Settlement
-    var rows: [ActivityRow]
+    var rows: [LedgerRow]
     var names: [String]
     var mapPins: [LedgerPersistence.MapPin]
     var rates: [String: Decimal]
@@ -123,7 +123,7 @@ struct DebugFixtures {
         try? store.writer.read { db in
             guard let ledger = try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt")).fetchOne(db) else { return nil }
             let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == store.actorId.description).fetchOne(db)?.participantId
-            let activity = try LedgerStore.fetchActivity(db, ledgerId: ledger.id)
+            let activity = try LedgerStore.fetchLedgerRows(db, ledgerId: ledger.id)
             let picks = [
                 activity.first { $0.consumerCount > 2 },
                 activity.first { $0.consumerCount == 1 },
@@ -175,8 +175,8 @@ extension Settlement {
     }
 }
 
-extension ActivityRow {
-    func with(_ change: (inout ActivityRow) -> Void) -> ActivityRow {
+extension LedgerRow {
+    func with(_ change: (inout LedgerRow) -> Void) -> LedgerRow {
         var copy = self
         change(&copy)
         return copy

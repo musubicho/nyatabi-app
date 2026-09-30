@@ -156,8 +156,8 @@ final class LedgerListViewController: UICollectionViewController {
     }
 
     private func createLedger() {
-        let knowsMe = (try? AppServices.store.profile()) != nil
-        let form = CreateLedgerView(knowsMe: knowsMe) { [weak self] input in
+        let me = try? AppServices.store.profile()
+        let form = CreateLedgerView(knowsMe: me != nil, me: me) { [weak self] input in
             let (ledger, _) = try AppServices.store.createLedger(
                 name: input.name, type: input.cover ?? "trip", currency: input.currency, settlementCurrency: input.settlementCurrency, note: input.note,
                 startsOn: input.startsOn, endsOn: input.endsOn, members: input.members, myName: input.myName)
@@ -170,7 +170,7 @@ final class LedgerListViewController: UICollectionViewController {
 
     private func openLedger(_ ledger: Ledger) {
         UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
-        navigationController?.pushViewController(ActivityViewController(ledger: ledger), animated: true)
+        navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: true)
     }
 
     private func showError(_ error: Error, offerSettings: Bool = false) {
@@ -527,6 +527,6 @@ private extension LedgerListViewController {
     func scan(_ ledger: Ledger, source: ReceiptSource) {
         composer.focusInput(false)
         UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
-        navigationController?.pushViewController(ActivityViewController(ledger: ledger, receiptSource: source), animated: true)
+        navigationController?.pushViewController(LedgerViewController(ledger: ledger, receiptSource: source), animated: true)
     }
 }

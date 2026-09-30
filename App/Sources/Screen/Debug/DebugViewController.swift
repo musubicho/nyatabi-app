@@ -28,7 +28,7 @@ struct DebugView: View {
                 ForEach(DebugGallery.allCases) { row($0.id, $0.title, $0.symbol) }
             }
             Section("页面") {
-                row("open-activity", "Activity", "list.bullet")
+                row("open-ledger", "账本页", "list.bullet")
                 row("open-map", "Map", "map")
                 row("open-detail", "最近一笔消费详情", "doc.text.magnifyingglass")
                 row("open-ledger-settings", "账本设置 / 汇率", "gearshape")
@@ -103,7 +103,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         guard let data = try? Data(contentsOf: file),
               let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == ledgerName && Column("deletedAt") == nil).fetchOne($0) }),
               let receipt = try? store.saveReceipt(ledgerId: ledger.id, original: data, image: data) else { return }
-        let activity = ActivityViewController(ledger: ledger)
+        let activity = LedgerViewController(ledger: ledger)
         navigationController?.pushViewController(activity, animated: false)
         activity.loadViewIfNeeded()
         activity.openReceipt(receipt.id, recognize: true)
@@ -125,19 +125,19 @@ final class DebugViewController: UIHostingController<DebugView> {
         if id.hasPrefix("open-ledger:") {
             let name = String(id.dropFirst("open-ledger:".count))
             guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
-            return ActivityViewController(ledger: ledger)
+            return LedgerViewController(ledger: ledger)
         }
         guard let fixtures = DebugFixtures.load(store: store) else { return nil }
         switch id {
-        case "open-activity":
-            return ActivityViewController(ledger: fixtures.ledger)
+        case "open-ledger":
+            return LedgerViewController(ledger: fixtures.ledger)
         case "open-map":
             return LedgerMapViewController(ledgerId: fixtures.ledger.id)
         case "open-detail":
-            guard let latest = try? store.writer.read({ try LedgerStore.fetchActivity($0, ledgerId: fixtures.ledger.id).first }) else { return nil }
+            guard let latest = try? store.writer.read({ try LedgerStore.fetchLedgerRows($0, ledgerId: fixtures.ledger.id).first }) else { return nil }
             return ExpenseDetailViewController(expenseId: latest.id, myParticipantId: fixtures.me)
         case "open-detail-place":
-            guard let row = try? store.writer.read({ try LedgerStore.fetchActivity($0, ledgerId: fixtures.ledger.id).first { $0.placeId != nil } }) else { return nil }
+            guard let row = try? store.writer.read({ try LedgerStore.fetchLedgerRows($0, ledgerId: fixtures.ledger.id).first { $0.placeId != nil } }) else { return nil }
             return ExpenseDetailViewController(expenseId: row.id, myParticipantId: fixtures.me)
         case "open-ledger-settings":
             return LedgerSettingsViewController(ledgerId: fixtures.ledger.id)

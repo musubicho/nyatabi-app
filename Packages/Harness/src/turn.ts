@@ -13,18 +13,19 @@ import { chatSystemPrompt } from './prompts/chat.ts';
 import { compactionLimits, compactionPrompt } from './prompts/compaction.ts';
 import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from './prompts/ledgerForm.ts';
 import { memoryLimits, memoryPrompt } from './prompts/memory.ts';
-import { ledgerSchema, toolDefinitions } from './tools/definitions.ts';
-import { decodeLedgerProposal, validateTool } from './tools/validate.ts';
+import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
+import { ledgerSchema, planSchema, toolDefinitions } from './tools/definitions.ts';
+import { decodeLedgerProposal, decodePlanDraft, validateTool } from './tools/validate.ts';
 
 export interface HarnessHost {
   store: HarnessStore;
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
-  emit(event: SessionEvent | { type: 'ledger_draft'; draft: unknown }): void | Promise<void>;
+  emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown }): void | Promise<void>;
   usage?(record: UsageRecord): void | Promise<void>;
 }
 
-export type UsageKind = 'turn' | 'memory' | 'compaction' | 'ledgerForm';
+export type UsageKind = 'turn' | 'memory' | 'compaction' | 'ledgerForm' | 'planForm';
 
 export interface UsageRecord {
   kind: UsageKind;
@@ -189,37 +190,47 @@ export async function extractMemories(host: HarnessHost, credentials: Credential
 }
 
 export interface LedgerFormRequest extends Credentials {
+  kind?: 'ledger' | 'plan';
   conversationId: string;
   knowsMe: boolean;
-  form: LedgerFormDraft;
+  form: LedgerFormDraft | PlanFormDraft;
   text: string;
   history: StoredMessage[];
+  trip?: PlanTrip;
+  images?: { mimeType: string; data: string }[];
 }
 
 export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest): Running<{ result: RunResult; history: StoredMessage[] }> {
   const { env } = request;
+  const date = formatNumericDate(env.now, env.timeZone, env.locale);
+  const form = request.kind === 'plan'
+    ? { tool: planFormTool, schema: planSchema, usage: 'planForm' as const, event: 'plan_draft' as const, decode: decodePlanDraft,
+        prompt: planFormPrompt(date, request.trip), input: planFormInput(request.form as PlanFormDraft, request.text) }
+    : { tool: ledgerFormTool, schema: ledgerSchema, usage: 'ledgerForm' as const, event: 'ledger_draft' as const, decode: decodeLedgerProposal,
+        prompt: ledgerFormPrompt(request.knowsMe, date), input: ledgerFormInput(request.form as LedgerFormDraft, request.text) };
   const session = createAgentSession({
     conversationId: request.conversationId,
-    systemPrompt: ledgerFormPrompt(request.knowsMe, formatNumericDate(env.now, env.timeZone, env.locale)),
+    systemPrompt: form.prompt,
     model: request.model as AiModel, apiKey: request.apiKey, history: request.history,
-    tools: [{ name: ledgerFormTool.name, label: ledgerFormTool.label, description: ledgerFormTool.description, parameters: ledgerSchema as never }],
+    tools: [{ name: form.tool.name, label: form.tool.label, description: form.tool.description, parameters: form.schema as never }],
   }, {
     fetch: host.fetch,
     checkpoint: async () => {},
     executeTool: async call => {
       let draft;
-      try { draft = decodeLedgerProposal(call.arguments); } catch (error) { throw new Error((error as Error).message); }
-      await host.emit({ type: 'ledger_draft', draft });
-      return { content: [{ type: 'text', text: ledgerFormTool.resultText }], details: {} };
+      try { draft = form.decode(call.arguments); } catch (error) { throw new Error((error as Error).message); }
+      await host.emit({ type: form.event, draft });
+      return { content: [{ type: 'text', text: form.tool.resultText }], details: {} };
     },
     onEvent: async event => {
-      await reportUsage(host, 'ledgerForm', null, event);
+      await reportUsage(host, form.usage, null, event);
       await host.emit(event);
     },
   });
   const runId = newEntityId(env.now);
+  const images = (request.images ?? []).map(image => ({ type: 'image' as const, mimeType: image.mimeType, data: image.data }));
   const result = (async () => {
-    const outcome = await session.run(runId, { id: `${runId}:input`, message: { role: 'user', content: [{ type: 'text', text: ledgerFormInput(request.form, request.text) }], timestamp: env.now } });
+    const outcome = await session.run(runId, { id: `${runId}:input`, message: { role: 'user', content: [{ type: 'text', text: form.input }, ...images], timestamp: env.now } });
     const history = session.messages;
     session.dispose();
     return { result: outcome, history };

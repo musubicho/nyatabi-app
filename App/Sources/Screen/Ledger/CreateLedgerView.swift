@@ -1,4 +1,5 @@
 import LedgerDomain
+import LedgerPersistence
 import SwiftUI
 
 struct NewLedgerInput: Codable, Sendable {
@@ -17,6 +18,7 @@ struct CreateLedgerView: View {
 
     @Environment(\.dismiss) private var dismiss
     var knowsMe: Bool
+    var me: Profile?
     var onCreate: (NewLedgerInput) throws -> Void
     @State private var name = ""
     @State private var note = ""
@@ -139,8 +141,17 @@ struct CreateLedgerView: View {
                 Text("描述会告诉 AI，帮它判断地点、分类和默认分摊。")
             }
             Section("成员") {
-                Label(knowsMe ? "我" : (myName.isEmpty ? "我" : "\(myName)（我）"), systemImage: "person.fill").foregroundStyle(.tint)
-                ForEach(members, id: \.self) { Text($0) }
+                let myself = me?.displayName ?? myName.trimmingCharacters(in: .whitespacesAndNewlines)
+                HStack(spacing: Spacing.m) {
+                    AvatarView(name: myself.isEmpty ? "我" : myself, avatar: me?.avatar, size: 28)
+                    Text(myself.isEmpty ? "我" : "我（\(myself)）")
+                }
+                ForEach(members, id: \.self) { member in
+                    HStack(spacing: Spacing.m) {
+                        AvatarView(name: member, size: 28)
+                        Text(member)
+                    }
+                }
                     .onDelete { members.remove(atOffsets: $0) }
                 TextField("添加成员", text: $memberDraft)
                     .submitLabel(.done)

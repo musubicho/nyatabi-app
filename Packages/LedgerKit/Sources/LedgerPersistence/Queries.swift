@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import LedgerDomain
 
-public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Identifiable {
+public struct LedgerRow: Hashable, Sendable, Decodable, FetchableRecord, Identifiable {
     public enum Kind: String, Hashable, Sendable, Decodable { case expense, transfer }
 
     public var id: EntityID
@@ -20,6 +20,7 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
     public var placeName: String?
     public var placeBranch: String?
     public var placeAddress: String?
+    public var planId: EntityID?
     private var payerParticipantIds: String
     private var consumerParticipantIds: String
 
@@ -37,7 +38,7 @@ public struct ActivityRow: Hashable, Sendable, Decodable, FetchableRecord, Ident
         joined.split(separator: ",").compactMap { EntityID(String($0)) }
     }
 
-    public static func expenseTotals(_ rows: [ActivityRow]) -> [Money] {
+    public static func expenseTotals(_ rows: [LedgerRow]) -> [Money] {
         Dictionary(grouping: rows.filter { $0.kind == .expense }, by: \.currency)
             .map { Money(minor: $0.value.reduce(0) { $0 + $1.totalMinor }, currency: $0.key) }
             .sorted { $0.currency < $1.currency }
@@ -73,22 +74,22 @@ extension LedgerStore {
         }
     }
 
-    public func observeActivity(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<[ActivityRow]>> {
-        ValueObservation.tracking { try Self.fetchActivity($0, ledgerId: ledgerId) }
+    public func observeLedgerRows(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<[LedgerRow]>> {
+        ValueObservation.tracking { try Self.fetchLedgerRows($0, ledgerId: ledgerId) }
     }
 
-    public static func fetchActivity(_ db: Database, ledgerId: EntityID) throws -> [ActivityRow] {
-        try ActivityRow.fetchAll(db, sql: """
+    public static func fetchLedgerRows(_ db: Database, ledgerId: EntityID) throws -> [LedgerRow] {
+        try LedgerRow.fetchAll(db, sql: """
                 SELECT e.id, 'expense' AS kind, e.merchant, e.occurredAt, e.endsAt, e.timeZone, e.currency,
                   (SELECT COALESCE(SUM(amountMinor), 0) FROM expenseLine WHERE expenseId = e.id) AS totalMinor,
                   \(payerAndConsumerColumnsSQL),
-                  e.category, COALESCE(p.id, CASE WHEN e.latitude BETWEEN -90 AND 90 AND e.longitude BETWEEN -180 AND 180 THEN e.id END) AS placeId, p.name AS placeName, p.branch AS placeBranch, p.address AS placeAddress
+                  e.category, COALESCE(p.id, CASE WHEN e.latitude BETWEEN -90 AND 90 AND e.longitude BETWEEN -180 AND 180 THEN e.id END) AS placeId, p.name AS placeName, p.branch AS placeBranch, p.address AS placeAddress, e.planId
                 FROM expense e
                 LEFT JOIN place p ON p.id = e.placeId
                 WHERE e.ledgerId = ? AND e.deletedAt IS NULL
                 UNION ALL
                 SELECT tr.id, 'transfer', pf.name || ' → ' || pt.name, tr.occurredAt, NULL, ?, tr.currency, tr.amountMinor,
-                  pf.name, tr.fromParticipantId, 0, tr.fromParticipantId || ',' || tr.toParticipantId, NULL, NULL, NULL, NULL, NULL
+                  pf.name, tr.fromParticipantId, 0, tr.fromParticipantId || ',' || tr.toParticipantId, NULL, NULL, NULL, NULL, NULL, NULL
                 FROM transfer tr
                 JOIN participant pf ON pf.id = tr.fromParticipantId
                 JOIN participant pt ON pt.id = tr.toParticipantId

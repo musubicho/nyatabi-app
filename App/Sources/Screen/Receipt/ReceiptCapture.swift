@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 enum ReceiptSource { case camera, library }
 
-extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
+extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
     func scanReceipt(source: ReceiptSource) {
         if source == .camera, UIImagePickerController.isSourceTypeAvailable(.camera) {
             receiptCaptureLocation = ReceiptCaptureLocation()
@@ -73,7 +73,7 @@ extension ActivityViewController: UIImagePickerControllerDelegate, UINavigationC
         present(alert, animated: true)
     }
 
-    private static func receiptJPEG(_ image: UIImage) -> Data? {
+    static func receiptJPEG(_ image: UIImage) -> Data? {
         let longest = max(image.size.width, image.size.height)
         let scale = min(1, 1600 / max(longest, 1))
         let format = UIGraphicsImageRendererFormat()

@@ -123,7 +123,7 @@ import Testing
     #expect(pin.expenses.allSatisfy { $0.payerNames == "innei" && $0.consumerCount == 1 })
 }
 
-@Test func activityShowsPlaceAndTotalsExcludeRepaymentsAcrossCurrencies() throws {
+@Test func ledgerRowsShowPlaceAndTotalsExcludeRepaymentsAcrossCurrencies() throws {
     let store = try LedgerStore.inMemory()
     let (ledger, me) = try store.createLedger(name: "Trip", currency: "JPY", myName: "Me")
     let friend = try store.addParticipant(ledgerId: ledger.id, name: "Friend")
@@ -140,15 +140,15 @@ import Testing
         }
     }
     try store.recordTransfer(ledgerId: ledger.id, from: me.id, to: friend.id, amount: Money(minor: 800, currency: "JPY"))
-    let rows = try store.writer.read { try LedgerStore.fetchActivity($0, ledgerId: ledger.id) }
+    let rows = try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) }
     let located = try #require(rows.first { $0.id == locatedId })
     #expect(located.placeId != nil)
     #expect(located.placeName == "Cafe")
     #expect(located.category == "餐饮")
     #expect(rows.filter { $0.id != locatedId }.allSatisfy { $0.placeId == nil })
-    #expect(ActivityRow.expenseTotals(rows) == [Money(minor: 500, currency: "CNY"), Money(minor: 3000, currency: "JPY")])
+    #expect(LedgerRow.expenseTotals(rows) == [Money(minor: 500, currency: "CNY"), Money(minor: 3000, currency: "JPY")])
     try store.setExpensePlace(expenseId: located.id, candidate: nil)
-    let updated = try store.writer.read { try LedgerStore.fetchActivity($0, ledgerId: ledger.id) }
+    let updated = try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) }
     #expect(updated.first { $0.id == located.id }?.placeId == nil)
 }
 
@@ -162,7 +162,7 @@ import Testing
         payments: [PaymentDraft(me.id, amountMinor: 100)]
     ))
     try store.writer.read { db throws -> Void in
-        #expect(try LedgerStore.fetchActivity(db, ledgerId: ledger.id).first?.placeId == expense.id)
+        #expect(try LedgerStore.fetchLedgerRows(db, ledgerId: ledger.id).first?.placeId == expense.id)
         let detail = try #require(try LedgerStore.fetchExpenseDetail(db, expenseId: expense.id))
         let pin = try #require(try LedgerStore.fetchMapPins(db, ledgerId: ledger.id).first)
         #expect(detail.place?.id == pin.id)
@@ -176,7 +176,7 @@ import Testing
     #expect(resolved.first?.place.latitude == 36)
     try store.setExpensePlace(expenseId: expense.id, candidate: nil)
     try store.writer.read { db throws -> Void in
-        #expect(try LedgerStore.fetchActivity(db, ledgerId: ledger.id).first?.placeId == nil)
+        #expect(try LedgerStore.fetchLedgerRows(db, ledgerId: ledger.id).first?.placeId == nil)
         #expect(try LedgerStore.fetchExpenseDetail(db, expenseId: expense.id)?.place == nil)
         #expect(try LedgerStore.fetchMapPins(db, ledgerId: ledger.id).isEmpty)
     }

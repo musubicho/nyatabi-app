@@ -140,7 +140,7 @@ private struct PlaceSummary: View {
     }
 }
 
-private struct PlaceResultsSheet: View {
+struct PlaceResultsSheet: View {
     var initialHint: PlaceHint
     var initialCoordinate: CLLocationCoordinate2D?
     var search: (PlaceHint) async -> [Candidate]

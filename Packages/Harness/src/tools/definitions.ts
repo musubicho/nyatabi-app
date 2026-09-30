@@ -199,6 +199,39 @@ export const repaymentSchema = {
   }
 };
 
+const planPlaceSchema = (description: string) => ({
+  type: 'object',
+  additionalProperties: false,
+  required: ['name'],
+  description,
+  properties: {
+    name: { type: 'string', description: '地点名，如酒店、餐厅、机场航站楼' },
+    branch: { type: 'string', description: '分店名，只能从原话或截图里抠' },
+    address: { type: 'string', description: '地址，只能从原话或截图里抠' },
+    area: { type: 'string', description: '城市或街区' },
+  },
+});
+
+export const planSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['kind', 'title'],
+  properties: {
+    kind: { type: 'string', enum: ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'], description: '行程类型' },
+    title: { type: 'string', description: '标题：航班号或车次、酒店名、餐厅名、景点名' },
+    startDate: { type: 'string', description: '开始日期 yyyy-MM-dd；住宿是入住日' },
+    startTime: { type: 'string', description: '开始时刻 HH:mm，当地时间' },
+    endDate: { type: 'string', description: '结束日期 yyyy-MM-dd；住宿是退房日，交通是到达日' },
+    endTime: { type: 'string', description: '结束时刻 HH:mm，当地时间' },
+    timeZone: { type: 'string', description: '开始时间的 IANA 时区，和旅行默认时区相同时省略' },
+    endTimeZone: { type: 'string', description: '结束时间的 IANA 时区，和开始相同时省略' },
+    confirmation: { type: 'string', description: '航班号、座位、订单号等' },
+    note: { type: 'string', description: '其他需要记下的细节' },
+    place: planPlaceSchema('地点；交通是出发地'),
+    endPlace: planPlaceSchema('只给交通用：到达地'),
+  },
+} as const;
+
 export const ledgerSchema = {
   "type": "object",
   "additionalProperties": false,

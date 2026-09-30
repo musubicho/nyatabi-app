@@ -1,12 +1,18 @@
 import AgentClient
 import Foundation
 import LedgerDomain
+import LedgerPersistence
 import LedgerSync
 import Observation
 import SwiftUI
 
+typealias CreateLedgerAssistant = FormAssistant<LedgerProposal>
+
 @MainActor @Observable
-final class CreateLedgerAssistant {
+final class FormAssistant<Draft: Decodable & Sendable> {
+    enum Kind: String { case ledger, plan }
+
+    let kind: Kind
     private(set) var isRunning = false
     struct Message: Identifiable {
         let id = EntityID()
@@ -18,14 +24,16 @@ final class CreateLedgerAssistant {
         get { messages.last?.text ?? "" }
         set { if !messages.isEmpty { messages[messages.count - 1].text = newValue } }
     }
-    private(set) var proposal: LedgerProposal?
+    private(set) var proposal: Draft?
     private(set) var revision = 0
     private var task: Task<Void, Never>?
     private var snapshot = AgentSnapshot()
     private var cloudHistory = Data("[]".utf8)
     private let conversationId = EntityID()
 
-    func send(_ text: String, current: NewLedgerInput, knowsMe: Bool) {
+    init(kind: Kind = .ledger) { self.kind = kind }
+
+    func send(_ text: String, current: some Encodable, knowsMe: Bool, trip: [String: String] = [:], images: [AgentImage] = []) {
         guard !isRunning else { return }
         messages.append(Message(isUser: true, text: text))
         messages.append(Message(isUser: false, text: ""))
@@ -36,7 +44,9 @@ final class CreateLedgerAssistant {
         isRunning = true
         reply = ""
         proposal = nil
-        if AISource.isCloud { return sendToCloud(text, current: current, knowsMe: knowsMe) }
+        let form: Data
+        do { form = try JSONEncoder().encode(current) } catch { return settleFailed(error.localizedDescription) }
+        if AISource.isCloud { return sendToCloud(text, form: form, knowsMe: knowsMe, trip: trip, images: images) }
         task = Task {
             var session: HarnessSession?
             defer { isRunning = false; task = nil }
@@ -46,14 +56,15 @@ final class CreateLedgerAssistant {
                     throw AgentError.invalidResponse("The ledger form assistant has no store")
                 }, onEvent: { [weak self] event in
                     switch event {
-                    case .ledgerDraft(let data): try await self?.receive(try JSONDecoder().decode(LedgerProposal.self, from: data))
+                    case .ledgerDraft(let data), .planDraft(let data): try await self?.receive(try JSONDecoder().decode(Draft.self, from: data))
                     case .agent(let event): if case .textDelta(_, let delta) = event.kind { await self?.append(delta) }
                     }
                 })
                 session = runtime
                 let (result, history) = try await runtime.assistLedgerForm(
-                    conversationID: conversationId.description, knowsMe: knowsMe, form: try JSONEncoder().encode(current), text: text,
-                    history: snapshot, environment: HarnessEnvironment(actorId: AppServices.store.actorId.description))
+                    conversationID: conversationId.description, knowsMe: knowsMe, form: form, text: text,
+                    history: snapshot, environment: HarnessEnvironment(actorId: AppServices.store.actorId.description),
+                    kind: kind.rawValue, trip: trip, images: images.map { ($0.mimeType, $0.data) })
                 try Task.checkCancellation()
                 switch result {
                 case .complete:
@@ -73,14 +84,15 @@ final class CreateLedgerAssistant {
 
     func stop() { task?.cancel() }
 
-    private func sendToCloud(_ text: String, current: NewLedgerInput, knowsMe: Bool) {
+    private func sendToCloud(_ text: String, form: Data, knowsMe: Bool, trip: [String: String], images: [AgentImage]) {
         task = Task {
             defer { isRunning = false; task = nil }
             do {
                 let env = AISource.cloudContext()
                 let frame: [String: Any] = [
-                    "type": "ledgerForm.start", "text": text, "knowsMe": knowsMe,
-                    "form": try JSONSerialization.jsonObject(with: JSONEncoder().encode(current)),
+                    "type": "ledgerForm.start", "text": text, "knowsMe": knowsMe, "kind": kind.rawValue, "trip": trip,
+                    "images": images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] },
+                    "form": try JSONSerialization.jsonObject(with: form),
                     "history": try JSONSerialization.jsonObject(with: cloudHistory),
                     "env": ["locale": env.locale, "timeZone": env.timeZone, "actorId": env.actorId.description],
                 ]
@@ -92,7 +104,7 @@ final class CreateLedgerAssistant {
                         outcome = (frame.result?.status ?? "failed", frame.result?.error)
                         if let history = raw["history"] { cloudHistory = try JSONSerialization.data(withJSONObject: history) }
                     } else if let draft = (raw["event"] as? [String: Any])?["draft"] {
-                        try receive(try JSONDecoder().decode(LedgerProposal.self, from: JSONSerialization.data(withJSONObject: draft)))
+                        try receive(try JSONDecoder().decode(Draft.self, from: JSONSerialization.data(withJSONObject: draft)))
                     } else if frame.event?.type == "text", let delta = frame.event?.delta {
                         append(delta)
                     }
@@ -112,7 +124,11 @@ final class CreateLedgerAssistant {
 
     private func settleComplete() {
         if proposal != nil { revision += 1 }
-        if reply.isEmpty { reply = proposal == nil ? "请补充想创建的账本信息。" : "已填入表单，可以继续修改或点击创建。" }
+        guard reply.isEmpty else { return }
+        switch kind {
+        case .ledger: reply = proposal == nil ? "请补充想创建的账本信息。" : "已填入表单，可以继续修改或点击创建。"
+        case .plan: reply = proposal == nil ? "说说要加的行程，或者发张截图。" : "已填入表单，确认后点「添加」。"
+        }
     }
 
     private func settleFailed(_ message: String) {
@@ -126,7 +142,7 @@ final class CreateLedgerAssistant {
         reply = "已停止，表单未修改。"
     }
 
-    private func receive(_ value: LedgerProposal) throws {
+    private func receive(_ value: Draft) throws {
         try Task.checkCancellation()
         guard isRunning, task?.isCancelled == false else { throw CancellationError() }
         proposal = value
@@ -146,6 +162,8 @@ struct LedgerFormComposer: UIViewRepresentable {
     var onFocus: () -> Void
     var onSend: (String, ChatSendOrigin?) -> Void
     var onStop: () -> Void
+    var placeholder = "描述这次旅行，帮你填账本…"
+    var attachmentMenu: UIMenu?
 
     final class Coordinator {
         var wasShowingConversation = false
@@ -155,8 +173,9 @@ struct LedgerFormComposer: UIViewRepresentable {
     func makeUIView(context: Context) -> ChatComposerView { ChatComposerView() }
 
     func updateUIView(_ view: ChatComposerView, context: Context) {
-        view.showsAttachments = false
-        view.placeholder = "描述这次旅行，帮你填账本…"
+        view.showsAttachments = attachmentMenu != nil
+        view.attachmentMenu = attachmentMenu
+        view.placeholder = placeholder
         view.text = text
         view.isStreaming = isRunning
         view.onFocusChange = { focused in

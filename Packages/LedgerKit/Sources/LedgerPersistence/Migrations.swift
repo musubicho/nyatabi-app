@@ -197,6 +197,14 @@ enum Migrations {
                 CREATE UNIQUE INDEX conversation_ledger ON conversation(source, ledgerId) WHERE scope = 'ledger';
                 """)
         }
+        migrator.registerMigration("plan-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE plan (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE RESTRICT, kind TEXT NOT NULL, title TEXT NOT NULL, placeId INTEGER REFERENCES place(id) ON DELETE SET NULL, endPlaceId INTEGER REFERENCES place(id) ON DELETE SET NULL, startDate TEXT, startTime TEXT, endDate TEXT, endTime TEXT, timeZone TEXT, endTimeZone TEXT, confirmation TEXT, note TEXT, canceledAt DATETIME, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, deletedAt DATETIME, version INTEGER NOT NULL, createdBy INTEGER NOT NULL, updatedBy INTEGER NOT NULL);
+                CREATE INDEX plan_on_ledgerId ON plan(ledgerId);
+                ALTER TABLE ledger ADD COLUMN timeZone TEXT;
+                ALTER TABLE expense ADD COLUMN planId INTEGER;
+                """)
+        }
         return migrator
     }
 

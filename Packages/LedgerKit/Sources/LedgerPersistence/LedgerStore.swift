@@ -67,7 +67,7 @@ public final class LedgerStore: Sendable {
         let note = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         let ledger = Ledger(id: EntityID(), name: name, type: type, defaultCurrency: currency, settlementCurrency: settlementCurrency ?? currency,
                             createdAt: now, updatedAt: now, note: note?.isEmpty == false ? note : nil, startsOn: startsOn, endsOn: endsOn,
-                            version: 1, createdBy: actorId, updatedBy: actorId)
+                            timeZone: startsOn == nil ? nil : TimeZone.current.identifier, version: 1, createdBy: actorId, updatedBy: actorId)
         let me = Participant(id: EntityID(), ledgerId: ledger.id, name: myName, avatar: stored?.avatar, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         let member = Member(id: EntityID(), ledgerId: ledger.id, participantId: me.id, actorId: actorId, role: .owner, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try ledger.insert(db)
@@ -122,6 +122,7 @@ public final class LedgerStore: Sendable {
             .filter(Column("ledgerId") == draft.ledgerId.description && Column("deletedAt") == nil)
             .fetchAll(db)
             .map(\.id)
+        try validatePlan(db, draft.planId, ledgerId: draft.ledgerId)
         let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participantIds), actorId: actorId)
         try aggregate.expense.insert(db)
         for line in aggregate.lines { try line.insert(db) }

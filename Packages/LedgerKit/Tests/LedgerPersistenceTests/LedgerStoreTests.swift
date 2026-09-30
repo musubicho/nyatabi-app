@@ -16,7 +16,7 @@ import Testing
         payments: [PaymentDraft(me.id, amountMinor: 3000)]
     ))
 
-    let activity = try store.writer.read { try LedgerStore.fetchActivity($0, ledgerId: ledger.id) }
+    let activity = try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) }
     #expect(activity.count == 1)
     #expect(activity[0].totalMinor == 3000)
     #expect(activity[0].payerNames == "Innei")
@@ -110,7 +110,7 @@ import Testing
     try reopened.writer.read { db throws in
         #expect(try Ledger.fetchOne(db, key: ledgerId.description)?.defaultCurrency == "CNY")
         #expect(try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == actor.description).fetchOne(db)?.participantId == meId)
-        #expect(try LedgerStore.fetchActivity(db, ledgerId: ledgerId).count == 2)
+        #expect(try LedgerStore.fetchLedgerRows(db, ledgerId: ledgerId).count == 2)
         #expect(try LedgerStore.fetchBalances(db, ledgerId: ledgerId).allSatisfy { $0.netMinor == 0 })
     }
 }

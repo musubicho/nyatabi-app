@@ -64,7 +64,7 @@ import Testing
     let settled = try store.writer.read { try LedgerStore.fetchSettlement($0, ledgerId: ledger.id) }
     #expect(settled.rows.allSatisfy { abs($0.net.minor) <= settlement.rows.count })
     #expect(settled.transfers.allSatisfy { $0.minor <= settlement.rows.count })
-    let activity = try store.writer.read { try LedgerStore.fetchActivity($0, ledgerId: ledger.id) }
+    let activity = try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) }
     #expect(activity.filter { $0.kind == .transfer }.count == transfers.count)
     #expect(try store.writer.read { try LedgerStore.fetchStats($0, ledgerId: ledger.id) } == stats)
 

@@ -22,6 +22,7 @@ public enum HarnessScope: Sendable {
 public enum HarnessEvent: Sendable {
     case agent(AgentEvent)
     case ledgerDraft(Data)
+    case planDraft(Data)
 }
 
 /// Runs the TypeScript harness in JavaScriptCore. Storage and ledger reads stay on the Swift side behind `ports`.
@@ -61,10 +62,12 @@ public actor HarnessSession {
     }
 
     public func assistLedgerForm(conversationID: String, knowsMe: Bool, form: Data, text: String, history: AgentSnapshot,
-                                 environment: HarnessEnvironment) async throws -> (AgentRunResult, AgentSnapshot) {
+                                 environment: HarnessEnvironment, kind: String = "ledger", trip: [String: String] = [:],
+                                 images: [(mimeType: String, data: Data)] = []) async throws -> (AgentRunResult, AgentSnapshot) {
         let result = try await run(id: UUID().uuidString, entry: "ledgerForm", request: [
             "conversationId": conversationID, "knowsMe": knowsMe, "form": try JSONSerialization.jsonObject(with: form), "text": text,
             "history": try JSONSerialization.jsonObject(with: try JSONEncoder().encode(history.entries)),
+            "kind": kind, "trip": trip, "images": images.map { ["mimeType": $0.mimeType, "data": $0.data.base64EncodedString()] },
         ], environment: environment)
         struct FormWire: Decodable { let status: String; let error: String?; let history: [AgentEntry]? }
         let wire = try BridgeCodec.decode(FormWire.self, result)
@@ -108,8 +111,9 @@ public actor HarnessSession {
             return String(decoding: try await ports(target, method, arguments), as: UTF8.self)
         case "event":
             let object = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any]
-            if object?["type"] as? String == "ledger_draft" {
-                try await onEvent(.ledgerDraft(try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])))
+            if let type = object?["type"] as? String, type == "ledger_draft" || type == "plan_draft" {
+                let draft = try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])
+                try await onEvent(type == "plan_draft" ? .planDraft(draft) : .ledgerDraft(draft))
             } else {
                 let identity = try BridgeCodec.decode(AgentRunIdentity.self, payload)
                 let wire = try BridgeCodec.decode(EventWire.self, payload)

@@ -2,7 +2,7 @@ import LedgerDomain
 import LedgerPersistence
 import UIKit
 
-extension ActivityViewController {
+extension LedgerViewController {
     func expenseSwipeActions(id: EntityID) -> UISwipeActionsConfiguration {
         let delete = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, done in
             self?.deleteExpense(id: id)

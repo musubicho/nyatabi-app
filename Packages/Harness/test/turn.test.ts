@@ -112,6 +112,38 @@ test('assistLedgerForm emits the normalized draft and keeps the conversation his
   assert.equal(history.length, 4);
 });
 
+test('the plan form fills one plan from text and a screenshot, then reports planForm usage', async () => {
+  const store = new MemoryStore('F2');
+  const events: any[] = [];
+  const requests: any[] = [];
+  const records: any[] = [];
+  const form = { kind: 'sight', title: '', startDate: '2026-12-16' };
+  const args = { kind: 'flight', title: ' NH919 ', startDate: '2026-12-15', startTime: '09:20', endDate: '2026-12-15', endTime: '13:10',
+    timeZone: 'Asia/Shanghai', endTimeZone: 'Asia/Tokyo', confirmation: '12A', place: { name: '浦东机场 T2' }, endPlace: { name: '羽田机场 T3' } };
+  const running = assistLedgerForm({ ...host(store, [toolCall('fill_plan_form', args), say('填好了。')], requests, events), usage: r => { records.push(r); } }, {
+    kind: 'plan', conversationId: 'F2', knowsMe: true, form, text: '这张机票', history: [], model: { ...model, input: ['text', 'image'] }, apiKey: 'k', env,
+    trip: { startsOn: '2026-12-15', endsOn: '2026-12-22', timeZone: 'Asia/Tokyo' }, images: [{ mimeType: 'image/png', data: 'iVBORw0KGgo=' }],
+  });
+  assert.deepEqual((await running.result).result, { status: 'complete' });
+  const draft = events.find(e => e.type === 'plan_draft').draft;
+  assert.equal(draft.title, 'NH919');
+  assert.deepEqual([draft.kind, draft.startTime, draft.endTimeZone, draft.endPlace.name], ['flight', '09:20', 'Asia/Tokyo', '羽田机场 T3']);
+  assert.deepEqual(requests[0].tools.map((t: any) => t.function.name), ['fill_plan_form']);
+  assert.match(requests[0].messages[0].content, /2026-12-15/);
+  assert.ok(JSON.stringify(requests[0].messages[1].content).includes('data:image/png;base64,iVBORw0KGgo='));
+  assert.deepEqual(records.map(r => r.kind), ['planForm', 'planForm']);
+});
+
+test('the plan form rejects a draft with an unknown kind instead of emitting it', async () => {
+  const store = new MemoryStore('F3');
+  const events: any[] = [];
+  const running = assistLedgerForm(host(store, [toolCall('fill_plan_form', { kind: 'boat', title: 'x' }), say('好')], [], events), {
+    kind: 'plan', conversationId: 'F3', knowsMe: true, form: { kind: 'sight', title: '' }, text: 'x', history: [], model, apiKey: 'k', env,
+  });
+  await running.result;
+  assert.equal(events.some(e => e.type === 'plan_draft'), false);
+});
+
 test('the usage callback reports every model response with its kind and run', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', '你好');

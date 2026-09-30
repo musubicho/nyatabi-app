@@ -6,7 +6,7 @@ import LedgerPersistence
 private let syncTableOrder: [(String, String)] = [
     ("ledger", "id"), ("participant", "id"), ("member", "id"), ("expense", "id"), ("expenseLine", "id"),
     ("lineConsumer", "lineId, participantId"), ("expensePayment", "expenseId, participantId"),
-    ("transfer", "id"), ("place", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
+    ("transfer", "id"), ("place", "id"), ("plan", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
 ]
 
 func syncState(_ store: LedgerStore) throws -> [String: [Row]] {
@@ -67,6 +67,14 @@ func exerciseEveryWrite(_ store: LedgerStore) throws -> EntityID {
     try store.recordTransfer(ledgerId: ledger.id, from: momo.id, to: me.id, amount: Money(minor: 1000, currency: "JPY"))
     let undone = try store.recordTransfer(ledgerId: ledger.id, from: me.id, to: momo.id, amount: Money(minor: 300, currency: "JPY"))
     try store.deleteTransfer(id: undone.id)
+    try store.setLedgerDates(id: ledger.id, startsOn: "2026-12-15", endsOn: "2026-12-22")
+    try store.setLedgerTimeZone(id: ledger.id, timeZone: "Asia/Tokyo")
+    let hotel = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .lodging, title: "Gracery", startDate: "2026-12-15", startTime: "15:00", endDate: "2026-12-18", endTime: "11:00"))
+    try store.updatePlan(id: hotel.id, hotel.draft.moved(to: "2026-12-16"))
+    let booking = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .meal, title: "焼肉", startDate: "2026-12-16", startTime: "18:00"))
+    try store.setPlanCanceled(id: booking.id, true)
+    let idea = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .sight, title: "teamLab"))
+    try store.deletePlan(id: idea.id)
     try store.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.047")!], source: .manual)
     try store.setSettlementCurrency(ledgerId: ledger.id, currency: "USD")
     try store.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.0067")!], source: .fetched, asOf: "2026-09-28")

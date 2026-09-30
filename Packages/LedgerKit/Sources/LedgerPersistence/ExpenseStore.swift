@@ -40,6 +40,12 @@ extension LedgerStore {
             expense.currency = draft.currency
             expense.originalCurrency = draft.original?.currency
             expense.originalMinor = draft.original?.minor
+            if draft.planId != expense.planId {
+                try Self.validatePlan(db, draft.planId, ledgerId: expense.ledgerId)
+                expense.planId = draft.planId
+            } else if let planId = expense.planId, (try? Self.validatePlan(db, planId, ledgerId: expense.ledgerId)) == nil {
+                expense.planId = nil
+            }
             try Self.replaceContents(db, &expense, draft, actorId: actorId)
             return expense.version
         }
@@ -83,7 +89,8 @@ extension LedgerStore {
                           splitRule: line.splitRule,
                           consumers: consumers.filter { $0.lineId == line.id }.map { ConsumerDraft($0.participantId, weight: $0.weight, exactMinor: $0.exactMinor) })
             },
-            payments: payments.map { PaymentDraft($0.participantId, amountMinor: $0.amountMinor, method: $0.method) }
+            payments: payments.map { PaymentDraft($0.participantId, amountMinor: $0.amountMinor, method: $0.method) },
+            planId: expense.planId
         )
     }
 

@@ -45,24 +45,34 @@ struct ReceiptPreview: View {
 
 struct ExpenseReceiptSection: View {
     let expenseId: EntityID
-    @State private var receipts: [Receipt] = []
+    @State private var receipts: [Receipt]
     @State private var selected: Receipt?
     @State private var error: String?
+
+    init(expenseId: EntityID) {
+        self.expenseId = expenseId
+        do {
+            _receipts = State(initialValue: try AppServices.store.expenseReceipts(expenseId: expenseId))
+            _error = State(initialValue: nil)
+        } catch {
+            _receipts = State(initialValue: [])
+            _error = State(initialValue: error.localizedDescription)
+        }
+    }
+
     var body: some View {
-        Section("小票凭证") {
-            ForEach(receipts) { receipt in
-                Button("查看小票") { selected = receipt }
+        if !receipts.isEmpty || error != nil {
+            Section("小票凭证") {
+                ForEach(receipts) { receipt in
+                    Button("查看小票") { selected = receipt }
+                }
+                if let error { Text(error).foregroundStyle(.secondary) }
             }
-            if let error { Text(error).foregroundStyle(.secondary) }
-        }
-        .task(id: expenseId) {
-            do { receipts = try AppServices.store.expenseReceipts(expenseId: expenseId) }
-            catch { self.error = error.localizedDescription }
-        }
-        .sheet(item: $selected) { receipt in
-            NavigationStack {
-                ReceiptPreview(receipt: receipt)
-                    .toolbar { Button("完成") { selected = nil } }
+            .sheet(item: $selected) { receipt in
+                NavigationStack {
+                    ReceiptPreview(receipt: receipt)
+                        .toolbar { Button("完成") { selected = nil } }
+                }
             }
         }
     }

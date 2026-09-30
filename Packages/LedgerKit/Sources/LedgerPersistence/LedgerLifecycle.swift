@@ -26,7 +26,13 @@ extension LedgerStore {
         try updateLedger(id: id, deleted: false) {
             $0.startsOn = startsOn
             $0.endsOn = endsOn
+            if startsOn != nil, $0.timeZone == nil { $0.timeZone = TimeZone.current.identifier }
         }
+    }
+
+    public func setLedgerTimeZone(id: EntityID, timeZone: String) throws {
+        guard TimeZone(identifier: timeZone) != nil else { throw PlanError.invalidTimeZone }
+        try updateLedger(id: id, deleted: false) { $0.timeZone = timeZone }
     }
 
     public func restoreLedger(id: EntityID) throws {

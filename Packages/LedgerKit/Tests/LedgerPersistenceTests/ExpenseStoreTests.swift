@@ -41,7 +41,7 @@ private func net(_ store: LedgerStore, _ ledger: EntityID) throws -> [EntityID: 
 
     try store.deleteExpense(id: expense.id)
     #expect(try net(store, ledger.id).values.allSatisfy { $0 == 0 })
-    #expect(try store.writer.read { try LedgerStore.fetchActivity($0, ledgerId: ledger.id) }.isEmpty)
+    #expect(try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) }.isEmpty)
     #expect(throws: ExpenseStoreError.notFound) { try store.editableExpense(id: expense.id) }
 
     try store.restoreExpense(id: expense.id)

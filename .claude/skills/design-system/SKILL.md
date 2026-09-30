@@ -26,7 +26,7 @@ Mockups (HTML, canvas, artifacts) use the hex values above; when a mockup needs 
 ## Surfaces
 
 - Lists: `.listStyle(.insetGrouped)` + `.scrollContentBackground(.hidden)` + `.background(Color.pageBackground)` + `.listRowBackground(Color.cardBackground)` + `.listSectionSpacing(Spacing.l)`. See `ExpenseDetailView`.
-- UIKit collection views: `backgroundColor = .pageBackground`, cell background `.cardBackground` (`ActivityViewController`).
+- UIKit collection views: `backgroundColor = .pageBackground`, cell background `.cardBackground` (`LedgerViewController`).
 - Standalone cards: `.background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))`.
 - Sheets get `pageBackground` too — including the area behind custom headers and search fields, so there is no white band above the list.
 - Text fields sitting on the page: `cardBackground` capsule, 44pt tall, no `.roundedBorder`.

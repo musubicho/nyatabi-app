@@ -37,6 +37,9 @@ extension ExchangeRate: FetchableRecord, PersistableRecord {
 extension Place: FetchableRecord, PersistableRecord {
 }
 
+extension Plan: FetchableRecord, PersistableRecord {
+}
+
 extension EntityID: DatabaseValueConvertible {
     public var databaseValue: DatabaseValue { rawValue.databaseValue }
 

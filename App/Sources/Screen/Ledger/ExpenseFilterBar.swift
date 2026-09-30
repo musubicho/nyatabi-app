@@ -2,7 +2,7 @@ import LedgerDomain
 import LedgerPersistence
 import UIKit
 
-final class ActivityFilterBar: UIView {
+final class ExpenseFilterBar: UIView {
     struct Options: Equatable {
         var members: [(id: EntityID, name: String)] = []
         var categories: [String] = []
@@ -17,16 +17,16 @@ final class ActivityFilterBar: UIView {
 
     static let height: CGFloat = Spacing.m + 36 + Spacing.s + 32 + Spacing.s
 
-    var filter = ActivityFilter() { didSet { if filter != oldValue { refresh() } } }
+    var filter = ExpenseFilter() { didSet { if filter != oldValue { refresh() } } }
     var options = Options() { didSet { if options != oldValue { refresh() } } }
-    var onChange: ((ActivityFilter) -> Void)?
+    var onChange: ((ExpenseFilter) -> Void)?
 
     private let search = UISearchTextField()
     private let chips = UIStackView()
-    private let memberChip = ActivityFilterBar.chip()
-    private let categoryChip = ActivityFilterBar.chip()
-    private let dayChip = ActivityFilterBar.chip()
-    private let mineChip = ActivityFilterBar.chip()
+    private let memberChip = ExpenseFilterBar.chip()
+    private let categoryChip = ExpenseFilterBar.chip()
+    private let dayChip = ExpenseFilterBar.chip()
+    private let mineChip = ExpenseFilterBar.chip()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -81,11 +81,11 @@ final class ActivityFilterBar: UIView {
     func clear() {
         search.text = ""
         search.resignFirstResponder()
-        filter = ActivityFilter()
+        filter = ExpenseFilter()
         onChange?(filter)
     }
 
-    private func update(_ change: (inout ActivityFilter) -> Void) {
+    private func update(_ change: (inout ExpenseFilter) -> Void) {
         change(&filter)
         onChange?(filter)
         for chip in [memberChip, categoryChip, dayChip] {
@@ -126,7 +126,7 @@ final class ActivityFilterBar: UIView {
     }
 
     private func memberMenu() -> UIMenu {
-        func group(_ title: String, _ keyPath: WritableKeyPath<ActivityFilter, Set<EntityID>>) -> UIMenu {
+        func group(_ title: String, _ keyPath: WritableKeyPath<ExpenseFilter, Set<EntityID>>) -> UIMenu {
             UIMenu(title: title, options: .displayInline, children: options.members.map { member in
                 UIAction(title: member.name, attributes: .keepsMenuPresented, state: filter[keyPath: keyPath].contains(member.id) ? .on : .off) { [weak self] _ in
                     self?.update { $0[keyPath: keyPath].formSymmetricDifference([member.id]) }
@@ -154,7 +154,7 @@ final class ActivityFilterBar: UIView {
         })
     }
 
-    private func menu(clearing clear: ((inout ActivityFilter) -> Void)?, _ children: [UIMenuElement]) -> UIMenu {
+    private func menu(clearing clear: ((inout ExpenseFilter) -> Void)?, _ children: [UIMenuElement]) -> UIMenu {
         guard let clear else { return UIMenu(children: children) }
         let reset = UIAction(title: "清除", image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { [weak self] _ in self?.update(clear) }
         return UIMenu(children: [UIMenu(options: .displayInline, children: [reset])] + children)
@@ -187,6 +187,6 @@ final class ActivityFilterBar: UIView {
     }
 
     static func categoryName(_ category: String) -> String {
-        category == ActivityFilter.uncategorized ? "未分类" : category
+        category == ExpenseFilter.uncategorized ? "未分类" : category
     }
 }
