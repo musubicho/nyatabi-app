@@ -23,7 +23,7 @@ struct LedgerHeroView: View {
                 Text("最近一笔：\(last) · \(at.formatted(.relative(presentation: .named).locale(Locale(identifier: "zh-Hans"))))")
                     .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.l) {
+            HStack(alignment: .center, spacing: Spacing.l) {
                 stat("今天", row.today.formatted, detail: row.todayCount > 0 ? "\(row.todayCount) 笔" : nil, tint: .primary)
                 Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 36)
                 stat(balanceLabel, balanceAmount, detail: nil, tint: balanceTint)
