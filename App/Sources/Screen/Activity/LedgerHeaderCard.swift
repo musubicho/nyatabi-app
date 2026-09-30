@@ -27,7 +27,7 @@ struct LedgerHeaderCard: View {
             }
             if let progress { KnotCord(day: progress).frame(height: 24) }
             HStack(alignment: .top, spacing: Spacing.l) {
-                stat(title: balanceTitle, link: "分账", value: balanceValue, tint: balanceColor, footnote: pendingText, action: onSettlement)
+                stat(title: balanceTitle, link: "分账", value: balanceValue, tint: balanceColor, footnote: pendingText, stamped: isSettled, action: onSettlement)
                 Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 44)
                 stat(title: missingRates.isEmpty ? "累计消费" : "累计消费 · 部分", link: "统计", value: total.formatted, tint: .primary,
                      footnote: "\(expenseCount) 笔", action: onStats)
@@ -56,7 +56,6 @@ struct LedgerHeaderCard: View {
                 .resizable().scaledToFit()
                 .frame(width: 72, height: 72)
                 .padding(14)
-                .overlay(alignment: .bottomLeading) { if isSettled { SettledStamp(size: 34).offset(x: -8, y: 6) } }
                 .accessibilityHidden(true)
         }
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -77,7 +76,7 @@ struct LedgerHeaderCard: View {
         return (withMonth ? "\(LedgerHeroView.kanji(parts[1]))月" : "") + "\(LedgerHeroView.kanji(parts[2]))日"
     }
 
-    private func stat(title: String, link: String, value: String?, tint: Color, footnote: String?, action: @escaping () -> Void) -> some View {
+    private func stat(title: String, link: String, value: String?, tint: Color, footnote: String?, stamped: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 3) {
@@ -88,8 +87,11 @@ struct LedgerHeaderCard: View {
                 }
                 .font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
                 if let value {
-                    Text(value).font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
+                    HStack(spacing: Spacing.s) {
+                        Text(value).font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
+                            .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
+                        if stamped { SettledStamp(size: 26) }
+                    }
                 }
                 if let footnote { Text(footnote).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel)) }
             }
