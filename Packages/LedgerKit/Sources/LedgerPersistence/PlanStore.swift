@@ -2,6 +2,11 @@ import Foundation
 import GRDB
 import LedgerDomain
 
+public struct PlanRelocation: Hashable, Sendable {
+    public var planId: EntityID
+    public var location: String
+}
+
 extension LedgerStore {
     @discardableResult
     public func createPlan(_ draft: PlanDraft) throws -> Plan {
@@ -63,6 +68,36 @@ extension LedgerStore {
         }
     }
 
+    public func acceptPlanChanges(messageId: EntityID, ledgerId: EntityID, selected: [Int]) throws -> [PlanRelocation] {
+        try syncWrite { db in
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .planChanges,
+                  message.proposalState == .pending, let payload = message.payload,
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
+                  conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
+            let changes = try PlanChangeProposal.decode(payload).changes
+            let plans = try Self.fetchPlans(db, ledgerId: ledgerId)
+            var relocations: [PlanRelocation] = []
+            for change in Set(selected).sorted().filter(changes.indices.contains).map({ changes[$0] }) {
+                guard var plan = change.match(in: plans) else { throw PlanError.notFound }
+                switch change.action {
+                case .relocate:
+                    relocations.append(PlanRelocation(planId: plan.id, location: change.location ?? ""))
+                    continue
+                case .cancel: plan.canceledAt = Date()
+                case .restore: plan.canceledAt = nil
+                case .reschedule, .editNote: plan.draft = try Self.validated(db, change.applied(to: plan))
+                }
+                plan.updatedAt = Date()
+                plan.updatedBy = actorId
+                plan.version += 1
+                try plan.update(db)
+                try SyncLog.touch(db, .plan, plan.id)
+            }
+            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
+            return relocations
+        }
+    }
+
     public static func fetchPlans(_ db: Database, ledgerId: EntityID) throws -> [Plan] {
         try Plan.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
             .order(Column("startDate"), Column("startTime"), Column("createdAt"))
@@ -92,7 +127,7 @@ extension LedgerStore {
         guard let plan = try Plan.fetchOne(db, key: planId.description), plan.ledgerId == ledgerId, plan.deletedAt == nil else { throw PlanError.notFound }
     }
 
-    private static func validated(_ db: Database, _ draft: PlanDraft) throws -> PlanDraft {
+    static func validated(_ db: Database, _ draft: PlanDraft) throws -> PlanDraft {
         let zone = try String.fetchOne(db, sql: "SELECT timeZone FROM ledger WHERE id = ?", arguments: [draft.ledgerId.description])
         return try draft.validated(defaultTimeZone: zone ?? TimeZone.current.identifier)
     }

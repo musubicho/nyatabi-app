@@ -316,10 +316,12 @@ extension LedgerStore {
                        arguments: [conversationId.description, source, call.id, call.name, call.arguments, result, proposalId?.description, Date()])
     }
 
-    public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans"]
+    public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes"]
+    public static let readTools: Set<String> = ["read_reference_conversation"]
 
     enum ProposalOutcome {
         case accepted(MessageKind, targetLedgerId: EntityID?)
+        case read(String)
         case rejected(String)
     }
 
@@ -346,6 +348,9 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
                            arguments: [conversationId.description, source, id.description])
             text = try AgentJSON.encode(["proposalId": id.description, "status": "pending_confirmation"])
+        case .read(let content):
+            guard readTools.contains(call.name) else { throw AgentStoreError.invalidMessage }
+            text = content
         case .rejected(let message):
             errorText = message
             text = message

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public struct HarnessEnvironment: Codable, Sendable {
     public var now: Double
@@ -119,6 +120,10 @@ public actor HarnessSession {
                 let wire = try BridgeCodec.decode(EventWire.self, payload)
                 try await onEvent(.agent(AgentEvent(run: identity, kind: try wire.kind(payload))))
             }
+            return "null"
+        case "usage":
+            let line = try JSONDecoder().decode(String.self, from: Data(payload.utf8))
+            Logger(subsystem: "dev.innei.musubicho", category: "usage").info("\(line, privacy: .public)")
             return "null"
         default:
             throw AgentError.invalidResponse("Unknown harness operation")

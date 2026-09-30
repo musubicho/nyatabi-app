@@ -254,6 +254,7 @@ final class ChatViewController: UIViewController {
             }
         }
         let plans = planProposalRegistration()
+        let planChanges = planChangesRegistration()
         let repayment = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let participants = session.targetLedger(for: message).flatMap { try? AppServices.store.participants(ledgerId: $0.id) } ?? []
             let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
@@ -280,6 +281,7 @@ final class ChatViewController: UIViewController {
                 }
             }
         }
+        let cards = [MessageKind.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges]
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, id in
             let cell = dequeue(collectionView, indexPath, id)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
@@ -291,17 +293,8 @@ final class ChatViewController: UIViewController {
                 return collectionView.dequeueConfiguredReusableCell(using: reference, for: indexPath, item: id)
             }
             guard let message = messages[id] else { return UICollectionViewCell() }
-            if message.kind == .ledgerProposal {
-                return collectionView.dequeueConfiguredReusableCell(using: ledgerProposal, for: indexPath, item: message)
-            }
-            if message.kind == .proposal {
-                return collectionView.dequeueConfiguredReusableCell(using: proposal, for: indexPath, item: message)
-            }
-            if message.kind == .repayment {
-                return collectionView.dequeueConfiguredReusableCell(using: repayment, for: indexPath, item: message)
-            }
-            if message.kind == .planProposal {
-                return collectionView.dequeueConfiguredReusableCell(using: plans, for: indexPath, item: message)
+            if let card = cards[message.kind] {
+                return collectionView.dequeueConfiguredReusableCell(using: card, for: indexPath, item: message)
             }
             switch (message.role, message.status) {
             case (.user, _):
@@ -380,6 +373,7 @@ final class ChatViewController: UIViewController {
         if message.kind == .proposal { return 3 }
         if message.kind == .repayment { return 4 }
         if message.kind == .planProposal { return 6 }
+        if message.kind == .planChanges { return 7 }
         return switch (message.role, message.status) {
         case (.user, _): 0
         case (.assistant, .failed): 1

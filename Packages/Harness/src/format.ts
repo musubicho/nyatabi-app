@@ -12,6 +12,13 @@ export function formatMoney(minor: bigint, currency: string, locale: string): st
   }).format(value);
 }
 
+export function formatDecimal(minor: bigint, currency: string): string {
+  const exponent = currencyExponent(currency);
+  const sign = minor < 0n ? '-' : '';
+  const digits = (minor < 0n ? -minor : minor).toString().padStart(exponent + 1, '0');
+  return exponent ? `${sign}${digits.slice(0, -exponent)}.${digits.slice(-exponent)}` : `${sign}${digits}`;
+}
+
 export function parseStoredDate(text: string): number {
   return Date.parse(text.replace(' ', 'T') + 'Z');
 }

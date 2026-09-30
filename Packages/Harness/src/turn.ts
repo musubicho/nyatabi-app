@@ -1,20 +1,21 @@
 import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
-import type { AiModel } from './agent/modelsRuntime.ts';
+import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
 import { configurationKey, type ModelConfig } from './configuration.ts';
-import { compactionPlan } from './context/compaction.ts';
+import { type CompactionPlan, compactionPlan, CONTEXT_TOKEN_CAP } from './context/compaction.ts';
 import { type ChatScope, chatMiddleware, memoryMiddleware } from './context/middlewares.ts';
-import { prepareContext } from './context/pipeline.ts';
-import { formatNumericDate } from './format.ts';
+import { compactionHistory, prepareContext } from './context/pipeline.ts';
+import { localTime, userContext, withSentAt } from './context/tags.ts';
 import { graphemeCount, trimSwift } from './foundation.ts';
 import { newEntityId } from './ids.ts';
 import { memoryInput, mightHoldMemory, parseCandidates } from './memory.ts';
-import type { Env, HarnessStore, LedgerReader } from './ports.ts';
+import type { Env, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
 import { chatSystemPrompt } from './prompts/chat.ts';
-import { compactionLimits, compactionPrompt } from './prompts/compaction.ts';
+import { compactionInstruction, compactionLimits } from './prompts/compaction.ts';
 import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from './prompts/ledgerForm.ts';
 import { memoryLimits, memoryPrompt } from './prompts/memory.ts';
 import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
-import { ledgerSchema, planSchema, toolDefinitions } from './tools/definitions.ts';
+import { ledgerSchema, planSchema, type ToolDefinition, toolDefinitions } from './tools/definitions.ts';
+import { READ_TOOLS, readReference } from './tools/reference.ts';
 import { decodeLedgerProposal, decodePlanDraft, validateTool } from './tools/validate.ts';
 
 export interface HarnessHost {
@@ -27,16 +28,31 @@ export interface HarnessHost {
 
 export type UsageKind = 'turn' | 'memory' | 'compaction' | 'ledgerForm' | 'planForm';
 
+type RequestUsage = { input: number; cacheRead: number; cacheWrite: number };
+
 export interface UsageRecord {
   kind: UsageKind;
   runId: string | null;
-  usage: { input: number; cacheRead: number; cacheWrite: number; output: number };
+  usage: RequestUsage & { output: number };
+  request: RequestUsage;
+  searches: number;
+  cold: boolean;
 }
 
-async function reportUsage(host: HarnessHost, kind: UsageKind, runId: string | null, event: SessionEvent) {
+const tokens = ({ input, cacheRead, cacheWrite }: RequestUsage) => input + cacheRead + cacheWrite;
+
+export function usageLine({ kind, runId, usage, request, searches, cold }: UsageRecord): string {
+  const hit = tokens(request) ? `${(request.cacheRead / tokens(request) * 100).toFixed(1)}%` : '-';
+  const search = searches ? ` search=${searches} +${tokens(usage) - tokens(request)}` : '';
+  return `usage ${kind} ${runId ?? '-'} in=${request.input} read=${request.cacheRead} write=${request.cacheWrite} out=${usage.output} hit=${hit}${search}${cold ? ' cold' : ''}`;
+}
+
+async function reportUsage(host: HarnessHost, kind: UsageKind, runId: string | null, event: SessionEvent, cold = () => false) {
   if (!host.usage || event.type !== 'message_end' || event.entry.message.role !== 'assistant') return;
-  const usage = (event.entry.message as { usage?: Partial<UsageRecord['usage']> }).usage ?? {};
-  await host.usage({ kind, runId, usage: { input: usage.input ?? 0, cacheRead: usage.cacheRead ?? 0, cacheWrite: usage.cacheWrite ?? 0, output: usage.output ?? 0 } });
+  const raw = (event.entry.message as { usage?: Partial<UsageRecord['usage'] & { request: RequestUsage; searches: number }> }).usage ?? {};
+  const usage = { input: raw.input ?? 0, cacheRead: raw.cacheRead ?? 0, cacheWrite: raw.cacheWrite ?? 0, output: raw.output ?? 0 };
+  const request = raw.request ?? { input: usage.input, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite };
+  await host.usage({ kind, runId, usage, request, searches: raw.searches ?? 0, cold: cold() });
 }
 
 export interface Credentials {
@@ -57,7 +73,6 @@ export interface Running<T> {
   abort(): void;
 }
 
-const COMPACTION_TOO_LARGE = '历史内容超出单次整理上限，原始记录已保留。';
 const COMPACTION_INVALID = '历史整理未完成，请重试。原始记录已保留。';
 
 async function promptOnce(host: HarnessHost, credentials: Credentials, options: {
@@ -88,21 +103,34 @@ async function promptOnce(host: HarnessHost, credentials: Credentials, options: 
   }
 }
 
-async function compress(host: HarnessHost, request: TurnRequest, input: string, signal: AbortSignal): Promise<string> {
-  if (new TextEncoder().encode(input).length > 240_000) throw new Error(COMPACTION_TOO_LARGE);
-  let text: string;
+async function compress(host: HarnessHost, request: TurnRequest, plan: CompactionPlan, prefix: { systemPrompt: string; entries: SnapshotEntry[] },
+  tools: ToolDefinition[], signal: AbortSignal): Promise<string> {
+  const session = createAgentSession({
+    conversationId: request.conversationId, systemPrompt: prefix.systemPrompt, history: prefix.entries as unknown as StoredMessage[], tools,
+    model: { ...request.model, maxTokens: compactionLimits.maxTokens } as AiModel, apiKey: request.apiKey, timeoutMs: compactionLimits.timeoutMs,
+  }, {
+    fetch: host.fetch,
+    checkpoint: async () => {},
+    executeTool: async () => { throw new FatalHostError('No tools while compacting'); },
+    onEvent: event => reportUsage(host, 'compaction', request.runId, event),
+  });
+  const runId = newEntityId();
+  const abort = () => session.abort(runId);
+  signal.addEventListener('abort', abort, { once: true });
   try {
-    text = await promptOnce(host, request, {
-      conversationId: request.runId, systemPrompt: compactionPrompt, ...compactionLimits, input, signal, usage: { kind: 'compaction', runId: request.runId },
-    });
-  } catch (error) {
-    if (signal.aborted) throw error;
-    throw new Error(COMPACTION_INVALID);
+    const text = compactionInstruction(localTime(plan.keptFrom, request.env.timeZone));
+    const result = await session.run(runId, { id: `${runId}:compaction`, message: { role: 'user', content: [{ type: 'text', text }], timestamp: request.env.now } });
+    if (signal.aborted) throw new Error('Aborted');
+    const last = session.messages.at(-1)?.message;
+    if (result.status !== 'complete' || last?.role !== 'assistant' || last.content.some(block => block.type === 'toolCall')) throw new Error(COMPACTION_INVALID);
+    const output = last.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('');
+    const summary = trimSwift(/<summary>([\s\S]*?)<\/summary>/.exec(output)?.[1] ?? output, 'whitespacesAndNewlines');
+    if (!summary || graphemeCount(summary) > 8000) throw new Error(COMPACTION_INVALID);
+    return summary;
+  } finally {
+    signal.removeEventListener('abort', abort);
+    session.dispose();
   }
-  let summary: unknown;
-  try { summary = (JSON.parse(text) as { summary?: unknown }).summary; } catch { throw new Error(COMPACTION_INVALID); }
-  if (typeof summary !== 'string' || !trimSwift(summary, 'whitespacesAndNewlines') || graphemeCount(summary) > 8000) throw new Error(COMPACTION_INVALID);
-  return summary;
 }
 
 export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunResult> {
@@ -111,25 +139,34 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const { store, reader } = host;
   const { runId, conversationId, scope, env } = request;
   const context = { reader, env, conversationId };
+  const resolve = (name: string, args: unknown) => READ_TOOLS.has(name) ? readReference(args, reader, conversationId) : validateTool(name, args, context);
   const result = (async (): Promise<RunResult> => {
     try {
       if (request.recover) {
         for (const pending of await store.pendingCalls(conversationId)) {
-          const outcome = await validateTool(pending.name, JSON.parse(pending.arguments), context);
+          const outcome = await resolve(pending.name, JSON.parse(pending.arguments));
           await store.commitToolExecution({ conversationId, runId, assistantMessageId: pending.assistantMessageId, toolCallId: pending.id,
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }
       }
-      const systemPrompt = chatSystemPrompt(scope.kind);
-      const tools = toolDefinitions(scope.kind);
+      const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
+      const kind = scope.kind === 'home' ? 'home' : ledger?.startsOn != null ? 'trip' : 'ledger';
+      const conversation = kind === 'home' ? null : await reader.conversation(conversationId);
+      const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
+      const systemPrompt = chatSystemPrompt(kind, hasWebSearch(request.model), reference);
+      const tools = toolDefinitions(kind, reference);
+      const user = userContext(env);
       const key = configurationKey(request.model, systemPrompt, tools);
-      const plan = await compactionPlan(store, runId, env.now);
-      const compaction = plan ? { plan, summary: await compress(host, request, plan.input, controller.signal), evaluatedAt: env.now } : undefined;
+      const plan = await compactionPlan(store, runId, env.now, Math.min(CONTEXT_TOKEN_CAP, request.model.contextWindow));
+      const prefix = plan ? await compactionHistory(store, runId, { systemPrompt, userContext: user, timeZone: env.timeZone }) : null;
+      const compaction = plan && prefix
+        ? { plan, summary: await compress(host, request, plan, prefix, tools, controller.signal), evaluatedAt: env.now } : undefined;
       if (controller.signal.aborted) return { status: 'aborted' };
       const prepared = await prepareContext(store, {
-        runId, afterTools: false, configurationKey: key, systemPrompt, compaction,
+        runId, afterTools: false, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone, compaction,
         middleware: chatMiddleware(store, reader, env, scope, runId), newId: () => newEntityId(env.now),
       });
+      let coldStart = prepared.isNewSession;
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
         history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn'],
@@ -139,7 +176,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         executeTool: async call => {
           let committed;
           try {
-            const outcome = await validateTool(call.name, call.arguments, context);
+            const outcome = await resolve(call.name, call.arguments);
             committed = await store.commitToolExecution({ conversationId, runId, assistantMessageId: call.messageId, toolCallId: call.toolCallId,
               name: call.name, arguments: JSON.stringify(call.arguments), outcome });
           } catch (error) {
@@ -151,13 +188,17 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         },
         hook: async () => {
           const next = await prepareContext(store, {
-            runId, afterTools: true, configurationKey: key, systemPrompt,
+            runId, afterTools: true, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone,
             middleware: [memoryMiddleware(store, reader)], newId: () => newEntityId(env.now),
           });
           return { messages: next.entries.map(entry => entry.message) };
         },
         onEvent: async event => {
-          await reportUsage(host, 'turn', runId, event);
+          await reportUsage(host, 'turn', runId, event, () => {
+            const first = coldStart;
+            coldStart = false;
+            return first;
+          });
           await host.emit(event);
         },
       });
@@ -193,6 +234,17 @@ export async function extractMemories(host: HarnessHost, credentials: Credential
   }
 }
 
+function withUserContext(history: StoredMessage[], current: string, now: number): StoredMessage[] {
+  const text = (entry: StoredMessage) => {
+    const content = (entry.message as { content?: unknown }).content;
+    return Array.isArray(content) && content[0]?.type === 'text' ? String(content[0].text) : '';
+  };
+  const sent = history.map(text).findLast(value => value.startsWith('<user_context'));
+  if (sent?.replaceAll('user_context_update>', 'user_context>') === current) return history;
+  const value = sent ? current.replaceAll('user_context>', 'user_context_update>') : current;
+  return [...history, { id: `user_context:${now}`, message: { role: 'user', content: [{ type: 'text', text: value }], timestamp: now } } as StoredMessage];
+}
+
 export interface LedgerFormRequest extends Credentials {
   kind?: 'ledger' | 'plan';
   conversationId: string;
@@ -206,16 +258,15 @@ export interface LedgerFormRequest extends Credentials {
 
 export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest): Running<{ result: RunResult; history: StoredMessage[] }> {
   const { env } = request;
-  const date = formatNumericDate(env.now, env.timeZone, env.locale);
   const form = request.kind === 'plan'
     ? { tool: planFormTool, schema: planSchema, usage: 'planForm' as const, event: 'plan_draft' as const, decode: decodePlanDraft,
-        prompt: planFormPrompt(date, request.trip), input: planFormInput(request.form as PlanFormDraft, request.text) }
+        prompt: planFormPrompt(request.trip), input: planFormInput(request.form as PlanFormDraft, request.text) }
     : { tool: ledgerFormTool, schema: ledgerSchema, usage: 'ledgerForm' as const, event: 'ledger_draft' as const, decode: decodeLedgerProposal,
-        prompt: ledgerFormPrompt(request.knowsMe, date), input: ledgerFormInput(request.form as LedgerFormDraft, request.text) };
+        prompt: ledgerFormPrompt(request.knowsMe), input: ledgerFormInput(request.form as LedgerFormDraft, request.text) };
   const session = createAgentSession({
     conversationId: request.conversationId,
     systemPrompt: form.prompt,
-    model: request.model as AiModel, apiKey: request.apiKey, history: request.history,
+    model: request.model as AiModel, apiKey: request.apiKey, history: withUserContext(request.history, userContext(env), env.now),
     tools: [{ name: form.tool.name, label: form.tool.label, description: form.tool.description, parameters: form.schema as never }],
   }, {
     fetch: host.fetch,
@@ -234,7 +285,8 @@ export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest):
   const runId = newEntityId(env.now);
   const images = (request.images ?? []).map(image => ({ type: 'image' as const, mimeType: image.mimeType, data: image.data }));
   const result = (async () => {
-    const outcome = await session.run(runId, { id: `${runId}:input`, message: { role: 'user', content: [{ type: 'text', text: form.input }, ...images], timestamp: env.now } });
+    const input = withSentAt({ role: 'user', content: [{ type: 'text', text: form.input }, ...images], timestamp: env.now }, env.timeZone);
+    const outcome = await session.run(runId, { id: `${runId}:input`, message: input as never });
     const history = session.messages;
     session.dispose();
     return { result: outcome, history };

@@ -1,6 +1,7 @@
 import { currencyExponent } from '../format.ts';
 import { caseInsensitiveEqual, graphemeCount, trimSwift } from '../foundation.ts';
 import type { Env, LedgerFacts, LedgerReader, Row, ToolOutcome } from '../ports.ts';
+import { PLAN_CHANGE_ACTIONS } from './definitions.ts';
 import { isLedgerDay, parseExpenseDate } from './dates.ts';
 
 export class ProposalFailure extends Error {}
@@ -309,7 +310,45 @@ function validatePlans(args: Json, facts: LedgerFacts | null): void {
   }
 }
 
-export const CARD_TOOLS = new Set(['propose_expense', 'propose_repayment', 'propose_ledger', 'propose_plans']);
+function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
+  const changes = Array.isArray(args.changes) ? args.changes.map(object) : malformed();
+  if (changes.length < 1 || changes.length > 8) fail('一张改行程卡片放 1 到 8 处改动');
+  const key = (title: string) => trimSwift(title, 'whitespacesAndNewlines').toLowerCase();
+  const plans = (facts?.plans ?? []).filter(plan => plan.deletedAt == null);
+  const start = facts?.ledger.startsOn as string | null | undefined;
+  const end = facts?.ledger.endsOn as string | null | undefined;
+  const seen = new Set<string>();
+  for (const change of changes) {
+    const title = trimSwift(string(change, 'plan'), 'whitespacesAndNewlines');
+    const action = string(change, 'action');
+    if (!PLAN_CHANGE_ACTIONS.includes(action)) fail(`改动类型无效：${action}`);
+    const date = optionalString(change, 'date');
+    if (date !== undefined && !isLedgerDay(date)) fail(`日期无效：${date}`);
+    const matches = plans.filter(plan => key(plan.title as string) === key(title) && (date === undefined || plan.startDate === date)
+      && (plan.canceledAt != null) === (action === 'restore'));
+    if (!matches.length) fail(action === 'restore' ? `没有已取消的行程「${title}」` : `找不到行程「${title}」`);
+    if (matches.length > 1) fail(`有 ${matches.length} 个「${title}」，请用 date 写明是哪一天的`);
+    const plan = matches[0];
+    if (seen.has(plan.id as string)) fail(`「${title}」在卡片里重复了`);
+    seen.add(plan.id as string);
+    if (action === 'edit_note') string(change, 'note');
+    if (action === 'relocate' && !trimSwift(string(change, 'location'), 'whitespacesAndNewlines')) fail(`「${title}」的新地点不能为空`);
+    if (action !== 'reschedule') continue;
+    const fields = ['startDate', 'startTime', 'endDate', 'endTime'].map(field => optionalString(change, field));
+    const [startDate, startTime, endDate, endTime] = fields;
+    if (fields.every(value => value === undefined)) fail(`「${title}」没有写改到什么时候`);
+    for (const day of [startDate, endDate]) if (day !== undefined && !isLedgerDay(day)) fail(`日期无效：${day}`);
+    for (const time of [startTime, endTime]) if (time !== undefined && !TIME.test(time)) fail(`时刻无效：${time}`);
+    const newStart = startDate ?? (plan.startDate as string | null);
+    if (newStart == null && (startTime !== undefined || endTime !== undefined || endDate !== undefined)) fail(`「${title}」还没有日期，请写 startDate`);
+    if (newStart != null && start != null && end != null && (newStart < start || (endDate ?? newStart) > end)) {
+      fail(`「${title}」不在行程日期 ${start} 至 ${end} 之内`);
+    }
+    if (endDate !== undefined && newStart != null && endDate < newStart) fail(`「${title}」结束早于开始`);
+  }
+}
+
+export const CARD_TOOLS = new Set(['propose_expense', 'propose_repayment', 'propose_ledger', 'propose_plans', 'propose_plan_changes']);
 
 export async function validateTool(name: string, args: unknown, context: Context): Promise<ToolOutcome> {
   const conversation = await context.reader.conversation(context.conversationId);
@@ -336,6 +375,11 @@ export async function validateTool(name: string, args: unknown, context: Context
       if (!ledgerId) malformed();
       validatePlans(object(args), await context.reader.ledgerFacts(ledgerId!));
       return { kind: 'planProposal', targetLedgerId: null };
+    }
+    if (scope === 'ledger' && name === 'propose_plan_changes') {
+      if (!ledgerId) malformed();
+      validatePlanChanges(object(args), await context.reader.ledgerFacts(ledgerId!));
+      return { kind: 'planChanges', targetLedgerId: null };
     }
     if (scope === 'ledger' && name === 'propose_repayment') {
       if (!ledgerId) malformed();

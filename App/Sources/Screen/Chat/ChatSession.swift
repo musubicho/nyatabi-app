@@ -74,6 +74,8 @@ final class ChatSession {
         case "propose_ledger": "正在生成新账本卡片…"
         case "propose_repayment": "正在生成还款卡片…"
         case "propose_plans": "正在生成行程卡片…"
+        case "propose_plan_changes": "正在生成改行程卡片…"
+        case "read_reference_conversation": "正在回看建账时的对话…"
         default: "正在生成记账卡片…"
         }
     }
@@ -158,6 +160,21 @@ final class ChatSession {
                       let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
                       current.deletedAt == nil, current.placeId == nil else { continue }
                 _ = try? store.savePlan(id: plan.id, current.draft, place: match, endPlace: nil)
+            }
+        }
+    }
+
+    func acceptPlanChanges(_ proposal: Message, selected: [Int]) throws {
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
+        let relocations = try store.acceptPlanChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
+        cloud?.accepted(proposal, expenseId: nil, ledgerId: nil)
+        Task { [store] in
+            for relocation in relocations {
+                let found = await PlaceSearch.search(hint: PlaceHint(name: relocation.location), ledgerId: ledger.id, occurredAt: Date())
+                guard let match = PlaceMatching.confident(found),
+                      let current = try? await store.writer.read({ try Plan.fetchOne($0, key: relocation.planId.description) }),
+                      current.deletedAt == nil else { continue }
+                _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
             }
         }
     }

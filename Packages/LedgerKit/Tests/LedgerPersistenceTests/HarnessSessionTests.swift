@@ -97,7 +97,7 @@ struct HarnessSessionTests {
         #expect(boundaries.count == 2 && boundaries[0] == "input" && boundaries[1].hasPrefix("tools:"))
         let cards = try await store.writer.read { try Message.filter(sql: "kind = 'proposal'").fetchCount($0) }
         #expect(cards == 1)
-        #expect(server.bodies.first?.contains("账本名称：京都") == true)
+        #expect(server.bodies.first?.contains(#"<ledger name=\"京都\""#) == true)
         let eventCount = await events.count
         #expect(eventCount > 0)
 

@@ -25,7 +25,8 @@ const propose = (args: unknown, source = reader()) => validateTool('propose_plan
 const idea = (title: string, extra: Record<string, unknown> = {}) => ({ kind: 'sight', title, place: { name: title, area: '本部' }, ...extra });
 
 test('propose_plans is offered only in the ledger chat', () => {
-  assert.ok(toolDefinitions('ledger').some(tool => tool.name === 'propose_plans'));
+  assert.ok(toolDefinitions('trip').some(tool => tool.name === 'propose_plans'));
+  assert.ok(!toolDefinitions('ledger').some(tool => tool.name === 'propose_plans'));
   assert.ok(!toolDefinitions('home').some(tool => tool.name === 'propose_plans'));
 });
 
@@ -68,4 +69,49 @@ test('a same-day end time is fine, but it must not come before the start, and a 
   assert.deepEqual(await propose({ plans: [idea('x', { startDate: '2027-01-10', startTime: '10:00', endTime: '12:00' })] }), { kind: 'planProposal', targetLedgerId: null });
   assert.deepEqual(await propose({ plans: [idea('x', { startDate: '2027-01-10', startTime: '12:00', endTime: '10:00' })] }), { error: '「x」结束早于开始' });
   assert.deepEqual(await propose({ plans: [idea('x', { kind: 'lodging', startDate: '2027-01-10', endDate: '2027-01-10' })] }), { error: '「x」退房要晚于入住' });
+});
+
+const existing = (fields: Row): Row => ({
+  id: String(fields.title) + String(fields.startDate ?? ''), ledgerId: 'L1', kind: 'sight', placeId: null, endPlaceId: null, startDate: null,
+  startTime: null, endDate: null, endTime: null, timeZone: null, endTimeZone: null, confirmation: null, note: null, canceledAt: null, deletedAt: null,
+  createdAt: '2026-09-30 00:00:00.000', ...fields,
+});
+const trip = [
+  existing({ title: '美ら海水族馆', startDate: '2027-01-10', startTime: '13:00' }),
+  existing({ title: '古宇利岛', startDate: '2027-01-11' }),
+  existing({ title: '国际通', startDate: '2027-01-08' }),
+  existing({ title: '国际通', startDate: '2027-01-12' }),
+  existing({ title: '首里城', startDate: '2027-01-09', canceledAt: '2026-10-01 00:00:00.000' }),
+];
+const change = (args: unknown) => validateTool('propose_plan_changes', args, { reader: reader(trip), env, conversationId: 'C1' });
+
+test('trip chats offer propose_plan_changes and no longer say plans cannot change', async () => {
+  assert.ok(toolDefinitions('trip').some(tool => tool.name === 'propose_plan_changes'));
+  assert.ok(!toolDefinitions('ledger').some(tool => tool.name === 'propose_plan_changes'));
+  const { chatSystemPrompt } = await import('../src/prompts/chat.ts');
+  assert.doesNotMatch(chatSystemPrompt('trip'), /cannot be changed/);
+  assert.match(chatSystemPrompt('trip'), /<tool name="propose_plan_changes">/);
+});
+
+test('changes that name existing plans become one plan-changes card', async () => {
+  assert.deepEqual(await change({ changes: [
+    { plan: '美ら海水族馆', action: 'reschedule', startDate: '2027-01-11', startTime: '10:00' },
+    { plan: '古宇利岛', action: 'cancel' },
+    { plan: '国际通', date: '2027-01-12', action: 'edit_note', note: '买手信' },
+    { plan: '首里城', action: 'restore' },
+  ] }), { kind: 'planChanges', targetLedgerId: null });
+});
+
+test('plan changes are refused when the plan cannot be pinned down or the change is incomplete', async () => {
+  const refused = async (item: Record<string, unknown>) => ((await change({ changes: [item] })) as { error: string }).error;
+  assert.equal(await refused({ plan: '万座毛', action: 'cancel' }), '找不到行程「万座毛」');
+  assert.equal(await refused({ plan: '国际通', action: 'cancel' }), '有 2 个「国际通」，请用 date 写明是哪一天的');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'restore' }), '没有已取消的行程「古宇利岛」');
+  assert.equal(await refused({ plan: '首里城', action: 'cancel' }), '找不到行程「首里城」');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'reschedule' }), '「古宇利岛」没有写改到什么时候');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'reschedule', startDate: '2027-02-01' }), '「古宇利岛」不在行程日期 2027-01-08 至 2027-01-12 之内');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'relocate', location: ' ' }), '「古宇利岛」的新地点不能为空');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'fly' }), '改动类型无效：fly');
+  assert.deepEqual(await change({ changes: [{ plan: '古宇利岛', action: 'cancel' }, { plan: '古宇利岛 ', action: 'relocate', location: '万座毛' }] }),
+    { error: '「古宇利岛」在卡片里重复了' });
 });

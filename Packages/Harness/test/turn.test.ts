@@ -58,8 +58,8 @@ test('runTurn seals context, validates and commits a proposal, then prepares the
   assert.deepEqual(store.requests.map(r => r.boundary), ['input', 'tools:R1:2']);
   assert.deepEqual(store.transcript.map(e => e.message.role), ['user', 'assistant', 'toolResult', 'assistant']);
   assert.deepEqual([...store.executions.values()].map(e => e.isError), [false]);
-  assert.match(JSON.stringify(requests[0].messages), /账本名称：京都/);
-  assert.match(requests[0].messages[0].content, /你是记账 App「Musubicho」的助手/);
+  assert.match(JSON.stringify(requests[0].messages), /<ledger name=\\"京都\\"/);
+  assert.match(requests[0].messages[0].content, /You are Musubicho's assistant/);
   assert.ok(events.some(e => e.type === 'tool_end'));
 });
 
@@ -102,14 +102,19 @@ test('extractMemories completes jobs with verbatim evidence and fails invalid ou
 test('assistLedgerForm emits the normalized draft and keeps the conversation history', async () => {
   const store = new MemoryStore('F1');
   const events: any[] = [];
+  const requests: any[] = [];
   const form = { name: '', note: '', members: [], currency: 'JPY', settlementCurrency: 'JPY' };
-  const running = assistLedgerForm(host(store, [toolCall('fill_ledger_form', { name: ' 冲绳 ', currency: 'JPY', members: ['小林', '小林'] }), say('填好了。')], [], events),
+  const running = assistLedgerForm(host(store, [toolCall('fill_ledger_form', { name: ' 冲绳 ', currency: 'JPY', members: ['小林', '小林'] }), say('填好了。')], requests, events),
     { conversationId: 'F1', knowsMe: true, form, text: '去冲绳', history: [], model, apiKey: 'k', env });
   const { result, history } = await running.result;
   assert.deepEqual(result, { status: 'complete' });
   const draft = events.find(e => e.type === 'ledger_draft').draft;
   assert.deepEqual([draft.name, draft.members], ['冲绳', ['小林']]);
-  assert.equal(history.length, 4);
+  assert.equal(history.length, 5);
+  assert.doesNotMatch(requests[0].messages[0].content, /user_context/);
+  assert.match(requests[0].messages[1].content[0].text, /^<user_context>\n<response_language>en-US<\/response_language>/);
+  assert.ok(requests[0].messages[2].content[0].text.startsWith('<sent_at>2026-09-28 Mon 21:53 +09:00</sent_at>\n<form note='));
+  assert.equal(history.filter((entry: any) => entry.message.content?.[0]?.text?.startsWith('<user_context')).length, 1);
 });
 
 test('the plan form fills one plan from text and a screenshot, then reports planForm usage', async () => {
@@ -130,7 +135,7 @@ test('the plan form fills one plan from text and a screenshot, then reports plan
   assert.deepEqual([draft.kind, draft.startTime, draft.endTimeZone, draft.endPlace.name], ['flight', '09:20', 'Asia/Tokyo', '羽田机场 T3']);
   assert.deepEqual(requests[0].tools.map((t: any) => t.function.name), ['fill_plan_form']);
   assert.match(requests[0].messages[0].content, /2026-12-15/);
-  assert.ok(JSON.stringify(requests[0].messages[1].content).includes('data:image/png;base64,iVBORw0KGgo='));
+  assert.ok(JSON.stringify(requests[0].messages[2].content).includes('data:image/png;base64,iVBORw0KGgo='));
   assert.deepEqual(records.map(r => r.kind), ['planForm', 'planForm']);
 });
 
@@ -151,10 +156,113 @@ test('the usage callback reports every model response with its kind and run', as
   const billed = (replies: Response[]) => ({ ...host(store, replies), usage: (record: any) => { records.push(record); } });
   const tokens = { prompt_tokens: 1000, prompt_cache_hit_tokens: 800, completion_tokens: 50 };
   await runTurn(billed([sse([{ content: '好' }], 'stop', tokens)]), { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+  store.runs.get('R1')!.status = 'complete';
+  store.begin('R2', '再说一句');
+  await runTurn(billed([sse([{ content: '好' }], 'stop', tokens)]), { runId: 'R2', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
   store.jobs.push({ runId: 'J1', text: '以后聚餐默认均摊', ledgerId: 'L1' });
   await extractMemories(billed([sse([{ content: '{"memories":[]}' }], 'stop', tokens)]), { model, apiKey: 'k', env });
   const form = { name: '', note: '', members: [], currency: 'JPY', settlementCurrency: 'JPY' };
   await assistLedgerForm(billed([sse([{ content: '好' }], 'stop', tokens)]), { conversationId: 'F1', knowsMe: true, form, text: '去冲绳', history: [], model, apiKey: 'k', env }).result;
-  assert.deepEqual(records.map(r => [r.kind, r.runId]), [['turn', 'R1'], ['memory', 'J1'], ['ledgerForm', null]]);
+  assert.deepEqual(records.map(r => [r.kind, r.runId, r.cold]), [['turn', 'R1', true], ['turn', 'R2', false], ['memory', 'J1', false], ['ledgerForm', null, false]]);
   assert.deepEqual(records[0].usage, { input: 200, cacheRead: 800, cacheWrite: 0, output: 50 });
+});
+
+test('the prompt and tools follow the ledger: trips get trip rules and plans, other ledgers only expenses, home no expense rules, and only ledgers made from a home chat can read it back', async () => {
+  const system = async (trip: boolean, scopeKind: 'ledger' | 'home', reference = false) => {
+    const store = new MemoryStore('C1');
+    store.begin('R1', '你好');
+    const requests: any[] = [];
+    const tripReader: LedgerReader = {
+      ...reader,
+      ledger: async () => ({ id: 'L1', name: '京都', startsOn: trip ? '2027-01-08' : null, endsOn: trip ? '2027-01-12' : null, timeZone: 'Asia/Tokyo' }),
+      conversation: async id => ({ id, scope: scopeKind, ledgerId: scopeKind === 'ledger' ? 'L1' : null,
+        referenceConversationId: reference ? 'H1' : null, referenceUntil: reference ? '2026-10-01 00:00:00.000' : null }),
+    };
+    const turn = runTurn({ ...host(store, [say('好')], requests), reader: tripReader },
+      { runId: 'R1', conversationId: 'C1', scope: scopeKind === 'ledger' ? scope : { kind: 'home', ledgerId: null, defaultTargetId: null },
+        model, apiKey: 'k', env, recover: false });
+    assert.deepEqual(await turn.result, { status: 'complete' });
+    return { prompt: requests[0].messages[0].content as string, tools: requests[0].tools.map((t: any) => t.function.name) };
+  };
+  const trip = await system(true, 'ledger');
+  assert.match(trip.prompt, /This ledger is a trip/);
+  assert.match(trip.prompt, /<tool name="propose_plans">/);
+  assert.deepEqual(trip.tools, ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes']);
+  assert.doesNotMatch(trip.prompt, /read_reference_conversation/);
+  const fromHome = await system(true, 'ledger', true);
+  assert.deepEqual(fromHome.tools, ['propose_expense', 'propose_repayment', 'read_reference_conversation', 'propose_plans', 'propose_plan_changes']);
+  assert.match(fromHome.prompt, /<tool name="read_reference_conversation">/);
+  const flat = await system(false, 'ledger');
+  assert.doesNotMatch(flat.prompt, /This ledger is a trip|propose_plans/);
+  assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
+  assert.deepEqual(flat.tools, ['propose_expense', 'propose_repayment']);
+  const home = await system(false, 'home');
+  assert.doesNotMatch(home.prompt, /receipt|propose_expense/);
+  assert.deepEqual(home.tools, ['propose_ledger']);
+});
+
+test('the model can read further back in the home chat the ledger came from', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', '我们当时说住哪来着');
+  const requests: any[] = [];
+  const history = [{ id: 'm2', role: 'assistant', text: '好的，那霸两晚。' }, { id: 'm1', role: 'user', text: '前两晚住那霸' }];
+  const referenced: LedgerReader = {
+    ...reader,
+    conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: 'H1', referenceUntil: '2026-10-01 00:00:00.000' }),
+    referenceMessages: async (_c, _u, before, limit) => history.slice(before ? history.findIndex(m => m.id === before) + 1 : 0).slice(0, limit),
+  };
+  const turn = runTurn({ ...host(store, [toolCall('read_reference_conversation', { before: 'm2' }), say('前两晚住那霸。')], requests), reader: referenced },
+    { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false });
+  assert.deepEqual(await turn.result, { status: 'complete' });
+  const result = store.transcript.find(e => e.message.role === 'toolResult')!.message;
+  assert.equal(result.isError, false);
+  assert.equal(result.content[0].text, '<reference_messages>\n[m1] user: 前两晚住那霸\n</reference_messages>');
+  assert.match(JSON.stringify(requests[0].messages), /<reference_conversation id=\\"H1\\"/);
+});
+
+function pastTurns(store: MemoryStore, count: number, text: (i: number) => string, usage?: Record<string, unknown>) {
+  for (let i = 0; i < count; i++) {
+    const sequence = store.transcript.length + 1;
+    store.transcript.push({ id: `P${i}-user`, sequence, runId: `P${i}`, source: null, message: { role: 'user', content: text(i), timestamp: 1_790_500_000_000 } });
+    store.transcript.push({ id: `P${i}:1`, sequence: sequence + 1, runId: `P${i}`, source: null,
+      message: { role: 'assistant', content: [{ type: 'text', text: '好' }], stopReason: 'stop', timestamp: 1_790_500_000_000, ...(usage ? { usage } : {}) } });
+    store.runs.set(`P${i}`, { id: `P${i}`, userMessageId: `P${i}-user`, status: 'complete', createdAt: 1_790_500_000_000 });
+  }
+}
+
+test('a conversation whose last request neared the 200K token cap is compacted even when its stored text is small', async () => {
+  const run = async (tokens: number) => {
+    const store = new MemoryStore('C1');
+    pastTurns(store, 5, i => `第 ${i} 轮`, { input: 1, cacheRead: 0, cacheWrite: 0, output: 1, request: { input: 2000, cacheRead: tokens - 2000, cacheWrite: 0 } });
+    store.begin('R1', '继续');
+    const requests: any[] = [];
+    const replies = [say('<summary>之前聊了五轮。</summary>'), say('好。')];
+    await runTurn(host(store, replies, requests), { runId: 'R1', conversationId: 'C1', scope, model: { ...model, contextWindow: 1_000_000 }, apiKey: 'k', env, recover: false }).result;
+    return store.sessions.at(-1)?.summary ?? '';
+  };
+  assert.equal(await run(165_000), '之前聊了五轮。');
+  assert.equal(await run(150_000), '');
+});
+
+test('compaction appends an instruction to the session as it stands, so the prefix stays cached, and the summary opens the next session', async () => {
+  const store = new MemoryStore('C1');
+  pastTurns(store, 5, i => `第 ${i} 轮`);
+  store.begin('R0', '先聊一句', undefined, Date.parse('2026-09-28T12:00:00+09:00'));
+  const requests: any[] = [];
+  await runTurn(host(store, [say('好')], requests), { runId: 'R0', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+  store.runs.get('R0')!.status = 'complete';
+  const last = store.transcript.findLast(e => e.message.role === 'assistant')!;
+  last.message.usage = { input: 1, cacheRead: 0, cacheWrite: 0, output: 1, request: { input: 1000, cacheRead: 170_000, cacheWrite: 0 } };
+
+  store.begin('R1', '继续');
+  await runTurn(host(store, [say('<summary>五轮闲聊，没有待办。</summary>'), say('好。')], requests), { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+  const [before, compaction, after] = requests;
+  assert.deepEqual(compaction.messages.slice(0, before.messages.length), before.messages);
+  assert.deepEqual(compaction.tools, before.tools);
+  assert.equal(compaction.messages[0].content, before.messages[0].content);
+  const instruction = compaction.messages.at(-1).content;
+  const text = typeof instruction === 'string' ? instruction : instruction[0].text;
+  assert.match(text, /^<compaction_request>\nThis conversation is being compacted\. Write a summary that replaces every message before the user message stamped <sent_at>2026-09-2\d \w{3} \d\d:\d\d \+09:00<\/sent_at>/);
+  assert.match(text, /Never say whether a card is pending, confirmed or dismissed/);
+  assert.match(JSON.stringify(after.messages), /<history_summary through=\\"\d+\\"[^>]*>\\n五轮闲聊，没有待办。\\n<\/history_summary>/);
 });

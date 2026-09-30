@@ -103,13 +103,14 @@ extension LedgerStore {
         }
     }
 
-    public func harnessReferenceMessages(conversationId: String, until: String) throws -> [[String: Any]] {
+    public func harnessReferenceMessages(conversationId: String, until: String, before: String?, limit: Int) throws -> [[String: Any]] {
         try writer.read { db in
             try HarnessJSON.rows(db, """
-                SELECT role, text FROM message
+                SELECT CAST(id AS TEXT) AS id, role, text FROM message
                 WHERE conversationId = ? AND status = 'complete' AND kind = 'text' AND createdAt < ? AND text != ''
-                ORDER BY createdAt DESC LIMIT 20
-                """, [conversationId, until])
+                  AND (? IS NULL OR (createdAt, id) < (SELECT createdAt, id FROM message WHERE id = ? AND conversationId = ?))
+                ORDER BY createdAt DESC, id DESC LIMIT ?
+                """, [conversationId, until, before, before, conversationId, min(max(limit, 1), 21)])
         }
     }
 
@@ -118,7 +119,7 @@ extension LedgerStore {
             try HarnessJSON.rows(db, """
                 SELECT m.id, m.kind, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
                 LEFT JOIN ledger l ON l.id = m.targetLedgerId
-                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'repayment', 'ledgerProposal', 'planProposal')
+                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges')
                 ORDER BY m.createdAt
                 """, [conversationId])
         }
@@ -237,6 +238,11 @@ extension LedgerStore {
             }
             try db.execute(sql: "INSERT INTO contextRequest(sessionId,runId,boundary,snapshot,contributions,createdAt) VALUES (?,?,?,?,?,?)",
                            arguments: [sessionId, runId, boundary, snapshot, contributionsJSON, Date()])
+            // Each session's newest request is the frozen prefix the conversation continues from, so it stays.
+            try db.execute(sql: """
+                DELETE FROM contextRequest WHERE createdAt < ?
+                  AND id < (SELECT MAX(id) FROM contextRequest latest WHERE latest.sessionId = contextRequest.sessionId)
+                """, arguments: [Date().addingTimeInterval(-15 * 86_400)])
         }
     }
 
@@ -249,6 +255,8 @@ extension LedgerStore {
         let decision: ProposalOutcome
         if let error = outcome["error"] as? String {
             decision = .rejected(error)
+        } else if let text = outcome["text"] as? String {
+            decision = .read(text)
         } else {
             guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage }
             decision = .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init))
@@ -269,7 +277,7 @@ extension LedgerStore {
             guard let source = entries.first(where: { $0.id == assistantMessageId }),
                   recoveredRunId != nil || source.runId == runId, !AgentJSON.incomplete(try AgentJSON.object(source.payload)),
                   let call = try AgentJSON.calls(source.payload).first(where: { $0.id == toolCallId }), call.name == name,
-                  Self.cardTools.contains(call.name) || (recoveredRunId != nil && rejected),
+                  Self.cardTools.contains(call.name) || Self.readTools.contains(call.name) || (recoveredRunId != nil && rejected),
                   call.arguments == canonical else { throw AgentStoreError.identityConflict }
             let execution = try Self.commitProposal(db, conversationId, source.id, call, outcome)
             if let recoveredRunId {
@@ -322,7 +330,8 @@ extension LedgerStore {
         case ("reader", "conversation"): orNull(try harnessConversation(id: string(0)))
         case ("reader", "pendingReceiptIds"): try harnessPendingReceiptIds(conversationId: string(0))
         case ("reader", "receipt"): orNull(try harnessReceipt(id: string(0), conversationId: string(1), ledgerId: string(2)))
-        case ("reader", "referenceMessages"): try harnessReferenceMessages(conversationId: string(0), until: string(1))
+        case ("reader", "referenceMessages"): try harnessReferenceMessages(conversationId: string(0), until: string(1), before: optional(2),
+                                                                           limit: (args.count > 3 ? args[3] as? Int : nil) ?? 20)
         case ("reader", "proposalCards"): try harnessProposalCards(conversationId: string(0))
         case ("store", "loadContext"): try harnessLoadContext(runId: string(0), afterTools: args.count > 1 && args[1] as? Bool == true)
         case ("store", "messages"): try harnessMessages(conversationId: string(0), ids: (args.count > 1 ? args[1] as? [String] : nil) ?? [])

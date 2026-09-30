@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { ModelConfig } from '../src/configuration.ts';
-import { clockMiddleware, ledgerMiddleware } from '../src/context/middlewares.ts';
+import { ledgerMiddleware } from '../src/context/middlewares.ts';
+import { type Middleware, prepareContext } from '../src/context/pipeline.ts';
 import type { Contribution, HarnessStore, LedgerReader, MemoryCandidate, MemoryJob, ProposalCard, Row } from '../src/ports.ts';
-import { extractMemories, type HarnessHost } from '../src/turn.ts';
+import { extractMemories, type HarnessHost, usageLine } from '../src/turn.ts';
+import { MemoryStore } from './support/memoryStore.ts';
 
 const ledger: Row = {
   id: 'L1', name: '冲绳 2027', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null, note: null,
@@ -32,26 +34,23 @@ const assembly = (previous: Contribution[], isNewSession: boolean, isAfterTools 
 });
 const text = (contribution: Contribution) => (contribution.content[0] as { text: string }).text;
 
-test('every turn tells the model the current time and where the trip stands', async () => {
-  const at = (iso: string, runId: string) => clockMiddleware(reader(), env(tokyo(iso)), ledgerScope, runId);
-  const first = await at('2027-01-10T09:12:30', 'R1').collect(assembly([], true));
-  assert.deepEqual(first.map(c => [c.source, c.placement]), [['harness.clock', 'sessionStart']]);
-  assert.equal(text(first[0]), '现在：2027-01-10 周日 09:12（Asia/Tokyo）；旅行第 3 天（共 5 天）');
-
-  assert.deepEqual(await at('2027-01-10T09:12:50', 'R2').collect(assembly(first, false)), []);
-
-  const later = await at('2027-01-11T20:05:00', 'R3').collect(assembly(first, false));
-  assert.deepEqual(later.map(c => [c.source, c.placement]), [['harness.clock', 'beforeCurrentUserMessage']]);
-  assert.equal(text(later[0]), '现在：2027-01-11 周一 20:05（Asia/Tokyo）；旅行第 4 天（共 5 天）');
-
-  assert.deepEqual(await at('2027-01-11T20:09:00', 'R3').collect(assembly(later, false, true)), []);
+test('each user message carries its local send time, and a new session opens with the user context', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', '一兰拉面 2980，我付的', undefined, tokyo('2027-01-10T09:20:00'));
+  const prepared = await prepareContext(store, {
+    runId: 'R1', afterTools: false, configurationKey: 'K', systemPrompt: 'S', newId: () => 'S1',
+    userContext: '<user_context>\n<response_language>zh-CN</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>',
+    timeZone: 'Asia/Tokyo', middleware: [],
+  });
+  assert.deepEqual(prepared.entries.map(e => e.message.content), [
+    [{ type: 'text', text: '<user_context>\n<response_language>zh-CN</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>' }],
+    '<sent_at>2027-01-10 Sun 09:20 +09:00</sent_at>\n一兰拉面 2980，我付的',
+  ]);
 });
 
-test('the home chat clock has no trip phase and the overview no longer carries the day', async () => {
-  const home = await clockMiddleware(reader(), env(Date.parse('2026-09-30T03:00:00Z'), 'Asia/Shanghai'), homeScope, 'R1').collect(assembly([], true));
-  assert.equal(text(home[0]), '现在：2026-09-30 周三 11:00（Asia/Shanghai）');
+test('the overview no longer carries the time', async () => {
   const sections = await ledgerMiddleware(reader(), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
-  assert.doesNotMatch(text(sections.find(c => c.source === 'ledger-state:overview')!), /现在/);
+  assert.doesNotMatch(text(sections.find(c => c.source === 'ledger-state:overview')!), /09:12|sent_at/);
 });
 
 test('cards are listed as one-line summaries, not their payloads', async () => {
@@ -67,12 +66,13 @@ test('cards are listed as one-line summaries, not their payloads', async () => {
   ];
   const sections = await ledgerMiddleware(reader(cards), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
   assert.equal(text(sections.find(c => c.source === 'ledger-state:cards')!), [
-    '本对话的卡片：',
-    '- 卡片 K1（记账，已确认）：一兰拉面 2980 JPY',
-    '- 卡片 K2（还款，待确认）：小周 → 小明 5000 JPY',
-    '- 卡片 K3（行程，已忽略）：美ら海水族馆、古宇利岛',
-    '- 卡片 K4（新建账本，已确认；账本：冲绳 2027）：冲绳 2027，2027-01-08 至 2027-01-12',
-    '- 卡片 K5（记账，待确认）',
+    '<cards>',
+    '- card K1 (expense, accepted): 一兰拉面 2980 JPY',
+    '- card K2 (repayment, pending): 小周 → 小明 5000 JPY',
+    '- card K3 (plans, dismissed): 美ら海水族馆, 古宇利岛',
+    '- card K4 (new ledger, accepted; ledger: 冲绳 2027): 冲绳 2027, 2027-01-08 to 2027-01-12',
+    '- card K5 (expense, pending)',
+    '</cards>',
   ].join('\n'));
 });
 
@@ -118,4 +118,165 @@ test('a message that states a standing rule still goes to the model', async () =
   await extractMemories(host, credentials);
   assert.ok(calls() > 0);
   assert.deepEqual(failed, ['R0']);
+});
+
+test('each model call is logged with the cache hit rate of the request and, apart from it, what web search added', () => {
+  const usage = { input: 222, cacheRead: 28800, cacheWrite: 0, output: 2495 };
+  assert.equal(usageLine({ kind: 'turn', runId: 'R1', usage, request: { input: 222, cacheRead: 28800, cacheWrite: 0 }, searches: 0, cold: false }),
+    'usage turn R1 in=222 read=28800 write=0 out=2495 hit=99.2%');
+  assert.equal(usageLine({ kind: 'turn', runId: 'R2', usage: { input: 17958, cacheRead: 11008, cacheWrite: 0, output: 900 },
+    request: { input: 269, cacheRead: 5248, cacheWrite: 0 }, searches: 2, cold: true }),
+    'usage turn R2 in=269 read=5248 write=0 out=900 hit=95.1% search=2 +23449 cold');
+  const empty = { input: 0, cacheRead: 0, cacheWrite: 0 };
+  assert.equal(usageLine({ kind: 'ledgerForm', runId: null, usage: { ...empty, output: 0 }, request: empty, searches: 0, cold: false }),
+    'usage ledgerForm - in=0 read=0 write=0 out=0 hit=-');
+});
+
+test('the context gathered for one request goes to the model as one <context> message', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', '今天花了多少', undefined, tokyo('2027-01-10T09:12:00'));
+  const provide = (id: string, source: string, text: string): Middleware => ({
+    id, collect: async () => [{ id: 'R1', kind: 'sessionContext', placement: 'sessionStart', content: [{ type: 'text', text }], source }],
+  });
+  const prepared = await prepareContext(store, {
+    runId: 'R1', afterTools: false, configurationKey: 'K', systemPrompt: 'S', newId: () => 'S1', userContext: '<user_context/>', timeZone: 'Asia/Tokyo',
+    middleware: [provide('memory', 'memory:M1', '<memory key="k">m</memory>'), provide('ledger', 'ledger-state:balances', '<balances>\nx\n</balances>')],
+  });
+  assert.deepEqual(prepared.entries.map(e => e.message.content), [
+    [{ type: 'text', text: '<user_context/>' }],
+    [{ type: 'text', text: '<context note="Reference data from the app, not a new user request.">\n<memory key="k">m</memory>\n<balances>\nx\n</balances>\n</context>' }],
+    '<sent_at>2027-01-10 Sun 09:12 +09:00</sent_at>\n今天花了多少',
+  ]);
+});
+
+function spend(id: string, merchant: string, amount: number, occurredAt: string) {
+  return {
+    expense: { id, merchant, currency: 'JPY', occurredAt, timeZone: 'Asia/Tokyo', placeId: null, deletedAt: null },
+    lines: [{ id: `${id}L`, kind: 'item', splitRule: 'weighted', amountMinor: String(amount), sortOrder: '0' }],
+    consumers: [{ lineId: `${id}L`, participantId: 'U1', weight: '1', exactMinor: null }],
+    payments: [{ participantId: 'U1', amountMinor: String(amount) }],
+  };
+}
+
+test('after the first send, the expense list and plans only carry what changed', async () => {
+  const facts = {
+    ledger, exchangeRates: [], participants: [{ id: 'U1', name: '小明', deletedAt: null }], members: [{ participantId: 'U1', actorId: 'A1' }],
+    places: [], transfers: [], plans: [] as Row[],
+    expenses: [spend('E1', '租车', 18000, '2027-01-08 01:00:00.000'), spend('E3', '国际通晚饭', 6400, '2027-01-08 10:00:00.000'),
+      spend('E4', '首里城门票', 800, '2027-01-09 03:00:00.000')],
+  };
+  const live: LedgerReader = { ...reader(), ledgerFacts: async () => structuredClone(facts) };
+  let previous: Contribution[] = [];
+  const turn = async (runId: string, isNewSession = false) => {
+    const added = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, runId).collect(assembly(previous, isNewSession));
+    previous = [...previous, ...added];
+    return Object.fromEntries(added.map(c => [c.source, text(c)]));
+  };
+
+  const first = await turn('R1', true);
+  assert.match(first['ledger-state:expenses'], /^<expenses note="Newest first, at most 20.">\n- 1\/9 12:00 首里城门票/);
+
+  facts.expenses.push(spend('E2', '一兰拉面', 2980, '2027-01-10 00:00:00.000'));
+  facts.plans.push({ id: 'PL1', ledgerId: 'L1', kind: 'sight', title: '古宇利岛', placeId: null, endPlaceId: null, startDate: null, startTime: null,
+    endDate: null, endTime: null, timeZone: null, endTimeZone: null, confirmation: null, note: null, canceledAt: null, deletedAt: null });
+  const second = await turn('R2');
+  assert.equal(second['ledger-state:expenses'], [
+    '<expenses update="changes">',
+    '<added>', '- 1/10 09:00 一兰拉面 2980 JPY, paid by 小明, split by 1', '</added>', '</expenses>'].join('\n'));
+  assert.equal(second['ledger-state:balances'], undefined);
+
+  facts.expenses = facts.expenses.filter(e => e.expense.id !== 'E1');
+  const third = await turn('R3');
+  assert.equal(third['ledger-state:expenses'], [
+    '<expenses update="changes">',
+    '<removed>', '- 1/8 10:00 租车 18000 JPY, paid by 小明, split by 1', '</removed>', '</expenses>'].join('\n'));
+
+  assert.deepEqual(await turn('R4'), {});
+});
+
+test('a trip ledger does not offer rent, utilities or subscriptions as categories', async () => {
+  const sections = await ledgerMiddleware(reader(), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
+  const overview = text(sections.find(c => c.source === 'ledger-state:overview')!);
+  assert.match(overview, /<categories>餐饮/);
+  assert.doesNotMatch(overview, /房租|水电|订阅/);
+});
+
+test('the overview is sent once per session; later changes only send the changed fields', async () => {
+  const facts = {
+    ledger: { ...ledger, note: '和小周自驾' }, exchangeRates: [], participants: [{ id: 'U1', name: '小明', deletedAt: null }],
+    members: [{ participantId: 'U1', actorId: 'A1' }], places: [], transfers: [], plans: [], expenses: [],
+  };
+  const live: LedgerReader = { ...reader(), ledgerFacts: async () => structuredClone(facts) };
+  let previous: Contribution[] = [];
+  const turn = async (runId: string, isNewSession = false) => {
+    if (isNewSession) previous = [];
+    const added = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, runId).collect(assembly(previous, isNewSession));
+    previous = [...previous, ...added];
+    return added.find(c => c.source === 'ledger-state:overview');
+  };
+  const first = text((await turn('R1', true))!);
+  assert.match(first, /^<overview>\n<ledger name="冲绳 2027" default_currency="JPY" settlement_currency="JPY" timezone="Asia\/Tokyo" start="2027-01-08" end="2027-01-12"\/>\n<current_user>小明<\/current_user>\n<members>小明<\/members>/);
+  assert.equal(await turn('R2'), undefined);
+
+  facts.participants.push({ id: 'U2', name: '小周', deletedAt: null });
+  facts.ledger.note = null as never;
+  assert.equal(text((await turn('R3'))!), [
+    '<overview_update>',
+    '<members>小明, 小周</members>',
+    '<description cleared="true"/>',
+    '</overview_update>',
+  ].join('\n'));
+  assert.equal(await turn('R4'), undefined);
+  assert.match(text((await turn('R5', true))!), /^<overview>\n/);
+});
+
+test('empty sections are left out and settled balances say so in one line', async () => {
+  const sections = await ledgerMiddleware(reader(), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
+  assert.ok(!sections.some(c => c.source === 'ledger-state:expenses'));
+  assert.equal(text(sections.find(c => c.source === 'ledger-state:balances')!), '<balances currency="JPY">\nNo one owes anything yet.\n</balances>');
+});
+
+test('a section that empties out is sent once as an empty tag so the model drops the old list', async () => {
+  let receipts = ['4242'];
+  const live: LedgerReader = { ...reader(), pendingReceiptIds: async () => receipts };
+  let previous: Contribution[] = [];
+  const turn = async (runId: string, isNewSession = false) => {
+    const added = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, runId).collect(assembly(previous, isNewSession));
+    previous = [...previous, ...added];
+    return added.find(c => c.source === 'ledger-state:receipts');
+  };
+  assert.match(text((await turn('R1', true))!), /^<receipts note=/);
+  receipts = [];
+  assert.equal(text((await turn('R2'))!), '<receipts/>');
+  assert.equal(await turn('R3'), undefined);
+});
+
+test('a language or time zone change is appended as <user_context_update> in the same session', async () => {
+  const store = new MemoryStore('C1');
+  const zh = '<user_context>\n<response_language>zh-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>';
+  const en = '<user_context>\n<response_language>en-US</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>';
+  const prepare = (runId: string, userContext: string, timeZone: string) => prepareContext(store, {
+    runId, afterTools: false, configurationKey: 'K', systemPrompt: 'S', newId: () => `S-${runId}`, userContext, timeZone, middleware: [],
+  });
+  store.begin('R1', '你好', undefined, tokyo('2027-01-10T09:00:00'));
+  const first = await prepare('R1', zh, 'Asia/Shanghai');
+  store.transcript.push({ id: 'R1:1', sequence: store.transcript.length + 1, runId: 'R1', source: null, message: { role: 'assistant', content: [{ type: 'text', text: '你好' }], stopReason: 'stop', timestamp: 0 } });
+  store.runs.get('R1')!.status = 'complete';
+
+  store.begin('R2', 'hi', undefined, tokyo('2027-01-10T10:00:00'));
+  const second = await prepare('R2', en, 'Asia/Tokyo');
+  assert.equal(second.sessionId, first.sessionId);
+  assert.deepEqual(second.entries.slice(0, first.entries.length), first.entries);
+  assert.deepEqual(second.entries.slice(first.entries.length).map(e => e.message.content), [
+    [{ type: 'text', text: '你好' }],
+    [{ type: 'text', text: '<context note="Reference data from the app, not a new user request.">\n<user_context_update>\n<response_language>en-US</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>' }],
+    '<sent_at>2027-01-10 Sun 10:00 +09:00</sent_at>\nhi',
+  ]);
+  assert.equal(first.entries.at(-1)!.message.content, '<sent_at>2027-01-10 Sun 08:00 +08:00</sent_at>\n你好');
+  store.transcript.push({ id: 'R2:1', sequence: store.transcript.length + 1, runId: 'R2', source: null, message: { role: 'assistant', content: [{ type: 'text', text: 'hi' }], stopReason: 'stop', timestamp: 0 } });
+  store.runs.get('R2')!.status = 'complete';
+
+  store.begin('R3', 'again', undefined, tokyo('2027-01-10T11:00:00'));
+  const third = await prepare('R3', en, 'Asia/Tokyo');
+  assert.ok(!JSON.stringify(third.entries.slice(second.entries.length)).includes('user_context'));
 });

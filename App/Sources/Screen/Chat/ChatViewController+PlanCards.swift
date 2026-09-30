@@ -1,3 +1,4 @@
+import GRDB
 import LedgerDomain
 import LedgerPersistence
 import SwiftUI
@@ -17,6 +18,29 @@ extension ChatViewController {
                                      onOpen: { [weak self] in ledger.map { self?.openLedger($0) } })
                     .id(message.id)
             }
+        }
+    }
+
+    func planChangesRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
+        UICollectionView.CellRegistration { [unowned self] cell, _, message in
+            let ledger = session.targetLedger(for: message)
+            let plans = ledger.flatMap { ledger in try? AppServices.store.writer.read { try Plan.filter(Column("ledgerId") == ledger.id.description).fetchAll($0) } } ?? []
+            cell.contentConfiguration = UIHostingConfiguration {
+                PlanChangesCardView(state: message.proposalState ?? .dismissed,
+                                    proposal: Result { try PlanChangeProposal.decode(message.payload ?? "") },
+                                    plans: plans,
+                                    onAccept: { [weak self] selected in self?.acceptPlanChanges(message, selected: selected) },
+                                    onDismiss: { [weak self] in self?.session.dismiss(message) },
+                                    onOpen: { [weak self] in ledger.map { self?.openLedger($0) } })
+                    .id(message.id)
+            }
+        }
+    }
+
+    func acceptPlanChanges(_ message: Message, selected: [Int]) {
+        Task {
+            await session.syncCards()
+            do { try session.acceptPlanChanges(message, selected: selected) } catch { showFailure("没能改行程", error) }
         }
     }
 

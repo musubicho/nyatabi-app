@@ -1,8 +1,8 @@
 import { graphemeCount } from '../foundation.ts';
-import { homeText, ledgerSections, proposalCardsText } from '../ledger/context.ts';
-import { clockText } from '../ledger/trip.ts';
+import { homeText, ledgerSections, proposalCardsText, renderOverview } from '../ledger/context.ts';
 import type { Contribution, Env, HarnessStore, LedgerReader } from '../ports.ts';
 import type { ContextAssembly, Middleware } from './pipeline.ts';
+import { attr, esc } from './tags.ts';
 
 export function memoryMiddleware(store: HarnessStore, reader: LedgerReader): Middleware {
   return {
@@ -19,9 +19,10 @@ export function memoryMiddleware(store: HarnessStore, reader: LedgerReader): Mid
         const prior = context.previousContributions.findLast(c => c.source === source);
         if (prior?.id === `memory:${memory.id}:v${memory.version}`) continue;
         if (memory.deleted && !prior) continue;
+        const head = `<memory key="${attr(memory.key)}" version="${memory.version}"`;
         const text = memory.deleted
-          ? `记忆 ${memory.key} 已被撤销，不再作为偏好或规则使用。`
-          : `${memory.ledgerId === null ? '用户明确的长期偏好' : '当前账本规则'}：${memory.text}\n来源消息：${memory.sourceMessageId ?? '用户管理'}；版本：${memory.version}`;
+          ? `${head} revoked="true">Revoked; no longer a preference or rule.</memory>`
+          : `${head} scope="${memory.ledgerId === null ? 'user' : 'ledger'}" source="${attr(memory.sourceMessageId ?? 'user')}">${esc(memory.text)}</memory>`;
         if (!prior) {
           const length = graphemeCount(text);
           if (additions >= 20 || length > budget) continue;
@@ -39,54 +40,117 @@ export function memoryMiddleware(store: HarnessStore, reader: LedgerReader): Mid
   };
 }
 
-export function clockMiddleware(reader: LedgerReader, env: Env, scope: ChatScope, runId: string): Middleware {
-  return {
-    id: 'session',
-    async collect(context) {
-      if (context.isAfterTools) return [];
-      const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
-      const text = clockText(env, ledger);
-      const previous = context.previousContributions.findLast(c => c.source === 'harness.clock');
-      if (previous?.content[0]?.type === 'text' && previous.content[0].text === text) return [];
-      return [{
-        id: `${runId}:clock`, kind: context.isNewSession ? 'sessionContext' : 'systemReminder',
-        placement: context.isNewSession ? 'sessionStart' : 'beforeCurrentUserMessage', content: [{ type: 'text', text }], source: 'harness.clock',
-      }];
-    },
-  };
-}
-
 export interface ChatScope {
   kind: 'ledger' | 'home';
   ledgerId: string | null;
   defaultTargetId: string | null;
 }
 
+const LISTS = new Set(['expenses', 'plans', 'cards']);
+const CHANGES = 'update="changes"';
+
+function minus(lines: string[], other: string[]): string[] {
+  const left = [...other];
+  return lines.filter(line => {
+    const index = left.indexOf(line);
+    if (index < 0) return true;
+    left.splice(index, 1);
+    return false;
+  });
+}
+
+const body = (text: string) => text.split('\n').slice(1, -1);
+
+function seenLines(sent: string[]): string[] {
+  let lines: string[] = [];
+  for (const text of sent) {
+    if (!text.split('\n', 1)[0].includes(CHANGES)) {
+      lines = body(text);
+      continue;
+    }
+    let mode = '';
+    for (const line of body(text)) {
+      if (line === '<added>' || line === '<removed>') mode = line;
+      else if (line.startsWith('</')) mode = '';
+      else if (mode === '<added>') lines.push(line);
+      else if (mode === '<removed>') lines = minus(lines, [line]);
+    }
+  }
+  return lines;
+}
+
+function listChanges(sent: string[], text: string): string | null {
+  if (!sent.length) return text;
+  const tag = /^<(\w+)/.exec(text)![1];
+  const before = seenLines(sent);
+  const after = body(text);
+  const added = minus(after, before);
+  const removed = minus(before, after);
+  if (!added.length && !removed.length) return null;
+  const delta = [
+    `<${tag} ${CHANGES}>`,
+    ...(added.length ? ['<added>', ...added, '</added>'] : []),
+    ...(removed.length ? ['<removed>', ...removed, '</removed>'] : []),
+    `</${tag}>`,
+  ].join('\n');
+  return delta.length < text.length ? delta : text;
+}
+
+const ELEMENT = /<([a-z_]+)(?=[\s/>])[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g;
+
+function overviewState(sent: string[]): Map<string, string> {
+  const fields = new Map<string, string>();
+  for (const text of sent) {
+    for (const match of body(text).join('\n').matchAll(ELEMENT)) fields.set(match[1], match[0]);
+  }
+  return fields;
+}
+
+function overviewChanges(sent: string[], fields: string[]): string | null {
+  if (!sent.length) return renderOverview(fields);
+  const before = overviewState(sent);
+  const after = new Map(fields.map(item => [/^<([a-z_]+)/.exec(item)![1], item]));
+  const changed = [...after].filter(([tag, item]) => before.get(tag) !== item).map(([, item]) => item);
+  const cleared = [...before.keys()].filter(tag => !after.has(tag) && before.get(tag) !== `<${tag} cleared="true"/>`).map(tag => `<${tag} cleared="true"/>`);
+  if (!changed.length && !cleared.length) return null;
+  return `<overview_update>\n${[...changed, ...cleared].join('\n')}\n</overview_update>`;
+}
+
 export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScope, runId: string): Middleware {
   return {
     id: 'ledger',
     async collect(context) {
-      const cards = await proposalCardsText(reader, context.conversationId);
-      const sections: [string, string | null][] = scope.kind === 'ledger'
-        ? Object.entries(await ledgerSections(reader, env, scope.ledgerId!, context.conversationId))
-        : [['overview', await homeText(reader, env)]];
       const result: Contribution[] = [];
-      for (const [name, text] of [...sections, ['cards', cards] as [string, string | null]]) {
-        if (text == null) continue;
-        const source = `ledger-state:${name}`;
-        const previous = context.previousContributions.findLast(c => c.source === source);
-        if (previous && previous.content.length === 1 && previous.content[0].type === 'text' && previous.content[0].text === text) continue;
+      const sentFor = (source: string) => context.previousContributions.filter(c => c.source === source)
+        .map(c => (c.content.length === 1 && c.content[0].type === 'text' ? c.content[0].text : ''));
+      const add = (name: string, text: string | null) => {
+        if (text == null) return;
         result.push({
           id: `${runId}:${name}`, kind: context.isNewSession ? 'sessionContext' : 'systemReminder',
           placement: context.isNewSession ? 'sessionStart' : 'beforeCurrentUserMessage',
-          content: [{ type: 'text', text }], source,
+          content: [{ type: 'text', text }], source: `ledger-state:${name}`,
         });
+      };
+      const changes = (name: string, full: string | null) => {
+        const sent = sentFor(`ledger-state:${name}`);
+        if (full == null) return sent.length && sent.at(-1) !== `<${name}/>` ? `<${name}/>` : null;
+        return LISTS.has(name) ? listChanges(sent, full) : sent.at(-1) === full ? null : full;
+      };
+      const cards = await proposalCardsText(reader, context.conversationId);
+      if (scope.kind === 'home') {
+        const home = await homeText(reader, env);
+        add('home', sentFor('ledger-state:home').at(-1) === home ? null : home);
+      } else {
+        const { overview, ...sections } = await ledgerSections(reader, env, scope.ledgerId!, context.conversationId);
+        add('overview', overviewChanges(sentFor('ledger-state:overview'), overview));
+        for (const [name, full] of Object.entries(sections)) add(name, changes(name, full));
       }
+      add('cards', changes('cards', cards));
       return result;
     },
   };
 }
 
 export function chatMiddleware(store: HarnessStore, reader: LedgerReader, env: Env, scope: ChatScope, runId: string): Middleware[] {
-  return [memoryMiddleware(store, reader), clockMiddleware(reader, env, scope, runId), ledgerMiddleware(reader, env, scope, runId)];
+  return [memoryMiddleware(store, reader), ledgerMiddleware(reader, env, scope, runId)];
 }

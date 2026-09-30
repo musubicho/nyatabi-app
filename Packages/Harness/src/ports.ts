@@ -63,7 +63,7 @@ export interface LedgerReader {
   conversation(conversationId: string): Promise<Row | null>;
   pendingReceiptIds(conversationId: string): Promise<string[]>;
   receipt(receiptId: string, conversationId: string, ledgerId: string): Promise<{ expenseId: string | null } | null>;
-  referenceMessages(conversationId: string, until: string): Promise<{ role: string; text: string }[]>;
+  referenceMessages(conversationId: string, until: string, before: string | null, limit: number): Promise<{ id: string; role: string; text: string }[]>;
   proposalCards(conversationId: string): Promise<ProposalCard[]>;
 }
 
@@ -136,7 +136,7 @@ export interface MemoryCandidate {
   operation: 'remember' | 'forget';
 }
 
-export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal'; targetLedgerId: string | null } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges'; targetLedgerId: string | null } | { text: string } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

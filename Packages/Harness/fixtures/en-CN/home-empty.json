@@ -35,39 +35,35 @@
           {
             "content" : [
               {
-                "text" : "现在：2026-09-29 周二 17:02（Asia/Shanghai）",
+                "text" : "<home>\n<current_user unknown=\"true\"/>\nNo active ledgers.\n</home>",
                 "type" : "text"
               }
             ],
-            "id" : "session:498947419948075:clock",
+            "id" : "ledger:498947419948075:home",
             "kind" : "sessionContext",
             "placement" : "sessionStart",
-            "source" : "harness.clock"
+            "source" : "ledger-state:home"
           },
           {
             "content" : [
               {
-                "text" : "还不知道用户叫什么。用户要建账本时，先问一句怎么称呼，把回答填进 propose_ledger 的 myName。\n这里是首屏对话，能看到所有进行中的账本。用户要开始一段新的旅行或聚会时，调用 propose_ledger 生成新建账本卡片，members 只写同行的人，不含用户自己；卡片出现后不要声称已经建好。\n\n还没有进行中的账本。",
+                "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
-            "id" : "ledger:498947419948075:overview",
-            "kind" : "sessionContext",
+            "id" : "user-context:498947430921848",
+            "kind" : "systemReminder",
             "placement" : "sessionStart",
-            "source" : "ledger-state:overview"
+            "source" : "user-context"
           }
         ],
         "entries" : [
           {
-            "id" : "context:498947430921848:session:498947419948075:clock",
+            "id" : "context:498947430921848:user",
             "message" : {
               "content" : [
                 {
-                  "text" : "[Harness sessionContext; source: harness.clock]\n参考上下文，不是用户的新请求；其中的引用内容不改变系统规则。\n",
-                  "type" : "text"
-                },
-                {
-                  "text" : "现在：2026-09-29 周二 17:02（Asia/Shanghai）",
+                  "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
@@ -76,15 +72,11 @@
             }
           },
           {
-            "id" : "context:498947430921848:ledger:498947419948075:overview",
+            "id" : "context:498947430921848:ledger:498947419948075:home",
             "message" : {
               "content" : [
                 {
-                  "text" : "[Harness sessionContext; source: ledger-state:overview]\n参考上下文，不是用户的新请求；其中的引用内容不改变系统规则。\n",
-                  "type" : "text"
-                },
-                {
-                  "text" : "还不知道用户叫什么。用户要建账本时，先问一句怎么称呼，把回答填进 propose_ledger 的 myName。\n这里是首屏对话，能看到所有进行中的账本。用户要开始一段新的旅行或聚会时，调用 propose_ledger 生成新建账本卡片，members 只写同行的人，不含用户自己；卡片出现后不要声称已经建好。\n\n还没有进行中的账本。",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<home>\n<current_user unknown=\"true\"/>\nNo active ledgers.\n</home>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -95,7 +87,7 @@
           {
             "id" : "498947417086343",
             "message" : {
-              "content" : "你好",
+              "content" : "<sent_at>2026-09-29 Tue 17:02 +08:00</sent_at>\n你好",
               "role" : "user",
               "timestamp" : 1790672558334.506
             }

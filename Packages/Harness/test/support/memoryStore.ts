@@ -24,10 +24,10 @@ export class MemoryStore implements HarnessStore {
     this.conversationId = conversationId;
   }
 
-  begin(runId: string, text: string, userMessageId = `${runId}-user`): void {
+  begin(runId: string, text: string, userMessageId = `${runId}-user`, timestamp = 1_790_600_000_000): void {
     if ([...this.runs.values()].some(run => run.status === 'running')) throw new StoreError('busy');
-    this.runs.set(runId, { id: runId, userMessageId, status: 'running', createdAt: 1_790_600_000_000 });
-    this.append(userMessageId, runId, null, { role: 'user', content: text, timestamp: 1_790_600_000_000 });
+    this.runs.set(runId, { id: runId, userMessageId, status: 'running', createdAt: timestamp });
+    this.append(userMessageId, runId, null, { role: 'user', content: text, timestamp });
   }
 
   private append(id: string, runId: string | null, source: string | null, message: Record<string, any>): void {
@@ -113,7 +113,7 @@ export class MemoryStore implements HarnessStore {
     const stored = this.executions.get(key);
     if (stored) return stored;
     const error = 'error' in commit.outcome ? commit.outcome.error : null;
-    const text = error ?? JSON.stringify({ proposalId: String(this.nextProposal++), status: 'pending_confirmation' });
+    const text = error ?? ('text' in commit.outcome ? commit.outcome.text : JSON.stringify({ proposalId: String(this.nextProposal++), status: 'pending_confirmation' }));
     const result = { role: 'toolResult', toolCallId: commit.toolCallId, toolName: commit.name, content: [{ type: 'text', text }],
       details: {}, isError: error !== null, timestamp: 1_790_600_000_000 };
     const execution = { resultJSON: JSON.stringify(result), isError: error !== null, errorMessage: error };

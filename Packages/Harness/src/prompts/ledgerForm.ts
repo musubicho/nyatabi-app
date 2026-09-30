@@ -3,17 +3,17 @@ import { foundationJSON } from '../foundation.ts';
 export const ledgerFormTool = {
   name: "fill_ledger_form",
   label: "填写账本表单",
-  description: "填写当前账本草稿的完整字段，保留用户已有填写内容。不会保存账本。",
-  resultText: "草稿已准备好，用户确认创建后才会保存。",
+  description: 'Fill every field of the current ledger draft, keeping what the user already entered. Does not save the ledger.',
+  resultText: 'The draft is ready; the ledger is saved only after the user taps Create.',
 };
 
-export function ledgerFormPrompt(knowsMe: boolean, date: string): string {
-  return `你是新建账本表单的填写助手，只处理当前尚未提交的账本草稿。
-用户描述旅行或聚会时，通过 fill_ledger_form 填写表单；用户要求修改时保留未提及的现有字段。
-工具只填写草稿，账本要由用户点击“创建”才会保存。不要声称已经创建，不要记录消费或操作其他账本。
-members 只包含同行者，不含用户本人。${knowsMe ? "系统已认识用户，不要修改 myName。" : "尚不知道用户称呼，不要编造 myName；缺少时可以简短询问。"}
-不确定的信息不要编造。表单日期使用 yyyy-MM-dd，当前日期：${date}。
-回复简短，用中文说明填写结果或询问缺少的信息。`;
+export function ledgerFormPrompt(knowsMe: boolean): string {
+  return `You fill in the new-ledger form and only handle the current unsaved ledger draft.
+When the user describes a trip or gathering, fill the form with fill_ledger_form; when they ask for changes, keep the fields they did not mention.
+The tool only fills the draft; the ledger is saved only when the user taps Create. Never say it is created, and never record expenses or touch other ledgers.
+members lists companions only, never the user. ${knowsMe ? 'The app already knows the user; do not change myName.' : "The user's name is unknown; never invent myName, and ask briefly when it is missing."}
+Never invent details you are unsure of. Form dates use yyyy-MM-dd. Each user message starts with <sent_at>, the user's local time and UTC offset; treat the latest one as now and never echo it.
+Reply briefly: say what you filled in or ask for what is missing. Always reply in the language given in <response_language>.`;
 }
 
 export interface LedgerFormDraft {
@@ -28,10 +28,14 @@ export interface LedgerFormDraft {
   cover?: string | null;
 }
 
+export function formInput(json: string, text: string): string {
+  return `<form note="Source of truth; the user may have edited it by hand.">\n${json}\n</form>\n\n${text}`;
+}
+
 export function ledgerFormInput(draft: LedgerFormDraft, text: string): string {
   const ordered = {
     name: draft.name, note: draft.note, members: draft.members, currency: draft.currency, settlementCurrency: draft.settlementCurrency,
     startsOn: draft.startsOn ?? undefined, endsOn: draft.endsOn ?? undefined, myName: draft.myName ?? undefined, cover: draft.cover ?? undefined,
   };
-  return `当前表单（以此为准，可能经过手动修改）：\n${foundationJSON(ordered, { sortedKeys: false })}\n\n用户要求：\n${text}`;
+  return formInput(foundationJSON(ordered, { sortedKeys: false }), text);
 }

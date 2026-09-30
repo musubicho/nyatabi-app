@@ -25,6 +25,25 @@ struct MemoryStoreTests {
         MemoryCandidate(key: key, text: text, evidence: evidence)
     }
 
+    @Test func sealingDropsContextRequestsOlderThan15DaysButKeepsEachSessionsNewest() throws {
+        let store = try LedgerStore.inMemory()
+        let home = try store.openConversation(scope: .home)
+        let first = try start(store, home, "a")
+        try finish(store, first)
+        let session = try store.writer.read { try String.fetchOne($0, sql: "SELECT sessionId FROM contextRequest")! }
+        try store.writer.write { try $0.execute(sql: "UPDATE contextRequest SET createdAt = ?", arguments: [Date().addingTimeInterval(-20 * 86_400)]) }
+        let (ledger, _) = try store.createLedger(name: "A", currency: "USD", myName: "me")
+        try finish(store, try start(store, try store.openConversation(ledgerId: ledger.id), "b"))
+        #expect(try store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM contextRequest") } == 2)
+
+        let second = try store.beginAgentRun(conversationId: home.id, text: "c")
+        let latest = try store.writer.read { try Int64.fetchOne($0, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId = ?", arguments: [session]) }
+        try store.harnessSealContext(["runId": second.run.id.description, "boundary": "input", "sessionId": session,
+                                      "expectedLatestRequestId": latest ?? NSNull(), "entries": [], "contributions": []])
+        let runs = try store.writer.read { try String.fetchAll($0, sql: "SELECT runId FROM contextRequest ORDER BY id") }
+        #expect(runs.count == 2 && !runs.contains(first.run.id.description))
+    }
+
     @Test func extractionIsAtomicGroundedAndIdempotent() throws {
         let store = try LedgerStore.inMemory()
         let conversation = try store.openConversation(scope: .home)

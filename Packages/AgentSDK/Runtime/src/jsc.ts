@@ -1,7 +1,7 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
 import { createAgentSession, FatalHostError, type SessionConfig } from '@musubicho/harness/agent';
-import { assistLedgerForm, extractMemories, runTurn, type HarnessHost, type ModelConfig, type Running } from '@musubicho/harness';
+import { assistLedgerForm, extractMemories, runTurn, usageLine, type HarnessHost, type ModelConfig, type Running } from '@musubicho/harness';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
 export { receiveHTTP } from './nativeFetch.ts';
@@ -60,7 +60,8 @@ function port(target: string): any {
 }
 
 function runHarness(runId: string, input: { entry: string; request: Record<string, any> }) {
-  const host: HarnessHost = { store: port('store'), reader: port('reader'), fetch: nativeFetch, emit: event => call('event', event) };
+  const host: HarnessHost = { store: port('store'), reader: port('reader'), fetch: nativeFetch,
+    emit: event => call('event', event), usage: record => call('usage', usageLine(record)) };
   const credentials = { model: harness!.model, apiKey: harness!.apiKey, env: input.request.env };
   const finish = (value: unknown) => native.nativeFinish(runId, JSON.stringify(value));
   const fail = (error: unknown) => finish({ status: 'failed', error: error instanceof Error ? error.message : String(error) });

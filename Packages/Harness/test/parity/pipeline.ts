@@ -1,5 +1,6 @@
 import { chatMiddleware, memoryMiddleware } from '../../src/context/middlewares.ts';
 import { prepareContext } from '../../src/context/pipeline.ts';
+import { userContext } from '../../src/context/tags.ts';
 import type { SealRequest } from '../../src/ports.ts';
 import { sortDeep } from './prompts.ts';
 import { replayReader, replayStore } from './replay.ts';
@@ -27,7 +28,7 @@ export async function checkPipeline(fixture: Fixture): Promise<string[]> {
     try {
       const result = await prepareContext(store, {
         runId: input.runId, afterTools: input.afterTools, configurationKey: input.configurationKey, systemPrompt: input.systemPrompt,
-        compaction: plan && call.compaction.summary ? { plan: { runId: input.runId, ...plan }, summary: call.compaction.summary, evaluatedAt: env.now } : undefined,
+        userContext: userContext(env), timeZone: env.timeZone, compaction: plan && call.compaction.summary ? { plan: { runId: input.runId, ...plan }, summary: call.compaction.summary, evaluatedAt: env.now } : undefined,
         middleware: input.afterTools ? [memoryMiddleware(store, reader)] : chatMiddleware(store, reader, env, scope, input.runId),
         newId: () => expected.sessionId,
       });

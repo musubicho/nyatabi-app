@@ -37,30 +37,33 @@ test('the trip phase follows the trip time zone, not the phone', () => {
 
 test('before the trip every plan is listed in full, ideas last', () => {
   assert.equal(plansText(facts(), env(tokyo('2026-09-30T12:00:00'))), [
-    '行程：',
-    '- 1/8–1/10 那霸住宿（住宿 · 未订）',
-    '- 1/9 周六 浅草寺（游玩；早上人少）[已取消]',
-    '- 1/10 周日 13:00 美ら海水族馆（游玩 · 美ら海水族館；最后入馆 17:30）',
-    '- 想去：古宇利岛（游玩；开车过跨海大桥）',
+    '<plans timezone="Asia/Tokyo">',
+    '- 1/8–1/10 那霸住宿 (lodging · not booked)',
+    '- 1/9 Sat 浅草寺 (sight; 早上人少) [canceled]',
+    '- 1/10 Sun 13:00 美ら海水族馆 (sight · 美ら海水族館; 最后入馆 17:30)',
+    '- Idea: 古宇利岛 (sight; 开车过跨海大桥)',
+    '</plans>',
   ].join('\n'));
 });
 
 test('during the trip only today and tomorrow keep their notes', () => {
   assert.equal(plansText(facts(), env(tokyo('2027-01-10T09:00:00'))), [
-    '行程：',
-    '- 1/8–1/10 那霸住宿（住宿 · 未订）',
-    '- 1/9 周六 浅草寺（游玩）[已取消]',
-    '- 1/10 周日 13:00 美ら海水族馆（游玩 · 美ら海水族館；最后入馆 17:30）',
-    '- 想去：古宇利岛',
+    '<plans timezone="Asia/Tokyo">',
+    '- 1/8–1/10 那霸住宿 (lodging · not booked)',
+    '- 1/9 Sat 浅草寺 (sight) [canceled]',
+    '- 1/10 Sun 13:00 美ら海水族馆 (sight · 美ら海水族館; 最后入馆 17:30)',
+    '- Idea: 古宇利岛',
+    '</plans>',
   ].join('\n'));
 });
 
 test('after the trip plans collapse to per-day counts', () => {
   assert.equal(plansText(facts(), env(tokyo('2027-01-13T09:00:00'))), [
-    '行程：',
-    '- 1/8 周五：1 项',
-    '- 1/10 周日：1 项',
-    '- 想去：1 项',
+    '<plans timezone="Asia/Tokyo">',
+    '- 1/8 Fri: 1 plans',
+    '- 1/10 Sun: 1 plans',
+    '- Ideas: 1',
+    '</plans>',
   ].join('\n'));
 });
 
@@ -74,13 +77,13 @@ test('a long itinerary collapses the days furthest from today and caps ideas', (
       plan({ title: `景点 ${day}-${i}`, startDate: `2027-01-${day}`, startTime: `${String(8 + (i % 12)).padStart(2, '0')}:00` }))),
     ...Array.from({ length: 30 }, (_, i) => plan({ title: `想去 ${i}` })),
   ];
-  const lines = plansText(facts(many), env(tokyo('2027-01-08T09:00:00')))!.split('\n');
-  assert.ok(lines.length <= 81, `${lines.length} lines`);
+  const lines = plansText(facts(many), env(tokyo('2027-01-08T09:00:00')))!.split('\n').slice(1, -1);
+  assert.ok(lines.length <= 80, `${lines.length} lines`);
   assert.ok(lines.join('\n').length <= 4000);
-  assert.ok(lines.includes('- 1/12 周二：40 项'));
-  assert.ok(lines.includes('- 1/8 周五 08:00 景点 08-0（游玩）'));
-  assert.equal(lines.filter(line => line.startsWith('- 想去：')).length, 20);
-  assert.equal(lines.at(-1), '- 还有 10 项想去');
+  assert.ok(lines.includes('- 1/12 Tue: 40 plans'));
+  assert.ok(lines.includes('- 1/8 Fri 08:00 景点 08-0 (sight)'));
+  assert.equal(lines.filter(line => line.startsWith('- Idea: ')).length, 20);
+  assert.equal(lines.at(-1), '- 10 more ideas');
 });
 
 function reader(list: () => Row[]): LedgerReader {
@@ -99,11 +102,11 @@ test('the ledger state resends only the section that changed', async () => {
     sessionId: 'S1', isNewSession, isAfterTools: false, conversationId: 'C1', userMessageId: 'M1', previousContributions: previous,
   });
   const first = await middleware().collect(assembly([], true));
-  assert.deepEqual(first.map(c => c.source), ['ledger-state:overview', 'ledger-state:money', 'ledger-state:plans']);
+  assert.deepEqual(first.map(c => c.source), ['ledger-state:overview', 'ledger-state:balances', 'ledger-state:plans']);
   assert.ok(first.every(c => c.placement === 'sessionStart'));
   const overview = (first[0].content[0] as { text: string }).text;
-  assert.match(overview, /行程时区：Asia\/Tokyo/);
-  assert.doesNotMatch((first[1].content[0] as { text: string }).text, /最近消费/);
+  assert.match(overview, /timezone="Asia\/Tokyo"/);
+  assert.doesNotMatch((first[1].content[0] as { text: string }).text, /<expenses/);
 
   assert.deepEqual(await middleware().collect(assembly(first, false)), []);
 
@@ -111,5 +114,26 @@ test('the ledger state resends only the section that changed', async () => {
   const second = await middleware().collect(assembly(first, false));
   assert.deepEqual(second.map(c => c.source), ['ledger-state:plans']);
   assert.equal(second[0].placement, 'beforeCurrentUserMessage');
-  assert.match((second[0].content[0] as { text: string }).text, /想去：备濑福木林道/);
+  assert.match((second[0].content[0] as { text: string }).text, /<added>\n- Idea: 备濑福木林道/);
+});
+
+test('a trip lists lodging only in plans: paid stays show as booked, unattached lodging expenses get their own line', async () => {
+  const spend = (id: string, merchant: string, planId: string | null, occurredAt: string, endsAt: string | null) => ({
+    expense: { id, merchant, currency: 'JPY', category: '住宿', occurredAt, endsAt, timeZone: 'Asia/Tokyo', placeId: null, planId, deletedAt: null },
+    lines: [{ id: `${id}L`, kind: 'item', splitRule: 'weighted', amountMinor: '32000', sortOrder: '0' }],
+    consumers: [{ lineId: `${id}L`, participantId: 'U1', weight: '1', exactMinor: null }], payments: [{ participantId: 'U1', amountMinor: '32000' }],
+  });
+  const withStays: LedgerFacts = {
+    ...facts(),
+    expenses: [spend('E1', 'Hotel Collective', '那霸住宿', '2027-01-08 06:00:00.000', null),
+      spend('E2', 'Hotel Moon', null, '2027-01-10 06:00:00.000', '2027-01-12 02:00:00.000')],
+  };
+  const text = plansText(withStays, env(tokyo('2026-09-30T12:00:00')))!;
+  assert.match(text, /- 1\/8–1\/10 那霸住宿 \(lodging · booked: Hotel Collective 32000 JPY\)/);
+  assert.match(text, /- Paid lodging: Hotel Moon 1\/10–1\/12\n<\/plans>$/);
+  const sections = await ledgerMiddleware({ ...reader(() => plans), ledgerFacts: async () => withStays }, env(tokyo('2026-09-30T12:00:00')),
+    { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, 'R1').collect({
+    sessionId: 'S1', isNewSession: true, isAfterTools: false, conversationId: 'C1', userMessageId: 'M1', previousContributions: [],
+  });
+  assert.ok(!sections.some(c => c.source === 'ledger-state:lodging'));
 });

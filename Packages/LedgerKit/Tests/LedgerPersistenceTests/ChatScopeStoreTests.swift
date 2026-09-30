@@ -93,9 +93,12 @@ private func insertV9Message(_ db: Database, id: EntityID, conversation: EntityI
                     createdAt: late, updatedAt: late).insert(db)
     }
     let until = try store.writer.read { try String.fetchOne($0, sql: "SELECT ?", arguments: [base.addingTimeInterval(50)])! }
-    let messages = try store.harnessReferenceMessages(conversationId: home.id.description, until: until)
+    let messages = try store.harnessReferenceMessages(conversationId: home.id.description, until: until, before: nil, limit: 20)
     #expect(messages.compactMap { $0["text"] as? String } == (5..<25).reversed().map { "msg\($0)" })
     #expect(messages.first?["role"] as? String == "user")
+    let oldest = try #require(messages.last?["id"] as? String)
+    let older = try store.harnessReferenceMessages(conversationId: home.id.description, until: until, before: oldest, limit: 20)
+    #expect(older.compactMap { $0["text"] as? String } == (0..<5).reversed().map { "msg\($0)" })
     let before = try store.writer.read { try String.fetchOne($0, sql: "SELECT ?", arguments: [base])! }
-    #expect(try store.harnessReferenceMessages(conversationId: home.id.description, until: before).isEmpty)
+    #expect(try store.harnessReferenceMessages(conversationId: home.id.description, until: before, before: nil, limit: 20).isEmpty)
 }

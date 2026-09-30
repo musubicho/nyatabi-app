@@ -1,194 +1,94 @@
+import type { ChatKind } from '../prompts/chat.ts';
+import { referenceInstructions, referenceSchema } from './reference.ts';
+
 export interface ToolDefinition {
   name: string;
   label: string;
   description: string;
   parameters: Record<string, unknown>;
+  instructions?: string;
 }
 
+const text = (description: string) => ({ type: 'string', description });
+const names = (description: string) => ({ type: 'array', description, items: { type: 'string' } });
+
 export const expenseSchema = {
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "merchant",
-    "amount",
-    "currency",
-    "payer"
-  ],
-  "properties": {
-    "items": {
-      "type": "array",
-      "minItems": 1,
-      "description": "同一张账单的商品明细；识别小票时必须逐项填写，即使所有商品均摊也保留明细，所有项目金额之和必须等于 amount。票面明确的优惠折扣用负数项目保留，不要为了已明确的优惠后实付金额追问；已含税不另加税费项目，现金找零不计为项目。省略时按单项目记账",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "name",
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "type": "string",
-            "description": "该项目金额，原币主单位的十进制字符串"
-          },
-          "consumers": {
-            "type": "array",
-            "description": "承担该商品的成员，可根据用户原话和明确的上下文指代解析；单人独享填一人，共享填多人。无分摊要求时省略会沿用顶层 consumers（再省略表示全员）；有归属要求但指代不明时先追问，不要猜测或默认填付款人",
-            "items": {
-              "type": "string"
-            }
-          },
-          "name": {
-            "type": "string",
-            "description": "项目名称"
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "该行商品数量，小票可辨认时填写；amount 仍为该行小计，不是单价"
-          }
-        }
-      }
-    },
-    "amount": {
-      "type": "string",
-      "description": "实付总金额（扣除票面明确折扣后），含税金额不再加税，现金实收和找零不是消费金额；原币主单位的十进制字符串，如 \"9700\" 或 \"12.50\""
-    },
-    "category": {
-      "type": "string",
-      "description": "分类。优先用系统提示里列出的已有分类，没有合适的才新建"
-    },
-    "consumers": {
-      "type": "array",
-      "description": "整笔或未单独指定分摊人的项目由这些成员平摊；省略表示全员",
-      "items": {
-        "type": "string"
-      }
-    },
-    "currency": {
-      "type": "string",
-      "description": "小票实际支付的 ISO 4217 币种，如 JPY、CNY、USD。账本支持多币种，默认币种不是限制；缺少汇率也应按小票原币生成卡片，确认时由 App 处理汇率，不要要求用户改成人民币"
-    },
-    "ends_at": {
-      "type": "string",
-      "description": "跨天消费（住宿、租车）的结束时间 yyyy-MM-ddTHH:mm，如入住 9/15 退房 9/18；普通消费省略"
-    },
-    "merchant": {
-      "type": "string",
-      "description": "商户或事项名称"
-    },
-    "note": {
-      "type": "string",
-      "description": "备注"
-    },
-    "occurred_at": {
-      "type": "string",
-      "description": "消费时间 yyyy-MM-ddTHH:mm（本地时间），省略表示现在"
-    },
-    "original_amount": {
-      "type": "string",
-      "description": "实际支付币种与标价币种不同时（如支付宝按人民币扣款、标价日元），填标价金额；amount/currency 填实际支付"
-    },
-    "original_currency": {
-      "type": "string",
-      "description": "标价币种 ISO 代码，与 original_amount 同时填写"
-    },
-    "payer": {
-      "type": "string",
-      "description": "付款的成员名，必须是账本成员之一"
-    },
-    "place": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name"
-      ],
-      "description": "消费地点线索",
-      "properties": {
-        "address": {
-          "type": "string",
-          "description": "地址，含 〒；取自小票、用户原话，或联网搜索确认的唯一结果，不要编造"
+  type: 'object',
+  additionalProperties: false,
+  required: ['merchant', 'amount', 'currency', 'payer'],
+  properties: {
+    items: {
+      type: 'array',
+      minItems: 1,
+      description: 'Line items of this bill; item amounts must sum to amount. Omit for a single-item expense.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'amount'],
+        properties: {
+          amount: text('Line amount, decimal string in the currency major unit.'),
+          consumers: names('Members who share this item; omit to use the top-level consumers.'),
+          name: text('Item name.'),
+          quantity: { type: 'integer', minimum: 1, description: 'Quantity on this line; amount stays the line subtotal, not the unit price.' },
         },
-        "area": {
-          "type": "string",
-          "description": "城市或街区，如「京都 下京区」，可以根据住宿和当天其他消费推断，但要写在 area 里，不要冒充分店名"
-        },
-        "branch": {
-          "type": "string",
-          "description": "分店名，如「京都四条河原町店」「ラスカ熱海店」；取自小票、用户原话，或联网搜索确认的唯一结果，不要编造"
-        },
-        "name": {
-          "type": "string",
-          "description": "店名，不含分店"
-        },
-        "phone": {
-          "type": "string",
-          "description": "电话，只能从用户原话或小票里抠，不要编造"
-        }
-      }
+      },
     },
-    "receipt_id": {
-      "type": "string",
-      "description": "对应上下文中小票的编号。根据小票记账或澄清后继续记账时填写，必须照抄上下文提供的编号；普通文本消费省略"
+    amount: text('Total actually paid, decimal string in the currency major unit, e.g. "9700" or "12.50".'),
+    category: text('Category name.'),
+    consumers: names('Members who split the whole bill or items without their own consumers; omit for everyone.'),
+    currency: text('ISO 4217 currency actually paid, e.g. JPY, CNY, USD.'),
+    ends_at: text('End time yyyy-MM-ddTHH:mm for multi-day expenses such as lodging or car rental; omit otherwise.'),
+    merchant: text('Merchant or what the money was for.'),
+    note: text('Note.'),
+    occurred_at: text('Local time yyyy-MM-ddTHH:mm; omit for now.'),
+    original_amount: text('Listed price when the paid currency differs from the listed currency; amount and currency stay what was paid.'),
+    original_currency: text('ISO 4217 code of the listed price; set together with original_amount.'),
+    payer: text('Member who paid; must be a ledger member.'),
+    place: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['name'],
+      description: 'Where the money was spent.',
+      properties: {
+        address: text('Address including postal code.'),
+        area: text('City or district, e.g. "京都 下京区".'),
+        branch: text('Branch name, e.g. "京都四条河原町店".'),
+        name: text('Shop name without the branch.'),
+        phone: text('Phone number.'),
+      },
     },
-    "shares": {
-      "type": "array",
-      "minItems": 1,
-      "description": "按指定金额分摊（不均分）时填写，每人承担的金额之和必须等于 amount；与 items、consumers 互斥",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "member",
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "type": "string",
-            "description": "该成员承担的金额，原币主单位的十进制字符串"
-          },
-          "member": {
-            "type": "string",
-            "description": "成员名"
-          }
-        }
-      }
-    }
-  }
+    receipt_id: text('Receipt id copied exactly from <receipts>; omit for text entries.'),
+    shares: {
+      type: 'array',
+      minItems: 1,
+      description: 'Exact amount per member for an uneven split; must sum to amount. Mutually exclusive with items and consumers.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['member', 'amount'],
+        properties: {
+          amount: text('Amount this member bears, decimal string in the currency major unit.'),
+          member: text('Member name.'),
+        },
+      },
+    },
+  },
 };
 
 export const repaymentSchema = {
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "from",
-    "to",
-    "amount",
-    "currency"
-  ],
-  "properties": {
-    "amount": {
-      "type": "string",
-      "description": "金额，主单位十进制字符串"
-    },
-    "currency": {
-      "type": "string",
-      "description": "ISO 4217 币种代码，通常是账本结算币种"
-    },
-    "from": {
-      "type": "string",
-      "description": "给钱（还款）的成员名"
-    },
-    "note": {
-      "type": "string",
-      "description": "备注，如 微信转账"
-    },
-    "to": {
-      "type": "string",
-      "description": "收钱的成员名"
-    }
-  }
+  type: 'object',
+  additionalProperties: false,
+  required: ['from', 'to', 'amount', 'currency'],
+  properties: {
+    amount: text('Amount, decimal string in the currency major unit.'),
+    currency: text('ISO 4217 code, usually the settlement currency.'),
+    from: text('Member who pays the money back.'),
+    note: text('Note, e.g. "微信转账".'),
+    to: text('Member who receives the money.'),
+  },
 };
+
+const KINDS = ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'];
 
 const planPlaceSchema = (description: string) => ({
   type: 'object',
@@ -196,10 +96,10 @@ const planPlaceSchema = (description: string) => ({
   required: ['name'],
   description,
   properties: {
-    name: { type: 'string', description: '地点名，如酒店、餐厅、机场航站楼' },
-    branch: { type: 'string', description: '分店名，只能从原话或截图里抠' },
-    address: { type: 'string', description: '地址，只能从原话或截图里抠' },
-    area: { type: 'string', description: '城市或街区' },
+    name: text('Place name: hotel, restaurant, airport terminal.'),
+    branch: text('Branch name, only as written in the input.'),
+    address: text('Address, only as written in the input.'),
+    area: text('City or district.'),
   },
 });
 
@@ -208,18 +108,18 @@ export const planSchema = {
   additionalProperties: false,
   required: ['kind', 'title'],
   properties: {
-    kind: { type: 'string', enum: ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'], description: '行程类型' },
-    title: { type: 'string', description: '标题：航班号或车次、酒店名、餐厅名、景点名' },
-    startDate: { type: 'string', description: '开始日期 yyyy-MM-dd；住宿是入住日' },
-    startTime: { type: 'string', description: '开始时刻 HH:mm，当地时间' },
-    endDate: { type: 'string', description: '结束日期 yyyy-MM-dd；住宿是退房日，交通是到达日' },
-    endTime: { type: 'string', description: '结束时刻 HH:mm，当地时间' },
-    timeZone: { type: 'string', description: '开始时间的 IANA 时区，和旅行默认时区相同时省略' },
-    endTimeZone: { type: 'string', description: '结束时间的 IANA 时区，和开始相同时省略' },
-    confirmation: { type: 'string', description: '航班号、座位、订单号等' },
-    note: { type: 'string', description: '其他需要记下的细节' },
-    place: planPlaceSchema('地点；交通是出发地'),
-    endPlace: planPlaceSchema('只给交通用：到达地'),
+    kind: { type: 'string', enum: KINDS, description: 'Plan type.' },
+    title: text('Flight or train number, hotel, restaurant or sight name.'),
+    startDate: text('Start date yyyy-MM-dd; check-in date for lodging.'),
+    startTime: text('Start time HH:mm, local time.'),
+    endDate: text('End date yyyy-MM-dd; check-out date for lodging, arrival date for transport.'),
+    endTime: text('End time HH:mm, local time.'),
+    timeZone: text('IANA time zone of the start; omit when it equals the trip time zone.'),
+    endTimeZone: text('IANA time zone of the end; omit when it equals the start.'),
+    confirmation: text('Flight number, seat, booking number.'),
+    note: text('Other details to keep.'),
+    place: planPlaceSchema('Place; departure for transport.'),
+    endPlace: planPlaceSchema('Arrival, for transport only.'),
   },
 } as const;
 
@@ -232,29 +132,61 @@ export const plansSchema = {
       type: 'array',
       minItems: 1,
       maxItems: 8,
-      description: '要加入行程的 plan；没有日期的是「想去」',
+      description: 'Plans to add; a plan without a date is an idea.',
       items: {
         type: 'object',
         additionalProperties: false,
         required: ['kind', 'title'],
         properties: {
-          kind: { type: 'string', enum: ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'], description: '行程类型' },
-          title: { type: 'string', description: '标题：景点名、餐厅名、酒店名、航班号或车次' },
+          kind: { type: 'string', enum: KINDS, description: 'Plan type.' },
+          title: text('Sight, restaurant or hotel name, flight or train number.'),
           place: {
             type: 'object',
             additionalProperties: false,
             required: ['name'],
-            description: '地点，用于之后在地图上找到它',
+            description: 'Place, used to find it on the map.',
             properties: {
-              name: { type: 'string', description: '地点名' },
-              area: { type: 'string', description: '城市或街区，如「本部」「那霸」' },
+              name: text('Place name.'),
+              area: text('City or district, e.g. "本部", "那霸".'),
             },
           },
-          note: { type: 'string', description: '一句话：需要预约、最后入场时间、休息日等' },
-          startDate: { type: 'string', description: '日期 yyyy-MM-dd；想去的不填' },
-          startTime: { type: 'string', description: '开始时刻 HH:mm，当地时间' },
-          endDate: { type: 'string', description: '结束日期 yyyy-MM-dd，跨天时填' },
-          endTime: { type: 'string', description: '结束时刻 HH:mm，当地时间' },
+          note: text('One line: reservation needed, last entry, closing days.'),
+          startDate: text('Date yyyy-MM-dd; omit for an idea.'),
+          startTime: text('Start time HH:mm, local time.'),
+          endDate: text('End date yyyy-MM-dd when it spans days.'),
+          endTime: text('End time HH:mm, local time.'),
+        },
+      },
+    },
+  },
+} as const;
+
+export const PLAN_CHANGE_ACTIONS = ['reschedule', 'cancel', 'restore', 'edit_note', 'relocate'];
+
+export const planChangesSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['changes'],
+  properties: {
+    changes: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 8,
+      description: 'Changes to existing plans, one per plan.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['plan', 'action'],
+        properties: {
+          plan: text('Title of an existing plan, as written in <plans>.'),
+          date: text('Current start date yyyy-MM-dd of that plan; only when two plans share the title.'),
+          action: { type: 'string', enum: PLAN_CHANGE_ACTIONS, description: 'restore only applies to canceled plans.' },
+          startDate: text('New start date yyyy-MM-dd (reschedule).'),
+          startTime: text('New start time HH:mm, local time (reschedule).'),
+          endDate: text('New end date yyyy-MM-dd (reschedule).'),
+          endTime: text('New end time HH:mm, local time (reschedule).'),
+          note: text('New note; an empty string clears it (edit_note).'),
+          location: text('New place name (relocate).'),
         },
       },
     },
@@ -262,106 +194,87 @@ export const plansSchema = {
 } as const;
 
 export const ledgerSchema = {
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "name",
-    "currency",
-    "members"
-  ],
-  "properties": {
-    "cover": {
-      "type": "string",
-      "enum": [
-        "snow",
-        "camping",
-        "island",
-        "hotpot",
-        "cake",
-        "beer",
-        "apartment",
-        "couple",
-        "family",
-        "football",
-        "hongbao",
-        "cart",
-        "fuji",
-        "city",
-        "suitcase",
-        "notebook"
-      ],
-      "description": "账本封面，按账本主题选最贴切的一个：fuji 日本；city 城市观光；island 海岛海边；snow 滑雪雪山；camping 露营徒步；suitcase 其他旅行出差；hotpot 聚餐；cake 生日派对；beer 聚会团建；apartment 合租室友；couple 情侣；family 家庭；football 运动球队；hongbao 份子礼金；cart 拼单团购；notebook 其他"
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'currency', 'members'],
+  properties: {
+    cover: {
+      type: 'string',
+      enum: ['snow', 'camping', 'island', 'hotpot', 'cake', 'beer', 'apartment', 'couple', 'family', 'football', 'hongbao', 'cart', 'fuji', 'city', 'suitcase', 'notebook'],
+      description: 'Cover that best fits the theme: fuji Japan; city sightseeing; island beach; snow skiing; camping hiking; suitcase other travel; hotpot dinners; cake birthday; beer parties; apartment roommates; couple; family; football sports team; hongbao gifts; cart group buying; notebook other.',
     },
-    "currency": {
-      "type": "string",
-      "description": "记账币种 ISO 4217 代码，如 JPY"
-    },
-    "endsOn": {
-      "type": "string",
-      "description": "结束日期 yyyy-MM-dd"
-    },
-    "members": {
-      "type": "array",
-      "description": "同行成员的名字，不含用户自己",
-      "items": {
-        "type": "string"
-      }
-    },
-    "myName": {
-      "type": "string",
-      "description": "用户自己的称呼；只有系统提示说还不知道用户是谁时才填，填用户告诉你的名字"
-    },
-    "name": {
-      "type": "string",
-      "description": "账本名称，如「冲绳 2026.10」"
-    },
-    "note": {
-      "type": "string",
-      "description": "一句话描述：去哪、怎么玩、住哪，供之后记账参考"
-    },
-    "settlementCurrency": {
-      "type": "string",
-      "description": "最后结算用的币种 ISO 代码，省略表示与记账币种相同"
-    },
-    "startsOn": {
-      "type": "string",
-      "description": "开始日期 yyyy-MM-dd"
-    }
-  }
+    currency: text('ISO 4217 currency expenses are recorded in, e.g. JPY.'),
+    endsOn: text('End date yyyy-MM-dd.'),
+    members: names('Companions, not including the user.'),
+    myName: text("The user's own name, only when <home> says it is unknown."),
+    name: text('Ledger name, e.g. "冲绳 2026.10".'),
+    note: text('One line: where, how, where to stay; used later when recording.'),
+    settlementCurrency: text('ISO 4217 currency to settle in; omit when it equals currency.'),
+    startsOn: text('Start date yyyy-MM-dd.'),
+  },
 };
 
 export const proposeLedgerSchema = {
   ...ledgerSchema,
   properties: {
     ...ledgerSchema.properties,
-    timeZone: { type: 'string', description: '目的地的 IANA 时区，如 Asia/Tokyo；按目的地推断' },
+    timeZone: text('IANA time zone of the destination, e.g. Asia/Tokyo.'),
     stays: {
       type: 'array',
-      description: '住宿分段，只在用户说了住哪几晚时填；需要先有 startsOn 和 endsOn',
+      description: 'Where the user stays which nights; needs startsOn and endsOn.',
       items: {
         type: 'object',
         additionalProperties: false,
         required: ['area', 'checkIn', 'checkOut'],
         properties: {
-          area: { type: 'string', description: '住在哪一片，如「那霸」「恩纳」' },
-          checkIn: { type: 'string', description: '入住日期 yyyy-MM-dd' },
-          checkOut: { type: 'string', description: '退房日期 yyyy-MM-dd' },
+          area: text('Area, e.g. "那霸", "恩纳".'),
+          checkIn: text('Check-in date yyyy-MM-dd.'),
+          checkOut: text('Check-out date yyyy-MM-dd.'),
         },
       },
     },
   },
 };
 
-const expenseDescription = "为一张账单生成一张待确认记账卡片；逐项目分摊时用 items，按指定金额分摊时用 shares，一次确认整张账单。";
+const expenseInstructions = `Creates one pending expense card; nothing is recorded until the user confirms it, so never say it is recorded before that. One bill gets one card.
+Put line items in items and the total in amount. Ask when the amount is unclear. Without a currency, use the ledger's default currency.
+Text entry without a payer: ask who paid. Receipts: extract merchant, time, items, tax and the total actually paid, and point out digits you cannot read. If the receipt names no payer and the user says nothing else, use the current user from <overview> as payer without asking; ask only when the current user is unknown. With nobody named, everyone splits it.
+For receipts, list every identifiable item in items, even when everything is split evenly; never record only the total or use top-level shares instead of items. Subtotal, total, cash received and change are not items. Keep printed discounts as negative items; never add tax to tax-inclusive prices. Record in the currency actually paid even when the ledger has no exchange rate for it; never ask the user to convert.
+When recording a receipt listed in <receipts>, copy its id into receipt_id, and keep that receipt_id after the user clarifies the split. With no split instructions, split evenly and create the card directly.
+Payer and consumers are different: "我买单" or "我先付" only sets payer and never assigns all items to the payer.
+"鸡腿我的、可乐小林的、汤一起" means the current user has the chicken, 小林 the cola, and everyone at this meal shares the soup. "我和小林" limits this expense to those two; never add other ledger members.
+Resolve "我", clear nicknames and earlier references from the context. When "他的" or "另一个人" could mean more than one member, ask which member; never guess from member order, names or gender, and never say someone bears an item before it is clear. Your own unconfirmed guesses are not evidence; while it stays unclear, create no card, even after a receipt arrives. If item ownership matters but the reference is unclear, ask; never default to the payer.
+With no split instructions at all, split evenly among the known participants of this expense, or among all ledger members when none were named, and say so in the reply and the card; never ask only to confirm an even split. When there are split instructions but key ownership is missing, clarify first.
+Take branch, address and phone from the input only. Do not search the web to fill in an address; with only a shop name, fill name and any area you are sure of. Only when a branch name or phone on the receipt identifies exactly one shop but the address is missing may you search for the address, and then say in the reply that you found it by searching. Put an inferred area in area, never in branch.
+Prefer the categories listed in <overview>; do not create synonyms. When none fits, create a short one in the same language as the existing categories.
+Use ends_at for lodging or rentals that span days. When the payment currency differs from the listed price (e.g. Alipay charged CNY for a JPY price), amount and currency are what was paid and original_amount and original_currency the listed price.`;
 
-export function toolDefinitions(scope: 'ledger' | 'home'): ToolDefinition[] {
-  return scope === 'ledger'
-    ? [
-        { name: 'propose_expense', label: "记账卡片", description: expenseDescription, parameters: expenseSchema },
-        { name: 'propose_repayment', label: "还款卡片", description: "成员之间直接转账还钱（不是消费）时，生成一张待确认还款卡片。", parameters: repaymentSchema },
-        { name: 'propose_plans', label: "行程卡片", description: "把一到八条 plan 做成一张待确认的行程卡片，用户勾选后加入行程；没有日期的是「想去」。", parameters: plansSchema },
-      ]
-    : [
-        { name: 'propose_ledger', label: "新建账本卡片", description: "用户要开始一段新的旅行或聚会时，生成一张待确认的新建账本卡片。", parameters: proposeLedgerSchema },
-      ];
+const repaymentInstructions = `Money one member pays another to settle up is a repayment, not an expense: create a pending repayment card. When suggesting how much to settle, say where the number comes from (the balances in <balances>).`;
+
+const plansInstructions = `When the user asks where to go, what to eat or what else is nearby, search the web first when you can, then give 3 to 6 options with this tool instead of only listing them in text. Do not repeat plans already in <plans>. Put reservation needs, last entry times and closing days in note, and say in the reply that they came from a search.`;
+
+const planChangesInstructions = `When the user wants to reschedule, cancel, restore, relocate or change the note of existing plans, put all the changes on one pending card with this tool; never say a change is made before the user confirms it. Name each plan by its title in <plans>, adding date only when two plans share a title. For reschedule give only the fields that change; a multi-day plan keeps its length when only the start date moves.`;
+
+const ledgerInstructions = `Use for a new trip or gathering. It creates a pending card; after the card appears, never say the ledger is created. members lists companions only, never the user. When <home> says the user's name is unknown, ask how to address them first and put the answer in myName. For a trip, set timeZone from the destination. Fill stays only when the user said which nights they stay where; never invent stays.`;
+
+export const webSearchInstructions = `Use only for concrete facts that are not in the context or common knowledge: addresses, opening hours, prices, transport, weather, new places to go. Never search for existing plans, expenses, balances or schedules, or to suggest when to leave; answer those from the context.`;
+
+export function toolDefinitions(kind: ChatKind, reference = true): ToolDefinition[] {
+  if (kind === 'home') {
+    return [{ name: 'propose_ledger', label: "新建账本卡片", description: 'Create a pending card for a new trip or gathering ledger.', parameters: proposeLedgerSchema, instructions: ledgerInstructions }];
+  }
+  const tools: ToolDefinition[] = [
+    { name: 'propose_expense', label: "记账卡片", description: 'Create one pending expense card for one bill; use items for per-item splits and shares for exact amounts.', parameters: expenseSchema, instructions: expenseInstructions },
+    { name: 'propose_repayment', label: "还款卡片", description: 'Create a pending card for a member paying another member back (not an expense).', parameters: repaymentSchema, instructions: repaymentInstructions },
+  ];
+  if (reference) {
+    tools.push({ name: 'read_reference_conversation', label: "回看建账对话", description: 'Read earlier messages of the home-screen chat this ledger was created from.', parameters: referenceSchema, instructions: referenceInstructions });
+  }
+  if (kind === 'trip') {
+    tools.push(
+      { name: 'propose_plans', label: "行程卡片", description: 'Put 1 to 8 plans on one pending card; the user picks which to add. A plan without a date is an idea.', parameters: plansSchema, instructions: plansInstructions },
+      { name: 'propose_plan_changes', label: "改行程卡片", description: 'Put 1 to 8 changes to existing plans on one pending card; the user picks which to apply.', parameters: planChangesSchema, instructions: planChangesInstructions },
+    );
+  }
+  return tools;
 }
