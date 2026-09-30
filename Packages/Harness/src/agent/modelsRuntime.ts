@@ -4,6 +4,8 @@ import { streamSimple as anthropic } from '@earendil-works/pi-ai/api/anthropic-m
 import { streamSimple as completions } from '@earendil-works/pi-ai/api/openai-completions';
 import { LOBEHUB_API, streamLobeHub } from './lobehub.ts';
 
+const DEEPSEEK_WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search' };
+
 export type AiModel = (Model<'anthropic-messages'> | Model<'openai-completions'> | Model<typeof LOBEHUB_API>) & {
   thinkingLevel?: ModelThinkingLevel;
 };
@@ -13,7 +15,16 @@ export function createRuntimeStreamFn(apiKey: string, fetch: typeof globalThis.f
   return (model, context, options) => {
     // The session owns retries; the provider must not add another retry loop.
     const request = { ...options, apiKey, fetch, maxRetries: 0 };
-    if (model.api === 'anthropic-messages') return anthropic(model as Model<'anthropic-messages'>, context, request);
+    if (model.api === 'anthropic-messages') {
+      if (!context.tools?.length || new URL(model.baseUrl).hostname.toLowerCase() !== 'api.deepseek.com') {
+        return anthropic(model as Model<'anthropic-messages'>, context, request);
+      }
+      // DeepSeek runs web search server-side; pi drops its server_tool_use/web_search_tool_result blocks, so only the answer text stays in history.
+      return anthropic(model as Model<'anthropic-messages'>, context, { ...request, onPayload: async (params, payloadModel) => {
+        const next = (await options?.onPayload?.(params, payloadModel) ?? params) as { tools?: unknown[] };
+        return { ...next, tools: [...(next.tools ?? []), DEEPSEEK_WEB_SEARCH] };
+      } });
+    }
     if (model.api === LOBEHUB_API) return streamLobeHub(model, context, request);
     if (model.api !== 'openai-completions') throw new Error('Unsupported model API');
     let requestModel = model as Model<'openai-completions'>;
