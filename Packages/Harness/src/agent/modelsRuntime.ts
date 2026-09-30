@@ -16,13 +16,16 @@ export function createRuntimeStreamFn(apiKey: string, fetch: typeof globalThis.f
     // The session owns retries; the provider must not add another retry loop.
     const request = { ...options, apiKey, fetch, maxRetries: 0 };
     if (model.api === 'anthropic-messages') {
-      if (!context.tools?.length || new URL(model.baseUrl).hostname.toLowerCase() !== 'api.deepseek.com') {
+      if (new URL(model.baseUrl).hostname.toLowerCase() !== 'api.deepseek.com') {
         return anthropic(model as Model<'anthropic-messages'>, context, request);
       }
-      // DeepSeek runs web search server-side; pi drops its server_tool_use/web_search_tool_result blocks, so only the answer text stays in history.
+      const hasTools = !!context.tools?.length;
       return anthropic(model as Model<'anthropic-messages'>, context, { ...request, onPayload: async (params, payloadModel) => {
         const next = (await options?.onPayload?.(params, payloadModel) ?? params) as { tools?: unknown[] };
-        return { ...next, tools: [...(next.tools ?? []), DEEPSEEK_WEB_SEARCH] };
+        // DeepSeek runs web search server-side; pi drops its server_tool_use/web_search_tool_result blocks, so only the answer text stays in history.
+        if (hasTools) return { ...next, tools: [...(next.tools ?? []), DEEPSEEK_WEB_SEARCH] };
+        // DeepSeek thinks unless told not to and bills thinking against max_tokens, which can use up a small compaction or memory budget before any text.
+        return { ...next, thinking: { type: 'disabled' } };
       } });
     }
     if (model.api === LOBEHUB_API) return streamLobeHub(model, context, request);

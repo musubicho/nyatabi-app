@@ -11,8 +11,8 @@ const model = {
 
 const tools = [{ name: 'propose_plan', description: 'card', parameters: { type: 'object', properties: {} } as never }];
 
-async function sentTools(context: Context) {
-  const bodies: { tools?: { name: string; type?: string }[] }[] = [];
+async function sent(context: Context) {
+  const bodies: { tools?: { name: string; type?: string }[]; thinking?: { type: string } }[] = [];
   const fetch = (async (_url: string, init: RequestInit) => {
     bodies.push(JSON.parse(String(init.body)));
     const events = [
@@ -23,16 +23,18 @@ async function sentTools(context: Context) {
     return new Response(events.join(''), { status: 200, headers: { 'content-type': 'text/event-stream' } });
   }) as typeof globalThis.fetch;
   await (await createRuntimeStreamFn('key', fetch)(model, context, {})).result();
-  return bodies[0]!.tools;
+  return bodies[0]!;
 }
 
 test('adds DeepSeek native web search next to the agent tools', async () => {
-  const sent = await sentTools({ systemPrompt: 's', messages: [{ role: 'user', content: '下雨去哪', timestamp: 1 }], tools });
-  assert.deepEqual(sent?.map(tool => tool.name), ['propose_plan', 'web_search']);
-  assert.equal(sent?.at(-1)?.type, 'web_search_20250305');
+  const body = await sent({ systemPrompt: 's', messages: [{ role: 'user', content: '下雨去哪', timestamp: 1 }], tools });
+  assert.deepEqual(body.tools?.map(tool => tool.name), ['propose_plan', 'web_search']);
+  assert.equal(body.tools?.at(-1)?.type, 'web_search_20250305');
+  assert.equal(body.thinking, undefined);
 });
 
-test('leaves tool-less calls such as memory and compaction without web search', async () => {
-  const sent = await sentTools({ systemPrompt: 's', messages: [{ role: 'user', content: '总结', timestamp: 1 }], tools: [] });
-  assert.equal(sent?.some(tool => tool.name === 'web_search') ?? false, false);
+test('turns thinking off for tool-less calls such as memory and compaction, without web search', async () => {
+  const body = await sent({ systemPrompt: 's', messages: [{ role: 'user', content: '总结', timestamp: 1 }], tools: [] });
+  assert.equal(body.tools?.some(tool => tool.name === 'web_search') ?? false, false);
+  assert.deepEqual(body.thinking, { type: 'disabled' });
 });
