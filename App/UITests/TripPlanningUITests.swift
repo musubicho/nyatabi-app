@@ -79,8 +79,14 @@ final class TripPlanningUITests: XCTestCase {
     }
 
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
-            app.collectionViews.firstMatch.swipeDown()
+        if app.keyboards.count > 0 {
+            let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+            top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        }
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        for _ in 0..<20 where !(element.exists && element.isHittable) {
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) is not on screen")
     }
