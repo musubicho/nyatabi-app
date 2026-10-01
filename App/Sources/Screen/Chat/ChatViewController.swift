@@ -19,6 +19,7 @@ final class ChatViewController: UIViewController {
     private var pendingSend: (EntityID, ChatSendOrigin)?
     private var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
+    private var revisingCard: EntityID?
     private var pinnedToBottom = true
     private var anchoredMessageId: EntityID?
     var placeLookups: [EntityID: PlaceLookup] = [:]
@@ -77,8 +78,19 @@ final class ChatViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded() }
+        if let id = revisingCard, let index = dataSource.indexPath(for: id) {
+            revisingCard = nil
+            pinnedToBottom = index.item == collectionView.numberOfItems(inSection: 0) - 1
+            collectionView.scrollToItem(at: index, at: .bottom, animated: false)
+        }
         if focusOnArrival { focusOnArrival = false; composer.focusInput(true) }
         finishSendAnimation()
+    }
+
+    func revise(card id: EntityID) {
+        revisingCard = id
+        focusOnArrival = true
+        revise()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -432,9 +444,8 @@ final class ChatViewController: UIViewController {
 
     private func accept(_ message: Message) {
         guard acceptingProposal == nil, let ledger = session.targetLedger(for: message) else { return }
-        var candidate: Candidate?
-        if let hint = decodedProposal(message)?.place, let (list, auto) = placeLookupResult(for: message, hint: hint), !list.isEmpty {
-            candidate = PlaceMatching.resolvedPlace(explicit: placeOverrides[message.id], auto: auto)
+        let candidate = decodedProposal(message)?.place.flatMap { hint in
+            ProposalPlaceRow.chosen(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id])
         }
         acceptingProposal = message.id
         refreshPlaceRow(for: message.id)
@@ -469,19 +480,12 @@ final class ChatViewController: UIViewController {
         }
         guard let hint = decodedProposal(message)?.place else { return nil }
         startPlaceSearchIfNeeded(message: message, hint: hint, occurredAt: occurredAt)
-        guard let (list, auto) = placeLookupResult(for: message, hint: hint) else { return .searching }
-        if list.isEmpty { return .unresolved }
-        let selected = PlaceMatching.resolvedPlace(explicit: placeOverrides[message.id], auto: auto)
-        if auto != nil { return .auto(candidates: list, selected: selected) }
-        return .multiple(hintName: hint.name, candidates: list, selected: selected)
+        return ProposalPlaceRow(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id])
     }
 
-    private func placeLookupResult(for message: Message, hint: PlaceHint) -> (list: [Candidate], auto: Candidate?)? {
+    private func placeCandidates(_ message: Message) -> [Candidate]? {
         guard case .candidates(let list) = placeLookups[message.id] else { return nil }
-        guard !list.isEmpty else { return (list, nil) }
-        let hintPhone = hint.phone.map(PlaceMatching.normalizePhone)
-        let phoneHit = hintPhone != nil && list[0].phone.map(PlaceMatching.normalizePhone) == hintPhone
-        return (list, (list.count == 1 || phoneHit) ? list[0] : nil)
+        return list
     }
 
     private func selectPlace(_ candidate: Candidate?, for message: Message) {

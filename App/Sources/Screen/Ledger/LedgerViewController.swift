@@ -304,20 +304,7 @@ final class LedgerViewController: UIViewController {
     }
 
     func openReceipt(_ id: EntityID, recognize: Bool = false) {
-        guard let receipt = receipts.first(where: { $0.receipt.id == id }) ?? (try? AppServices.store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == id } }) else { return }
-        let hasImage = FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(id.description)/original").path)
-        let signInFirst = recognize && hasImage && !isReadOnly && AISource.needsSignIn
-        if recognize, hasImage, !isReadOnly, !signInFirst { recognizeReceipt(receipt); return }
-        let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt, onRecognize: hasImage && !isReadOnly ? { [weak self] in
-            self?.recognizeReceipt(receipt)
-        } : nil))
-        host.title = receipt.title
-        navigationController?.pushViewController(host, animated: true)
-        if signInFirst { askSignIn(for: receipt) }
-    }
-
-    private func askSignIn(for receipt: ReceiptStatus) {
-        presentSignIn(.receipt, onManual: { [weak self] in self?.writeExpense() }, onSignedIn: { [weak self] in self?.recognizeReceipt(receipt) })
+        navigationController?.pushViewController(ReceiptResultViewController(ledger: ledger, receiptId: id, recognize: recognize, readOnly: isReadOnly), animated: true)
     }
 
     private func askSignIn(_ text: String?) {
@@ -326,21 +313,6 @@ final class LedgerViewController: UIViewController {
             guard let self, let text else { return }
             bottomBar.onSend?(text)
         })
-    }
-
-    private func recognizeReceipt(_ receipt: ReceiptStatus) {
-        guard !AISource.needsSignIn else { return askSignIn(for: receipt) }
-        do {
-            guard let current = try AppServices.store.writer.read({ try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == receipt.receipt.id } }) else { throw AgentStoreError.invalidMessage }
-            let chat = try ChatViewController(ledger: ledger)
-            if current.runStatus != "running" { try chat.session.recognizeReceipt(current) }
-            navigationController?.pushViewController(chat, animated: true)
-        } catch {
-            let alert = UIAlertController(title: "小票已保存，暂时无法识别", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "稍后重试", style: .cancel))
-            alert.addLocalAISettings(from: self)
-            (navigationController?.topViewController ?? self).present(alert, animated: true)
-        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -429,8 +401,8 @@ final class LedgerViewController: UIViewController {
             case .receipt(let id):
                 guard let receipt = receipts.first(where: { $0.receipt.id == id }) else { return }
                 var content = cell.defaultContentConfiguration()
-                content.text = "小票 · " + receipt.title
-                content.secondaryText = receipt.error ?? "已保存在本机，点击查看或重试"
+                content.text = "小票 · " + ExpenseDates.label(receipt.receipt.createdAt, nil)
+                content.secondaryText = receipt.title
                 content.image = UIImage(systemName: "doc.text.viewfinder")
                 cell.contentConfiguration = content
                 cell.accessories = [.disclosureIndicator()]

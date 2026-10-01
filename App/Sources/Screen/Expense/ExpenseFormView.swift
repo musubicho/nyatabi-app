@@ -15,6 +15,7 @@ struct ExpenseFormView: View {
     var rates: [String: Decimal] = [:]
     var plans: [Plan] = []
     var planTimeZone: TimeZone = .current
+    var isEditing = false
     var onCancel: () -> Void
     var onSave: (ExpenseDraft) async throws -> Void
 
@@ -42,7 +43,7 @@ struct ExpenseFormView: View {
     @FocusState private var amountFocused: Bool
 
     init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
-         rates: [String: Decimal] = [:], plans: [Plan] = [], planTimeZone: TimeZone = .current, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
+         rates: [String: Decimal] = [:], plans: [Plan] = [], planTimeZone: TimeZone = .current, isEditing: Bool = false, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
         self.participants = participants
         self.currencies = currencies
         self.base = base
@@ -51,6 +52,7 @@ struct ExpenseFormView: View {
         self.rates = rates
         self.plans = plans
         self.planTimeZone = planTimeZone
+        self.isEditing = isEditing
         _planId = State(initialValue: base.planId)
         _expanded = State(initialValue: base.totalMinor > 0)
         self.onCancel = onCancel
@@ -79,8 +81,6 @@ struct ExpenseFormView: View {
     private var isItemized: Bool { base.lines.count > 1 || base.lines.first.map { $0.name != base.merchant || $0.quantity > 1 } == true }
     private var timeZone: TimeZone { TimeZone(identifier: base.timeZone) ?? .current }
 
-    private var isNew: Bool { base.totalMinor == 0 }
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -106,7 +106,7 @@ struct ExpenseFormView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark", action: onCancel).disabled(saving) }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
-                        Text(isNew ? "记一笔" : "编辑消费").font(.headline)
+                        Text(isEditing ? "编辑消费" : "记一笔").font(.headline)
                         if !ledgerName.isEmpty { Text(ledgerName).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel)) }
                     }
                 }
@@ -119,7 +119,7 @@ struct ExpenseFormView: View {
                 guard !categoryTouched, base.category == nil else { return }
                 category = CategoryPresets.preset(for: name)?.name ?? ""
             }
-            .onAppear { if isNew { amountFocused = true } }
+            .onAppear { if base.totalMinor == 0 { amountFocused = true } }
             .alert("保存失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
@@ -404,7 +404,8 @@ private struct FormError: LocalizedError {
 
 enum ExpenseForm {
     @MainActor
-    static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, plan: Plan? = nil, onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }) {
+    static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, plan: Plan? = nil, draft: ExpenseDraft? = nil,
+                        onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }, save: ((ExpenseDraft) async throws -> Void)? = nil) {
         let store = AppServices.store
         do {
             guard try !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
@@ -413,7 +414,7 @@ enum ExpenseForm {
             let editable = try expenseId.map { try store.editableExpense(id: $0) }
             let inUse = try store.writer.read { try LedgerStore.fetchCurrenciesInUse($0, ledgerId: ledger.id) }
             let planStart = plan.flatMap { $0.draft.startInstant(defaultTimeZone: ledger.timeZone ?? TimeZone.current.identifier) }
-            let base = editable?.draft ?? ExpenseDraft(
+            let base = editable?.draft ?? draft ?? ExpenseDraft(
                 ledgerId: ledger.id, merchant: plan?.title ?? "", occurredAt: planStart ?? .now, timeZone: plan.map { $0.timeZone ?? ledger.timeZone ?? TimeZone.current.identifier } ?? TimeZone.current.identifier,
                 currency: ledger.defaultCurrency, lines: [],
                 payments: [PaymentDraft(myParticipantId(ledger) ?? participants[0].id, amountMinor: 0)], planId: plan?.id
@@ -426,12 +427,14 @@ enum ExpenseForm {
                                        settlementCurrency: ledger.settlementCurrency,
                                        rates: Dictionary(rates.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 }),
                                        plans: !ledger.isTrip ? [] : plans,
-                                       planTimeZone: ledger.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current) {
+                                       planTimeZone: ledger.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current, isEditing: editable != nil) {
                 controller?.dismiss(animated: true)
             } onSave: { draft in
                 guard try await !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
                 guard let controller, try await ExpenseRateCompletion.ensure(currency: draft.currency, ledgerId: ledger.id, from: controller) else { return }
-                if let expenseId, let editable {
+                if let save {
+                    try await save(draft)
+                } else if let expenseId, let editable {
                     try store.updateExpense(id: expenseId, draft, expectedVersion: editable.version)
                 } else {
                     try store.createExpense(draft)

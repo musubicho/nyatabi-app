@@ -163,12 +163,16 @@ extension LedgerStore {
             .map { (id: $0.id, name: $0.name) }
         var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
         draft.planId = planId
+        return try insertReceiptExpense(db, draft, receipt: receipt, place: place, hint: proposal.place)
+    }
+
+    func insertReceiptExpense(_ db: Database, _ draft: ExpenseDraft, receipt: Receipt?, place: Candidate? = nil, hint: PlaceHint? = nil) throws -> Expense {
         var expense = try Self.insertExpense(db, draft, actorId: actorId)
         if let place {
-            let placeRow = try Self.upsertPlace(db, ledgerId: ledgerId, candidate: place)
+            let placeRow = try Self.upsertPlace(db, ledgerId: draft.ledgerId, candidate: place)
             try db.execute(sql: "UPDATE expense SET placeId = ? WHERE id = ?", arguments: [placeRow.id.description, expense.id.description])
             expense.placeId = placeRow.id
-        } else if let hint = proposal.place {
+        } else if let hint {
             let json = String(data: try JSONEncoder().encode(hint), encoding: .utf8)
             try db.execute(sql: "UPDATE expense SET placeQuery = ? WHERE id = ?", arguments: [json, expense.id.description])
             expense.placeQuery = json
@@ -178,6 +182,27 @@ extension LedgerStore {
             try SyncLog.touch(db, .receipt, receipt.id)
         }
         return expense
+    }
+
+    @discardableResult
+    public func saveReceiptExpense(_ draft: ExpenseDraft, receiptId: EntityID, cardId: EntityID? = nil) throws -> Message? {
+        try syncWrite { db in
+            guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
+                  receipt.ledgerId == draft.ledgerId else { throw ProposalError.notPending }
+            let card = try cardId.map { cardId in
+                guard let card = try Message.fetchOne(db, sql: "SELECT m.* \(Receipt.pendingCardSQL("?1")) AND m.kind = 'proposal' AND m.id = ?2 LIMIT 1",
+                                                      arguments: [receiptId, cardId]) else { throw ProposalError.notPending }
+                return card
+            }
+            let hint = try card.flatMap { try ExpenseProposal.decode($0.payload ?? "").place }
+            let expense = try insertReceiptExpense(db, draft, receipt: receipt, hint: hint)
+            guard var card else { return nil }
+            card.proposalState = .accepted
+            card.expenseId = expense.id
+            card.updatedAt = Date()
+            try card.update(db)
+            return card
+        }
     }
 
     public func setProposalTarget(messageId: EntityID, ledgerId: EntityID) throws {

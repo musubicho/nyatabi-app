@@ -170,6 +170,12 @@ final class ChatSession {
         cloud?.accepted(proposal, expenseId: expense.id, ledgerId: scope.ledger == nil ? ledger.id : nil)
     }
 
+    func saveReceiptExpense(_ draft: ExpenseDraft, receiptId: EntityID, cardId: EntityID?) async throws {
+        await syncCards()
+        guard let card = try store.saveReceiptExpense(draft, receiptId: receiptId, cardId: cardId) else { return }
+        cloud?.accepted(card, expenseId: card.expenseId, ledgerId: nil)
+    }
+
     func acceptPlans(_ proposal: Message, selected: [Int]) throws {
         guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
         let items = try PlanProposal.decode(proposal.payload ?? "").plans

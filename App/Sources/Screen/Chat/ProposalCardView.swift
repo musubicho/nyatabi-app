@@ -32,43 +32,47 @@ struct ProposalPreview {
     static func make(payload: String?, createdAt: Date, ledger: Ledger, store: LedgerStore) -> Result<ProposalPreview, Error> {
         Result {
             let participants = try store.participants(ledgerId: ledger.id)
-            let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
             let draft = try ExpenseProposal.decode(payload ?? "").draft(ledgerId: ledger.id, participants: participants.map { (id: $0.id, name: $0.name) }, now: createdAt)
-            let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: store.actorId)
-            let totals = Dictionary(grouping: aggregate.entries.filter { $0.lineId != nil }, by: \.participantId)
-                .mapValues { -$0.reduce(0) { $0 + $1.amountMinor } }
-            let shares = participants.compactMap { person in
-                totals[person.id].map { Share(name: person.name, amount: Money(minor: $0, currency: draft.currency)) }
-            }
-            let total = Money(minor: draft.totalMinor, currency: draft.currency)
-            let lines = draft.lines.map { line in
-                Line(name: line.name, quantity: line.quantity, amount: Money(minor: line.amountMinor, currency: draft.currency),
-                     consumers: line.consumers.compactMap { consumer in
-                         names[consumer.participantId].map { name in
-                             consumer.exactMinor.map { "\(name) \(Money(minor: $0, currency: draft.currency).formatted)" } ?? name
-                         }
-                     },
-                     exact: line.splitRule == .exact)
-            }
-            let (settlement, rate) = try store.writer.read { db in
-                let settlement = try Ledger.fetchOne(db, key: ledger.id.description)?.settlementCurrency ?? ledger.settlementCurrency
-                let rate = try LedgerStore.fetchRates(db, ledgerId: ledger.id).first { $0.currency == draft.currency }?.rate
-                return (settlement, rate)
-            }
-            return ProposalPreview(
-                shares: shares,
-                merchant: draft.merchant,
-                total: total,
-                settled: settlement != draft.currency ? rate.map { total.converted(to: settlement, rate: $0) } : nil,
-                payer: draft.payments.compactMap { names[$0.participantId] }.joined(separator: "、"),
-                lines: lines,
-                occurredAt: draft.occurredAt,
-                endsAt: draft.endsAt,
-                original: draft.original,
-                category: draft.category,
-                note: draft.note
-            )
+            return try make(draft: draft, participants: participants, ledger: ledger, store: store)
         }
+    }
+
+    static func make(draft: ExpenseDraft, participants: [Participant], ledger: Ledger, store: LedgerStore) throws -> ProposalPreview {
+        let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
+        let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: store.actorId)
+        let totals = Dictionary(grouping: aggregate.entries.filter { $0.lineId != nil }, by: \.participantId)
+            .mapValues { -$0.reduce(0) { $0 + $1.amountMinor } }
+        let shares = participants.compactMap { person in
+            totals[person.id].map { Share(name: person.name, amount: Money(minor: $0, currency: draft.currency)) }
+        }
+        let total = Money(minor: draft.totalMinor, currency: draft.currency)
+        let lines = draft.lines.map { line in
+            Line(name: line.name, quantity: line.quantity, amount: Money(minor: line.amountMinor, currency: draft.currency),
+                 consumers: line.consumers.compactMap { consumer in
+                     names[consumer.participantId].map { name in
+                         consumer.exactMinor.map { "\(name) \(Money(minor: $0, currency: draft.currency).formatted)" } ?? name
+                     }
+                 },
+                 exact: line.splitRule == .exact)
+        }
+        let (settlement, rate) = try store.writer.read { db in
+            let settlement = try Ledger.fetchOne(db, key: ledger.id.description)?.settlementCurrency ?? ledger.settlementCurrency
+            let rate = try LedgerStore.fetchRates(db, ledgerId: ledger.id).first { $0.currency == draft.currency }?.rate
+            return (settlement, rate)
+        }
+        return ProposalPreview(
+            shares: shares,
+            merchant: draft.merchant,
+            total: total,
+            settled: settlement != draft.currency ? rate.map { total.converted(to: settlement, rate: $0) } : nil,
+            payer: draft.payments.compactMap { names[$0.participantId] }.joined(separator: "、"),
+            lines: lines,
+            occurredAt: draft.occurredAt,
+            endsAt: draft.endsAt,
+            original: draft.original,
+            category: draft.category,
+            note: draft.note
+        )
     }
 }
 
@@ -78,6 +82,25 @@ enum ProposalPlaceRow {
     case multiple(hintName: String, candidates: [Candidate], selected: Candidate?)
     case unresolved
     case fixed(name: String, subtitle: String?)
+
+    init(hint: PlaceHint, candidates list: [Candidate]?, choice: ProposalPlaceChoice?) {
+        guard let list else { self = .searching; return }
+        guard !list.isEmpty else { self = .unresolved; return }
+        let auto = Self.auto(list, hint: hint)
+        let selected = PlaceMatching.resolvedPlace(explicit: choice, auto: auto)
+        self = auto == nil ? .multiple(hintName: hint.name, candidates: list, selected: selected) : .auto(candidates: list, selected: selected)
+    }
+
+    static func auto(_ list: [Candidate], hint: PlaceHint) -> Candidate? {
+        guard let first = list.first else { return nil }
+        let phone = hint.phone.map(PlaceMatching.normalizePhone)
+        return list.count == 1 || (phone != nil && first.phone.map(PlaceMatching.normalizePhone) == phone) ? first : nil
+    }
+
+    static func chosen(hint: PlaceHint, candidates list: [Candidate]?, choice: ProposalPlaceChoice?) -> Candidate? {
+        guard let list, !list.isEmpty else { return nil }
+        return PlaceMatching.resolvedPlace(explicit: choice, auto: auto(list, hint: hint))
+    }
 }
 
 struct ProposalCardView: View {
@@ -209,7 +232,7 @@ struct ProposalCardView: View {
                 if let placeRow {
                     GridRow {
                         Text("地点").foregroundStyle(.secondary)
-                        placeValue(placeRow)
+                        ProposalPlaceValue(row: placeRow, onSelect: onSelectPlace)
                     }
                 }
             }
@@ -252,55 +275,6 @@ struct ProposalCardView: View {
         return consumers.count == 1 ? "\(consumers[0]) 个人" : "\(consumers.joined(separator: "、"))（\(consumers.count) 人均分）"
     }
 
-    @ViewBuilder
-    private func placeValue(_ placeRow: ProposalPlaceRow) -> some View {
-        switch placeRow {
-        case .searching:
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.mini)
-                Text("解析中…")
-            }
-            .foregroundStyle(.secondary)
-        case .fixed(let name, _):
-            Text(name)
-        case .unresolved:
-            Text("待确认").foregroundStyle(.secondary)
-        case .auto(let candidates, let selected):
-            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? "不关联地点", count: nil)
-        case .multiple(let hintName, let candidates, let selected):
-            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? hintName, count: candidates.count)
-        }
-    }
-
-    private func placeMenu(candidates: [Candidate], selected: Candidate?, title: String, count: Int?) -> some View {
-        Menu {
-            ForEach(candidates, id: \.self) { candidate in
-                Button {
-                    onSelectPlace(candidate)
-                } label: {
-                    if candidate == selected {
-                        Label(candidateLabel(candidate), systemImage: "checkmark")
-                    } else {
-                        Text(candidateLabel(candidate))
-                    }
-                }
-            }
-            Button("不关联地点", role: .destructive) { onSelectPlace(nil) }
-        } label: {
-            HStack(spacing: Spacing.xs) {
-                Text(title).foregroundStyle(.primary).lineLimit(1)
-                if let count { Text("· \(count) 个候选").foregroundStyle(.secondary).fixedSize() }
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func candidateLabel(_ candidate: Candidate) -> String {
-        candidate.address.map { "\(candidate.name) · \($0)" } ?? candidate.name
-    }
-
     private func row(_ title: String, _ value: String) -> some View {
         GridRow {
             Text(title).foregroundStyle(.secondary)
@@ -338,5 +312,58 @@ struct ProposalCardView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+struct ProposalPlaceValue: View {
+    var row: ProposalPlaceRow
+    var onSelect: (Candidate?) -> Void
+
+    var body: some View {
+        switch row {
+        case .searching:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text("解析中…")
+            }
+            .foregroundStyle(.secondary)
+        case .fixed(let name, _):
+            Text(name)
+        case .unresolved:
+            Text("待确认").foregroundStyle(.secondary)
+        case .auto(let candidates, let selected):
+            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? "不关联地点", count: nil)
+        case .multiple(let hintName, let candidates, let selected):
+            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? hintName, count: candidates.count)
+        }
+    }
+
+    private func placeMenu(candidates: [Candidate], selected: Candidate?, title: String, count: Int?) -> some View {
+        Menu {
+            ForEach(candidates, id: \.self) { candidate in
+                Button {
+                    onSelect(candidate)
+                } label: {
+                    if candidate == selected {
+                        Label(candidateLabel(candidate), systemImage: "checkmark")
+                    } else {
+                        Text(candidateLabel(candidate))
+                    }
+                }
+            }
+            Button("不关联地点", role: .destructive) { onSelect(nil) }
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Text(title).foregroundStyle(.primary).lineLimit(1)
+                if let count { Text("· \(count) 个候选").foregroundStyle(.secondary).fixedSize() }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func candidateLabel(_ candidate: Candidate) -> String {
+        candidate.address.map { "\(candidate.name) · \($0)" } ?? candidate.name
     }
 }

@@ -1,0 +1,302 @@
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import QuickLook
+import SwiftUI
+import UIKit
+
+final class ReceiptResultViewController: UIHostingController<ReceiptResultView> {
+    private struct Snapshot: Sendable {
+        var status: ReceiptStatus?
+        var card: Message?
+        var reply: String?
+    }
+
+    private let ledger: Ledger
+    private let receiptId: EntityID
+    private let store = AppServices.store
+    private var recognizeOnAppear: Bool
+    private let readOnly: Bool
+    private lazy var session: ChatSession? = {
+        let session = try? ChatSession(scope: .ledger(ledger))
+        session?.onStreamingStateChange = { [weak self] in
+            guard let self else { return }
+            if self.session?.isStreaming != true { starting = false }
+            render()
+        }
+        return session
+    }()
+    private var observation: AnyDatabaseCancellable?
+    private var snapshot = Snapshot()
+    private var starting = false
+    private var shownCard: EntityID?
+    private var placeCandidates: [Candidate]?
+    private var placeSearch: EntityID?
+    private var placeChoice: ProposalPlaceChoice?
+    private var planChoice: ProposalPlanChoice?
+
+    private var imageURL: URL { store.receiptDirectory.appending(path: "\(receiptId.description)/image.jpg") }
+    private var hasOriginal: Bool {
+        FileManager.default.fileExists(atPath: store.receiptDirectory.appending(path: "\(receiptId.description)/original").path)
+    }
+
+    init(ledger: Ledger, receiptId: EntityID, recognize: Bool, readOnly: Bool) {
+        self.ledger = ledger
+        self.receiptId = receiptId
+        self.readOnly = readOnly
+        recognizeOnAppear = recognize && !readOnly
+        super.init(rootView: ReceiptResultView())
+        title = "小票"
+        navigationItem.largeTitleDisplayMode = .never
+        let data = (try? store.receiptImage(id: receiptId, original: false)) ?? (try? store.receiptImage(id: receiptId))
+        rootView.state.image = data.flatMap(UIImage.init(data:))
+        rootView.state.remote = !hasOriginal
+        bindActions()
+        observation = ValueObservation.tracking { [receiptId, ledger] db in
+            let status = try LedgerStore.receipts(db, ledgerId: ledger.id).first { $0.receipt.id == receiptId }
+            let reply = try status?.runId.flatMap { runId in
+                try String.fetchOne(db, sql: """
+                    SELECT text FROM message WHERE agentRunId = ? AND role = 'assistant' AND kind = 'text' AND text <> ''
+                    ORDER BY createdAt DESC LIMIT 1
+                    """, arguments: [runId])
+            }
+            return Snapshot(status: status, card: try LedgerStore.receiptProposal(db, receiptId: receiptId), reply: reply)
+        }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] snapshot in
+            self?.snapshot = snapshot
+            self?.render()
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if !AISource.needsSignIn { session?.resume() }
+        render()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard recognizeOnAppear else { return }
+        recognizeOnAppear = false
+        recognize()
+    }
+
+    private func bindActions() {
+        rootView.onZoom = { [weak self] in self?.zoom() }
+        rootView.onAccept = { [weak self] in self?.accept() }
+        rootView.onEdit = { [weak self] in self?.edit() }
+        rootView.onRevise = { [weak self] in self?.revise() }
+        rootView.onRetry = { [weak self] in self?.recognize() }
+        rootView.onManual = { [weak self] in self?.writeExpense(nil, cardId: nil) }
+        rootView.onSignIn = { [weak self] in self?.askSignIn() }
+        rootView.onOpenExpense = { [weak self] in self?.openExpense() }
+        rootView.onOpenPlan = { [weak self] in self?.openPlan() }
+        rootView.onSelectPlan = { [weak self] plan in
+            self?.planChoice = plan.map { .plan($0.id) } ?? .declined
+            self?.render()
+        }
+        rootView.onSelectPlace = { [weak self] candidate in
+            self?.placeChoice = candidate.map(ProposalPlaceChoice.candidate) ?? .declined
+            self?.render()
+        }
+    }
+
+    private func render() {
+        var state = rootView.state
+        state.canAct = !readOnly
+        state.canRecognize = !readOnly && hasOriginal
+        state.planRow = nil
+        state.placeRow = nil
+        state.phase = phase(into: &state)
+        rootView.state = state
+    }
+
+    private func phase(into state: inout ReceiptResultState) -> ReceiptResultState.Phase {
+        guard let status = snapshot.status else { return .loading }
+        if let expenseId = status.receipt.expenseId { return recorded(expenseId, into: &state) }
+        if let planId = status.receipt.planId {
+            guard let plan = try? store.writer.read({ try Plan.fetchOne($0, key: planId.description) }), plan.deletedAt == nil else {
+                return .notice("这条行程已删除")
+            }
+            return .planned(plan)
+        }
+        if let card = snapshot.card { return proposal(card, into: &state) }
+        if status.runStatus == "running" || (starting && session?.isStreaming == true) { return .recognizing }
+        if !hasOriginal { return .idle(nil) }
+        if AISource.needsSignIn { return .signedOut }
+        if status.runStatus == nil { return .idle(AISource.unavailableReason) }
+        return .failed(status.failureDetail(reply: snapshot.reply))
+    }
+
+    private func recorded(_ expenseId: EntityID, into state: inout ReceiptResultState) -> ReceiptResultState.Phase {
+        do {
+            guard let expense = try store.writer.read({ try Expense.fetchOne($0, key: expenseId.description) }), expense.deletedAt == nil else {
+                return .notice("这笔消费已删除")
+            }
+            let draft = try store.editableExpense(id: expenseId).draft
+            let preview = try ProposalPreview.make(draft: draft, participants: try store.participants(ledgerId: ledger.id), ledger: ledger, store: store)
+            let (plan, place) = try store.writer.read { db in
+                let expense = try Expense.fetchOne(db, key: expenseId.description)
+                return (try expense?.planId.flatMap { try Plan.fetchOne(db, key: $0.description) },
+                        try expense?.placeId.flatMap { try Place.fetchOne(db, key: $0.description) })
+            }
+            state.planRow = plan.map { .fixed($0) }
+            state.placeRow = place.map { .fixed(name: [$0.name, $0.branch].compactMap { $0 }.joined(separator: " "), subtitle: $0.address) }
+            return .recorded(preview)
+        } catch {
+            return .notice(error.localizedDescription)
+        }
+    }
+
+    private func proposal(_ card: Message, into state: inout ReceiptResultState) -> ReceiptResultState.Phase {
+        if shownCard != card.id {
+            shownCard = card.id
+            placeCandidates = nil
+            placeChoice = nil
+            planChoice = nil
+        }
+        if card.kind == .booking {
+            let proposal = Result { try BookingProposal.decode(card.payload ?? "") }
+            let payment = (try? proposal.get().payment).map { payment in
+                Result {
+                    let json = String(decoding: try JSONEncoder().encode(payment), as: UTF8.self)
+                    return try ProposalPreview.make(payload: json, createdAt: card.createdAt, ledger: ledger, store: store).get()
+                }
+            }
+            state.myName = store.myName(in: ledger.id)
+            return .booking(proposal, payment: payment)
+        }
+        let preview = ProposalPreview.make(payload: card.payload, createdAt: card.createdAt, ledger: ledger, store: store)
+        let decoded = try? ExpenseProposal.decode(card.payload ?? "")
+        let occurredAt = (try? preview.get())?.occurredAt ?? card.createdAt
+        if ledger.isTrip {
+            let plans = (try? store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }) ?? []
+            state.planRow = .pending(decoded, plans: plans, ledger: ledger, occurredAt: occurredAt, choice: planChoice)
+        }
+        if let hint = decoded?.place {
+            if placeCandidates == nil, placeSearch != card.id { searchPlace(hint, card: card, occurredAt: occurredAt) }
+            state.placeRow = ProposalPlaceRow(hint: hint, candidates: placeCandidates, choice: placeChoice)
+        }
+        return .expense(preview)
+    }
+
+    private func searchPlace(_ hint: PlaceHint, card: Message, occurredAt: Date) {
+        placeSearch = card.id
+        Task { [weak self, ledger] in
+            let found = await PlaceSearch.search(hint: hint, ledgerId: ledger.id, occurredAt: occurredAt, receiptRunId: card.agentRunId)
+            guard let self, shownCard == card.id, placeCandidates == nil else { return }
+            placeCandidates = found
+            render()
+        }
+    }
+
+    private func recognize() {
+        guard !AISource.needsSignIn else { return askSignIn() }
+        guard let status = snapshot.status, let session else { return }
+        do {
+            starting = true
+            try session.recognizeReceipt(status)
+            render()
+        } catch {
+            starting = false
+            let alert = UIAlertController(title: "小票已保存，暂时无法识别", message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "稍后重试", style: .cancel))
+            alert.addLocalAISettings(from: self)
+            present(alert, animated: true)
+        }
+    }
+
+    private func askSignIn() {
+        presentSignIn(.receipt, onManual: { [weak self] in self?.writeExpense(nil, cardId: nil) }, onSignedIn: { [weak self] in
+            self?.render()
+            self?.recognize()
+        })
+    }
+
+    private func accept() {
+        guard let card = snapshot.card, let session, !rootView.state.busy else { return }
+        rootView.state.busy = true
+        Task {
+            defer { rootView.state.busy = false }
+            do {
+                if card.kind == .booking {
+                    await session.syncCards()
+                    try session.acceptBooking(card)
+                    return
+                }
+                let proposal = try ExpenseProposal.decode(card.payload ?? "")
+                guard try await ExpenseRateCompletion.ensure(currency: proposal.currency, ledgerId: ledger.id, from: self) else { return }
+                await session.syncCards()
+                let place = proposal.place.flatMap { ProposalPlaceRow.chosen(hint: $0, candidates: placeCandidates, choice: placeChoice) }
+                try session.accept(card, place: place, plan: planChoice)
+            } catch PlanError.notFound {
+                fail(message: "行程已变化，请重新发一次")
+            } catch {
+                fail(message: error.localizedDescription)
+            }
+        }
+    }
+
+    private func edit() {
+        guard let card = snapshot.card, let proposal = try? ExpenseProposal.decode(card.payload ?? "") else { return }
+        do {
+            let participants = try store.participants(ledgerId: ledger.id).map { (id: $0.id, name: $0.name) }
+            var draft = try proposal.draft(ledgerId: ledger.id, participants: participants, now: card.createdAt)
+            draft.planId = switch planChoice {
+            case .plan(let id): id
+            case .declined: nil
+            case nil: proposal.matchPlan(in: (try? store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }) ?? [])?.id
+            }
+            writeExpense(draft, cardId: card.id)
+        } catch {
+            fail(message: error.localizedDescription)
+        }
+    }
+
+    private func writeExpense(_ draft: ExpenseDraft?, cardId: EntityID?) {
+        ExpenseForm.present(from: self, ledger: ledger, draft: draft, save: { [session, store, receiptId] draft in
+            if let session { try await session.saveReceiptExpense(draft, receiptId: receiptId, cardId: cardId) }
+            else { try store.saveReceiptExpense(draft, receiptId: receiptId, cardId: cardId) }
+        })
+    }
+
+    private func revise() {
+        guard let card = snapshot.card, let chat = try? ChatViewController(ledger: ledger) else { return }
+        chat.revise(card: card.id)
+        navigationController?.pushViewController(chat, animated: true)
+    }
+
+    private func openExpense() {
+        guard let expenseId = snapshot.status?.receipt.expenseId else { return }
+        navigationController?.pushViewController(ExpenseDetailViewController(expenseId: expenseId, myParticipantId: ExpenseForm.myParticipantId(ledger)), animated: true)
+    }
+
+    private func openPlan() {
+        guard case .planned(let plan) = rootView.state.phase else { return }
+        let controller = LedgerViewController(ledger: ledger)
+        controller.journeyTarget = plan.startDate
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func zoom() {
+        let preview = QLPreviewController()
+        preview.dataSource = self
+        present(preview, animated: true)
+    }
+
+    private func fail(message: String) {
+        let alert = UIAlertController(title: "记账失败", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "好", style: .default))
+        present(alert, animated: true)
+    }
+}
+
+extension ReceiptResultViewController: QLPreviewControllerDataSource {
+    func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+
+    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem {
+        imageURL as NSURL
+    }
+}

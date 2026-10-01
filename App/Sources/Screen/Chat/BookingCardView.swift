@@ -20,11 +20,11 @@ struct BookingCardView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 VStack(spacing: 0) {
-                    planRow(proposal)
+                    BookingPlanRow(kind: proposal.booking.kind, title: Self.title(proposal), detail: Self.detail(proposal.booking))
                     switch payment {
                     case .success(let payment):
                         Divider().padding(.leading, 44)
-                        paymentRow(payment, kind: proposal.booking.kind)
+                        BookingPaymentRow(payment: payment, kind: proposal.booking.kind, myName: myName)
                     case .failure(let error):
                         Divider().padding(.leading, 44)
                         warning(error.localizedDescription).padding(.vertical, Spacing.s)
@@ -46,40 +46,6 @@ struct BookingCardView: View {
 
     private func warning(_ text: String) -> some View {
         Label(text, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.orange)
-    }
-
-    private func planRow(_ proposal: BookingProposal) -> some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            PlanTile(kind: proposal.booking.kind)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.title(proposal)).font(.body.weight(.medium))
-                Text(Self.detail(proposal.booking)).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, Spacing.s)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("booking-plan")
-    }
-
-    private func paymentRow(_ payment: ProposalPreview, kind: PlanKind) -> some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            IconTile(symbol: CategoryStyle.symbol(for: payment.category), color: Color(uiColor: CategoryStyle.color(for: payment.category)))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("预付 \(payment.total.formatted)").font(.body.weight(.medium)).monospacedDigit()
-                Text(paymentDetail(payment, kind: kind)).font(.footnote).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, Spacing.s)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("booking-payment")
-    }
-
-    private func paymentDetail(_ payment: ProposalPreview, kind: PlanKind) -> String {
-        let payer = payment.payer == myName ? "你付" : "\(payment.payer) 付"
-        let split = payment.lines.count == 1 ? payment.lines.first.map(ProposalCardView.shortSplit) : "\(payment.lines.count) 项"
-        return [payer, split, "挂在这条\(PlanStyle.label(for: kind))下"].compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -125,5 +91,51 @@ struct BookingCardView: View {
         let times = [booking.startTime, booking.endTime].compactMap { $0 }.joined(separator: "–")
         let confirmation = booking.confirmation.flatMap { $0.isEmpty ? nil : "确认号 \($0)" }
         return [dates, times.isEmpty ? nil : times, confirmation].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+struct BookingPlanRow: View {
+    var kind: PlanKind
+    var title: String
+    var detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            PlanTile(kind: kind)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.medium))
+                Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, Spacing.s)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("booking-plan")
+    }
+}
+
+struct BookingPaymentRow: View {
+    var payment: ProposalPreview
+    var kind: PlanKind
+    var myName: String?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            IconTile(symbol: CategoryStyle.symbol(for: payment.category), color: Color(uiColor: CategoryStyle.color(for: payment.category)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("预付 \(payment.total.formatted)").font(.body.weight(.medium)).monospacedDigit()
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, Spacing.s)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("booking-payment")
+    }
+
+    private var detail: String {
+        let payer = payment.payer == myName ? "你付" : "\(payment.payer) 付"
+        let split = payment.lines.count == 1 ? payment.lines.first.map(ProposalCardView.shortSplit) : "\(payment.lines.count) 项"
+        return [payer, split, "挂在这条\(PlanStyle.label(for: kind))下"].compactMap { $0 }.joined(separator: " · ")
     }
 }

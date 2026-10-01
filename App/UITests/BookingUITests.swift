@@ -15,6 +15,8 @@ final class BookingUITests: XCTestCase {
         XCTAssertTrue(plan.label.contains("那霸住宿 → "), "the booking card does not fill 那霸住宿: \(plan.label)")
         let payment = app.descendants(matching: .any)["booking-payment"]
         XCTAssertTrue(payment.exists && payment.label.contains("预付"), "the booking card has no prepayment row")
+        XCTAssertTrue(app.staticTexts["行程"].exists && app.staticTexts["记账"].exists, "the receipt page does not show 行程 and 记账")
+        XCTAssertFalse(app.buttons["receipt-edit"].exists, "a booking offers 在表单里改")
         keep(app, "booking-card")
 
         accept(app, expecting: "已记")
@@ -52,28 +54,23 @@ final class BookingUITests: XCTestCase {
         app.launchEnvironment["E2E_RECEIPT_FILE"] = fixture.path
         app.launchArguments = ["-debug-no-seed", "-relayBaseURL", relay, "-debug-open", "scan-receipt:\(name)"] + session
         app.launch()
-        let accept = app.buttons["booking-accept"]
-        XCTAssertTrue(accept.waitForExistence(timeout: 180), "no booking card for \(file)")
-        XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 180), "reply never finished")
+        XCTAssertTrue(app.navigationBars["小票"].waitForExistence(timeout: 20), "the receipt page did not open")
+        XCTAssertTrue(app.buttons["receipt-accept"].waitForExistence(timeout: 180), "no booking result for \(file)")
+        XCTAssertTrue(app.descendants(matching: .any)["booking-plan"].exists, "the result is not a booking")
         return app
     }
 
     private func accept(_ app: XCUIApplication, expecting paid: String?) {
-        let accept = app.buttons["booking-accept"]
-        reveal(app, accept)
-        accept.tap()
-        let accepted = app.descendants(matching: .any)["booking-accepted"]
-        XCTAssertTrue(accepted.waitForExistence(timeout: 20), "the booking card was not accepted")
-        XCTAssertTrue(accepted.label.contains("已更新行程"), "the accepted card says 「\(accepted.label)」")
-        if let paid { XCTAssertTrue(accepted.label.contains(paid), "the accepted card does not say 「\(paid)」") }
-        else { XCTAssertFalse(accepted.label.contains("已记"), "an unpaid booking says it recorded money") }
+        app.buttons["receipt-accept"].tap()
+        let accepted = app.descendants(matching: .any)["receipt-handled"]
+        XCTAssertTrue(accepted.waitForExistence(timeout: 20), "the booking was not accepted")
+        XCTAssertEqual(accepted.label, paid == nil ? "已更新行程" : "已入账")
+        XCTAssertTrue(app.buttons[paid == nil ? "receipt-open-plan" : "receipt-open-expense"].exists, "no way to open what was recorded")
         keep(app, "booking-accepted")
     }
 
     private func openJourney(_ app: XCUIApplication) -> XCUIElement {
-        let open = app.buttons["booking-open"]
-        reveal(app, open)
-        open.tap()
+        app.navigationBars["小票"].buttons.element(boundBy: 0).tap()
         let row = app.descendants(matching: .any).matching(identifier: "journey-plan")
             .matching(NSPredicate(format: "label CONTAINS '入住' AND label CONTAINS '订单'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20), "Journey does not show the stay as booked")
@@ -83,15 +80,6 @@ final class BookingUITests: XCTestCase {
 
     private func journeyPlan(_ app: XCUIApplication, _ title: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "journey-plan").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-    }
-
-    private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
-        for _ in 0..<20 where !(element.exists && element.isHittable) {
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        XCTAssertTrue(element.exists && element.isHittable, "\(element) is not on screen")
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {

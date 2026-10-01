@@ -13,6 +13,15 @@ public struct Receipt: Codable, FetchableRecord, PersistableRecord, Identifiable
 
     public static let unprocessedSQL = "expenseId IS NULL AND planId IS NULL"
     static let payloadReceiptSQL = "COALESCE(json_extract(m.payload, '$.receipt_id'), json_extract(m.payload, '$.payment.receipt_id'))"
+
+    static func pendingCardSQL(_ receiptId: String) -> String {
+        """
+        FROM message m JOIN agentRun ar ON ar.id = m.agentRunId
+        LEFT JOIN receiptInput ri ON ri.messageId = ar.userMessageId
+        WHERE (ri.receiptId = \(receiptId) OR \(payloadReceiptSQL) = CAST(\(receiptId) AS TEXT))
+            AND m.proposalState = 'pending' AND m.kind IN ('proposal', 'booking')
+        """
+    }
 }
 
 public struct ReceiptStatus: FetchableRecord, Sendable {
@@ -31,16 +40,33 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
     public var title: String {
         if receipt.expenseId != nil { return "已入账" }
         if receipt.planId != nil { return "已更新行程" }
-        if hasProposal { return "待确认入账" }
-        if runStatus == "running" { return "正在识别" }
+        if hasProposal { return "识别好了，等你确认" }
+        if runStatus == "running" { return "正在识别…" }
         if runStatus == nil { return "待识别" }
-        return "待重试 · 查看识别结果"
+        return "没认出来"
+    }
+
+    public func failureDetail(reply: String?) -> String? {
+        let code = (error ?? "").lowercased()
+        if code == "interrupted" { return "识别被打断了" }
+        if runStatus == "aborted" || code == "aborted" || code.contains("cancel") { return "识别已停止" }
+        if ["network", "offline", "internet", "timed out", "-1009", "-1001"].contains(where: code.contains) { return "网络不可用，请联网后重试" }
+        if ["unauthorized", "401", "expired"].contains(where: code.contains) { return "登录已过期，请重新登录" }
+        if code.contains("quota") { return "AI 额度已用完" }
+        if ["relay", "forbidden", "disabled", "server", "503", "502", "500"].contains(where: code.contains) { return "AI 暂不可用" }
+        if let error, error.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) { return error }
+        return reply
     }
 }
 
 extension LedgerStore {
     public static func openReceiptCount(_ db: Database, ledgerId: EntityID) throws -> Int {
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM receipt WHERE ledgerId = ? AND \(Receipt.unprocessedSQL)", arguments: [ledgerId.description]) ?? 0
+    }
+
+    public static func receiptProposal(_ db: Database, receiptId: EntityID) throws -> Message? {
+        try Message.fetchOne(db, sql: "SELECT m.* \(Receipt.pendingCardSQL("?1")) ORDER BY m.createdAt DESC, m.rowid DESC LIMIT 1",
+                             arguments: [receiptId])
     }
 
     static func proposalReceipt(_ db: Database, message: Message, receiptId: String?, ledgerId: EntityID) throws -> Receipt? {
@@ -93,9 +119,7 @@ extension LedgerStore {
     public static func receipts(_ db: Database, ledgerId: EntityID) throws -> [ReceiptStatus] {
         try ReceiptStatus.fetchAll(db, sql: """
             SELECT receipt.*, r.id AS runId, r.status AS runStatus, r.error,
-                EXISTS(SELECT 1 FROM message m JOIN agentRun ar ON ar.id = m.agentRunId
-                    LEFT JOIN receiptInput ri ON ri.messageId = ar.userMessageId
-                    WHERE (ri.receiptId = receipt.id OR \(Receipt.payloadReceiptSQL) = CAST(receipt.id AS TEXT)) AND m.proposalState = 'pending') AS hasProposal
+                EXISTS(SELECT 1 \(Receipt.pendingCardSQL("receipt.id"))) AS hasProposal
             FROM receipt LEFT JOIN agentRun r ON r.id = (
                 SELECT ar.id FROM agentRun ar JOIN receiptInput i ON i.messageId = ar.userMessageId
                 WHERE i.receiptId = receipt.id ORDER BY ar.rowid DESC LIMIT 1)

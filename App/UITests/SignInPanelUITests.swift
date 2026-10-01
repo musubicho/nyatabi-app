@@ -56,15 +56,17 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 15), "no sign-in panel after picking a receipt")
         XCTAssertEqual(title.label, "小票已保存，登录后马上识别")
         expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
-        XCTAssertTrue(app.navigationBars["待识别"].exists, "the receipt preview is not under the panel")
+        XCTAssertTrue(app.navigationBars["小票"].exists, "the receipt page is not under the panel")
         keep(app, "receipt-panel")
 
         app.buttons["sign-in-manual"].tap()
         XCTAssertTrue(app.staticTexts["记一笔"].waitForExistence(timeout: 10), "先自己填 did not open the expense form")
         app.buttons["取消"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["记一笔"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["receipt-notice"].waitForExistence(timeout: 10), "the receipt page shows no sign-in card")
+        keep(app, "receipt-signed-out")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["小票 · 待识别"].waitForExistence(timeout: 10), "the receipt is not listed as 待识别")
+        XCTAssertTrue(app.staticTexts["待识别"].waitForExistence(timeout: 10), "the receipt is not listed as 待识别")
     }
 
     func testSignedInHomeSentenceGoesStraightToTheChat() throws {

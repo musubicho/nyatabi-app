@@ -93,12 +93,13 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     func open(_ id: String) {
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
+        if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
         guard let controller = makeController(id) else { return }
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    private func scanSampleReceipt(ledgerName: String) {
+    private func scanSampleReceipt(ledgerName: String, remote: Bool = false) {
         let store = AppServices.store
         let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "e2e-receipt.jpg")
         let fallback = ProcessInfo.processInfo.environment["E2E_RECEIPT_FILE"].map { URL(filePath: $0) }
@@ -109,7 +110,8 @@ final class DebugViewController: UIHostingController<DebugView> {
         let activity = LedgerViewController(ledger: ledger)
         navigationController?.pushViewController(activity, animated: false)
         activity.loadViewIfNeeded()
-        activity.openReceipt(receipt.id, recognize: true)
+        if remote { try? FileManager.default.removeItem(at: store.receiptDirectory.appending(path: receipt.id.description)) }
+        activity.openReceipt(receipt.id, recognize: !remote)
     }
 
     private func seedBookingTrip(name: String) {

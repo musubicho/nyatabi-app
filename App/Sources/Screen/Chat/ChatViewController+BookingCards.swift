@@ -17,13 +17,7 @@ extension ChatViewController {
                     return try ProposalPreview.make(payload: json, createdAt: message.createdAt, ledger: ledger, store: store).get()
                 }
             }
-            let myName = ledger.flatMap { ledger in
-                try? store.writer.read { db in
-                    try String.fetchOne(db, sql: """
-                        SELECT p.name FROM member m JOIN participant p ON p.id = m.participantId WHERE m.ledgerId = ? AND m.actorId = ?
-                        """, arguments: [ledger.id.description, store.actorId.description])
-                }
-            }
+            let myName = ledger.flatMap { store.myName(in: $0.id) }
             cell.contentConfiguration = UIHostingConfiguration {
                 BookingCardView(state: message.proposalState ?? .dismissed, proposal: proposal, payment: payment, myName: myName,
                                 error: cardErrors[message.id],
@@ -57,5 +51,14 @@ extension ChatViewController {
         let controller = LedgerViewController(ledger: ledger)
         controller.journeyTarget = date
         navigationController?.pushViewController(controller, animated: true)
+    }
+}
+
+extension LedgerStore {
+    func myName(in ledgerId: EntityID) -> String? {
+        try? writer.read { db in
+            try String.fetchOne(db, sql: "SELECT p.name FROM member m JOIN participant p ON p.id = m.participantId WHERE m.ledgerId = ? AND m.actorId = ?",
+                                arguments: [ledgerId.description, actorId.description])
+        }
     }
 }

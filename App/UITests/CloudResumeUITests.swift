@@ -40,12 +40,9 @@ final class CloudResumeUITests: XCTestCase {
                                "-debug-open", "scan-receipt:\(env["E2E_LEDGER"] ?? "Sync QA 0929")"]
         if let session = env["E2E_SESSION"] { app.launchArguments += ["-account-session", session] }
         app.launch()
-        let accept = app.buttons.matching(identifier: "记账")
-        XCTAssertTrue(accept.firstMatch.waitForExistence(timeout: 120), "no card for the receipt")
-        waitForReply(app)
-        let before = app.buttons.matching(identifier: "已记账").count
-        accept.allElementsBoundByIndex.last!.tap()
-        XCTAssertTrue(NSPredicate(format: "count > %d", before).wait(for: app.buttons.matching(identifier: "已记账"), timeout: 20))
+        XCTAssertTrue(app.buttons["receipt-accept"].waitForExistence(timeout: 120), "no result for the receipt")
+        app.buttons["receipt-accept"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 20), "the receipt was not recorded")
     }
 
     func testTheNewLedgerAssistantFillsTheFormFromTheCloud() {

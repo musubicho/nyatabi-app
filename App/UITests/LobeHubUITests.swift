@@ -54,16 +54,12 @@ final class LobeHubUITests: XCTestCase {
 
     func testAReceiptPhotoIsReadThroughLobeHub() {
         let app = launch("scan-receipt:\(ledger)")
-        let total = env["E2E_RECEIPT_TOTAL"].map { "¥\($0).00" } ?? "¥"
-        let title = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", total)).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 120), "no card for the receipt")
-        let below = { app.buttons.matching(identifier: "记账").allElementsBoundByIndex.filter { $0.frame.minY > title.frame.minY }.min { $0.frame.minY < $1.frame.minY } }
-        for _ in 0..<4 where below()?.isHittable != true { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
-        let accept = try? XCTUnwrap(below())
-        XCTAssertTrue(accept?.isHittable == true, "the receipt card cannot be tapped")
-        let accepted = app.buttons.matching(identifier: "已记账").count
-        accept?.tap()
-        let grew = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > %d", accepted), object: app.buttons.matching(identifier: "已记账"))
-        XCTAssertEqual(XCTWaiter.wait(for: [grew], timeout: 20), .completed, "the receipt card was not accepted")
+        let accept = app.buttons["receipt-accept"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 120), "no result for the receipt")
+        if let total = env["E2E_RECEIPT_TOTAL"] {
+            XCTAssertTrue(app.staticTexts["receipt-amount"].label.contains(total), "amount is \(app.staticTexts["receipt-amount"].label)")
+        }
+        accept.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 20), "the receipt was not recorded")
     }
 }
