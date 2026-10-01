@@ -19,3 +19,11 @@
 ## Model and rerunning
 
 Live evals read the model from the environment (`support.ts`): `EVAL_API_KEY` (or `DEEPSEEK_API_KEY`), `EVAL_MODEL` (default `deepseek-flash`), `EVAL_BASE_URL` (default `https://api.deepseek.com/anthropic`), `EVAL_API`, `EVAL_PROVIDER`, `EVAL_CONTEXT_WINDOW`. After a model, prompt or context change, rerun the evals it touches into a new `results/<date>-<name>/` directory and compare with the previous one. Each results directory has a `summary.md` with the date, model, command and table, next to the raw JSON.
+
+## Result directories added with 06 / 08c
+
+| Directory | Script | Headline |
+|---|---|---|
+| `results/2026-10-01-expense-plan/` | `expense-plan.ts` | 12/12 linked correctly, 0 wrong links, 0 validation errors (pass line ≥ 10/12, 0 wrong) |
+| `results/2026-10-01-cache-bench-08c/` | `cache-bench.ts --live` | 96.9% overall, 97.0% steady, 0 prefix breaks (run2: 96.2% / 97.0% / 0) |
+| `results/2026-10-01-smoke-08c/` | `plan-changes.ts`, `receipt.ts`, `reference-tool.ts` | Same cards and answers as `2026-10-01-smoke`; 「这个账本」 0 times in the plan-changes reply |
