@@ -12,11 +12,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
         self.window = window
         AppServices.startSyncIfNeeded()
-        if let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL {
-            JoinCoordinator.open(url, in: navigation)
-        }
+        let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL
+        let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? false
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
+        if !joining, !arguments.contains("-debug-open") { FirstLaunch.begin(in: navigation) }
         if let index = arguments.firstIndex(of: "-debug-open") {
             let debug = DebugViewController()
             navigation.pushViewController(debug, animated: false)
@@ -24,6 +24,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 debug.open(arguments[index + 1])
             }
         }
+        #else
+        if !joining { FirstLaunch.begin(in: navigation) }
         #endif
     }
 

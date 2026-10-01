@@ -2,8 +2,17 @@ import LedgerDomain
 import LedgerPersistence
 import SwiftUI
 
+struct LedgerMonthStat {
+    var label: String
+    var count: Int
+    var average: String?
+    var canGoBack: Bool
+    var canGoForward: Bool
+}
+
 struct LedgerHeaderCard: View {
     var ledger: Ledger
+    var plans: [Plan]
     var participants: [Participant]
     var total: Money
     var missingRates: [String]
@@ -11,10 +20,12 @@ struct LedgerHeaderCard: View {
     var settlement: Settlement
     var myParticipantId: EntityID?
     var isReadOnly: Bool
+    var month: LedgerMonthStat?
     var onSettlement: () -> Void
     var onStats: () -> Void
     var onMap: () -> Void
     var onWrite: () -> Void
+    var onMonth: (Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -25,17 +36,27 @@ struct LedgerHeaderCard: View {
                 Text(ledger.name).font(.title2.weight(.bold)).lineLimit(2).padding(.trailing, 88)
                 Text("\(participants.count) 人 · 结算 \(ledger.settlementCurrency)").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
-            if let progress { KnotCord(day: progress).frame(height: 24) }
-            HStack(alignment: .top, spacing: Spacing.l) {
-                stat(title: balanceTitle, link: "分账", value: balanceValue, tint: balanceColor, footnote: pendingText, stamped: isSettled, action: onSettlement)
-                Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 44)
-                stat(title: missingRates.isEmpty ? "累计消费" : "累计消费 · 部分", link: "统计", value: total.formatted, tint: .primary,
-                     footnote: "\(expenseCount) 笔", action: onStats)
-            }
-            .padding(.top, Spacing.m)
-            .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
-            if !missingRates.isEmpty {
-                Text("缺少 \(missingRates.joined(separator: "、")) 汇率，未计入").font(.caption).foregroundStyle(.orange)
+            if let cord { KnotCord(day: cord).frame(height: 24) }
+            if case .upcoming = stage, let start = ledger.startsOn, let end = ledger.endsOn {
+                TripProgressGrid(progress: TripProgress(plans: plans, startsOn: start, endsOn: end))
+            } else {
+                HStack(alignment: .top, spacing: Spacing.l) {
+                    if month == nil || participants.count > 1 {
+                        stat(title: balanceTitle, link: "分账", value: balanceValue, tint: balanceColor, footnote: pendingText, stamped: isSettled, action: onSettlement)
+                        Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 44)
+                    }
+                    if let month {
+                        monthStat(month)
+                    } else {
+                        stat(title: missingRates.isEmpty ? "累计消费" : "累计消费 · 部分", link: "统计", value: total.formatted, tint: .primary,
+                             footnote: "\(expenseCount) 笔", action: onStats)
+                    }
+                }
+                .padding(.top, Spacing.m)
+                .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+                if !missingRates.isEmpty {
+                    Text("缺少 \(missingRates.joined(separator: "、")) 汇率，未计入").font(.caption).foregroundStyle(.orange)
+                }
             }
             HStack(spacing: Spacing.s) {
                 HStack(spacing: -8) {
@@ -61,19 +82,70 @@ struct LedgerHeaderCard: View {
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    private var progress: TripDay? { TripDay.progress(startsOn: ledger.startsOn, endsOn: ledger.endsOn, on: Date()) }
+    private var stage: TripStage? { TripStage(ledger: ledger, now: .now) }
+
+    private var dayCount: Int {
+        (ledger.startsOn.flatMap { start in ledger.endsOn.flatMap { LocalClock.days(from: start, to: $0) } } ?? 0) + 1
+    }
+
+    private var cord: TripDay? {
+        switch stage {
+        case .inProgress(let day, let count): TripDay(index: day, count: count)
+        case .finished: TripDay(index: dayCount + 1, count: dayCount)
+        case .upcoming, nil: nil
+        }
+    }
 
     private var caption: String? {
-        guard let progress, let start = ledger.startsOn, let end = ledger.endsOn else { return nil }
-        let total = "全\(KanjiNumber.string(progress.count))日"
-        if (1...progress.count).contains(progress.index) { return "第\(KanjiNumber.string(progress.index))日 · \(total)" }
-        return "\(Self.kanjiDay(start, withMonth: true)) – \(Self.kanjiDay(end, withMonth: start.prefix(7) != end.prefix(7))) · \(total)"
+        guard let stage, let start = ledger.startsOn, let end = ledger.endsOn else { return nil }
+        switch stage {
+        case .upcoming(let days): return days == 1 ? "明天出发" : "出发前 · 还有 \(days) 天"
+        case .inProgress(let day, let count): return "第\(KanjiNumber.string(day))日 · 全\(KanjiNumber.string(count))日"
+        case .finished:
+            return "\(Self.kanjiDay(start, withMonth: true)) – \(Self.kanjiDay(end, withMonth: start.prefix(7) != end.prefix(7))) · 全\(KanjiNumber.string(dayCount))日"
+        }
     }
 
     private static func kanjiDay(_ day: String, withMonth: Bool) -> String {
         let parts = day.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return day }
         return (withMonth ? "\(KanjiNumber.string(parts[1]))月" : "") + "\(KanjiNumber.string(parts[2]))日"
+    }
+
+    private func monthStat(_ month: LedgerMonthStat) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 0) {
+                monthStep("chevron.left", "上个月", id: "month-previous", enabled: month.canGoBack, by: -1)
+                Text(month.label).foregroundStyle(Color(uiColor: .label)).accessibilityIdentifier("ledger-month")
+                monthStep("chevron.right", "下个月", id: "month-next", enabled: month.canGoForward, by: 1)
+            }
+            .font(.caption.weight(.semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
+            .padding(.leading, -8)
+            .frame(height: 16)
+            Button(action: onStats) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(total.formatted).font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text("\(month.count) 笔" + (month.average.map { " · 日均 \($0)" } ?? "")).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ledger-month-total")
+        }
+    }
+
+    private func monthStep(_ symbol: String, _ label: String, id: String, enabled: Bool, by delta: Int) -> some View {
+        Button { onMonth(delta) } label: {
+            Image(systemName: symbol).frame(width: 28, height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.3)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
     }
 
     private func stat(title: String, link: String, value: String?, tint: Color, footnote: String?, stamped: Bool = false, action: @escaping () -> Void) -> some View {

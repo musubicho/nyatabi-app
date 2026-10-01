@@ -43,7 +43,7 @@ extension AppServices {
         case .gone: "邀请已失效，请对方重新分享"
         case .offline: "网络不可用，请联网后重试"
         case .identityLost: "这台设备的同步身份已失效"
-        case .forbidden: "你已不在这个账本中"
+        case .forbidden: "你已不在成员中"
         default: error.localizedDescription
         }
     }

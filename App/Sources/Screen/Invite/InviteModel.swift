@@ -77,7 +77,7 @@ final class InviteModel {
 
     func leave() async -> Bool {
         var left = false
-        await attempt("没能退出共享") {
+        await attempt("没能退出") {
             try await AppServices.sync.leave(ledgerId: ledger.id)
             left = true
         }

@@ -165,3 +165,63 @@ private func day(_ journey: Journey, _ date: String) throws -> Journey.Day {
     try trip.store.updateExpense(id: bill.id, fixed, expectedVersion: editable.version)
     #expect(try trip.store.editableExpense(id: bill.id).draft.planId == nil)
 }
+
+private func shape(_ segments: [Journey.Segment]) -> [[String]] {
+    segments.map { segment in
+        switch segment {
+        case .day(let day): [day.date]
+        case .blank(let days): days.map(\.date)
+        }
+    }
+}
+
+private func blankRuns(_ segments: [Journey.Segment]) -> Int {
+    segments.count { if case .blank = $0 { true } else { false } }
+}
+
+@Test func blankTripDaysCollapseIntoRuns() throws {
+    let trip = try Trip(startsOn: "2026-12-15", endsOn: "2026-12-19")
+    let all = try trip.journey().segments(expanded: [], keepOpen: nil)
+    #expect(shape(all) == [["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"]])
+    #expect(blankRuns(all) == 1)
+
+    try trip.plan(.sight, "浅草寺", "2026-12-17")
+    let split = try trip.journey().segments(expanded: [], keepOpen: nil)
+    #expect(shape(split) == [["2026-12-15", "2026-12-16"], ["2026-12-17"], ["2026-12-18", "2026-12-19"]])
+    #expect(blankRuns(split) == 2)
+}
+
+@Test func aSingleBlankDayStaysOpen() throws {
+    let trip = try Trip(startsOn: "2026-12-15", endsOn: "2026-12-17")
+    try trip.plan(.sight, "浅草寺", "2026-12-15")
+    try trip.plan(.sight, "上野", "2026-12-17")
+    #expect(blankRuns(try trip.journey().segments(expanded: [], keepOpen: nil)) == 0)
+}
+
+@Test func lodgingNightsAloneStillCountAsBlank() throws {
+    let trip = try Trip(startsOn: "2026-12-15", endsOn: "2026-12-19")
+    try trip.plan(.lodging, "那霸住宿", "2026-12-15", end: ("2026-12-18", "11:00"))
+    let segments = try trip.journey().segments(expanded: [], keepOpen: nil)
+    #expect(shape(segments) == [["2026-12-15"], ["2026-12-16", "2026-12-17"], ["2026-12-18"], ["2026-12-19"]])
+}
+
+@Test func expandedRunsAndTodaySplitBackIntoDays() throws {
+    let trip = try Trip(startsOn: "2026-12-15", endsOn: "2026-12-19")
+    let journey = try trip.journey()
+    #expect(blankRuns(journey.segments(expanded: ["2026-12-15"], keepOpen: nil)) == 0)
+    #expect(journey.segments(expanded: ["2026-12-15"], keepOpen: nil).count == 5)
+    let today = journey.segments(expanded: [], keepOpen: "2026-12-17")
+    #expect(shape(today) == [["2026-12-15", "2026-12-16"], ["2026-12-17"], ["2026-12-18", "2026-12-19"]])
+    #expect(blankRuns(today) == 2)
+}
+
+@Test func anExpandedRunStaysOpenAfterAPlanLandsOnItsFirstDay() throws {
+    let trip = try Trip(startsOn: "2026-12-15", endsOn: "2026-12-19")
+    #expect(blankRuns(try trip.journey().segments(expanded: ["2026-12-17"], keepOpen: nil)) == 0)
+    let expanded: Set<String> = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"]
+    try trip.plan(.sight, "浅草寺", "2026-12-15")
+    let segments = try trip.journey().segments(expanded: expanded, keepOpen: nil)
+    #expect(blankRuns(segments) == 0)
+    #expect(segments.count == 5)
+    #expect(blankRuns(try trip.journey().segments(expanded: ["2026-12-15"], keepOpen: nil)) == 1)
+}

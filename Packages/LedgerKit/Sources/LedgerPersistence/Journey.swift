@@ -16,6 +16,11 @@ public struct Journey: Hashable, Sendable {
         public var totals: [Money]
     }
 
+    public enum Segment: Hashable, Sendable {
+        case day(Day)
+        case blank([Day])
+    }
+
     public var days: [Day]
     public var ideas: [EntityID]
     public var timeZone: String
@@ -62,6 +67,25 @@ public struct Journey: Hashable, Sendable {
         }
     }
 
+    public func segments(expanded: Set<String>, keepOpen: String?) -> [Segment] {
+        var segments: [Segment] = []
+        var run: [Day] = []
+        func flush() {
+            if run.count >= 2, !run.contains(where: { expanded.contains($0.date) }) { segments.append(.blank(run)) } else { segments += run.map(Segment.day) }
+            run = []
+        }
+        for day in days {
+            if day.isBlank, day.date != keepOpen {
+                run.append(day)
+            } else {
+                flush()
+                segments.append(.day(day))
+            }
+        }
+        flush()
+        return segments
+    }
+
     struct Order: Comparable {
         var rank: Int
         var instant: Date
@@ -70,5 +94,11 @@ public struct Journey: Hashable, Sendable {
         static func < (lhs: Order, rhs: Order) -> Bool {
             (lhs.rank, lhs.instant, lhs.created) < (rhs.rank, rhs.instant, rhs.created)
         }
+    }
+}
+
+extension Journey.Day {
+    public var isBlank: Bool {
+        tripDay != nil && items.allSatisfy { if case .night = $0 { true } else { false } }
     }
 }

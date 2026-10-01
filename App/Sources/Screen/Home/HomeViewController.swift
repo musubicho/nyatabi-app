@@ -5,8 +5,8 @@ import SwiftUI
 import UIKit
 
 final class HomeViewController: UICollectionViewController {
-    private enum Section: Hashable { case hero, trips, ledgers, archived }
-    private enum Item: Hashable { case empty, hero(EntityID), ledger(EntityID), archivedToggle }
+    private enum Section: Hashable { case hero, trips, ledgers, archived, empty }
+    private enum Item: Hashable { case empty, hero(EntityID), tripPrompt, ledger(EntityID), archivedToggle }
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     var rows: [HomeRow] = []
     var targetChoice: HomeTarget?
@@ -18,19 +18,38 @@ final class HomeViewController: UICollectionViewController {
     let bottomBar = UIStackView()
     private let profileButton = UIButton(type: .custom)
     private var showsArchived = false
+    var emptyMode = HomeEmptyView.Mode.start {
+        didSet {
+            bottomBar.isHidden = emptyMode != .start
+            navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "home-add" }?.isHidden = emptyMode != .start
+            reload()
+        }
+    }
     private var active: [HomeRow] { rows.filter { $0.ledger.archivedAt == nil } }
+    private var open: Set<EntityID> { Set(active.filter(\.open).map(\.id)) }
+    private var writable: Set<EntityID> { Set(active.filter { !$0.isReadOnly }.map(\.id)) }
+    private var activity: [EntityID: Date] {
+        Dictionary(uniqueKeysWithValues: active.compactMap { row in row.lastActivity.map { (row.id, $0) } })
+    }
+    private var lastOpened: EntityID? { UserDefaults.standard.string(forKey: "lastOpenedLedger").flatMap(EntityID.init) }
     var choosable: [HomeRow] {
-        active.filter { !$0.isReadOnly && (TripStage(ledger: $0.ledger, now: Date()) != .finished || $0.id == target?.id) }
+        let ledgers = HomePicker.choosable(active.map(\.ledger), writable: writable, open: open, activity: activity, now: Date())
+        let target = target
+        let rows = ledgers.compactMap { ledger in active.first { $0.id == ledger.id } }
+        guard let target, !rows.contains(where: { $0.id == target.id }) else { return rows }
+        return rows + [target]
     }
     var target: HomeRow? {
-        let writable = Set(active.filter { !$0.isReadOnly }.map(\.id))
-        return HomePicker.target(targetChoice, ledgers: active.map(\.ledger), writable: writable, now: Date())
+        HomePicker.target(targetChoice, ledgers: active.map(\.ledger), writable: writable, open: open, lastOpened: lastOpened,
+                          activity: activity, now: Date())
             .flatMap { ledger in active.first { $0.id == ledger.id } }
     }
     var hero: HomeRow? {
-        HomePicker.featured(active.map(\.ledger), now: Date()).flatMap { featured in active.first { $0.id == featured.id } }
+        HomePicker.featured(active.map(\.ledger), open: open, lastOpened: lastOpened, activity: activity, now: Date())
+            .flatMap { featured in active.first { $0.id == featured.id } }
     }
     private var observation: AnyDatabaseCancellable?
+    private var observedDay: Date?
     private var clockTimer: Timer?
     private var profileObservation: AnyDatabaseCancellable?
 
@@ -97,6 +116,7 @@ final class HomeViewController: UICollectionViewController {
     }
 
     @objc func refreshForClock() {
+        if let observedDay, observedDay != Calendar.current.startOfDay(for: Date()) { observeRows() }
         reload()
         updateComposer()
         clockTimer?.invalidate()
@@ -113,53 +133,16 @@ final class HomeViewController: UICollectionViewController {
         configureComposer()
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.significantTimeChangeNotification, object: nil)
+        observeRows()
         let actorId = AppServices.actorId
         profileObservation = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId) }.start(
             in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] _ in self?.refreshProfile() })
-        observation = ValueObservation.tracking { db in
-            let calendar = Calendar.current
-            let dayStart = calendar.startOfDay(for: Date())
-            let today = dayStart..<(calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400))
-            return try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
-                let stats = try LedgerStore.fetchStats(db, ledgerId: ledger.id)
-                let settlement = try LedgerStore.fetchSettlement(db, ledgerId: ledger.id)
-                let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == actorId.description).fetchOne(db)?.participantId
-                let net = settlement.rows.first { $0.participantId == me }?.net
-                let incomplete = !stats.missingRates.isEmpty || !settlement.missingRates.isEmpty
-                let status: String
-                let tone: HomeRow.Tone
-                if incomplete { status = "缺少汇率"; tone = .warning }
-                else if let net, net.minor != 0 {
-                    status = "\(net.minor > 0 ? "你应收" : "你应付") \(Money(minor: abs(net.minor), currency: net.currency).formatted)"
-                    tone = net.minor > 0 ? .receive : .owe
-                } else { status = stats.categories.isEmpty ? "还没有消费" : "已两清"; tone = .neutral }
-                let todayStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: today)
-                let todayCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM expense WHERE ledgerId = ? AND deletedAt IS NULL AND occurredAt >= ? AND occurredAt < ?",
-                                                  arguments: [ledger.id.description, today.lowerBound, today.upperBound]) ?? 0
-                let people = try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
-                let lastMerchant = try String.fetchOne(db, sql: "SELECT merchant FROM expense WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY occurredAt DESC LIMIT 1",
-                                                       arguments: [ledger.id.description])
-                let activity = try Row.fetchOne(db, sql: """
-                        SELECT COUNT(*) AS count, MIN(occurredAt) AS first, MAX(COALESCE(endsAt, occurredAt)) AS last, MAX(createdAt) AS touched
-                        FROM expense WHERE ledgerId = ? AND deletedAt IS NULL
-                        """, arguments: [ledger.id.description])
-                return HomeRow(
-                    ledger: ledger,
-                    members: people.count,
-                    total: Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency),
-                    status: status, tone: tone, net: net,
-                    today: Money(minor: todayStats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency),
-                    todayCount: todayCount,
-                    faces: people.map { .init(name: $0.name, avatar: $0.avatar) },
-                    lastMerchant: lastMerchant,
-                    expenseCount: activity?["count"] ?? 0,
-                    firstAt: activity?["first"], lastAt: activity?["last"],
-                    touchedAt: activity?["touched"] ?? ledger.createdAt,
-                    isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id),
-                    plans: !ledger.isTrip ? [] : try LedgerStore.fetchPlans(db, ledgerId: ledger.id)
-                )
-            }.sorted { $0.touchedAt > $1.touchedAt }
-        }.start(
+    }
+
+    private func observeRows() {
+        let actorId = AppServices.actorId
+        observedDay = Calendar.current.startOfDay(for: Date())
+        observation = ValueObservation.tracking { try HomeRow.fetchAll($0, actorId: actorId) }.start(
             in: AppServices.store.writer,
             scheduling: .immediate,
             onError: { [weak self] error in self?.showError(error) },
@@ -194,9 +177,22 @@ final class HomeViewController: UICollectionViewController {
         present(UIHostingController(rootView: form), animated: true)
     }
 
-    func openLedger(_ ledger: Ledger) {
+    func openLedger(_ ledger: Ledger, opensSettlement: Bool = false) {
         UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
-        navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: true)
+        navigationController?.pushViewController(LedgerViewController(ledger: ledger, opensSettlement: opensSettlement), animated: true)
+    }
+
+    func askWhereTo() {
+        targetChoice = .newTrip
+        targetChosenExplicitly = true
+        updateComposer()
+        composer.focusInput(true)
+    }
+
+    private func addDaily() {
+        let name = (try? AppServices.store.profile()?.displayName) ?? ""
+        guard !name.isEmpty else { return FirstLaunch.presentWelcome(over: navigationController ?? self) }
+        perform { _ = try AppServices.store.createDaily(myName: name) }
     }
 
     func showError(_ error: Error, offersAISettings: Bool = false) {
@@ -219,6 +215,10 @@ final class HomeViewController: UICollectionViewController {
 
     private func render(_ rows: [HomeRow]) {
         self.rows = rows
+        if !rows.isEmpty {
+            FirstLaunch.done = true
+            if emptyMode != .start { emptyMode = .start }
+        }
         refreshForClock()
     }
 
@@ -292,22 +292,37 @@ final class HomeViewController: UICollectionViewController {
             cell.configurationUpdateHandler = nil
             switch item {
             case .empty:
+                let hasArchived = rows.contains { $0.ledger.archivedAt != nil }
                 cell.contentConfiguration = UIHostingConfiguration {
-                    HomeEmptyView { [weak self] in self?.create(.trip) }
+                    HomeEmptyView(mode: emptyMode, hasArchived: hasArchived,
+                                  onAsk: { [weak self] in self?.askWhereTo() },
+                                  onManual: { [weak self] in self?.create(.trip) },
+                                  onDaily: { [weak self] in self?.addDaily() },
+                                  onRetry: { [weak self] in self.map(FirstLaunch.restore) },
+                                  onStartLocally: { [weak self] in self.map(FirstLaunch.startLocally) })
                 }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 return
             case .hero(let id):
                 guard let row = rows.first(where: { $0.id == id }) else { return }
                 let now = Date()
+                let returned = HomePicker.isReturned(row.ledger, open: row.open ? [row.id] : [], now: now)
                 cell.contentConfiguration = UIHostingConfiguration {
                     HomeHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: now),
-                                   stage: TripStage(ledger: row.ledger, now: now),
-                                   next: TripProgress.nextPlan(row.plans, now: now, timeZone: HomePicker.zone(of: row.ledger)),
-                                   onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
-                                   onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
-                                   onOpen: { [weak self] in self?.openLedger(row.ledger) },
-                                   onNavigate: { [weak self] plan in self?.navigate(to: plan) })
+                                 stage: TripStage(ledger: row.ledger, now: now), returned: returned,
+                                 next: TripProgress.nextPlan(row.plans, now: now, timeZone: HomePicker.zone(of: row.ledger)),
+                                 onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
+                                 onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
+                                 onOpen: { [weak self] in self?.openLedger(row.ledger) },
+                                 onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
+                                 onFinish: { [weak self] in self?.confirmArchive(row) },
+                                 onNavigate: { [weak self] plan in self?.navigate(to: plan) })
+                }.margins(.all, 0)
+                cell.backgroundConfiguration = .clear()
+                return
+            case .tripPrompt:
+                cell.contentConfiguration = UIHostingConfiguration {
+                    HomeTripPrompt(onAsk: { [weak self] in self?.askWhereTo() }, onManual: { [weak self] in self?.create(.trip) })
                 }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 return
@@ -316,14 +331,14 @@ final class HomeViewController: UICollectionViewController {
                 let open = showsArchived
                 cell.contentConfiguration = UIHostingConfiguration {
                     HStack(spacing: Spacing.s) {
-                        Text("已完成 · \(count) 本").font(.subheadline).foregroundStyle(.secondary)
+                        Text("已完成 · \(count)").font(.subheadline).foregroundStyle(.secondary)
                         Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                             .rotationEffect(.degrees(open ? 0 : -90))
                         Spacer()
                         SettledStamp(size: 28)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("已完成 \(count) 本")
+                    .accessibilityLabel("已完成 \(count)")
                     .accessibilityAddTraits(.isButton)
                 }.margins(.horizontal, Spacing.xs).margins(.vertical, Spacing.s)
                 cell.backgroundConfiguration = .clear()
@@ -343,7 +358,7 @@ final class HomeViewController: UICollectionViewController {
             }
         }
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] cell, _, indexPath in
-            let title = dataSource.sectionIdentifier(for: indexPath.section) == .trips ? "其他旅行" : "长期账本"
+            let title = dataSource.sectionIdentifier(for: indexPath.section) != .trips ? "账本" : hero?.ledger.isTrip == true ? "其他旅行" : "旅行"
             cell.contentConfiguration = UIHostingConfiguration {
                 HStack(spacing: Spacing.s) {
                     RoundedRectangle(cornerRadius: 1.5).fill(Color.accentColor).frame(width: 7, height: 7).rotationEffect(.degrees(45))
@@ -365,12 +380,13 @@ final class HomeViewController: UICollectionViewController {
         guard isViewLoaded else { return }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         let hero = hero
+        let now = Date()
+        let trips = HomePicker.otherTrips(active.map(\.ledger), featured: hero?.ledger, now: now)
         if let hero {
             snapshot.appendSections([.hero])
             snapshot.appendItems([.hero(hero.id)], toSection: .hero)
+            if !hero.ledger.isTrip { snapshot.appendItems([.tripPrompt], toSection: .hero) }
         }
-        let now = Date()
-        let trips = HomePicker.otherTrips(active.map(\.ledger), featured: hero?.ledger, now: now)
         if !trips.isEmpty {
             snapshot.appendSections([.trips])
             snapshot.appendItems(trips.map { .ledger($0.id) }, toSection: .trips)
@@ -380,14 +396,14 @@ final class HomeViewController: UICollectionViewController {
             snapshot.appendSections([.ledgers])
             snapshot.appendItems(ledgers.map { .ledger($0.id) }, toSection: .ledgers)
         }
+        if active.isEmpty {
+            snapshot.appendSections([.empty])
+            snapshot.appendItems([.empty])
+        }
         let archived = rows.filter { $0.ledger.archivedAt != nil }
         if !archived.isEmpty {
             snapshot.appendSections([.archived])
             snapshot.appendItems([.archivedToggle] + (showsArchived ? archived.map { .ledger($0.id) } : []), toSection: .archived)
-        }
-        if rows.isEmpty, !snapshot.sectionIdentifiers.contains(.ledgers) {
-            snapshot.appendSections([.ledgers])
-            snapshot.appendItems([.empty])
         }
         let previous = Set(dataSource.snapshot().itemIdentifiers)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { previous.contains($0) })
@@ -424,9 +440,9 @@ final class HomeViewController: UICollectionViewController {
             if row.ledger.archivedAt != nil {
                 actions.append(UIAction(title: "重新打开", image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.perform { try AppServices.store.unarchiveLedger(id: row.id) } })
             } else {
-                actions.append(UIAction(title: "记一笔到这里", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in self?.compose(in: row) })
+                actions.append(UIAction(title: "记一笔", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in self?.writeManually(in: row.ledger) })
                 actions.append(UIAction(title: "标记为已完成", image: UIImage(systemName: "checkmark.seal")) { [weak self] _ in self?.confirmArchive(row) })
-                actions.append(UIAction(title: "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
+                actions.append(UIAction(title: row.ledger.isTrip ? "旅行设置" : "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
             }
             actions.append(UIMenu(options: .displayInline, children: [
                 UIAction(title: "删除账本", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete(row) }

@@ -7,11 +7,11 @@ final class CreateFormsUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testAFirstTripShowsWhatIsMissingCountsTheNightsAndNamesTheHomeAvatar() {
+    func testFirstTripShowsWhatIsMissingCountsTheNightsAndNamesTheHomeAvatar() {
         let app = launch()
         let avatar = app.buttons["我的"].firstMatch
         XCTAssertTrue(avatar.waitForExistence(timeout: 20))
-        XCTAssertEqual(avatar.value as? String, "我", "this case must run first, on a fresh install without a profile")
+        XCTAssertEqual(avatar.value as? String, "我", "a fresh launch starts without a profile")
         open(app, "home-new-trip")
         XCTAssertTrue(app.navigationBars["新旅行"].waitForExistence(timeout: 10))
         let confirm = app.buttons["create-confirm"]
@@ -73,7 +73,7 @@ final class CreateFormsUITests: XCTestCase {
         app.buttons["添加"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["伏见稻荷"].waitForExistence(timeout: 10), "the plan was not added")
 
-        openSettings(app)
+        openSettings(app, "旅行设置")
         let toLedger = app.buttons["settings-to-ledger"]
         scrollTo(app, toLedger)
         toLedger.tap()
@@ -99,7 +99,7 @@ final class CreateFormsUITests: XCTestCase {
         app.buttons["create-confirm"].tap()
         XCTAssertTrue(app.textViews["记一笔，比如「午饭 35」"].waitForExistence(timeout: 15), "the ledger did not open with the ledger placeholder")
 
-        openSettings(app)
+        openSettings(app, "账本设置")
         let toTrip = app.buttons["settings-to-trip"]
         scrollTo(app, toTrip)
         toTrip.tap()
@@ -109,6 +109,22 @@ final class CreateFormsUITests: XCTestCase {
         app.buttons["date-end"].tap()
         XCTAssertTrue(app.buttons["settings-to-ledger"].waitForExistence(timeout: 5), "the section did not turn into a trip")
         keep(app, "to-trip-settings")
+        XCTAssertTrue(app.navigationBars["旅行设置"].waitForExistence(timeout: 5), "the settings title stayed 账本设置 after converting to a trip")
+        let back = app.descendants(matching: .any)["回来按"].firstMatch
+        scrollTo(app, back)
+        XCTAssertTrue(back.exists, "the settlement row is not 回来按 after converting to a trip")
+        let toLedger = app.buttons["settings-to-ledger"]
+        scrollTo(app, toLedger)
+        toLedger.tap()
+        XCTAssertTrue(app.navigationBars["账本设置"].waitForExistence(timeout: 5), "the settings title stayed 旅行设置 after converting back")
+        let use = app.descendants(matching: .any)["结算用"].firstMatch
+        scrollTo(app, use)
+        XCTAssertTrue(use.exists, "the settlement row is not 结算用 on a ledger")
+        scrollTo(app, app.buttons["settings-to-trip"])
+        app.buttons["settings-to-trip"].tap()
+        app.buttons["date-start"].tap()
+        app.buttons["date-end"].tap()
+        XCTAssertTrue(app.buttons["settings-to-ledger"].waitForExistence(timeout: 5))
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.textViews["记一笔，或问问行程…"].waitForExistence(timeout: 10), "the input placeholder is still the ledger one")
@@ -221,7 +237,7 @@ final class CreateFormsUITests: XCTestCase {
 
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-no-seed", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
+        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
         app.launch()
         return app
     }
@@ -246,10 +262,10 @@ final class CreateFormsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 15), "the new trip did not open")
     }
 
-    private func openSettings(_ app: XCUIApplication) {
+    private func openSettings(_ app: XCUIApplication, _ title: String) {
         app.buttons["更多"].firstMatch.tap()
-        app.buttons["账本设置"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["账本设置"].waitForExistence(timeout: 10))
+        app.buttons[title].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10))
     }
 
     private func pickDay(_ app: XCUIApplication, picker: String, daysFromToday offset: Int) {

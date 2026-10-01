@@ -52,7 +52,7 @@ struct AgentMemoryDetailView: View {
                 }
                 if memory.subjectParticipantId != nil {
                     Section("谁能看到") {
-                        Text("\(place ?? "这个账本")的成员都能看到，任何人都可以忘记。\(memory.mine ? "你" : memory.writerName ?? "成员") \(Date(timeIntervalSince1970: memory.recordedAt / 1000).formatted(MemoryLabels.monthDay))记下。")
+                        Text("\(place ?? "这里")的成员都能看到，任何人都可以忘记。\(memory.mine ? "你" : memory.writerName ?? "成员") \(Date(timeIntervalSince1970: memory.recordedAt / 1000).formatted(MemoryLabels.monthDay))记下。")
                             .font(.subheadline)
                             .listRowBackground(Color.cardBackground)
                     }

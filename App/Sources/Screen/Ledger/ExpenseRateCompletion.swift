@@ -68,6 +68,6 @@ enum ExpenseRateCompletion {
 
     private enum RateError: LocalizedError {
         case settlementChanged
-        var errorDescription: String? { "账本结算币种已更改，请重新确认记账。" }
+        var errorDescription: String? { "结算用的货币改了，请重新确认这一笔。" }
     }
 }

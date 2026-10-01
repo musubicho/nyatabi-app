@@ -40,6 +40,11 @@ public struct Ledger: Hashable, Sendable, Codable, Identifiable {
 
 extension Ledger {
     public var isTrip: Bool { startsOn != nil && endsOn != nil }
+    public var noun: String { isTrip ? "旅行" : "账本" }
+}
+
+extension LedgerProposal {
+    public var isTrip: Bool { startsOn != nil && endsOn != nil }
 }
 
 public enum RateSource: String, Sendable, Codable {

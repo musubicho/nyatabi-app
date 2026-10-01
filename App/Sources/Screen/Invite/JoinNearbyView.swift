@@ -17,8 +17,8 @@ struct JoinNearbyView: View {
             Text("等待附近的朋友邀请你")
                 .font(.system(.title2, design: .rounded, weight: .bold))
             Text(channel.supportsUWB
-                 ? "让对方打开「共享账本」。两台 iPhone 碰一下，或者在对方的列表里点你的名字。"
-                 : "让对方打开「共享账本」，在「附近的 iPhone」里点你的名字。")
+                 ? "让对方打开「邀请」。两台 iPhone 碰一下，或者在对方的列表里点你的名字。"
+                 : "让对方打开「邀请」，在「附近的 iPhone」里点你的名字。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -33,7 +33,7 @@ struct JoinNearbyView: View {
         .alert(item: $channel.offer) { offer in
             Alert(
                 title: Text("加入「\(offer.ledgerName)」？"),
-                message: Text("\(offer.inviterName) 邀请你一起记账"),
+                message: Text("\(offer.inviterName) 邀请你加入"),
                 primaryButton: .default(Text("加入")) { onAccept(offer.token) },
                 secondaryButton: .cancel(Text("不了"))
             )
@@ -50,7 +50,7 @@ final class JoinNearbyViewController: UIHostingController<JoinNearbyView> {
             JoinCoordinator.join(token: token, in: navigation)
         })
         weakSelf = self
-        title = "加入附近的账本"
+        title = "加入附近的旅行或账本"
         navigationItem.largeTitleDisplayMode = .never
     }
 

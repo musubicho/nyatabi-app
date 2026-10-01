@@ -110,7 +110,7 @@ extension LedgerStore {
         )
     }
 
-    public func observeStats(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<LedgerStats>> {
-        ValueObservation.tracking { try Self.fetchStats($0, ledgerId: ledgerId) }
+    public func observeStats(ledgerId: EntityID, range: Range<Date>? = nil) -> ValueObservation<ValueReducers.Fetch<LedgerStats>> {
+        ValueObservation.tracking { try Self.fetchStats($0, ledgerId: ledgerId, in: range) }
     }
 }

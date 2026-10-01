@@ -6,7 +6,7 @@ import UIKit
 struct ClaimParticipantView: View {
     let ledgerId: EntityID
     let ledgerName: String
-    var onDone: () -> Void
+    var onDone: (String) -> Void
     @State private var participants: [Participant] = []
     @State private var newName = ""
     @State private var error: String?
@@ -17,7 +17,12 @@ struct ClaimParticipantView: View {
                 if !participants.isEmpty {
                     Section {
                         ForEach(participants) { participant in
-                            Button { claim { try AppServices.store.claim(ledgerId: ledgerId, participantId: participant.id) } } label: {
+                            Button {
+                                claim {
+                                    try AppServices.store.claim(ledgerId: ledgerId, participantId: participant.id)
+                                    return participant.name
+                                }
+                            } label: {
                                 HStack(spacing: Spacing.m) {
                                     Image(systemName: "person.fill")
                                         .font(.footnote.weight(.semibold))
@@ -41,7 +46,7 @@ struct ClaimParticipantView: View {
                 Section {
                     TextField("你的名字", text: $newName)
                         .listRowBackground(Color.cardBackground)
-                    Button("以新成员加入") { claim { try AppServices.store.claimAsNew(ledgerId: ledgerId, name: newName) } }
+                    Button("以新成员加入") { claim { try AppServices.store.claimAsNew(ledgerId: ledgerId, name: newName).name } }
                         .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .listRowBackground(Color.cardBackground)
                 } header: {
@@ -64,10 +69,9 @@ struct ClaimParticipantView: View {
         }
     }
 
-    private func claim(_ action: () throws -> Void) {
+    private func claim(_ action: () throws -> String) {
         do {
-            try action()
-            onDone()
+            onDone(try action())
         } catch {
             self.error = error.localizedDescription
         }

@@ -34,7 +34,7 @@ struct ProfileView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let nameError { Text(nameError).foregroundStyle(.red) }
-                    Text("新建账本时用这个名字把你加为成员；已有账本里的名字不会跟着改。头像会同步到你加入的所有账本。")
+                    Text("新建旅行或账本时用这个名字把你加为成员，已经加入的不会跟着改；头像会同步过去。")
                 }
             }
             .listRowBackground(Color.cardBackground)

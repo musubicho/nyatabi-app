@@ -183,3 +183,19 @@ private struct Fixture {
     }
     #expect(stats.categories.reduce(0) { $0 + $1.total.minor } == 20000)
 }
+
+@Test func monthStatsCountOnlyThatMonthAndStillListMissingRates() throws {
+    let f = try Fixture()
+    try f.store.setRates(ledgerId: f.ledger.id, ["JPY": Decimal(string: "0.05")!], source: .manual)
+    let zone = TimeZone(identifier: "Asia/Tokyo")!
+    let october = LedgerMonth(year: 2026, month: 10)
+    try f.expense("十月", 2000, payer: f.me, consumers: [f.me], at: october.range(in: zone).lowerBound)
+    try f.expense("十月美元", 500, currency: "USD", payer: f.me, consumers: [f.me], at: october.range(in: zone).lowerBound.addingTimeInterval(3600))
+    try f.expense("九月", 9000, payer: f.me, consumers: [f.me], at: october.range(in: zone).lowerBound.addingTimeInterval(-1))
+    let stats = try f.store.writer.read { try LedgerStore.fetchStats($0, ledgerId: f.ledger.id, in: october.range(in: zone)) }
+    #expect(stats.categories.reduce(0) { $0 + $1.total.minor } == 10_000)
+    #expect(stats.missingRates == ["USD"])
+    let september = try f.store.writer.read { try LedgerStore.fetchStats($0, ledgerId: f.ledger.id, in: october.adding(-1).range(in: zone)) }
+    #expect(september.categories.reduce(0) { $0 + $1.total.minor } == 45_000)
+    #expect(september.missingRates.isEmpty)
+}

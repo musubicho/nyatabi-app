@@ -114,3 +114,14 @@ import Testing
         #expect(try LedgerStore.fetchBalances(db, ledgerId: ledgerId).allSatisfy { $0.netMinor == 0 })
     }
 }
+
+@Test func hasLiveLedgerCountsArchivedButNotDeleted() throws {
+    let store = try LedgerStore.inMemory()
+    #expect(try store.hasLiveLedger() == false)
+    let (ledger, _) = try store.createLedger(name: "日常", type: "notebook", currency: "CNY", myName: "小林")
+    #expect(try store.hasLiveLedger())
+    try store.archiveLedger(id: ledger.id)
+    #expect(try store.hasLiveLedger())
+    try store.deleteLedger(id: ledger.id)
+    #expect(try store.hasLiveLedger() == false)
+}

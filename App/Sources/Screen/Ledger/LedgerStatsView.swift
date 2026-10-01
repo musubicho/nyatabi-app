@@ -169,12 +169,12 @@ private struct ShareBar: View {
 final class LedgerStatsViewController: UIHostingController<LedgerStatsView> {
     private var observation: AnyDatabaseCancellable?
 
-    init(ledgerId: EntityID) {
+    init(ledgerId: EntityID, range: Range<Date>? = nil, title: String = "统计") {
         super.init(rootView: LedgerStatsView())
-        title = "统计"
+        self.title = title
         navigationItem.largeTitleDisplayMode = .never
         let store = AppServices.store
-        observation = store.observeStats(ledgerId: ledgerId).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] stats in
+        observation = store.observeStats(ledgerId: ledgerId, range: range).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] stats in
             self?.rootView.stats = stats
         }
     }

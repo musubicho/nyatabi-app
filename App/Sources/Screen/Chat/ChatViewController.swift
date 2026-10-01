@@ -257,7 +257,7 @@ final class ChatViewController: UIViewController {
         let reference = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
             cell.contentConfiguration = UIHostingConfiguration {
-                Label("引用 首屏对话\(day) ›", systemImage: "arrow.uturn.backward")
+                Label("引用 新旅行对话\(day) ›", systemImage: "arrow.uturn.backward")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)

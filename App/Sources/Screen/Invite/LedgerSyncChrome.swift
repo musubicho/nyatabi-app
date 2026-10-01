@@ -9,12 +9,12 @@ final class LedgerSyncChrome {
     private weak var controller: UIViewController?
     private let ledger: Ledger
     private let onReadOnly: (Bool) -> Void
-    private let onClaimed: () -> Void
+    private let onClaimed: (String) -> Void
     private var observation: AnyDatabaseCancellable?
     private var banner: UIView?
     private var state: SyncLedgerState?
 
-    init(controller: UIViewController, ledger: Ledger, onReadOnly: @escaping (Bool) -> Void, onClaimed: @escaping () -> Void) {
+    init(controller: UIViewController, ledger: Ledger, onReadOnly: @escaping (Bool) -> Void, onClaimed: @escaping (String) -> Void) {
         self.controller = controller
         self.ledger = ledger
         self.onReadOnly = onReadOnly
@@ -30,9 +30,9 @@ final class LedgerSyncChrome {
     func claimIfNeeded() {
         guard state == .active, let controller, controller.presentedViewController == nil,
               (try? AppServices.store.hasClaimed(ledgerId: ledger.id)) == false else { return }
-        let sheet = UIHostingController(rootView: ClaimParticipantView(ledgerId: ledger.id, ledgerName: ledger.name) { [weak self, weak controller] in
+        let sheet = UIHostingController(rootView: ClaimParticipantView(ledgerId: ledger.id, ledgerName: ledger.name) { [weak self, weak controller] name in
             controller?.dismiss(animated: true)
-            self?.onClaimed()
+            self?.onClaimed(name)
         })
         sheet.isModalInPresentation = true
         controller.present(sheet, animated: true)
@@ -78,7 +78,7 @@ private struct ReadOnlyBanner: View {
                 .foregroundStyle(.orange)
                 .frame(width: 32, height: 32)
                 .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
-            Text("这个账本已停止共享，只能查看")
+            Text("你已不在成员中，只能查看")
                 .font(.footnote)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button("删除本地副本", role: .destructive, action: onDiscard)

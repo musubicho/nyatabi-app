@@ -1,9 +1,13 @@
+import GRDB
 import LedgerDomain
+import LedgerPersistence
 import SwiftUI
 
 struct HomeRow: Identifiable {
     enum Tone { case owe, receive, neutral, warning }
     struct Face: Hashable { var name: String; var avatar: String? }
+    struct Share: Hashable { var category: String; var amount: Money; var isRest = false }
+    struct Spend: Hashable { var merchant: String; var amount: Money }
 
     var ledger: Ledger
     var members: Int
@@ -14,14 +18,91 @@ struct HomeRow: Identifiable {
     var today: Money
     var todayCount = 0
     var faces: [Face] = []
-    var lastMerchant: String?
     var expenseCount: Int
     var firstAt: Date?
     var lastAt: Date?
-    var touchedAt: Date
+    var lastActivity: Date?
     var isReadOnly = false
     var plans: [Plan] = []
+    var open = false
+    var openItems = 0
+    var month = Money(minor: 0, currency: "")
+    var monthShares: [Share] = []
+    var todayItems: [Spend] = []
     var id: EntityID { ledger.id }
+
+    static func fetchAll(_ db: Database, actorId: EntityID, now: Date = Date()) throws -> [HomeRow] {
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: now)
+        let today = dayStart..<(calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400))
+        let month = calendar.dateInterval(of: .month, for: now).map { $0.start..<$0.end } ?? today
+        return try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
+            let stats = try LedgerStore.fetchStats(db, ledgerId: ledger.id)
+            let settlement = try LedgerStore.fetchSettlement(db, ledgerId: ledger.id)
+            let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == actorId.description).fetchOne(db)?.participantId
+            let net = settlement.rows.first { $0.participantId == me }?.net
+            let incomplete = !stats.missingRates.isEmpty || !settlement.missingRates.isEmpty
+            let status: String
+            let tone: Tone
+            if incomplete { status = "缺少汇率"; tone = .warning }
+            else if let net, net.minor != 0 {
+                status = "\(net.minor > 0 ? "你应收" : "你应付") \(Money(minor: abs(net.minor), currency: net.currency).formatted)"
+                tone = net.minor > 0 ? .receive : .owe
+            } else { status = stats.categories.isEmpty ? "还没有消费" : "已两清"; tone = .neutral }
+            let people = try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
+            let activity = try Row.fetchOne(db, sql: """
+                    SELECT COUNT(*) AS count, MIN(occurredAt) AS first, MAX(COALESCE(endsAt, occurredAt)) AS last, MAX(createdAt) AS touched
+                    FROM expense WHERE ledgerId = ? AND deletedAt IS NULL
+                    """, arguments: [ledger.id.description])
+            var row = HomeRow(
+                ledger: ledger,
+                members: people.count,
+                total: Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency),
+                status: status, tone: tone, net: net,
+                today: Money(minor: 0, currency: stats.currency),
+                faces: people.map { .init(name: $0.name, avatar: $0.avatar) },
+                expenseCount: activity?["count"] ?? 0,
+                firstAt: activity?["first"], lastAt: activity?["last"],
+                lastActivity: activity?["touched"],
+                isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id)
+            )
+            guard ledger.archivedAt == nil else { return row }
+            let todayStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: today)
+            row.today.minor = todayStats.categories.reduce(0) { $0 + $1.total.minor }
+            row.todayCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM expense WHERE ledgerId = ? AND deletedAt IS NULL AND occurredAt >= ? AND occurredAt < ?",
+                                              arguments: [ledger.id.description, today.lowerBound, today.upperBound]) ?? 0
+            if ledger.isTrip {
+                row.plans = try LedgerStore.fetchPlans(db, ledgerId: ledger.id)
+                row.openItems = try LedgerStore.openReceiptCount(db, ledgerId: ledger.id)
+                row.open = incomplete || (net?.minor ?? 0) != 0 || row.openItems > 0
+            } else {
+                let monthStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: month)
+                row.month = Money(minor: monthStats.categories.reduce(0) { $0 + $1.total.minor }, currency: monthStats.currency)
+                row.monthShares = shares(monthStats.categories)
+                row.todayItems = try Row.fetchAll(db, sql: """
+                        SELECT e.merchant, e.currency, SUM(l.amountMinor) AS minor FROM expense e JOIN expenseLine l ON l.expenseId = e.id
+                        WHERE e.ledgerId = ? AND e.deletedAt IS NULL AND e.occurredAt >= ? AND e.occurredAt < ?
+                        GROUP BY e.id ORDER BY e.occurredAt DESC LIMIT 3
+                        """, arguments: [ledger.id.description, today.lowerBound, today.upperBound])
+                    .map { Spend(merchant: $0["merchant"], amount: Money(minor: $0["minor"], currency: $0["currency"])) }
+            }
+            return row
+        }.sorted { ($0.lastActivity ?? $0.ledger.createdAt) > ($1.lastActivity ?? $1.ledger.createdAt) }
+    }
+
+    private static func shares(_ categories: [LedgerStats.Category]) -> [Share] {
+        let spent = categories.filter { $0.total.minor > 0 }
+        var top = spent.prefix(3).map { Share(category: $0.name, amount: $0.total) }
+        let rest = spent.dropFirst(3).reduce(0) { $0 + $1.total.minor }
+        guard rest > 0, let currency = top.first?.amount.currency else { return top }
+        if let other = top.firstIndex(where: { $0.category == "其他" }) {
+            top[other].amount.minor += rest
+            top[other].isRest = true
+        } else {
+            top.append(Share(category: "其他", amount: Money(minor: rest, currency: currency), isRest: true))
+        }
+        return top
+    }
 }
 
 struct HomeRowView: View {
@@ -83,13 +164,6 @@ struct HomeRowView: View {
         return parts.joined(separator: " · ")
     }
 
-    private var statusColor: Color {
-        switch row.tone {
-        case .owe: .accentColor
-        case .receive: .matcha
-        case .warning: .orange
-        case .neutral: .secondary
-        }
-    }
+    private var statusColor: Color { row.tone.tint }
 }
 

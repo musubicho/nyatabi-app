@@ -64,15 +64,36 @@ final class AccountModel {
         }
     }
 
+    private static var resuming: Task<Void, Never>?
+
     nonisolated static func resume() async {
-        guard Keychain.read(account: sessionKey) != nil else { return }
+        let task = await MainActor.run {
+            if let resuming { return resuming }
+            let task = Task.detached { await resumeOnce() }
+            resuming = task
+            return task
+        }
+        await task.value
+        await MainActor.run { if resuming == task { resuming = nil } }
+    }
+
+    private nonisolated static func resumeOnce() async {
         do {
-            guard let account = try await AppServices.relay.account() else {
-                Keychain.write("", account: sessionKey)
-                return await MainActor.run { shared.isSignedIn = false }
-            }
+            guard let account = try await keptAccount() else { return }
             try await syncAccount(account)
         } catch {}
+    }
+
+    nonisolated static func keptAccount() async throws -> RelayAccount? {
+        guard let session = Keychain.read(account: sessionKey) else { return nil }
+        if let account = try await AppServices.relay.account() { return account }
+        do {
+            return try await bind(session, conflict: nil)
+        } catch RelayError.unauthorized {
+            Keychain.write("", account: sessionKey)
+            await MainActor.run { shared.isSignedIn = false }
+            return nil
+        }
     }
 
     private func run(_ work: @escaping @MainActor () async throws -> Void) {

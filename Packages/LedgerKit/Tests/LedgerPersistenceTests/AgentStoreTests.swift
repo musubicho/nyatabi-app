@@ -361,7 +361,9 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     try store.checkpointAgentMessage(conversationId: conversation.id, runId: resumed.run.id,
                                     id: resumed.run.id.description + ":2", payload: execution.resultJSON)
     let duplicate = try #require(try tool(store, resumed, index: 1).proposalId)
+    #expect(try store.writer.read { try LedgerStore.openReceiptCount($0, ledgerId: ledger.id) } == 1)
     let expense = try store.acceptProposal(messageId: card, ledgerId: ledger.id)
+    #expect(try store.writer.read { try LedgerStore.openReceiptCount($0, ledgerId: ledger.id) } == 0)
     #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: duplicate, ledgerId: ledger.id) }
     #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: card, ledgerId: ledger.id) }
     #expect(try store.expenseReceipts(expenseId: expense.id).map(\.id) == [receipt.id])

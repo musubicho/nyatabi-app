@@ -13,7 +13,12 @@ enum JoinCoordinator {
     }
 
     static func join(token: String, in navigation: UINavigationController) {
-        let progress = UIAlertController(title: "正在加入账本…", message: nil, preferredStyle: .alert)
+        let wasDone = FirstLaunch.done
+        FirstLaunch.finish { start(token: token, in: navigation, firstLaunch: !wasDone) }
+    }
+
+    private static func start(token: String, in navigation: UINavigationController, firstLaunch: Bool) {
+        let progress = UIAlertController(title: "正在加入…", message: nil, preferredStyle: .alert)
         (navigation.presentedViewController ?? navigation).present(progress, animated: true)
         Task {
             do {
@@ -28,8 +33,12 @@ enum JoinCoordinator {
                 }
             } catch {
                 progress.dismiss(animated: true) {
-                    let alert = UIAlertController(title: "无法加入账本", message: AppServices.syncMessage(for: error), preferredStyle: .alert)
-                    alert.addAction(UIAlertAction(title: "好", style: .cancel))
+                    let alert = UIAlertController(title: "无法加入", message: AppServices.syncMessage(for: error), preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "好", style: .cancel) { _ in
+                        guard firstLaunch else { return }
+                        FirstLaunch.done = false
+                        FirstLaunch.begin(in: navigation)
+                    })
                     navigation.present(alert, animated: true)
                 }
             }

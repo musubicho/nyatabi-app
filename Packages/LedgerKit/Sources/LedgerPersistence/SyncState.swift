@@ -18,7 +18,7 @@ public struct SyncLedger: Hashable, Sendable, Codable, FetchableRecord, Persista
 public enum SyncWriteError: Error, Equatable, Sendable, LocalizedError {
     case ledgerReadOnly
 
-    public var errorDescription: String? { "这个账本已停止共享，只能查看" }
+    public var errorDescription: String? { "你已不在成员中，只能查看" }
 }
 
 public struct OverwrittenExpense: Hashable, Sendable {
@@ -114,6 +114,9 @@ extension LedgerStore {
     public func claim(ledgerId: EntityID, participantId: EntityID) throws {
         try syncWrite { db in
             try Self.insertMember(db, ledgerId: ledgerId, participantId: participantId, actorId: actorId)
+            if let name = try Participant.fetchOne(db, key: participantId.description)?.name {
+                try Self.adoptProfileName(db, name, actorId: actorId)
+            }
             guard let avatar = try Self.profileAvatar(db, actorId: actorId) else { return }
             try Self.stampAvatar(db, participantId, avatar, actorId: actorId)
         }
@@ -129,6 +132,7 @@ extension LedgerStore {
             try participant.insert(db)
             try SyncLog.touch(db, .participant, participant.id)
             try Self.insertMember(db, ledgerId: ledgerId, participantId: participant.id, actorId: actorId)
+            try Self.adoptProfileName(db, name, actorId: actorId)
             return participant
         }
     }
@@ -145,6 +149,9 @@ extension LedgerStore {
             guard try live.filter(Column("actorId") == actorId.description).fetchCount(db) == 0,
                   let sibling = try live.filter(deviceIds.map(\.description).contains(Column("actorId"))).order(Column("createdAt")).fetchOne(db) else { return }
             try Self.insertMember(db, ledgerId: ledgerId, participantId: sibling.participantId, actorId: actorId)
+            if let name = try Participant.fetchOne(db, key: sibling.participantId.description)?.name {
+                try Self.adoptProfileName(db, name, actorId: actorId)
+            }
         }
     }
 

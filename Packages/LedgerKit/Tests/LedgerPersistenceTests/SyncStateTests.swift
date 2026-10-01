@@ -160,6 +160,32 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
     try store.createExpense(dinner(solo.id, payer: me.id))
 }
 
+@Test func claimingNamesAFreshProfileButKeepsAnExistingName() throws {
+    let owner = try LedgerStore.inMemory()
+    let (ledger, _) = try owner.createLedger(name: "冲绳", currency: "JPY", members: ["小林", "momo"], myName: "innei")
+
+    let fresh = try replica(of: owner)
+    #expect(try fresh.profile() == nil)
+    let kobayashi = try #require(try fresh.unclaimedParticipants(ledgerId: ledger.id).first { $0.name == "小林" })
+    try fresh.claim(ledgerId: ledger.id, participantId: kobayashi.id)
+    #expect(try fresh.profile()?.displayName == "小林")
+
+    let named = try replica(of: owner)
+    try named.setProfileName("阿林")
+    let momo = try #require(try named.unclaimedParticipants(ledgerId: ledger.id).first { $0.name == "momo" })
+    try named.claim(ledgerId: ledger.id, participantId: momo.id)
+    #expect(try named.profile()?.displayName == "阿林")
+
+    let late = try replica(of: owner)
+    try late.claimAsNew(ledgerId: ledger.id, name: " 百合 ")
+    #expect(try late.profile()?.displayName == "百合")
+
+    let lateNamed = try replica(of: owner)
+    try lateNamed.setProfileName("阿林")
+    try lateNamed.claimAsNew(ledgerId: ledger.id, name: "百合")
+    #expect(try lateNamed.profile()?.displayName == "阿林")
+}
+
 @Test(.timeLimit(.minutes(1))) func observingASyncLedgerSeesItsStateChange() async throws {
     let store = try LedgerStore.inMemory()
     let (ledger, _) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
@@ -168,4 +194,19 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
     #expect(try await states.next()??.state == .active)
     try store.setSyncState(ledgerId: ledger.id, .removed)
     #expect(try await states.next()??.state == .removed)
+}
+
+@Test func autoClaimNamesAFreshProfileButKeepsAnExistingName() throws {
+    let owner = try LedgerStore.inMemory()
+    let (ledger, _) = try owner.createLedger(name: "702 合租", type: "notebook", currency: "CNY", myName: "小林")
+
+    let reinstall = try replica(of: owner)
+    #expect(try reinstall.profile() == nil)
+    try reinstall.autoClaim(ledgerId: ledger.id, deviceIds: [owner.actorId])
+    #expect(try reinstall.profile()?.displayName == "小林")
+
+    let named = try replica(of: owner)
+    try named.setProfileName("阿林")
+    try named.autoClaim(ledgerId: ledger.id, deviceIds: [owner.actorId])
+    #expect(try named.profile()?.displayName == "阿林")
 }

@@ -124,19 +124,20 @@ extension HomeViewController {
             .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
         targetButton.configuration?.attributedTitle = name + AttributedString(NSAttributedString(attachment: NSTextAttachment(image: chevron ?? UIImage())))
         targetButton.accessibilityLabel = target.map { "发到 \($0.ledger.name) 的对话" } ?? "新旅行"
-        let rows = choosable.map { row in
-            UIAction(title: row.ledger.name, state: row.id == target?.id ? .on : .off) { [weak self] _ in
+        let actions = choosable.map { row in
+            (row.ledger.isTrip, UIAction(title: row.ledger.name, state: row.id == target?.id ? .on : .off) { [weak self] _ in
                 self?.targetChoice = .ledger(row.id)
                 self?.targetChosenExplicitly = true
                 self?.updateComposer()
-            }
+            })
         }
         let newTrip = UIAction(title: "新旅行", image: UIImage(systemName: "star"), state: target == nil ? .on : .off) { [weak self] _ in
             self?.targetChoice = .newTrip
             self?.targetChosenExplicitly = true
             self?.updateComposer()
         }
-        let menu = UIMenu(children: rows + [UIMenu(options: .displayInline, children: [newTrip])])
+        let menu = UIMenu(children: [actions.filter(\.0).map(\.1), actions.filter { !$0.0 }.map(\.1), [newTrip]]
+            .filter { !$0.isEmpty }.map { UIMenu(options: .displayInline, children: $0) })
         targetButton.menu = menu
         composer.targetMenu = menu
         composer.modelTitle = target?.ledger.name ?? "新旅行"
@@ -159,13 +160,6 @@ extension HomeViewController {
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
             cover.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
         }.withRenderingMode(.alwaysOriginal)
-    }
-
-    func compose(in row: HomeRow) {
-        targetChoice = .ledger(row.id)
-        targetChosenExplicitly = true
-        updateComposer()
-        composer.focusInput(true)
     }
 
     func writeManually(in ledger: Ledger) {

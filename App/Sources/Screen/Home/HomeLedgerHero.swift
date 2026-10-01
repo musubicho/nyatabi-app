@@ -1,0 +1,95 @@
+import LedgerDomain
+import SwiftUI
+
+struct HomeLedgerHero: View {
+    var row: HomeRow
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: Spacing.l) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("本月支出").font(.caption).foregroundStyle(.secondary)
+                Text(row.month.formatted).font(.system(.largeTitle, design: .rounded, weight: .semibold)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("hero-month")
+            if row.members > 1, let net = row.net, net.minor != 0 {
+                HomeHeroView.stat(net.minor > 0 ? "你应收" : "你应付", Money(minor: abs(net.minor), currency: net.currency).formatted,
+                                  detail: nil, tint: row.tone.tint)
+                    .fixedSize()
+            }
+        }
+        if row.month.minor > 0, !row.monthShares.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                shareBar
+                Text(legend).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            }
+        } else {
+            Text("在下面说一笔，比如「午饭 35」，或者拍张小票。").font(.footnote).foregroundStyle(.secondary)
+        }
+        if !row.todayItems.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("今天").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                ForEach(Array(row.todayItems.enumerated()), id: \.offset) { _, item in
+                    HStack(spacing: Spacing.s) {
+                        Text(item.merchant).font(.subheadline).lineLimit(1)
+                        Spacer(minLength: Spacing.s)
+                        Text(item.amount.formatted).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.top, Spacing.m)
+            .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+        }
+    }
+
+    private var sharesTotal: Int64 { row.monthShares.reduce(0) { $0 + $1.amount.minor } }
+
+    private var shareBar: some View {
+        GeometryReader { proxy in
+            let gaps = CGFloat(row.monthShares.count - 1) * 2
+            HStack(spacing: 2) {
+                ForEach(Array(row.monthShares.enumerated()), id: \.offset) { _, share in
+                    color(share).frame(width: max(0, (proxy.size.width - gaps) * fraction(share)))
+                }
+            }
+        }
+        .frame(height: 8)
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
+    }
+
+    private var legend: String {
+        row.monthShares.map { "\($0.category) \(Int((fraction($0) * 100).rounded()))%" }.joined(separator: " · ")
+    }
+
+    private func fraction(_ share: HomeRow.Share) -> CGFloat {
+        sharesTotal > 0 ? CGFloat(share.amount.minor) / CGFloat(sharesTotal) : 0
+    }
+
+    private func color(_ share: HomeRow.Share) -> Color {
+        share.isRest ? Color(uiColor: .tertiaryLabel) : Color(uiColor: CategoryStyle.color(for: share.category))
+    }
+}
+
+struct HomeTripPrompt: View {
+    var onAsk: () -> Void
+    var onManual: () -> Void
+
+    var body: some View {
+        HStack(spacing: Spacing.l) {
+            Text("要出门？").font(.body.weight(.medium))
+            Spacer(minLength: Spacing.s)
+            Button("说说去哪", action: onAsk).foregroundStyle(Color.accentColor).accessibilityIdentifier("home-prompt-ask")
+            Button("自己填", action: onManual).foregroundStyle(.secondary).accessibilityIdentifier("home-prompt-manual")
+        }
+        .font(.subheadline.weight(.semibold))
+        .buttonStyle(.plain)
+        .padding(.horizontal, Spacing.l)
+        .frame(minHeight: 52)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+        .padding(.top, Spacing.s)
+    }
+}

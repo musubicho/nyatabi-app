@@ -69,7 +69,7 @@ final class SignInPanelUITests: XCTestCase {
     func testSignedInHomeSentenceGoesStraightToTheChat() throws {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-no-seed", "-relayBaseURL", relay, "-account-session", session]
+        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", relay, "-account-session", session]
         app.launch()
         let input = app.textViews.firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 20))
@@ -185,7 +185,7 @@ final class SignInPanelUITests: XCTestCase {
 
     func testUnconfiguredLocalAIKeepsTheSettingsAlertInsteadOfThePanel() {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-no-seed", "-account-signed-out", "-debug.aiSource", "local"]
+        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-account-signed-out", "-debug.aiSource", "local"]
         app.launch()
         send(app, "下个月和小周去京都三天")
         let alert = app.alerts["暂时无法完成"]
@@ -197,7 +197,7 @@ final class SignInPanelUITests: XCTestCase {
 
     private func launchSignedOut(debugSession: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-no-seed", "-account-signed-out", "-relayBaseURL", relay]
+        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", relay]
             + (debugSession.map { ["-debug-panel-session", $0] } ?? [])
         app.launch()
         return app

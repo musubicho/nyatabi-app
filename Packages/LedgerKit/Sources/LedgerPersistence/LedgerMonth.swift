@@ -1,0 +1,52 @@
+import Foundation
+import LedgerDomain
+
+public struct LedgerMonth: Hashable, Comparable, Sendable {
+    public var year: Int
+    public var month: Int
+
+    public init(year: Int, month: Int) {
+        self.year = year
+        self.month = month
+    }
+
+    public init(_ date: Date, in zone: TimeZone) {
+        let parts = Self.calendar(zone).dateComponents([.year, .month], from: date)
+        self.init(year: parts.year!, month: parts.month!)
+    }
+
+    public func range(in zone: TimeZone) -> Range<Date> {
+        let calendar = Self.calendar(zone)
+        let start = calendar.date(from: DateComponents(year: year, month: month, day: 1))!
+        return start..<calendar.date(byAdding: .month, value: 1, to: start)!
+    }
+
+    public func adding(_ months: Int) -> LedgerMonth {
+        let index = year * 12 + (month - 1) + months
+        return LedgerMonth(year: index / 12, month: index % 12 + 1)
+    }
+
+    public func elapsedDays(now: Date, in zone: TimeZone) -> Int {
+        let current = LedgerMonth(now, in: zone)
+        let calendar = Self.calendar(zone)
+        if self > current { return 0 }
+        if self < current { return calendar.range(of: .day, in: .month, for: range(in: zone).lowerBound)!.count }
+        return calendar.component(.day, from: now)
+    }
+
+    public static func span(_ rows: [LedgerRow], now: Date, in zone: TimeZone) -> ClosedRange<LedgerMonth> {
+        let current = LedgerMonth(now, in: zone)
+        let months = rows.map { LedgerMonth($0.occurredAt, in: zone) }
+        return min(months.min() ?? current, current)...max(months.max() ?? current, current)
+    }
+
+    public static func < (lhs: LedgerMonth, rhs: LedgerMonth) -> Bool {
+        (lhs.year, lhs.month) < (rhs.year, rhs.month)
+    }
+
+    private static func calendar(_ zone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar
+    }
+}

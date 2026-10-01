@@ -33,8 +33,8 @@ enum ChatScope {
 
     var subtitle: String {
         switch self {
-        case .home: "首屏对话 · 所有账本"
-        case .ledger: "账本对话"
+        case .home: "新旅行"
+        case .ledger(let ledger): ledger.noun + "对话"
         }
     }
 }

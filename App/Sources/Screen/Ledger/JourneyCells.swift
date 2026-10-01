@@ -183,3 +183,32 @@ struct EmptyDayView: View {
         .frame(maxWidth: .infinity, minHeight: 28)
     }
 }
+
+struct BlankRunView: View {
+    var first: String
+    var last: String
+    var count: Int
+    var stays: [String]
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(Self.short(first)) – \(Self.short(last)) · \(count) 天还没安排").font(.subheadline.weight(.medium))
+                if !stays.isEmpty {
+                    Text("住在 \(stays.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: "、"))")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+        }
+        .frame(minHeight: 28)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("journey-blank-run")
+    }
+
+    private static func short(_ date: String) -> String {
+        guard let day = LocalClock.day(date), let month = day.month, let dayOfMonth = day.day else { return date }
+        return "\(month)/\(dayOfMonth)"
+    }
+}

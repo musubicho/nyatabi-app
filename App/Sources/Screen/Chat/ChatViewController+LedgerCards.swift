@@ -16,7 +16,7 @@ extension ChatViewController {
             placeLookups[message.id] = nil
             placeOverrides[message.id] = nil
             planOverrides[message.id] = nil
-        } catch { showFailure("没法改到这个账本", error) }
+        } catch { showFailure("没改成", error) }
     }
 
     func acceptLedger(_ message: Message, proposal: LedgerProposal?) {

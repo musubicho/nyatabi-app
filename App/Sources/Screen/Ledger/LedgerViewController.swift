@@ -7,8 +7,10 @@ import UIKit
 final class LedgerViewController: UIViewController {
     enum Section: Hashable {
         case summary
+        case checklist
         case day(DateComponents)
         case journeyDay(String)
+        case journeyBlank(String)
         case ideas
     }
 
@@ -25,12 +27,15 @@ final class LedgerViewController: UIViewController {
         case night(EntityID, Int)
         case checkout(EntityID)
         case emptyDay(String)
+        case blankRun(String)
+        case checklist(TripChecklistItem)
         case idea(EntityID)
     }
 
     private var exportController: LedgerExportController?
     private var receipts: [ReceiptStatus] = []
     private var receiptSource: ReceiptSource?
+    private var opensSettlement: Bool
     var receiptCaptureLocation: ReceiptCaptureLocation?
     private(set) var ledger: Ledger
     var plans: [EntityID: Plan] = [:]
@@ -38,17 +43,22 @@ final class LedgerViewController: UIViewController {
     var journey: Journey?
     var didPositionJourney = false
     var journeyTarget: String?
-    private var total = Money(minor: 0, currency: "CNY")
-    private var missingRates: [String] = []
+    var expandedBlankRuns: Set<String> = []
+    var claimedParticipantIds: Set<EntityID> = []
+    var othersJoined = false
+    var selectedMonth: LedgerMonth
+    var statsObservation: AnyDatabaseCancellable?
+    var total = Money(minor: 0, currency: "CNY")
+    var missingRates: [String] = []
     private var settlementHost: UIHostingController<AnyView>?
     var rows: [EntityID: LedgerRow] = [:]
-    private var allRows: [LedgerRow] = []
+    private(set) var allRows: [LedgerRow] = []
     var filter = ExpenseFilter()
-    private var rates: [String: Decimal] = [:]
+    var rates: [String: Decimal] = [:]
     private let filterBar = ExpenseFilterBar()
     private var settlement = Settlement(currency: "", rows: [], missingRates: [])
     var myParticipantId: EntityID?
-    private var participants: [Participant] = []
+    private(set) var participants: [Participant] = []
     var observations: [AnyDatabaseCancellable] = []
     var collectionView: UICollectionView!
     var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
@@ -61,15 +71,18 @@ final class LedgerViewController: UIViewController {
         setNeedsUpdateProperties()
         configureNavigationMenu()
         settlementHost?.rootView = settlementView
-    }) { [weak self] in
+    }) { [weak self] name in
+        if let self { Toast.show("你以「\(name)」加入了「\(ledger.name)」") }
         self?.loadMyParticipant()
         self?.reloadBalance()
         self?.applyFilter(animated: false)
     }
 
-    init(ledger: Ledger, receiptSource: ReceiptSource? = nil) {
+    init(ledger: Ledger, receiptSource: ReceiptSource? = nil, opensSettlement: Bool = false) {
         self.receiptSource = receiptSource
+        self.opensSettlement = opensSettlement
         self.ledger = ledger
+        selectedMonth = LedgerMonth(Date(), in: HomePicker.zone(of: ledger))
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.backButtonTitle = ledger.name
@@ -82,10 +95,10 @@ final class LedgerViewController: UIViewController {
             UIAction(title: "导出表格", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
             UIAction(title: "另存为…", image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
-            UIAction(title: "共享账本", image: UIImage(systemName: "person.2"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            UIAction(title: "邀请", image: UIImage(systemName: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
             },
-            UIAction(title: "账本设置", image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            UIAction(title: ledger.noun + "设置", image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
         ]))]
@@ -110,7 +123,7 @@ final class LedgerViewController: UIViewController {
             bottomBar.modelTitle = ledger.name
         }
         setNeedsUpdateProperties()
-        reloadBalance()
+        observeStats()
     }
 
     private func writeExpense() {
@@ -120,13 +133,14 @@ final class LedgerViewController: UIViewController {
 
     private var headerCard: LedgerHeaderCard {
         LedgerHeaderCard(
-            ledger: ledger, participants: participants, total: total, missingRates: missingRates,
+            ledger: ledger, plans: Array(plans.values), participants: participants, total: total, missingRates: missingRates,
             expenseCount: allRows.count(where: { $0.kind == .expense }), settlement: settlement, myParticipantId: myParticipantId,
-            isReadOnly: isReadOnly,
+            isReadOnly: isReadOnly, month: monthStat,
             onSettlement: { [weak self] in self?.showSettlement() },
             onStats: { [weak self] in self?.openStats() },
             onMap: { [weak self] in self?.openMap() },
-            onWrite: { [weak self] in self?.writeExpense() }
+            onWrite: { [weak self] in self?.writeExpense() },
+            onMonth: { [weak self] in self?.moveMonth(by: $0) }
         )
     }
 
@@ -164,6 +178,10 @@ final class LedgerViewController: UIViewController {
             receiptSource = nil
             scanReceipt(source: source)
         }
+        if opensSettlement {
+            opensSettlement = false
+            showSettlement()
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -198,11 +216,12 @@ final class LedgerViewController: UIViewController {
             default: return nil
             }
         }
-        let layout = UICollectionViewCompositionalLayout { index, environment in
+        let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
             var sectionConfig = config
-            if index == 0 { sectionConfig.headerMode = .none }
+            let blank = if case .journeyBlank = self?.dataSource?.sectionIdentifier(for: index) { true } else { false }
+            if index == 0 || blank { sectionConfig.headerMode = .none }
             let section = NSCollectionLayoutSection.list(using: sectionConfig, layoutEnvironment: environment)
-            section.contentInsets.top = index == 0 ? Spacing.s : 0
+            section.contentInsets.top = index == 0 ? Spacing.s : blank ? Spacing.m : 0
             section.contentInsets.bottom = index == 0 ? 0 : Spacing.xs
             return section
         }
@@ -245,10 +264,6 @@ final class LedgerViewController: UIViewController {
         let controller = LedgerExportController()
         exportController = controller
         controller.start(from: self, ledger: ledger, destination: destination) { [weak self] in self?.exportController = nil }
-    }
-
-    private func openStats() {
-        navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id), animated: true)
     }
 
     func openMap(placeId: EntityID? = nil) {
@@ -452,7 +467,7 @@ final class LedgerViewController: UIViewController {
                 cell.contentConfiguration = UIHostingConfiguration {
                     ContentUnavailableView {
                         Label {
-                            Text("还没有消费")
+                            Text(allRows.isEmpty ? "还没有消费" : "这个月还没有消费")
                         } icon: {
                             Image(.mascot).resizable().scaledToFit().frame(width: 96, height: 96)
                         }
@@ -516,22 +531,21 @@ final class LedgerViewController: UIViewController {
             self?.receipts = receipts
             self?.applyFilter()
         })
-        observations.append(store.observeStats(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] stats in
-            self?.total = Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency)
-            self?.missingRates = stats.missingRates
-            self?.rates = stats.rates
-            self?.reloadBalance()
-        })
+        observeStats()
         observations.append(store.observeLedgerRows(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] rows in
             self?.allRows = rows
             self?.applyFilter()
+            self?.reloadBalance()
         })
         observeJourney()
+        observeChecklistPeople()
         observations.append(ValueObservation.tracking { [ledger] db in
             try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] participants in
-            self?.participants = participants
-            self?.reloadBalance()
+            guard let self else { return }
+            self.participants = participants
+            if ledger.isTrip { applyFilter() }
+            reloadBalance()
         })
         observations.append(store.observeSettlement(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] settlement in
             self?.settlement = settlement
@@ -542,7 +556,7 @@ final class LedgerViewController: UIViewController {
 
     func applyFilter(animated: Bool = true) {
         refreshJourney(rows: allRows)
-        let shown = filter.isActive ? allRows.filter { filter.matches($0, me: myParticipantId) } : allRows
+        let shown = filter.isActive ? allRows.filter { filter.matches($0, me: myParticipantId) } : rowsInSelectedMonth(allRows)
         rows = Dictionary(uniqueKeysWithValues: shown.map { ($0.id, $0) })
         filterBar.options = ExpenseFilterBar.Options(
             members: settlement.rows.map { ($0.participantId, $0.participantName) },
@@ -596,7 +610,7 @@ final class LedgerViewController: UIViewController {
         (presentedViewController ?? self).present(alert, animated: true)
     }
 
-    private func reloadBalance() {
+    func reloadBalance() {
         settlementHost?.rootView = settlementView
         updateNavigationTitle()
         var snapshot = dataSource.snapshot()
@@ -627,6 +641,8 @@ extension LedgerViewController: UICollectionViewDelegate {
             return UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.expenseMenu(id: id) })
         case .plan(let id), .idea(let id):
             return isReadOnly ? nil : UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.planMenu(id: id) })
+        case .checklist(let item):
+            return checklistMenu(item)
         default: return nil
         }
     }
@@ -634,7 +650,7 @@ extension LedgerViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         if case .receipt = dataSource.itemIdentifier(for: indexPath) { return true }
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .expense, .linked, .plan, .idea, .emptyDay: return true
+        case .expense, .linked, .plan, .idea, .emptyDay, .blankRun, .checklist: return true
         default: return false
         }
     }

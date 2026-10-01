@@ -1,0 +1,81 @@
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import SwiftUI
+import UIKit
+
+@MainActor
+enum FirstLaunch {
+    static var done: Bool {
+        get { UserDefaults.standard.bool(forKey: "onboarded") }
+        set { UserDefaults.standard.set(newValue, forKey: "onboarded") }
+    }
+
+    private static weak var welcome: UIViewController?
+    private static var observation: AnyDatabaseCancellable?
+
+    static func begin(in navigation: UINavigationController) {
+        guard !done, let hasLedger = try? AppServices.store.hasLiveLedger() else { return }
+        guard !hasLedger else {
+            done = true
+            return
+        }
+        guard let home = navigation.viewControllers.first as? HomeViewController else { return }
+        if AccountModel.shared.isSignedIn { restore(home) } else { presentWelcome(over: navigation) }
+    }
+
+    static func restore(_ home: HomeViewController) {
+        home.emptyMode = .restoring
+        Task {
+            do {
+                let account = try await AccountModel.keptAccount()
+                guard !done else { return }
+                guard let account, !account.ledgerIds.isEmpty else { return startLocally(home) }
+                await AccountModel.resume()
+                guard !done else { return }
+                if (try? AppServices.store.hasLiveLedger()) == true {
+                    done = true
+                    home.emptyMode = .start
+                } else {
+                    home.emptyMode = .offline
+                }
+            } catch {
+                guard !done else { return }
+                home.emptyMode = .offline
+            }
+        }
+    }
+
+    static func startLocally(_ home: HomeViewController) {
+        guard !done else { return }
+        home.emptyMode = .start
+        presentWelcome(over: home.navigationController ?? home)
+    }
+
+    static func finish(then completion: @escaping () -> Void = {}) {
+        done = true
+        observation = nil
+        guard let controller = welcome else { return completion() }
+        welcome = nil
+        controller.dismiss(animated: true, completion: completion)
+    }
+
+    static func presentWelcome(over presenter: UIViewController) {
+        guard welcome == nil else { return }
+        let name = (try? AppServices.store.profile()?.displayName) ?? ""
+        let controller = UIHostingController(rootView: WelcomeView(name: name) { choice, name in
+            try AppServices.store.setProfileName(name)
+            if choice == .daily { _ = try AppServices.store.createDaily(myName: name) }
+            finish()
+        })
+        controller.modalPresentationStyle = .fullScreen
+        controller.isModalInPresentation = true
+        welcome = controller
+        observation = ValueObservation.tracking { try Ledger.filter(Column("deletedAt") == nil && Column("archivedAt") == nil).fetchCount($0) }
+            .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { count in
+                if count > 0 { finish() }
+            }
+        guard welcome != nil else { return }
+        presenter.present(controller, animated: false)
+    }
+}

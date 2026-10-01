@@ -5,10 +5,14 @@ import LedgerDomain
 public enum LedgerLifecycleError: Error, Equatable, Sendable, LocalizedError {
     case notFound
 
-    public var errorDescription: String? { "找不到这个账本" }
+    public var errorDescription: String? { "找不到了，可能已被删除" }
 }
 
 extension LedgerStore {
+    public func hasLiveLedger() throws -> Bool {
+        try writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchCount($0) > 0 }
+    }
+
     public func archiveLedger(id: EntityID) throws {
         try updateLedger(id: id, deleted: false) { $0.archivedAt = Date() }
     }

@@ -113,8 +113,8 @@ struct PlanFormView: View {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { highlighted = [] }
             }
             .onChange(of: kind) { _, kind in
-                guard kind == .lodging, !hasEnd, end <= start else { return }
                 let zone = TimeZone(identifier: self.zone) ?? .current
+                guard kind == .lodging, !hasEnd, LocalClock.string(end, in: zone) <= LocalClock.string(start, in: zone) else { return }
                 end = LocalClock.adding(days: 1, to: LocalClock.string(start, in: zone)).flatMap { LocalClock.instant($0, "11:00", self.zone) } ?? end
             }
             .navigationBarTitleDisplayMode(.inline)

@@ -154,17 +154,17 @@ struct LedgerSettingsView: View {
                 Text("成员")
             } footer: {
                 if memories?.isAvailable == true {
-                    Text("在聊天里提到同行人的忌口、过敏或身体状况，会记在这个账本里。账本成员都能看到，谁都可以忘记。")
+                    Text("在聊天里提到同行人的忌口、过敏或身体状况，会记在这里，成员都能看到，谁都可以忘记。")
                 }
             }
             .listRowBackground(Color.cardBackground)
             LedgerDatesSection(model: model)
             Section {
-                Picker("结算币种", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
+                Picker(snapshot.ledger?.isTrip == true ? "回来按" : "结算用", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
                     ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }
                 }
             } footer: {
-                Text("余额统一折算成结算币种。切换后原有汇率会清空。")
+                Text("余额都折算成这种货币。切换后原有汇率会清空。")
             }
             .listRowBackground(Color.cardBackground)
             Section {
@@ -270,9 +270,16 @@ private struct RateRow: View {
 
 final class LedgerSettingsViewController: UIHostingController<LedgerSettingsView> {
     init(ledgerId: EntityID) {
-        super.init(rootView: LedgerSettingsView(model: LedgerSettingsModel(ledgerId: ledgerId)))
-        title = "账本设置"
+        let model = LedgerSettingsModel(ledgerId: ledgerId)
+        super.init(rootView: LedgerSettingsView(model: model))
         navigationItem.largeTitleDisplayMode = .never
+        followNoun(of: model)
+    }
+
+    private func followNoun(of model: LedgerSettingsModel) {
+        title = (withObservationTracking { model.snapshot.ledger?.noun } onChange: { [weak self] in
+            Task { @MainActor in self?.followNoun(of: model) }
+        } ?? "账本") + "设置"
     }
 
     @available(*, unavailable)

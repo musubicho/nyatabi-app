@@ -52,6 +52,14 @@ extension LedgerStore {
         try String.fetchOne(db, sql: "SELECT avatar FROM profile WHERE actorId = ?", arguments: [actorId.description])
     }
 
+    static func adoptProfileName(_ db: Database, _ name: String, actorId: EntityID) throws {
+        var profile = try Profile.fetchOne(db, key: actorId.description) ?? Profile(actorId: actorId, displayName: "", updatedAt: Date())
+        guard profile.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        profile.displayName = name
+        profile.updatedAt = Date()
+        try profile.save(db)
+    }
+
     static func backfillProfile(_ db: Database, actorId: EntityID) throws {
         guard try Profile.fetchOne(db, key: actorId.description) == nil else { return }
         let name = try String.fetchOne(db, sql: """

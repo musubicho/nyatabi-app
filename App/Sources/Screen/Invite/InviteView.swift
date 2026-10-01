@@ -38,8 +38,8 @@ struct InviteView: View {
                 Text("附近的 iPhone")
             } footer: {
                 Text(model.nearby.supportsUWB
-                     ? "请对方打开 Musubicho，点账本列表右上角的「加入附近的账本」。两台 iPhone 碰一下会自动发送邀请。"
-                     : "请对方打开 Musubicho，点账本列表右上角的「加入附近的账本」，然后在这里点对方的名字。")
+                     ? "请对方打开 Musubicho，点首屏右上角「+」里的「加入附近的旅行或账本」。两台 iPhone 碰一下会自动发送邀请。"
+                     : "请对方打开 Musubicho，点首屏右上角「+」里的「加入附近的旅行或账本」，然后在这里点对方的名字。")
             }
             .listRowBackground(Color.cardBackground)
 
@@ -49,6 +49,8 @@ struct InviteView: View {
                         tileRow("link", "发送邀请链接", detail: "7 天内有效，发到群里谁都能加入")
                     }
                     .tint(.primary)
+                    .accessibilityIdentifier("invite-link")
+                    .accessibilityValue(url.absoluteString)
                 } else if model.loading {
                     HStack { ProgressView(); Text("正在准备邀请…").foregroundStyle(.secondary) }
                 }
@@ -80,9 +82,9 @@ struct InviteView: View {
             }
 
             Section {
-                Button("退出共享", role: .destructive) { confirmingLeave = true }
-                    .confirmationDialog("退出后这个账本在你的手机上变为只读，其他成员不受影响。", isPresented: $confirmingLeave, titleVisibility: .visible) {
-                        Button("退出共享", role: .destructive) {
+                Button(model.ledger.isTrip ? "退出这趟旅行" : "退出这本账", role: .destructive) { confirmingLeave = true }
+                    .confirmationDialog("退出后在你的手机上变为只读，其他成员不受影响。", isPresented: $confirmingLeave, titleVisibility: .visible) {
+                        Button(model.ledger.isTrip ? "退出这趟旅行" : "退出这本账", role: .destructive) {
                             Task { if await model.leave() { onLeft() } }
                         }
                     }
@@ -126,7 +128,7 @@ final class InviteViewController: UIHostingController<InviteView> {
         weak var weakSelf: InviteViewController?
         super.init(rootView: InviteView(model: InviteModel(ledger: ledger)) { weakSelf?.navigationController?.popViewController(animated: true) })
         weakSelf = self
-        title = "共享账本"
+        title = "邀请"
         navigationItem.largeTitleDisplayMode = .never
     }
 

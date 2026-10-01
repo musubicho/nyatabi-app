@@ -18,6 +18,7 @@ extension LedgerViewController {
             self.plans = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
             self.places = Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) })
             applyFilter()
+            reloadBalance()
         })
     }
 
@@ -25,8 +26,26 @@ extension LedgerViewController {
         journey = Journey(ledger: ledger, rows: rows, plans: Array(plans.values))
     }
 
+    private var blankSegments: [Journey.Segment] {
+        guard let journey else { return [] }
+        return journey.segments(expanded: expandedBlankRuns, keepOpen: LocalClock.string(Date(), in: TimeZone(identifier: journey.timeZone) ?? .current))
+    }
+
+    private func blankRun(startingOn date: String) -> [Journey.Day]? {
+        for case .blank(let days) in blankSegments where days.first?.date == date { return days }
+        return nil
+    }
+
     func appendJourney(_ journey: Journey, to snapshot: inout NSDiffableDataSourceSnapshot<Section, Item>) {
-        for day in journey.days {
+        appendChecklist(to: &snapshot)
+        for segment in blankSegments {
+            guard case .day(let day) = segment else {
+                if case .blank(let days) = segment, let first = days.first?.date {
+                    snapshot.appendSections([.journeyBlank(first)])
+                    snapshot.appendItems([.blankRun(first)], toSection: .journeyBlank(first))
+                }
+                continue
+            }
             snapshot.appendSections([.journeyDay(day.date)])
             var items: [Item] = []
             for entry in day.items {
@@ -37,8 +56,7 @@ extension LedgerViewController {
                 case .night(let id, let index, _): items.append(.night(id, index))
                 }
             }
-            let daytimeEmpty = day.items.allSatisfy { if case .night = $0 { true } else { false } }
-            if day.tripDay != nil, daytimeEmpty { items.append(.emptyDay(day.date)) }
+            if day.isBlank { items.append(.emptyDay(day.date)) }
             snapshot.appendItems(items, toSection: .journeyDay(day.date))
         }
         snapshot.appendSections([.ideas])
@@ -54,6 +72,10 @@ extension LedgerViewController {
         case .journeyDay(let date):
             guard let day = journey?.days.first(where: { $0.date == date }) else { return nil }
             return UIHostingConfiguration { AnyView(JourneyDayHeaderView(date: date, tripDay: day.tripDay, totals: day.totals, onAdd: onAdd(date))) }
+        case .checklist:
+            return UIHostingConfiguration {
+                AnyView(Text("下一步").foregroundStyle(Color(uiColor: .label)).frame(maxWidth: .infinity, alignment: .leading).font(.footnote.weight(.medium)))
+            }
         case .ideas:
             let count = journey?.ideas.count ?? 0
             return UIHostingConfiguration {
@@ -99,6 +121,16 @@ extension LedgerViewController {
         case .emptyDay(let date):
             let daytimeOnly = journey?.days.first { $0.date == date }?.items.isEmpty == false
             cell.contentConfiguration = UIHostingConfiguration { EmptyDayView(daytimeOnly: daytimeOnly) }.margins(.vertical, 8)
+        case .blankRun(let date):
+            guard let days = blankRun(startingOn: date) else { cell.contentConfiguration = nil; return }
+            let stays = days.flatMap(\.items).compactMap { item -> String? in
+                guard case .night(let id, _, _) = item else { return nil }
+                return plans[id]?.title
+            }
+            cell.contentConfiguration = UIHostingConfiguration { BlankRunView(first: date, last: days.last?.date ?? date, count: days.count, stays: stays) }
+                .margins(.vertical, 10)
+        case .checklist(let item):
+            configureChecklistCell(cell, item)
         default:
             cell.contentConfiguration = nil
         }
@@ -112,6 +144,11 @@ extension LedgerViewController {
             openPlan(id)
         case .emptyDay(let date):
             addPlan(on: date)
+        case .blankRun(let date):
+            expandedBlankRuns.formUnion(blankRun(startingOn: date)?.map(\.date) ?? [date])
+            applyFilter()
+        case .checklist(let item):
+            selectChecklistItem(item)
         default:
             return false
         }
@@ -121,7 +158,7 @@ extension LedgerViewController {
     func positionJourneyOnce() {
         guard !didPositionJourney, !filter.isActive, let journey, let start = ledger.startsOn, let end = ledger.endsOn else { return }
         let today = LocalClock.string(Date(), in: TimeZone(identifier: journey.timeZone) ?? .current)
-        guard let target = journeyTarget ?? (today < start ? start : today <= end ? today : nil) else { didPositionJourney = true; return }
+        guard let target = journeyTarget ?? (start <= today && today <= end ? today : nil) else { didPositionJourney = true; return }
         guard let section = dataSource.snapshot().indexOfSection(.journeyDay(target)) else { return }
         didPositionJourney = true
         collectionView.layoutIfNeeded()

@@ -31,7 +31,7 @@ struct LedgerProposalCardView: View {
                     .resizable().scaledToFit().frame(width: 72, height: 72)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("新建账本").font(.caption.weight(.semibold)).foregroundStyle(Color.kin)
+                    Text(proposal.isTrip ? "新旅行" : "新账本").font(.caption.weight(.semibold)).foregroundStyle(Color.kin)
                     Text(proposal.name).font(.system(.title3, design: .rounded, weight: .bold))
                     Text(Self.meta(proposal)).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -54,7 +54,7 @@ struct LedgerProposalCardView: View {
             HStack(spacing: Spacing.s) {
                 Spacer(minLength: 0)
                 Button("改一下", action: onRevise).buttonStyle(.glass)
-                Button(proposal.startsOn == nil ? "创建账本" : "建立行程", action: onAccept).buttonStyle(.glassProminent)
+                Button(proposal.isTrip ? "建立行程" : "创建账本", action: onAccept).buttonStyle(.glassProminent)
             }
             .padding(.top, Spacing.m)
             .overlay(alignment: .top) { Divider() }
@@ -78,7 +78,7 @@ struct LedgerProposalCardView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(created?.name ?? proposal?.name ?? "").font(.body.weight(.semibold)).lineLimit(1)
-                    Text(([proposal?.startsOn == nil ? "已创建" : "已建立"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
+                    Text(([proposal?.isTrip == true ? "已建立" : "已创建"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -198,7 +198,7 @@ struct ProposalTargetChip: View {
         } label: {
             HStack(spacing: Spacing.xs) {
                 Text("记到").foregroundStyle(.secondary)
-                Text(current?.name ?? "选择账本").lineLimit(1)
+                Text(current?.name ?? "选择旅行或账本").lineLimit(1)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
             .font(.footnote.weight(.semibold))
