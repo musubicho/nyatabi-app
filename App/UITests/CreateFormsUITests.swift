@@ -146,8 +146,38 @@ final class CreateFormsUITests: XCTestCase {
         keep(app, "resend-reply")
 
         app.buttons["form-assistant-collapse"].tap()
-        XCTAssertTrue(title.waitForNonExistence(timeout: 10), "收起 left the panel open")
-        keep(app, "collapsed")
+        let expand = app.buttons["form-assistant-expand"]
+        XCTAssertTrue(expand.waitForExistence(timeout: 10), "收起 left no 展开 header over the input")
+        XCTAssertEqual(title.label, "AI 只帮你填这趟旅行")
+        XCTAssertFalse(app.descendants(matching: .any)["form-assistant-reply"].firstMatch.exists, "the transcript stayed after 收起")
+        keep(app, "collapsed-with-conversation")
+
+        expand.tap()
+        XCTAssertTrue(app.buttons["form-assistant-collapse"].waitForExistence(timeout: 10), "展开 did not reopen the panel")
+        XCTAssertTrue(app.descendants(matching: .any)["form-assistant-reply"].firstMatch.waitForExistence(timeout: 10), "the reopened panel has no transcript")
+        XCTAssertEqual(input.value as? String ?? "", "", "展开 sent or restored text")
+        keep(app, "reopened")
+    }
+
+    func testPlanFormAIHighlightsTheFieldsItFills() throws {
+        let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-no-seed", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000", "-account-session", session]
+        app.launch()
+        createTrip(app, "大阪")
+        let addPlan = app.descendants(matching: .any)["在这天添加行程"].firstMatch
+        XCTAssertTrue(addPlan.waitForExistence(timeout: 10))
+        addPlan.tap()
+        let input = app.textViews["如「25 号晚上 7 点叙々苑，4 个人」"]
+        XCTAssertFalse(app.staticTexts["form-assistant-title"].exists, "the plan panel shows a header before any conversation")
+        type(input, "晚上 7 点吃叙々苑")
+        sendButton(app).tap()
+        let title = app.textFields.matching(NSPredicate(format: "placeholderValue == '标题' OR placeholderValue == '航班号、车次或标题'")).firstMatch
+        record(app, "plan-reply", seconds: 2) {
+            let filled = expectation(for: NSPredicate(format: "value CONTAINS '叙々苑'"), evaluatedWith: title)
+            XCTAssertEqual(XCTWaiter.wait(for: [filled], timeout: 120), .completed, "the AI did not fill the plan title")
+        }
+        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这一项")
     }
 
     private func sendButton(_ app: XCUIApplication) -> XCUIElement {

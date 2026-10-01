@@ -5,6 +5,7 @@ import SwiftUI
 struct FormCard<Content: View>: View {
     var title: String?
     var hint: String?
+    var highlighted = false
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -21,7 +22,7 @@ struct FormCard<Content: View>: View {
         .padding(.horizontal, 14)
         .padding(.vertical, Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+        .background(highlighted ? Color.accentColor.opacity(0.18) : .cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
     }
 }
 

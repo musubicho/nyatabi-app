@@ -37,6 +37,8 @@ struct PlanFormView: View {
     @State private var error: String?
     @State private var saving = false
     @State private var assistant = FormAssistant<PlanFormDraft>(kind: .plan)
+    @State private var highlighted: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(base: PlanDraft, existing: Plan?, ledgerTimeZone: String, places: [EntityID: Place], linked: [LedgerRow], trip: [String: String] = [:],
          onCancel: @escaping () -> Void, onSave: @escaping (PlanDraft, Candidate?, Candidate?) async throws -> Void,
@@ -77,6 +79,8 @@ struct PlanFormView: View {
                         kindChips
                         TextField(kind.isTransport ? "航班号、车次或标题" : "标题", text: $title)
                             .font(.system(.title2, weight: .bold)).padding(.horizontal, Spacing.xs)
+                            .background(highlighted.contains("title") ? Color.accentColor.opacity(0.18) : .clear,
+                                        in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
                         scheduleCard
                         if !isIdea { timingCards }
                         placeCard(.start, title: kind.isTransport ? "出发地" : kind == .lodging ? "酒店" : "地点", candidate: place, stored: base.placeId)
@@ -105,6 +109,12 @@ struct PlanFormView: View {
                 }
             }
             .onChange(of: assistant.revision) { _, _ in if let draft = assistant.proposal { apply(draft) } }
+            .task(id: highlighted) {
+                guard !highlighted.isEmpty else { return }
+                try? await Task.sleep(for: .seconds(1.8))
+                guard !Task.isCancelled else { return }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { highlighted = [] }
+            }
             .onChange(of: kind) { _, kind in
                 guard kind == .lodging, !hasEnd, end <= start else { return }
                 let zone = TimeZone(identifier: self.zone) ?? .current
@@ -164,7 +174,7 @@ struct PlanFormView: View {
     }
 
     private var scheduleCard: some View {
-        FormCard {
+        FormCard(highlighted: highlighted.contains("schedule")) {
             Toggle(isOn: $isIdea) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("先放进「想去」")
@@ -176,7 +186,8 @@ struct PlanFormView: View {
 
     private var timingCards: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            FormCard(title: kind.isTransport ? "出发" : kind == .lodging ? "入住" : nil, hint: kind.isTransport ? zoneHint(zone) : nil) {
+            FormCard(title: kind.isTransport ? "出发" : kind == .lodging ? "入住" : nil, hint: kind.isTransport ? zoneHint(zone) : nil,
+                     highlighted: highlighted.contains("start")) {
                 DatePicker("日期", selection: $start, displayedComponents: .date)
                 Divider()
                 Toggle("具体时间", isOn: $hasTime)
@@ -184,7 +195,8 @@ struct PlanFormView: View {
                 if kind.isTransport { zonePicker("出发时区", $zone) }
             }
             .environment(\.timeZone, TimeZone(identifier: zone) ?? .current)
-            FormCard(title: kind.isTransport ? "到达" : kind == .lodging ? "退房" : nil, hint: kind.isTransport && hasEnd ? zoneHint(endZone) : nil) {
+            FormCard(title: kind.isTransport ? "到达" : kind == .lodging ? "退房" : nil, hint: kind.isTransport && hasEnd ? zoneHint(endZone) : nil,
+                     highlighted: highlighted.contains("end")) {
                 if kind != .lodging { Toggle(kind.isTransport ? "填写到达时间" : "结束时间", isOn: $hasEnd) }
                 if hasEnd || kind == .lodging {
                     DatePicker(kind == .lodging ? "退房" : "到达", selection: $end, in: start...)
@@ -217,7 +229,7 @@ struct PlanFormView: View {
     private func placeCard(_ target: PlaceTarget, title: String, candidate: Candidate?, stored: EntityID?) -> some View {
         let name = candidate?.name ?? stored.flatMap { places[$0] }.map(PlanRowView.name)
         return Button { picking = target } label: {
-            FormCard {
+            FormCard(highlighted: highlighted.contains(target == .start ? "place" : "endPlace")) {
                 HStack {
                     Text(title).foregroundStyle(Color(uiColor: .label))
                     Spacer()
@@ -230,7 +242,7 @@ struct PlanFormView: View {
     }
 
     private var moreCard: some View {
-        FormCard {
+        FormCard(highlighted: highlighted.contains("more")) {
             DisclosureGroup("更多", isExpanded: $showsMore) {
                 TextField(kind.isTransport ? "座位、订单号" : "订单号", text: $confirmation).padding(.top, Spacing.s)
                 Divider()
@@ -321,6 +333,16 @@ struct PlanFormView: View {
     }
 
     private func apply(_ draft: PlanFormDraft) {
+        let before = (title, isIdea, start, hasTime, hasEnd, end, confirmation, note)
+        defer {
+            var changed: Set<String> = []
+            if title != before.0 { changed.insert("title") }
+            if isIdea != before.1 { changed.insert("schedule") }
+            if start != before.2 || hasTime != before.3 { changed.insert("start") }
+            if hasEnd != before.4 || end != before.5 { changed.insert("end") }
+            if confirmation != before.6 || note != before.7 { changed.insert("more") }
+            withAnimation(reduceMotion ? nil : FormAssistantMotion.fade) { highlighted.formUnion(changed) }
+        }
         kind = draft.kind
         title = draft.title
         isIdea = draft.startDate == nil
@@ -337,9 +359,11 @@ struct PlanFormView: View {
         Task { @MainActor in
             if let hint = draft.place, hint.name != place?.name {
                 place = await PlaceSearch.search(hint: hint, ledgerId: base.ledgerId, occurredAt: start).first ?? place
+                withAnimation(reduceMotion ? nil : FormAssistantMotion.fade) { _ = highlighted.insert("place") }
             }
             if let hint = draft.endPlace, hint.name != endPlace?.name {
                 endPlace = await PlaceSearch.search(hint: hint, ledgerId: base.ledgerId, occurredAt: end).first ?? endPlace
+                withAnimation(reduceMotion ? nil : FormAssistantMotion.fade) { _ = highlighted.insert("endPlace") }
             }
         }
     }

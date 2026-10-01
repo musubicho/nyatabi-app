@@ -88,6 +88,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var notice: String? { didSet { update() } }
     var noticeAction: String? { didSet { update() } }
     var modelTitle = "" { didSet { update() } }
+    var showsEdgeFade = true { didSet { edgeFade.isHidden = !showsEdgeFade } }
 
     override init(frame: CGRect) {
         super.init(frame: frame)

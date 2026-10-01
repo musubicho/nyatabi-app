@@ -174,6 +174,7 @@ struct LedgerFormComposer: UIViewRepresentable {
     @Binding var height: CGFloat
     var isRunning: Bool
     var showsConversation: Bool
+    var showsEdgeFade = true
     var onFocus: () -> Void
     var onSend: (String, CGRect?) -> Void
     var onStop: () -> Void
@@ -191,6 +192,7 @@ struct LedgerFormComposer: UIViewRepresentable {
         view.showsAttachments = attachmentMenu != nil
         view.attachmentMenu = attachmentMenu
         view.placeholder = placeholder
+        view.showsEdgeFade = showsEdgeFade
         view.text = text
         view.isStreaming = isRunning
         view.onFocusChange = { focused in
