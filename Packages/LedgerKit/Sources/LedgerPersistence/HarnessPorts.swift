@@ -82,12 +82,9 @@ extension LedgerStore {
     public func harnessPendingReceiptIds(conversationId: String) throws -> [String] {
         try writer.read { db in
             try String.fetchAll(db, sql: """
-                SELECT r.id FROM receipt r WHERE r.id IN (
-                  SELECT DISTINCT r2.id FROM receipt r2
-                  JOIN receiptInput i ON i.receiptId = r2.id
-                  JOIN message m ON m.id = i.messageId
-                  WHERE m.conversationId = ? AND r2.expenseId IS NULL)
-                ORDER BY r.createdAt DESC LIMIT 10
+                SELECT id FROM receipt WHERE \(Receipt.unprocessedSQL) AND id IN (
+                  SELECT i.receiptId FROM receiptInput i JOIN message m ON m.id = i.messageId WHERE m.conversationId = ?)
+                ORDER BY createdAt DESC LIMIT 10
                 """, arguments: [conversationId])
         }
     }
@@ -95,7 +92,7 @@ extension LedgerStore {
     public func harnessReceipt(id: String, conversationId: String, ledgerId: String) throws -> [String: Any]? {
         try writer.read { db in
             try HarnessJSON.row(db, """
-                SELECT r.expenseId FROM receipt r JOIN receiptInput i ON i.receiptId = r.id
+                SELECT r.expenseId, r.planId FROM receipt r JOIN receiptInput i ON i.receiptId = r.id
                 JOIN message m ON m.id = i.messageId
                 WHERE r.id = ? AND r.ledgerId = ? AND m.conversationId = ?
                 LIMIT 1
@@ -119,7 +116,7 @@ extension LedgerStore {
             try HarnessJSON.rows(db, """
                 SELECT m.id, m.kind, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
                 LEFT JOIN ledger l ON l.id = m.targetLedgerId
-                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges')
+                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking')
                 ORDER BY m.createdAt
                 """, [conversationId])
         }

@@ -69,9 +69,9 @@ extension LedgerStore {
         return try writer.write { db in
             var images = images
             if let receiptId {
-                guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.expenseId == nil,
+                guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
                       try Conversation.fetchOne(db, key: conversationId.description)?.ledgerId == receipt.ledgerId else { throw AgentStoreError.invalidMessage }
-                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId LEFT JOIN receiptInput i ON i.messageId = r.userMessageId WHERE (i.receiptId = ? OR json_extract(m.payload, '$.receipt_id') = ?) AND m.proposalState = 'pending')", arguments: [receiptId.description, receiptId.description])! else { throw AgentStoreError.needsRecovery }
+                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId LEFT JOIN receiptInput i ON i.messageId = r.userMessageId WHERE (i.receiptId = ? OR \(Receipt.payloadReceiptSQL) = ?) AND m.proposalState = 'pending')", arguments: [receiptId.description, receiptId.description])! else { throw AgentStoreError.needsRecovery }
                 images = [AgentImage(mimeType: "image/jpeg", data: try receiptImage(id: receiptId, original: false))]
             }
             try Self.requireIdle(db, conversationId)
@@ -314,7 +314,7 @@ extension LedgerStore {
                        arguments: [conversationId.description, source, call.id, call.name, call.arguments, result, proposalId?.description, Date()])
     }
 
-    public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes"]
+    public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
     public static let readTools: Set<String> = ["read_reference_conversation"]
 
     enum ProposalOutcome {

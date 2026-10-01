@@ -208,6 +208,9 @@ enum Migrations {
         migrator.registerMigration("memory-cloud-only") { db in
             try db.execute(sql: "DROP TABLE memoryExtraction; DROP TABLE agentMemory;")
         }
+        migrator.registerMigration("receipt-plan-v1") { db in
+            try db.execute(sql: "ALTER TABLE receipt ADD COLUMN planId INTEGER")
+        }
         return migrator
     }
 

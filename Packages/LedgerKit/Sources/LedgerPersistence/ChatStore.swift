@@ -35,7 +35,7 @@ public enum MessageStatus: String, Sendable, Codable {
 }
 
 public enum MessageKind: String, Sendable, Codable {
-    case text, proposal, repayment, ledgerProposal, planProposal, planChanges, compaction, memoryUsed, memoryWritten
+    case text, proposal, repayment, ledgerProposal, planProposal, planChanges, booking, compaction, memoryUsed, memoryWritten
 }
 
 public enum ProposalState: String, Sendable, Codable {
@@ -138,42 +138,46 @@ extension LedgerStore {
                 try Self.requireActiveLedger(db, ledgerId)
             }
             let proposal = try ExpenseProposal.decode(payload)
-            let attached = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.description])
-            let referenced = try Self.proposalReceipt(db, id: proposal.receiptId, conversationId: message.conversationId, ledgerId: ledgerId)
-            if let attached, let referenced, attached.id != referenced.id { throw ProposalError.malformed }
-            let receipt = attached ?? referenced
-            if let receipt, receipt.expenseId != nil { throw ProposalError.notPending }
-            let participants = try Participant
-                .filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
-                .order(Column("createdAt"))
-                .fetchAll(db)
-                .map { (id: $0.id, name: $0.name) }
-            var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
-            switch plan {
-            case .plan(let id): draft.planId = (try? Self.validatePlan(db, id, ledgerId: ledgerId)) == nil ? nil : id
-            case .declined: draft.planId = nil
-            case nil: draft.planId = proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId))?.id
+            let receipt = try Self.proposalReceipt(db, message: message, receiptId: proposal.receiptId, ledgerId: ledgerId)
+            let planId = switch plan {
+            case .plan(let id): (try? Self.validatePlan(db, id, ledgerId: ledgerId)) == nil ? nil : id
+            case .declined: nil as EntityID?
+            case nil: proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId))?.id
             }
-            var expense = try Self.insertExpense(db, draft, actorId: actorId)
-            if let place {
-                let placeRow = try Self.upsertPlace(db, ledgerId: ledgerId, candidate: place)
-                try db.execute(sql: "UPDATE expense SET placeId = ? WHERE id = ?", arguments: [placeRow.id.description, expense.id.description])
-                expense.placeId = placeRow.id
-            } else if let hint = proposal.place {
-                let json = String(data: try JSONEncoder().encode(hint), encoding: .utf8)
-                try db.execute(sql: "UPDATE expense SET placeQuery = ? WHERE id = ?", arguments: [json, expense.id.description])
-                expense.placeQuery = json
-            }
+            let expense = try insertProposalExpense(db, proposal: proposal, message: message, ledgerId: ledgerId, planId: planId,
+                                                    receipt: receipt, timeZone: timeZone, place: place)
             try db.execute(
                 sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
                 arguments: [expense.id.description, Date(), messageId.description]
             )
-            if let receipt {
-                try db.execute(sql: "UPDATE receipt SET expenseId = ? WHERE id = ?", arguments: [expense.id.description, receipt.id.description])
-                try SyncLog.touch(db, .receipt, receipt.id)
-            }
             return expense
         }
+    }
+
+    func insertProposalExpense(_ db: Database, proposal: ExpenseProposal, message: Message, ledgerId: EntityID, planId: EntityID?,
+                               receipt: Receipt?, timeZone: TimeZone, place: Candidate? = nil) throws -> Expense {
+        let participants = try Participant
+            .filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
+            .order(Column("createdAt"))
+            .fetchAll(db)
+            .map { (id: $0.id, name: $0.name) }
+        var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
+        draft.planId = planId
+        var expense = try Self.insertExpense(db, draft, actorId: actorId)
+        if let place {
+            let placeRow = try Self.upsertPlace(db, ledgerId: ledgerId, candidate: place)
+            try db.execute(sql: "UPDATE expense SET placeId = ? WHERE id = ?", arguments: [placeRow.id.description, expense.id.description])
+            expense.placeId = placeRow.id
+        } else if let hint = proposal.place {
+            let json = String(data: try JSONEncoder().encode(hint), encoding: .utf8)
+            try db.execute(sql: "UPDATE expense SET placeQuery = ? WHERE id = ?", arguments: [json, expense.id.description])
+            expense.placeQuery = json
+        }
+        if let receipt {
+            try db.execute(sql: "UPDATE receipt SET expenseId = ? WHERE id = ?", arguments: [expense.id.description, receipt.id.description])
+            try SyncLog.touch(db, .receipt, receipt.id)
+        }
+        return expense
     }
 
     public func setProposalTarget(messageId: EntityID, ledgerId: EntityID) throws {

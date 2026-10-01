@@ -7,6 +7,12 @@ public struct Receipt: Codable, FetchableRecord, PersistableRecord, Identifiable
     public var ledgerId: EntityID
     public var createdAt: Date
     public var expenseId: EntityID?
+    public var planId: EntityID?
+
+    public var isUnprocessed: Bool { expenseId == nil && planId == nil }
+
+    public static let unprocessedSQL = "expenseId IS NULL AND planId IS NULL"
+    static let payloadReceiptSQL = "COALESCE(json_extract(m.payload, '$.receipt_id'), json_extract(m.payload, '$.payment.receipt_id'))"
 }
 
 public struct ReceiptStatus: FetchableRecord, Sendable {
@@ -24,6 +30,7 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
     }
     public var title: String {
         if receipt.expenseId != nil { return "已入账" }
+        if receipt.planId != nil { return "已更新行程" }
         if hasProposal { return "待确认入账" }
         if runStatus == "running" { return "正在识别" }
         if runStatus == nil { return "待识别" }
@@ -32,6 +39,19 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
 }
 
 extension LedgerStore {
+    public static func openReceiptCount(_ db: Database, ledgerId: EntityID) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM receipt WHERE ledgerId = ? AND \(Receipt.unprocessedSQL)", arguments: [ledgerId.description]) ?? 0
+    }
+
+    static func proposalReceipt(_ db: Database, message: Message, receiptId: String?, ledgerId: EntityID) throws -> Receipt? {
+        let attached = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.description])
+        let referenced = try proposalReceipt(db, id: receiptId, conversationId: message.conversationId, ledgerId: ledgerId)
+        if let attached, let referenced, attached.id != referenced.id { throw ProposalError.malformed }
+        let receipt = attached ?? referenced
+        if let receipt, !receipt.isUnprocessed { throw ProposalError.notPending }
+        return receipt
+    }
+
     // A model-supplied receipt must belong to both this ledger and this conversation.
     static func proposalReceipt(_ db: Database, id: String?, conversationId: EntityID, ledgerId: EntityID) throws -> Receipt? {
         guard let id else { return nil }
@@ -41,7 +61,7 @@ extension LedgerStore {
             WHERE r.id = ? AND r.ledgerId = ? AND m.conversationId = ?
             LIMIT 1
             """, arguments: [receiptId, ledgerId, conversationId]) else { throw ProposalError.malformed }
-        guard receipt.expenseId == nil else { throw ProposalError.notPending }
+        guard receipt.isUnprocessed else { throw ProposalError.notPending }
         return receipt
     }
 
@@ -75,7 +95,7 @@ extension LedgerStore {
             SELECT receipt.*, r.id AS runId, r.status AS runStatus, r.error,
                 EXISTS(SELECT 1 FROM message m JOIN agentRun ar ON ar.id = m.agentRunId
                     LEFT JOIN receiptInput ri ON ri.messageId = ar.userMessageId
-                    WHERE (ri.receiptId = receipt.id OR json_extract(m.payload, '$.receipt_id') = CAST(receipt.id AS TEXT)) AND m.proposalState = 'pending') AS hasProposal
+                    WHERE (ri.receiptId = receipt.id OR \(Receipt.payloadReceiptSQL) = CAST(receipt.id AS TEXT)) AND m.proposalState = 'pending') AS hasProposal
             FROM receipt LEFT JOIN agentRun r ON r.id = (
                 SELECT ar.id FROM agentRun ar JOIN receiptInput i ON i.messageId = ar.userMessageId
                 WHERE i.receiptId = receipt.id ORDER BY ar.rowid DESC LIMIT 1)

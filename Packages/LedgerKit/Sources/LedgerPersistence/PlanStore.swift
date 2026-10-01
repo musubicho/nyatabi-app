@@ -98,6 +98,41 @@ extension LedgerStore {
         }
     }
 
+    public func acceptBooking(messageId: EntityID, ledgerId: EntityID, timeZone: TimeZone = .current) throws -> (plan: Plan, expense: Expense?) {
+        try syncWrite { db in
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .booking,
+                  message.proposalState == .pending, let payload = message.payload,
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
+                  conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
+            let proposal = try BookingProposal.decode(payload)
+            let receipt = try Self.proposalReceipt(db, message: message, receiptId: proposal.payment?.receiptId, ledgerId: ledgerId)
+            var plan: Plan
+            if proposal.plan != nil {
+                guard let found = proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId)) else { throw PlanError.notFound }
+                plan = found
+                plan.draft = try Self.validated(db, proposal.applied(to: found))
+                plan.updatedAt = Date()
+                plan.updatedBy = actorId
+                plan.version += 1
+                try plan.update(db)
+                try SyncLog.touch(db, .plan, plan.id)
+            } else {
+                plan = try Self.insertPlan(db, proposal.booking.draft(ledgerId: ledgerId), actorId: actorId)
+            }
+            var expense: Expense?
+            if let payment = proposal.payment {
+                expense = try insertProposalExpense(db, proposal: payment, message: message, ledgerId: ledgerId, planId: plan.id,
+                                                    receipt: receipt, timeZone: timeZone)
+            } else if let receipt {
+                try db.execute(sql: "UPDATE receipt SET planId = ? WHERE id = ?", arguments: [plan.id.description, receipt.id.description])
+                try SyncLog.touch(db, .receipt, receipt.id)
+            }
+            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
+                           arguments: [expense?.id.description, Date(), messageId.description])
+            return (plan, expense)
+        }
+    }
+
     public static func fetchPlans(_ db: Database, ledgerId: EntityID) throws -> [Plan] {
         try Plan.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
             .order(Column("startDate"), Column("startTime"), Column("createdAt"))
