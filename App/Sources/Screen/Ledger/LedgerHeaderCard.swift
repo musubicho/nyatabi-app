@@ -65,15 +65,15 @@ struct LedgerHeaderCard: View {
 
     private var caption: String? {
         guard let progress, let start = ledger.startsOn, let end = ledger.endsOn else { return nil }
-        let total = "全\(LedgerHeroView.kanji(progress.count))日"
-        if (1...progress.count).contains(progress.index) { return "第\(LedgerHeroView.kanji(progress.index))日 · \(total)" }
+        let total = "全\(KanjiNumber.string(progress.count))日"
+        if (1...progress.count).contains(progress.index) { return "第\(KanjiNumber.string(progress.index))日 · \(total)" }
         return "\(Self.kanjiDay(start, withMonth: true)) – \(Self.kanjiDay(end, withMonth: start.prefix(7) != end.prefix(7))) · \(total)"
     }
 
     private static func kanjiDay(_ day: String, withMonth: Bool) -> String {
         let parts = day.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return day }
-        return (withMonth ? "\(LedgerHeroView.kanji(parts[1]))月" : "") + "\(LedgerHeroView.kanji(parts[2]))日"
+        return (withMonth ? "\(KanjiNumber.string(parts[1]))月" : "") + "\(KanjiNumber.string(parts[2]))日"
     }
 
     private func stat(title: String, link: String, value: String?, tint: Color, footnote: String?, stamped: Bool = false, action: @escaping () -> Void) -> some View {

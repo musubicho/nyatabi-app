@@ -136,7 +136,7 @@ struct LedgerHeroView: View {
     private var caption: String {
         if case .upcoming(let days) = stage { return "出发前 · 还有 \(days) 天" }
         guard let day else { return "最近" }
-        return "第\(Self.kanji(day.index))日 · 全\(Self.kanji(day.count))日"
+        return "第\(KanjiNumber.string(day.index))日 · 全\(KanjiNumber.string(day.count))日"
     }
 
     private var meta: String {
@@ -192,17 +192,6 @@ struct LedgerHeroView: View {
             }
         }
         .accessibilityHidden(true)
-    }
-
-    static func kanji(_ number: Int) -> String {
-        let digits = ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
-        switch number {
-        case 0..<10: return digits[number]
-        case 10: return "十"
-        case 11..<20: return "十" + digits[number % 10]
-        case 20..<100: return digits[number / 10] + "十" + (number % 10 == 0 ? "" : digits[number % 10])
-        default: return "\(number)"
-        }
     }
 
     private static func monthDay(_ day: String) -> String {

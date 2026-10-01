@@ -118,7 +118,7 @@ extension LedgerViewController {
         guard let start = tripLedger.startsOn, let end = tripLedger.endsOn, let span = LocalClock.days(from: start, to: end) else { return [] }
         return (0...max(span, 0)).compactMap { offset in
             guard let date = LocalClock.adding(days: offset, to: start), let day = LocalClock.day(date) else { return nil }
-            return UIAction(title: "\(DayHeaderView.label(for: day)) · 第\(LedgerHeroView.kanji(offset + 1))日") { [weak self] _ in
+            return UIAction(title: "\(DayHeaderView.label(for: day)) · 第\(KanjiNumber.string(offset + 1))日") { [weak self] _ in
                 self?.update(id, change(date))
             }
         }

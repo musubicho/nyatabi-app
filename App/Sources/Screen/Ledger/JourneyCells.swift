@@ -151,7 +151,7 @@ struct JourneyDayHeaderView: View {
         HStack(alignment: .center, spacing: Spacing.s) {
             Text(LocalClock.day(date).map(DayHeaderView.label(for:)) ?? date).foregroundStyle(Color(uiColor: .label))
             if let tripDay {
-                Text("第\(LedgerHeroView.kanji(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
+                Text("第\(KanjiNumber.string(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
             }
             Spacer(minLength: 0)
             Text(totals.map(\.formatted).joined(separator: " · ")).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)

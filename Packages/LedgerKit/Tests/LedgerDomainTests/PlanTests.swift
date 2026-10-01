@@ -79,3 +79,13 @@ private func draft(_ kind: PlanKind = .sight, title: String = "浅草寺", start
         try draft(.lodging, startTime: "15:00", endDate: "2026-12-16", endTime: "20:00").validated(defaultTimeZone: "Asia/Tokyo")
     }
 }
+
+@Test func aLedgerIsATripOnlyWithBothDates() {
+    func ledger(_ startsOn: String?, _ endsOn: String?) -> Ledger {
+        Ledger(id: EntityID(), name: "x", type: "trip", defaultCurrency: "JPY", settlementCurrency: "JPY", createdAt: .distantPast, updatedAt: .distantPast, startsOn: startsOn, endsOn: endsOn, version: 1, createdBy: EntityID(), updatedBy: EntityID())
+    }
+    #expect(ledger("2026-09-15", "2026-09-24").isTrip)
+    #expect(!ledger("2026-09-15", nil).isTrip)
+    #expect(!ledger(nil, "2026-09-24").isTrip)
+    #expect(!ledger(nil, nil).isTrip)
+}

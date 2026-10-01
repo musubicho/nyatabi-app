@@ -152,7 +152,7 @@ final class LedgerListViewController: UICollectionViewController {
                     firstAt: activity?["first"], lastAt: activity?["last"],
                     touchedAt: activity?["touched"] ?? ledger.createdAt,
                     isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id),
-                    plans: ledger.startsOn == nil ? [] : try LedgerStore.fetchPlans(db, ledgerId: ledger.id)
+                    plans: !ledger.isTrip ? [] : try LedgerStore.fetchPlans(db, ledgerId: ledger.id)
                 )
             }.sorted { $0.touchedAt > $1.touchedAt }
         }.start(

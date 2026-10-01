@@ -425,7 +425,7 @@ enum ExpenseForm {
             let form = ExpenseFormView(participants: participants, currencies: currencies, base: base, ledgerName: ledger.name,
                                        settlementCurrency: ledger.settlementCurrency,
                                        rates: Dictionary(rates.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 }),
-                                       plans: ledger.startsOn == nil ? [] : plans) {
+                                       plans: !ledger.isTrip ? [] : plans) {
                 controller?.dismiss(animated: true)
             } onSave: { draft in
                 guard try await !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }

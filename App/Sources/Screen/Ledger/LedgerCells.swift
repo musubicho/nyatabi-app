@@ -238,7 +238,7 @@ struct DayHeaderView: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
             Text(label).foregroundStyle(Color(uiColor: .label))
             if let tripDay {
-                Text("第\(LedgerHeroView.kanji(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
+                Text("第\(KanjiNumber.string(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
             }
             Spacer(minLength: 0)
             Text(LedgerRow.expenseTotals(rows).map(\.formatted).joined(separator: " · "))
