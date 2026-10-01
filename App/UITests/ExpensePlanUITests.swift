@@ -70,9 +70,7 @@ final class ExpensePlanUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the create form did not open")
         field.tap()
         field.typeText(name)
-        let dates = app.switches["设置起止日期"]
-        for _ in 0..<6 where !dates.isHittable { app.swipeUp() }
-        dates.switches.firstMatch.tap()
+        turnOn(app, app.switches["设置起止日期"])
         let me = app.textFields["你的名字"]
         for _ in 0..<6 where me.exists && !me.isHittable { app.swipeUp() }
         if me.exists {
@@ -92,15 +90,21 @@ final class ExpensePlanUITests: XCTestCase {
         field.tap()
         field.typeText(title)
         if timed {
-            for label in ["具体时间", "结束时间"] {
-                let toggle = app.switches[label]
-                for _ in 0..<6 where !toggle.isHittable { app.swipeUp() }
-                toggle.switches.firstMatch.tap()
-            }
+            for label in ["具体时间", "结束时间"] { turnOn(app, app.switches[label]) }
         }
         app.buttons["添加"].tap()
         let row = app.descendants(matching: .any).matching(identifier: "journey-plan").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "「\(title)」 is not in Journey")
+    }
+
+    private func turnOn(_ app: XCUIApplication, _ toggle: XCUIElement) {
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "\(toggle) is missing")
+        for _ in 0..<6 where !toggle.isHittable { app.swipeUp() }
+        for _ in 0..<3 where toggle.value as? String != "1" {
+            toggle.switches.firstMatch.tap()
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)], timeout: 2)
+        }
+        XCTAssertEqual(toggle.value as? String, "1", "\(toggle) did not turn on")
     }
 
     private func relaunch(_ app: XCUIApplication, _ target: String) {
