@@ -13,6 +13,7 @@ Build → terminate → reinstall → launch → check screen with `sim-use desc
 cd ~/git/innei-repo/accounting-ios
 S=<session scratchpad dir>                          # set this; screenshots go here
 xcodegen generate                                   # Musubicho.xcodeproj is gitignored
+mkdir -p Musubicho.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp Package.resolved Musubicho.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/   # pinned package versions; add -onlyUsePackageVersionsFromResolvedFile to the xcodebuild calls below
 UDID=2A11521C-A47C-4442-81A6-7C86F87B1E99             # iPhone 18 Pro / iOS 27.0; two sims share the name, so use the UDID
 DEST="platform=iOS Simulator,id=$UDID"
 xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" -derivedDataPath DerivedData build 2>&1 | grep -E "error:|BUILD"
