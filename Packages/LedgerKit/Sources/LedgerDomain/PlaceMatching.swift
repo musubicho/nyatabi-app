@@ -27,6 +27,11 @@ public enum ProposalPlaceChoice: Equatable, Sendable {
     case declined
 }
 
+public enum ProposalPlanChoice: Equatable, Sendable {
+    case plan(EntityID)
+    case declined
+}
+
 public enum PlaceMatching {
     public static func resolvedPlace(explicit: ProposalPlaceChoice?, auto: Candidate?) -> Candidate? {
         switch explicit {

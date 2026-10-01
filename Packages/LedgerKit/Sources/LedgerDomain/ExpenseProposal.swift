@@ -32,9 +32,12 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
     public var category: String?
     public var note: String?
     public var place: PlaceHint?
+    public var plan: String?
+    public var planDate: String?
 
     enum CodingKeys: String, CodingKey {
-        case merchant, amount, currency, payer, consumers, shares, items, category, note, place
+        case merchant, amount, currency, payer, consumers, shares, items, category, note, place, plan
+        case planDate = "plan_date"
         case receiptId = "receipt_id"
         case occurredAt = "occurred_at"
         case endsAt = "ends_at"
@@ -48,6 +51,14 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         } catch {
             throw ProposalError.malformed
         }
+    }
+
+    public func matchPlan(in plans: [Plan]) -> Plan? {
+        guard let plan else { return nil }
+        let key = PlanChangeProposal.Change.key(plan)
+        let found = plans.filter { $0.deletedAt == nil && PlanChangeProposal.Change.key($0.title) == key && (planDate == nil || $0.startDate == planDate) }
+        guard found.count == 1, found[0].startDate != nil, found[0].canceledAt == nil else { return nil }
+        return found[0]
     }
 
     public func draft(ledgerId: EntityID, participants: [(id: EntityID, name: String)], now: Date = Date(), timeZone: TimeZone = .current) throws -> ExpenseDraft {

@@ -125,7 +125,8 @@ extension LedgerStore {
     }
 
     @discardableResult
-    public func acceptProposal(messageId: EntityID, ledgerId: EntityID, timeZone: TimeZone = .current, place: Candidate? = nil) throws -> Expense {
+    public func acceptProposal(messageId: EntityID, ledgerId: EntityID, timeZone: TimeZone = .current, place: Candidate? = nil,
+                               plan: ProposalPlanChoice? = nil) throws -> Expense {
         try syncWrite { db in
             guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .proposal,
                   message.proposalState == .pending, let payload = message.payload,
@@ -147,7 +148,12 @@ extension LedgerStore {
                 .order(Column("createdAt"))
                 .fetchAll(db)
                 .map { (id: $0.id, name: $0.name) }
-            let draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
+            var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
+            switch plan {
+            case .plan(let id): draft.planId = (try? Self.validatePlan(db, id, ledgerId: ledgerId)) == nil ? nil : id
+            case .declined: draft.planId = nil
+            case nil: draft.planId = proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId))?.id
+            }
             var expense = try Self.insertExpense(db, draft, actorId: actorId)
             if let place {
                 let placeRow = try Self.upsertPlace(db, ledgerId: ledgerId, candidate: place)

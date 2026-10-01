@@ -76,6 +76,12 @@ public struct Plan: Hashable, Sendable, Codable, Identifiable {
         self.updatedBy = updatedBy
     }
 
+    public static func choices(on date: Date, in timeZone: TimeZone, plans: [Plan], keeping selected: EntityID?) -> [Plan] {
+        let day = LocalClock.string(date, in: timeZone)
+        func key(_ plan: Plan) -> (Int, String, Date) { (plan.canceledAt == nil ? 0 : 1, plan.startTime ?? "", plan.createdAt) }
+        return plans.filter { $0.startDate == day || $0.id == selected }.sorted { key($0) < key($1) }
+    }
+
     public var draft: PlanDraft {
         get {
             PlanDraft(ledgerId: ledgerId, kind: kind, title: title, placeId: placeId, endPlaceId: endPlaceId,
