@@ -38,13 +38,12 @@ extension HomeViewController {
     func bindComposer() {
         composing = false
         targetRow.isHidden = false
-        composer.notice = nil
         composer.isEnabled = true
         composer.isStreaming = false
         composer.attachScrollEdge(to: collectionView)
         collectionView.bottomEdgeEffect.isHidden = false
         composer.onStop = nil
-        composer.onNoticeTap = nil
+        composer.onNoticeTap = { [weak self] in self?.askSignIn(nil) }
         composer.onModelTap = nil
         composer.onFocusChange = { [weak self] focused in
             guard let self else { return }
@@ -60,6 +59,7 @@ extension HomeViewController {
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         composer.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
+            if AISource.needsSignIn { return askSignIn(text) }
             let origin = composer.sendOrigin()
             do {
                 let chat = try target.map { try ChatViewController(ledger: $0.ledger, composer: composer) }
@@ -79,9 +79,28 @@ extension HomeViewController {
                 navigationController.pushViewController(chat, animated: false)
             } catch {
                 reclaimComposer()
-                showError(error, offerSettings: AISource.unavailableReason != nil)
+                showError(error)
             }
         }
+    }
+
+    func askSignIn(_ text: String?) {
+        composer.focusInput(false)
+        let ledger = target?.ledger
+        presentSignIn(.compose(text), onManual: { [weak self] in
+            guard let self else { return }
+            if let ledger { ExpenseForm.present(from: self, ledger: ledger) } else { createLedger() }
+        }, onSignedIn: { [weak self] in
+            guard let self, let text else { return }
+            composer.onSend?(text)
+        })
+    }
+
+    func updateSignInNotice() {
+        guard composer.superview === bottomBar else { return }
+        let needsSignIn = AISource.needsSignIn
+        composer.notice = needsSignIn ? AISignInPanel.notice(trip: target?.ledger.isTrip ?? true) : nil
+        composer.noticeAction = needsSignIn ? "登录" : nil
     }
 
     func reclaimComposer() {
@@ -93,6 +112,7 @@ extension HomeViewController {
 
     func updateComposer() {
         guard isViewLoaded else { return }
+        setNeedsUpdateProperties()
         let target = target
         targetButton.configuration?.image = target.flatMap { Self.chipCover(for: $0.ledger) }
             ?? UIImage(systemName: "star.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))?

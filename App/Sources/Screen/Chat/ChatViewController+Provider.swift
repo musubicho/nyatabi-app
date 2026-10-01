@@ -7,11 +7,12 @@ extension ChatViewController {
         if quotaExceeded, BillingModel.shared.status?.plan != .pro {
             present(UIHostingController(rootView: ProStoreView { [weak self] in
                 self?.session.cloud?.clearQuota()
-                self?.refreshProviderState()
+                self?.setNeedsUpdateProperties()
             }), animated: true)
             return
         }
-        openAISetup { [weak self] in self?.refreshProviderState() }
+        if AISource.needsSignIn { return presentSignIn(.compose(nil), onManual: nil) {} }
+        navigationController?.pushViewController(AISource.settingsController(), animated: true)
     }
 
     var quotaExceeded: Bool {
@@ -27,10 +28,18 @@ extension ChatViewController {
         return pro ? "本期 AI 额度已用完，\(day)续订后重置" : "本月免费 AI 额度已用完，\(day)恢复 · 升级到 Pro"
     }
 
-    func refreshProviderState() {
-        let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? "AI 暂不可用" : nil)
-        composer.notice = unavailable ?? quotaNotice
-        composer.isEnabled = unavailable == nil && !quotaExceeded
+    override func updateProperties() {
+        super.updateProperties()
+        if AISource.needsSignIn {
+            composer.notice = "登录后继续和 AI 对话 · 每月有免费额度"
+            composer.noticeAction = "登录"
+            composer.isEnabled = true
+        } else {
+            let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? "AI 暂不可用" : nil)
+            composer.notice = unavailable ?? quotaNotice
+            composer.noticeAction = nil
+            composer.isEnabled = unavailable == nil && !quotaExceeded
+        }
         if AISource.current == .lobehub {
             let name = LobeHub.storedModel?.name ?? "LobeHub"
             composer.modelTitle = name

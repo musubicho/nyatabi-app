@@ -178,13 +178,3 @@ final class LoginViewController: UIHostingController<LoginView> {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 }
-
-extension UIViewController {
-    func openAISetup(onSignedIn: @escaping () -> Void = {}) {
-        if AISource.needsSignIn {
-            present(LoginViewController(onSignedIn: onSignedIn), animated: true)
-        } else {
-            navigationController?.pushViewController(AISource.settingsController(), animated: true)
-        }
-    }
-}

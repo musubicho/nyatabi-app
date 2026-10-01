@@ -56,12 +56,12 @@ final class ChatViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        refreshProviderState()
+        setNeedsUpdateProperties()
         session.resume()
         guard session.cloud != nil else { return }
         Task { [weak self] in
             await BillingModel.shared.refresh()
-            self?.refreshProviderState()
+            self?.setNeedsUpdateProperties()
         }
     }
 
@@ -135,7 +135,13 @@ final class ChatViewController: UIViewController {
         composer.onTextChange = nil
         composer.onFocusChange = nil
         composer.onSend = { [weak self] text in
-            guard let self, send(text) else { return }
+            guard let self else { return }
+            if AISource.needsSignIn {
+                return presentSignIn(.compose(text), onManual: nil) { [weak self] in
+                    if self?.send(text) == true { self?.composer.clear() }
+                }
+            }
+            guard send(text) else { return }
             composer.clear()
         }
         composer.onStop = { [weak self] in self?.session.stop() }
@@ -331,7 +337,7 @@ final class ChatViewController: UIViewController {
         session.onStreamingStateChange = { [weak self] in
             guard let self else { return }
             composer.isStreaming = session.isStreaming
-            refreshProviderState()
+            setNeedsUpdateProperties()
             refreshStatus()
         }
         session.onConversationChange = { [weak self] in

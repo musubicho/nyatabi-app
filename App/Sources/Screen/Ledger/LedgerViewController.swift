@@ -58,6 +58,7 @@ final class LedgerViewController: UIViewController {
         guard let self else { return }
         isReadOnly = readOnly
         bottomBar.isHidden = readOnly
+        setNeedsUpdateProperties()
         configureNavigationMenu()
         settlementHost?.rootView = settlementView
     }) { [weak self] in
@@ -90,6 +91,14 @@ final class LedgerViewController: UIViewController {
             },
         ]))]
         navigationItem.rightBarButtonItems?.first?.accessibilityLabel = "更多"
+    }
+
+    override func updateProperties() {
+        super.updateProperties()
+        guard bottomBar.superview === view else { return }
+        let needsSignIn = AISource.needsSignIn && !isReadOnly
+        bottomBar.notice = needsSignIn ? AISignInPanel.notice(trip: ledger.isTrip) : nil
+        bottomBar.noticeAction = needsSignIn ? "登录" : nil
     }
 
     private func writeExpense() {
@@ -270,15 +279,30 @@ final class LedgerViewController: UIViewController {
     func openReceipt(_ id: EntityID, recognize: Bool = false) {
         guard let receipt = receipts.first(where: { $0.receipt.id == id }) ?? (try? AppServices.store.writer.read { try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == id } }) else { return }
         let hasImage = FileManager.default.fileExists(atPath: AppServices.store.receiptDirectory.appending(path: "\(id.description)/original").path)
-        if recognize, hasImage, !isReadOnly { recognizeReceipt(receipt); return }
+        let signInFirst = recognize && hasImage && !isReadOnly && AISource.needsSignIn
+        if recognize, hasImage, !isReadOnly, !signInFirst { recognizeReceipt(receipt); return }
         let host = UIHostingController(rootView: ReceiptPreview(receipt: receipt.receipt, onRecognize: hasImage && !isReadOnly ? { [weak self] in
             self?.recognizeReceipt(receipt)
         } : nil))
         host.title = receipt.title
         navigationController?.pushViewController(host, animated: true)
+        if signInFirst { askSignIn(for: receipt) }
+    }
+
+    private func askSignIn(for receipt: ReceiptStatus) {
+        presentSignIn(.receipt, onManual: { [weak self] in self?.writeExpense() }, onSignedIn: { [weak self] in self?.recognizeReceipt(receipt) })
+    }
+
+    private func askSignIn(_ text: String?) {
+        bottomBar.focusInput(false)
+        presentSignIn(.compose(text), onManual: { [weak self] in self?.writeExpense() }, onSignedIn: { [weak self] in
+            guard let self, let text else { return }
+            bottomBar.onSend?(text)
+        })
     }
 
     private func recognizeReceipt(_ receipt: ReceiptStatus) {
+        guard !AISource.needsSignIn else { return askSignIn(for: receipt) }
         do {
             guard let current = try AppServices.store.writer.read({ try LedgerStore.receipts($0, ledgerId: ledger.id).first { $0.receipt.id == receipt.receipt.id } }) else { throw AgentStoreError.invalidMessage }
             let chat = try ChatViewController(ledger: ledger)
@@ -287,9 +311,6 @@ final class LedgerViewController: UIViewController {
         } catch {
             let alert = UIAlertController(title: "小票已保存，暂时无法识别", message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "稍后重试", style: .cancel))
-            alert.addAction(UIAlertAction(title: AISource.needsSignIn ? "登录" : "去设置", style: .default) { [weak self] _ in
-                self?.openAISetup()
-            })
             (navigationController?.topViewController ?? self).present(alert, animated: true)
         }
     }
@@ -336,11 +357,12 @@ final class LedgerViewController: UIViewController {
         bottomBar.attachScrollEdge(to: collectionView)
         bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
         bottomBar.modelTitle = ledger.name
-        bottomBar.notice = nil
+        setNeedsUpdateProperties()
         bottomBar.isEnabled = true
         bottomBar.isStreaming = false
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         bottomBar.onModelTap = { [weak self] in self?.openChat() }
+        bottomBar.onNoticeTap = { [weak self] in self?.askSignIn(nil) }
         bottomBar.attachmentMenu = UIMenu(children: [
             UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
             UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scanReceipt(source: .library) },
@@ -348,6 +370,7 @@ final class LedgerViewController: UIViewController {
         ])
         bottomBar.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
+            if AISource.needsSignIn { return askSignIn(text) }
             let origin = bottomBar.sendOrigin()
             do {
                 let chat = try ChatViewController(ledger: ledger, composer: bottomBar)
@@ -365,11 +388,6 @@ final class LedgerViewController: UIViewController {
                 configureBottomBar()
                 let alert = UIAlertController(title: "发送失败", message: error.localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: "好", style: .cancel))
-                if AISource.unavailableReason != nil {
-                    alert.addAction(UIAlertAction(title: AISource.needsSignIn ? "登录" : "去设置", style: .default) { [weak self] _ in
-                        self?.openAISetup()
-                    })
-                }
                 present(alert, animated: true)
             }
         }

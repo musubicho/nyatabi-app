@@ -58,7 +58,7 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
             guard let jpeg = Self.receiptJPEG(image), let source = original ?? image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage }
             let data = ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt)
             let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, original: source, image: data)
-            openReceipt(receipt.id, recognize: AISource.unavailableReason == nil)
+            openReceipt(receipt.id, recognize: AISource.needsSignIn || AISource.unavailableReason == nil)
         } catch {
             let alert = UIAlertController(title: "小票保存失败", message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "重试保存", style: .default) { [weak self] _ in self?.sendReceipt(image, original: original, location: location, capturedAt: capturedAt) })

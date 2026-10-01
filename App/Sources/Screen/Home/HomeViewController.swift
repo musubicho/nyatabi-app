@@ -174,7 +174,12 @@ final class HomeViewController: UICollectionViewController {
         }
     }
 
-    private func createLedger() {
+    override func updateProperties() {
+        super.updateProperties()
+        updateSignInNotice()
+    }
+
+    func createLedger() {
         let me = try? AppServices.store.profile()
         let form = CreateLedgerView(knowsMe: me != nil, me: me) { [weak self] input in
             let (ledger, _) = try AppServices.store.createLedger(
@@ -192,14 +197,9 @@ final class HomeViewController: UICollectionViewController {
         navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: true)
     }
 
-    func showError(_ error: Error, offerSettings: Bool = false) {
+    func showError(_ error: Error) {
         let alert = UIAlertController(title: "暂时无法完成", message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default))
-        if offerSettings {
-            alert.addAction(UIAlertAction(title: AISource.needsSignIn ? "登录" : "去设置", style: .default) { [weak self] _ in
-                self?.openAISetup()
-            })
-        }
         present(alert, animated: true)
     }
 
