@@ -29,8 +29,11 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         let location = capturedAt.flatMap { receiptCaptureLocation?.location(at: $0) }
         receiptCaptureLocation?.stop()
         receiptCaptureLocation = nil
-        picker.dismiss(animated: true)
-        if let image = info[.originalImage] as? UIImage { sendReceipt(image, original: (info[.imageURL] as? URL).flatMap { try? Data(contentsOf: $0) }, location: location, capturedAt: capturedAt ?? Date()) }
+        guard let image = info[.originalImage] as? UIImage else { return picker.dismiss(animated: true) }
+        let original = (info[.imageURL] as? URL).flatMap { try? Data(contentsOf: $0) }
+        picker.dismiss(animated: true) { [weak self] in
+            self?.sendReceipt(image, original: original, location: location, capturedAt: capturedAt ?? Date())
+        }
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
@@ -40,8 +43,11 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
     }
 
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-        picker.dismiss(animated: true)
-        guard let provider = results.first?.itemProvider else { return }
+        guard let provider = results.first?.itemProvider else { return picker.dismiss(animated: true) }
+        picker.dismiss(animated: true) { [weak self] in self?.loadReceipt(from: provider) }
+    }
+
+    private func loadReceipt(from provider: NSItemProvider) {
         provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
             Task { @MainActor in
                 guard let data, let image = UIImage(data: data) else {

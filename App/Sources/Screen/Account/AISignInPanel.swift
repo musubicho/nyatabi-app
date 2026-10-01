@@ -100,7 +100,8 @@ extension UIViewController {
     func presentSignIn(_ context: AISignInPanel.Context, onManual: (() -> Void)?, onSignedIn: @escaping () -> Void) {
         weak var host: UIViewController?
         let finish: (@escaping () -> Void) -> Void = { next in
-            host?.presentingViewController?.dismiss(animated: true, completion: next)
+            let panel = host
+            Task { @MainActor in close(panel, then: next) }
         }
         let panel = AISignInPanel(context: context, onManual: onManual.map { manual in { finish(manual) } }, onSignedIn: { finish(onSignedIn) })
             .padding(Spacing.xl)
@@ -113,4 +114,14 @@ extension UIViewController {
         host = controller
         (navigationController ?? self).present(controller, animated: true)
     }
+}
+
+@MainActor private func close(_ panel: UIViewController?, then next: @escaping () -> Void) {
+    guard let panel, let presenter = panel.presentingViewController else { return next() }
+    // A LobeHub sign-in closes its Safari sheet at the same moment; a dismiss issued mid-transition can be dropped along with its completion.
+    if let transition = panel.presentedViewController?.transitionCoordinator ?? panel.transitionCoordinator {
+        transition.animate(alongsideTransition: nil) { _ in close(panel, then: next) }
+        return
+    }
+    presenter.dismiss(animated: true, completion: next)
 }
