@@ -43,9 +43,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
     @Namespace private var namespace
     @State private var expanded = false
     @State private var large = false
-    @GestureState(reset: { _, transaction in
-        transaction.animation = UIAccessibility.isReduceMotionEnabled ? nil : FormAssistantMotion.spring
-    }) private var drag: CGFloat = 0
+    @GestureState(resetTransaction: Transaction(animation: FormAssistantMotion.spring)) private var drag: CGFloat = 0
     @State private var transcriptHeight: CGFloat = 0
     @State private var composerHeight: CGFloat = 60
     @State private var composerFrame: CGRect = .zero
@@ -79,7 +77,8 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
             }
             .clipped()
             LedgerFormComposer(text: $text, height: $composerHeight, isRunning: assistant.isRunning,
-                               showsConversation: expanded, showsEdgeFade: !showsHeader, onFocus: {}, onSend: submit,
+                               showsConversation: expanded, showsEdgeFade: !showsHeader,
+                               hidesPlaceholder: flight?.landed == false, onFocus: {}, onSend: submit,
                                onStop: assistant.stop, placeholder: placeholder, attachmentMenu: attachmentMenu)
                 .frame(height: composerHeight)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { composerFrame = $0 }

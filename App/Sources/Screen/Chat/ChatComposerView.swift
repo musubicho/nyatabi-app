@@ -89,6 +89,13 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var noticeAction: String? { didSet { update() } }
     var modelTitle = "" { didSet { update() } }
     var showsEdgeFade = true { didSet { edgeFade.isHidden = !showsEdgeFade } }
+    var placeholderFadeDuration: TimeInterval = 0.25
+    var hidesPlaceholder = false {
+        didSet {
+            guard hidesPlaceholder != oldValue else { return }
+            UIView.animate(withDuration: hidesPlaceholder ? 0 : placeholderFadeDuration) { self.hint.alpha = self.hidesPlaceholder ? 0 : 1 }
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
