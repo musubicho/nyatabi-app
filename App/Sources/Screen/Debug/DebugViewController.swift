@@ -93,6 +93,7 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     func open(_ id: String) {
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
+        if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
         guard let controller = makeController(id) else { return }
         navigationController?.pushViewController(controller, animated: true)
     }
@@ -100,13 +101,24 @@ final class DebugViewController: UIHostingController<DebugView> {
     private func scanSampleReceipt(ledgerName: String) {
         let store = AppServices.store
         let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "e2e-receipt.jpg")
-        guard let data = try? Data(contentsOf: file),
+        let fallback = ProcessInfo.processInfo.environment["E2E_RECEIPT_FILE"].map { URL(filePath: $0) }
+        guard let data = (try? Data(contentsOf: file)) ?? fallback.flatMap({ try? Data(contentsOf: $0) }),
               let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == ledgerName && Column("deletedAt") == nil).fetchOne($0) }),
-              let receipt = try? store.saveReceipt(ledgerId: ledger.id, original: data, image: data) else { return }
+              let receipt = try? store.saveReceipt(ledgerId: ledger.id, original: data,
+                                                   image: UIImage(data: data).flatMap(LedgerViewController.receiptJPEG) ?? data) else { return }
         let activity = LedgerViewController(ledger: ledger)
         navigationController?.pushViewController(activity, animated: false)
         activity.loadViewIfNeeded()
         activity.openReceipt(receipt.id, recognize: true)
+    }
+
+    private func seedBookingTrip(name: String) {
+        let store = AppServices.store
+        guard let (ledger, _) = try? store.createLedger(name: name, currency: "CNY", startsOn: "2026-11-01", endsOn: "2026-11-06", members: ["小周"], myName: "小明"),
+              (try? store.setLedgerTimeZone(id: ledger.id, timeZone: "Asia/Tokyo")) != nil,
+              (try? store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .lodging, title: "那霸住宿", startDate: "2026-11-01", endDate: "2026-11-04"))) != nil
+        else { return }
+        navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: false)
     }
 
     private func makeController(_ id: String) -> UIViewController? {

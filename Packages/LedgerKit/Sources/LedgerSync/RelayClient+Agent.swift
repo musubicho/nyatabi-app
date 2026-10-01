@@ -63,10 +63,11 @@ extension RelayClient {
                                  as: CloudMessagePage.self).value
     }
 
-    public func acceptCard(sessionToken: String, messageId: EntityID, expenseId: EntityID?, ledgerId: EntityID?) async throws {
+    public func acceptCard(sessionToken: String, messageId: EntityID, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID? = nil) async throws {
         var body: [String: String] = [:]
         body["expenseId"] = expenseId?.description
         body["ledgerId"] = ledgerId?.description
+        body["planId"] = planId?.description
         _ = try await request("POST", "agent/cards/\(messageId.description)/accept", body: try JSONEncoder().encode(body), token: sessionToken, as: Ignored.self)
     }
 

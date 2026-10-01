@@ -151,8 +151,9 @@ public final class CloudChat {
         } catch {}
     }
 
-    public func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?) {
-        queueCard(card.id, ["action": "accept", "expenseId": expenseId?.description, "ledgerId": ledgerId?.description].compactMapValues { $0 })
+    public func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID? = nil) {
+        queueCard(card.id, ["action": "accept", "expenseId": expenseId?.description, "ledgerId": ledgerId?.description, "planId": planId?.description]
+            .compactMapValues { $0 })
     }
 
     public func dismissed(_ card: Message) {
@@ -175,7 +176,7 @@ public final class CloudChat {
                     try await relay.dismissCard(sessionToken: token, messageId: cardId)
                 } else {
                     try await relay.acceptCard(sessionToken: token, messageId: cardId, expenseId: action["expenseId"].flatMap(EntityID.init),
-                                               ledgerId: action["ledgerId"].flatMap(EntityID.init))
+                                               ledgerId: action["ledgerId"].flatMap(EntityID.init), planId: action["planId"].flatMap(EntityID.init))
                 }
             } catch RelayError.rejected, RelayError.gone {
             } catch {

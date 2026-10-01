@@ -96,6 +96,7 @@ final class ChatSession {
         case "propose_repayment": "正在生成还款卡片…"
         case "propose_plans": "正在生成行程卡片…"
         case "propose_plan_changes": "正在生成改行程卡片…"
+        case "propose_booking": "正在生成预订卡片…"
         case "read_reference_conversation": "正在回看建账时的对话…"
         default: "正在生成记账卡片…"
         }
@@ -120,7 +121,7 @@ final class ChatSession {
 
     func recognizeReceipt(_ receipt: ReceiptStatus) throws {
         guard task == nil else { throw AgentStoreError.busy }
-        guard receipt.receipt.expenseId == nil, !receipt.hasProposal else { return }
+        guard receipt.receipt.isUnprocessed, !receipt.hasProposal else { return }
         if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
         try followSource()
         if let cloud {
@@ -199,6 +200,21 @@ final class ChatSession {
                       current.deletedAt == nil else { continue }
                 _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
             }
+        }
+    }
+
+    func acceptBooking(_ proposal: Message) throws {
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
+        let hint = try BookingProposal.decode(proposal.payload ?? "").booking.place
+        let (plan, expense) = try store.acceptBooking(messageId: proposal.id, ledgerId: ledger.id)
+        cloud?.accepted(proposal, expenseId: expense?.id, ledgerId: nil, planId: plan.id)
+        guard let hint else { return }
+        Task { [store] in
+            let found = await PlaceSearch.search(hint: hint, ledgerId: ledger.id, occurredAt: Date())
+            guard let match = PlaceMatching.confident(found),
+                  let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
+                  current.deletedAt == nil else { return }
+            _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
         }
     }
 

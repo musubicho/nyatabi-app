@@ -121,7 +121,7 @@ extension LedgerViewController {
     func positionJourneyOnce() {
         guard !didPositionJourney, !filter.isActive, let journey, let start = ledger.startsOn, let end = ledger.endsOn else { return }
         let today = LocalClock.string(Date(), in: TimeZone(identifier: journey.timeZone) ?? .current)
-        guard let target = today < start ? start : today <= end ? today : nil else { didPositionJourney = true; return }
+        guard let target = journeyTarget ?? (today < start ? start : today <= end ? today : nil) else { didPositionJourney = true; return }
         guard let section = dataSource.snapshot().indexOfSection(.journeyDay(target)) else { return }
         didPositionJourney = true
         collectionView.layoutIfNeeded()

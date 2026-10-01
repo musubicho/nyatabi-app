@@ -159,11 +159,11 @@ struct ProposalCardView: View {
     }
 
     private func acceptedDetail(_ preview: ProposalPreview) -> String {
-        let split = preview.lines.count == 1 ? preview.lines.first.map(shortSplit) : "\(preview.lines.count) 项"
+        let split = preview.lines.count == 1 ? preview.lines.first.map(Self.shortSplit) : "\(preview.lines.count) 项"
         return ["已记账", preview.payer.isEmpty ? nil : "\(preview.payer) 付", split].compactMap { $0 }.joined(separator: " · ")
     }
 
-    private func shortSplit(_ line: ProposalPreview.Line) -> String {
+    static func shortSplit(_ line: ProposalPreview.Line) -> String {
         if line.exact { return "按金额分" }
         return line.consumers.count == 1 ? "\(line.consumers[0]) 个人" : "\(line.consumers.count) 人均分"
     }

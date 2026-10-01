@@ -37,6 +37,7 @@ final class LedgerViewController: UIViewController {
     var places: [EntityID: Place] = [:]
     var journey: Journey?
     var didPositionJourney = false
+    var journeyTarget: String?
     private var total = Money(minor: 0, currency: "CNY")
     private var missingRates: [String] = []
     private var settlementHost: UIHostingController<AnyView>?
@@ -557,7 +558,7 @@ final class LedgerViewController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.summary])
         snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
-        snapshot.appendItems(receipts.filter { $0.receipt.expenseId == nil }.map { .receipt($0.receipt.id) }, toSection: .summary)
+        snapshot.appendItems(receipts.filter { $0.receipt.isUnprocessed }.map { .receipt($0.receipt.id) }, toSection: .summary)
         if filter.isActive { snapshot.appendItems(rows.isEmpty ? [.filterResult, .empty] : [.filterResult], toSection: .summary) }
         else if let journey { appendJourney(journey, to: &snapshot) }
         else if rows.isEmpty { snapshot.appendItems([.empty], toSection: .summary) }

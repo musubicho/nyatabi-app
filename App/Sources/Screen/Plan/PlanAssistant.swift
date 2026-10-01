@@ -3,20 +3,7 @@ import LedgerPersistence
 import PhotosUI
 import SwiftUI
 
-struct PlanFormDraft: Codable, Hashable, Sendable {
-    var kind: String
-    var title: String
-    var startDate: String?
-    var startTime: String?
-    var endDate: String?
-    var endTime: String?
-    var timeZone: String?
-    var endTimeZone: String?
-    var confirmation: String?
-    var note: String?
-    var place: PlaceHint?
-    var endPlace: PlaceHint?
-}
+typealias PlanFormDraft = PlanDraftInput
 
 struct PlanAssistantBar: View {
     var assistant: FormAssistant<PlanFormDraft>

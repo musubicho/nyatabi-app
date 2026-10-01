@@ -311,14 +311,14 @@ struct PlanFormView: View {
         let draft = makeDraft()
         let placeName = place?.name ?? draft.placeId.flatMap { places[$0] }.map(PlanRowView.name)
         let endName = endPlace?.name ?? draft.endPlaceId.flatMap { places[$0] }.map(PlanRowView.name)
-        return PlanFormDraft(kind: draft.kind.rawValue, title: draft.title, startDate: draft.startDate, startTime: draft.startTime,
+        return PlanFormDraft(kind: draft.kind, title: draft.title, startDate: draft.startDate, startTime: draft.startTime,
                              endDate: draft.endDate, endTime: draft.endTime, timeZone: draft.timeZone, endTimeZone: draft.endTimeZone,
                              confirmation: draft.confirmation, note: draft.note,
                              place: placeName.map { PlaceHint(name: $0) }, endPlace: endName.map { PlaceHint(name: $0) })
     }
 
     private func apply(_ draft: PlanFormDraft) {
-        kind = PlanKind(rawValue: draft.kind) ?? kind
+        kind = draft.kind
         title = draft.title
         isIdea = draft.startDate == nil
         zone = draft.timeZone ?? ledgerTimeZone
