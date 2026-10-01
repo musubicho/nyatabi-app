@@ -72,7 +72,6 @@ final class ChatSession {
         }
     }
 
-    // Signing in from the panel or settings can change the source while this page is open.
     func followSource() throws {
         guard AISource.isCloud != (cloud != nil), !isStreaming else { return }
         (cloud, conversation) = try Self.open(scope: scope, defaultTargetId: defaultTargetId)

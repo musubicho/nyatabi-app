@@ -143,7 +143,8 @@ final class SignInPanelUITests: XCTestCase {
         addPlan.tap()
         let input = app.textViews["如「25 号晚上 7 点叙々苑，4 个人」"]
         XCTAssertTrue(input.waitForExistence(timeout: 10), "the plan form did not open")
-        send(app, "晚上 7 点吃叙々苑", input: input)
+        let sentence = "晚上 7 点吃叙々苑"
+        send(app, sentence, input: input)
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no compact sign-in card in the plan form")
         XCTAssertEqual(heading.label, "登录后，AI 帮你填这一项")
@@ -152,6 +153,19 @@ final class SignInPanelUITests: XCTestCase {
         keep(app, "plan-compact-card")
         app.buttons["sign-in-manual"].tap()
         XCTAssertTrue(heading.waitForNonExistence(timeout: 5), "先自己填 did not fold the card")
+        XCTAssertEqual(input.value as? String, sentence, "先自己填 dropped the sentence from the input")
+    }
+
+    func testUnconfiguredLocalAIKeepsTheSettingsAlertInsteadOfThePanel() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-no-seed", "-account-signed-out", "-debug.aiSource", "local"]
+        app.launch()
+        send(app, "下个月和小周去京都三天")
+        let alert = app.alerts["暂时无法完成"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "an unconfigured local AI raised no alert")
+        XCTAssertFalse(app.staticTexts["sign-in-title"].exists, "the sign-in panel opened for the local AI")
+        alert.buttons["去设置"].tap()
+        XCTAssertTrue(app.navigationBars["本地 AI"].waitForExistence(timeout: 10), "去设置 did not open the local AI settings")
     }
 
     private func launchSignedOut(debugSession: String? = nil) -> XCUIApplication {

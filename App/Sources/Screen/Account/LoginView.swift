@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 
 struct LoginView: View {
-    var onSignedIn: () -> Void = {}
     var onClose: () -> Void
 
     @State private var account = AccountModel.shared
@@ -35,7 +34,6 @@ struct LoginView: View {
             hop += 1
             Task {
                 try? await Task.sleep(for: .seconds(1.1))
-                onSignedIn()
                 onClose()
             }
         }
@@ -168,9 +166,9 @@ private struct PerforatedEdge: Shape {
 }
 
 final class LoginViewController: UIHostingController<LoginView> {
-    init(onSignedIn: @escaping () -> Void = {}) {
-        super.init(rootView: LoginView(onSignedIn: onSignedIn, onClose: {}))
-        rootView = LoginView(onSignedIn: onSignedIn) { [weak self] in self?.dismiss(animated: true) }
+    init() {
+        super.init(rootView: LoginView(onClose: {}))
+        rootView = LoginView { [weak self] in self?.dismiss(animated: true) }
         modalPresentationStyle = .pageSheet
         sheetPresentationController?.detents = [.large()]
     }
