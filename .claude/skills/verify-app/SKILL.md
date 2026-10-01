@@ -49,7 +49,7 @@ Composer: the text field's label is the hint (`Ask Agent…`), the send button i
 
 ## Simulator closed loop
 
-`scripts/sim-e2e.sh <only-testing spec>...` runs XCUITests on the iPhone 18 Pro simulator against a fresh local relay (`http://127.0.0.1:3000`, database `relay_sim_e2e`, signed-in test user). Each spec gets a fresh install and an empty keychain; tests read `E2E_RELAY` / `E2E_SESSION` and pass `-account-session` to sign in. DEBUG launch args: `-debug-no-seed` starts with an empty database (first-launch flows), `-account-signed-out` deletes the Keychain session and LobeHub token at launch. Logs and `.xcresult` land in `.superpowers/sim-e2e/`; `SIM_E2E_SKIP_BUILD=1` skips the build, `SIM_E2E_KEEP_SERVER=1` keeps the server.
+`scripts/sim-e2e.sh <only-testing spec>...` runs XCUITests on the iPhone 18 Pro simulator against a fresh local relay (`http://127.0.0.1:3000`, database `relay_sim_e2e`, signed-in test user). Each spec gets a fresh install and an empty keychain; tests read `E2E_RELAY` / `E2E_SESSION` and pass `-account-session` to sign in. DEBUG launch args: `-debug-no-seed` starts with an empty database (first-launch flows), `-account-signed-out` deletes the Keychain session and LobeHub token at launch. Logs and `.xcresult` land in `.superpowers/sim-e2e/`; `SIM_E2E_SKIP_BUILD=1` skips the build, `SIM_E2E_KEEP_SERVER=1` keeps the server; concurrent runs from any worktree queue on `/tmp/musubicho-sim-e2e.lock` (the build runs before it), and a waiting run prints the holder.
 
 ## Gotchas
 
