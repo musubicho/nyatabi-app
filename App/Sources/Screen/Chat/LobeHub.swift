@@ -55,7 +55,7 @@ enum LobeHub {
 
 enum LocalAgent {
     static func credentials(conversationId: EntityID) async throws -> (model: AgentModel, apiKey: String) {
-        if AISource.current == .lobehub {
+        if await AISource.current == .lobehub {
             let chosen = try await LobeHub.selectedModel()
             var model = AgentModel(id: chosen.id, api: .lobehub, baseURL: LobeHub.client.baseURL,
                                    contextWindow: chosen.contextWindow, maxTokens: chosen.maxOutput)

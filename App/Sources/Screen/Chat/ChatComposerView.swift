@@ -9,6 +9,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private let input = UITextView()
     private let hint = UILabel()
     private let noticeButton = UIButton(type: .system)
+    private let noticePill = UIButton(type: .system)
     private let send = UIButton(type: .system)
     private let sendVisual = ChatComposerActionVisual()
     private let sendFeedback = UIImpactFeedbackGenerator(style: .medium)
@@ -86,6 +87,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var isStreaming = false { didSet { update() } }
     var isEnabled = true { didSet { update() } }
     var notice: String? { didSet { update() } }
+    var noticeAction: String? { didSet { update() } }
     var modelTitle = "" { didSet { update() } }
 
     override init(frame: CGRect) {
@@ -139,9 +141,16 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         modelButton.configuration = modelConfig
         modelButton.addAction(UIAction { [weak self] _ in self?.onModelTap?() }, for: .primaryActionTriggered)
 
-        noticeButton.titleLabel?.font = .systemFont(ofSize: 13)
-        noticeButton.titleLabel?.numberOfLines = 0
         noticeButton.addAction(UIAction { [weak self] _ in self?.onNoticeTap?() }, for: .primaryActionTriggered)
+        noticeButton.accessibilityIdentifier = "composer-notice"
+        var pill = UIButton.Configuration.filled()
+        pill.cornerStyle = .capsule
+        pill.buttonSize = .small
+        pill.baseBackgroundColor = .label
+        pill.baseForegroundColor = .systemBackground
+        noticePill.configuration = pill
+        noticePill.isUserInteractionEnabled = false
+        noticeButton.addSubview(noticePill)
 
         addSubview(edgeFade)
         addSubview(container)
@@ -151,7 +160,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         attachSurface.contentView.addSubview(attach)
         for view in [input, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
         accessoryBar.addSubview(modelButton)
-        for view in [container, inputSurface, attachSurface, noticeButton, input, hint, accessoryBar, send, attach, attachGlyph, modelButton] {
+        for view in [container, inputSurface, attachSurface, noticeButton, noticePill, input, hint, accessoryBar, send, attach, attachGlyph, modelButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
 
@@ -176,6 +185,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             noticeButton.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
             noticeButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
             noticeHeight,
+            noticePill.trailingAnchor.constraint(equalTo: noticeButton.trailingAnchor, constant: -Spacing.s),
+            noticePill.centerYAnchor.constraint(equalTo: noticeButton.centerYAnchor),
             inputSurface.topAnchor.constraint(equalTo: noticeButton.bottomAnchor, constant: 8),
             inputSurface.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
             inputSurface.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
@@ -294,8 +305,12 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         sendVisual.render(isStreaming ? .stop : .send)
         sendVisual.alpha = send.isEnabled ? 1 : 0.35
 
-        noticeButton.setTitle(notice, for: .normal)
-        noticeButton.setTitleColor(.tintColor, for: .normal)
+        noticePill.configuration?.title = noticeAction
+        noticePill.isHidden = noticeAction == nil
+        noticeButton.configuration = noticeConfiguration()
+        noticeButton.contentHorizontalAlignment = noticeAction == nil ? .center : .leading
+        noticeButton.accessibilityLabel = notice
+        noticeButton.accessibilityValue = noticeAction
         let noticeSize = noticeButton.sizeThatFits(CGSize(width: max(1, bounds.width - 40), height: .greatestFiniteMagnitude))
         noticeHeight.constant = (notice ?? "").isEmpty ? 0 : max(44, noticeSize.height + 12)
 
@@ -323,6 +338,31 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             layoutIfNeeded()
             completeTransition()
         }
+    }
+
+    private func noticeConfiguration() -> UIButton.Configuration {
+        var config = UIButton.Configuration.plain()
+        config.title = notice
+        config.titleLineBreakMode = .byWordWrapping
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .systemFont(ofSize: 13)
+            return attributes
+        }
+        guard noticeAction != nil else {
+            config.baseForegroundColor = .tintColor
+            config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0)
+            return config
+        }
+        config.baseForegroundColor = .label
+        config.image = UIImage(systemName: "sparkles", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))?
+            .withTintColor(.tintColor, renderingMode: .alwaysOriginal)
+        config.imagePadding = Spacing.s
+        config.background.backgroundColor = .cardBackground
+        config.background.cornerRadius = Spacing.radius
+        config.contentInsets = NSDirectionalEdgeInsets(top: Spacing.s, leading: Spacing.m, bottom: Spacing.s,
+                                                       trailing: Spacing.m + noticePill.intrinsicContentSize.width)
+        return config
     }
 
     private func completeTransition() {
