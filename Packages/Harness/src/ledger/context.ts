@@ -173,7 +173,7 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-const CARD_KIND: Record<string, string> = { proposal: 'expense', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger' };
+const CARD_KIND: Record<string, string> = { proposal: 'expense', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking' };
 
 function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
@@ -185,6 +185,12 @@ function cardSummary(kind: string, payload: string | null): string | null {
     case 'planProposal': return Array.isArray(value.plans) ? value.plans.map(plan => (plan as { title?: unknown }).title).filter(t => typeof t === 'string').join(', ') : null;
     case 'planChanges': return Array.isArray(value.changes)
       ? value.changes.map(change => `${(change as { plan?: unknown }).plan} ${(change as { action?: unknown }).action}`).join(', ') : null;
+    case 'booking': {
+      const booking = value.booking as { title?: unknown } | undefined;
+      const payment = value.payment as { amount?: unknown; currency?: unknown } | undefined;
+      const name = text('plan') || (typeof booking?.title === 'string' ? booking.title : '');
+      return `${name} booked` + (payment ? `, paid ${payment.amount} ${payment.currency}` : '');
+    }
     case 'ledgerProposal': return [text('name'), text('startsOn') && text('endsOn') ? `${text('startsOn')} to ${text('endsOn')}` : ''].filter(Boolean).join(', ');
     default: return null;
   }

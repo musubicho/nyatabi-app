@@ -129,7 +129,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
     if (!/^[0-9]+$/.test(receiptId) || BigInt(receiptId) > 9223372036854775807n) malformed();
     const receipt = await context.reader.receipt(receiptId, context.conversationId, ledgerId);
     if (!receipt) malformed();
-    if (receipt!.expenseId != null) fail('这张卡片已处理');
+    if (receipt!.expenseId != null || receipt!.planId != null) fail('这张卡片已处理');
   }
 
   const currencyCode = code(currency);
@@ -295,41 +295,74 @@ async function resolveLedger(reader: LedgerReader, args: Json): Promise<string> 
 
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
+function validatePlanItem(plan: Json, ledger: Row | undefined): { kind: string; title: string } {
+  const kind = string(plan, 'kind');
+  if (!PLAN_KINDS.includes(kind)) fail(`行程类型无效：${kind}`);
+  const title = trimSwift(string(plan, 'title'), 'whitespacesAndNewlines');
+  if (!title) fail('行程标题不能为空');
+  if (plan.place !== undefined && plan.place !== null) string(object(plan.place), 'name');
+  optionalString(plan, 'note');
+  const startDate = optionalString(plan, 'startDate');
+  const endDate = optionalString(plan, 'endDate');
+  for (const date of [startDate, endDate]) if (date !== undefined && !isLedgerDay(date)) fail(`日期无效：${date}`);
+  for (const time of [optionalString(plan, 'startTime'), optionalString(plan, 'endTime')]) {
+    if (time === undefined) continue;
+    if (!TIME.test(time)) fail(`时刻无效：${time}`);
+    if (startDate === undefined) fail(`「${title}」有时刻但没有日期`);
+  }
+  if (endDate !== undefined && (startDate === undefined || endDate < startDate)) fail(`「${title}」结束早于开始`);
+  if (kind === 'lodging' && endDate !== undefined && endDate === startDate) fail(`「${title}」退房要晚于入住`);
+  const startTime = optionalString(plan, 'startTime');
+  const endTime = optionalString(plan, 'endTime');
+  if ((endDate ?? startDate) === startDate && startTime !== undefined && endTime !== undefined && endTime < startTime) fail(`「${title}」结束早于开始`);
+  const start = ledger?.startsOn as string | null | undefined;
+  const end = ledger?.endsOn as string | null | undefined;
+  if (startDate !== undefined && start != null && end != null && (startDate < start || (endDate ?? startDate) > end)) {
+    fail(`「${title}」不在行程日期 ${start} 至 ${end} 之内`);
+  }
+  return { kind, title };
+}
+
 function validatePlans(args: Json, facts: LedgerFacts | null): void {
   const plans = Array.isArray(args.plans) ? args.plans.map(object) : malformed();
   if (plans.length < 1 || plans.length > 8) fail('一张行程卡片放 1 到 8 条');
-  const ledger = facts?.ledger;
   const existing = new Set((facts?.plans ?? []).filter(plan => plan.deletedAt == null).map(plan => planKey(plan.title as string)));
   const seen = new Set<string>();
   for (const plan of plans) {
-    const kind = string(plan, 'kind');
-    if (!PLAN_KINDS.includes(kind)) fail(`行程类型无效：${kind}`);
-    const title = trimSwift(string(plan, 'title'), 'whitespacesAndNewlines');
-    if (!title) fail('行程标题不能为空');
-    if (plan.place !== undefined && plan.place !== null) string(object(plan.place), 'name');
-    optionalString(plan, 'note');
-    const startDate = optionalString(plan, 'startDate');
-    const endDate = optionalString(plan, 'endDate');
-    for (const date of [startDate, endDate]) if (date !== undefined && !isLedgerDay(date)) fail(`日期无效：${date}`);
-    for (const time of [optionalString(plan, 'startTime'), optionalString(plan, 'endTime')]) {
-      if (time === undefined) continue;
-      if (!TIME.test(time)) fail(`时刻无效：${time}`);
-      if (startDate === undefined) fail(`「${title}」有时刻但没有日期`);
-    }
-    if (endDate !== undefined && (startDate === undefined || endDate < startDate)) fail(`「${title}」结束早于开始`);
-    if (kind === 'lodging' && endDate !== undefined && endDate === startDate) fail(`「${title}」退房要晚于入住`);
-    const startTime = optionalString(plan, 'startTime');
-    const endTime = optionalString(plan, 'endTime');
-    if ((endDate ?? startDate) === startDate && startTime !== undefined && endTime !== undefined && endTime < startTime) fail(`「${title}」结束早于开始`);
-    const start = ledger?.startsOn as string | null | undefined;
-    const end = ledger?.endsOn as string | null | undefined;
-    if (startDate !== undefined && start != null && end != null && (startDate < start || (endDate ?? startDate) > end)) {
-      fail(`「${title}」不在行程日期 ${start} 至 ${end} 之内`);
-    }
+    const { title } = validatePlanItem(plan, facts?.ledger);
     if (existing.has(planKey(title))) fail(`「${title}」已经在行程里`);
     if (seen.has(planKey(title))) fail(`「${title}」在卡片里重复了`);
     seen.add(planKey(title));
   }
+}
+
+const KIND_NAMES: Record<string, string> = { flight: '航班', train: '火车', bus: '巴士', lodging: '住宿', meal: '餐饮', sight: '游玩', other: '其他' };
+
+async function validateBooking(args: Json, ledgerId: string, context: Context): Promise<void> {
+  const facts = await context.reader.ledgerFacts(ledgerId);
+  if (facts?.ledger.startsOn == null) fail('这个账本没有行程');
+  const booking = object(args.booking);
+  if (optionalString(booking, 'startDate') === undefined) fail('预订要有日期');
+  const { kind, title } = validatePlanItem(booking, facts!.ledger);
+  for (const key of ['timeZone', 'endTimeZone']) optionalString(booking, key);
+  if (booking.endPlace !== undefined && booking.endPlace !== null) string(object(booking.endPlace), 'name');
+  const confirmation = trimSwift(optionalString(booking, 'confirmation') ?? '', 'whitespacesAndNewlines');
+  const plans = facts!.plans ?? [];
+  const target = optionalString(args, 'plan');
+  const date = optionalString(args, 'plan_date');
+  if (target === undefined) {
+    if (date !== undefined) malformed();
+    if (findPlan(plans, title, undefined).length) fail(`「${title}」已经在行程里，请用 plan 指明要更新哪一条`);
+  } else {
+    const name = trimSwift(target, 'whitespacesAndNewlines');
+    const matches = findPlan(plans, name, date).filter(plan => plan.canceledAt == null);
+    if (!matches.length) fail(`找不到行程「${name}」`);
+    if (matches.length > 1) fail(`有 ${matches.length} 个「${name}」，请用 plan_date 写明是哪一天的`);
+    const plan = matches[0];
+    if (plan.kind !== kind) fail(`「${name}」是${KIND_NAMES[plan.kind as string]}，预订是${KIND_NAMES[kind]}`);
+    if (confirmation && trimSwift((plan.confirmation as string | null) ?? '', 'whitespacesAndNewlines') === confirmation) fail('这个预订已经在行程里');
+  }
+  if (args.payment !== undefined && args.payment !== null) await validateExpense(object(args.payment), ledgerId, context);
 }
 
 function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
@@ -368,7 +401,7 @@ function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
   }
 }
 
-export const CARD_TOOLS = new Set(['propose_expense', 'propose_repayment', 'propose_ledger', 'propose_plans', 'propose_plan_changes']);
+export const CARD_TOOLS = new Set(['propose_expense', 'propose_repayment', 'propose_ledger', 'propose_plans', 'propose_plan_changes', 'propose_booking']);
 
 export async function validateTool(name: string, args: unknown, context: Context): Promise<ToolOutcome> {
   const conversation = await context.reader.conversation(context.conversationId);
@@ -400,6 +433,11 @@ export async function validateTool(name: string, args: unknown, context: Context
       if (!ledgerId) malformed();
       validatePlanChanges(object(args), await context.reader.ledgerFacts(ledgerId!));
       return { kind: 'planChanges', targetLedgerId: null };
+    }
+    if (scope === 'ledger' && name === 'propose_booking') {
+      if (!ledgerId) malformed();
+      await validateBooking(object(args), ledgerId!, context);
+      return { kind: 'booking', targetLedgerId: null };
     }
     if (scope === 'ledger' && name === 'propose_repayment') {
       if (!ledgerId) malformed();

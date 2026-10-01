@@ -175,10 +175,10 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   const trip = await system(true, 'ledger');
   assert.match(trip.prompt, /This ledger is a trip/);
   assert.match(trip.prompt, /<tool name="propose_plans">/);
-  assert.deepEqual(trip.tools, ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes']);
+  assert.deepEqual(trip.tools, ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking']);
   assert.doesNotMatch(trip.prompt, /read_reference_conversation/);
   const fromHome = await system(true, 'ledger', true);
-  assert.deepEqual(fromHome.tools, ['propose_expense', 'propose_repayment', 'read_reference_conversation', 'propose_plans', 'propose_plan_changes']);
+  assert.deepEqual(fromHome.tools, ['propose_expense', 'propose_repayment', 'read_reference_conversation', 'propose_plans', 'propose_plan_changes', 'propose_booking']);
   assert.match(fromHome.prompt, /<tool name="read_reference_conversation">/);
   const flat = await system(false, 'ledger');
   assert.doesNotMatch(flat.prompt, /This ledger is a trip|propose_plans/);

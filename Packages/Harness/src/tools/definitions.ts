@@ -202,6 +202,18 @@ export const planChangesSchema = {
   },
 } as const;
 
+export const bookingSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['booking'],
+  properties: {
+    plan: text('Title of the plan in <plans> this booking fills; omit to add a new plan.'),
+    plan_date: text('Start date yyyy-MM-dd of that plan; only when two plans share the title.'),
+    booking: { ...planSchema, required: [...planSchema.required, 'startDate'], description: 'What the confirmation says.' },
+    payment: { ...expenseSchema, description: 'Amount already charged; omit when unpaid or paid at the property.' },
+  },
+};
+
 export const ledgerSchema = {
   type: 'object',
   additionalProperties: false,
@@ -262,13 +274,19 @@ const tripExpenseInstructions = `In a trip, set plan to the plan in <plans> this
 - the plan whose date and time window contain occurred_at, or whose place matches the merchant or place;
 - for a stay, the lodging plan covering that night;
 - for prepaid flights, hotels, tickets or tours, the plan they pay for, even when paid on another day.
-Only dated plans that are not canceled. Add plan_date only when two plans share the title. Leave plan out when unsure or nothing fits; never add a plan just for an expense.`;
+Only dated plans that are not canceled. Add plan_date only when two plans share the title. Leave plan out when unsure or nothing fits; never add a plan just for an expense.
+Booking confirmations go to propose_booking.`;
 
 const repaymentInstructions = `Money one member pays another to settle up is a repayment, not an expense: create a pending repayment card. When suggesting how much to settle, say where the number comes from (the balances in <balances>).`;
 
 const plansInstructions = `When the user asks where to go, what to eat or what else is nearby, search the web first when you can, then give 3 to 6 options with this tool instead of only listing them in text. Do not repeat plans already in <plans>. Put reservation needs, last entry times and closing days in note, and say in the reply that they came from a search.`;
 
 const planChangesInstructions = `When the user wants to reschedule, cancel, restore, relocate or change the note of existing plans, put all the changes on one pending card with this tool; never say a change is made before the user confirms it. Name each plan by its title in <plans>, adding date only when two plans share a title. For reschedule give only the fields that change; a multi-day plan keeps its length when only the start date moves.`;
+
+const bookingInstructions = `When the user shares a booking confirmation (hotel, flight, train, tour, ticket) as a screenshot or text, use this tool, not propose_expense or propose_plan_changes.
+Set plan to the title in <plans> of the plan it books (an unbooked stay for those nights, a flight or an idea) so that plan is updated; omit plan only when nothing matches, and a new plan is added.
+booking holds what the confirmation says: the booked name as title, dates and local times, confirmation number, address in place.
+Add payment only when the confirmation shows an amount already charged; "pay at the property" or unpaid means no payment. payment.occurred_at is when it was paid, not the stay or travel date. Payer: the current user unless the confirmation or the user says otherwise.`;
 
 const ledgerInstructions = `Use for a new trip or gathering. It creates a pending card; after the card appears, never say the ledger is created. members lists companions only, never the user. When <home> says the user's name is unknown, ask how to address them first and put the answer in myName. For a trip, set timeZone from the destination. Fill stays only when the user said which nights they stay where; never invent stays.`;
 
@@ -290,6 +308,7 @@ export function toolDefinitions(kind: ChatKind, reference = true): ToolDefinitio
     tools.push(
       { name: 'propose_plans', label: "行程卡片", description: 'Put 1 to 8 plans on one pending card; the user picks which to add. A plan without a date is an idea.', parameters: plansSchema, instructions: plansInstructions },
       { name: 'propose_plan_changes', label: "改行程卡片", description: 'Put 1 to 8 changes to existing plans on one pending card; the user picks which to apply.', parameters: planChangesSchema, instructions: planChangesInstructions },
+      { name: 'propose_booking', label: "预订卡片", description: 'Create one pending card that fills or adds the plan a booking confirmation is for and records its prepayment.', parameters: bookingSchema, instructions: bookingInstructions },
     );
   }
   return tools;

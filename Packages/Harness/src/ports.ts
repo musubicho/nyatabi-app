@@ -62,7 +62,7 @@ export interface LedgerReader {
   profile(): Promise<{ displayName: string } | null>;
   conversation(conversationId: string): Promise<Row | null>;
   pendingReceiptIds(conversationId: string): Promise<string[]>;
-  receipt(receiptId: string, conversationId: string, ledgerId: string): Promise<{ expenseId: string | null } | null>;
+  receipt(receiptId: string, conversationId: string, ledgerId: string): Promise<{ expenseId: string | null; planId?: string | null } | null>;
   referenceMessages(conversationId: string, until: string, before: string | null, limit: number): Promise<{ id: string; role: string; text: string }[]>;
   proposalCards(conversationId: string): Promise<ProposalCard[]>;
 }
@@ -157,7 +157,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges'; targetLedgerId: string | null } | { text: string } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking'; targetLedgerId: string | null } | { text: string } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;
