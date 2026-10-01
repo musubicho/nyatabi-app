@@ -194,8 +194,8 @@ final class LedgerListViewController: UICollectionViewController {
         let alert = UIAlertController(title: "暂时无法完成", message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default))
         if offerSettings {
-            alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
-                self?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
+            alert.addAction(UIAlertAction(title: AISource.needsSignIn ? "登录" : "去设置", style: .default) { [weak self] _ in
+                self?.openAISetup()
             })
         }
         present(alert, animated: true)

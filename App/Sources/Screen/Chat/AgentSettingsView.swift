@@ -5,17 +5,18 @@ import UIKit
 
 struct AgentSettingsView: View {
     @State private var profile = try? AppServices.store.profile()
-    @State private var showsMemory = false
     var onOpenProfile: () -> Void
+    var onOpenMemory: () -> Void
+    var onLogin: () -> Void
 
     var body: some View {
         Form {
-            ProfileCard(profile: profile, onOpen: onOpenProfile)
+            ProfileCard(profile: profile, onOpen: onOpenProfile, onLogin: onLogin)
             if AISource.current != .local {
-                AIAssistantSection { showsMemory = true }
+                AIAssistantSection(onLogin: onLogin, onShowMemory: onOpenMemory)
             } else {
                 Section {
-                    Button { showsMemory = true } label: {
+                    Button(action: onOpenMemory) {
                         TileRow("已保存的记忆", symbol: "bookmark", color: .kin, chevron: true)
                     }
                 } header: {
@@ -36,7 +37,6 @@ struct AgentSettingsView: View {
             let changes = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId.description) }.values(in: AppServices.store.writer)
             do { for try await value in changes { profile = value } } catch {}
         }
-        .sheet(isPresented: $showsMemory) { AgentMemoryView() }
     }
 
     private static let version: String = {
@@ -47,10 +47,14 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}))
         title = "设置"
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
+        } onOpenMemory: { [weak self] in
+            self?.navigationController?.pushViewController(AgentMemoryViewController(), animated: true)
+        } onLogin: { [weak self] in
+            self?.present(LoginViewController(), animated: true)
         }
     }
 

@@ -5,6 +5,7 @@ import SwiftUI
 struct ProfileCard: View {
     var profile: Profile?
     var onOpen: () -> Void
+    var onLogin: () -> Void
     @State private var model = AccountModel.shared
 
     var body: some View {
@@ -30,7 +31,13 @@ struct ProfileCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("个人资料，\(name)")
-            if !model.isSignedIn { AppleSignInButton() }
+            if !model.isSignedIn {
+                Button(action: onLogin) {
+                    Text("登录").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+            }
         } footer: {
             if model.message != nil || !model.isSignedIn {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -104,14 +111,15 @@ struct AccountSections: View {
     }
 }
 
-private struct AppleSignInButton: View {
+struct AppleSignInButton: View {
+    var height: CGFloat = 44
     @State private var model = AccountModel.shared
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         SignInWithAppleButton(.signIn, onRequest: model.prepare, onCompletion: model.signIn)
             .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-            .frame(height: 44)
+            .frame(height: height)
             .overlay { if model.isBusy { ProgressView() } }
     }
 }

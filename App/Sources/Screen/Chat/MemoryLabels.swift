@@ -23,9 +23,28 @@ enum MemoryLabels {
         }
     }
 
-    static func usage(feature: String, resident: Bool) -> String {
-        if resident { return "每次聊天都告诉 AI，推荐和安排时一定会避开或照顾到。" }
-        let moment = switch feature {
+    static func featureTitle(_ feature: String) -> String {
+        switch feature {
+        case "diet.restriction": "饮食禁忌"
+        case "diet.allergy": "过敏"
+        case "diet.avoid": "忌口"
+        case "diet.taste": "口味"
+        case "profile.health": "身体状况"
+        case "profile.basics": "称呼与基本信息"
+        case "profile.party": "同行的人"
+        case "travel.lodging": "住宿"
+        case "travel.transport": "交通"
+        case "travel.pace": "节奏"
+        case "travel.interests": "兴趣"
+        case "travel.budget": "预算"
+        case "style.reply": "回复方式"
+        case "style.planning": "计划方式"
+        default: title(feature.split(separator: ".").first.map(String.init) ?? feature)
+        }
+    }
+
+    static func moment(_ feature: String) -> String {
+        switch feature {
         case "diet.taste": "找吃的、挑餐厅时"
         case "travel.lodging": "找住处、订酒店时"
         case "travel.transport": "查怎么去某个地方时"
@@ -35,7 +54,11 @@ enum MemoryLabels {
         case "profile.party": "订房、买票这类要看同行人的事时"
         default: "聊到相关的事时"
         }
-        return "\(moment)告诉 AI，平时不占用对话。"
+    }
+
+    static func usage(feature: String, resident: Bool) -> String {
+        if resident { return "每次聊天都告诉 AI，推荐和安排时一定会避开或照顾到。" }
+        return "\(moment(feature))告诉 AI，平时不占用对话。"
     }
 
     static func tags(_ memory: CloudMemory) -> [String] {

@@ -6,6 +6,7 @@ struct AIAssistantSection: View {
     @State private var account = AccountModel.shared
     @State private var lobehub = LobeHubAccount.shared
     @AppStorage(AISource.choiceKey) private var choice = AISource.cloud.rawValue
+    var onLogin: () -> Void
     var onShowMemory: () -> Void
 
     var body: some View {
@@ -30,7 +31,11 @@ struct AIAssistantSection: View {
             if !lobehub.isSignedIn {
                 Section {
                     if !account.isSignedIn {
-                        TileRow("Musubicho Cloud", subtitle: "登录后使用，每月有免费额度", symbol: "sparkles", color: .accentColor, titleColor: .secondary)
+                        Button(action: onLogin) {
+                            TileRow("Musubicho Cloud", subtitle: "登录后使用，每月有免费额度", symbol: "sparkles", color: .accentColor, chevron: true) {
+                                Text("登录")
+                            }
+                        }
                     }
                     Button { lobehub.signIn() } label: {
                         TileRow(title: "LobeHub", subtitle: account.isSignedIn ? "用 LobeHub 额度使用 AI" : "已有 LobeHub 账号？用它的额度", chevron: true) {

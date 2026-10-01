@@ -72,7 +72,8 @@ final class MemoryUITests: XCTestCase {
         }
         XCTAssertTrue(row(app, "火锅要特辣").waitForExistence(timeout: 15), "the rewrite did not show up in the list")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH '同行人'")).firstMatch.tap()
-        XCTAssertTrue(text(app, "\(companion) · \(ledger)").waitForExistence(timeout: 10), "the companion tab has no group for \(companion)")
+        XCTAssertTrue(text(app, companion).waitForExistence(timeout: 10), "the companion page has no group for \(companion)")
+        XCTAssertTrue(text(app, ledger).exists, "the companion page does not name \(ledger)")
         keep(app, "7-companions")
 
         app = launch("open-ledger-settings:\(ledger)")

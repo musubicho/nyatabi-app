@@ -11,7 +11,7 @@ extension ChatViewController {
             }), animated: true)
             return
         }
-        navigationController?.pushViewController(AISource.settingsController(), animated: true)
+        openAISetup { [weak self] in self?.refreshProviderState() }
     }
 
     var quotaExceeded: Bool {

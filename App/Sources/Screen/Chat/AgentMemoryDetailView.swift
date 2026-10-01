@@ -78,9 +78,9 @@ struct AgentMemoryDetailView: View {
             .listSectionSpacing(Spacing.l)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("关闭", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("改写") {
+                    Button("改写", systemImage: "square.and.pencil") {
                         draft = memory.text
                         rewriting = true
                     }

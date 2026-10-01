@@ -24,6 +24,6 @@ extension ChatViewController {
     }
 
     func showMemories() {
-        present(UIHostingController(rootView: AgentMemoryView()), animated: true)
+        present(UINavigationController(rootViewController: AgentMemoryViewController()), animated: true)
     }
 }

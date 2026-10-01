@@ -32,6 +32,8 @@ enum AISource: String, CaseIterable, Identifiable {
 
     static var isCloud: Bool { current == .cloud }
 
+    static var needsSignIn: Bool { current == .cloud && sessionToken == nil }
+
     static var sessionToken: String? {
         Keychain.read(account: AccountModel.sessionKey).flatMap { $0.isEmpty ? nil : $0 }
     }

@@ -287,8 +287,8 @@ final class LedgerViewController: UIViewController {
         } catch {
             let alert = UIAlertController(title: "小票已保存，暂时无法识别", message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "稍后重试", style: .cancel))
-            alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
-                self?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
+            alert.addAction(UIAlertAction(title: AISource.needsSignIn ? "登录" : "去设置", style: .default) { [weak self] _ in
+                self?.openAISetup()
             })
             (navigationController?.topViewController ?? self).present(alert, animated: true)
         }
@@ -366,8 +366,8 @@ final class LedgerViewController: UIViewController {
                 let alert = UIAlertController(title: "发送失败", message: error.localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: "好", style: .cancel))
                 if AISource.unavailableReason != nil {
-                    alert.addAction(UIAlertAction(title: "去设置", style: .default) { [weak self] _ in
-                        self?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
+                    alert.addAction(UIAlertAction(title: AISource.needsSignIn ? "登录" : "去设置", style: .default) { [weak self] _ in
+                        self?.openAISetup()
                     })
                 }
                 present(alert, animated: true)
