@@ -14,7 +14,7 @@ final class ExpensePlanUITests: XCTestCase {
         let aquarium = "美ら海水族館"
         let walk = "国际通散步"
         let app = XCUIApplication()
-        app.launchArguments = ["-relayBaseURL", relay] + session
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-relayBaseURL", relay] + session
         app.launch()
 
         createTodayTrip(app, name: name)
@@ -63,14 +63,17 @@ final class ExpensePlanUITests: XCTestCase {
         let add = app.buttons["home-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 20), "no + on the home screen")
         add.tap()
-        let new = app.buttons["home-new-ledger"]
-        XCTAssertTrue(new.waitForExistence(timeout: 5), "the + menu has no 新建账本")
+        let new = app.buttons["home-new-trip"]
+        XCTAssertTrue(new.waitForExistence(timeout: 5), "the + menu has no 新建旅行")
         new.tap()
         let field = app.textFields["create-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the create form did not open")
         field.tap()
         field.typeText(name)
-        turnOn(app, app.switches["设置起止日期"])
+        if app.keyboards.firstMatch.exists { app.typeText("\n") }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the date rows")
+        app.buttons["date-start"].tap()
+        app.buttons["date-end"].tap()
         let me = app.textFields["你的名字"]
         for _ in 0..<6 where me.exists && !me.isHittable { app.swipeUp() }
         if me.exists {
@@ -109,7 +112,7 @@ final class ExpensePlanUITests: XCTestCase {
 
     private func relaunch(_ app: XCUIApplication, _ target: String) {
         app.terminate()
-        app.launchArguments = ["-relayBaseURL", relay, "-debug-open", target] + session
+        app.launchArguments = ["-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", target] + session
         app.launch()
     }
 
