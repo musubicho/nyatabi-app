@@ -61,6 +61,6 @@ struct MusubiIcon: View {
 
     static func uiImage(for symbol: String) -> UIImage? {
         guard let name = assetName(for: symbol) else { return UIImage(systemName: symbol) }
-        return UIImage(named: name)
+        return UIImage(named: name)?.withRenderingMode(.alwaysOriginal)
     }
 }
