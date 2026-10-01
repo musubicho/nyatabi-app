@@ -89,7 +89,7 @@ extension HomeViewController {
         let ledger = target?.ledger
         presentSignIn(.compose(text), onManual: { [weak self] in
             guard let self else { return }
-            if let ledger { ExpenseForm.present(from: self, ledger: ledger) } else { createLedger() }
+            if let ledger { ExpenseForm.present(from: self, ledger: ledger) } else { create(.trip) }
         }, onSignedIn: { [weak self] in
             guard let self, let text else { return }
             composer.onSend?(text)

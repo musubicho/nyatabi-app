@@ -43,13 +43,15 @@ final class HomeViewController: UICollectionViewController {
         let brand = UIBarButtonItem(customView: BrandMark())
         brand.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = brand
-        let newLedger = UIAction(title: "新建账本", image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.createLedger() }
+        let newTrip = UIAction(title: "新旅行", image: MusubiIcon.uiImage(for: "airplane")) { [weak self] _ in self?.create(.trip) }
+        newTrip.accessibilityIdentifier = "home-new-trip"
+        let newLedger = UIAction(title: "新账本", image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.create(.ledger) }
         newLedger.accessibilityIdentifier = "home-new-ledger"
-        let joinNearby = UIAction(title: "加入附近的账本", image: UIImage(systemName: "person.2.wave.2")) { [weak self] _ in
+        let joinNearby = UIAction(title: "加入附近的旅行或账本", image: UIImage(systemName: "person.2.wave.2")) { [weak self] _ in
             self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
         }
         joinNearby.accessibilityIdentifier = "home-join-nearby"
-        let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: [newLedger, joinNearby]))
+        let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: [newTrip, newLedger, joinNearby]))
         add.accessibilityLabel = "添加"
         add.accessibilityIdentifier = "home-add"
         profileButton.accessibilityLabel = "我的"
@@ -179,11 +181,11 @@ final class HomeViewController: UICollectionViewController {
         updateSignInNotice()
     }
 
-    func createLedger() {
+    func create(_ kind: CreateLedgerView.Kind) {
         let me = try? AppServices.store.profile()
-        let form = CreateLedgerView(knowsMe: me != nil, me: me) { [weak self] input in
+        let form = CreateLedgerView(kind: kind, me: me) { [weak self] input in
             let (ledger, _) = try AppServices.store.createLedger(
-                name: input.name, type: input.cover ?? "trip", currency: input.currency, settlementCurrency: input.settlementCurrency, note: input.note,
+                name: input.name, type: input.cover ?? "", currency: input.currency, settlementCurrency: input.settlementCurrency, note: input.note,
                 startsOn: input.startsOn, endsOn: input.endsOn, members: input.members, myName: input.myName)
             self?.dismiss(animated: true) { [weak self] in
                 self?.openLedger(ledger)
@@ -289,7 +291,7 @@ final class HomeViewController: UICollectionViewController {
             switch item {
             case .empty:
                 cell.contentConfiguration = UIHostingConfiguration {
-                    HomeEmptyView { [weak self] in self?.createLedger() }
+                    HomeEmptyView { [weak self] in self?.create(.trip) }
                 }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 return
