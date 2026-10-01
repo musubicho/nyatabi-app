@@ -104,10 +104,11 @@ test('changes that name existing plans become one plan-changes card', async () =
 
 test('plan changes are refused when the plan cannot be pinned down or the change is incomplete', async () => {
   const refused = async (item: Record<string, unknown>) => ((await change({ changes: [item] })) as { error: string }).error;
-  assert.equal(await refused({ plan: '万座毛', action: 'cancel' }), '找不到行程「万座毛」');
+  assert.equal(await refused({ plan: '万座毛', action: 'cancel' }), '找不到行程「万座毛」，plan 只写 <plans> 里日期后面的标题');
+  assert.equal(await refused({ plan: '1/11 Mon 古宇利岛', action: 'cancel' }), '找不到行程「1/11 Mon 古宇利岛」，plan 只写 <plans> 里日期后面的标题「古宇利岛」');
   assert.equal(await refused({ plan: '国际通', action: 'cancel' }), '有 2 个「国际通」，请用 date 写明是哪一天的');
   assert.equal(await refused({ plan: '古宇利岛', action: 'restore' }), '没有已取消的行程「古宇利岛」');
-  assert.equal(await refused({ plan: '首里城', action: 'cancel' }), '找不到行程「首里城」');
+  assert.equal(await refused({ plan: '首里城', action: 'cancel' }), '找不到行程「首里城」，plan 只写 <plans> 里日期后面的标题');
   assert.equal(await refused({ plan: '古宇利岛', action: 'reschedule' }), '「古宇利岛」没有写改到什么时候');
   assert.equal(await refused({ plan: '古宇利岛', action: 'reschedule', startDate: '2027-02-01' }), '「古宇利岛」不在行程日期 2027-01-08 至 2027-01-12 之内');
   assert.equal(await refused({ plan: '古宇利岛', action: 'relocate', location: ' ' }), '「古宇利岛」的新地点不能为空');

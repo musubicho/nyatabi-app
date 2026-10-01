@@ -65,17 +65,19 @@ for (const [index, sample] of samples.entries()) {
   const result = await turn.result;
   const results = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message as any);
   const failed = new Set(results.filter(r => r.isError).map(r => r.toolCallId));
-  const expenses = calls.filter(c => c.name === 'propose_expense');
-  const card = expenses.filter(c => !failed.has(c.id)).at(-1)?.arguments;
+  const accepted = (name: string) => calls.filter(c => c.name === name && !failed.has(c.id)).at(-1)?.arguments;
+  const booking = sample.group === 'prepaid' ? accepted('propose_booking') : undefined;
+  const card = accepted('propose_expense') ?? (booking?.payment != null ? booking : undefined);
+  const tool = card == null ? null : card === booking ? 'propose_booking' : 'propose_expense';
   const errors = results.filter(r => r.isError).map(r => r.content.map((c: any) => c.text).join(''));
   const linked = card?.plan ?? null;
   const correct = card != null && (sample.plan == null
     ? linked == null
     : key(linked) === key(sample.plan) && (sample.date == null || card.plan_date === sample.date));
-  const row = { ...sample, card: card != null, linked, planDate: card?.plan_date ?? null, correct, wrongLink: sample.plan == null && linked != null,
+  const row = { ...sample, card: card != null, tool, linked, planDate: card?.plan_date ?? null, correct, wrongLink: sample.plan == null && linked != null,
     errors, selfCorrected: errors.some(isPlanError) && card != null, status: result.status, calls, texts };
   rows.push(row);
-  console.log(`${correct ? 'OK  ' : 'MISS'} [${sample.group}] ${sample.text} → ${card ? linked ?? '(no plan)' : '(no card)'}${row.planDate ? ` ${row.planDate}` : ''}${errors.length ? ` errors: ${errors.join(' / ')}` : ''}`);
+  console.log(`${correct ? 'OK  ' : 'MISS'} [${sample.group}] ${sample.text} → ${card ? `${tool === 'propose_booking' ? '[booking] ' : ''}${linked ?? '(no plan)'}` : '(no card)'}${row.planDate ? ` ${row.planDate}` : ''}${errors.length ? ` errors: ${errors.join(' / ')}` : ''}`);
 }
 const summary = {
   correct: rows.filter(r => r.correct).length, total: rows.length,

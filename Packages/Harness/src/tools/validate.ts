@@ -72,6 +72,11 @@ export function findPlan(plans: Row[], title: string, date: string | undefined):
   return plans.filter(plan => plan.deletedAt == null && planKey(plan.title as string) === planKey(title) && (date === undefined || plan.startDate === date));
 }
 
+function planNotFound(name: string, plans: Row[]): never {
+  const titled = plans.find(plan => plan.deletedAt == null && planKey(name).endsWith(` ${planKey(plan.title as string)}`));
+  return fail(`找不到行程「${name}」，plan 只写 <plans> 里日期后面的标题${titled ? `「${titled.title}」` : ''}`);
+}
+
 function validateExpensePlan(proposal: Json, facts: LedgerFacts | null): void {
   const title = optionalString(proposal, 'plan');
   const date = optionalString(proposal, 'plan_date');
@@ -82,7 +87,7 @@ function validateExpensePlan(proposal: Json, facts: LedgerFacts | null): void {
   if (facts?.ledger.startsOn == null) fail('这个账本没有行程');
   const name = trimSwift(title, 'whitespacesAndNewlines');
   const matches = findPlan(facts!.plans ?? [], name, date);
-  if (!matches.length) fail(`找不到行程「${name}」`);
+  if (!matches.length) planNotFound(name, facts!.plans ?? []);
   if (matches.length > 1) fail(`有 ${matches.length} 个「${name}」，请用 plan_date 写明是哪一天的`);
   if (matches[0].startDate == null) fail(`「${name}」还没有日期，不能挂`);
   if (matches[0].canceledAt != null) fail(`「${name}」已取消，不能挂`);
@@ -356,10 +361,7 @@ async function validateBooking(args: Json, ledgerId: string, context: Context): 
   } else {
     const name = trimSwift(target, 'whitespacesAndNewlines');
     const matches = findPlan(plans, name, date).filter(plan => plan.canceledAt == null);
-    if (!matches.length) {
-      const titled = plans.find(plan => plan.deletedAt == null && plan.canceledAt == null && planKey(name).endsWith(` ${planKey(plan.title as string)}`));
-      fail(titled ? `找不到行程「${name}」，plan 只写标题，比如「${titled.title}」` : `找不到行程「${name}」`);
-    }
+    if (!matches.length) planNotFound(name, plans.filter(plan => plan.canceledAt == null));
     if (matches.length > 1) fail(`有 ${matches.length} 个「${name}」，请用 plan_date 写明是哪一天的`);
     const plan = matches[0];
     if (plan.kind !== kind) fail(`「${name}」是${KIND_NAMES[plan.kind as string]}，预订是${KIND_NAMES[kind]}`);
@@ -382,7 +384,10 @@ function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
     const date = optionalString(change, 'date');
     if (date !== undefined && !isLedgerDay(date)) fail(`日期无效：${date}`);
     const matches = findPlan(plans, title, date).filter(plan => (plan.canceledAt != null) === (action === 'restore'));
-    if (!matches.length) fail(action === 'restore' ? `没有已取消的行程「${title}」` : `找不到行程「${title}」`);
+    if (!matches.length) {
+      if (action === 'restore') fail(`没有已取消的行程「${title}」`);
+      planNotFound(title, plans.filter(plan => plan.canceledAt == null));
+    }
     if (matches.length > 1) fail(`有 ${matches.length} 个「${title}」，请用 date 写明是哪一天的`);
     const plan = matches[0];
     if (seen.has(plan.id as string)) fail(`「${title}」在卡片里重复了`);

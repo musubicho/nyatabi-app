@@ -53,8 +53,9 @@ test('an expense plan must be one dated, live plan of this trip', async () => {
   assert.deepEqual(await propose({ plan: '午饭' }), { error: '有 2 个「午饭」，请用 plan_date 写明是哪一天的' });
   assert.deepEqual(await propose({ plan: '古宇利岛' }), { error: '「古宇利岛」还没有日期，不能挂' });
   assert.deepEqual(await propose({ plan: '首里城' }), { error: '「首里城」已取消，不能挂' });
-  assert.deepEqual(await propose({ plan: '万座毛' }), { error: '找不到行程「万座毛」' });
-  assert.deepEqual(await propose({ plan: '午饭', plan_date: '2027-01-10' }), { error: '找不到行程「午饭」' });
+  assert.deepEqual(await propose({ plan: '1/10 Sun 13:00 美ら海水族館' }), { error: '找不到行程「1/10 Sun 13:00 美ら海水族館」，plan 只写 <plans> 里日期后面的标题「美ら海水族館」' });
+  assert.deepEqual(await propose({ plan: '万座毛' }), { error: '找不到行程「万座毛」，plan 只写 <plans> 里日期后面的标题' });
+  assert.deepEqual(await propose({ plan: '午饭', plan_date: '2027-01-10' }), { error: '找不到行程「午饭」，plan 只写 <plans> 里日期后面的标题' });
   assert.deepEqual(await propose({ plan: '美ら海水族館' }, false), { error: '这个账本没有行程' });
   assert.deepEqual(await propose({ plan_date: '2027-01-10' }), { error: '卡片内容无法解析' });
 });

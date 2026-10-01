@@ -12,7 +12,7 @@
 | `thinking-cache.ts` | Whether switching DeepSeek thinking on/off between two requests breaks the prefix cache | `node evals/thinking-cache.ts <out.json>` → `results/<date>-thinking-cache/` |
 | `reference-tool.ts` | The model reads back the home chat with `read_reference_conversation` when the excerpt lacks a fact | `node evals/reference-tool.ts [out.json]` → `results/<date>-smoke/` |
 | `plan-changes.ts` | One message that moves one plan and cancels another becomes one `propose_plan_changes` card; also counts 「这个账本」 in the reply (a trip, so expected 0) | `node evals/plan-changes.ts [out.json]` → `results/<date>-smoke/` |
-| `expense-plan.ts` | Trip expense cards link the right plan: 12 sentences on a 5-day Okinawa trip with 12 plans (an idea, a canceled plan, two 午饭) — time inside a plan, merchant at the plan's place, minibar to lodging, prepaid tour, same title needing `plan_date`, convenience stores, idea and canceled. Pass: ≥ 10/12 correct, 0 wrong links | `node evals/expense-plan.ts [out.json]` → `results/<date>-expense-plan/` |
+| `expense-plan.ts` | Trip expense cards link the right plan: 12 sentences on a 5-day Okinawa trip with 12 plans (an idea, a canceled plan, two 午饭) — time inside a plan, merchant at the plan's place, minibar to lodging, prepaid tour, same title needing `plan_date`, convenience stores, idea and canceled. A prepaid sample also counts when it yields an accepted `propose_booking` with the right `plan` and a `payment` (07). Pass: ≥ 10/12 correct, 0 wrong links | `node evals/expense-plan.ts [out.json]` → `results/<date>-expense-plan/` |
 | `booking.ts` | Booking confirmations become one `propose_booking` card: 7 samples on an Okinawa trip with two unbooked stays and an idea — a paid hotel screenshot, a pay-at-the-hotel confirmation, a new paid flight screenshot, an aquarium ticket for the idea, the same hotel screenshot again, a restaurant receipt and a pasted English email. Pass: right tool 7/7; plan, payment, date and confirmation each ≥ 6/7. Images: `fixtures/booking-*.png` from `fixtures/make-booking.sh` | `node evals/booking.ts [out.json]` → `results/<date>-booking/` |
 | `receipt.ts` | A receipt photo (`fixtures/receipt.jpg`) becomes an itemized `propose_expense` card | `node evals/receipt.ts [out.json]` → `results/<date>-smoke/` |
 | `capture-requests.ts` | Offline: the exact request bodies for every scenario in the message-assembly doc (no model call) | `node evals/capture-requests.ts <out.json>` |
@@ -36,4 +36,12 @@ Live evals read the model from the environment (`support.ts`): `EVAL_API_KEY` (o
 | `results/2026-10-01-booking/` | `booking.ts` | tool 7/7, plan 7/7, payment 7/7, date 7/7, confirmation 7/7 (pass line: 7/7, others ≥ 6/7) |
 | `results/2026-10-01-cache-bench-booking/` | `cache-bench.ts --live` | 97.1% overall, 97.2% steady, 0 prefix breaks (08c: 96.9% / 97.0% / 0) |
 | `results/2026-10-01-smoke-booking/` | `plan-changes.ts` | Same `propose_plan_changes` card as `smoke-08c`; 「这个账本」 0 times |
-| `results/2026-10-01-expense-plan-booking/` | `expense-plan.ts` | 10/12 by the script, 0 wrong links (pass ≥ 10/12); the prepaid tour now goes to `propose_booking` with the right plan, one miss is a malformed tool call |
+| `results/2026-10-01-expense-plan-booking/` | `expense-plan.ts` (old scorer) | 10/12 by that scorer, 0 wrong links; rescored under 07 (prepaid `propose_booking` counts) it is 11/12; the other miss is a malformed tool call |
+
+## Result directories added with R12 (shared 「找不到行程」 hint)
+
+| Directory | Script | Headline |
+|---|---|---|
+| `results/2026-10-01-expense-plan-r12/` | `expense-plan.ts` | 11/12, 0 wrong links (pass ≥ 10/12); the miss is a malformed tool call |
+| `results/2026-10-01-smoke-r12/` | `plan-changes.ts` | Same `propose_plan_changes` card; 「这个账本」 0 times |
+| `results/2026-10-01-booking-r12/` | `booking.ts` | tool 7/7, plan 7/7, payment 7/7, date 7/7, confirmation 7/7 (pass) |

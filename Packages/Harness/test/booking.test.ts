@@ -59,9 +59,9 @@ test('a booking needs a date, the same kind, a new confirmation number and a cle
   assert.deepEqual(await propose({ plan: 'NH123', booking: { kind: 'flight', title: 'NH123', startDate: '2026-11-01', confirmation: ' ABC123 ' } }), { error: '这个预订已经在行程里' });
   assert.deepEqual(await propose({ booking: { ...hotel, title: '那霸住宿' } }), { error: '「那霸住宿」已经在行程里，请用 plan 指明要更新哪一条' });
   assert.deepEqual(await propose({ plan: '那霸住宿', booking: { ...hotel, endDate: '2026-11-08' } }), { error: '「Hotel Collective」不在行程日期 2026-11-01 至 2026-11-06 之内' });
-  assert.deepEqual(await propose({ plan: '首里城', booking: { kind: 'sight', title: '首里城', startDate: '2026-11-02' } }), { error: '找不到行程「首里城」' });
-  assert.deepEqual(await propose({ plan: 'Hotel Collective', booking: hotel }), { error: '找不到行程「Hotel Collective」' });
-  assert.deepEqual(await propose({ plan: '11/4–11/6 本部住宿', booking: hotel }), { error: '找不到行程「11/4–11/6 本部住宿」，plan 只写标题，比如「本部住宿」' });
+  assert.deepEqual(await propose({ plan: '首里城', booking: { kind: 'sight', title: '首里城', startDate: '2026-11-02' } }), { error: '找不到行程「首里城」，plan 只写 <plans> 里日期后面的标题' });
+  assert.deepEqual(await propose({ plan: 'Hotel Collective', booking: hotel }), { error: '找不到行程「Hotel Collective」，plan 只写 <plans> 里日期后面的标题' });
+  assert.deepEqual(await propose({ plan: '11/4–11/6 本部住宿', booking: hotel }), { error: '找不到行程「11/4–11/6 本部住宿」，plan 只写 <plans> 里日期后面的标题「本部住宿」' });
   assert.deepEqual(await propose({ plan_date: '2026-11-01', booking: hotel }), { error: '卡片内容无法解析' });
 });
 

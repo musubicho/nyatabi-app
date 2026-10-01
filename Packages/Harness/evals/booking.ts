@@ -65,7 +65,7 @@ Total paid: ¥13,000 (charged to card ending 4242 on 2 Oct 2026)
 const key = (value: unknown) => String(value ?? '').trim().toLowerCase();
 const amount = (value: unknown) => String(value ?? '').replace(/,/g, '').replace(/\.0+$/, '');
 const apiKey = requireKey();
-const rows = [];
+const rows: any[] = [];
 for (const [index, sample] of samples.entries()) {
   const facts = { ledger, exchangeRates: [], participants: [{ id: 'U1', name: '小明', deletedAt: null }, { id: 'U2', name: '小周', deletedAt: null }],
     members: [{ participantId: 'U1', actorId: 'A1' }], places: [], expenses: sample.booked ? [paidStay] : [], transfers: [], plans: sample.booked ? bookedPlans : basePlans };
