@@ -1,6 +1,6 @@
 import { StoreError } from '../../src/errors.ts';
 import type {
-  CompactionState, ContextState, Contribution, HarnessStore, Memory, MemoryCandidate, MemoryJob, PendingCall, SealRequest, SnapshotEntry, ToolCommit,
+  CompactionState, ContextState, Contribution, HarnessStore, Memory, MemoryJob, MemoryJobInput, MemoryOp, PendingCall, SealRequest, SnapshotEntry, ToolCommit,
 } from '../../src/ports.ts';
 
 interface Entry { id: string; sequence: number; runId: string | null; source: string | null; message: Record<string, any> }
@@ -14,7 +14,9 @@ export class MemoryStore implements HarnessStore {
   executions = new Map<string, { resultJSON: string; isError: boolean; errorMessage: string | null }>();
   memoryRows: Memory[] = [];
   jobs: MemoryJob[] = [];
-  completed: { runId: string; candidates: MemoryCandidate[] }[] = [];
+  completed: { runId: string; ops: MemoryOp[] }[] = [];
+  skipped: string[] = [];
+  ledgerId: string | null = null;
   failed: { runId: string; error: string }[] = [];
   private nextProposal = 1;
 
@@ -138,15 +140,24 @@ export class MemoryStore implements HarnessStore {
     return this.memoryRows.filter(m => m.ledgerId === null || m.ledgerId === ledgerId);
   }
 
-  async nextMemoryJob(): Promise<MemoryJob | null> {
-    return this.jobs.find(j => !this.completed.some(c => c.runId === j.runId) && !this.failed.some(f => f.runId === j.runId)) ?? null;
+  async queueMemoryJob(runId: string, input: MemoryJobInput): Promise<void> {
+    if (!this.jobs.some(j => j.runId === runId)) this.jobs.push({ runId, ledgerId: this.ledgerId, ...input });
   }
 
-  async completeMemoryJob(runId: string, candidates: MemoryCandidate[]): Promise<void> {
-    this.completed.push({ runId, candidates });
+  async nextMemoryJob(): Promise<MemoryJob | null> {
+    const done = (runId: string) => this.completed.some(c => c.runId === runId) || this.failed.some(f => f.runId === runId) || this.skipped.includes(runId);
+    return this.jobs.find(j => !done(j.runId)) ?? null;
+  }
+
+  async completeMemoryJob(runId: string, ops: MemoryOp[]): Promise<void> {
+    this.completed.push({ runId, ops });
   }
 
   async failMemoryJob(runId: string, error: string): Promise<void> {
     this.failed.push({ runId, error });
+  }
+
+  async skipMemoryJob(runId: string): Promise<void> {
+    this.skipped.push(runId);
   }
 }

@@ -1,5 +1,5 @@
 import { configurationKey } from '../src/configuration.ts';
-import { chatMiddleware, memoryMiddleware } from '../src/context/middlewares.ts';
+import { chatMiddleware } from '../src/context/middlewares.ts';
 import { prepareContext } from '../src/context/pipeline.ts';
 import { userContext } from '../src/context/tags.ts';
 import type { SealRequest } from '../src/ports.ts';
@@ -7,7 +7,6 @@ import { hasWebSearch } from '../src/agent/modelsRuntime.ts';
 import { chatSystemPrompt } from '../src/prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from '../src/prompts/compaction.ts';
 import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../src/prompts/ledgerForm.ts';
-import { memoryPrompt } from '../src/prompts/memory.ts';
 import { ledgerSchema, toolDefinitions } from '../src/tools/definitions.ts';
 import { replayReader, replayStore } from '../test/parity/replay.ts';
 import { parseKeepingNumbers, swiftJSON } from './swift-json.ts';
@@ -33,8 +32,8 @@ export async function recordContext(text: string): Promise<string> {
     const result = await prepareContext(store, {
       runId: input.runId, afterTools: input.afterTools, configurationKey: input.configurationKey, systemPrompt: input.systemPrompt,
       userContext: userContext(env), timeZone: env.timeZone, compaction: plan && call.compaction.summary ? { plan: { runId: input.runId, ...plan }, summary: call.compaction.summary, evaluatedAt: env.now } : undefined,
-      middleware: input.afterTools ? [memoryMiddleware(store, reader)]
-        : chatMiddleware(store, reader, env, { kind: input.scope, ledgerId: input.ledgerId, defaultTargetId: input.defaultTargetId }, input.runId),
+      middleware: input.afterTools ? []
+        : chatMiddleware(reader, env, { kind: input.scope, ledgerId: input.ledgerId, defaultTargetId: input.defaultTargetId }, input.runId),
       newId: () => expected.sessionId,
     });
     const target = raw.calls[index].expected;
@@ -72,7 +71,7 @@ export function recordPrompts(text: string): string {
   });
   for (const sample of form.inputs) sample.expected = ledgerFormInput(sample.form, sample.text);
   const prompts = raw as unknown as Record<'compaction' | 'memory', { prompt: string; maxTokens?: number; timeoutMilliseconds?: number }>;
+  delete (prompts as Partial<typeof prompts>).memory;
   Object.assign(prompts.compaction, { prompt: compactionInstruction('{keptFrom}'), maxTokens: compactionLimits.maxTokens, timeoutMilliseconds: compactionLimits.timeoutMs });
-  prompts.memory.prompt = memoryPrompt;
   return swiftJSON(raw) + (text.endsWith('\n') ? '\n' : '');
 }

@@ -168,18 +168,6 @@ private func messages(_ store: LedgerStore, _ conversationId: EntityID) throws -
     #expect(json.contains("\"createdAt\":") && !json.contains("\"agentRunId\""))
 }
 
-@Test func importMemoriesAreTheLatestLiveVersions() throws {
-    let store = try LedgerStore.inMemory()
-    try store.writer.write { db in
-        try db.execute(sql: "INSERT INTO agentMemory VALUES ('a/user/split', 1, ?, NULL, 'split', '均摊', '以后均摊', 0, NULL, NULL, ?, ?)",
-                       arguments: [store.actorId.description, Date(), Date()])
-        try db.execute(sql: "INSERT INTO agentMemory VALUES ('a/user/old', 1, ?, NULL, 'old', '旧', '旧', 0, NULL, NULL, ?, ?)",
-                       arguments: [store.actorId.description, Date(), Date()])
-    }
-    try store.forgetMemory(id: "a/user/old")
-    #expect(try store.cloudImportMemories().map(\.key) == ["split"])
-}
-
 @Test func aCompactionRowLinksItsRunToThatRunsUserMessage() throws {
     let store = try LedgerStore.inMemory()
     let chat = try store.openCloudConversation(scope: .home)

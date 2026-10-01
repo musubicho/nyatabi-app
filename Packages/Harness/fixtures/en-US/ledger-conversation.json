@@ -6338,32 +6338,6 @@
           {
             "content" : [
               {
-                "text" : "<memory key=\"dining.split\" version=\"1\" scope=\"ledger\" source=\"499050633575855\">聚餐默认均摊</memory>",
-                "type" : "text"
-              }
-            ],
-            "id" : "memory:499050243301744/499050278604186/dining.split:v1",
-            "kind" : "memory",
-            "placement" : "sessionStart",
-            "source" : "memory:499050243301744/499050278604186/dining.split",
-            "sourceSessionId" : "499050509753699"
-          },
-          {
-            "content" : [
-              {
-                "text" : "<memory key=\"receipt.payer\" version=\"1\" scope=\"ledger\" source=\"499050465094204\">小票默认由小明付款</memory>",
-                "type" : "text"
-              }
-            ],
-            "id" : "memory:499050243301744/499050278604186/receipt.payer:v1",
-            "kind" : "memory",
-            "placement" : "sessionStart",
-            "source" : "memory:499050243301744/499050278604186/receipt.payer",
-            "sourceSessionId" : "499050509753699"
-          },
-          {
-            "content" : [
-              {
                 "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
                 "type" : "text"
               }
@@ -6449,11 +6423,11 @@
             }
           },
           {
-            "id" : "context:499050713779902:memory:499050243301744/499050278604186/dining.split:v1",
+            "id" : "context:499050713779902:ledger:499050696200312:overview",
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<memory key=\"dining.split\" version=\"1\" scope=\"ledger\" source=\"499050633575855\">聚餐默认均摊</memory>\n<memory key=\"receipt.payer\" version=\"1\" scope=\"ledger\" source=\"499050465094204\">小票默认由小明付款</memory>\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499050447708865\n</receipts>\n<plans timezone=\"America/Los_Angeles\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n<cards>\n- card 499050574946327 (, pending)\n</cards>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499050447708865\n</receipts>\n<plans timezone=\"America/Los_Angeles\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n<cards>\n- card 499050574946327 (, pending)\n</cards>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -8135,18 +8109,6 @@
           {
             "content" : [
               {
-                "text" : "<memory key=\"dining.split\" version=\"2\" revoked=\"true\">Revoked; no longer a preference or rule.</memory>",
-                "type" : "text"
-              }
-            ],
-            "id" : "memory:499050243301744/499050278604186/dining.split:v2",
-            "kind" : "memory",
-            "placement" : "beforeCurrentUserMessage",
-            "source" : "memory:499050243301744/499050278604186/dining.split"
-          },
-          {
-            "content" : [
-              {
                 "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
                 "type" : "text"
               }
@@ -8487,11 +8449,11 @@
             }
           },
           {
-            "id" : "context:499050713779902:memory:499050243301744/499050278604186/dining.split:v2",
+            "id" : "context:499050713779902:ledger:499050742475748:overview",
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<memory key=\"dining.split\" version=\"2\" revoked=\"true\">Revoked; no longer a preference or rule.</memory>\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499050447708865\n</receipts>\n<plans timezone=\"America/Los_Angeles\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n<cards>\n- card 499050574946327 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-US</response_language>\n<timezone>America/Los_Angeles</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499050447708865\n</receipts>\n<plans timezone=\"America/Los_Angeles\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n<cards>\n- card 499050574946327 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-US</response_language>\n<timezone>America/Los_Angeles</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],

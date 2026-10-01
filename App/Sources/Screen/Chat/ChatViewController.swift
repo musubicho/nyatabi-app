@@ -292,7 +292,7 @@ final class ChatViewController: UIViewController {
             }
         }
         let cards = [MessageKind.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
-                     .compaction: divider]
+                     .compaction: divider, .memoryWritten: memoryWrittenRegistration(), .memoryUsed: memoryUsedRegistration()]
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, id in
             let cell = dequeue(collectionView, indexPath, id)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
@@ -410,6 +410,8 @@ final class ChatViewController: UIViewController {
         if message.kind == .planProposal { return 6 }
         if message.kind == .planChanges { return 7 }
         if message.kind == .compaction { return 8 }
+        if message.kind == .memoryWritten { return 9 }
+        if message.kind == .memoryUsed { return 10 }
         return switch (message.role, message.status) {
         case (.user, _): 0
         case (.assistant, .failed): 1

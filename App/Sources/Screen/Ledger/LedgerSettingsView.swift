@@ -113,6 +113,7 @@ final class LedgerSettingsModel {
 
 struct LedgerSettingsView: View {
     @State var model: LedgerSettingsModel
+    @State private var memories: LedgerMemberMemories?
     @State private var participantName = ""
     @State private var participantError: String?
 
@@ -120,11 +121,18 @@ struct LedgerSettingsView: View {
         let snapshot = model.snapshot
         let settlement = snapshot.ledger?.settlementCurrency ?? ""
         Form {
-            Section("成员") {
+            Section {
                 ForEach(snapshot.participants) { participant in
-                    HStack(spacing: Spacing.m) {
+                    HStack(alignment: .top, spacing: Spacing.m) {
                         AvatarView(name: participant.name, avatar: participant.avatar, size: 32)
-                        Text(participant.name)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(participant.name).frame(minHeight: 32)
+                            if let memories, memories.isAvailable {
+                                MemberMemoryChips(memories: memories.byParticipant[participant.id] ?? [], isMe: memories.me == participant.id) { memory in
+                                    Task { await memories.forget(memory) }
+                                }
+                            }
+                        }
                     }
                 }
                 TextField("新成员名字", text: $participantName)
@@ -139,6 +147,13 @@ struct LedgerSettingsView: View {
                 }
                 .disabled(participantName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if let participantError { Text(participantError).foregroundStyle(.red) }
+                if let error = memories?.error { Text(error).foregroundStyle(.red) }
+            } header: {
+                Text("成员")
+            } footer: {
+                if memories?.isAvailable == true {
+                    Text("在聊天里提到同行人的忌口、过敏或身体状况，会记在这个账本里。账本成员都能看到，谁都可以忘记。")
+                }
             }
             .listRowBackground(Color.cardBackground)
             Section {
@@ -200,6 +215,11 @@ struct LedgerSettingsView: View {
         .scrollContentBackground(.hidden)
         .background(Color.pageBackground)
         .disabled(snapshot.isReadOnly)
+        .task {
+            let loaded = memories ?? LedgerMemberMemories(ledgerId: model.ledgerId)
+            memories = loaded
+            await loaded.load()
+        }
     }
 }
 

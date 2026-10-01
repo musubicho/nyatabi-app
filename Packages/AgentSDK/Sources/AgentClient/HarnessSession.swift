@@ -59,10 +59,6 @@ public actor HarnessSession {
         return try BridgeCodec.decode(ResultWire.self, result).result
     }
 
-    public func extractMemories(environment: HarnessEnvironment) async throws {
-        _ = try await run(id: UUID().uuidString, entry: "memory", request: [:], environment: environment)
-    }
-
     public func assistLedgerForm(conversationID: String, knowsMe: Bool, form: Data, text: String, history: AgentSnapshot,
                                  environment: HarnessEnvironment, kind: String = "ledger", trip: [String: String] = [:],
                                  images: [(mimeType: String, data: Data)] = []) async throws -> (AgentRunResult, AgentSnapshot) {

@@ -29,8 +29,7 @@ export function replayStore(call: Record<string, any>, sealed: SealRequest[]): H
     },
     compactionState: async () => call.compaction.state,
     sealContext: async request => { sealed.push(request); },
-    memories: async ledgerId => call.ports.memories[ledgerId ?? 'user'],
-    checkpoint: unsupported, commitToolExecution: unsupported, pendingCalls: unsupported,
-    nextMemoryJob: unsupported, completeMemoryJob: unsupported, failMemoryJob: unsupported,
+    checkpoint: unsupported, commitToolExecution: unsupported, pendingCalls: unsupported, memories: unsupported, queueMemoryJob: unsupported,
+    nextMemoryJob: unsupported, completeMemoryJob: unsupported, failMemoryJob: unsupported, skipMemoryJob: unsupported,
   };
 }

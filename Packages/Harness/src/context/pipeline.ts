@@ -24,7 +24,7 @@ export interface PrepareOptions {
   afterTools: boolean;
   configurationKey: string;
   systemPrompt: string;
-  userContext: string;
+  userContext: string | ((sessionId: string) => string);
   timeZone: string;
   compaction?: { plan: CompactionPlan; summary: string; evaluatedAt: number };
   middleware: Middleware[];
@@ -102,16 +102,17 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
     }
   }
 
+  const userContext = typeof options.userContext === 'string' ? options.userContext : options.userContext(sessionId);
   const USER = 'user-context';
   const userRecord = (id: string, text: string, placement: Placement): Contribution =>
     ({ id, kind: 'systemReminder', placement, content: [{ type: 'text', text }], source: USER });
   if (session === null) {
-    contributions.push(userRecord(`${USER}:${sessionId}`, options.userContext, 'sessionStart'));
+    contributions.push(userRecord(`${USER}:${sessionId}`, userContext, 'sessionStart'));
   } else if (!afterTools && !recovered) {
     const sent = contributions.findLast(c => c.source === USER)?.content[0];
     const last = sent?.type === 'text' ? sent.text.replaceAll('user_context_update>', 'user_context>') : null;
-    if (last !== options.userContext) {
-      const update = userRecord(`${USER}:${runId}`, options.userContext.replaceAll('user_context>', 'user_context_update>'), 'beforeCurrentUserMessage');
+    if (last !== userContext) {
+      const update = userRecord(`${USER}:${runId}`, userContext.replaceAll('user_context>', 'user_context_update>'), 'beforeCurrentUserMessage');
       added.push(update);
       contributions.push(update);
     }
@@ -130,7 +131,7 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
       message: userMessage([{ type: 'text', text: `<context note="Reference data from the app, not a new user request.">\n${text}\n</context>` }], run.createdAt) });
   };
   if (session === null) {
-    result.push({ id: `context:${sessionId}:user`, message: userMessage([{ type: 'text', text: options.userContext }], run.createdAt) });
+    result.push({ id: `context:${sessionId}:user`, message: userMessage([{ type: 'text', text: userContext }], run.createdAt) });
   }
   if (session === null && summary) {
     const text = `<history_summary through="${covered}" note="Summary of earlier messages; the original records are kept.">\n${esc(summary)}\n</history_summary>`;

@@ -1,4 +1,4 @@
-import { chatMiddleware, memoryMiddleware } from '../../src/context/middlewares.ts';
+import { chatMiddleware } from '../../src/context/middlewares.ts';
 import { prepareContext } from '../../src/context/pipeline.ts';
 import { userContext } from '../../src/context/tags.ts';
 import type { SealRequest } from '../../src/ports.ts';
@@ -29,7 +29,7 @@ export async function checkPipeline(fixture: Fixture): Promise<string[]> {
       const result = await prepareContext(store, {
         runId: input.runId, afterTools: input.afterTools, configurationKey: input.configurationKey, systemPrompt: input.systemPrompt,
         userContext: userContext(env), timeZone: env.timeZone, compaction: plan && call.compaction.summary ? { plan: { runId: input.runId, ...plan }, summary: call.compaction.summary, evaluatedAt: env.now } : undefined,
-        middleware: input.afterTools ? [memoryMiddleware(store, reader)] : chatMiddleware(store, reader, env, scope, input.runId),
+        middleware: input.afterTools ? [] : chatMiddleware(reader, env, scope, input.runId),
         newId: () => expected.sessionId,
       });
       m.equal(`${call.name} sessionId`, result.sessionId, expected.sessionId);

@@ -205,6 +205,9 @@ enum Migrations {
                 ALTER TABLE expense ADD COLUMN planId INTEGER;
                 """)
         }
+        migrator.registerMigration("memory-cloud-only") { db in
+            try db.execute(sql: "DROP TABLE memoryExtraction; DROP TABLE agentMemory;")
+        }
         return migrator
     }
 

@@ -37,15 +37,17 @@ public struct BillingStatus: Sendable, Equatable, Decodable {
     public enum Plan: String, Sendable, Decodable { case free, pro }
     public var plan: Plan
     public var percentUsed: Int
+    public var memoryPercentUsed: Int
     public var resetsAt: Date
     public var appAccountToken: UUID
 
-    private enum CodingKeys: String, CodingKey { case plan, percentUsed, resetsAt, appAccountToken }
+    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         plan = try container.decode(Plan.self, forKey: .plan)
         percentUsed = try container.decode(Int.self, forKey: .percentUsed)
+        memoryPercentUsed = try container.decodeIfPresent(Int.self, forKey: .memoryPercentUsed) ?? 0
         resetsAt = Date(timeIntervalSince1970: Double(try container.decode(Int64.self, forKey: .resetsAt)) / 1000)
         appAccountToken = try container.decode(UUID.self, forKey: .appAccountToken)
     }

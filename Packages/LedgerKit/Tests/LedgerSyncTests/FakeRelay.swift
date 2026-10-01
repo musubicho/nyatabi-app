@@ -32,7 +32,6 @@ final class FakeRelay: @unchecked Sendable {
     var agentActiveRunId: String?
     var cardActions: [String] = []
     var importReply: (_ conversation: [String: Any]) -> (Int, String?) = { _ in (200, nil) }
-    var importedMemories = 0
     private var agentConversations: [String: [String: Any]] = [:]
 
     private static let registry = NSLock()
@@ -181,7 +180,6 @@ final class FakeRelay: @unchecked Sendable {
             return ok(200, ["messages": agentMessages, "activeRunId": agentActiveRunId as Any? ?? NSNull(), "cursor": cursor as Any? ?? NSNull()])
         case ("POST", ["api", "agent", "import"]):
             let conversations = body["conversations"] as? [[String: Any]] ?? []
-            importedMemories += (body["memories"] as? [Any])?.count ?? 0
             var imported: [String] = []
             var skipped: [[String: Any]] = []
             for conversation in conversations {

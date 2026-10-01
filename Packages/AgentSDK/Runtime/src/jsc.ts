@@ -1,7 +1,7 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
 import { createAgentSession, FatalHostError, type SessionConfig } from '@musubicho/harness/agent';
-import { assistLedgerForm, extractMemories, runTurn, usageLine, type HarnessHost, type ModelConfig, type Running } from '@musubicho/harness';
+import { assistLedgerForm, runTurn, usageLine, type HarnessHost, type ModelConfig, type Running } from '@musubicho/harness';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
 export { receiveHTTP } from './nativeFetch.ts';
@@ -69,8 +69,6 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
     const turn = runTurn(host, { ...input.request, ...credentials } as Parameters<typeof runTurn>[1]);
     running = turn;
     turn.result.then(finish, fail);
-  } else if (input.entry === 'memory') {
-    extractMemories(host, credentials).then(() => finish({ status: 'complete' }), fail);
   } else if (input.entry === 'ledgerForm') {
     const form = assistLedgerForm(host, { ...input.request, ...credentials } as Parameters<typeof assistLedgerForm>[1]);
     running = form;

@@ -10,10 +10,31 @@ public struct CloudMessagePage: Decodable, Sendable {
 
 public struct CloudMemory: Decodable, Sendable, Identifiable {
     public var id: String
+    public var subjectParticipantId: EntityID?
     public var ledgerId: EntityID?
-    public var key: String
+    public var dimension: String
+    public var feature: String
+    public var resident: Bool
+    public var lifetime: String
+    public var source: String
+    public var observations: Int
+    public var expiresAt: Double?
     public var text: String
+    public var evidence: String
     public var createdAt: Double
+    public var writerName: String?
+    public var recordedAt: Double
+    public var mine: Bool
+}
+
+public struct CloudMemoryDetail: Decodable, Sendable {
+    public struct Source: Decodable, Sendable, Hashable {
+        public var evidence: String
+        public var at: Double
+        public var scope: String?
+        public var ledgerId: EntityID?
+    }
+    public var sources: [Source]
 }
 
 public struct CloudImportResult: Decodable, Sendable {
@@ -58,13 +79,32 @@ extension RelayClient {
     }
 
     public func forgetMemory(sessionToken: String, id: String) async throws {
-        let path = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? id
-        _ = try await request("DELETE", "agent/memories/\(path)", body: nil, token: sessionToken, as: Ignored.self)
+        _ = try await request("DELETE", "agent/memories/\(memoryPath(id))", body: nil, token: sessionToken, as: Ignored.self)
     }
 
-    public func importHistory(sessionToken: String, conversations: [CloudImportConversation], memories: [CloudImportMemory]) async throws -> CloudImportResult {
-        struct Body: Encodable { var conversations: [CloudImportConversation]; var memories: [CloudImportMemory] }
-        let body = try JSONEncoder().encode(Body(conversations: conversations, memories: memories))
+    public func memoryDetail(sessionToken: String, id: String) async throws -> CloudMemoryDetail {
+        try await request("GET", "agent/memories/\(memoryPath(id))", body: nil, token: sessionToken, as: CloudMemoryDetail.self).value
+    }
+
+    public func rewriteMemory(sessionToken: String, id: String, text: String) async throws {
+        _ = try await request("PATCH", "agent/memories/\(memoryPath(id))", body: try JSONEncoder().encode(["text": text]), token: sessionToken, as: Ignored.self)
+    }
+
+    public func restoreMemory(sessionToken: String, id: String) async throws {
+        _ = try await request("POST", "agent/memories/\(memoryPath(id))/restore", body: Data("{}".utf8), token: sessionToken, as: Ignored.self)
+    }
+
+    public func confirmMemory(sessionToken: String, id: String) async throws {
+        _ = try await request("POST", "agent/memories/\(memoryPath(id))/confirm", body: Data("{}".utf8), token: sessionToken, as: Ignored.self)
+    }
+
+    private func memoryPath(_ id: String) -> String {
+        id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? id
+    }
+
+    public func importHistory(sessionToken: String, conversations: [CloudImportConversation]) async throws -> CloudImportResult {
+        struct Body: Encodable { var conversations: [CloudImportConversation] }
+        let body = try JSONEncoder().encode(Body(conversations: conversations))
         return try await request("POST", "agent/import", body: body, token: sessionToken, as: CloudImportResult.self).value
     }
 
@@ -84,9 +124,6 @@ extension RelayClient {
         for conversation in try store.cloudImportConversations() {
             if try await importConversation(sessionToken: sessionToken, conversation) == "notMember" { done = false }
         }
-        do {
-            _ = try await importHistory(sessionToken: sessionToken, conversations: [], memories: try store.cloudImportMemories())
-        } catch RelayError.rejected, RelayError.tooLarge {}
         return done
     }
 
@@ -94,13 +131,13 @@ extension RelayClient {
         var bare = conversation
         bare.transcript = []
         do {
-            let reason = try await importHistory(sessionToken: sessionToken, conversations: [conversation], memories: []).skipped.first?.reason
+            let reason = try await importHistory(sessionToken: sessionToken, conversations: [conversation]).skipped.first?.reason
             guard reason == "invalid", !conversation.transcript.isEmpty else { return reason }
         } catch RelayError.rejected, RelayError.tooLarge {
             guard !conversation.transcript.isEmpty else { return "invalid" }
         }
         do {
-            return try await importHistory(sessionToken: sessionToken, conversations: [bare], memories: []).skipped.first?.reason
+            return try await importHistory(sessionToken: sessionToken, conversations: [bare]).skipped.first?.reason
         } catch RelayError.rejected, RelayError.tooLarge {
             return "invalid"
         }

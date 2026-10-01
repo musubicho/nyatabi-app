@@ -1,44 +1,7 @@
-import { graphemeCount } from '../foundation.ts';
 import { homeText, ledgerSections, proposalCardsText, renderOverview } from '../ledger/context.ts';
-import type { Contribution, Env, HarnessStore, LedgerReader, SnapshotEntry } from '../ports.ts';
-import type { ContextAssembly, Middleware } from './pipeline.ts';
-import { attr, esc } from './tags.ts';
-
-export function memoryMiddleware(store: HarnessStore, reader: LedgerReader): Middleware {
-  return {
-    id: 'memory',
-    async collect(context: ContextAssembly): Promise<Contribution[]> {
-      const conversation = await reader.conversation(context.conversationId);
-      if (!conversation) throw new Error('Agent 消息格式或顺序无效');
-      let budget = 6000;
-      let additions = 0;
-      const result: Contribution[] = [];
-      for (const memory of await store.memories((conversation.ledgerId as string | null) ?? null)) {
-        if (memory.sourceSessionId === context.sessionId) continue;
-        const source = `memory:${memory.id}`;
-        const prior = context.previousContributions.findLast(c => c.source === source);
-        if (prior?.id === `memory:${memory.id}:v${memory.version}`) continue;
-        if (memory.deleted && !prior) continue;
-        const head = `<memory key="${attr(memory.key)}" version="${memory.version}"`;
-        const text = memory.deleted
-          ? `${head} revoked="true">Revoked; no longer a preference or rule.</memory>`
-          : `${head} scope="${memory.ledgerId === null ? 'user' : 'ledger'}" source="${attr(memory.sourceMessageId ?? 'user')}">${esc(memory.text)}</memory>`;
-        if (!prior) {
-          const length = graphemeCount(text);
-          if (additions >= 20 || length > budget) continue;
-          additions++;
-          budget -= length;
-        }
-        result.push({
-          id: `${memory.id}:v${memory.version}`, kind: 'memory',
-          placement: context.isNewSession ? 'sessionStart' : context.isAfterTools ? 'afterToolResults' : 'beforeCurrentUserMessage',
-          content: [{ type: 'text', text }], source, sourceSessionId: memory.sourceSessionId ?? undefined,
-        });
-      }
-      return result;
-    },
-  };
-}
+import { ledgerMemorySection, type MemoryView, recallMiddleware } from '../memory/inject.ts';
+import type { Contribution, Env, LedgerReader, SnapshotEntry } from '../ports.ts';
+import type { Middleware } from './pipeline.ts';
 
 export interface ChatScope {
   kind: 'ledger' | 'home';
@@ -46,7 +9,7 @@ export interface ChatScope {
   defaultTargetId: string | null;
 }
 
-const LISTS = new Set(['expenses', 'plans', 'cards']);
+const LISTS = new Set(['expenses', 'plans', 'cards', 'memory']);
 const CHANGES = 'update="changes"';
 // Measured in evals/results/2026-10-01-delta-accuracy-60: with changes only, the model misses cards added several blocks back.
 const WHOLE_EVERY = { changes: 4, chars: 16_000 };
@@ -126,7 +89,7 @@ function overviewChanges(sent: string[], fields: string[]): string | null {
   return `<overview_update>\n${[...changed, ...cleared].join('\n')}\n</overview_update>`;
 }
 
-export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScope, runId: string): Middleware {
+export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScope, runId: string, memory: MemoryView | null = null): Middleware {
   return {
     id: 'ledger',
     async collect(context) {
@@ -156,6 +119,7 @@ export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScop
         const { overview, ...sections } = await ledgerSections(reader, env, scope.ledgerId!, context.conversationId);
         add('overview', overviewChanges(sentFor('ledger-state:overview'), overview));
         for (const [name, full] of Object.entries(sections)) add(name, changes(name, full));
+        if (memory) add('memory', changes('memory', ledgerMemorySection(memory, context.sessionId)));
       }
       add('cards', changes('cards', cards));
       return result;
@@ -163,6 +127,6 @@ export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScop
   };
 }
 
-export function chatMiddleware(store: HarnessStore, reader: LedgerReader, env: Env, scope: ChatScope, runId: string): Middleware[] {
-  return [memoryMiddleware(store, reader), ledgerMiddleware(reader, env, scope, runId)];
+export function chatMiddleware(reader: LedgerReader, env: Env, scope: ChatScope, runId: string, memory: MemoryView | null = null): Middleware[] {
+  return [...(memory ? [recallMiddleware(memory)] : []), ledgerMiddleware(reader, env, scope, runId, memory)];
 }

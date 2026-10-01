@@ -5,4 +5,7 @@ export { foundationJSON, graphemeCount, trimSwift } from './foundation.ts';
 export { advanceIds, newEntityId } from './ids.ts';
 export type { ModelConfig } from './configuration.ts';
 export type { ChatScope } from './context/middlewares.ts';
-export { assistLedgerForm, extractMemories, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';
+export { dimensionOf, FEATURES, feature } from './memory/catalog.ts';
+export { type JevConfig, JevError } from './memory/jev.ts';
+export type { MemoryUse } from './memory/inject.ts';
+export { assistLedgerForm, processMemoryJobs, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { ModelConfig } from '../src/configuration.ts';
 import type { LedgerReader } from '../src/ports.ts';
-import { assistLedgerForm, extractMemories, type HarnessHost, runTurn } from '../src/turn.ts';
+import { assistLedgerForm, type HarnessHost, runTurn } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 
 const model: ModelConfig = {
@@ -89,17 +89,6 @@ test('runTurn recovers pending tool calls under the resumed run before calling t
   assert.match(JSON.stringify(requests[0].messages), /pending_confirmation/);
 });
 
-test('extractMemories completes jobs with verbatim evidence and fails invalid output', async () => {
-  const store = new MemoryStore('C1');
-  store.jobs.push({ runId: 'J1', text: '以后聚餐默认均摊', ledgerId: 'L1' }, { runId: 'J2', text: '记住我不吃香菜', ledgerId: null });
-  await extractMemories(host(store, [
-    say('{"memories":[{"key":"dining.split","text":"聚餐默认均摊","evidence":"聚餐默认均摊","operation":"remember"}]}'),
-    say('{"memories":[{"key":"x","text":"t","evidence":"不存在","operation":"remember"}]}'),
-  ]), { model, apiKey: 'k', env });
-  assert.deepEqual(store.completed.map(c => c.runId), ['J1']);
-  assert.deepEqual(store.failed.map(f => f.runId), ['J2']);
-});
-
 test('assistLedgerForm emits the normalized draft and keeps the conversation history', async () => {
   const store = new MemoryStore('F1');
   const events: any[] = [];
@@ -160,11 +149,9 @@ test('the usage callback reports every model response with its kind and run', as
   store.runs.get('R1')!.status = 'complete';
   store.begin('R2', '再说一句');
   await runTurn(billed([sse([{ content: '好' }], 'stop', tokens)]), { runId: 'R2', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
-  store.jobs.push({ runId: 'J1', text: '以后聚餐默认均摊', ledgerId: 'L1' });
-  await extractMemories(billed([sse([{ content: '{"memories":[]}' }], 'stop', tokens)]), { model, apiKey: 'k', env });
   const form = { name: '', note: '', members: [], currency: 'JPY', settlementCurrency: 'JPY' };
   await assistLedgerForm(billed([sse([{ content: '好' }], 'stop', tokens)]), { conversationId: 'F1', knowsMe: true, form, text: '去冲绳', history: [], model, apiKey: 'k', env }).result;
-  assert.deepEqual(records.map(r => [r.kind, r.runId, r.cold]), [['turn', 'R1', true], ['turn', 'R2', false], ['memory', 'J1', false], ['ledgerForm', null, false]]);
+  assert.deepEqual(records.map(r => [r.kind, r.runId, r.cold]), [['turn', 'R1', true], ['turn', 'R2', false], ['ledgerForm', null, false]]);
   assert.deepEqual(records[0].usage, { input: 200, cacheRead: 800, cacheWrite: 0, output: 50 });
 });
 

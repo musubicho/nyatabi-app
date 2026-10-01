@@ -48,5 +48,4 @@ private func localHistory() throws -> LedgerStore {
     let token = try await client.signIn(appleIdToken: "alice", nonce: "n")
     relay.withState { $0.importReply = { _ in (500, nil) } }
     await #expect(throws: RelayError.server(500)) { try await client.importLocalHistory(sessionToken: token, store: localHistory()) }
-    #expect(relay.withState { $0.importedMemories } == 0)
 }

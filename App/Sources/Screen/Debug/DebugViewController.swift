@@ -122,6 +122,11 @@ final class DebugViewController: UIHostingController<DebugView> {
             guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
             return try? ChatViewController(ledger: ledger)
         }
+        if id.hasPrefix("open-ledger-settings:") {
+            let name = String(id.dropFirst("open-ledger-settings:".count))
+            guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
+            return LedgerSettingsViewController(ledgerId: ledger.id)
+        }
         if id.hasPrefix("open-ledger:") {
             let name = String(id.dropFirst("open-ledger:".count))
             guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }

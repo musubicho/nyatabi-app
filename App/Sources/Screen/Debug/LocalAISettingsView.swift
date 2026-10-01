@@ -42,7 +42,6 @@ struct LocalAISettingsView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("保存", systemImage: "checkmark") {
                     settings.save()
-                    AgentMemoryExtractor.shared.start()
                     onSave()
                 }
                 .disabled(settings.model.isEmpty)

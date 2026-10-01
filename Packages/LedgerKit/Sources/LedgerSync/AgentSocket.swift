@@ -31,10 +31,11 @@ public struct ServerFrame: Decodable, Sendable {
     public var message: String?
     public var plan: String?
     public var resetsAt: Double?
+    public var conversationId: EntityID?
     public var raw = Data()
 
     private enum CodingKeys: String, CodingKey {
-        case type, requestId, runId, userMessageId, seq, event, result, supersededBy, code, message, plan, resetsAt
+        case type, requestId, runId, userMessageId, seq, event, result, supersededBy, code, message, plan, resetsAt, conversationId
     }
 }
 
@@ -108,6 +109,7 @@ public actor AgentSocket {
     private var requests: [String: Request] = [:]
     private var runs: [EntityID: Watch] = [:]
     private var observers: [UUID: AsyncStream<Bool>.Continuation] = [:]
+    private var changeObservers: [UUID: AsyncStream<EntityID>.Continuation] = [:]
     private var isLive = false
     private var lastReceived = ContinuousClock.now
 
@@ -125,6 +127,18 @@ public actor AgentSocket {
         continuation.yield(isLive)
         continuation.onTermination = { _ in Task { await self.removeObserver(id) } }
         return stream
+    }
+
+    public func conversationChanges() -> AsyncStream<EntityID> {
+        let (stream, continuation) = AsyncStream.makeStream(of: EntityID.self)
+        let id = UUID()
+        changeObservers[id] = continuation
+        continuation.onTermination = { _ in Task { await self.removeChangeObserver(id) } }
+        return stream
+    }
+
+    private func removeChangeObserver(_ id: UUID) {
+        changeObservers[id] = nil
     }
 
     public func startRun(_ frame: [String: any Sendable], requestId: String = UUID().uuidString,
@@ -279,6 +293,10 @@ public actor AgentSocket {
         guard var frame = try? JSONDecoder().decode(ServerFrame.self, from: data) else { return }
         frame.raw = data
         if frame.type == "ping" { return send(["type": "pong"]) }
+        if frame.type == "conversation.changed", let conversationId = frame.conversationId {
+            for observer in changeObservers.values { observer.yield(conversationId) }
+            return
+        }
         if let requestId = frame.requestId, requestId.hasPrefix("subscribe:"), frame.type == "error" {
             if let runId = EntityID(String(requestId.dropFirst("subscribe:".count))) { unwatch(runId: runId) }
             return

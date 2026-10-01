@@ -3,7 +3,6 @@ import { configurationKey } from '../../src/configuration.ts';
 import { chatSystemPrompt } from '../../src/prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from '../../src/prompts/compaction.ts';
 import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../../src/prompts/ledgerForm.ts';
-import { memoryLimits, memoryPrompt } from '../../src/prompts/memory.ts';
 import { ledgerSchema, toolDefinitions } from '../../src/tools/definitions.ts';
 import { type Fixture, Mismatch } from './support.ts';
 
@@ -23,8 +22,6 @@ export function checkPrompts(fixture: Fixture): string[] {
   }
   m.equal('compaction prompt', compactionInstruction('{keptFrom}'), fixture.compaction.prompt);
   m.equal('compaction limits', [compactionLimits.maxTokens, compactionLimits.timeoutMs], [fixture.compaction.maxTokens, fixture.compaction.timeoutMilliseconds]);
-  m.equal('memory prompt', memoryPrompt, fixture.memory.prompt);
-  m.equal('memory limits', [memoryLimits.maxTokens, memoryLimits.timeoutMs], [fixture.memory.maxTokens, fixture.memory.timeoutMilliseconds]);
   const form = fixture.ledgerForm;
   m.equal('form tool', [ledgerFormTool.name, ledgerFormTool.label, ledgerFormTool.description, ledgerFormTool.resultText],
     [form.toolName, form.toolLabel, form.toolDescription, form.toolResultText]);

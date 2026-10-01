@@ -71,7 +71,7 @@ final class ScriptedModelServer: @unchecked Sendable {
 }
 
 struct HarnessSessionTests {
-    @Test func turnAndMemoryRunThroughTheTypeScriptHarness() async throws {
+    @Test func aTurnRunsThroughTheTypeScriptHarness() async throws {
         let store = try LedgerStore.inMemory()
         let ledger = try store.createLedger(name: "京都", currency: "JPY", myName: "小明").ledger
         let conversation = try store.openConversation(ledgerId: ledger.id).id
@@ -79,7 +79,6 @@ struct HarnessSessionTests {
         let server = try ScriptedModelServer(replies: [
             ScriptedModelServer.toolCall("propose_expense", #"{"merchant":"晚饭","amount":"1200","currency":"JPY","payer":"小明"}"#),
             ScriptedModelServer.say("已生成卡片，确认后入账。"),
-            ScriptedModelServer.say(#"{"memories":[{"key":"dining.split","text":"聚餐默认均摊","evidence":"以后聚餐默认均摊","operation":"remember"}]}"#),
         ])
         let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!)
         let events = EventLog()
@@ -102,8 +101,6 @@ struct HarnessSessionTests {
         #expect(eventCount > 0)
 
         try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
-        try await session.extractMemories(environment: environment)
-        #expect(try store.memories(ledgerId: ledger.id).map(\.key) == ["dining.split"])
         await session.close()
     }
 

@@ -40,14 +40,6 @@ public struct CloudImportConversation: Encodable, Sendable {
     public var transcript: [Entry]
 }
 
-public struct CloudImportMemory: Encodable, Sendable {
-    public var key: String
-    public var text: String
-    public var evidence: String
-    public var ledgerId: EntityID?
-    public var sourceCreatedAt: Double
-}
-
 private func ms(_ date: Date) -> Double { (date.timeIntervalSince1970 * 1000).rounded() }
 
 extension LedgerStore {
@@ -74,12 +66,6 @@ extension LedgerStore {
                     },
                     transcript: transcript)
             }
-        }
-    }
-
-    public func cloudImportMemories() throws -> [CloudImportMemory] {
-        try memories(allLedgers: true).filter { !$0.deleted }.map {
-            CloudImportMemory(key: $0.key, text: $0.text, evidence: $0.evidence, ledgerId: $0.ledgerId, sourceCreatedAt: ms($0.sourceCreatedAt))
         }
     }
 

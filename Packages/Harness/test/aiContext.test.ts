@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { ModelConfig } from '../src/configuration.ts';
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
 import { type Middleware, prepareContext } from '../src/context/pipeline.ts';
-import type { Contribution, HarnessStore, LedgerReader, MemoryCandidate, MemoryJob, ProposalCard, Row, SnapshotEntry } from '../src/ports.ts';
-import { extractMemories, type HarnessHost, usageLine } from '../src/turn.ts';
+import type { Contribution, HarnessStore, LedgerReader, ProposalCard, Row, SnapshotEntry } from '../src/ports.ts';
+import { usageLine } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 
 const ledger: Row = {
@@ -79,45 +78,6 @@ test('cards are listed as one-line summaries, not their payloads', async () => {
 test('a conversation without cards has no cards section', async () => {
   const sections = await ledgerMiddleware(reader(), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
   assert.ok(!sections.some(c => c.source === 'ledger-state:cards'));
-});
-
-function memoryHost(texts: string[]) {
-  const jobs: MemoryJob[] = texts.map((text, i) => ({ runId: `R${i}`, text, ledgerId: null }));
-  const done: [string, MemoryCandidate[]][] = [];
-  const failed: string[] = [];
-  let calls = 0;
-  const store = {
-    nextMemoryJob: async () => jobs.find(job => !done.some(([id]) => id === job.runId) && !failed.includes(job.runId)) ?? null,
-    completeMemoryJob: async (runId: string, candidates: MemoryCandidate[]) => { done.push([runId, candidates]); },
-    failMemoryJob: async (runId: string) => { failed.push(runId); },
-    memories: async () => [],
-  } as unknown as HarnessStore;
-  const host: HarnessHost = {
-    store, reader: reader(),
-    fetch: (async () => { calls++; throw new Error('offline'); }) as typeof fetch,
-    emit: () => {},
-  };
-  return { host, done, failed, calls: () => calls };
-}
-
-const credentials = {
-  model: { id: 'm', name: 'm', provider: 'test', api: 'anthropic-messages', baseUrl: 'https://example.com', reasoning: false, input: ['text'],
-    contextWindow: 1000, maxTokens: 100, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } } as ModelConfig,
-  apiKey: 'k', env: env(tokyo('2027-01-10T09:12:00')),
-};
-
-test('a message with no sign of a lasting preference skips the memory model call', async () => {
-  const { host, done, calls } = memoryHost(['记一笔咖啡 500 日元', '第三天想去美ら海水族馆，附近还有什么值得去的？']);
-  await extractMemories(host, credentials);
-  assert.deepEqual(done, [['R0', []], ['R1', []]]);
-  assert.equal(calls(), 0);
-});
-
-test('a message that states a standing rule still goes to the model', async () => {
-  const { host, failed, calls } = memoryHost(['以后打车都记到交通，不要记到自驾']);
-  await extractMemories(host, credentials);
-  assert.ok(calls() > 0);
-  assert.deepEqual(failed, ['R0']);
 });
 
 test('each model call is logged with the cache hit rate of the request and, apart from it, what web search added', () => {

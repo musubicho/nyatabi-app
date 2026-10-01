@@ -98,6 +98,21 @@ struct DebugGalleryView: View {
                 AgentStatusView(status: .working("正在生成记账卡片…"))
                 CompactionDividerView()
             }
+            Section("记忆") {
+                UserBubbleView(text: "我不吃牛肉，Alice 也是。还有别排太早的行程")
+                MemoryWrittenView(items: [
+                    MemoryNotice(id: "a", op: "add", text: "不吃牛肉", feature: "diet.avoid", dimension: "diet", lifetime: "long", source: "stated"),
+                    MemoryNotice(id: "b", op: "add", text: "不吃牛肉", feature: "diet.avoid", dimension: "diet", lifetime: "long", source: "stated", subject: "Alice"),
+                    MemoryNotice(id: "c", op: "add", text: "这次行程不要排太早", feature: "travel.pace", dimension: "travel", lifetime: "trip", source: "stated"),
+                    MemoryNotice(id: "d", op: "delete", text: "不吃香菜", feature: "diet.avoid", dimension: "diet"),
+                    MemoryNotice(id: "e", op: "add", text: "喜欢安静的地方", feature: "travel.lodging", dimension: "travel", source: "inferred", observations: 1),
+                ], onManage: {})
+                MemoryUsedView(items: [
+                    MemoryNotice(id: "f", op: "use", text: "很能吃辣", feature: "diet.taste", dimension: "diet", resident: false),
+                    MemoryNotice(id: "g", op: "use", text: "不吃香菜", feature: "diet.avoid", dimension: "diet", resident: true),
+                ])
+            }
+            .listRowBackground(Color.clear)
         case .mapPreview:
             if let single = f.mapPins.first(where: { $0.expenses.count == 1 }) {
                 Section("单笔") {

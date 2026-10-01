@@ -113,29 +113,49 @@ export interface CompactionState {
   lastActivity: number | null;
 }
 
+export type MemoryLifetime = 'long' | 'trip' | 'recent';
+export type MemorySource = 'stated' | 'inferred';
+
 export interface Memory {
   id: string;
   version: number;
+  subjectParticipantId: string | null;
   ledgerId: string | null;
-  key: string;
+  feature: string;
+  lifetime: MemoryLifetime;
+  source: MemorySource;
+  observations: number;
+  expiresAt: number | null;
   text: string;
   deleted: boolean;
-  sourceMessageId: string | null;
   sourceSessionId: string | null;
 }
 
-export interface MemoryJob {
-  runId: string;
+export interface MemorySubjectHit {
+  participantId: string | null;
+  fact: boolean;
+  retract: boolean;
+}
+
+export interface MemoryJobInput {
   text: string;
+  assistantText: string;
+  sentAt: number;
+  participants: { id: string; name: string }[];
+  subjects: MemorySubjectHit[];
+}
+
+export interface MemoryJob extends MemoryJobInput {
+  runId: string;
   ledgerId: string | null;
 }
 
-export interface MemoryCandidate {
-  key: string;
-  text: string;
-  evidence: string;
-  operation: 'remember' | 'forget';
-}
+export type MemoryOp =
+  | { op: 'add'; subjectParticipantId: string | null; ledgerId: string | null; feature: string; lifetime: MemoryLifetime; source: MemorySource;
+      expiresAt: number | null; text: string; evidence: string }
+  | { op: 'update'; id: string; text: string; evidence: string; source: MemorySource | null }
+  | { op: 'reinforce'; id: string; evidence: string }
+  | { op: 'delete'; id: string; evidence: string };
 
 export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges'; targetLedgerId: string | null } | { text: string } | { error: string };
 
@@ -166,7 +186,9 @@ export interface HarnessStore {
   commitToolExecution(commit: ToolCommit): Promise<{ resultJSON: string; isError: boolean; errorMessage: string | null }>;
   pendingCalls(conversationId: string): Promise<PendingCall[]>;
   memories(ledgerId: string | null): Promise<Memory[]>;
+  queueMemoryJob(runId: string, input: MemoryJobInput): Promise<void>;
   nextMemoryJob(): Promise<MemoryJob | null>;
-  completeMemoryJob(runId: string, candidates: MemoryCandidate[]): Promise<void>;
+  completeMemoryJob(runId: string, ops: MemoryOp[]): Promise<void>;
   failMemoryJob(runId: string, error: string): Promise<void>;
+  skipMemoryJob(runId: string): Promise<void>;
 }

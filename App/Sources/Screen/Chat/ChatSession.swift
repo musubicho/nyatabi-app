@@ -252,7 +252,6 @@ final class ChatSession {
             }
             do {
                 try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
-                if status == .complete { AgentMemoryExtractor.shared.start() }
             } catch {
                 try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
                                           error: error.localizedDescription)

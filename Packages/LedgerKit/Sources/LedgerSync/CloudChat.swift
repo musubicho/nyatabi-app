@@ -59,6 +59,7 @@ public final class CloudChat {
     private var refreshing = false
     private var refreshAgain = false
     private var observing: Task<Void, Never>?
+    private var watchingChanges: Task<Void, Never>?
 
     public init(store: LedgerStore, relay: RelayClient, socket: AgentSocket, scope: ConversationScope, defaults: UserDefaults = .standard,
                 sessionToken: @escaping () -> String?, context: @escaping () -> CloudTurnContext) throws {
@@ -77,10 +78,17 @@ public final class CloudChat {
                 onChange?()
             }
         }
+        watchingChanges = Task { [weak self, socket] in
+            for await changed in await socket.conversationChanges() {
+                guard let self else { return }
+                if changed == conversation.id { scheduleRefresh() }
+            }
+        }
     }
 
     isolated deinit {
         observing?.cancel()
+        watchingChanges?.cancel()
     }
 
     @discardableResult

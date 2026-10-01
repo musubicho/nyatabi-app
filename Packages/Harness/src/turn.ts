@@ -2,17 +2,20 @@ import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, 
 import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
 import { configurationKey, type ModelConfig } from './configuration.ts';
 import { type CompactionPlan, compactionPlan, CONTEXT_TOKEN_CAP } from './context/compaction.ts';
-import { type ChatScope, chatMiddleware, memoryMiddleware } from './context/middlewares.ts';
+import { type ChatScope, chatMiddleware } from './context/middlewares.ts';
 import { compactionHistory, prepareContext } from './context/pipeline.ts';
 import { localTime, userContext, withSentAt } from './context/tags.ts';
 import { graphemeCount, trimSwift } from './foundation.ts';
 import { newEntityId } from './ids.ts';
-import { memoryInput, mightHoldMemory, parseCandidates } from './memory.ts';
+import { prepareMemory } from './memory/context.ts';
+import { aboutUser, type MemoryUse, memoryUsage, type MemoryView } from './memory/inject.ts';
+import { classify, type JevCall, type JevConfig, JevError, JEV_LIMITS } from './memory/jev.ts';
+import { operatorInput, parseOps, relatedMemories } from './memory/operator.ts';
 import type { Env, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
 import { chatSystemPrompt } from './prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from './prompts/compaction.ts';
 import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from './prompts/ledgerForm.ts';
-import { memoryLimits, memoryPrompt } from './prompts/memory.ts';
+import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
 import { ledgerSchema, planSchema, type ToolDefinition, toolDefinitions } from './tools/definitions.ts';
 import { READ_TOOLS, readReference } from './tools/reference.ts';
@@ -22,11 +25,15 @@ export interface HarnessHost {
   store: HarnessStore;
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
-  emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }): void | Promise<void>;
+  emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }
+    | { type: 'memory_used'; memories: MemoryUse[] }): void | Promise<void>;
   usage?(record: UsageRecord): void | Promise<void>;
+  memoryError?(error: unknown): void;
+  memoryQueued?(): void;
+  memoryCommitted?(runId: string): void;
 }
 
-export type UsageKind = 'turn' | 'memory' | 'compaction' | 'ledgerForm' | 'planForm';
+export type UsageKind = 'turn' | 'memory' | 'jev' | 'compaction' | 'ledgerForm' | 'planForm';
 
 type RequestUsage = { input: number; cacheRead: number; cacheWrite: number };
 
@@ -66,6 +73,17 @@ export interface TurnRequest extends Credentials {
   conversationId: string;
   scope: ChatScope;
   recover: boolean;
+  memory?: { jev: JevConfig };
+}
+
+function jevCall(host: HarnessHost, runId: string, config: JevConfig): JevCall {
+  return {
+    fetch: host.fetch, config,
+    onTokens: async input => {
+      const usage = { input, cacheRead: 0, cacheWrite: 0 };
+      await host.usage?.({ kind: 'jev', runId, usage: { ...usage, output: 0 }, request: usage, searches: 0, cold: false });
+    },
+  };
 }
 
 export interface Running<T> {
@@ -149,16 +167,20 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }
       }
+      const memory: MemoryView | null = request.memory
+        ? await prepareMemory(store, reader, request, jevCall(host, runId, request.memory.jev), error => host.memoryError?.(error), () => host.memoryQueued?.())
+          .catch(() => null)
+        : null;
       const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
       const kind = scope.kind === 'home' ? 'home' : ledger?.startsOn != null ? 'trip' : 'ledger';
       const conversation = kind === 'home' ? null : await reader.conversation(conversationId);
       const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
       const systemPrompt = chatSystemPrompt(kind, hasWebSearch(request.model), reference);
       const tools = toolDefinitions(kind, reference);
-      const user = userContext(env);
+      const user = (sessionId: string) => userContext(env, memory ? aboutUser(memory, sessionId) : []);
       const key = configurationKey(request.model, systemPrompt, tools);
       const plan = await compactionPlan(store, runId, env.now, Math.min(CONTEXT_TOKEN_CAP, request.model.contextWindow));
-      const prefix = plan ? await compactionHistory(store, runId, { systemPrompt, userContext: user, timeZone: env.timeZone }) : null;
+      const prefix = plan ? await compactionHistory(store, runId, { systemPrompt, userContext: user(''), timeZone: env.timeZone }) : null;
       let compaction;
       if (plan && prefix) {
         await host.emit({ type: 'compaction_start' });
@@ -167,9 +189,11 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       if (controller.signal.aborted) return { status: 'aborted' };
       const prepared = await prepareContext(store, {
         runId, afterTools: false, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone, compaction,
-        middleware: chatMiddleware(store, reader, env, scope, runId), newId: () => newEntityId(env.now),
+        middleware: chatMiddleware(reader, env, scope, runId, memory), newId: () => newEntityId(env.now),
       });
       if (compaction) await host.emit({ type: 'compaction_end' });
+      const used = memory ? memoryUsage(memory, prepared.sessionId) : [];
+      if (used.length) await host.emit({ type: 'memory_used', memories: used });
       let coldStart = prepared.isNewSession;
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
@@ -193,7 +217,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         hook: async () => {
           const next = await prepareContext(store, {
             runId, afterTools: true, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone,
-            middleware: [memoryMiddleware(store, reader)], newId: () => newEntityId(env.now),
+            middleware: [], newId: () => newEntityId(env.now),
           });
           return { messages: next.entries.map(entry => entry.message) };
         },
@@ -218,21 +242,31 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   return { result, abort: () => { controller.abort(); session?.abort(runId); } };
 }
 
-export async function extractMemories(host: HarnessHost, credentials: Credentials): Promise<void> {
-  const signal = new AbortController().signal;
-  for (let job = await host.store.nextMemoryJob(); job; job = await host.store.nextMemoryJob()) {
+export async function processMemoryJobs(host: HarnessHost, credentials: Credentials & { jev: JevConfig }, options: { allowed?(): Promise<boolean> } = {}): Promise<void> {
+  const { store } = host;
+  for (let job = await store.nextMemoryJob(); job; job = await store.nextMemoryJob()) {
+    if (options.allowed && !(await options.allowed())) {
+      await store.skipMemoryJob(job.runId);
+      continue;
+    }
     try {
-      if (!mightHoldMemory(job.text)) {
-        await host.store.completeMemoryJob(job.runId, []);
+      const signal = AbortSignal.timeout(JEV_LIMITS.timeoutMs);
+      const routed = await classify(jevCall(host, job.runId, credentials.jev), job, job.subjects, signal);
+      const existing = relatedMemories(job, await store.memories(job.ledgerId));
+      if (!routed.length && !existing.length) {
+        await store.completeMemoryJob(job.runId, []);
         continue;
       }
-      const input = memoryInput(job, await host.store.memories(job.ledgerId));
       const output = await promptOnce(host, credentials, {
-        conversationId: job.runId, systemPrompt: memoryPrompt, ...memoryLimits, input, signal, usage: { kind: 'memory', runId: job.runId },
+        conversationId: job.runId, systemPrompt: memoryOperatorPrompt, ...memoryOperatorLimits, input: operatorInput(job, routed, existing),
+        signal: new AbortController().signal, usage: { kind: 'memory', runId: job.runId },
       });
-      await host.store.completeMemoryJob(job.runId, parseCandidates(output, job));
+      const ops = parseOps(output, job, routed, existing);
+      await store.completeMemoryJob(job.runId, ops);
+      if (ops.length) host.memoryCommitted?.(job.runId);
     } catch (error) {
-      await host.store.failMemoryJob(job.runId, error instanceof Error ? error.constructor.name : 'Error');
+      await store.failMemoryJob(job.runId, error instanceof JevError ? `jev ${error.status}` : error instanceof Error ? error.constructor.name : 'Error');
+      host.memoryError?.(error);
       return;
     }
   }

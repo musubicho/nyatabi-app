@@ -35,7 +35,7 @@ public enum MessageStatus: String, Sendable, Codable {
 }
 
 public enum MessageKind: String, Sendable, Codable {
-    case text, proposal, repayment, ledgerProposal, planProposal, planChanges, compaction
+    case text, proposal, repayment, ledgerProposal, planProposal, planChanges, compaction, memoryUsed, memoryWritten
 }
 
 public enum ProposalState: String, Sendable, Codable {

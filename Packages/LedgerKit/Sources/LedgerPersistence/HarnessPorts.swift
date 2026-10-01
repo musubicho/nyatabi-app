@@ -196,15 +196,6 @@ extension LedgerStore {
         }
     }
 
-    public func harnessMemories(ledgerId: String?) throws -> [[String: Any]] {
-        try memories(ledgerId: ledgerId.flatMap(EntityID.init)).map { memory in
-            ["id": memory.id, "version": memory.version, "ledgerId": memory.ledgerId?.description ?? NSNull(),
-             "key": memory.key, "text": memory.text, "deleted": memory.deleted,
-             "sourceMessageId": memory.sourceMessageId?.description ?? NSNull(),
-             "sourceSessionId": memory.sourceSessionId?.description ?? NSNull()] as [String: Any]
-        }
-    }
-
     private static func harnessSession(_ row: Row) throws -> [String: Any] {
         ["id": (row["id"] as EntityID).description, "configurationKey": row["configurationKey"] as String,
          "systemPrompt": row["systemPrompt"] as String, "coveredSequence": row["coveredSequence"] as Int,
@@ -302,19 +293,6 @@ extension LedgerStore {
         }
     }
 
-    public func harnessNextMemoryJob() throws -> [String: Any]? {
-        try nextMemoryExtraction().map { ["runId": $0.runId.description, "text": $0.text, "ledgerId": orNull($0.ledgerId?.description)] }
-    }
-
-    public func harnessCompleteMemoryJob(runId: String, candidates: [[String: Any]]) throws {
-        guard let run = EntityID(runId) else { throw AgentStoreError.invalidMessage }
-        try completeMemoryExtraction(runId: run, candidates: try candidates.map { value in
-            guard let key = value["key"] as? String, let text = value["text"] as? String, let evidence = value["evidence"] as? String,
-                  let operation = (value["operation"] as? String).flatMap(MemoryCandidate.Operation.init) else { throw AgentStoreError.invalidMessage }
-            return MemoryCandidate(key: key, text: text, evidence: evidence, operation: operation)
-        })
-    }
-
     public func harnessCall(target: String, method: String, arguments: Data) throws -> Data {
         guard let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] else { throw AgentStoreError.invalidMessage }
         func string(_ index: Int) throws -> String {
@@ -348,18 +326,6 @@ extension LedgerStore {
         }()
         case ("store", "commitToolExecution"): try harnessCommitToolExecution(object(0))
         case ("store", "pendingCalls"): try harnessPendingCalls(conversationId: string(0))
-        case ("store", "memories"): try harnessMemories(ledgerId: optional(0))
-        case ("store", "nextMemoryJob"): orNull(try harnessNextMemoryJob())
-        case ("store", "completeMemoryJob"): try {
-            guard args.count > 1, let candidates = args[1] as? [[String: Any]] else { throw AgentStoreError.invalidMessage }
-            try harnessCompleteMemoryJob(runId: string(0), candidates: candidates)
-            return NSNull()
-        }()
-        case ("store", "failMemoryJob"): try {
-            guard let run = EntityID(try string(0)) else { throw AgentStoreError.invalidMessage }
-            try failMemoryExtraction(runId: run, error: try string(1))
-            return NSNull()
-        }()
         default: throw AgentStoreError.invalidMessage
         }
         return try JSONSerialization.data(withJSONObject: result, options: [.fragmentsAllowed, .sortedKeys])

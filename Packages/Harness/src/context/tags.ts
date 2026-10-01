@@ -23,8 +23,9 @@ export function localTime(ms: number, timeZone: string): string {
   return `${date} ${WEEKDAY[new Date(`${date}T00:00:00Z`).getUTCDay()]} ${iso.slice(11, 16)} ${offset}`;
 }
 
-export function userContext(env: Pick<Env, 'locale' | 'timeZone'>): string {
-  return `<user_context>\n<response_language>${esc(env.locale)}</response_language>\n<timezone>${esc(env.timeZone)}</timezone>\n</user_context>`;
+export function userContext(env: Pick<Env, 'locale' | 'timeZone'>, aboutUser: string[] = []): string {
+  const about = aboutUser.length ? `\n<about_user>\n${aboutUser.join('\n')}\n</about_user>` : '';
+  return `<user_context>\n<response_language>${esc(env.locale)}</response_language>\n<timezone>${esc(env.timeZone)}</timezone>${about}\n</user_context>`;
 }
 
 export function withSentAt(message: ModelMessage, timeZone: string): ModelMessage {

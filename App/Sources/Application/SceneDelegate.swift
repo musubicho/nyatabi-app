@@ -11,7 +11,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = navigation
         window.makeKeyAndVisible()
         self.window = window
-        AgentMemoryExtractor.shared.start()
         AppServices.startSyncIfNeeded()
         if let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL {
             JoinCoordinator.open(url, in: navigation)
