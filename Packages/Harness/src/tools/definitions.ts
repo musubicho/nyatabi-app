@@ -75,6 +75,15 @@ export const expenseSchema = {
   },
 };
 
+export const tripExpenseSchema = {
+  ...expenseSchema,
+  properties: {
+    ...expenseSchema.properties,
+    plan: text('Title of the plan in <plans> this expense belongs to; omit when unsure or none fits.'),
+    plan_date: text('Start date yyyy-MM-dd of that plan; only when two plans share the title.'),
+  },
+};
+
 export const repaymentSchema = {
   type: 'object',
   additionalProperties: false,
@@ -249,6 +258,12 @@ Take branch, address and phone from the input only. Do not search the web to fil
 Prefer the categories listed in <overview>; do not create synonyms. When none fits, create a short one in the same language as the existing categories.
 Use ends_at for lodging or rentals that span days. When the payment currency differs from the listed price (e.g. Alipay charged CNY for a JPY price), amount and currency are what was paid and original_amount and original_currency the listed price.`;
 
+const tripExpenseInstructions = `In a trip, set plan to the plan in <plans> this expense belongs to, copying its title exactly:
+- the plan whose date and time window contain occurred_at, or whose place matches the merchant or place;
+- for a stay, the lodging plan covering that night;
+- for prepaid flights, hotels, tickets or tours, the plan they pay for, even when paid on another day.
+Only dated plans that are not canceled. Add plan_date only when two plans share the title. Leave plan out when unsure or nothing fits; never add a plan just for an expense.`;
+
 const repaymentInstructions = `Money one member pays another to settle up is a repayment, not an expense: create a pending repayment card. When suggesting how much to settle, say where the number comes from (the balances in <balances>).`;
 
 const plansInstructions = `When the user asks where to go, what to eat or what else is nearby, search the web first when you can, then give 3 to 6 options with this tool instead of only listing them in text. Do not repeat plans already in <plans>. Put reservation needs, last entry times and closing days in note, and say in the reply that they came from a search.`;
@@ -261,14 +276,15 @@ export const webSearchInstructions = `Use only for concrete facts that are not i
 
 export function toolDefinitions(kind: ChatKind, reference = true): ToolDefinition[] {
   if (kind === 'home') {
-    return [{ name: 'propose_ledger', label: "新建账本卡片", description: 'Create a pending card for a new trip or gathering ledger.', parameters: proposeLedgerSchema, instructions: ledgerInstructions }];
+    return [{ name: 'propose_ledger', label: "新旅行卡片", description: 'Create a pending card for a new trip or gathering ledger.', parameters: proposeLedgerSchema, instructions: ledgerInstructions }];
   }
   const tools: ToolDefinition[] = [
-    { name: 'propose_expense', label: "记账卡片", description: 'Create one pending expense card for one bill; use items for per-item splits and shares for exact amounts.', parameters: expenseSchema, instructions: expenseInstructions },
+    { name: 'propose_expense', label: "记账卡片", description: 'Create one pending expense card for one bill; use items for per-item splits and shares for exact amounts.', parameters: kind === 'trip' ? tripExpenseSchema : expenseSchema,
+      instructions: kind === 'trip' ? `${expenseInstructions}\n${tripExpenseInstructions}` : expenseInstructions },
     { name: 'propose_repayment', label: "还款卡片", description: 'Create a pending card for a member paying another member back (not an expense).', parameters: repaymentSchema, instructions: repaymentInstructions },
   ];
   if (reference) {
-    tools.push({ name: 'read_reference_conversation', label: "回看建账对话", description: 'Read earlier messages of the home-screen chat this ledger was created from.', parameters: referenceSchema, instructions: referenceInstructions });
+    tools.push({ name: 'read_reference_conversation', label: "回看新旅行对话", description: 'Read earlier messages of the home-screen chat this ledger was created from.', parameters: referenceSchema, instructions: referenceInstructions });
   }
   if (kind === 'trip') {
     tools.push(

@@ -13,6 +13,7 @@ export interface ActivityRow {
   placeName: string | null;
   placeBranch: string | null;
   placeAddress: string | null;
+  planTitle: string | null;
 }
 
 const text = (row: Row, key: string): string => row[key] as string;
@@ -33,6 +34,7 @@ function names(facts: LedgerFacts): Map<string, string> {
 export function activity(facts: LedgerFacts): ActivityRow[] {
   const name = names(facts);
   const places = new Map(facts.places.map(row => [text(row, 'id'), row]));
+  const plans = new Map((facts.plans ?? []).filter(row => row.deletedAt == null).map(row => [text(row, 'id'), text(row, 'title')]));
   const rows: ActivityRow[] = facts.expenses.map(({ expense, lines, consumers, payments }) => {
     const place = expense.placeId == null ? undefined : places.get(text(expense, 'placeId'));
     const lineIds = new Set(lines.map(line => text(line, 'id')));
@@ -46,6 +48,7 @@ export function activity(facts: LedgerFacts): ActivityRow[] {
       payerNames: payments.filter(p => name.has(text(p, 'participantId'))).map(p => name.get(text(p, 'participantId'))!).join(', '),
       consumerCount: counted.size,
       placeName: optional(place, 'name'), placeBranch: optional(place, 'branch'), placeAddress: optional(place, 'address'),
+      planTitle: expense.planId == null ? null : plans.get(text(expense, 'planId')) ?? null,
     };
   });
   for (const transfer of facts.transfers) {
@@ -55,7 +58,7 @@ export function activity(facts: LedgerFacts): ActivityRow[] {
     rows.push({
       merchant: `${from} → ${to}`, occurredAt: text(transfer, 'occurredAt'), timeZone: null, currency: text(transfer, 'currency'),
       totalMinor: BigInt(text(transfer, 'amountMinor')), payerNames: from, consumerCount: 0,
-      placeName: null, placeBranch: null, placeAddress: null,
+      placeName: null, placeBranch: null, placeAddress: null, planTitle: null,
     });
   }
   return rows.sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : a.occurredAt > b.occurredAt ? -1 : 0));

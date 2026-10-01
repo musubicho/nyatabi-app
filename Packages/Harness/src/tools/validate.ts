@@ -66,6 +66,28 @@ function resolver(participants: Row[]) {
   };
 }
 
+const planKey = (title: string) => trimSwift(title, 'whitespacesAndNewlines').toLowerCase();
+
+export function findPlan(plans: Row[], title: string, date: string | undefined): Row[] {
+  return plans.filter(plan => plan.deletedAt == null && planKey(plan.title as string) === planKey(title) && (date === undefined || plan.startDate === date));
+}
+
+function validateExpensePlan(proposal: Json, facts: LedgerFacts | null): void {
+  const title = optionalString(proposal, 'plan');
+  const date = optionalString(proposal, 'plan_date');
+  if (title === undefined) {
+    if (date !== undefined) malformed();
+    return;
+  }
+  if (facts?.ledger.startsOn == null) fail('这个账本没有行程');
+  const name = trimSwift(title, 'whitespacesAndNewlines');
+  const matches = findPlan(facts!.plans ?? [], name, date);
+  if (!matches.length) fail(`找不到行程「${name}」`);
+  if (matches.length > 1) fail(`有 ${matches.length} 个「${name}」，请用 plan_date 写明是哪一天的`);
+  if (matches[0].startDate == null) fail(`「${name}」还没有日期，不能挂`);
+  if (matches[0].canceledAt != null) fail(`「${name}」已取消，不能挂`);
+}
+
 interface Context {
   reader: LedgerReader;
   env: Env;
@@ -96,6 +118,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const originalAmount = optionalString(proposal, 'original_amount');
   const originalCurrency = optionalString(proposal, 'original_currency');
   for (const key of ['category', 'note']) optionalString(proposal, key);
+  validateExpensePlan(proposal, facts);
   if (proposal.place !== undefined && proposal.place !== null) {
     const place = object(proposal.place);
     string(place, 'name');
@@ -276,8 +299,7 @@ function validatePlans(args: Json, facts: LedgerFacts | null): void {
   const plans = Array.isArray(args.plans) ? args.plans.map(object) : malformed();
   if (plans.length < 1 || plans.length > 8) fail('一张行程卡片放 1 到 8 条');
   const ledger = facts?.ledger;
-  const key = (title: string) => trimSwift(title, 'whitespacesAndNewlines').toLowerCase();
-  const existing = new Set((facts?.plans ?? []).filter(plan => plan.deletedAt == null).map(plan => key(plan.title as string)));
+  const existing = new Set((facts?.plans ?? []).filter(plan => plan.deletedAt == null).map(plan => planKey(plan.title as string)));
   const seen = new Set<string>();
   for (const plan of plans) {
     const kind = string(plan, 'kind');
@@ -304,17 +326,16 @@ function validatePlans(args: Json, facts: LedgerFacts | null): void {
     if (startDate !== undefined && start != null && end != null && (startDate < start || (endDate ?? startDate) > end)) {
       fail(`「${title}」不在行程日期 ${start} 至 ${end} 之内`);
     }
-    if (existing.has(key(title))) fail(`「${title}」已经在行程里`);
-    if (seen.has(key(title))) fail(`「${title}」在卡片里重复了`);
-    seen.add(key(title));
+    if (existing.has(planKey(title))) fail(`「${title}」已经在行程里`);
+    if (seen.has(planKey(title))) fail(`「${title}」在卡片里重复了`);
+    seen.add(planKey(title));
   }
 }
 
 function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
   const changes = Array.isArray(args.changes) ? args.changes.map(object) : malformed();
   if (changes.length < 1 || changes.length > 8) fail('一张改行程卡片放 1 到 8 处改动');
-  const key = (title: string) => trimSwift(title, 'whitespacesAndNewlines').toLowerCase();
-  const plans = (facts?.plans ?? []).filter(plan => plan.deletedAt == null);
+  const plans = facts?.plans ?? [];
   const start = facts?.ledger.startsOn as string | null | undefined;
   const end = facts?.ledger.endsOn as string | null | undefined;
   const seen = new Set<string>();
@@ -324,8 +345,7 @@ function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
     if (!PLAN_CHANGE_ACTIONS.includes(action)) fail(`改动类型无效：${action}`);
     const date = optionalString(change, 'date');
     if (date !== undefined && !isLedgerDay(date)) fail(`日期无效：${date}`);
-    const matches = plans.filter(plan => key(plan.title as string) === key(title) && (date === undefined || plan.startDate === date)
-      && (plan.canceledAt != null) === (action === 'restore'));
+    const matches = findPlan(plans, title, date).filter(plan => (plan.canceledAt != null) === (action === 'restore'));
     if (!matches.length) fail(action === 'restore' ? `没有已取消的行程「${title}」` : `找不到行程「${title}」`);
     if (matches.length > 1) fail(`有 ${matches.length} 个「${title}」，请用 date 写明是哪一天的`);
     const plan = matches[0];

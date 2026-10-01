@@ -87,6 +87,7 @@ function expensesText(facts: LedgerFacts, env: Env): string | null {
   return element('expenses', rows.map(row => {
     const when = formatMonthDayTime(parseStoredDate(row.occurredAt), row.timeZone ?? env.timeZone, env.timeZone);
     let line = `- ${when} ${row.merchant} ${formatDecimal(row.totalMinor, row.currency)} ${row.currency}, paid by ${row.payerNames}, split by ${row.consumerCount}`;
+    if (row.planTitle != null) line += `, for ${row.planTitle}`;
     if (row.placeName != null) {
       line += `, at ${[row.placeName, row.placeBranch].filter(v => v != null).join(' ')}` + (row.placeAddress != null ? ` · ${row.placeAddress}` : '');
     }
@@ -179,7 +180,7 @@ function cardSummary(kind: string, payload: string | null): string | null {
   try { value = JSON.parse(payload ?? ''); } catch { return null; }
   const text = (key: string) => (typeof value[key] === 'string' ? value[key] as string : '');
   switch (kind) {
-    case 'proposal': return `${text('merchant')} ${text('amount')} ${text('currency')}`.trim();
+    case 'proposal': return `${text('merchant')} ${text('amount')} ${text('currency')}`.trim() + (text('plan') ? ` → ${text('plan')}` : '');
     case 'repayment': return `${text('from')} → ${text('to')} ${text('amount')} ${text('currency')}`.trim();
     case 'planProposal': return Array.isArray(value.plans) ? value.plans.map(plan => (plan as { title?: unknown }).title).filter(t => typeof t === 'string').join(', ') : null;
     case 'planChanges': return Array.isArray(value.changes)
