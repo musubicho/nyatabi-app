@@ -24,6 +24,7 @@ final class ChatViewController: UIViewController {
     var placeLookups: [EntityID: PlaceLookup] = [:]
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
+    var cardErrors: [EntityID: String] = [:]
     private var acceptingProposal: EntityID?
     private var images: [EntityID: [UIImage]] = [:]
     private var shownStatus: AgentStatus?

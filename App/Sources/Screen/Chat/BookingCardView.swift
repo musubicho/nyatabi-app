@@ -5,8 +5,9 @@ import SwiftUI
 struct BookingCardView: View {
     var state: ProposalState
     var proposal: Result<BookingProposal, Error>
-    var payment: ProposalPreview?
+    var payment: Result<ProposalPreview, Error>?
     var myName: String?
+    var error: String?
     var onAccept: () -> Void
     var onRevise: () -> Void
     var onOpen: () -> Void
@@ -15,26 +16,36 @@ struct BookingCardView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             switch proposal {
             case .success(let proposal):
-                Label(proposal.payment == nil ? "预订" : "行程 + 记账", systemImage: "ticket")
+                Label(payment == nil ? "预订" : "行程 + 记账", systemImage: "ticket")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 VStack(spacing: 0) {
                     planRow(proposal)
-                    if let payment {
+                    switch payment {
+                    case .success(let payment):
                         Divider().padding(.leading, 44)
                         paymentRow(payment, kind: proposal.booking.kind)
+                    case .failure(let error):
+                        Divider().padding(.leading, 44)
+                        warning(error.localizedDescription).padding(.vertical, Spacing.s)
+                    case nil:
+                        EmptyView()
                     }
                 }
+                if let error, state == .pending { warning(error).accessibilityIdentifier("booking-error") }
                 footer
             case .failure(let error):
-                Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+                warning(error.localizedDescription)
             }
         }
         .padding(Spacing.l)
         .chatCard()
         .opacity(state == .dismissed ? 0.55 : 1)
         .padding(.vertical, 4)
+    }
+
+    private func warning(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.orange)
     }
 
     private func planRow(_ proposal: BookingProposal) -> some View {
@@ -82,7 +93,7 @@ struct BookingCardView: View {
             }
         case .accepted:
             HStack {
-                Label(["已更新行程", payment.map { "已记 \($0.total.formatted)" }].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
+                Label(["已更新行程", (try? payment?.get()).map { "已记 \($0.total.formatted)" }].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
                     .font(.subheadline)
                     .foregroundStyle(Color.matcha)
                     .accessibilityElement(children: .combine)

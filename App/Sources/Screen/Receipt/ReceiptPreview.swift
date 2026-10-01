@@ -29,7 +29,7 @@ struct ReceiptPreview: View {
             } else if let error {
                 ContentUnavailableView("无法读取凭证", systemImage: "doc.questionmark", description: Text(error))
             } else { ProgressView() }
-            if let onRecognize, receipt.expenseId == nil, !remote {
+            if let onRecognize, receipt.isUnprocessed, !remote {
                 Button("识别 / 查看结果", action: onRecognize).buttonStyle(.borderedProminent).padding()
             }
         }

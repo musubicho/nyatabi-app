@@ -10,11 +10,11 @@ extension ChatViewController {
             let store = AppServices.store
             let ledger = session.targetLedger(for: message)
             let proposal = Result { try BookingProposal.decode(message.payload ?? "") }
-            let payment = (try? proposal.get().payment).flatMap { payment in
-                ledger.flatMap { ledger in
-                    (try? JSONEncoder().encode(payment)).flatMap {
-                        try? ProposalPreview.make(payload: String(decoding: $0, as: UTF8.self), createdAt: message.createdAt, ledger: ledger, store: store).get()
-                    }
+            let payment = (try? proposal.get().payment).map { payment in
+                Result {
+                    guard let ledger else { throw ProposalError.ledgerUnavailable }
+                    let json = String(decoding: try JSONEncoder().encode(payment), as: UTF8.self)
+                    return try ProposalPreview.make(payload: json, createdAt: message.createdAt, ledger: ledger, store: store).get()
                 }
             }
             let myName = ledger.flatMap { ledger in
@@ -26,6 +26,7 @@ extension ChatViewController {
             }
             cell.contentConfiguration = UIHostingConfiguration {
                 BookingCardView(state: message.proposalState ?? .dismissed, proposal: proposal, payment: payment, myName: myName,
+                                error: cardErrors[message.id],
                                 onAccept: { [weak self] in self?.acceptBooking(message) },
                                 onRevise: { [weak self] in self?.revise() },
                                 onOpen: { [weak self] in
@@ -40,9 +41,15 @@ extension ChatViewController {
     func acceptBooking(_ message: Message) {
         Task {
             await session.syncCards()
-            do { try session.acceptBooking(message) }
-            catch PlanError.notFound { showFailure("没能确认预订", BookingChanged()) }
-            catch { showFailure("没能确认预订", error) }
+            do {
+                try session.acceptBooking(message)
+                cardErrors[message.id] = nil
+            } catch PlanError.notFound {
+                cardErrors[message.id] = "行程已变化，请重新发一次"
+            } catch {
+                cardErrors[message.id] = error.localizedDescription
+            }
+            refreshPlaceRow(for: message.id)
         }
     }
 
@@ -51,8 +58,4 @@ extension ChatViewController {
         controller.journeyTarget = date
         navigationController?.pushViewController(controller, animated: true)
     }
-}
-
-private struct BookingChanged: LocalizedError {
-    var errorDescription: String? { "行程已变化，请重新发一次" }
 }
