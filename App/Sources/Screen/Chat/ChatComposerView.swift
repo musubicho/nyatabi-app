@@ -356,7 +356,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         }
         config.baseForegroundColor = .label
         config.image = UIImage(systemName: "sparkles", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))?
-            .withTintColor(.tintColor, renderingMode: .alwaysOriginal)
+            .withTintColor(.accent, renderingMode: .alwaysOriginal)
         config.imagePadding = Spacing.s
         config.background.backgroundColor = .cardBackground
         config.background.cornerRadius = Spacing.radius
