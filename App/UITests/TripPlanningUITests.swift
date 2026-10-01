@@ -4,6 +4,8 @@ final class TripPlanningUITests: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
     private var relay: String { env["E2E_RELAY"] ?? "https://musubicho.innei.dev" }
 
+    private var session: [String] { env["E2E_SESSION"].map { ["-account-session", $0] } ?? [] }
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -11,7 +13,7 @@ final class TripPlanningUITests: XCTestCase {
     func testANewTripStartsFromTheHomeScreenAndCollectsIdeas() throws {
         let name = "QA冲绳\(Int.random(in: 1000...9999))"
         let app = XCUIApplication()
-        app.launchArguments = ["-relayBaseURL", relay]
+        app.launchArguments = ["-relayBaseURL", relay] + session
         app.launch()
 
         let chip = app.buttons.matching(NSPredicate(format: "label == '新旅行' OR label BEGINSWITH '发到 '")).firstMatch
@@ -37,7 +39,7 @@ final class TripPlanningUITests: XCTestCase {
         keep(app, "home-after-trip")
 
         app.terminate()
-        app.launchArguments = ["-relayBaseURL", relay, "-debug-open", "open-ledger-chat:\(name)"]
+        app.launchArguments = ["-relayBaseURL", relay, "-debug-open", "open-ledger-chat:\(name)"] + session
         app.launch()
         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20), "the trip chat did not open")
         send(app, "第三天想去美ら海水族馆，附近还有什么值得去的？推荐 3 个")

@@ -15,7 +15,7 @@ enum LobeHub {
 
     static let modelIds = ["deepseek-flash", "gemini-3.8-flash", "claude-sonnet-5-5"]
 
-    private static let refreshAccount = "lobehub.refresh"
+    static let refreshAccount = "lobehub.refresh"
     private static let modelKey = "lobehub.model"
 
     static let client: LobeHubClient = {

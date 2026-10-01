@@ -47,6 +47,10 @@ Row ids (also the accessibility identifiers): `gallery-balance`, `gallery-expens
 
 Composer: the text field's label is the hint (`Ask Agent…`), the send button is `发送给 AI`, the attachment button `添加小票` (拍照、照片图库); manual entry is `记一笔` in the ledger header and on the home trip card.
 
+## Simulator closed loop
+
+`scripts/sim-e2e.sh <only-testing spec>...` runs XCUITests on the iPhone 18 Pro simulator against a fresh local relay (`http://127.0.0.1:3000`, database `relay_sim_e2e`, signed-in test user). Each spec gets a fresh install and an empty keychain; tests read `E2E_RELAY` / `E2E_SESSION` and pass `-account-session` to sign in. DEBUG launch args: `-debug-no-seed` starts with an empty database (first-launch flows), `-account-signed-out` deletes the Keychain session and LobeHub token at launch. Logs and `.xcresult` land in `.superpowers/sim-e2e/`; `SIM_E2E_SKIP_BUILD=1` skips the build, `SIM_E2E_KEEP_SERVER=1` keeps the server.
+
 ## Gotchas
 
 | Symptom | Fix |

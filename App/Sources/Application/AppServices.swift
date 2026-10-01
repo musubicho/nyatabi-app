@@ -17,7 +17,7 @@ enum AppServices {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let store = try! LedgerStore.onDisk(at: dir.appending(path: "ledger.sqlite"), actorId: actorId)
         #if DEBUG
-        try! DebugSeed.seedIfEmpty(store)
+        if !ProcessInfo.processInfo.arguments.contains("-debug-no-seed") { try! DebugSeed.seedIfEmpty(store) }
         #endif
         return store
     }()

@@ -8,6 +8,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if let index = arguments.firstIndex(of: "-account-session"), arguments.indices.contains(index + 1) {
             Keychain.write(arguments[index + 1], account: AccountModel.sessionKey)
         }
+        if arguments.contains("-account-signed-out") {
+            Keychain.write("", account: AccountModel.sessionKey)
+            Keychain.write("", account: LobeHub.refreshAccount)
+        }
         #endif
         BillingModel.shared.start()
         return true
