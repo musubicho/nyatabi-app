@@ -61,12 +61,12 @@ enum PlanForm {
 extension LedgerViewController {
     func openPlan(_ id: EntityID) {
         guard let plan = plans[id] else { return }
-        PlanForm.present(from: self, ledger: tripLedger, plan: plan, date: nil)
+        PlanForm.present(from: self, ledger: ledger, plan: plan, date: nil)
     }
 
     func addPlan(on date: String?) {
         guard !isReadOnly else { return }
-        PlanForm.present(from: self, ledger: tripLedger, plan: nil, date: date)
+        PlanForm.present(from: self, ledger: ledger, plan: nil, date: date)
     }
 
     func planSwipeActions(id: EntityID) -> UISwipeActionsConfiguration? {
@@ -115,7 +115,7 @@ extension LedgerViewController {
     }
 
     private func dayActions(_ id: EntityID, _ change: @escaping (String) -> PlanDraft) -> [UIAction] {
-        guard let start = tripLedger.startsOn, let end = tripLedger.endsOn, let span = LocalClock.days(from: start, to: end) else { return [] }
+        guard let start = ledger.startsOn, let end = ledger.endsOn, let span = LocalClock.days(from: start, to: end) else { return [] }
         return (0...max(span, 0)).compactMap { offset in
             guard let date = LocalClock.adding(days: offset, to: start), let day = LocalClock.day(date) else { return nil }
             return UIAction(title: "\(DayHeaderView.label(for: day)) · 第\(KanjiNumber.string(offset + 1))日") { [weak self] _ in

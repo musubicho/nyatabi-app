@@ -13,7 +13,7 @@ extension LedgerViewController {
              try Place.filter(Column("ledgerId") == ledger.id.description).fetchAll(db))
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] ledger, plans, places in
             guard let self else { return }
-            if let ledger { tripLedger = ledger }
+            if let ledger { ledgerDidChange(to: ledger) }
             self.plans = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
             self.places = Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) })
             applyFilter()
@@ -21,7 +21,7 @@ extension LedgerViewController {
     }
 
     func refreshJourney(rows: [LedgerRow]) {
-        journey = Journey(ledger: tripLedger, rows: rows, plans: Array(plans.values))
+        journey = Journey(ledger: ledger, rows: rows, plans: Array(plans.values))
     }
 
     func appendJourney(_ journey: Journey, to snapshot: inout NSDiffableDataSourceSnapshot<Section, Item>) {
@@ -118,7 +118,7 @@ extension LedgerViewController {
     }
 
     func positionJourneyOnce() {
-        guard !didPositionJourney, !filter.isActive, let journey, let start = tripLedger.startsOn, let end = tripLedger.endsOn else { return }
+        guard !didPositionJourney, !filter.isActive, let journey, let start = ledger.startsOn, let end = ledger.endsOn else { return }
         let today = LocalClock.string(Date(), in: TimeZone(identifier: journey.timeZone) ?? .current)
         guard let target = today < start ? start : today <= end ? today : nil else { didPositionJourney = true; return }
         guard let section = dataSource.snapshot().indexOfSection(.journeyDay(target)) else { return }

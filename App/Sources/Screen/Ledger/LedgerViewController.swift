@@ -32,8 +32,7 @@ final class LedgerViewController: UIViewController {
     private var receipts: [ReceiptStatus] = []
     private var receiptSource: ReceiptSource?
     var receiptCaptureLocation: ReceiptCaptureLocation?
-    let ledger: Ledger
-    var tripLedger: Ledger
+    private(set) var ledger: Ledger
     var plans: [EntityID: Plan] = [:]
     var places: [EntityID: Place] = [:]
     var journey: Journey?
@@ -70,7 +69,6 @@ final class LedgerViewController: UIViewController {
     init(ledger: Ledger, receiptSource: ReceiptSource? = nil) {
         self.receiptSource = receiptSource
         self.ledger = ledger
-        self.tripLedger = ledger
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.backButtonTitle = ledger.name
@@ -99,6 +97,19 @@ final class LedgerViewController: UIViewController {
         let needsSignIn = AISource.needsSignIn && !isReadOnly
         bottomBar.notice = needsSignIn ? AISignInPanel.notice(trip: ledger.isTrip) : nil
         bottomBar.noticeAction = needsSignIn ? "登录" : nil
+    }
+
+    func ledgerDidChange(to fresh: Ledger) {
+        guard fresh != ledger else { return }
+        ledger = fresh
+        navigationItem.backButtonTitle = ledger.name
+        configureNavigationMenu()
+        if bottomBar.superview === view {
+            bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
+            bottomBar.modelTitle = ledger.name
+        }
+        setNeedsUpdateProperties()
+        reloadBalance()
     }
 
     private func writeExpense() {
