@@ -31,11 +31,13 @@ enum FirstLaunch {
                 let account = try await AccountModel.keptAccount()
                 guard !done else { return }
                 guard let account, !account.ledgerIds.isEmpty else { return startLocally(home) }
-                await AccountModel.resume()
+                let resumed = await AccountModel.resume()
                 guard !done else { return }
                 if (try? AppServices.store.hasLiveLedger()) == true {
                     done = true
                     home.emptyMode = .start
+                } else if resumed {
+                    startLocally(home)
                 } else {
                     home.emptyMode = .offline
                 }

@@ -65,8 +65,7 @@ final class AccountModel {
     func signOut() {
         run {
             try await AppServices.relay.signOut(sessionToken: Keychain.read(account: Self.sessionKey))
-            if self.provider == .lobehub { await LobeHubAccount.shared.signOut() }
-            Self.forgetSession()
+            await Self.forgetSession()
             await AppServices.sync.syncAll()
         }
     }
@@ -88,7 +87,7 @@ final class AccountModel {
                 soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, authorizationCode: credential.code)
             }
             try AppServices.store.detachAccount(soloLedgerIds: soloLedgerIds)
-            Self.forgetSession()
+            await Self.forgetSession()
             await AppServices.sync.syncAll()
         }
     }
@@ -101,31 +100,37 @@ final class AccountModel {
         }
     }
 
-    private static func forgetSession() {
+    private static func forgetSession() async {
+        if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
         UserDefaults.standard.removeObject(forKey: AISource.choiceKey)
         shared.provider = nil
     }
 
-    private static var resuming: Task<Void, Never>?
+    private static var resuming: Task<Bool, Never>?
 
-    nonisolated static func resume() async {
+    @discardableResult
+    nonisolated static func resume() async -> Bool {
         let task = await MainActor.run {
             if let resuming { return resuming }
             let task = Task.detached { await resumeOnce() }
             resuming = task
             return task
         }
-        await task.value
+        let resumed = await task.value
         await MainActor.run { if resuming == task { resuming = nil } }
+        return resumed
     }
 
-    private nonisolated static func resumeOnce() async {
+    private nonisolated static func resumeOnce() async -> Bool {
         do {
-            guard let account = try await keptAccount() else { return }
+            guard let account = try await keptAccount() else { return true }
             try await syncAccount(account)
-        } catch {}
+            return true
+        } catch {
+            return false
+        }
     }
 
     nonisolated static func keptAccount() async throws -> RelayAccount? {
