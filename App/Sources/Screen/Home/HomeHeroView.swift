@@ -1,8 +1,8 @@
 import LedgerDomain
 import SwiftUI
 
-struct LedgerHeroView: View {
-    var row: LedgerHomeRow
+struct HomeHeroView: View {
+    var row: HomeRow
     var day: TripDay?
     var stage: TripStage?
     var next: Plan?

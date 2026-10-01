@@ -7,7 +7,7 @@ public enum TripStage: Hashable, Sendable {
 
     public init?(ledger: Ledger, now: Date) {
         guard let start = ledger.startsOn, let end = ledger.endsOn else { return nil }
-        let today = LocalClock.string(now, in: TripHome.zone(of: ledger))
+        let today = LocalClock.string(now, in: HomePicker.zone(of: ledger))
         guard let toStart = LocalClock.days(from: today, to: start), let span = LocalClock.days(from: start, to: end), span >= 0 else { return nil }
         if toStart > 0 { self = .upcoming(daysLeft: toStart) }
         else if -toStart > span { self = .finished }
@@ -20,7 +20,7 @@ public enum HomeTarget: Hashable, Sendable {
     case newTrip
 }
 
-public enum TripHome {
+public enum HomePicker {
     public static func zone(of ledger: Ledger) -> TimeZone {
         ledger.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
     }

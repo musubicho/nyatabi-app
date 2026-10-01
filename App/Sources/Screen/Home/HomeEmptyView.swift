@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct LedgerHomeEmptyView: View {
+struct HomeEmptyView: View {
     var onCreate: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {

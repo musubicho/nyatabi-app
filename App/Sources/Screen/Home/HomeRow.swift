@@ -1,7 +1,7 @@
 import LedgerDomain
 import SwiftUI
 
-struct LedgerHomeRow: Identifiable {
+struct HomeRow: Identifiable {
     enum Tone { case owe, receive, neutral, warning }
     struct Face: Hashable { var name: String; var avatar: String? }
 
@@ -24,8 +24,8 @@ struct LedgerHomeRow: Identifiable {
     var id: EntityID { ledger.id }
 }
 
-struct LedgerHomeRowView: View {
-    var row: LedgerHomeRow
+struct HomeRowView: View {
+    var row: HomeRow
 
     var body: some View {
         HStack(spacing: Spacing.m) {

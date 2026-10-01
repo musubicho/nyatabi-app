@@ -5,7 +5,7 @@ import LedgerSync
 import UIKit
 
 @MainActor @Observable
-final class ShareLedgerModel {
+final class InviteModel {
     struct MemberRow: Identifiable, Hashable {
         var id: EntityID
         var name: String

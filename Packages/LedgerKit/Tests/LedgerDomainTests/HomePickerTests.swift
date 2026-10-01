@@ -31,11 +31,11 @@ private func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)!
     let okinawa = ledger("冲绳", "2027-01-08", "2027-01-12")
     let home = ledger("合租", nil, nil)
     let now = at("2026-09-30T03:00:00Z")
-    #expect(TripHome.featured([kyoto, tokyoTrip, okinawa, home], now: now)?.name == "冲绳")
+    #expect(HomePicker.featured([kyoto, tokyoTrip, okinawa, home], now: now)?.name == "冲绳")
     let during = ledger("首尔", "2026-09-29", "2026-10-02")
-    #expect(TripHome.featured([okinawa, during], now: now)?.name == "首尔")
-    #expect(TripHome.featured([kyoto, home, ledger("冲绳", "2027-01-08", "2027-01-12", archived: true)], now: now) == nil)
-    #expect(TripHome.otherTrips([kyoto, tokyoTrip, okinawa, home], featured: okinawa, now: now).map(\.name) == ["东京", "京都"])
+    #expect(HomePicker.featured([okinawa, during], now: now)?.name == "首尔")
+    #expect(HomePicker.featured([kyoto, home, ledger("冲绳", "2027-01-08", "2027-01-12", archived: true)], now: now) == nil)
+    #expect(HomePicker.otherTrips([kyoto, tokyoTrip, okinawa, home], featured: okinawa, now: now).map(\.name) == ["东京", "京都"])
 }
 
 @Test func planningProgressCountsIdeasUnbookedAndScheduledDays() {
@@ -81,9 +81,9 @@ private func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)!
     let shared = ledger("共享", "2026-10-10", "2026-10-12")
     let all = [okinawa, kyoto, shared]
     let writable: Set<EntityID> = [okinawa.id, kyoto.id]
-    #expect(TripHome.target(nil, ledgers: all, writable: writable, now: now)?.name == "冲绳")
-    #expect(TripHome.target(.ledger(kyoto.id), ledgers: all, writable: writable, now: now)?.name == "京都")
-    #expect(TripHome.target(.newTrip, ledgers: all, writable: writable, now: now) == nil)
-    #expect(TripHome.target(nil, ledgers: [shared, kyoto], writable: writable, now: now) == nil)
-    #expect(TripHome.target(.ledger(shared.id), ledgers: all, writable: writable, now: now)?.name == "冲绳")
+    #expect(HomePicker.target(nil, ledgers: all, writable: writable, now: now)?.name == "冲绳")
+    #expect(HomePicker.target(.ledger(kyoto.id), ledgers: all, writable: writable, now: now)?.name == "京都")
+    #expect(HomePicker.target(.newTrip, ledgers: all, writable: writable, now: now) == nil)
+    #expect(HomePicker.target(nil, ledgers: [shared, kyoto], writable: writable, now: now) == nil)
+    #expect(HomePicker.target(.ledger(shared.id), ledgers: all, writable: writable, now: now)?.name == "冲绳")
 }

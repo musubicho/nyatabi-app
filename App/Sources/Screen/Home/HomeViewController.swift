@@ -4,11 +4,11 @@ import LedgerPersistence
 import SwiftUI
 import UIKit
 
-final class LedgerListViewController: UICollectionViewController {
+final class HomeViewController: UICollectionViewController {
     private enum Section: Hashable { case hero, trips, ledgers, archived }
     private enum Item: Hashable { case empty, hero(EntityID), ledger(EntityID), archivedToggle }
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
-    var rows: [LedgerHomeRow] = []
+    var rows: [HomeRow] = []
     var targetChoice: HomeTarget?
     var targetChosenExplicitly = false
     var composing = false
@@ -18,17 +18,17 @@ final class LedgerListViewController: UICollectionViewController {
     let bottomBar = UIStackView()
     private let profileButton = UIButton(type: .custom)
     private var showsArchived = false
-    private var active: [LedgerHomeRow] { rows.filter { $0.ledger.archivedAt == nil } }
-    var choosable: [LedgerHomeRow] {
+    private var active: [HomeRow] { rows.filter { $0.ledger.archivedAt == nil } }
+    var choosable: [HomeRow] {
         active.filter { !$0.isReadOnly && (TripStage(ledger: $0.ledger, now: Date()) != .finished || $0.id == target?.id) }
     }
-    var target: LedgerHomeRow? {
+    var target: HomeRow? {
         let writable = Set(active.filter { !$0.isReadOnly }.map(\.id))
-        return TripHome.target(targetChoice, ledgers: active.map(\.ledger), writable: writable, now: Date())
+        return HomePicker.target(targetChoice, ledgers: active.map(\.ledger), writable: writable, now: Date())
             .flatMap { ledger in active.first { $0.id == ledger.id } }
     }
-    var hero: LedgerHomeRow? {
-        TripHome.featured(active.map(\.ledger), now: Date()).flatMap { featured in active.first { $0.id == featured.id } }
+    var hero: HomeRow? {
+        HomePicker.featured(active.map(\.ledger), now: Date()).flatMap { featured in active.first { $0.id == featured.id } }
     }
     private var observation: AnyDatabaseCancellable?
     private var clockTimer: Timer?
@@ -96,8 +96,8 @@ final class LedgerListViewController: UICollectionViewController {
         reload()
         updateComposer()
         clockTimer?.invalidate()
-        guard let hero, let next = TripProgress.nextPlan(hero.plans, now: Date(), timeZone: TripHome.zone(of: hero.ledger)),
-              let start = LocalClock.instant(next.startDate, next.startTime, TripHome.zone(of: hero.ledger).identifier) else { return }
+        guard let hero, let next = TripProgress.nextPlan(hero.plans, now: Date(), timeZone: HomePicker.zone(of: hero.ledger)),
+              let start = LocalClock.instant(next.startDate, next.startTime, HomePicker.zone(of: hero.ledger).identifier) else { return }
         clockTimer = Timer.scheduledTimer(withTimeInterval: max(1, start.timeIntervalSinceNow + 1), repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshForClock() }
         }
@@ -116,14 +116,14 @@ final class LedgerListViewController: UICollectionViewController {
             let calendar = Calendar.current
             let dayStart = calendar.startOfDay(for: Date())
             let today = dayStart..<(calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400))
-            return try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> LedgerHomeRow in
+            return try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
                 let stats = try LedgerStore.fetchStats(db, ledgerId: ledger.id)
                 let settlement = try LedgerStore.fetchSettlement(db, ledgerId: ledger.id)
                 let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == actorId.description).fetchOne(db)?.participantId
                 let net = settlement.rows.first { $0.participantId == me }?.net
                 let incomplete = !stats.missingRates.isEmpty || !settlement.missingRates.isEmpty
                 let status: String
-                let tone: LedgerHomeRow.Tone
+                let tone: HomeRow.Tone
                 if incomplete { status = "缺少汇率"; tone = .warning }
                 else if let net, net.minor != 0 {
                     status = "\(net.minor > 0 ? "你应收" : "你应付") \(Money(minor: abs(net.minor), currency: net.currency).formatted)"
@@ -139,7 +139,7 @@ final class LedgerListViewController: UICollectionViewController {
                         SELECT COUNT(*) AS count, MIN(occurredAt) AS first, MAX(COALESCE(endsAt, occurredAt)) AS last, MAX(createdAt) AS touched
                         FROM expense WHERE ledgerId = ? AND deletedAt IS NULL
                         """, arguments: [ledger.id.description])
-                return LedgerHomeRow(
+                return HomeRow(
                     ledger: ledger,
                     members: people.count,
                     total: Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency),
@@ -210,12 +210,12 @@ final class LedgerListViewController: UICollectionViewController {
         profileButton.showProfile(name: profile?.displayName.isEmpty == false ? profile!.displayName : "我", avatar: profile?.avatar)
     }
 
-    private func render(_ rows: [LedgerHomeRow]) {
+    private func render(_ rows: [HomeRow]) {
         self.rows = rows
         refreshForClock()
     }
 
-    private func confirmArchive(_ row: LedgerHomeRow) {
+    private func confirmArchive(_ row: HomeRow) {
         let archive = { [weak self] in
             guard let self, perform({ try AppServices.store.archiveLedger(id: row.id) }) else { return }
             Toast.show("「\(row.ledger.name)」已完成") {
@@ -229,7 +229,7 @@ final class LedgerListViewController: UICollectionViewController {
         present(alert, animated: true)
     }
 
-    private func confirmDelete(_ row: LedgerHomeRow) {
+    private func confirmDelete(_ row: HomeRow) {
         let sheet = UIAlertController(title: "删除「\(row.ledger.name)」？", message: "账本和其中的 \(row.expenseCount) 笔账目都会移除，可以撤销。", preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: "删除账本", style: .destructive) { [weak self] _ in
             guard let self, perform({ try AppServices.store.deleteLedger(id: row.id) }) else { return }
@@ -286,7 +286,7 @@ final class LedgerListViewController: UICollectionViewController {
             switch item {
             case .empty:
                 cell.contentConfiguration = UIHostingConfiguration {
-                    LedgerHomeEmptyView { [weak self] in self?.createLedger() }
+                    HomeEmptyView { [weak self] in self?.createLedger() }
                 }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
                 return
@@ -294,9 +294,9 @@ final class LedgerListViewController: UICollectionViewController {
                 guard let row = rows.first(where: { $0.id == id }) else { return }
                 let now = Date()
                 cell.contentConfiguration = UIHostingConfiguration {
-                    LedgerHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: now),
+                    HomeHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: now),
                                    stage: TripStage(ledger: row.ledger, now: now),
-                                   next: TripProgress.nextPlan(row.plans, now: now, timeZone: TripHome.zone(of: row.ledger)),
+                                   next: TripProgress.nextPlan(row.plans, now: now, timeZone: HomePicker.zone(of: row.ledger)),
                                    onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
                                    onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
                                    onOpen: { [weak self] in self?.openLedger(row.ledger) },
@@ -324,7 +324,7 @@ final class LedgerListViewController: UICollectionViewController {
             case .ledger(let id):
                 guard let row = rows.first(where: { $0.id == id }) else { return }
                 cell.contentConfiguration = UIHostingConfiguration {
-                    LedgerHomeRowView(row: row)
+                    HomeRowView(row: row)
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
                 }.margins(.vertical, 0).margins(.horizontal, Spacing.m)
@@ -363,7 +363,7 @@ final class LedgerListViewController: UICollectionViewController {
             snapshot.appendItems([.hero(hero.id)], toSection: .hero)
         }
         let now = Date()
-        let trips = TripHome.otherTrips(active.map(\.ledger), featured: hero?.ledger, now: now)
+        let trips = HomePicker.otherTrips(active.map(\.ledger), featured: hero?.ledger, now: now)
         if !trips.isEmpty {
             snapshot.appendSections([.trips])
             snapshot.appendItems(trips.map { .ledger($0.id) }, toSection: .trips)
@@ -387,7 +387,7 @@ final class LedgerListViewController: UICollectionViewController {
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    private func row(at indexPath: IndexPath) -> LedgerHomeRow? {
+    private func row(at indexPath: IndexPath) -> HomeRow? {
         switch dataSource.itemIdentifier(for: indexPath) {
         case .ledger(let id), .hero(let id): rows.first { $0.id == id }
         default: nil

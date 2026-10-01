@@ -2,8 +2,8 @@ import LedgerDomain
 import SwiftUI
 import UIKit
 
-struct ShareLedgerView: View {
-    @State var model: ShareLedgerModel
+struct InviteView: View {
+    @State var model: InviteModel
     var onLeft: () -> Void
     @State private var confirmingLeave = false
     @State private var confirmingRevoke = false
@@ -121,10 +121,10 @@ struct ShareLedgerView: View {
     }
 }
 
-final class ShareLedgerViewController: UIHostingController<ShareLedgerView> {
+final class InviteViewController: UIHostingController<InviteView> {
     init(ledger: Ledger) {
-        weak var weakSelf: ShareLedgerViewController?
-        super.init(rootView: ShareLedgerView(model: ShareLedgerModel(ledger: ledger)) { weakSelf?.navigationController?.popViewController(animated: true) })
+        weak var weakSelf: InviteViewController?
+        super.init(rootView: InviteView(model: InviteModel(ledger: ledger)) { weakSelf?.navigationController?.popViewController(animated: true) })
         weakSelf = self
         title = "共享账本"
         navigationItem.largeTitleDisplayMode = .never

@@ -3,7 +3,7 @@ import LedgerPersistence
 import MapKit
 import UIKit
 
-extension LedgerListViewController {
+extension HomeViewController {
     func configureComposer() {
         bottomBar.axis = .vertical
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
@@ -141,7 +141,7 @@ extension LedgerListViewController {
         }.withRenderingMode(.alwaysOriginal)
     }
 
-    func compose(in row: LedgerHomeRow) {
+    func compose(in row: HomeRow) {
         targetChoice = .ledger(row.id)
         targetChosenExplicitly = true
         updateComposer()

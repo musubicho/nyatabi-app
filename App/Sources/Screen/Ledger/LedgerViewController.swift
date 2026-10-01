@@ -83,7 +83,7 @@ final class LedgerViewController: UIViewController {
             UIAction(title: "另存为…", image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
             UIAction(title: "共享账本", image: UIImage(systemName: "person.2"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
-                self?.navigationController?.pushViewController(ShareLedgerViewController(ledger: ledger), animated: true)
+                self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
             },
             UIAction(title: "账本设置", image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
