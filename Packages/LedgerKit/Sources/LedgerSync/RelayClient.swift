@@ -142,6 +142,13 @@ public final class RelayClient: Sendable {
         return sessionToken
     }
 
+    public func signIn(lobehubAccessToken: String) async throws -> String {
+        let body = try JSONEncoder().encode(["accessToken": lobehubAccessToken])
+        let (_, response) = try await load("POST", "auth/lobehub", body: body, token: nil)
+        guard let sessionToken = response.value(forHTTPHeaderField: "set-auth-token"), !sessionToken.isEmpty else { throw RelayError.unauthorized }
+        return sessionToken
+    }
+
     public func bindDevice(sessionToken: String) async throws -> RelayAccount {
         let body = try JSONEncoder().encode(["deviceToken": try await token()])
         return try await request("POST", "account/devices", body: body, token: sessionToken, as: RelayAccount.self).value
@@ -174,9 +181,9 @@ public final class RelayClient: Sendable {
         return try await request("POST", "billing/transactions", body: body, token: sessionToken, as: BillingStatus.self).value
     }
 
-    public func deleteAccount(sessionToken: String, authorizationCode: String) async throws -> [EntityID] {
+    public func deleteAccount(sessionToken: String, authorizationCode: String? = nil, lobehubRefreshToken: String? = nil) async throws -> [EntityID] {
         struct Deleted: Decodable { var soloLedgerIds: [EntityID] }
-        let body = try JSONEncoder().encode(["authorizationCode": authorizationCode])
+        let body = try JSONEncoder().encode(["authorizationCode": authorizationCode, "lobehubRefreshToken": lobehubRefreshToken].compactMapValues { $0 })
         return try await request("DELETE", "account", body: body, token: sessionToken, as: Deleted.self).value.soloLedgerIds
     }
 

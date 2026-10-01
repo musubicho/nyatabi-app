@@ -85,7 +85,7 @@ final class LobeHubAccount {
     var message: String?
     private var polling: Task<Void, Never>?
 
-    func signIn() {
+    func signIn(onConnected: @escaping @MainActor () -> Void) {
         message = nil
         polling?.cancel()
         polling = Task {
@@ -101,7 +101,7 @@ final class LobeHubAccount {
                     case .connected:
                         verificationURL = nil
                         isSignedIn = true
-                        await refresh()
+                        onConnected()
                         return
                     case .denied:
                         verificationURL = nil
@@ -141,11 +141,9 @@ final class LobeHubAccount {
         selectedId = model.id
     }
 
-    func signOut() {
-        Task {
-            await LobeHub.client.signOut()
-            isSignedIn = false
-            info = nil
-        }
+    func signOut() async {
+        await LobeHub.client.signOut()
+        isSignedIn = false
+        info = nil
     }
 }

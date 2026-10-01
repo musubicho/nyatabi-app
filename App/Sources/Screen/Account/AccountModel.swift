@@ -1,67 +1,107 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import LedgerDomain
 import LedgerSync
 import Observation
 import UIKit
 
 @MainActor @Observable
 final class AccountModel {
+    enum Provider: String { case apple, lobehub }
+
     static let shared = AccountModel()
     nonisolated static let sessionKey = "account.session"
+    nonisolated static let providerKey = "account.provider"
 
-    private(set) var isSignedIn = Keychain.read(account: sessionKey) != nil
+    private(set) var provider: Provider? = Keychain.read(account: sessionKey).map { _ in
+        Provider(rawValue: Keychain.read(account: providerKey) ?? "") ?? .apple
+    }
     private(set) var isBusy = false
     var message: String?
-    private var nonce = ""
 
-    func prepare(_ request: ASAuthorizationAppleIDRequest) {
-        nonce = Self.prepare(request)
+    var isSignedIn: Bool { provider != nil }
+
+    func signInWithApple() {
+        run {
+            let request = ASAuthorizationAppleIDProvider().createRequest()
+            let nonce = Self.prepare(request)
+            let idToken = try Self.credential(try await AppleAuthorization().perform(request)).idToken
+            try await self.complete(session: try await AppServices.relay.signIn(appleIdToken: idToken, nonce: nonce), as: .apple)
+        }
     }
 
-    func signIn(_ result: Result<ASAuthorization, Error>) {
-        let nonce = nonce
-        run {
-            let idToken = try Self.credential(try result.get()).idToken
-            try await self.complete(session: try await AppServices.relay.signIn(appleIdToken: idToken, nonce: nonce))
+    func signInWithLobeHub() {
+        message = nil
+        LobeHubAccount.shared.signIn { [self] in
+            run {
+                do {
+                    let session: String
+                    do {
+                        session = try await AppServices.relay.signIn(lobehubAccessToken: try await LobeHub.client.accessToken())
+                    } catch RelayError.unauthorized {
+                        throw AccountError.lobehubRejected
+                    }
+                    try await self.complete(session: session, as: .lobehub)
+                } catch {
+                    if !self.isSignedIn { await LobeHubAccount.shared.signOut() }
+                    throw error
+                }
+            }
         }
     }
 
     #if DEBUG
     func signIn(debugSession session: String) {
-        run { try await self.complete(session: session) }
+        let arguments = ProcessInfo.processInfo.arguments
+        let provider = arguments.firstIndex(of: "-account-provider").flatMap { arguments.indices.contains($0 + 1) ? Provider(rawValue: arguments[$0 + 1]) : nil }
+        run { try await self.complete(session: session, as: provider ?? .apple) }
     }
     #endif
 
-    private func complete(session: String) async throws {
+    private func complete(session: String, as provider: Provider) async throws {
         let account = try await Self.bind(session, conflict: nil)
         Keychain.write(session, account: Self.sessionKey)
-        isSignedIn = true
+        Keychain.write(provider.rawValue, account: Self.providerKey)
+        self.provider = provider
         try await Self.syncAccount(account)
     }
 
     func signOut() {
         run {
             try await AppServices.relay.signOut(sessionToken: Keychain.read(account: Self.sessionKey))
-            Keychain.write("", account: Self.sessionKey)
-            self.isSignedIn = false
+            if self.provider == .lobehub { await LobeHubAccount.shared.signOut() }
+            Self.forgetSession()
             await AppServices.sync.syncAll()
         }
     }
 
     func deleteAccount() {
         run {
-            let request = ASAuthorizationAppleIDProvider().createRequest()
-            let nonce = Self.prepare(request)
-            let credential = try Self.credential(try await AppleAuthorization().perform(request))
-            let session = try await AppServices.relay.signIn(appleIdToken: credential.idToken, nonce: nonce)
-            _ = try await Self.bind(session, conflict: AccountError.otherAppleID)
-            let soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, authorizationCode: credential.code)
+            let soloLedgerIds: [EntityID]
+            if self.provider == .lobehub {
+                let session = try await AppServices.relay.signIn(lobehubAccessToken: try await LobeHub.client.accessToken())
+                _ = try await Self.bind(session, conflict: AccountError.otherLobeHub)
+                soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, lobehubRefreshToken: Keychain.read(account: LobeHub.refreshAccount))
+                await LobeHubAccount.shared.signOut()
+            } else {
+                let request = ASAuthorizationAppleIDProvider().createRequest()
+                let nonce = Self.prepare(request)
+                let credential = try Self.credential(try await AppleAuthorization().perform(request))
+                let session = try await AppServices.relay.signIn(appleIdToken: credential.idToken, nonce: nonce)
+                _ = try await Self.bind(session, conflict: AccountError.otherAppleID)
+                soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, authorizationCode: credential.code)
+            }
             try AppServices.store.detachAccount(soloLedgerIds: soloLedgerIds)
-            Keychain.write("", account: Self.sessionKey)
-            self.isSignedIn = false
+            Self.forgetSession()
             await AppServices.sync.syncAll()
         }
+    }
+
+    private static func forgetSession() {
+        Keychain.write("", account: sessionKey)
+        Keychain.write("", account: providerKey)
+        shared.provider = nil
     }
 
     private static var resuming: Task<Void, Never>?
@@ -90,8 +130,7 @@ final class AccountModel {
         do {
             return try await bind(session, conflict: nil)
         } catch RelayError.unauthorized {
-            Keychain.write("", account: sessionKey)
-            await MainActor.run { shared.isSignedIn = false }
+            await forgetSession()
             return nil
         }
     }
@@ -144,7 +183,12 @@ final class AccountModel {
 
     private static func message(for error: Error) -> String? {
         if (error as? ASAuthorizationError)?.code == .canceled { return nil }
-        if error is AccountError { return "请使用当前登录的 Apple ID" }
+        switch error as? AccountError {
+        case .otherAppleID: return "请使用当前登录的 Apple ID"
+        case .otherLobeHub: return "请使用当前登录的 LobeHub 账号"
+        case .lobehubRejected: return "LobeHub 登录失败，请重试"
+        case nil: break
+        }
         switch error as? RelayError {
         case .unauthorized: return "Apple 登录失败，请重试"
         case .rejected(409, _): return "这台设备已登录其他账号"
@@ -156,7 +200,7 @@ final class AccountModel {
 }
 
 private enum AccountError: Error {
-    case otherAppleID
+    case otherAppleID, otherLobeHub, lobehubRejected
 }
 
 @MainActor

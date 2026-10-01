@@ -11,9 +11,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         if let index = arguments.firstIndex(of: "-account-session"), arguments.indices.contains(index + 1) {
             Keychain.write(arguments[index + 1], account: AccountModel.sessionKey)
+            let provider = arguments.firstIndex(of: "-account-provider").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+            Keychain.write(provider ?? AccountModel.Provider.apple.rawValue, account: AccountModel.providerKey)
         }
         if arguments.contains("-account-signed-out") {
             Keychain.write("", account: AccountModel.sessionKey)
+            Keychain.write("", account: AccountModel.providerKey)
             Keychain.write("", account: LobeHub.refreshAccount)
         }
         #endif
