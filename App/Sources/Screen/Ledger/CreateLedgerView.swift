@@ -125,6 +125,7 @@ struct CreateLedgerView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("创建", action: create).disabled(!canCreate || assistant.isRunning)
+                        .accessibilityIdentifier("create-confirm")
                 }
             }
         }
@@ -134,6 +135,7 @@ struct CreateLedgerView: View {
         Form {
             Section {
                 TextField("账本名称", text: $name)
+                    .accessibilityIdentifier("create-name")
                     .listRowBackground(rowHighlight("name"))
                 TextField("描述，如「冲绳自驾 5 天，住那霸」", text: $note, axis: .vertical).lineLimit(1...3)
                     .listRowBackground(rowHighlight("note"))

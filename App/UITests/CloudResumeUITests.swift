@@ -53,8 +53,8 @@ final class CloudResumeUITests: XCTestCase {
         app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "http://inneismac-studio.local:3000"]
         if let session = env["E2E_SESSION"] { app.launchArguments += ["-account-session", session] }
         app.launch()
-        app.buttons["添加"].tap()
-        app.buttons["新建账本"].tap()
+        app.buttons["home-add"].tap()
+        app.buttons["home-new-ledger"].tap()
         let input = app.textViews["描述这次旅行，帮你填账本…"]
         XCTAssertTrue(input.waitForExistence(timeout: 10))
         input.tap()
@@ -62,7 +62,7 @@ final class CloudResumeUITests: XCTestCase {
         app.buttons.matching(identifier: "发送给 AI").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
         XCTAssertTrue(stop(app).waitForExistence(timeout: 20))
         XCTAssertTrue(stop(app).waitForNonExistence(timeout: 120))
-        let name = app.textFields["账本名称"]
+        let name = app.textFields["create-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         XCTAssertTrue((name.value as? String ?? "").contains("冲绳"), "form name is \(name.value ?? "nil")")
     }

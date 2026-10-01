@@ -43,13 +43,15 @@ final class HomeViewController: UICollectionViewController {
         let brand = UIBarButtonItem(customView: BrandMark())
         brand.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = brand
-        let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: [
-            UIAction(title: "新建账本", image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.createLedger() },
-            UIAction(title: "加入附近的账本", image: UIImage(systemName: "person.2.wave.2")) { [weak self] _ in
-                self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
-            },
-        ]))
+        let newLedger = UIAction(title: "新建账本", image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.createLedger() }
+        newLedger.accessibilityIdentifier = "home-new-ledger"
+        let joinNearby = UIAction(title: "加入附近的账本", image: UIImage(systemName: "person.2.wave.2")) { [weak self] _ in
+            self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
+        }
+        joinNearby.accessibilityIdentifier = "home-join-nearby"
+        let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: [newLedger, joinNearby]))
         add.accessibilityLabel = "添加"
+        add.accessibilityIdentifier = "home-add"
         profileButton.accessibilityLabel = "我的"
         profileButton.addAction(UIAction { [weak self] _ in self?.presentSettings() }, for: .primaryActionTriggered)
         #if DEBUG

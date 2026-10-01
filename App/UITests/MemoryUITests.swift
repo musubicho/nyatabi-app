@@ -97,13 +97,13 @@ final class MemoryUITests: XCTestCase {
     private func ensureLedger(_ app: XCUIApplication) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ledger)).firstMatch
         guard !row.waitForExistence(timeout: 5), !app.staticTexts[ledger].exists else { return }
-        app.buttons["添加"].tap()
-        app.buttons["新建账本"].tap()
-        let name = app.textFields["账本名称"]
+        app.buttons["home-add"].tap()
+        app.buttons["home-new-ledger"].tap()
+        let name = app.textFields["create-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
         name.typeText(ledger)
-        app.buttons["创建"].tap()
+        app.buttons["create-confirm"].tap()
         XCTAssertTrue(app.staticTexts[ledger].waitForExistence(timeout: 15), "ledger was not created")
     }
 
