@@ -8,7 +8,8 @@ extension LedgerViewController {
     func observeJourney() {
         let store = AppServices.store
         observations.append(ValueObservation.tracking { [ledger] db in
-            (try Ledger.fetchOne(db, key: ledger.id.description),
+            // Keep the EntityID key: with ledger.id.description GRDB tracks no ledger rows and date changes never arrive.
+            (try Ledger.fetchOne(db, key: ledger.id),
              try LedgerStore.fetchPlans(db, ledgerId: ledger.id),
              try Place.filter(Column("ledgerId") == ledger.id.description).fetchAll(db))
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] ledger, plans, places in
