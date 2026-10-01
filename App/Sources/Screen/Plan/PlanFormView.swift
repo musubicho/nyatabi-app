@@ -96,7 +96,8 @@ struct PlanFormView: View {
             .background(Color.pageBackground)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 PlanAssistantBar(assistant: assistant,
-                                 placeholder: existing == nil ? "如「25 号晚上 7 点叙々苑，4 个人」" : "如「推迟到 19:00」「改到后天」") { text, images in
+                                 placeholder: existing == nil ? "如「25 号晚上 7 点叙々苑，4 个人」" : "如「推迟到 19:00」「改到后天」",
+                                 onSignedIn: { assistant.resumeAfterSignIn(current: formDraft(), knowsMe: true, trip: trip) }) { text, images in
                     assistant.send(text, current: formDraft(), knowsMe: true, trip: trip, images: images)
                 }
             }

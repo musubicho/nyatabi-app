@@ -97,7 +97,7 @@ struct CreateLedgerView: View {
                             if let origin, let message = assistant.messages.last(where: { $0.isUser }) {
                                 pendingSend = (message.id, origin)
                             }
-                            if assistant.isRunning { instruction = "" }
+                            if assistant.isRunning || assistant.pendingSignIn != nil { instruction = "" }
                         }, onStop: assistant.stop)
                         .frame(height: composerHeight)
                 }
@@ -238,6 +238,13 @@ struct CreateLedgerView: View {
                                 Spacer(minLength: 48)
                             }
                         }
+                    }
+                    if assistant.pendingSignIn != nil {
+                        AISignInPanel(context: .form, onManual: collapseChat) {
+                            assistant.resumeAfterSignIn(current: currentInput, knowsMe: knowsMe)
+                        }
+                        .padding(Spacing.l)
+                        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                     }
                     if assistant.revision > 0 && !assistant.isRunning && pendingSend == nil {
                         Button {

@@ -25,6 +25,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         set { if !messages.isEmpty { messages[messages.count - 1].text = newValue } }
     }
     private(set) var proposal: Draft?
+    private(set) var pendingSignIn: (text: String, images: [AgentImage])?
     private(set) var revision = 0
     private var task: Task<Void, Never>?
     private var snapshot = AgentSnapshot()
@@ -36,6 +37,19 @@ final class FormAssistant<Draft: Decodable & Sendable> {
     func send(_ text: String, current: some Encodable, knowsMe: Bool, trip: [String: String] = [:], images: [AgentImage] = []) {
         guard !isRunning else { return }
         messages.append(Message(isUser: true, text: text))
+        if AISource.needsSignIn { return pendingSignIn = (text, images) }
+        run(text, current: current, knowsMe: knowsMe, trip: trip, images: images)
+    }
+
+    func resumeAfterSignIn(current: some Encodable, knowsMe: Bool, trip: [String: String] = [:]) {
+        guard let pending = pendingSignIn else { return }
+        pendingSignIn = nil
+        run(pending.text, current: current, knowsMe: knowsMe, trip: trip, images: pending.images)
+    }
+
+    func dismissSignIn() { pendingSignIn = nil }
+
+    private func run(_ text: String, current: some Encodable, knowsMe: Bool, trip: [String: String], images: [AgentImage]) {
         messages.append(Message(isUser: false, text: ""))
         if let reason = AISource.unavailableReason {
             reply = "\(reason)；你也可以直接填写表单。"

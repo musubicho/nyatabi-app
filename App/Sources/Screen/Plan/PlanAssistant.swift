@@ -21,6 +21,7 @@ struct PlanFormDraft: Codable, Hashable, Sendable {
 struct PlanAssistantBar: View {
     var assistant: FormAssistant<PlanFormDraft>
     var placeholder: String
+    var onSignedIn: () -> Void
     var onSend: (String, [AgentImage]) -> Void
 
     @State private var text = ""
@@ -30,7 +31,12 @@ struct PlanAssistantBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            if let reply {
+            if assistant.pendingSignIn != nil {
+                AISignInPanel(context: .form, compact: true, onManual: assistant.dismissSignIn, onSignedIn: onSignedIn)
+                    .padding(Spacing.m)
+                    .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+                    .padding(.horizontal, Spacing.l)
+            } else if let reply {
                 Text(reply).font(.caption).foregroundStyle(.secondary).lineLimit(3).padding(.horizontal, Spacing.l + Spacing.xs)
             }
             LedgerFormComposer(text: $text, height: $height, isRunning: assistant.isRunning, showsConversation: false,
