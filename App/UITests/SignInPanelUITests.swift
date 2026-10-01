@@ -55,6 +55,7 @@ final class SignInPanelUITests: XCTestCase {
         let title = app.staticTexts["sign-in-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 15), "no sign-in panel after picking a receipt")
         XCTAssertEqual(title.label, "小票已保存，登录后马上识别")
+        expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
         XCTAssertTrue(app.navigationBars["待识别"].exists, "the receipt preview is not under the panel")
         keep(app, "receipt-panel")
 
@@ -153,6 +154,7 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no inline sign-in card in the create form")
         XCTAssertEqual(heading.label, "登录后，AI 帮你填")
         XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这趟旅行")
+        expectButtons(app, apple: "Apple", lobehub: "LobeHub")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
         XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
         XCTAssertTrue(heading.isHittable, "the card's title is scrolled out of the panel")
@@ -173,6 +175,7 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no compact sign-in card in the plan form")
         XCTAssertEqual(heading.label, "登录后，AI 帮你填这一项")
         XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这一项")
+        expectButtons(app, apple: "Apple", lobehub: "LobeHub")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
         XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
         XCTAssertTrue(heading.isHittable, "the card's title is scrolled out of the panel")
@@ -246,6 +249,13 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no sign-in panel")
         XCTAssertEqual(heading.label, title)
         XCTAssertEqual(app.staticTexts["sign-in-pending-text"].label, sentence)
+        expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
+    }
+
+    private func expectButtons(_ app: XCUIApplication, apple: String, lobehub: String) {
+        XCTAssertEqual(app.buttons["sign-in-apple"].label, apple, "the postcard has no Apple button")
+        XCTAssertEqual(app.buttons["sign-in-lobehub"].label, lobehub, "the postcard has no LobeHub button")
+        XCTAssertTrue(app.buttons["sign-in-apple"].isHittable && app.buttons["sign-in-lobehub"].isHittable, "a sign-in button is covered")
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {
