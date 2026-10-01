@@ -59,6 +59,15 @@ enum AISource: String, CaseIterable, Identifiable {
     }
 }
 
+extension UIAlertController {
+    @MainActor func addLocalAISettings(from controller: UIViewController) {
+        guard AISource.current == .local, AISource.unavailableReason != nil else { return }
+        addAction(UIAlertAction(title: "去设置", style: .default) { [weak controller] _ in
+            controller?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
+        })
+    }
+}
+
 extension AppServices {
     static let agentSocket = AgentSocket {
         guard let token = AISource.sessionToken else { throw AgentSocketError.closed(4401) }

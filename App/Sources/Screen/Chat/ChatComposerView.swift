@@ -307,8 +307,17 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
         noticePill.configuration?.title = noticeAction
         noticePill.isHidden = noticeAction == nil
-        noticeButton.configuration = noticeConfiguration()
-        noticeButton.contentHorizontalAlignment = noticeAction == nil ? .center : .leading
+        if noticeAction == nil {
+            noticeButton.configuration = nil
+            noticeButton.titleLabel?.font = .systemFont(ofSize: 13)
+            noticeButton.titleLabel?.numberOfLines = 0
+            noticeButton.setTitle(notice, for: .normal)
+            noticeButton.setTitleColor(.tintColor, for: .normal)
+            noticeButton.contentHorizontalAlignment = .center
+        } else {
+            noticeButton.configuration = noticeConfiguration()
+            noticeButton.contentHorizontalAlignment = .leading
+        }
         noticeButton.accessibilityLabel = notice
         noticeButton.accessibilityValue = noticeAction
         let noticeSize = noticeButton.sizeThatFits(CGSize(width: max(1, bounds.width - 40), height: .greatestFiniteMagnitude))
@@ -348,11 +357,6 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             var attributes = attributes
             attributes.font = .systemFont(ofSize: 13)
             return attributes
-        }
-        guard noticeAction != nil else {
-            config.baseForegroundColor = .tintColor
-            config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0)
-            return config
         }
         config.baseForegroundColor = .label
         config.image = UIImage(systemName: "sparkles", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))?

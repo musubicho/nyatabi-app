@@ -197,9 +197,10 @@ final class HomeViewController: UICollectionViewController {
         navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: true)
     }
 
-    func showError(_ error: Error) {
+    func showError(_ error: Error, offersAISettings: Bool = false) {
         let alert = UIAlertController(title: "暂时无法完成", message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default))
+        if offersAISettings { alert.addLocalAISettings(from: self) }
         present(alert, animated: true)
     }
 

@@ -32,7 +32,10 @@ struct PlanAssistantBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             if assistant.pendingSignIn != nil {
-                AISignInPanel(context: .form, compact: true, onManual: assistant.dismissSignIn, onSignedIn: onSignedIn)
+                AISignInPanel(context: .form, compact: true, onManual: {
+                    text = assistant.pendingSignIn?.text ?? text
+                    assistant.dismissSignIn()
+                }, onSignedIn: onSignedIn)
                     .padding(Spacing.m)
                     .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                     .padding(.horizontal, Spacing.l)

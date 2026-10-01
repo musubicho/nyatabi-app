@@ -79,7 +79,7 @@ extension HomeViewController {
                 navigationController.pushViewController(chat, animated: false)
             } catch {
                 reclaimComposer()
-                showError(error)
+                showError(error, offersAISettings: true)
             }
         }
     }
