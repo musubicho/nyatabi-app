@@ -80,14 +80,94 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 180), "reply never finished")
     }
 
-    private func launchSignedOut() -> XCUIApplication {
+    func testSigningInFromTheHomePanelSendsTheSentenceAndClearsTheNotice() throws {
+        let app = try launchSignedOut(debugSession: XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh"))
+        let notice = app.buttons["composer-notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 20))
+        XCTAssertTrue(notice.isHittable, "the signed-out home has no sign-in notice")
+        let sentence = "下个月和小周去京都三天，先帮我想想住哪"
+        send(app, sentence)
+        expectPanel(app, title: "登录后，AI 接着帮你", sentence: sentence)
+
+        app.buttons["signin-debug"].tap()
+        XCTAssertTrue(app.staticTexts["sign-in-title"].waitForNonExistence(timeout: 20), "the panel stayed open after sign-in")
+        XCTAssertTrue(app.staticTexts[sentence].waitForExistence(timeout: 20), "the chat does not show the kept sentence")
+        let reply = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'assistant-message' AND label != ''")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 60), "no reply arrived for the kept sentence")
+        XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 180), "reply never finished")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "sending after sign-in raised an alert")
+        keep(app, "home-auto-send-chat")
+
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 10))
+        expectGone(notice, "the home notice is still there after sign-in")
+        keep(app, "home-after-sign-in")
+    }
+
+    func testSigningInFromTheLedgerNoticeClearsItInPlace() throws {
+        let app = try launchSignedOut(debugSession: XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh"))
+        createLedger(app, "日常")
+        let notice = app.buttons["composer-notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 10) && notice.isHittable, "the ledger composer has no sign-in notice")
+        notice.tap()
+        let heading = app.staticTexts["sign-in-title"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "tapping the notice opened no panel")
+        XCTAssertFalse(app.staticTexts["sign-in-pending-text"].exists)
+        app.buttons["signin-debug"].tap()
+        XCTAssertTrue(heading.waitForNonExistence(timeout: 20), "the panel stayed open after sign-in")
+        expectGone(notice, "the ledger notice did not clear itself after sign-in")
+        keep(app, "ledger-after-sign-in")
+    }
+
+    func testCreateFormInlineCardDropsTheKeyboard() {
+        let app = launchSignedOut()
+        let add = app.buttons["home-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        add.tap()
+        app.buttons["home-new-ledger"].tap()
+        XCTAssertTrue(app.textFields["create-name"].waitForExistence(timeout: 10))
+        send(app, "十月去冲绳玩 5 天", input: app.textViews["描述这次旅行，帮你填账本…"])
+        let heading = app.staticTexts["sign-in-title"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "no inline sign-in card in the create form")
+        XCTAssertEqual(heading.label, "登录后，AI 帮你填")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
+        XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
+        keep(app, "create-form-card")
+    }
+
+    func testPlanFormShowsTheCompactCard() {
+        let app = launchSignedOut()
+        createLedger(app, "京都", dated: true)
+        let addPlan = app.descendants(matching: .any)["在这天添加行程"].firstMatch
+        XCTAssertTrue(addPlan.waitForExistence(timeout: 10), "the trip has no journey")
+        addPlan.tap()
+        let input = app.textViews["如「25 号晚上 7 点叙々苑，4 个人」"]
+        XCTAssertTrue(input.waitForExistence(timeout: 10), "the plan form did not open")
+        send(app, "晚上 7 点吃叙々苑", input: input)
+        let heading = app.staticTexts["sign-in-title"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "no compact sign-in card in the plan form")
+        XCTAssertEqual(heading.label, "登录后，AI 帮你填这一项")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
+        XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
+        keep(app, "plan-compact-card")
+        app.buttons["sign-in-manual"].tap()
+        XCTAssertTrue(heading.waitForNonExistence(timeout: 5), "先自己填 did not fold the card")
+    }
+
+    private func launchSignedOut(debugSession: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-no-seed", "-account-signed-out", "-relayBaseURL", relay]
+            + (debugSession.map { ["-debug-panel-session", $0] } ?? [])
         app.launch()
         return app
     }
 
-    private func createLedger(_ app: XCUIApplication, _ name: String) {
+    private func expectGone(_ element: XCUIElement, _ message: String) {
+        let gone = expectation(for: NSPredicate(format: "hittable == false"), evaluatedWith: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, message)
+    }
+
+    private func createLedger(_ app: XCUIApplication, _ name: String, dated: Bool = false) {
         let add = app.buttons["home-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 20))
         add.tap()
@@ -101,17 +181,24 @@ final class SignInPanelUITests: XCTestCase {
             me.tap()
             me.typeText("小林")
         }
+        if dated {
+            let toggle = app.switches["设置起止日期"]
+            if app.keyboards.count > 0 { app.keyboards.buttons["return"].firstMatch.tap() }
+            for _ in 0..<5 where !toggle.isHittable { app.swipeUp() }
+            toggle.switches.firstMatch.tap()
+            XCTAssertEqual(toggle.value as? String, "1", "the date toggle did not turn on")
+        }
         app.buttons["create-confirm"].tap()
         XCTAssertTrue(app.buttons["添加小票"].waitForExistence(timeout: 15), "the new ledger did not open")
     }
 
-    private func send(_ app: XCUIApplication, _ text: String) {
-        let input = app.textViews.firstMatch
+    private func send(_ app: XCUIApplication, _ text: String, input: XCUIElement? = nil) {
+        let input = input ?? app.textViews.firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 10), "no input")
         input.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { input.tap() }
         input.typeText(text)
-        app.buttons["发送给 AI"].tap()
+        app.buttons.matching(identifier: "发送给 AI").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
     }
 
     private func expectPanel(_ app: XCUIApplication, title: String, sentence: String) {
