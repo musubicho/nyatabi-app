@@ -28,4 +28,6 @@ console.log(JSON.stringify(result));
 for (const c of calls) console.log(c.name, JSON.stringify(c.arguments));
 console.log(store.transcript.filter(e => e.message.role === 'toolResult').map(e => JSON.stringify(e.message.content)).join('\n'));
 console.log(texts.join('\n---\n'));
-if (process.argv[2]) save(process.argv[2], { model: model.id, date: new Date().toISOString(), result, calls, results: store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message.content), texts });
+const tripCalledLedger = texts.join('').split('这个账本').length - 1;
+console.log(`「这个账本」in replies: ${tripCalledLedger} (expected 0)`);
+if (process.argv[2]) save(process.argv[2], { model: model.id, date: new Date().toISOString(), result, calls, results: store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message.content), texts, tripCalledLedger });
