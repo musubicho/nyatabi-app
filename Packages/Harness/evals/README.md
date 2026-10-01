@@ -13,6 +13,7 @@
 | `reference-tool.ts` | The model reads back the home chat with `read_reference_conversation` when the excerpt lacks a fact | `node evals/reference-tool.ts [out.json]` → `results/<date>-smoke/` |
 | `plan-changes.ts` | One message that moves one plan and cancels another becomes one `propose_plan_changes` card; also counts 「这个账本」 in the reply (a trip, so expected 0) | `node evals/plan-changes.ts [out.json]` → `results/<date>-smoke/` |
 | `expense-plan.ts` | Trip expense cards link the right plan: 12 sentences on a 5-day Okinawa trip with 12 plans (an idea, a canceled plan, two 午饭) — time inside a plan, merchant at the plan's place, minibar to lodging, prepaid tour, same title needing `plan_date`, convenience stores, idea and canceled. Pass: ≥ 10/12 correct, 0 wrong links | `node evals/expense-plan.ts [out.json]` → `results/<date>-expense-plan/` |
+| `booking.ts` | Booking confirmations become one `propose_booking` card: 7 samples on an Okinawa trip with two unbooked stays and an idea — a paid hotel screenshot, a pay-at-the-hotel confirmation, a new paid flight screenshot, an aquarium ticket for the idea, the same hotel screenshot again, a restaurant receipt and a pasted English email. Pass: right tool 7/7; plan, payment, date and confirmation each ≥ 6/7. Images: `fixtures/booking-*.png` from `fixtures/make-booking.sh` | `node evals/booking.ts [out.json]` → `results/<date>-booking/` |
 | `receipt.ts` | A receipt photo (`fixtures/receipt.jpg`) becomes an itemized `propose_expense` card | `node evals/receipt.ts [out.json]` → `results/<date>-smoke/` |
 | `capture-requests.ts` | Offline: the exact request bodies for every scenario in the message-assembly doc (no model call) | `node evals/capture-requests.ts <out.json>` |
 
@@ -27,3 +28,12 @@ Live evals read the model from the environment (`support.ts`): `EVAL_API_KEY` (o
 | `results/2026-10-01-expense-plan/` | `expense-plan.ts` | 12/12 linked correctly, 0 wrong links, 0 validation errors (pass line ≥ 10/12, 0 wrong) |
 | `results/2026-10-01-cache-bench-08c/` | `cache-bench.ts --live` | 96.9% overall, 97.0% steady, 0 prefix breaks (run2: 96.2% / 97.0% / 0) |
 | `results/2026-10-01-smoke-08c/` | `plan-changes.ts`, `receipt.ts`, `reference-tool.ts` | Same cards and answers as `2026-10-01-smoke`; 「这个账本」 0 times in the plan-changes reply |
+
+## Result directories added with 07
+
+| Directory | Script | Headline |
+|---|---|---|
+| `results/2026-10-01-booking/` | `booking.ts` | tool 7/7, plan 7/7, payment 7/7, date 7/7, confirmation 7/7 (pass line: 7/7, others ≥ 6/7) |
+| `results/2026-10-01-cache-bench-booking/` | `cache-bench.ts --live` | 97.1% overall, 97.2% steady, 0 prefix breaks (08c: 96.9% / 97.0% / 0) |
+| `results/2026-10-01-smoke-booking/` | `plan-changes.ts` | Same `propose_plan_changes` card as `smoke-08c`; 「这个账本」 0 times |
+| `results/2026-10-01-expense-plan-booking/` | `expense-plan.ts` | 10/12 by the script, 0 wrong links (pass ≥ 10/12); the prepaid tour now goes to `propose_booking` with the right plan, one miss is a malformed tool call |

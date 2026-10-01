@@ -356,7 +356,10 @@ async function validateBooking(args: Json, ledgerId: string, context: Context): 
   } else {
     const name = trimSwift(target, 'whitespacesAndNewlines');
     const matches = findPlan(plans, name, date).filter(plan => plan.canceledAt == null);
-    if (!matches.length) fail(`找不到行程「${name}」`);
+    if (!matches.length) {
+      const titled = plans.find(plan => plan.deletedAt == null && plan.canceledAt == null && planKey(name).endsWith(` ${planKey(plan.title as string)}`));
+      fail(titled ? `找不到行程「${name}」，plan 只写标题，比如「${titled.title}」` : `找不到行程「${name}」`);
+    }
     if (matches.length > 1) fail(`有 ${matches.length} 个「${name}」，请用 plan_date 写明是哪一天的`);
     const plan = matches[0];
     if (plan.kind !== kind) fail(`「${name}」是${KIND_NAMES[plan.kind as string]}，预订是${KIND_NAMES[kind]}`);
