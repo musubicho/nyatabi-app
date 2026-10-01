@@ -17,7 +17,7 @@ final class ChatSession {
     var defaultTargetId: EntityID? {
         didSet { cloud?.defaultTargetId = defaultTargetId }
     }
-    let cloud: CloudChat?
+    private(set) var cloud: CloudChat?
     private let store = AppServices.store
     private var task: Task<Void, Never>?
     private var runtime: HarnessSession?
@@ -47,18 +47,22 @@ final class ChatSession {
 
     init(scope: ChatScope, defaultTargetId: EntityID? = nil) throws {
         self.scope = scope
-        if AISource.isCloud {
-            let cloud = try CloudChat(store: store, relay: AppServices.relay, socket: AppServices.agentSocket, scope: scope.conversationScope,
-                                      sessionToken: { AISource.sessionToken }, context: AISource.cloudContext)
-            cloud.defaultTargetId = defaultTargetId
-            cloud.prepare = { await CloudImporter.shared.prepare() }
-            self.cloud = cloud
-            conversation = cloud.conversation
-        } else {
-            cloud = nil
-            conversation = try store.openConversation(scope: scope.conversationScope)
-        }
         self.defaultTargetId = defaultTargetId
+        (cloud, conversation) = try Self.open(scope: scope, defaultTargetId: defaultTargetId)
+        bindCloud()
+    }
+
+    private static func open(scope: ChatScope, defaultTargetId: EntityID?) throws -> (CloudChat?, Conversation) {
+        let store = AppServices.store
+        guard AISource.isCloud else { return (nil, try store.openConversation(scope: scope.conversationScope)) }
+        let cloud = try CloudChat(store: store, relay: AppServices.relay, socket: AppServices.agentSocket, scope: scope.conversationScope,
+                                  sessionToken: { AISource.sessionToken }, context: AISource.cloudContext)
+        cloud.defaultTargetId = defaultTargetId
+        cloud.prepare = { await CloudImporter.shared.prepare() }
+        return (cloud, cloud.conversation)
+    }
+
+    private func bindCloud() {
         cloud?.onChange = { [weak self] in self?.onStreamingStateChange?() }
         cloud?.onStreamingUpdate = { [weak self] id, text in self?.onStreamingUpdate?(id, text) }
         cloud?.onConversationChange = { [weak self] in
@@ -68,7 +72,17 @@ final class ChatSession {
         }
     }
 
+    // Signing in from the panel or settings can change the source while this page is open.
+    func followSource() throws {
+        guard AISource.isCloud != (cloud != nil), !isStreaming else { return }
+        (cloud, conversation) = try Self.open(scope: scope, defaultTargetId: defaultTargetId)
+        bindCloud()
+        onConversationChange?()
+        onStreamingStateChange?()
+    }
+
     func resume() {
+        try? followSource()
         guard let cloud else { return }
         Task { await cloud.resume() }
     }
@@ -97,6 +111,7 @@ final class ChatSession {
     @discardableResult
     func send(_ text: String, images: [AgentImage] = []) throws -> EntityID {
         if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        try followSource()
         if let cloud { return try cloud.send(text, images: images) }
         guard task == nil else { throw AgentStoreError.busy }
         let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images)
@@ -108,6 +123,7 @@ final class ChatSession {
         guard task == nil else { throw AgentStoreError.busy }
         guard receipt.receipt.expenseId == nil, !receipt.hasProposal else { return }
         if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        try followSource()
         if let cloud {
             let image = try store.receiptImage(id: receipt.receipt.id, original: false)
             try cloud.send("记这张小票", images: [AgentImage(mimeType: "image/jpeg", data: image)], receiptId: receipt.receipt.id)
