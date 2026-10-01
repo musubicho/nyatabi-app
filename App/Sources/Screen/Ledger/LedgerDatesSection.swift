@@ -23,7 +23,7 @@ struct LedgerDatesSection: View {
                     if model.snapshot.planCount == 0 { model.setDates(nil) } else { confirmsRemoval = true }
                 }
                 .accessibilityIdentifier("settings-to-ledger")
-                .confirmationDialog("这趟旅行有 \(model.snapshot.planCount) 项行程", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                .alert("这趟旅行有 \(model.snapshot.planCount) 项行程", isPresented: $confirmsRemoval) {
                     Button("转成账本", role: .destructive) { model.setDates(nil) }
                         .accessibilityIdentifier("settings-to-ledger-confirm")
                     Button("取消", role: .cancel) {}

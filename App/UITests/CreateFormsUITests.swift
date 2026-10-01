@@ -7,13 +7,16 @@ final class CreateFormsUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testNewTripShowsWhatIsMissingAndCountsTheNights() {
+    func testAFirstTripShowsWhatIsMissingCountsTheNightsAndNamesTheHomeAvatar() {
         let app = launch()
+        let avatar = app.buttons["我的"].firstMatch
+        XCTAssertTrue(avatar.waitForExistence(timeout: 20))
+        XCTAssertEqual(avatar.value as? String, "我", "this case must run first, on a fresh install without a profile")
         open(app, "home-new-trip")
         XCTAssertTrue(app.navigationBars["新旅行"].waitForExistence(timeout: 10))
         let confirm = app.buttons["create-confirm"]
         XCTAssertFalse(confirm.isEnabled, "✓ is enabled on a blank trip")
-        XCTAssertTrue(label(app, "create-missing").hasPrefix("还差：名称、日期"), "missing line is \(label(app, "create-missing"))")
+        XCTAssertEqual(label(app, "create-missing"), "还差：名称、日期、你的名字")
         keep(app, "trip-blank")
 
         type(app.textFields["create-name"], "冲绳")
@@ -35,6 +38,12 @@ final class CreateFormsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '第一日'")).firstMatch.exists, "the trip header shows no day")
         XCTAssertTrue(app.descendants(matching: .any)["在这天添加行程"].firstMatch.waitForExistence(timeout: 10), "the trip page has no journey")
         keep(app, "trip-created")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(avatar.waitForExistence(timeout: 10))
+        let named = expectation(for: NSPredicate(format: "value == '小林'"), evaluatedWith: avatar)
+        XCTAssertEqual(XCTWaiter.wait(for: [named], timeout: 10), .completed, "the home avatar still shows \(avatar.value ?? "nil")")
+        keep(app, "home-avatar")
     }
 
     func testNewLedgerHasNoDatesAndOneCurrency() {
