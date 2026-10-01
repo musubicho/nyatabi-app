@@ -176,7 +176,7 @@ struct HomeHeroView: View {
             parts.append("共 \(row.total.formatted)")
         } else {
             parts.append("\(Self.monthDay(start)) – \(Self.monthDay(end))")
-            parts.append("结算 \(row.ledger.settlementCurrency)")
+            parts.append("回来按 \(row.ledger.settlementCurrency) 结算")
         }
         return parts.joined(separator: " · ")
     }

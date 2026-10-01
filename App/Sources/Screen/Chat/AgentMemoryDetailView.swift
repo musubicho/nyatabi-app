@@ -103,7 +103,7 @@ struct AgentMemoryDetailView: View {
 
     private func origin(_ source: CloudMemoryDetail.Source) -> String {
         let when = Date(timeIntervalSince1970: source.at / 1000).formatted(MemoryLabels.monthDay.hour().minute())
-        let scope = source.scope == "home" ? "首页对话" : source.ledgerId.map { ledgerNames[$0] ?? "已归档账本" } ?? "对话"
+        let scope = source.scope == "home" ? "新旅行对话" : source.ledgerId.map { ledgerNames[$0] ?? "已归档" } ?? "对话"
         return "\(scope) · \(when)"
     }
 

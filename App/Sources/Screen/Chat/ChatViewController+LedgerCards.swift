@@ -21,19 +21,20 @@ extension ChatViewController {
 
     func acceptLedger(_ message: Message, proposal: LedgerProposal?) {
         let known = (try? AppServices.store.profile()) != nil || proposal?.myName != nil
-        guard known else { return askName { [weak self] name in self?.acceptLedger(message, myName: name) } }
-        acceptLedger(message, myName: nil)
+        let noun = proposal?.isTrip == false ? "账本" : "旅行"
+        guard known else { return askName(noun: noun) { [weak self] name in self?.acceptLedger(message, myName: name, noun: noun) } }
+        acceptLedger(message, myName: nil, noun: noun)
     }
 
-    func acceptLedger(_ message: Message, myName: String?) {
+    func acceptLedger(_ message: Message, myName: String?, noun: String) {
         Task {
             await session.syncCards()
-            do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("创建账本失败", error) }
+            do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("创建\(noun)失败", error) }
         }
     }
 
-    func askName(_ completion: @escaping (String) -> Void) {
-        let alert = UIAlertController(title: "怎么称呼你？", message: "新账本会把你加为成员。", preferredStyle: .alert)
+    func askName(noun: String, _ completion: @escaping (String) -> Void) {
+        let alert = UIAlertController(title: "怎么称呼你？", message: "新\(noun)会把你加为成员。", preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "你的名字" }
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         alert.addAction(UIAlertAction(title: "好", style: .default) { [weak alert] _ in

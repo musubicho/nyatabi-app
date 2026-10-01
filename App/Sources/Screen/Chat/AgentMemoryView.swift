@@ -216,7 +216,7 @@ struct AgentMemoryView: View {
     }
 
     private func place(_ memory: CloudMemory) -> String? {
-        memory.ledgerId.map { ledgerNames[$0] ?? "已归档账本" }
+        memory.ledgerId.map { ledgerNames[$0] ?? "已归档" }
     }
 
     private func sorted(_ list: [CloudMemory]) -> [CloudMemory] {

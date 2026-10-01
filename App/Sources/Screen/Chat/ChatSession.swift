@@ -92,12 +92,12 @@ final class ChatSession {
 
     private static func toolStatus(_ name: String) -> String {
         switch name {
-        case "propose_ledger": "正在生成新账本卡片…"
+        case "propose_ledger": "正在生成新旅行卡片…"
         case "propose_repayment": "正在生成还款卡片…"
         case "propose_plans": "正在生成行程卡片…"
         case "propose_plan_changes": "正在生成改行程卡片…"
         case "propose_booking": "正在生成预订卡片…"
-        case "read_reference_conversation": "正在回看建账时的对话…"
+        case "read_reference_conversation": "正在回看新旅行对话…"
         default: "正在生成记账卡片…"
         }
     }

@@ -240,8 +240,8 @@ final class HomeViewController: UICollectionViewController {
     }
 
     private func confirmDelete(_ row: HomeRow) {
-        let sheet = UIAlertController(title: "删除「\(row.ledger.name)」？", message: "账本和其中的 \(row.expenseCount) 笔账目都会移除，可以撤销。", preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: "删除账本", style: .destructive) { [weak self] _ in
+        let sheet = UIAlertController(title: "删除「\(row.ledger.name)」？", message: "\(row.ledger.noun)和其中的 \(row.expenseCount) 笔账目都会移除，可以撤销。", preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "删除\(row.ledger.noun)", style: .destructive) { [weak self] _ in
             guard let self, perform({ try AppServices.store.deleteLedger(id: row.id) }) else { return }
             Toast.show("已删除「\(row.ledger.name)」") {
                 try AppServices.store.restoreLedger(id: row.id)
@@ -448,7 +448,7 @@ final class HomeViewController: UICollectionViewController {
                 actions.append(UIAction(title: row.ledger.isTrip ? "旅行设置" : "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
             }
             actions.append(UIMenu(options: .displayInline, children: [
-                UIAction(title: "删除账本", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete(row) }
+                UIAction(title: "删除\(row.ledger.noun)", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete(row) }
             ]))
             return UIMenu(children: actions)
         })
