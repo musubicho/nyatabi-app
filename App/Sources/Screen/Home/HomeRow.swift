@@ -35,7 +35,6 @@ struct HomeRow: Identifiable {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: now)
         let today = dayStart..<(calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400))
-        let month = calendar.dateInterval(of: .month, for: now).map { $0.start..<$0.end } ?? today
         return try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
             let stats = try LedgerStore.fetchStats(db, ledgerId: ledger.id)
             let settlement = try LedgerStore.fetchSettlement(db, ledgerId: ledger.id)
@@ -76,7 +75,8 @@ struct HomeRow: Identifiable {
                 row.openItems = try LedgerStore.openReceiptCount(db, ledgerId: ledger.id)
                 row.open = incomplete || (net?.minor ?? 0) != 0 || row.openItems > 0
             } else {
-                let monthStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: month)
+                let zone = HomePicker.zone(of: ledger)
+                let monthStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: LedgerMonth(now, in: zone).range(in: zone))
                 row.month = Money(minor: monthStats.categories.reduce(0) { $0 + $1.total.minor }, currency: monthStats.currency)
                 row.monthShares = shares(monthStats.categories)
                 row.todayItems = try Row.fetchAll(db, sql: """
