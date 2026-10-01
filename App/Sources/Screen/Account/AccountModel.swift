@@ -23,12 +23,21 @@ final class AccountModel {
         let nonce = nonce
         run {
             let idToken = try Self.credential(try result.get()).idToken
-            let session = try await AppServices.relay.signIn(appleIdToken: idToken, nonce: nonce)
-            let account = try await Self.bind(session, conflict: nil)
-            Keychain.write(session, account: Self.sessionKey)
-            self.isSignedIn = true
-            try await Self.syncAccount(account)
+            try await self.complete(session: try await AppServices.relay.signIn(appleIdToken: idToken, nonce: nonce))
         }
+    }
+
+    #if DEBUG
+    func signIn(debugSession session: String) {
+        run { try await self.complete(session: session) }
+    }
+    #endif
+
+    private func complete(session: String) async throws {
+        let account = try await Self.bind(session, conflict: nil)
+        Keychain.write(session, account: Self.sessionKey)
+        isSignedIn = true
+        try await Self.syncAccount(account)
     }
 
     func signOut() {

@@ -37,6 +37,11 @@ struct AISignInPanel: View {
                 }
             }
             AppleSignInButton()
+            #if DEBUG
+            if let session = Self.debugSession {
+                Button("Debug 登录") { account.signIn(debugSession: session) }.accessibilityIdentifier("signin-debug")
+            }
+            #endif
             HStack {
                 Button("用 LobeHub 账号") { lobehub.signIn() }
                     .foregroundStyle(Color.accentColor)
@@ -60,6 +65,13 @@ struct AISignInPanel: View {
         }
     }
 
+    #if DEBUG
+    private static var debugSession: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.firstIndex(of: "-debug-panel-session").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+    }
+    #endif
+
     private var title: String {
         if compact { return "登录后，AI 帮你填这一项" }
         return switch context {
@@ -75,6 +87,12 @@ struct AISignInPanel: View {
         } icon: {
             Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Color.matcha)
         }
+    }
+}
+
+extension UIApplication {
+    func dismissKeyboard() {
+        sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 

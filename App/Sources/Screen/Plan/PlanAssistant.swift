@@ -72,5 +72,6 @@ struct PlanAssistantBar: View {
         guard !trimmed.isEmpty || !images.isEmpty, !assistant.isRunning else { return }
         text = ""
         onSend(trimmed, images)
+        if assistant.pendingSignIn != nil { UIApplication.shared.dismissKeyboard() }
     }
 }

@@ -97,6 +97,7 @@ struct CreateLedgerView: View {
                             if let origin, let message = assistant.messages.last(where: { $0.isUser }) {
                                 pendingSend = (message.id, origin)
                             }
+                            if assistant.pendingSignIn != nil { UIApplication.shared.dismissKeyboard() }
                             if assistant.isRunning || assistant.pendingSignIn != nil { instruction = "" }
                         }, onStop: assistant.stop)
                         .frame(height: composerHeight)
