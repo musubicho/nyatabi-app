@@ -44,6 +44,7 @@ const samples: { group: string; text: string; plan: string | null; date?: string
   { group: 'canceled', text: '路过波上宫求了个御守 1000 日元，我付的', plan: null },
 ];
 
+const isPlanError = (message: string) => ['行程「', '不能挂', 'plan_date', '没有行程'].some(part => message.includes(part));
 const key = (title: unknown) => String(title ?? '').trim().toLowerCase();
 const apiKey = requireKey();
 const rows = [];
@@ -72,14 +73,14 @@ for (const [index, sample] of samples.entries()) {
     ? linked == null
     : key(linked) === key(sample.plan) && (sample.date == null || card.plan_date === sample.date));
   const row = { ...sample, card: card != null, linked, planDate: card?.plan_date ?? null, correct, wrongLink: sample.plan == null && linked != null,
-    errors, selfCorrected: errors.length > 0 && card != null, status: result.status, calls, texts };
+    errors, selfCorrected: errors.some(isPlanError) && card != null, status: result.status, calls, texts };
   rows.push(row);
   console.log(`${correct ? 'OK  ' : 'MISS'} [${sample.group}] ${sample.text} → ${card ? linked ?? '(no plan)' : '(no card)'}${row.planDate ? ` ${row.planDate}` : ''}${errors.length ? ` errors: ${errors.join(' / ')}` : ''}`);
 }
 const summary = {
   correct: rows.filter(r => r.correct).length, total: rows.length,
   wrongLinks: rows.filter(r => r.wrongLink).length, noCard: rows.filter(r => !r.card).length,
-  selfCorrections: rows.filter(r => r.selfCorrected).length, validationErrors: rows.reduce((n, r) => n + r.errors.length, 0),
+  selfCorrections: rows.filter(r => r.selfCorrected).length, validationErrors: rows.reduce((n, r) => n + r.errors.length, 0), planErrors: rows.reduce((n, r) => n + r.errors.filter(isPlanError).length, 0),
 };
 console.log(JSON.stringify(summary));
 if (process.argv[2]) save(process.argv[2], { model: model.id, baseUrl: model.baseUrl, date: new Date().toISOString(), summary, rows });

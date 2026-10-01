@@ -28,6 +28,13 @@ private func pendingCard(plan: String? = "美ら海水族館") throws -> (Ledger
     #expect(try other.acceptProposal(messageId: otherCard, ledgerId: otherLedger.id, plan: .declined).planId == nil)
 }
 
+@Test func aPlanFromAnotherLedgerIsNotLinked() throws {
+    let (store, ledger, _, _, card) = try pendingCard()
+    let (other, _) = try store.createLedger(name: "京都", currency: "JPY", startsOn: "2027-01-08", endsOn: "2027-01-12", myName: "innei")
+    let foreign = try store.createPlan(PlanDraft(ledgerId: other.id, kind: .sight, title: "清水寺", startDate: "2027-01-10"))
+    #expect(try store.acceptProposal(messageId: card, ledgerId: ledger.id, plan: .plan(foreign.id)).planId == nil)
+}
+
 @Test func aPlanDeletedBeforeAcceptingStillRecordsTheExpense() throws {
     let (store, ledger, aquarium, _, card) = try pendingCard()
     try store.deletePlan(id: aquarium.id)

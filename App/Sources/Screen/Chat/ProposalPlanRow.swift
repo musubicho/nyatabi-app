@@ -31,7 +31,7 @@ struct ProposalPlanValue: View {
                         }
                     }
                 }
-                Button("不挂到行程", role: .destructive) { onSelect(nil) }
+                Button("不挂到行程") { onSelect(nil) }
                     .accessibilityIdentifier("proposal-plan-none")
             } label: {
                 HStack(spacing: Spacing.xs) {
