@@ -114,13 +114,13 @@ extension HomeViewController {
         guard isViewLoaded else { return }
         setNeedsUpdateProperties()
         let target = target
-        targetButton.configuration?.image = target.flatMap { Self.chipCover(for: $0.ledger) }
-            ?? UIImage(systemName: "star.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))?
-                .withTintColor(.tintColor, renderingMode: .alwaysOriginal)
+        let newTrip = MusubiIcon.uiImage(for: "airplane").map { $0.imageAsset?.image(with: traitCollection) ?? $0 }
+        targetButton.configuration?.image = (target.flatMap { UIImage(named: "cover-" + LedgerCovers.cover(type: $0.ledger.type, name: $0.ledger.name)) } ?? newTrip)
+            .map { Self.chipImage($0) }
         var name = AttributedString((target?.ledger.name ?? "新旅行") + " ")
-        name.font = .systemFont(ofSize: 15, weight: .medium)
+        name.font = .systemFont(ofSize: 13, weight: .medium)
         name.foregroundColor = .label
-        let chevron = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))?
+        let chevron = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .semibold))?
             .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
         targetButton.configuration?.attributedTitle = name + AttributedString(NSAttributedString(attachment: NSTextAttachment(image: chevron ?? UIImage())))
         targetButton.accessibilityLabel = target.map { "发到 \($0.ledger.name) 的对话" } ?? "新旅行"
@@ -131,12 +131,12 @@ extension HomeViewController {
                 self?.updateComposer()
             })
         }
-        let newTrip = UIAction(title: "新旅行", image: UIImage(systemName: "star"), state: target == nil ? .on : .off) { [weak self] _ in
+        let newTripAction = UIAction(title: "新旅行", image: MusubiIcon.uiImage(for: "airplane"), state: target == nil ? .on : .off) { [weak self] _ in
             self?.targetChoice = .newTrip
             self?.targetChosenExplicitly = true
             self?.updateComposer()
         }
-        let menu = UIMenu(children: [actions.filter(\.0).map(\.1), actions.filter { !$0.0 }.map(\.1), [newTrip]]
+        let menu = UIMenu(children: [actions.filter(\.0).map(\.1), actions.filter { !$0.0 }.map(\.1), [newTripAction]]
             .filter { !$0.isEmpty }.map { UIMenu(options: .displayInline, children: $0) })
         targetButton.menu = menu
         composer.targetMenu = menu
@@ -152,13 +152,12 @@ extension HomeViewController {
         }
     }
 
-    static func chipCover(for ledger: Ledger) -> UIImage? {
-        guard let cover = UIImage(named: "cover-" + LedgerCovers.cover(type: ledger.type, name: ledger.name)) else { return nil }
-        let side: CGFloat = 22
-        let scale = min(side / cover.size.width, side / cover.size.height)
-        let size = CGSize(width: cover.size.width * scale, height: cover.size.height * scale)
+    static func chipImage(_ image: UIImage) -> UIImage {
+        let side: CGFloat = 20
+        let scale = min(side / image.size.width, side / image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-            cover.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+            image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
         }.withRenderingMode(.alwaysOriginal)
     }
 

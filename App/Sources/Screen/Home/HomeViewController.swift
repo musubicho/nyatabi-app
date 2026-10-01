@@ -66,7 +66,7 @@ final class HomeViewController: UICollectionViewController {
         newTrip.accessibilityIdentifier = "home-new-trip"
         let newLedger = UIAction(title: "新账本", image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.create(.ledger) }
         newLedger.accessibilityIdentifier = "home-new-ledger"
-        let joinNearby = UIAction(title: "加入附近的旅行或账本", image: UIImage(systemName: "person.2.wave.2")) { [weak self] _ in
+        let joinNearby = UIAction(title: "加入附近的旅行或账本", image: MusubiIcon.uiImage(for: "person.2.wave.2")) { [weak self] _ in
             self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
         }
         joinNearby.accessibilityIdentifier = "home-join-nearby"
@@ -87,7 +87,10 @@ final class HomeViewController: UICollectionViewController {
         #endif
         let profile = UIBarButtonItem(customView: profileButton)
         navigationItem.rightBarButtonItems = [profile, .fixedSpace(0), add]
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.refreshProfile() }
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
+            self.refreshProfile()
+            self.updateComposer()
+        }
     }
 
     @available(*, unavailable)
