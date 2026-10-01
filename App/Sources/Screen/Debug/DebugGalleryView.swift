@@ -90,6 +90,13 @@ struct DebugGalleryView: View {
             Section("失败") {
                 FailedMessageView(text: "", error: "HTTP 401: invalid api key", onRetry: {})
                 FailedMessageView(text: "已经输出的一部分内容……", error: "已停止", onRetry: {})
+                FailedMessageView(text: "", error: "compactionInvalid", onRetry: {})
+            }
+            Section("状态") {
+                AgentStatusView(status: .thinking)
+                AgentStatusView(status: .compacting)
+                AgentStatusView(status: .working("正在生成记账卡片…"))
+                CompactionDividerView()
             }
         case .mapPreview:
             if let single = f.mapPins.first(where: { $0.expenses.count == 1 }) {

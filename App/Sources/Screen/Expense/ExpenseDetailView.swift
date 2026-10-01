@@ -104,7 +104,7 @@ struct ExpenseDetailView: View {
         let category = detail.expense.category
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.s) {
-                Image(CategoryStyle.illustration(for: category))
+                Image(decorative: CategoryStyle.illustration(for: category))
                     .resizable()
                     .scaledToFit()
                     .frame(width: 28, height: 28)

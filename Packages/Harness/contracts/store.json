@@ -154,6 +154,7 @@
               "runId": "$R1",
               "boundary": "input",
               "sessionId": "$S1",
+              "compacted": false,
               "newSession": {
                 "configurationKey": "k",
                 "systemPrompt": "p",
@@ -176,6 +177,7 @@
               "runId": "$R1",
               "boundary": "tools:x",
               "sessionId": "$S1",
+              "compacted": false,
               "newSession": null,
               "expectedLatestRequestId": null,
               "originalSessionId": null,
@@ -193,6 +195,7 @@
               "runId": "$R1",
               "boundary": "tools:y",
               "sessionId": "$S1",
+              "compacted": false,
               "newSession": null,
               "expectedLatestRequestId": 1,
               "originalSessionId": null,
@@ -243,6 +246,7 @@
               "runId": "$R1",
               "boundary": "input",
               "sessionId": "$S1",
+              "compacted": false,
               "newSession": {
                 "configurationKey": "k",
                 "systemPrompt": "p",
@@ -292,6 +296,7 @@
               "runId": "$R1",
               "boundary": "input",
               "sessionId": "$S1",
+              "compacted": false,
               "newSession": {
                 "configurationKey": "k",
                 "systemPrompt": "p",
@@ -314,6 +319,7 @@
               "runId": "$R1",
               "boundary": "tools:x",
               "sessionId": "$S2",
+              "compacted": false,
               "newSession": {
                 "configurationKey": "k",
                 "systemPrompt": "p",
@@ -336,6 +342,7 @@
               "runId": "$R1",
               "boundary": "tools:x",
               "sessionId": "$S2",
+              "compacted": false,
               "newSession": {
                 "configurationKey": "k",
                 "systemPrompt": "p",
@@ -367,6 +374,7 @@
               "runId": "$R1",
               "boundary": "input",
               "sessionId": "$S1",
+              "compacted": false,
               "newSession": {
                 "configurationKey": "k",
                 "systemPrompt": "p",
@@ -398,6 +406,7 @@
               "runId": "$R1",
               "boundary": "input",
               "sessionId": "$S1",
+              "compacted": false,
               "newSession": null,
               "expectedLatestRequestId": 1,
               "originalSessionId": null,

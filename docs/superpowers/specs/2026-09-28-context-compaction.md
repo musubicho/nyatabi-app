@@ -4,7 +4,9 @@
 
 ## 行为
 
-UI 仍是每个账本一条线性历史。压缩不删除 message、agentTranscript、图片、工具执行记录或旧请求快照，不新增可见消息。
+UI 仍是每个账本一条线性历史。压缩不删除 message、agentTranscript、图片、工具执行记录或旧请求快照。封存压缩后的首个请求时，同一事务写入一条 kind=compaction 的 message，时间早于触发本轮的用户消息 1ms，UI 画成「较早的对话已整理」分隔线；它不进入模型上下文。
+
+整理前后 harness 各发一个 `compaction_start` / `compaction_end` 事件（end 在封存之后），App 在回复位置显示「正在整理较早的对话…」。整理失败的错误码是 `compactionInvalid`，App 显示「历史整理未完成」卡片。
 
 在新的用户请求发送前评估历史。已有封存请求的重试、工具循环与未完成工具调用不压缩。若压缩阶段失败、尚未封存主请求，重试仍可重新整理。
 

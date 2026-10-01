@@ -58,6 +58,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                     switch event {
                     case .ledgerDraft(let data), .planDraft(let data): try await self?.receive(try JSONDecoder().decode(Draft.self, from: data))
                     case .agent(let event): if case .textDelta(_, let delta) = event.kind { await self?.append(delta) }
+                    case .compaction: break
                     }
                 })
                 session = runtime

@@ -44,6 +44,8 @@ push 到 `main` 后，`.github/workflows/testflight.yml` 在 self-hosted runner 
 - `Server/`：Relay 与 Cloud 服务端（Tsuki + Postgres）
 - `scripts/`：`cloud-e2e.sh` 真机端到端脚本
 
+`App/Resources/MusubiIcons.xcassets` 是从独立的 `icon-workshop` 导入的圆润 SVG 图标，覆盖全部 24 个消费分类和 7 个行程类型，附带深浅色资源。`App/Sources/Shared/MusubiIcon.swift` 统一处理 SwiftUI 和 UIKit 的图标替换；后续打磨原稿后，从工坊重新导出同名资源即可更新。
+
 - [Roadmap：从账本演进到 AI Travel OS](ROADMAP.md)
 - [产品 Spec v0.2](docs/product/product-spec-v0.2.md)
 - [技术 Spec v0.1 讨论稿](docs/technical/technical-spec-v0.1.md)

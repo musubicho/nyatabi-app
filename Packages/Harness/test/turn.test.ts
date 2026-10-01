@@ -56,6 +56,7 @@ test('runTurn seals context, validates and commits a proposal, then prepares the
     { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false });
   assert.deepEqual(await turn.result, { status: 'complete' });
   assert.deepEqual(store.requests.map(r => r.boundary), ['input', 'tools:R1:2']);
+  assert.deepEqual(store.requests.map(r => r.compacted), [false, false]);
   assert.deepEqual(store.transcript.map(e => e.message.role), ['user', 'assistant', 'toolResult', 'assistant']);
   assert.deepEqual([...store.executions.values()].map(e => e.isError), [false]);
   assert.match(JSON.stringify(requests[0].messages), /<ledger name=\\"京都\\"/);
@@ -242,6 +243,32 @@ test('a conversation whose last request neared the 200K token cap is compacted e
   };
   assert.equal(await run(165_000), '之前聊了五轮。');
   assert.equal(await run(150_000), '');
+});
+
+test('compaction tells the host when it starts and ends, and marks the request it seals', async () => {
+  const store = new MemoryStore('C1');
+  pastTurns(store, 5, i => `第 ${i} 轮`, { input: 1, cacheRead: 0, cacheWrite: 0, output: 1, request: { input: 2000, cacheRead: 163_000, cacheWrite: 0 } });
+  store.begin('R1', '继续');
+  const events: any[] = [];
+  const result = await runTurn(host(store, [say('<summary>之前聊了五轮。</summary>'), say('好。')], [], events),
+    { runId: 'R1', conversationId: 'C1', scope, model: { ...model, contextWindow: 1_000_000 }, apiKey: 'k', env, recover: false }).result;
+  assert.deepEqual(result, { status: 'complete' });
+  const types = events.map(e => e.type);
+  assert.deepEqual(types.slice(0, 2), ['compaction_start', 'compaction_end']);
+  assert.ok(types.indexOf('text') > 1);
+  assert.deepEqual(store.requests.map(r => r.compacted), [true]);
+});
+
+test('a compaction that writes no summary fails the turn with the compactionInvalid code', async () => {
+  const store = new MemoryStore('C1');
+  pastTurns(store, 5, i => `第 ${i} 轮`, { input: 1, cacheRead: 0, cacheWrite: 0, output: 1, request: { input: 2000, cacheRead: 163_000, cacheWrite: 0 } });
+  store.begin('R1', '继续');
+  const events: any[] = [];
+  const result = await runTurn(host(store, [say('')], [], events),
+    { runId: 'R1', conversationId: 'C1', scope, model: { ...model, contextWindow: 1_000_000 }, apiKey: 'k', env, recover: false }).result;
+  assert.deepEqual(result, { status: 'failed', error: 'compactionInvalid' });
+  assert.deepEqual(events.map(e => e.type), ['compaction_start']);
+  assert.equal(store.requests.length, 0);
 });
 
 test('compaction appends an instruction to the session as it stands, so the prefix stays cached, and the summary opens the next session', async () => {

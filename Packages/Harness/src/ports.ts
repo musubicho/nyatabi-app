@@ -88,6 +88,7 @@ export interface SealRequest {
   runId: string;
   boundary: string;
   sessionId: string;
+  compacted: boolean;
   newSession: { configurationKey: string; systemPrompt: string; coveredSequence: number; summary: string } | null;
   expectedLatestRequestId: number | null;
   originalSessionId: string | null;

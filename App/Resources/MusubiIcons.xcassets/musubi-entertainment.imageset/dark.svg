@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#EFE4D7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <title>娱乐</title>
+  <path d="M15 13h18c6 0 8 6 10 16 2 10-4 13-9 6l-3-4H17l-3 4c-5 7-11 4-9-6 2-10 4-16 10-16Z" />
+  <path d="M15 20v8M11 24h8" stroke="#E0A526" />
+  <circle cx="31" cy="21" r="1.5" fill="#FF7A5C" stroke="#FF7A5C" />
+  <circle cx="36" cy="26" r="1.5" fill="#FF7A5C" stroke="#FF7A5C" />
+  <path d="M21 18h6M24 13V9q0-4 5-4" />
+</svg>

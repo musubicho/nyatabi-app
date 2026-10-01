@@ -106,9 +106,55 @@ struct HarnessSessionTests {
         #expect(try store.memories(ledgerId: ledger.id).map(\.key) == ["dining.split"])
         await session.close()
     }
+
+    @Test func aCompactingTurnReportsCompactionAndLeavesAMarker() async throws {
+        let store = try LedgerStore.inMemory()
+        let ledger = try store.createLedger(name: "京都", currency: "JPY", myName: "小明").ledger
+        let conversation = try store.openConversation(ledgerId: ledger.id).id
+        let server = try ScriptedModelServer(replies: Array(repeating: ScriptedModelServer.say("好"), count: 4)
+            + [ScriptedModelServer.say("<summary>之前聊了四轮。</summary>"), ScriptedModelServer.say("好。")])
+        let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!, contextWindow: 1_000_000)
+        let events = EventLog()
+        let session = try HarnessSession(model: model, apiKey: "test-key", ports: { target, method, arguments in
+            try store.harnessCall(target: target, method: method, arguments: arguments)
+        }, onEvent: { event in await events.append(event) })
+        let environment = HarnessEnvironment(actorId: store.actorId.description)
+        func turn(_ text: String) async throws -> PreparedAgentRun {
+            let prepared = try store.beginAgentRun(conversationId: conversation, text: text)
+            let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
+                                                   scope: .ledger(id: ledger.id.description), recover: false, environment: environment)
+            #expect(result == .complete, "\(result)")
+            try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
+            return prepared
+        }
+        for index in 0..<4 { _ = try await turn("第 \(index) 轮") }
+        try await store.writer.write { db in
+            let row = try Row.fetchOne(db, sql: "SELECT id, payload FROM agentTranscript WHERE conversationId = ? ORDER BY sequence DESC LIMIT 1",
+                                       arguments: [conversation.description])!
+            var message = try JSONSerialization.jsonObject(with: Data((row["payload"] as String).utf8)) as! [String: Any]
+            message["usage"] = ["input": 1, "output": 1, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 2,
+                                "request": ["input": 2000, "cacheRead": 170_000, "cacheWrite": 0],
+                                "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]]
+            let payload = String(decoding: try JSONSerialization.data(withJSONObject: message), as: UTF8.self)
+            try db.execute(sql: "UPDATE agentTranscript SET payload = ? WHERE id = ?", arguments: [payload, row["id"] as String])
+        }
+        let compacting = try await turn("继续")
+        #expect(await events.compactions == [true, false])
+        let kinds = try await store.writer.read { db in
+            try Message.filter(Column("conversationId") == conversation.description).order(Column("createdAt")).fetchAll(db).suffix(3).map(\.kind)
+        }
+        #expect(kinds == [.compaction, .text, .text])
+        let marker = try await store.writer.read { try Message.filter(sql: "kind = 'compaction'").fetchOne($0) }
+        #expect(marker?.agentRunId == compacting.run.id)
+        await session.close()
+    }
 }
 
 actor EventLog {
     private(set) var count = 0
-    func append(_ event: HarnessEvent) { count += 1 }
+    private(set) var compactions: [Bool] = []
+    func append(_ event: HarnessEvent) {
+        count += 1
+        if case .compaction(let started) = event { compactions.append(started) }
+    }
 }

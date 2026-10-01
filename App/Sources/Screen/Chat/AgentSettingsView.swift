@@ -60,7 +60,7 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         guard presentingViewController != nil, navigationController?.viewControllers.first === self else { return }
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "完成", primaryAction: UIAction { [weak self] _ in
+        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
             self?.dismiss(animated: true)
         })
     }

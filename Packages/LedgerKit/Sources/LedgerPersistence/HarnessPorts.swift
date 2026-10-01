@@ -236,6 +236,10 @@ extension LedgerStore {
                 try db.execute(sql: "INSERT INTO contextSession(id,conversationId,configurationKey,systemPrompt,createdAt,coveredSequence,summary) VALUES (?, ?, ?, ?, ?, ?, ?)",
                                arguments: [sessionId, run.conversationId.description, key, prompt, run.createdAt, covered, summary])
             }
+            if request["compacted"] as? Bool == true, let user = try Message.fetchOne(db, key: run.userMessageId.description) {
+                try Message(id: EntityID(), conversationId: run.conversationId, role: .assistant, text: "", status: .complete,
+                            createdAt: user.createdAt.addingTimeInterval(-0.001), updatedAt: Date(), kind: .compaction, agentRunId: run.id).insert(db)
+            }
             try db.execute(sql: "INSERT INTO contextRequest(sessionId,runId,boundary,snapshot,contributions,createdAt) VALUES (?,?,?,?,?,?)",
                            arguments: [sessionId, runId, boundary, snapshot, contributionsJSON, Date()])
             // Each session's newest request is the frozen prefix the conversation continues from, so it stays.

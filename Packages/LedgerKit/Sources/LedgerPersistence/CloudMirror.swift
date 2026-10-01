@@ -100,7 +100,8 @@ extension LedgerStore {
                 try message.save(db)
                 local.append((server, message.id))
             }
-            for (server, id) in local {
+            // User rows go first so each run is created with its own user message; a compaction row sits 1ms before it.
+            for (server, id) in local.filter({ $0.0.role == .user }) + local.filter({ $0.0.role != .user }) {
                 guard let runId = server.agentRunId else { continue }
                 let userMessageId = server.role == .user ? id : try Self.latestUserMessage(db, conversationId, before: date(server.createdAt))
                 guard let userMessageId, try Self.ensureCloudRun(db, conversationId, runId, userMessageId: userMessageId, at: date(server.createdAt)) else { continue }

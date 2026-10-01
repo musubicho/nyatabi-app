@@ -29,7 +29,7 @@ extension ChatViewController {
 
     func refreshProviderState() {
         let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? "AI 暂不可用" : nil)
-        composer.notice = session.toolStatus ?? unavailable ?? quotaNotice
+        composer.notice = unavailable ?? quotaNotice
         composer.isEnabled = unavailable == nil && !quotaExceeded
         if AISource.current == .lobehub {
             let name = LobeHub.storedModel?.name ?? "LobeHub"

@@ -130,7 +130,7 @@ struct MetaChip: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            if let image { Image(image).resizable().scaledToFit().frame(width: 22, height: 22) }
+            if let image { Image(decorative: image).resizable().scaledToFit().frame(width: 22, height: 22) }
             Text(title).font(.subheadline.weight(.medium)).foregroundStyle(tint)
         }
         .padding(.leading, image == nil ? 12 : 6).padding(.trailing, 12).padding(.vertical, 6)
@@ -147,7 +147,7 @@ struct CategoryGrid: View {
                 let on = category == preset.name
                 Button { category = on ? "" : preset.name } label: {
                     VStack(spacing: 3) {
-                        Image(CategoryStyle.illustration(for: preset.name)).resizable().scaledToFit().frame(width: 34, height: 34)
+                        Image(decorative: CategoryStyle.illustration(for: preset.name)).resizable().scaledToFit().frame(width: 34, height: 34)
                         Text(preset.name).font(.caption).foregroundStyle(on ? Color.accentColor : Color(uiColor: .label))
                             .fontWeight(on ? .semibold : .regular).lineLimit(1)
                     }

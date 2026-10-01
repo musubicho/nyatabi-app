@@ -5,6 +5,11 @@ import LedgerDomain
 import LedgerPersistence
 import LedgerSync
 
+enum AgentStatus: Equatable {
+    case thinking, compacting
+    case working(String)
+}
+
 @MainActor
 final class ChatSession {
     let scope: ChatScope
@@ -22,7 +27,8 @@ final class ChatSession {
     private var lastFlush = Date.distantPast
     private var localStreamingMessageId: EntityID?
     private var localStreamingText = ""
-    private var localToolStatus: String?
+    private var localToolName: String?
+    private var localCompacting = false
     var onStreamingUpdate: ((EntityID, String) -> Void)?
     var onStreamingStateChange: (() -> Void)?
     var onRunError: ((String) -> Void)?
@@ -31,10 +37,12 @@ final class ChatSession {
     var isStreaming: Bool { cloud?.isRunning ?? (task != nil) }
     var streamingMessageId: EntityID? { cloud.map(\.streamingMessageId) ?? localStreamingMessageId }
     var streamingText: String { cloud?.streamingText ?? localStreamingText }
-    var toolStatus: String? {
-        guard let cloud else { return localToolStatus }
-        if let name = cloud.toolName { return Self.toolStatus(name) }
-        return cloud.isRunning && !cloud.isConnected ? "连接中…" : nil
+    var status: AgentStatus? {
+        guard isStreaming else { return nil }
+        if cloud?.isCompacting ?? localCompacting { return .compacting }
+        if let name = cloud?.toolName ?? localToolName { return .working(Self.toolStatus(name)) }
+        if cloud?.isConnected == false { return .working("连接中…") }
+        return streamingMessageId == nil || streamingText.isEmpty ? .thinking : nil
     }
 
     init(scope: ChatScope, defaultTargetId: EntityID? = nil) throws {
@@ -211,7 +219,11 @@ final class ChatSession {
                     try store.harnessCall(target: target, method: method, arguments: arguments)
                 }, onEvent: { [weak self] event in
                     guard let self else { throw CancellationError() }
-                    if case .agent(let agentEvent) = event { try await self.handleEvent(agentEvent) }
+                    switch event {
+                    case .agent(let agentEvent): try await self.handleEvent(agentEvent)
+                    case .compaction(let started): await self.setCompacting(started)
+                    case .ledgerDraft, .planDraft: break
+                    }
                 })
                 self.runtime = runtime
                 let harnessScope: HarnessScope = switch scope {
@@ -251,9 +263,15 @@ final class ChatSession {
             activeTextId = nil
             activeText = ""
             localStreamingMessageId = nil
-            localToolStatus = nil
+            localToolName = nil
+            localCompacting = false
             onStreamingStateChange?()
         }
+        onStreamingStateChange?()
+    }
+
+    private func setCompacting(_ compacting: Bool) {
+        localCompacting = compacting
         onStreamingStateChange?()
     }
 
@@ -281,14 +299,14 @@ final class ChatSession {
             }
         case .messageEnded:
             if let id = localStreamingMessageId {
-                localStreamingMessageId = nil
                 onStreamingUpdate?(id, activeText)
+                localStreamingMessageId = nil
             }
         case .toolStarted(let call):
-            localToolStatus = Self.toolStatus(call.name)
+            localToolName = call.name
             onStreamingStateChange?()
         case .toolEnded:
-            localToolStatus = nil
+            localToolName = nil
             onStreamingStateChange?()
         case .messageStarted, .settled: break
         }

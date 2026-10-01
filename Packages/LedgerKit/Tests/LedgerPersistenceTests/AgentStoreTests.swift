@@ -415,3 +415,17 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
         try store.writer.read { try LedgerStore.proposalReceipt($0, id: receipt.id.description, conversationId: EntityID(), ledgerId: ledger.id) }
     }
 }
+
+@Test func compactedSealLeavesACompactionMessageBeforeTheRunsUserMessage() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, conversation, prepared) = try setup(store)
+    try store.harnessSealContext([
+        "runId": prepared.run.id.description, "boundary": "input", "sessionId": EntityID().description, "compacted": true,
+        "newSession": ["configurationKey": "k", "systemPrompt": "p", "coveredSequence": 4, "summary": "之前聊了五轮。"],
+        "entries": [Any](), "contributions": [Any](),
+    ])
+    let messages = try store.writer.read { try Message.filter(Column("conversationId") == conversation.description).order(Column("createdAt")).fetchAll($0) }
+    #expect(messages.map(\.kind) == [.compaction, .text])
+    #expect(messages.first?.role == .assistant)
+    #expect(messages.first?.agentRunId == prepared.run.id)
+}

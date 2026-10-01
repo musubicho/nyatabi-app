@@ -4,7 +4,7 @@ import type {
 } from '../../src/ports.ts';
 
 interface Entry { id: string; sequence: number; runId: string | null; source: string | null; message: Record<string, any> }
-interface Request { id: number; sessionId: string; runId: string; boundary: string; entries: SnapshotEntry[]; contributions: Contribution[] }
+interface Request { id: number; sessionId: string; runId: string; boundary: string; compacted: boolean; entries: SnapshotEntry[]; contributions: Contribution[] }
 
 export class MemoryStore implements HarnessStore {
   transcript: Entry[] = [];
@@ -75,7 +75,7 @@ export class MemoryStore implements HarnessStore {
       if ((current?.id ?? null) !== request.originalSessionId || currentRequest !== request.originalRequestId) throw new StoreError('staleRun');
       this.sessions.push({ id: request.sessionId, ...request.newSession });
     }
-    this.requests.push({ id: this.requests.length + 1, sessionId: request.sessionId, runId: request.runId, boundary: request.boundary,
+    this.requests.push({ id: this.requests.length + 1, sessionId: request.sessionId, runId: request.runId, boundary: request.boundary, compacted: request.compacted,
       entries: request.entries, contributions: request.contributions });
   }
 

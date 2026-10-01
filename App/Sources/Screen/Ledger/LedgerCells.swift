@@ -7,7 +7,7 @@ struct ExpenseRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            Image(row.kind == .transfer ? "category-transfer" : CategoryStyle.illustration(for: row.category))
+            Image(decorative: row.kind == .transfer ? "musubi-transfer" : CategoryStyle.illustration(for: row.category))
                 .resizable()
                 .scaledToFit()
                 .frame(width: 32, height: 32)
@@ -20,7 +20,9 @@ struct ExpenseRowView: View {
                 }
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 if row.placeId != nil {
-                    Label(placeLabel, systemImage: "mappin.and.ellipse")
+                    Label { Text(placeLabel) } icon: {
+                        MusubiIcon(symbol: "mappin.and.ellipse", size: 14, monochrome: true)
+                    }
                         .font(.caption).lineLimit(1)
                         .labelStyle(PlaceLabelStyle())
                         .foregroundStyle(.secondary)

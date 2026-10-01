@@ -7,6 +7,7 @@ import UIKit
 final class ChatViewController: UIViewController {
     private enum Section { case main }
     private static let referenceItem = EntityID(rawValue: 0)
+    private static let statusItem = EntityID(rawValue: 1)
     enum PlaceLookup { case searching, candidates([Candidate]) }
 
     let session: ChatSession
@@ -24,6 +25,7 @@ final class ChatViewController: UIViewController {
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     private var acceptingProposal: EntityID?
     private var images: [EntityID: [UIImage]] = [:]
+    private var shownStatus: AgentStatus?
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
         try self.init(scope: .ledger(ledger), composer: composer)
@@ -31,6 +33,7 @@ final class ChatViewController: UIViewController {
 
     init(scope: ChatScope, defaultTargetId: EntityID? = nil, composer: ChatComposerView? = nil) throws {
         self.composer = composer ?? ChatComposerView()
+        if composer == nil { self.composer.placeholder = scope.placeholder }
         focusOnArrival = composer != nil
         session = try ChatSession(scope: scope, defaultTargetId: defaultTargetId)
         super.init(nibName: nil, bundle: nil)
@@ -249,9 +252,16 @@ final class ChatViewController: UIViewController {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)
                     .frame(height: 30)
-                    .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                    .background(Color.cardBackground, in: Capsule())
                     .frame(maxWidth: .infinity)
             }
+        }
+        let status = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [unowned self] cell, _, _ in
+            let status = shownStatus ?? .thinking
+            cell.contentConfiguration = UIHostingConfiguration { AgentStatusView(status: status) }.margins(.vertical, 2)
+        }
+        let divider = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, _, _ in
+            cell.contentConfiguration = UIHostingConfiguration { CompactionDividerView() }
         }
         let plans = planProposalRegistration()
         let planChanges = planChangesRegistration()
@@ -281,7 +291,8 @@ final class ChatViewController: UIViewController {
                 }
             }
         }
-        let cards = [MessageKind.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges]
+        let cards = [MessageKind.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
+                     .compaction: divider]
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, id in
             let cell = dequeue(collectionView, indexPath, id)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
@@ -291,6 +302,9 @@ final class ChatViewController: UIViewController {
         func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: EntityID) -> UICollectionViewCell {
             if id == Self.referenceItem {
                 return collectionView.dequeueConfiguredReusableCell(using: reference, for: indexPath, item: id)
+            }
+            if id == Self.statusItem {
+                return collectionView.dequeueConfiguredReusableCell(using: status, for: indexPath, item: id)
             }
             guard let message = messages[id] else { return UICollectionViewCell() }
             if let card = cards[message.kind] {
@@ -309,6 +323,7 @@ final class ChatViewController: UIViewController {
 
     private func bindSession() {
         session.onStreamingUpdate = { [weak self] id, text in
+            self?.refreshStatus()
             guard let self, let indexPath = dataSource.indexPath(for: id),
                   let cell = collectionView.cellForItem(at: indexPath) as? AssistantMessageCell else { return }
             cell.configure(text: text, streaming: session.streamingMessageId == id)
@@ -317,6 +332,7 @@ final class ChatViewController: UIViewController {
             guard let self else { return }
             composer.isStreaming = session.isStreaming
             refreshProviderState()
+            refreshStatus()
         }
         session.onConversationChange = { [weak self] in
             self?.observation = nil
@@ -343,6 +359,10 @@ final class ChatViewController: UIViewController {
         snapshot.appendSections([.main])
         if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
         snapshot.appendItems(list.map(\.id))
+        let status = session.status
+        if status != nil { snapshot.appendItems([Self.statusItem]) }
+        if status != shownStatus, shownStatus != nil, status != nil { snapshot.reconfigureItems([Self.statusItem]) }
+        shownStatus = status
         let existing = Set(dataSource.snapshot().itemIdentifiers)
         var reload: [EntityID] = []
         var reconfigure: [EntityID] = []
@@ -361,6 +381,21 @@ final class ChatViewController: UIViewController {
         }
     }
 
+    private func refreshStatus() {
+        let status = session.status
+        var snapshot = dataSource.snapshot()
+        guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
+        // The reply row arrives through the database observation a run loop later; apply(_:) swaps the two in one snapshot.
+        if status == nil, let id = session.streamingMessageId, snapshot.indexOfItem(id) == nil { return }
+        switch (shownStatus, status) {
+        case (nil, .some): snapshot.appendItems([Self.statusItem])
+        case (.some, nil): snapshot.deleteItems([Self.statusItem])
+        default: snapshot.reconfigureItems([Self.statusItem])
+        }
+        shownStatus = status
+        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in self?.scrollToBottomIfPinned() }
+    }
+
     private func userImages(_ messageId: EntityID) -> [UIImage] {
         if let cached = images[messageId] { return cached }
         let loaded = ((try? AppServices.store.messageImages(messageId: messageId)) ?? []).compactMap(UIImage.init(data:))
@@ -374,6 +409,7 @@ final class ChatViewController: UIViewController {
         if message.kind == .repayment { return 4 }
         if message.kind == .planProposal { return 6 }
         if message.kind == .planChanges { return 7 }
+        if message.kind == .compaction { return 8 }
         return switch (message.role, message.status) {
         case (.user, _): 0
         case (.assistant, .failed): 1

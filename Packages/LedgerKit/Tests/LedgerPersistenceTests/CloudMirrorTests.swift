@@ -179,3 +179,18 @@ private func messages(_ store: LedgerStore, _ conversationId: EntityID) throws -
     try store.forgetMemory(id: "a/user/old")
     #expect(try store.cloudImportMemories().map(\.key) == ["split"])
 }
+
+@Test func aCompactionRowLinksItsRunToThatRunsUserMessage() throws {
+    let store = try LedgerStore.inMemory()
+    let chat = try store.openCloudConversation(scope: .home)
+    let (first, second) = (EntityID(), EntityID())
+    let (firstUser, secondUser) = (EntityID(), EntityID())
+    try store.mirrorCloudMessages(conversationId: chat.id, [
+        cloudMessage(firstUser, role: .user, text: "你好", runId: first, at: 500),
+        cloudMessage(EntityID(), text: "好", runId: first, agentMessageId: "\(first):1", at: 600),
+        cloudMessage(EntityID(), kind: .compaction, runId: second, at: 999),
+        cloudMessage(secondUser, role: .user, text: "继续", runId: second, at: 1000),
+    ], activeRunId: nil)
+    let linked = try store.writer.read { try String.fetchOne($0, sql: "SELECT userMessageId FROM agentRun WHERE id = ?", arguments: [second.description]) }
+    #expect(linked == secondUser.description)
+}

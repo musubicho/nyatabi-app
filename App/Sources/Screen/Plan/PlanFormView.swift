@@ -138,7 +138,9 @@ struct PlanFormView: View {
                 ForEach(PlanKind.allCases, id: \.self) { option in
                     let on = option == kind
                     Button { kind = option } label: {
-                        Label(PlanStyle.label(for: option), systemImage: PlanStyle.symbol(for: option))
+                        Label { Text(PlanStyle.label(for: option)) } icon: {
+                            MusubiIcon(symbol: PlanStyle.symbol(for: option), size: 20)
+                        }
                             .font(.subheadline.weight(on ? .semibold : .regular))
                             .padding(.horizontal, 12).frame(height: 36)
                             .foregroundStyle(on ? Color.accentColor : Color(uiColor: .label))

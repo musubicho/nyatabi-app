@@ -29,6 +29,7 @@ public final class CloudChat {
     public private(set) var streamingMessageId: EntityID?
     public private(set) var streamingText = ""
     public private(set) var toolName: String?
+    public private(set) var isCompacting = false
     public private(set) var isRunning = false
     public private(set) var isConnected = true
     public private(set) var quota: CloudQuota?
@@ -292,6 +293,7 @@ public final class CloudChat {
             finished.removeAll()
             streamingMessageId = nil
             streamingAgentId = nil
+            isCompacting = false
             runId = next
             frames = await socket.subscribe(runId: next, after: 0)
         }
@@ -340,6 +342,10 @@ public final class CloudChat {
             toolName = nil
             scheduleRefresh()
             onChange?()
+        case "compaction_start", "compaction_end":
+            isCompacting = event.type == "compaction_start"
+            if !isCompacting { scheduleRefresh() }
+            onChange?()
         default:
             break
         }
@@ -352,6 +358,7 @@ public final class CloudChat {
         streamingAgentId = nil
         streamingText = ""
         toolName = nil
+        isCompacting = false
         texts.removeAll()
         finished.removeAll()
         onChange?()

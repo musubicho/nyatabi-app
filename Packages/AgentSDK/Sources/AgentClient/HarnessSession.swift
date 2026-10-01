@@ -24,6 +24,7 @@ public enum HarnessEvent: Sendable {
     case agent(AgentEvent)
     case ledgerDraft(Data)
     case planDraft(Data)
+    case compaction(started: Bool)
 }
 
 /// Runs the TypeScript harness in JavaScriptCore. Storage and ledger reads stay on the Swift side behind `ports`.
@@ -115,6 +116,8 @@ public actor HarnessSession {
             if let type = object?["type"] as? String, type == "ledger_draft" || type == "plan_draft" {
                 let draft = try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])
                 try await onEvent(type == "plan_draft" ? .planDraft(draft) : .ledgerDraft(draft))
+            } else if let type = object?["type"] as? String, type == "compaction_start" || type == "compaction_end" {
+                try await onEvent(.compaction(started: type == "compaction_start"))
             } else {
                 let identity = try BridgeCodec.decode(AgentRunIdentity.self, payload)
                 let wire = try BridgeCodec.decode(EventWire.self, payload)

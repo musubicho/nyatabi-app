@@ -90,33 +90,91 @@ struct ProposalCardView: View {
     var onSelectPlace: (Candidate?) -> Void = { _ in }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("记账卡片", systemImage: "square.and.pencil")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-            switch preview {
-            case .success(let preview): details(preview)
-            case .failure(let error):
-                Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+        Group {
+            if state == .accepted, case .success(let preview) = preview {
+                acceptedRow(preview)
+            } else {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    switch preview {
+                    case .success(let preview): details(preview)
+                    case .failure(let error):
+                        Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                    }
+                    actions
+                }
+                .padding(Spacing.l)
+                .chatCard()
             }
-            actions
         }
-        .padding(16)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .opacity(state == .dismissed ? 0.55 : 1)
         .padding(.vertical, 4)
     }
 
+    private func tile(_ preview: ProposalPreview) -> some View {
+        IconTile(symbol: CategoryStyle.symbol(for: preview.category), color: Color(uiColor: CategoryStyle.color(for: preview.category)))
+    }
+
+    private func acceptedRow(_ preview: ProposalPreview) -> some View {
+        Button(action: onOpen) {
+            HStack(spacing: Spacing.m) {
+                tile(preview)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(preview.merchant)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                    HStack(spacing: Spacing.xs) {
+                        Image(systemName: "checkmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.matcha)
+                        Text(acceptedDetail(preview))
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                }
+                Spacer(minLength: Spacing.s)
+                Text(preview.total.formatted)
+                    .font(.system(.body, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, Spacing.m)
+            .padding(.horizontal, Spacing.l)
+            .chatCard()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func acceptedDetail(_ preview: ProposalPreview) -> String {
+        let split = preview.lines.count == 1 ? preview.lines.first.map(shortSplit) : "\(preview.lines.count) 项"
+        return ["已记账", preview.payer.isEmpty ? nil : "\(preview.payer) 付", split].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func shortSplit(_ line: ProposalPreview.Line) -> String {
+        if line.exact { return "按金额分" }
+        return line.consumers.count == 1 ? "\(line.consumers[0]) 个人" : "\(line.consumers.count) 人均分"
+    }
+
     private func details(_ preview: ProposalPreview) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(preview.merchant)
-                    .font(.headline)
-                Spacer()
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack(alignment: .top, spacing: Spacing.m) {
+                tile(preview)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(preview.merchant)
+                        .font(.body.weight(.medium))
+                    Text([preview.category, ExpenseDates.label(preview.occurredAt, preview.endsAt)].compactMap { $0 }.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: Spacing.s)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(preview.total.formatted)
-                        .font(.title3.weight(.bold))
+                        .font(.system(.title3, design: .rounded, weight: .semibold))
                         .monospacedDigit()
                     if let settled = preview.settled {
                         Text("≈ \(settled.formatted)")
@@ -126,15 +184,20 @@ struct ProposalCardView: View {
                     }
                 }
             }
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+            Divider()
+            Grid(alignment: .leading, horizontalSpacing: Spacing.m, verticalSpacing: Spacing.s) {
                 row("付款", preview.payer)
                 if preview.lines.count == 1, let line = preview.lines.first {
                     row("分摊", splitLabel(line))
                 }
-                row("时间", ExpenseDates.label(preview.occurredAt, preview.endsAt))
                 if let original = preview.original { row("标价", original.formatted) }
-                if let category = preview.category { row("分类", category) }
                 if let note = preview.note, !note.isEmpty { row("备注", note) }
+                if let placeRow {
+                    GridRow {
+                        Text("地点").foregroundStyle(.secondary)
+                        placeValue(placeRow)
+                    }
+                }
             }
             .font(.subheadline)
             if preview.lines.count > 1 {
@@ -155,8 +218,6 @@ struct ProposalCardView: View {
                         }
                     }
                 }
-            }
-            if preview.lines.count > 1 {
                 Divider()
                 Text("每人应承担").font(.subheadline.weight(.semibold))
                 ForEach(preview.shares.indices, id: \.self) { index in
@@ -168,7 +229,6 @@ struct ProposalCardView: View {
                     .font(.subheadline)
                 }
             }
-            placeRowContent
         }
     }
 
@@ -179,37 +239,26 @@ struct ProposalCardView: View {
     }
 
     @ViewBuilder
-    private var placeRowContent: some View {
-        if let placeRow {
-            switch placeRow {
-            case .searching:
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini)
-                    Text("📍 地点解析中…")
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            case .fixed(let name, let subtitle):
-                Text("📍 " + (subtitle.map { "\(name) · \($0)" } ?? name))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            case .unresolved:
-                Text("📍 地点待确认")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            case .auto(let candidates, let selected):
-                placeMenu(candidates: candidates, selected: selected) {
-                    "📍 " + (selected.map(candidateLabel) ?? "不关联地点")
-                }
-            case .multiple(let hintName, let candidates, let selected):
-                placeMenu(candidates: candidates, selected: selected) {
-                    "📍 \(selected?.name ?? hintName) · \(candidates.count) 个候选"
-                }
+    private func placeValue(_ placeRow: ProposalPlaceRow) -> some View {
+        switch placeRow {
+        case .searching:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text("解析中…")
             }
+            .foregroundStyle(.secondary)
+        case .fixed(let name, _):
+            Text(name)
+        case .unresolved:
+            Text("待确认").foregroundStyle(.secondary)
+        case .auto(let candidates, let selected):
+            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? "不关联地点", count: nil)
+        case .multiple(let hintName, let candidates, let selected):
+            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? hintName, count: candidates.count)
         }
     }
 
-    private func placeMenu(candidates: [Candidate], selected: Candidate?, label: () -> String) -> some View {
+    private func placeMenu(candidates: [Candidate], selected: Candidate?, title: String, count: Int?) -> some View {
         Menu {
             ForEach(candidates, id: \.self) { candidate in
                 Button {
@@ -224,9 +273,13 @@ struct ProposalCardView: View {
             }
             Button("不关联地点", role: .destructive) { onSelectPlace(nil) }
         } label: {
-            Text(label())
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            HStack(spacing: Spacing.xs) {
+                Text(title).foregroundStyle(.primary).lineLimit(1)
+                if let count { Text("· \(count) 个候选").foregroundStyle(.secondary).fixedSize() }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -246,12 +299,17 @@ struct ProposalCardView: View {
         switch state {
         case .pending:
             HStack {
-                Button("取消", role: .cancel, action: onDismiss)
-                    .buttonStyle(.bordered)
+                Button("不记了", role: .cancel, action: onDismiss)
+                    .buttonStyle(.borderless)
+                    .tint(.secondary)
+                    .frame(minHeight: 44)
                 Spacer()
                 if case .success = preview {
-                    Button("记账", action: onAccept)
-                        .buttonStyle(.borderedProminent)
+                    Button(action: onAccept) {
+                        Text("记账").padding(.horizontal, Spacing.m)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                 }
             }
         case .accepted:

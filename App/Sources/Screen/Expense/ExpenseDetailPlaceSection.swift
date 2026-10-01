@@ -53,8 +53,12 @@ struct ExpensePlaceSection: View {
                 Button("重新搜索地点", systemImage: "magnifyingglass") { searchRequest = .hint(hint) }
                     .disabled(isReadOnly)
             } else {
-                Button("添加地点", systemImage: "mappin.and.ellipse") {
+                Button {
                     searchRequest = .name("")
+                } label: {
+                    Label { Text("添加地点") } icon: {
+                        MusubiIcon(symbol: "mappin.and.ellipse", size: 20)
+                    }
                 }
                 .disabled(isReadOnly)
             }
@@ -186,7 +190,7 @@ struct PlaceResultsSheet: View {
                         Label {
                             Text(searched ? "没有找到地点" : "搜索店名或地址")
                         } icon: {
-                            Image(systemName: "mappin.and.ellipse")
+                            MusubiIcon(symbol: "mappin.and.ellipse", size: 36)
                                 .font(.title2.weight(.semibold))
                                 .foregroundStyle(Color.accentColor)
                                 .frame(width: 56, height: 56)
@@ -345,7 +349,7 @@ private struct PlaceMapPicker: View {
                 coordinate = context.region.center
             }
             .overlay {
-                Image(systemName: "mappin")
+                MusubiIcon(symbol: "mappin", size: 40, monochrome: true)
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
                     .shadow(color: .black.opacity(0.2), radius: 2, y: 1)

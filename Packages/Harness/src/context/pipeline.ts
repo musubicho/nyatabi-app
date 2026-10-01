@@ -155,7 +155,7 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
   validatePairing(result);
 
   await store.sealContext({
-    runId, boundary, sessionId,
+    runId, boundary, sessionId, compacted: compaction !== undefined,
     newSession: session === null ? { configurationKey, systemPrompt: fixedSystem, coveredSequence: covered, summary } : null,
     expectedLatestRequestId: latest?.id ?? null, originalSessionId, originalRequestId, entries: result, contributions,
   });

@@ -44,7 +44,7 @@ final class LedgerListViewController: UICollectionViewController {
         brand.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = brand
         let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: [
-            UIAction(title: "新建账本", image: UIImage(systemName: "book.closed")) { [weak self] _ in self?.createLedger() },
+            UIAction(title: "新建账本", image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.createLedger() },
             UIAction(title: "加入附近的账本", image: UIImage(systemName: "person.2.wave.2")) { [weak self] _ in
                 self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
             },

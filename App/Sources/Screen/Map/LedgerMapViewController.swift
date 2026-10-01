@@ -279,8 +279,9 @@ extension LedgerMapViewController: MKMapViewDelegate {
         view.annotation = pinAnnotation
         view.canShowCallout = false
         view.clusteringIdentifier = "place"
-        view.markerTintColor = CategoryStyle.color(for: pinAnnotation.pin.dominantCategory)
-        view.glyphImage = UIImage(systemName: CategoryStyle.symbol(for: pinAnnotation.pin.dominantCategory))
+        view.markerTintColor = UIColor.accent.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        view.glyphImage = MusubiIcon.uiImage(for: CategoryStyle.symbol(for: pinAnnotation.pin.dominantCategory))?
+            .withRenderingMode(.alwaysTemplate)
         view.glyphText = pinAnnotation.pin.expenseCount > 1 ? "\(pinAnnotation.pin.expenseCount)" : nil
         return view
     }

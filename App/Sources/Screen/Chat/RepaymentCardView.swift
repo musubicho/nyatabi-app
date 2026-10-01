@@ -54,7 +54,7 @@ struct RepaymentCardView: View {
             }
         }
         .padding(16)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .chatCard()
         .opacity(state == .dismissed ? 0.55 : 1)
         .padding(.vertical, 4)
     }

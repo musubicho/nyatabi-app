@@ -120,7 +120,7 @@ extension LedgerListViewController {
         targetButton.menu = menu
         composer.targetMenu = menu
         composer.modelTitle = target?.ledger.name ?? "新旅行"
-        composer.placeholder = target == nil ? "想去哪、几天、和谁…" : target?.ledger.startsOn == nil ? "说一笔消费…" : "记一笔，或问问行程…"
+        composer.placeholder = (target.map { ChatScope.ledger($0.ledger) } ?? .home).placeholder
         composer.showsAttachments = target != nil
         if !composing { targetRow.isHidden = false }
         composer.attachmentMenu = target.map { row in

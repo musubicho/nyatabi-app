@@ -22,7 +22,7 @@ export interface HarnessHost {
   store: HarnessStore;
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
-  emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown }): void | Promise<void>;
+  emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }): void | Promise<void>;
   usage?(record: UsageRecord): void | Promise<void>;
 }
 
@@ -73,7 +73,7 @@ export interface Running<T> {
   abort(): void;
 }
 
-const COMPACTION_INVALID = '历史整理未完成，请重试。原始记录已保留。';
+const COMPACTION_INVALID = 'compactionInvalid';
 
 async function promptOnce(host: HarnessHost, credentials: Credentials, options: {
   conversationId: string; systemPrompt: string; maxTokens: number; timeoutMs: number; input: string; signal: AbortSignal;
@@ -159,13 +159,17 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       const key = configurationKey(request.model, systemPrompt, tools);
       const plan = await compactionPlan(store, runId, env.now, Math.min(CONTEXT_TOKEN_CAP, request.model.contextWindow));
       const prefix = plan ? await compactionHistory(store, runId, { systemPrompt, userContext: user, timeZone: env.timeZone }) : null;
-      const compaction = plan && prefix
-        ? { plan, summary: await compress(host, request, plan, prefix, tools, controller.signal), evaluatedAt: env.now } : undefined;
+      let compaction;
+      if (plan && prefix) {
+        await host.emit({ type: 'compaction_start' });
+        compaction = { plan, summary: await compress(host, request, plan, prefix, tools, controller.signal), evaluatedAt: env.now };
+      }
       if (controller.signal.aborted) return { status: 'aborted' };
       const prepared = await prepareContext(store, {
         runId, afterTools: false, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone, compaction,
         middleware: chatMiddleware(store, reader, env, scope, runId), newId: () => newEntityId(env.now),
       });
+      if (compaction) await host.emit({ type: 'compaction_end' });
       let coldStart = prepared.isNewSession;
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,

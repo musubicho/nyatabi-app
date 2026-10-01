@@ -1,5 +1,4 @@
 import LedgerDomain
-import UIKit
 
 enum PlanStyle {
     static func label(for kind: PlanKind) -> String {
@@ -26,14 +25,4 @@ enum PlanStyle {
         }
     }
 
-    static func color(for kind: PlanKind) -> UIColor {
-        switch kind {
-        case .flight: .systemIndigo
-        case .train, .bus: .systemBlue
-        case .lodging: .systemPurple
-        case .meal: .systemOrange
-        case .sight: .systemPink
-        case .other: .systemGray
-        }
-    }
 }

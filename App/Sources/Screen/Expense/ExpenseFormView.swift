@@ -231,7 +231,7 @@ struct ExpenseFormView: View {
         let on = planId == id
         return Button { planId = id } label: {
             HStack(spacing: Spacing.xs) {
-                if let kind { Image(systemName: PlanStyle.symbol(for: kind)).font(.caption) }
+                if let kind { MusubiIcon(symbol: PlanStyle.symbol(for: kind), size: 18).font(.caption).accessibilityHidden(true) }
                 Text(title).lineLimit(1)
             }
             .font(.subheadline.weight(on ? .semibold : .regular))

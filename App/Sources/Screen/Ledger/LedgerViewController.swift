@@ -334,7 +334,7 @@ final class LedgerViewController: UIViewController {
             ])
         }
         bottomBar.attachScrollEdge(to: collectionView)
-        bottomBar.placeholder = "说一笔消费…"
+        bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
         bottomBar.modelTitle = ledger.name
         bottomBar.notice = nil
         bottomBar.isEnabled = true

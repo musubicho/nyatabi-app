@@ -7,12 +7,10 @@ struct PlanTile: View {
     var size: CGFloat = 32
 
     var body: some View {
-        let color = Color(uiColor: PlanStyle.color(for: kind))
-        Image(systemName: PlanStyle.symbol(for: kind))
+        MusubiIcon(symbol: PlanStyle.symbol(for: kind), size: size * 0.75)
             .font(size < 32 ? .caption2.weight(.semibold) : .footnote.weight(.semibold))
-            .foregroundStyle(color)
             .frame(width: size, height: size)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: size < 32 ? 6 : Spacing.s, style: .continuous))
+            .background(MusubiIcon.tileBackground, in: RoundedRectangle(cornerRadius: size < 32 ? 6 : Spacing.s, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -111,11 +109,9 @@ struct LinkedExpenseRowView: View {
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            let color = Color(uiColor: CategoryStyle.color(for: row.category))
-            Image(systemName: CategoryStyle.symbol(for: row.category))
-                .font(.caption2.weight(.semibold)).foregroundStyle(color)
+            MusubiIcon(symbol: CategoryStyle.symbol(for: row.category), size: 18)
                 .frame(width: 20, height: 20)
-                .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(MusubiIcon.tileBackground, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .accessibilityHidden(true)
             Text(label).font(.subheadline).lineLimit(1)
             Spacer(minLength: Spacing.xs)

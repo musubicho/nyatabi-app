@@ -117,12 +117,7 @@ private struct StatsRow: View {
     var body: some View {
         HStack(spacing: Spacing.m) {
             if let category {
-                let color = Color(uiColor: CategoryStyle.color(for: category))
-                Image(systemName: CategoryStyle.symbol(for: category))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(color)
-                    .frame(width: 32, height: 32)
-                    .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+                IconTile(symbol: CategoryStyle.symbol(for: category), color: .primary)
             }
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(alignment: .firstTextBaseline) {

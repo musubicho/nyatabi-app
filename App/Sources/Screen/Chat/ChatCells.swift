@@ -40,21 +40,43 @@ struct FailedMessageView: View {
     var error: String
     var onRetry: () -> Void
 
+    private var compaction: Bool { error == "compactionInvalid" }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.s) {
             if !text.isEmpty {
                 Text(text)
             }
-            HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle")
-                Text(error)
-                    .lineLimit(3)
-                Spacer()
-                Button("重试", action: onRetry)
-                    .buttonStyle(.bordered)
+            HStack(spacing: Spacing.m) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.orange)
+                    .frame(width: 32, height: 32)
+                    .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(compaction ? "历史整理未完成" : "没有完成回复")
+                        .font(.subheadline.weight(.medium))
+                    Text(compaction ? "原始记录都在，重试会重新整理再回答" : error)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                }
+                Spacer(minLength: 0)
+                Button(action: onRetry) {
+                    Text("重试")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, Spacing.l)
+                        .frame(minHeight: 44)
+                        .background(Color.accentColor.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            .padding(.vertical, Spacing.m)
+            .padding(.leading, Spacing.l)
+            .padding(.trailing, Spacing.m)
+            .chatCard()
         }
         .padding(.vertical, 4)
     }

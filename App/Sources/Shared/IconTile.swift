@@ -5,11 +5,11 @@ struct IconTile: View {
     var color: Color
 
     var body: some View {
-        Image(systemName: symbol)
+        MusubiIcon(symbol: symbol)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(color)
             .frame(width: 32, height: 32)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+            .background(MusubiIcon.tileBackground, in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
             .accessibilityHidden(true)
     }
 }
