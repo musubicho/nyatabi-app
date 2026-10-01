@@ -114,7 +114,7 @@ final class HomeViewController: UICollectionViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.significantTimeChangeNotification, object: nil)
         let actorId = AppServices.actorId
-        profileObservation = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId.description) }.start(
+        profileObservation = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId) }.start(
             in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] _ in self?.refreshProfile() })
         observation = ValueObservation.tracking { db in
             let calendar = Calendar.current
@@ -212,7 +212,9 @@ final class HomeViewController: UICollectionViewController {
 
     private func refreshProfile() {
         let profile = try? AppServices.store.profile()
-        profileButton.showProfile(name: profile?.displayName.isEmpty == false ? profile!.displayName : "我", avatar: profile?.avatar)
+        let name = profile?.displayName.isEmpty == false ? profile!.displayName : "我"
+        profileButton.showProfile(name: name, avatar: profile?.avatar)
+        profileButton.accessibilityValue = name
     }
 
     private func render(_ rows: [HomeRow]) {

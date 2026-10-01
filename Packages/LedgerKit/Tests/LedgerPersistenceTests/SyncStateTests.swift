@@ -159,3 +159,13 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
     #expect(try store.pendingActions(ledgerId: solo.id, limit: 500).count == 3)
     try store.createExpense(dinner(solo.id, payer: me.id))
 }
+
+@Test(.timeLimit(.minutes(1))) func observingASyncLedgerSeesItsStateChange() async throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    try store.markShared(ledgerId: ledger.id)
+    var states = store.observeSyncLedger(ledgerId: ledger.id).values(in: store.writer).makeAsyncIterator()
+    #expect(try await states.next()??.state == .active)
+    try store.setSyncState(ledgerId: ledger.id, .removed)
+    #expect(try await states.next()??.state == .removed)
+}

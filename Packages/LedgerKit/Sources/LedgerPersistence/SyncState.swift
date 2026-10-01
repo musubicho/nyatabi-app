@@ -37,7 +37,7 @@ extension LedgerStore {
     }
 
     public func observeSyncLedger(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<SyncLedger?>> {
-        ValueObservation.tracking { try SyncLedger.fetchOne($0, key: ledgerId.description) }
+        ValueObservation.tracking { try SyncLedger.fetchOne($0, key: ledgerId) }
     }
 
     public func markShared(ledgerId: EntityID) throws {

@@ -34,7 +34,7 @@ struct AgentSettingsView: View {
         .settingsStyle()
         .task {
             let actorId = AppServices.actorId
-            let changes = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId.description) }.values(in: AppServices.store.writer)
+            let changes = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId) }.values(in: AppServices.store.writer)
             do { for try await value in changes { profile = value } } catch {}
         }
     }
