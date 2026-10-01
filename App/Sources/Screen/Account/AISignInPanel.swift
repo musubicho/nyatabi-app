@@ -11,9 +11,7 @@ struct AISignInPanel: View {
     @State private var account = AccountModel.shared
     @State private var lobehub = LobeHubAccount.shared
 
-    static func notice(trip: Bool) -> String {
-        trip ? "登录后，AI 帮你排行程、记账 · 每月有免费额度" : "登录后，AI 帮你记账 · 每月有免费额度"
-    }
+    static let notice = "登录后用 AI · 每月有免费额度"
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? Spacing.s : Spacing.l) {

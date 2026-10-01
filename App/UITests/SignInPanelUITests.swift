@@ -12,7 +12,7 @@ final class SignInPanelUITests: XCTestCase {
         let app = launchSignedOut()
         let notice = app.buttons["composer-notice"]
         XCTAssertTrue(notice.waitForExistence(timeout: 20), "the home composer has no sign-in notice")
-        XCTAssertEqual(notice.label, "登录后，AI 帮你排行程、记账 · 每月有免费额度")
+        XCTAssertEqual(notice.label, "登录后用 AI · 每月有免费额度")
         XCTAssertEqual(notice.value as? String, "登录")
         keep(app, "home-notice")
 
@@ -32,7 +32,7 @@ final class SignInPanelUITests: XCTestCase {
         createLedger(app, "日常")
         let notice = app.buttons["composer-notice"]
         XCTAssertTrue(notice.waitForExistence(timeout: 10), "the ledger composer has no sign-in notice")
-        XCTAssertEqual(notice.label, "登录后，AI 帮你记账 · 每月有免费额度")
+        XCTAssertEqual(notice.label, "登录后用 AI · 每月有免费额度")
 
         let sentence = "午饭 68 元"
         send(app, sentence)
@@ -118,6 +118,27 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(heading.waitForNonExistence(timeout: 20), "the panel stayed open after sign-in")
         expectGone(notice, "the ledger notice did not clear itself after sign-in")
         keep(app, "ledger-after-sign-in")
+    }
+
+    func testNoticeCapsuleOnHomeLedgerAndChatInLightAndDark() {
+        defer { XCUIDevice.shared.appearance = .light }
+        for style in ["light", "dark"] {
+            XCUIDevice.shared.appearance = style == "dark" ? .dark : .light
+            let app = launchSignedOut()
+            let notice = app.buttons["composer-notice"]
+            XCTAssertTrue(notice.waitForExistence(timeout: 20))
+            XCTAssertEqual(notice.label, "登录后用 AI · 每月有免费额度")
+            keep(app, "notice-home-\(style)")
+            createLedger(app, "日常")
+            XCTAssertEqual(notice.label, "登录后用 AI · 每月有免费额度")
+            keep(app, "notice-ledger-\(style)")
+            app.buttons["添加小票"].firstMatch.tap()
+            app.buttons["聊天记录"].firstMatch.tap()
+            XCTAssertTrue(notice.waitForExistence(timeout: 10))
+            XCTAssertEqual(notice.label, "登录后继续对话 · 每月有免费额度")
+            keep(app, "notice-chat-\(style)")
+            app.terminate()
+        }
     }
 
     func testCreateFormInlineCardDropsTheKeyboard() {
