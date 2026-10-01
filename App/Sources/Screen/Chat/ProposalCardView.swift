@@ -139,7 +139,6 @@ struct ProposalCardView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
-                            .accessibilityIdentifier("proposal-plan-fixed")
                     }
                 }
                 Spacer(minLength: Spacing.s)
@@ -325,6 +324,7 @@ struct ProposalCardView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
+                    .accessibilityIdentifier("proposal-accept")
                 }
             }
         case .accepted:

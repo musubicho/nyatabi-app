@@ -43,6 +43,7 @@ struct PlanRowView: View {
         }
         .opacity(canceled ? 0.5 : 1)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("journey-plan")
     }
 
     private var time: String {
@@ -119,6 +120,7 @@ struct LinkedExpenseRowView: View {
         }
         .padding(.leading, 96)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("journey-linked-expense")
     }
 
     private var label: String {
