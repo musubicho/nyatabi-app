@@ -34,8 +34,11 @@ extension ChatViewController {
 
     func acceptBooking(_ message: Message) {
         Task {
-            await session.syncCards()
             do {
+                if let ledger = session.targetLedger(for: message), let payment = try BookingProposal.decode(message.payload ?? "").payment {
+                    guard try await ExpenseRateCompletion.ensure(currency: payment.currency, ledgerId: ledger.id, from: self) else { return }
+                }
+                await session.syncCards()
                 try session.acceptBooking(message)
                 cardErrors[message.id] = nil
             } catch PlanError.notFound {

@@ -222,6 +222,9 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
             defer { rootView.state.busy = false }
             do {
                 if card.kind == .booking {
+                    if let payment = try BookingProposal.decode(card.payload ?? "").payment {
+                        guard try await ExpenseRateCompletion.ensure(currency: payment.currency, ledgerId: ledger.id, from: self) else { return }
+                    }
                     await session.syncCards()
                     try session.acceptBooking(card)
                     return
