@@ -29,24 +29,47 @@ struct AIAssistantSection: View {
 
 private struct LobeHubSourceSections: View {
     @State private var lobehub = LobeHubAccount.shared
+    @State private var account = AccountModel.shared
     @AppStorage(AISource.choiceKey) private var choice = AISource.cloud.rawValue
     var onShowMemory: () -> Void
 
     var body: some View {
-        Section("AI 助手") {
-            Picker("AI 来源", selection: $choice) {
-                Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
-                Text("LobeHub").tag(AISource.lobehub.rawValue)
+        Group {
+            if lobehub.isSignedIn {
+                Section("AI 助手") {
+                    Picker("AI 来源", selection: $choice) {
+                        Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
+                        Text("LobeHub").tag(AISource.lobehub.rawValue)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("ai-source")
+                }
+                .listRowBackground(Color.cardBackground)
+                if choice == AISource.lobehub.rawValue {
+                    LobeHubSection(onShowMemory: onShowMemory)
+                } else {
+                    BillingSection(showsHeader: false, onShowMemory: onShowMemory)
+                }
+            } else {
+                BillingSection(showsHeader: true, onShowMemory: onShowMemory)
+                Section {
+                    Button { account.signInWithLobeHub() } label: {
+                        TileRow(title: "LobeHub", subtitle: "未连接，AI 先用 Musubicho Cloud", chevron: true) {
+                            LobeHubIcon(size: 32)
+                        } trailing: {
+                            Text("重新连接")
+                        }
+                    }
+                    .accessibilityIdentifier("lobehub-reconnect")
+                } footer: {
+                    if let message = account.message ?? lobehub.message { Text(message).foregroundStyle(.red) }
+                }
+                .listRowBackground(Color.cardBackground)
+                .disabled(account.isBusy)
+                .lobeHubVerificationSheet()
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("ai-source")
         }
-        .listRowBackground(Color.cardBackground)
-        if choice == AISource.lobehub.rawValue {
-            LobeHubSection(onShowMemory: onShowMemory)
-        } else {
-            BillingSection(showsHeader: false, onShowMemory: onShowMemory)
-        }
+        .task { await lobehub.refresh() }
     }
 }
 
@@ -85,7 +108,7 @@ private struct LobeHubSection: View {
             TileRow(title: "LobeHub", subtitle: [lobehub.info?.name, lobehub.info?.email].compactMap { $0 }.joined(separator: " · ")) {
                 LobeHubIcon(size: 32)
             } trailing: {
-                Text("已连接").font(.caption.weight(.semibold)).foregroundStyle(Color.matcha)
+                if lobehub.isSignedIn { Text("已连接").font(.caption.weight(.semibold)).foregroundStyle(Color.matcha) }
             }
             Button { picksModel = true } label: {
                 TileRow("模型", symbol: "cpu", color: .kin, chevron: true) {
@@ -98,7 +121,6 @@ private struct LobeHubSection: View {
         }
         .listRowBackground(Color.cardBackground)
         .sheet(isPresented: $picksModel) { LobeHubModelPicker() }
-        .task { await lobehub.refresh() }
     }
 }
 

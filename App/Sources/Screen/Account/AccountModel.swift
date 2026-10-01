@@ -36,15 +36,10 @@ final class AccountModel {
         LobeHubAccount.shared.signIn { [self] in
             run {
                 do {
-                    let session: String
-                    do {
-                        session = try await AppServices.relay.signIn(lobehubAccessToken: try await LobeHub.client.accessToken())
-                    } catch RelayError.unauthorized {
-                        throw AccountError.lobehubRejected
-                    }
-                    try await self.complete(session: session, as: .lobehub)
+                    try await self.complete(session: try await Self.lobehubSession(), as: .lobehub)
                 } catch {
-                    if !self.isSignedIn { await LobeHubAccount.shared.signOut() }
+                    let otherAccount = if case RelayError.rejected(409, _) = error { true } else { false }
+                    if !self.isSignedIn || otherAccount { await LobeHubAccount.shared.signOut() }
                     throw error
                 }
             }
@@ -80,7 +75,7 @@ final class AccountModel {
         run {
             let soloLedgerIds: [EntityID]
             if self.provider == .lobehub {
-                let session = try await AppServices.relay.signIn(lobehubAccessToken: try await LobeHub.client.accessToken())
+                let session = try await Self.lobehubSession()
                 _ = try await Self.bind(session, conflict: AccountError.otherLobeHub)
                 soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, lobehubRefreshToken: Keychain.read(account: LobeHub.refreshAccount))
                 await LobeHubAccount.shared.signOut()
@@ -98,9 +93,18 @@ final class AccountModel {
         }
     }
 
+    private static func lobehubSession() async throws -> String {
+        do {
+            return try await AppServices.relay.signIn(lobehubAccessToken: try await LobeHub.client.accessToken())
+        } catch RelayError.unauthorized {
+            throw AccountError.lobehubRejected
+        }
+    }
+
     private static func forgetSession() {
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
+        UserDefaults.standard.removeObject(forKey: AISource.choiceKey)
         shared.provider = nil
     }
 

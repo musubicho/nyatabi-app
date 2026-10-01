@@ -39,8 +39,8 @@ final class FakeLobeHub: @unchecked Sendable {
             })
             requests.append((request.url!.path, form, request.allHTTPHeaderFields ?? [:]))
             switch request.url!.path {
-            case "/.well-known/openid-configuration":
-                return (200, ["userinfo_endpoint": "\(baseURL)/oidc/me", "revocation_endpoint": "\(baseURL)/oidc/token/revocation"])
+            case "/oidc/.well-known/openid-configuration":
+                return (200, ["userinfo_endpoint": "\(baseURL)/oidc/me", "revocation_endpoint": "\(baseURL)/token/revocation"])
             case "/oidc/device/auth":
                 return (200, ["device_code": "device-1", "user_code": "ABCD-1234", "verification_uri": "\(baseURL)/oidc/device",
                               "verification_uri_complete": "\(baseURL)/oidc/device?user_code=ABCD-1234", "interval": 1, "expires_in": 600])
@@ -51,7 +51,7 @@ final class FakeLobeHub: @unchecked Sendable {
                 return (200, ["access_token": access, "refresh_token": "refresh-\(access)", "expires_in": expiresIn, "token_type": "Bearer"])
             case "/oidc/me":
                 return (200, ["name": "innei", "email": "user@example.com"])
-            case "/oidc/token/revocation":
+            case "/token/revocation":
                 return (200, [:] as [String: String])
             case "/webapi/lobehub-model-config":
                 return (200, ["models": [
@@ -157,7 +157,7 @@ private func makeClient(_ server: FakeLobeHub, store: MemoryTokenStore = MemoryT
     #expect(server.withState { $0.requests.last?.headers["Oidc-Auth"] } == "access-1")
     await client.signOut()
     #expect(!client.isSignedIn)
-    #expect(server.withState { $0.requests.last?.path } == "/oidc/token/revocation")
+    #expect(server.withState { $0.requests.last?.path } == "/token/revocation")
 }
 
 @Test func aTemporaryTokenEndpointErrorKeepsTheLogin() async throws {
