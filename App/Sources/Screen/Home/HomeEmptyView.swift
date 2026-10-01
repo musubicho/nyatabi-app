@@ -26,7 +26,8 @@ struct HomeEmptyView: View {
                         Button("说说去哪", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-empty-ask")
                         Button("自己填", action: onManual).buttonStyle(.bordered).accessibilityIdentifier("home-empty-manual")
                     }
-                    .controlSize(.large)
+                    .font(.subheadline.weight(.semibold))
+                    .buttonBorderShape(.capsule)
                 }
                 .padding(Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
@@ -47,8 +48,7 @@ struct HomeEmptyView: View {
         case .offline:
             VStack(spacing: 14) {
                 status(title: "连不上服务器", detail: "你之前的旅行和账本还在云端，\n连上网就能拉回来。") {
-                    Image(systemName: "wifi.slash").font(.system(size: 30, weight: .medium)).foregroundStyle(.secondary)
-                        .frame(width: 36, height: 36).accessibilityHidden(true)
+                    Image("state-offline").resizable().scaledToFit().frame(width: 120, height: 120).accessibilityHidden(true)
                 }
                 Button(action: onRetry) {
                     Text("重试").font(.body.weight(.semibold)).foregroundStyle(.white)
