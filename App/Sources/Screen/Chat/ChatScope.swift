@@ -27,7 +27,7 @@ enum ChatScope {
     var placeholder: String {
         switch self {
         case .home: "想去哪、几天、和谁…"
-        case .ledger(let ledger): ledger.isTrip ? "记一笔，或问问行程…" : "说一笔消费…"
+        case .ledger(let ledger): ledger.isTrip ? "记一笔，或问问行程…" : "记一笔，比如「午饭 35」"
         }
     }
 

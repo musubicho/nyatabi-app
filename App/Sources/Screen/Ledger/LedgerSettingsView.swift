@@ -12,6 +12,7 @@ final class LedgerSettingsModel {
         var rates: [ExchangeRate] = []
         var inUse: [String] = []
         var isReadOnly = false
+        var planCount = 0
     }
 
     let ledgerId: EntityID
@@ -29,7 +30,8 @@ final class LedgerSettingsModel {
                 participants: try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db),
                 rates: try LedgerStore.fetchRates(db, ledgerId: ledgerId),
                 inUse: try LedgerStore.fetchCurrenciesInUse(db, ledgerId: ledgerId),
-                isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledgerId)
+                isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledgerId),
+                planCount: try LedgerStore.fetchPlans(db, ledgerId: ledgerId).count
             )
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] in self?.snapshot = $0 }
     }
@@ -156,28 +158,7 @@ struct LedgerSettingsView: View {
                 }
             }
             .listRowBackground(Color.cardBackground)
-            Section {
-                Toggle("设置起止日期", isOn: Binding(get: { model.dates != nil }, set: { on in
-                    let today = Calendar.current.startOfDay(for: .now)
-                    model.setDates(on ? (today, today) : nil)
-                }))
-                .tint(.accentColor)
-                if let dates = model.dates {
-                    DatePicker("开始", selection: Binding(get: { dates.start }, set: { model.setDates(($0, max($0, dates.end))) }), displayedComponents: .date)
-                    DatePicker("结束", selection: Binding(get: { dates.end }, set: { model.setDates((dates.start, $0)) }), in: dates.start..., displayedComponents: .date)
-                    Picker("时区", selection: Binding(get: { model.timeZone }, set: { model.setTimeZone($0) })) {
-                        ForEach(Array(Set(PlanFormView.zones + [model.timeZone, TimeZone.current.identifier])).sorted(), id: \.self) {
-                            Text(PlanFormView.zoneName($0)).tag($0)
-                        }
-                    }
-                }
-            } header: {
-                Text("日期")
-            } footer: {
-                Text("设了起止日期的账本是旅行账本，首页和账本页会显示第几天。时区用来安排行程的当地时间。")
-            }
-            .listRowBackground(Color.cardBackground)
-            .environment(\.locale, Locale(identifier: "zh-Hans"))
+            LedgerDatesSection(model: model)
             Section {
                 Picker("结算币种", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
                     ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }
