@@ -73,6 +73,16 @@ private func insertV9Message(_ db: Database, id: EntityID, conversation: EntityI
     #expect(throws: LedgerInputError.invalidDates) { try store.createLedger(name: "x", currency: "JPY", startsOn: "10/05") }
 }
 
+@Test func aDailyLedgerFromOnlyAName() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "日常", type: "notebook", currency: "CNY", myName: "小林")
+    #expect(try store.profile()?.displayName == "小林")
+    #expect(me.name == "小林")
+    #expect(ledger.startsOn == nil && ledger.endsOn == nil && !ledger.isTrip)
+    #expect(LedgerCovers.cover(type: ledger.type, name: ledger.name) == "notebook")
+    #expect(try store.participants(ledgerId: ledger.id).map(\.name) == ["小林"])
+}
+
 @Test func referenceMessagesStopAtCutoffAndSkipCardsAndFailures() throws {
     let store = try LedgerStore.inMemory()
     let home = try store.openConversation(scope: .home)
