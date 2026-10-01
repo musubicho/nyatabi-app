@@ -5,6 +5,7 @@ struct LoginScene: View {
     var horizon: CGFloat
     var shown: Set<LoginStage>
     var hop: Int
+    var scale: CGFloat = 1
 
     @State private var tilt = LoginTilt()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,8 +22,8 @@ struct LoginScene: View {
                     .frame(width: width, height: horizon + 40)
                     .clipped()
                 clouds(width: width)
-                layer("login-fuji", width: width * 1.25, bottom: horizon - 4, depth: 0.35, rise: 50, at: .fuji)
-                layer("login-town", width: width * 1.35, bottom: horizon + 14, depth: 0.7, rise: 70, at: .town)
+                layer("login-fuji", width: width * 1.25 * scale, bottom: horizon - 4, depth: 0.35, rise: 50, at: .fuji)
+                layer("login-town", width: width * 1.35 * scale, bottom: horizon + 14, depth: 0.7, rise: 70, at: .town)
                 cat(width: width)
             }
             .frame(width: width, alignment: .top)
@@ -46,7 +47,7 @@ struct LoginScene: View {
     private func cat(width: CGFloat) -> some View {
         Image("login-cat")
             .resizable().scaledToFit()
-            .frame(width: 140)
+            .frame(width: 140 * scale)
             .phaseAnimator([false, true]) { view, up in
                 view.offset(y: up && !reduceMotion ? -5 : 0)
             } animation: { _ in .easeInOut(duration: 1.5) }
@@ -61,7 +62,7 @@ struct LoginScene: View {
             .scaleEffect(shown.contains(.cat) || reduceMotion ? 1 : 0.6, anchor: .bottom)
             .opacity(shown.contains(.cat) ? 1 : 0)
             .alignmentGuide(.top) { $0[.bottom] - (horizon + 6) }
-            .offset(x: width / 2 - 70 - Spacing.l)
+            .offset(x: width / 2 - 70 * scale - Spacing.l)
             .offset(shift(1.1))
     }
 
@@ -69,8 +70,8 @@ struct LoginScene: View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             ZStack(alignment: .topLeading) {
-                cloud(width: 110, top: 70, speed: 11, phase: 0, span: width, time: time)
-                cloud(width: 78, top: 150, speed: 7, phase: 260, span: width, time: time).opacity(0.8)
+                cloud(width: 110 * scale, top: 70 * scale, speed: 11, phase: 0, span: width, time: time)
+                cloud(width: 78 * scale, top: 150 * scale, speed: 7, phase: 260, span: width, time: time).opacity(0.8)
             }
             .frame(width: width, alignment: .topLeading)
         }

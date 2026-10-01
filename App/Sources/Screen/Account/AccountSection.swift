@@ -16,7 +16,7 @@ struct ProfileCard: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(name).font(.title3.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
                         if model.isSignedIn {
-                            Label { Text("已使用 Apple 登录") } icon: { Circle().fill(Color.matcha).frame(width: 7, height: 7) }
+                            Label { Text(model.providerTitle) } icon: { Circle().fill(Color.matcha).frame(width: 7, height: 7) }
                                 .labelStyle(DotLabelStyle())
                         } else {
                             Text("未登录 · 账本只在这台 iPhone 上")
@@ -37,6 +37,7 @@ struct ProfileCard: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
+                .accessibilityIdentifier("settings-login")
             }
         } footer: {
             if model.message != nil || !model.isSignedIn {
@@ -59,11 +60,12 @@ struct ProfileCard: View {
 struct AccountSections: View {
     @State private var model = AccountModel.shared
     @State private var confirmsDeletion = false
+    @State private var showsLogin = false
 
     var body: some View {
         if model.isSignedIn {
             Section {
-                TileRow("Apple 登录", subtitle: "账本已同步到你的账号", symbol: "checkmark", color: .matcha) {
+                TileRow(model.providerTitle, subtitle: "账本已同步到你的账号", symbol: "checkmark", color: .matcha) {
                     if model.isBusy { ProgressView() }
                 }
                 Button { model.signOut() } label: {
@@ -96,7 +98,12 @@ struct AccountSections: View {
             }
         } else {
             Section {
-                AppleSignInButton()
+                Button { showsLogin = true } label: {
+                    Text("登录").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .accessibilityIdentifier("account-login")
             } header: {
                 Text("账号")
             } footer: {
@@ -107,21 +114,13 @@ struct AccountSections: View {
             }
             .listRowBackground(Color.cardBackground)
             .disabled(model.isBusy)
+            .sheet(isPresented: $showsLogin) { LoginView { showsLogin = false } }
         }
     }
 }
 
-struct AppleSignInButton: View {
-    var height: CGFloat = 44
-    @State private var model = AccountModel.shared
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        SignInWithAppleButton(.signIn, onRequest: model.prepare, onCompletion: model.signIn)
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-            .frame(height: height)
-            .overlay { if model.isBusy { ProgressView() } }
-    }
+extension AccountModel {
+    var providerTitle: String { provider == .lobehub ? "已使用 LobeHub 登录" : "已使用 Apple 登录" }
 }
 
 private struct DotLabelStyle: LabelStyle {

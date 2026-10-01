@@ -24,14 +24,15 @@ enum AISource: String, CaseIterable, Identifiable {
         #if DEBUG
         if let forced = AISource(rawValue: UserDefaults.standard.string(forKey: debugKey) ?? "") { return forced }
         #endif
-        guard LobeHubAccount.shared.isSignedIn else { return .cloud }
-        guard AccountModel.shared.isSignedIn else { return .lobehub }
+        guard AccountModel.shared.provider == .lobehub else { return .cloud }
         return UserDefaults.standard.string(forKey: choiceKey) == AISource.lobehub.rawValue ? .lobehub : .cloud
     }
 
     @MainActor static var isCloud: Bool { current == .cloud }
 
-    @MainActor static var needsSignIn: Bool { current != .local && unavailableReason != nil }
+    @MainActor static var needsSignIn: Bool { current != .local && !AccountModel.shared.isSignedIn }
+
+    static let signInNotice = "登录后用 AI · 每月有免费额度"
 
     static var sessionToken: String? {
         Keychain.read(account: AccountModel.sessionKey).flatMap { $0.isEmpty ? nil : $0 }

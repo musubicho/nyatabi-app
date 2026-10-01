@@ -109,7 +109,7 @@ final class LedgerViewController: UIViewController {
         super.updateProperties()
         guard bottomBar.superview === view else { return }
         let needsSignIn = AISource.needsSignIn && !isReadOnly
-        bottomBar.notice = needsSignIn ? AISignInPanel.notice : nil
+        bottomBar.notice = needsSignIn ? AISource.signInNotice : nil
         bottomBar.noticeAction = needsSignIn ? "登录" : nil
     }
 

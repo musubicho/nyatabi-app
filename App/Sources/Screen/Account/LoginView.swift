@@ -2,7 +2,14 @@ import SwiftUI
 import UIKit
 
 struct LoginView: View {
-    var onClose: () -> Void
+    enum Style { case full, sheet, inline }
+    enum Context { case compose(String?), receipt, form }
+
+    var style = Style.full
+    var context = Context.compose(nil)
+    var compact = false
+    var onManual: (() -> Void)?
+    var onSignedIn: () -> Void
 
     @State private var account = AccountModel.shared
     @State private var shown: Set<LoginStage> = []
@@ -10,7 +17,40 @@ struct LoginView: View {
     @State private var cardHeight: CGFloat = 380
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    init(style: Style, context: Context = .compose(nil), compact: Bool = false, onManual: (() -> Void)?, onSignedIn: @escaping () -> Void) {
+        self.style = style
+        self.context = context
+        self.compact = compact
+        self.onManual = onManual
+        self.onSignedIn = onSignedIn
+    }
+
+    init(onClose: @escaping () -> Void) {
+        onManual = onClose
+        onSignedIn = onClose
+    }
+
     var body: some View {
+        Group {
+            switch style {
+            case .full: postcard
+            case .sheet: LoginSheetCard(context: context, hop: hop, stamped: account.isSignedIn, onManual: onManual)
+            case .inline: LoginInlineCard(compact: compact, onManual: onManual)
+            }
+        }
+        .lobeHubVerificationSheet()
+        .onChange(of: account.isSignedIn) { _, signedIn in
+            guard signedIn else { return }
+            guard style != .inline else { return onSignedIn() }
+            hop += 1
+            Task {
+                try? await Task.sleep(for: .seconds(1.1))
+                onSignedIn()
+            }
+        }
+    }
+
+    private var postcard: some View {
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 LoginScene(horizon: geo.size.height + geo.safeAreaInsets.top - cardHeight, shown: shown, hop: hop)
@@ -21,7 +61,7 @@ struct LoginView: View {
         }
         .background(Color.pageBackground)
         .overlay(alignment: .topLeading) {
-            Button("关闭", systemImage: "xmark", action: onClose)
+            Button("关闭", systemImage: "xmark") { (onManual ?? onSignedIn)() }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
@@ -29,14 +69,6 @@ struct LoginView: View {
                 .padding(Spacing.l)
         }
         .task { await play() }
-        .onChange(of: account.isSignedIn) { _, signedIn in
-            guard signedIn else { return }
-            hop += 1
-            Task {
-                try? await Task.sleep(for: .seconds(1.1))
-                onClose()
-            }
-        }
     }
 
     private func play() async {
@@ -55,7 +87,7 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             HStack(alignment: .top, spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("登录 Musubicho").font(.system(.title2, design: .rounded, weight: .heavy))
+                    Text("登录 Musubicho").font(.system(.title2, design: .rounded, weight: .heavy)).accessibilityIdentifier("login-title")
                     Text("从这里出发，账本、AI 和记忆一路同行。").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -63,14 +95,11 @@ struct LoginView: View {
             }
             VStack(spacing: 0) {
                 benefit("icloud", "换手机也能找回账本", at: .line1)
-                benefit("sparkles", "Musubicho Cloud AI，每月有免费额度", at: .line2)
+                benefit("sparkles", "AI 帮你排行程、记账，每月有免费额度", at: .line2)
                 benefit("bookmark", "记住你的忌口和偏好", at: .line3)
             }
             VStack(spacing: Spacing.m) {
-                if let message = account.message {
-                    Text(message).font(.footnote).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
-                }
-                AppleSignInButton(height: 52)
+                LoginButtons(height: 52)
                 Text("不登录也能手动记账，账本只保存在这台 iPhone 上。")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -95,23 +124,10 @@ struct LoginView: View {
             .background(Color(red: 0.97, green: 0.90, blue: 0.84))
             .padding(4)
             .overlay(Rectangle().strokeBorder(Color(red: 0.85, green: 0.80, blue: 0.73), style: StrokeStyle(lineWidth: 2, dash: [2, 3])))
-            .overlay(alignment: .bottomLeading) { postmark.offset(x: -30, y: 8) }
+            .overlay(alignment: .bottomLeading) {
+                Postmark(stamped: account.isSignedIn, shown: shown.contains(.postmark)).offset(x: -30, y: 8)
+            }
             .accessibilityHidden(true)
-    }
-
-    private var postmark: some View {
-        VStack(spacing: 0) {
-            Text("MUSUBICHO").font(.system(size: 7, weight: .bold)).tracking(1.5)
-            Text(account.isSignedIn ? "済" : "旅").font(.system(size: 20, weight: .black, design: .serif))
-            Text("2026.10").font(.system(size: 7, weight: .bold)).tracking(1)
-        }
-        .foregroundStyle(Color.accentColor)
-        .frame(width: 64, height: 64)
-        .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
-        .blendMode(.multiply)
-        .rotationEffect(.degrees(shown.contains(.postmark) ? -12 : -30))
-        .scaleEffect(shown.contains(.postmark) || reduceMotion ? 1 : 2)
-        .opacity(shown.contains(.postmark) ? 0.9 : 0)
     }
 
     private func benefit(_ symbol: String, _ text: String, at step: LoginStage) -> some View {

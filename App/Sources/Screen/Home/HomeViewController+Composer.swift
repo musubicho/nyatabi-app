@@ -99,7 +99,7 @@ extension HomeViewController {
     func updateSignInNotice() {
         guard composer.superview === bottomBar else { return }
         let needsSignIn = AISource.needsSignIn
-        composer.notice = needsSignIn ? AISignInPanel.notice : nil
+        composer.notice = needsSignIn ? AISource.signInNotice : nil
         composer.noticeAction = needsSignIn ? "登录" : nil
     }
 

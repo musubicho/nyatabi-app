@@ -143,7 +143,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                     }
                     if flight == nil { footer }
                     if assistant.pendingSignIn != nil {
-                        AISignInPanel(context: .form, compact: compactSignIn, onManual: manual, onSignedIn: onSignedIn)
+                        LoginView(style: .inline, context: .form, compact: compactSignIn, onManual: manual, onSignedIn: onSignedIn)
                             .padding(compactSignIn ? Spacing.m : Spacing.l)
                             .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                             .opacity(flight == nil ? 1 : 0)
