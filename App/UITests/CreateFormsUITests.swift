@@ -117,6 +117,71 @@ final class CreateFormsUITests: XCTestCase {
         keep(app, "to-trip-page")
     }
 
+    func testFormAISendFliesTheTextIntoTheGlassPanelOverAnUndimmedForm() throws {
+        let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-no-seed", "-debug-slow-motion", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000",
+                               "-account-session", session]
+        app.launch()
+        open(app, "home-new-trip")
+        XCTAssertFalse(app.staticTexts["form-assistant-title"].exists, "the panel is open before anything was sent")
+        let input = app.textViews["说说这趟旅行，帮你填…"]
+        type(input, "10 月 8 号去冲绳玩 5 天")
+        record(app, "send", seconds: 3) { sendButton(app).tap() }
+        let title = app.staticTexts["form-assistant-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the panel did not open after sending")
+        XCTAssertEqual(title.label, "AI 只帮你填这趟旅行")
+        XCTAssertEqual(input.value as? String ?? "", "", "the input kept the sent text")
+
+        let name = app.textFields["create-name"]
+        let span = app.staticTexts["create-span"]
+        record(app, "reply", seconds: 2.5) { XCTAssertTrue(span.waitForExistence(timeout: 120), "the AI did not fill the dates") }
+        XCTAssertTrue(name.isHittable, "the form above the panel is covered")
+        XCTAssertTrue(span.isHittable, "the span line above the panel is covered")
+        XCTAssertTrue(app.descendants(matching: .any)["form-assistant-reply"].firstMatch.exists, "no reply under the bubble")
+
+        type(input, "和小周一起")
+        record(app, "resend", seconds: 2) { sendButton(app).tap() }
+        XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 120), "the second reply never finished")
+        keep(app, "resend-reply")
+
+        app.buttons["form-assistant-collapse"].tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 10), "收起 left the panel open")
+        keep(app, "collapsed")
+    }
+
+    private func sendButton(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(identifier: "发送给 AI").matching(NSPredicate(format: "isEnabled == true")).firstMatch
+    }
+
+    private func record(_ app: XCUIApplication, _ name: String, seconds: TimeInterval, _ action: () -> Void) {
+        let start = Date()
+        let frames = NSMutableArray()
+        let done = DispatchSemaphore(value: 0)
+        let lock = NSLock()
+        nonisolated(unsafe) var finishedAt: Date?
+        var finished: Date? { lock.withLock { finishedAt } }
+        DispatchQueue.global(qos: .userInteractive).async {
+            while finished.map({ Date().timeIntervalSince($0) < seconds }) ?? true {
+                let elapsed = Date().timeIntervalSince(start)
+                let screenshot = XCUIScreen.main.screenshot()
+                if frames.count > 20 && finished == nil { frames.removeObject(at: 0) }
+                frames.add((elapsed, screenshot))
+            }
+            done.signal()
+        }
+        action()
+        let tapped = Date().timeIntervalSince(start)
+        lock.withLock { finishedAt = Date() }
+        done.wait()
+        for case let (elapsed, screenshot) as (TimeInterval, XCUIScreenshot) in frames {
+            let shot = XCTAttachment(screenshot: screenshot)
+            shot.name = String(format: "%@-t%.2fs-actionReturned%.2fs", name, elapsed, tapped)
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
+
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-no-seed", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]

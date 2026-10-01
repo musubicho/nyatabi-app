@@ -175,7 +175,7 @@ struct LedgerFormComposer: UIViewRepresentable {
     var isRunning: Bool
     var showsConversation: Bool
     var onFocus: () -> Void
-    var onSend: (String, ChatSendOrigin?) -> Void
+    var onSend: (String, CGRect?) -> Void
     var onStop: () -> Void
     var placeholder: String
     var attachmentMenu: UIMenu?
@@ -199,7 +199,9 @@ struct LedgerFormComposer: UIViewRepresentable {
         if context.coordinator.wasShowingConversation && !showsConversation { view.focusInput(false) }
         context.coordinator.wasShowingConversation = showsConversation
         view.onTextChange = { text = $0 }
-        view.onSend = { [weak view] text in onSend(text, view?.sendOrigin()) }
+        view.onSend = { [weak view] text in
+            onSend(text, view.flatMap { view in view.sendOrigin().map { view.convert($0.frame, from: nil) } })
+        }
         view.onStop = onStop
         view.onHeightChange = { [weak view] in
             guard let view else { return }

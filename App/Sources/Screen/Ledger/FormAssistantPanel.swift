@@ -1,0 +1,276 @@
+import LedgerDomain
+import SwiftUI
+
+enum FormAssistantMotion {
+    static let scale: Double = {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-debug-slow-motion") ? 5 : 1
+        #else
+        1
+        #endif
+    }()
+    static let duration = 0.45 * scale
+    static let spring = Animation.spring(duration: duration, bounce: 0.18)
+    static let fade = Animation.easeOut(duration: 0.25 * scale)
+}
+
+struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
+    var assistant: FormAssistant<Draft>
+    var title: String
+    var placeholder: String
+    var available: CGFloat
+    var compactSignIn = false
+    var attachmentMenu: UIMenu?
+    @Binding var text: String
+    var send: (String) -> Void
+    var onManual: () -> Void = {}
+    var onSignedIn: () -> Void
+    @ViewBuilder var footer: Footer
+
+    private enum FlightKey: Hashable {
+        case origin
+        case message(EntityID)
+    }
+
+    private struct Flight {
+        let id: EntityID
+        let text: String
+        let origin: CGRect
+        var landed = false
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var namespace
+    @State private var expanded = false
+    @State private var large = false
+    @State private var drag: CGFloat = 0
+    @State private var transcriptHeight: CGFloat = 0
+    @State private var composerHeight: CGFloat = 60
+    @State private var composerFrame: CGRect = .zero
+    @State private var flight: Flight?
+
+    private static var space: String { "form-assistant-panel" }
+
+    private var contentHeight: CGFloat {
+        guard expanded else { return 0 }
+        let standard = max(available * 0.46, min(available - 160, 300))
+        let fitsSignIn = assistant.pendingSignIn != nil && flight == nil ? transcriptHeight + 56 + composerHeight : 0
+        let target = large ? available - Spacing.xl : max(standard, min(fitsSignIn, available - Spacing.xl))
+        return min(max(target - drag, composerHeight + 60), available) - composerHeight
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                if expanded {
+                    header
+                    conversation
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: contentHeight, alignment: .top)
+            .clipped()
+            LedgerFormComposer(text: $text, height: $composerHeight, isRunning: assistant.isRunning,
+                               showsConversation: expanded, onFocus: {}, onSend: submit, onStop: assistant.stop,
+                               placeholder: placeholder, attachmentMenu: attachmentMenu)
+                .frame(height: composerHeight)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { composerFrame = $0 }
+        }
+        .background(alignment: .bottom) {
+            Color.clear
+                .glassEffect(.regular, in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
+                .opacity(expanded ? 1 : 0)
+                .ignoresSafeArea(.container, edges: .bottom)
+        }
+        .background(Color.pageBackground.opacity(expanded ? 0 : 1))
+        .overlay(alignment: .topLeading) { flyingBubble }
+        .coordinateSpace(.named(Self.space))
+        .onChange(of: assistant.messages.count) { old, new in
+            guard new > old, flight == nil, !expanded else { return }
+            withAnimation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) { expanded = true }
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: Spacing.s) {
+            Capsule().fill(.tertiary).frame(width: 40, height: 5)
+            HStack {
+                Text(title).accessibilityIdentifier("form-assistant-title")
+                Spacer()
+                Button(action: collapse) {
+                    HStack(spacing: 3) {
+                        Text("收起")
+                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                    }
+                    .padding(.vertical, Spacing.xs)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("form-assistant-collapse")
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .padding(.top, Spacing.s)
+        .padding(.horizontal, Spacing.l)
+        .padding(.bottom, Spacing.xs)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 8)
+            .onChanged { drag = $0.translation.height }
+            .onEnded { value in
+                let distance = value.predictedEndTranslation.height
+                withAnimation(FormAssistantMotion.spring) {
+                    drag = 0
+                    if distance < -80 { large = true }
+                    else if distance > 80 { if large { large = false } else { collapse() } }
+                }
+            })
+    }
+
+    private var conversation: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    ForEach(visibleMessages) { message in
+                        if message.isUser { userBubble(message) } else { reply(message.text) }
+                    }
+                    if flight == nil {
+                        footer
+                        if assistant.pendingSignIn != nil {
+                            AISignInPanel(context: .form, compact: compactSignIn, onManual: manual, onSignedIn: onSignedIn)
+                                .padding(compactSignIn ? Spacing.m : Spacing.l)
+                                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+                                .transition(.opacity)
+                        }
+                    }
+                    Color.clear.frame(height: 1).id("form-assistant-bottom")
+                }
+                .padding(.horizontal, Spacing.l)
+                .padding(.vertical, Spacing.s)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transcriptHeight = $0 }
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06)], startPoint: .top, endPoint: .bottom) }
+            .onChange(of: assistant.messages.last?.text) { _, _ in proxy.scrollTo("form-assistant-bottom", anchor: .bottom) }
+            .onChange(of: contentHeight + transcriptHeight) { _, _ in proxy.scrollTo("form-assistant-bottom", anchor: .bottom) }
+            .onChange(of: flight == nil) { _, landed in
+                guard landed else { return }
+                withAnimation(FormAssistantMotion.fade) { proxy.scrollTo("form-assistant-bottom", anchor: .bottom) }
+            }
+        }
+    }
+
+    private var visibleMessages: [FormAssistant<Draft>.Message] {
+        guard let flight, let index = assistant.messages.firstIndex(where: { $0.id == flight.id }) else { return assistant.messages }
+        return Array(assistant.messages[...index])
+    }
+
+    private func userBubble(_ message: FormAssistant<Draft>.Message) -> some View {
+        HStack {
+            Spacer(minLength: 48)
+            bubble(message.text, filled: true)
+                .matchedGeometryEffect(id: FlightKey.message(message.id), in: namespace)
+                .opacity(flight?.id == message.id ? 0 : 1)
+                .animation(nil, value: flight?.id)
+        }
+        .transition(.opacity)
+    }
+
+    private func bubble(_ text: String, filled: Bool) -> some View {
+        Text(text)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .foregroundStyle(filled ? Color.white : Color.primary)
+            .background(Color.accentColor.opacity(filled ? 1 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func reply(_ text: String) -> some View {
+        ZStack(alignment: .leading) {
+            if text.isEmpty {
+                TypingDots().transition(.opacity)
+            } else {
+                Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
+                    .textSelection(.enabled)
+                    .transition(.opacity)
+            }
+        }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(FormAssistantMotion.fade, value: text.isEmpty)
+        .accessibilityIdentifier("form-assistant-reply")
+        .transition(.opacity)
+    }
+
+    @ViewBuilder private var flyingBubble: some View {
+        if let flight {
+            Color.clear
+                .frame(width: flight.origin.width, height: flight.origin.height)
+                .matchedGeometryEffect(id: FlightKey.origin, in: namespace)
+                .position(x: flight.origin.midX, y: flight.origin.midY)
+            bubble(flight.text, filled: flight.landed)
+                .matchedGeometryEffect(id: flight.landed ? FlightKey.message(flight.id) : .origin, in: namespace, isSource: false)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .transition(.identity)
+        }
+    }
+
+    private func submit(_ value: String, origin: CGRect?) {
+        let count = assistant.messages.count
+        send(value)
+        guard assistant.messages.count > count else { return }
+        let message = assistant.messages[count]
+        if assistant.isRunning || assistant.pendingSignIn != nil { text = "" }
+        if assistant.pendingSignIn != nil { UIApplication.shared.dismissKeyboard() }
+        guard let origin, !reduceMotion else {
+            withAnimation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) { expanded = true }
+            return
+        }
+        flight = Flight(id: message.id, text: message.text, origin: origin.offsetBy(dx: composerFrame.minX, dy: composerFrame.minY))
+        DispatchQueue.main.async {
+            withAnimation(FormAssistantMotion.spring) {
+                flight?.landed = true
+                expanded = true
+            }
+        }
+        // withAnimation's completion for this transaction fired seconds late when the keyboard dropped at the same time, so land on the spring's duration.
+        DispatchQueue.main.asyncAfter(deadline: .now() + FormAssistantMotion.duration) {
+            guard flight?.id == message.id else { return }
+            withAnimation(FormAssistantMotion.fade) { flight = nil }
+        }
+    }
+
+    private func manual() {
+        onManual()
+        collapse()
+    }
+
+    private func collapse() {
+        withAnimation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) {
+            flight = nil
+            expanded = false
+            large = false
+        }
+    }
+}
+
+private struct TypingDots: View {
+    @State private var lit = false
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3, id: \.self) { index in
+                Circle()
+                    .frame(width: 7, height: 7)
+                    .opacity(lit ? 1 : 0.25)
+                    .animation(.easeInOut(duration: 0.5).repeatForever().delay(Double(index) * 0.18), value: lit)
+            }
+        }
+        .foregroundStyle(.secondary)
+        .padding(.vertical, Spacing.s)
+        .onAppear { lit = true }
+        .accessibilityElement()
+        .accessibilityLabel("正在想")
+        .accessibilityIdentifier("form-assistant-typing")
+    }
+}

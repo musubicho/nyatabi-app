@@ -152,8 +152,10 @@ final class SignInPanelUITests: XCTestCase {
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no inline sign-in card in the create form")
         XCTAssertEqual(heading.label, "登录后，AI 帮你填")
+        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这趟旅行")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
         XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
+        XCTAssertTrue(heading.isHittable, "the card's title is scrolled out of the panel")
         keep(app, "create-form-card")
     }
 
@@ -170,8 +172,10 @@ final class SignInPanelUITests: XCTestCase {
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no compact sign-in card in the plan form")
         XCTAssertEqual(heading.label, "登录后，AI 帮你填这一项")
+        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这一项")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
         XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
+        XCTAssertTrue(heading.isHittable, "the card's title is scrolled out of the panel")
         keep(app, "plan-compact-card")
         app.buttons["sign-in-manual"].tap()
         XCTAssertTrue(heading.waitForNonExistence(timeout: 5), "先自己填 did not fold the card")
@@ -218,7 +222,8 @@ final class SignInPanelUITests: XCTestCase {
             me.typeText("小林")
         }
         if dated {
-            if app.keyboards.count > 0 { app.keyboards.buttons["return"].firstMatch.tap() }
+            if app.keyboards.firstMatch.exists { app.typeText("\n") }
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the date rows")
             app.buttons["date-start"].tap()
             app.buttons["date-end"].tap()
         }

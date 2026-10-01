@@ -71,34 +71,37 @@ struct PlanFormView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.m) {
-                    kindChips
-                    TextField(kind.isTransport ? "航班号、车次或标题" : "标题", text: $title)
-                        .font(.system(.title2, weight: .bold)).padding(.horizontal, Spacing.xs)
-                    scheduleCard
-                    if !isIdea { timingCards }
-                    placeCard(.start, title: kind.isTransport ? "出发地" : kind == .lodging ? "酒店" : "地点", candidate: place, stored: base.placeId)
-                    if kind.isTransport { placeCard(.end, title: "到达地", candidate: endPlace, stored: base.endPlaceId) }
-                    moreCard
-                    if existing != nil { linkedCard }
-                    if let onDelete {
-                        Button(action: onDelete) {
-                            FormCard { actionRow("删除行程", symbol: "trash", color: .red) }
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.m) {
+                        kindChips
+                        TextField(kind.isTransport ? "航班号、车次或标题" : "标题", text: $title)
+                            .font(.system(.title2, weight: .bold)).padding(.horizontal, Spacing.xs)
+                        scheduleCard
+                        if !isIdea { timingCards }
+                        placeCard(.start, title: kind.isTransport ? "出发地" : kind == .lodging ? "酒店" : "地点", candidate: place, stored: base.placeId)
+                        if kind.isTransport { placeCard(.end, title: "到达地", candidate: endPlace, stored: base.endPlaceId) }
+                        moreCard
+                        if existing != nil { linkedCard }
+                        if let onDelete {
+                            Button(action: onDelete) {
+                                FormCard { actionRow("删除行程", symbol: "trash", color: .red) }
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.xl)
                 }
-                .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.xl)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Color.pageBackground)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                PlanAssistantBar(assistant: assistant,
-                                 placeholder: existing == nil ? "如「25 号晚上 7 点叙々苑，4 个人」" : "如「推迟到 19:00」「改到后天」",
-                                 onSignedIn: { assistant.resumeAfterSignIn(current: formDraft(), knowsMe: true, trip: trip) }) { text, images in
-                    assistant.send(text, current: formDraft(), knowsMe: true, trip: trip, images: images)
+                .scrollDismissesKeyboard(.interactively)
+                .background(Color.pageBackground)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    PlanAssistantBar(assistant: assistant,
+                                     placeholder: existing == nil ? "如「25 号晚上 7 点叙々苑，4 个人」" : "如「推迟到 19:00」「改到后天」",
+                                     available: geometry.size.height,
+                                     onSignedIn: { assistant.resumeAfterSignIn(current: formDraft(), knowsMe: true, trip: trip) }) { text, images in
+                        assistant.send(text, current: formDraft(), knowsMe: true, trip: trip, images: images)
+                    }
                 }
             }
             .onChange(of: assistant.revision) { _, _ in if let draft = assistant.proposal { apply(draft) } }

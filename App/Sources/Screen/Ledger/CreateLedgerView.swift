@@ -35,14 +35,10 @@ struct CreateLedgerView: View {
     @State private var datesIgnored = false
     @State private var assistant = CreateLedgerAssistant()
     @State private var instruction = ""
-    @State private var showsChat = false
-    @State private var pendingSend: (id: EntityID, origin: ChatSendOrigin)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var conversationHeight: CGFloat = 120
     @State private var changedFields: Set<String> = []
     @State private var highlightedFields: Set<String> = []
     @State private var highlightRevision = 0
-    @State private var composerHeight: CGFloat = 60
 
     private var isTrip: Bool { kind == .trip }
     private var knowsMe: Bool { me != nil }
@@ -50,70 +46,26 @@ struct CreateLedgerView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                ZStack(alignment: .bottom) {
-                    ledgerForm
-                    if showsChat {
-                        Color.black.opacity(0.18)
-                            .contentShape(Rectangle())
-                            .onTapGesture { collapseChat() }
-                            .accessibilityLabel("收起对话，查看表单")
-                            .accessibilityAddTraits(.isButton)
-                        CreateLedgerConversation(assistant: assistant, isTrip: isTrip, datesIgnored: datesIgnored,
-                            pendingSend: $pendingSend, height: $conversationHeight, onCollapse: collapseChat) {
-                            assistant.resumeAfterSignIn(current: currentInput, knowsMe: knowsMe)
+                ledgerForm
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        FormAssistantPanel(assistant: assistant, title: isTrip ? "AI 只帮你填这趟旅行" : "AI 只帮你填这个账本",
+                                           placeholder: isTrip ? "说说这趟旅行，帮你填…" : "说说这个账本，帮你填…",
+                                           available: geometry.size.height, text: $instruction,
+                                           send: { text in
+                                               addMember()
+                                               datesIgnored = false
+                                               assistant.send(text, current: currentInput, knowsMe: knowsMe)
+                                           },
+                                           onSignedIn: { assistant.resumeAfterSignIn(current: currentInput, knowsMe: knowsMe) }) {
+                            if datesIgnored && !assistant.isRunning {
+                                Text("账本没有日期，要建旅行请用「新旅行」")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("create-dates-ignored")
+                            }
                         }
-                            .frame(height: min(conversationHeight, geometry.size.height * 0.58))
-                            .background {
-                                Color.pageBackground
-                                    .overlay(alignment: .top) {
-                                        LinearGradient(colors: [Color.pageBackground.opacity(0), Color.pageBackground],
-                                            startPoint: .top, endPoint: .bottom)
-                                            .frame(height: 28)
-                                            .offset(y: -28)
-                                    }
-                            }
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    if !showsChat && !assistant.messages.isEmpty {
-                        Button { showsChat = true } label: {
-                            HStack(spacing: 7) {
-                                Image(systemName: assistant.isRunning ? "sparkles" : "bubble.left.and.bubble.right")
-                                Text(assistant.isRunning ? "正在填写账本…" : assistant.revision > 0 ? "已更新表单 · 继续调整" : "查看 AI 回复")
-                                    .lineLimit(1)
-                                Image(systemName: "chevron.up").font(.caption2)
-                            }
-                            .font(.footnote)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(.regularMaterial, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 6)
-                    }
-                    LedgerFormComposer(text: $instruction, height: $composerHeight,
-                        isRunning: assistant.isRunning, showsConversation: showsChat,
-                        onFocus: { showsChat = true },
-                        onSend: { text, origin in
-                            addMember()
-                            showsChat = true
-                            datesIgnored = false
-                            assistant.send(text, current: currentInput, knowsMe: knowsMe)
-                            if let origin, let message = assistant.messages.last(where: { $0.isUser }) {
-                                pendingSend = (message.id, origin)
-                            }
-                            if assistant.pendingSignIn != nil { UIApplication.shared.dismissKeyboard() }
-                            if assistant.isRunning || assistant.pendingSignIn != nil { instruction = "" }
-                        }, onStop: assistant.stop,
-                        placeholder: isTrip ? "说说这趟旅行，帮你填…" : "说说这个账本，帮你填…")
-                        .frame(height: composerHeight)
-                }
-                .background(Color.pageBackground)
-            }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: showsChat)
             .task(id: highlightRevision) {
                 guard !highlightedFields.isEmpty else { return }
                 try? await Task.sleep(for: .seconds(1.8))
@@ -123,7 +75,7 @@ struct CreateLedgerView: View {
             .onChange(of: assistant.revision) { _, _ in
                 if let proposal = assistant.proposal {
                     apply(proposal)
-                    if !showsChat { highlightChanges() }
+                    withAnimation(reduceMotion ? nil : FormAssistantMotion.fade) { highlightChanges() }
                 }
             }
             .onDisappear { assistant.stop() }
@@ -220,12 +172,6 @@ struct CreateLedgerView: View {
 
     private var missing: [String] {
         NewLedgerForm.missing(name: name, isTrip: isTrip, hasStart: startsOn != nil, hasEnd: endsOn != nil, needsMyName: !knowsMe, myName: myName)
-    }
-
-    private func collapseChat() {
-        showsChat = false
-        pendingSend = nil
-        highlightChanges()
     }
 
     private func highlightChanges() {
