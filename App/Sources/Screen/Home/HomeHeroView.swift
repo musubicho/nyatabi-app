@@ -116,10 +116,14 @@ struct HomeHeroView: View {
             Button("拍照", systemImage: "camera") { onScan(.camera) }
             Button("照片图库", systemImage: "photo.on.rectangle") { onScan(.library) }
         } label: {
-            Label("拍小票", systemImage: "camera.fill").font(.subheadline.weight(.semibold))
-                .foregroundStyle(accentScan ? Color.pageBackground : Color.primary)
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(accentScan ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
+            HStack(spacing: Spacing.xs) {
+                MusubiIcon(symbol: "camera.fill", size: 18, monochrome: true)
+                Text("拍小票")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(accentScan ? Color.pageBackground : Color.primary)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(accentScan ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
         } primaryAction: { onScan(.camera) }
         .accessibilityIdentifier("hero-scan")
     }

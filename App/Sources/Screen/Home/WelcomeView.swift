@@ -36,8 +36,8 @@ struct WelcomeView: View {
                     }
                 }
                 .padding(.top, Spacing.xl)
-                option(.trip, title: "一起旅行", detail: "排行程、路上拍小票记账、回来 AA", symbol: "airplane", tint: .accentColor, id: "welcome-trip")
-                option(.daily, title: "日常记账", detail: "随手记一笔，看本月花了多少；也能和同住的人 AA", symbol: "yensign", tint: .kin, id: "welcome-daily")
+                option(.trip, title: "一起旅行", detail: "排行程、路上拍小票记账、回来 AA", symbol: "airplane", id: "welcome-trip")
+                option(.daily, title: "日常记账", detail: "随手记一笔，看本月花了多少；也能和同住的人 AA", symbol: "yensign", id: "welcome-daily")
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                 Text("两样都能用，以后随时加").font(.footnote).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -54,14 +54,10 @@ struct WelcomeView: View {
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private func option(_ choice: Choice, title: String, detail: String, symbol: String, tint: Color, id: String) -> some View {
+    private func option(_ choice: Choice, title: String, detail: String, symbol: String, id: String) -> some View {
         Button { choose(choice) } label: {
             HStack(spacing: Spacing.m) {
-                Image(systemName: symbol)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 32, height: 32)
-                    .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+                IconTile(symbol: symbol, color: .accentColor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.body.weight(.medium))
                     Text(detail).font(.footnote).foregroundStyle(.secondary)

@@ -47,11 +47,7 @@ extension LedgerViewController {
         }
         cell.contentConfiguration = UIHostingConfiguration {
             TileRow(title: row.1, subtitle: row.2, chevron: true) {
-                Image(systemName: row.0)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 32, height: 32)
-                    .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+                IconTile(symbol: row.0, color: .accentColor)
             } trailing: {
                 EmptyView()
             }

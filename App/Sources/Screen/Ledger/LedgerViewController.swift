@@ -95,7 +95,7 @@ final class LedgerViewController: UIViewController {
             UIAction(title: "导出表格", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
             UIAction(title: "另存为…", image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
-            UIAction(title: "邀请", image: UIImage(systemName: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            UIAction(title: "邀请", image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
             },
             UIAction(title: ledger.noun + "设置", image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in

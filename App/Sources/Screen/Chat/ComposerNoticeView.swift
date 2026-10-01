@@ -3,7 +3,7 @@ import UIKit
 final class ComposerNoticeView: UIVisualEffectView {
     static let height: CGFloat = 44
 
-    private let icon = UIImageView(image: UIImage(systemName: "sparkles", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)))
+    private let icon = UIImageView(image: MusubiIcon.uiImage(for: "sparkles"))
     private let label = UILabel()
     private let pill = UILabel()
     private let pillBackground = UIView()
@@ -18,7 +18,6 @@ final class ComposerNoticeView: UIVisualEffectView {
         effect = glass
         cornerConfiguration = .capsule()
 
-        icon.tintColor = .accent
         icon.setContentHuggingPriority(.required, for: .horizontal)
         label.font = .systemFont(ofSize: 13)
         label.textColor = .label
@@ -39,6 +38,8 @@ final class ComposerNoticeView: UIVisualEffectView {
         NSLayoutConstraint.activate([
             icon.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Spacing.l),
             icon.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 18),
+            icon.heightAnchor.constraint(equalToConstant: 18),
             label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: Spacing.s),
             label.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             pillBackground.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Spacing.s),
