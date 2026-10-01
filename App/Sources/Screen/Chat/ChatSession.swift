@@ -172,8 +172,11 @@ final class ChatSession {
 
     func saveReceiptExpense(_ draft: ExpenseDraft, receiptId: EntityID, cardId: EntityID?) async throws {
         await syncCards()
-        guard let card = try store.saveReceiptExpense(draft, receiptId: receiptId, cardId: cardId) else { return }
-        cloud?.accepted(card, expenseId: card.expenseId, ledgerId: nil)
+        if let card = try store.saveReceiptExpense(draft, receiptId: receiptId, cardId: cardId) {
+            cloud?.accepted(card, expenseId: card.expenseId, ledgerId: nil)
+        } else if let cloud, let expenseId = try await store.writer.read({ try Receipt.fetchOne($0, key: receiptId.description)?.expenseId }) {
+            cloud.receiptRecorded(receiptId, expenseId: expenseId)
+        }
     }
 
     func acceptPlans(_ proposal: Message, selected: [Int]) throws {

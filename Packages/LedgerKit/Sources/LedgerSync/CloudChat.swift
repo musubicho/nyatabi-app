@@ -156,6 +156,10 @@ public final class CloudChat {
             .compactMapValues { $0 })
     }
 
+    public func receiptRecorded(_ receiptId: EntityID, expenseId: EntityID) {
+        queueCard(receiptId, ["action": "recorded", "expenseId": expenseId.description])
+    }
+
     public func dismissed(_ card: Message) {
         queueCard(card.id, ["action": "dismiss"])
     }
@@ -174,6 +178,8 @@ public final class CloudChat {
             do {
                 if action["action"] == "dismiss" {
                     try await relay.dismissCard(sessionToken: token, messageId: cardId)
+                } else if action["action"] == "recorded", let expenseId = action["expenseId"].flatMap(EntityID.init) {
+                    try await relay.recordReceipt(sessionToken: token, receiptId: cardId, expenseId: expenseId)
                 } else {
                     try await relay.acceptCard(sessionToken: token, messageId: cardId, expenseId: action["expenseId"].flatMap(EntityID.init),
                                                ledgerId: action["ledgerId"].flatMap(EntityID.init), planId: action["planId"].flatMap(EntityID.init))

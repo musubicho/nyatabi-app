@@ -71,6 +71,11 @@ extension RelayClient {
         _ = try await request("POST", "agent/cards/\(messageId.description)/accept", body: try JSONEncoder().encode(body), token: sessionToken, as: Ignored.self)
     }
 
+    public func recordReceipt(sessionToken: String, receiptId: EntityID, expenseId: EntityID) async throws {
+        _ = try await request("POST", "agent/receipts/\(receiptId.description)/recorded", body: try JSONEncoder().encode(["expenseId": expenseId.description]),
+                              token: sessionToken, as: Ignored.self)
+    }
+
     public func dismissCard(sessionToken: String, messageId: EntityID) async throws {
         _ = try await request("POST", "agent/cards/\(messageId.description)/dismiss", body: Data("{}".utf8), token: sessionToken, as: Ignored.self)
     }
