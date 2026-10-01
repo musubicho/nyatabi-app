@@ -23,6 +23,7 @@ final class ChatViewController: UIViewController {
     private var anchoredMessageId: EntityID?
     var placeLookups: [EntityID: PlaceLookup] = [:]
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
+    var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     private var acceptingProposal: EntityID?
     private var images: [EntityID: [UIImage]] = [:]
     private var shownStatus: AgentStatus?
@@ -230,10 +231,12 @@ final class ChatViewController: UIViewController {
                     state: message.proposalState ?? .dismissed,
                     preview: preview,
                     placeRow: placeRow(for: message, occurredAt: occurredAt),
+                    planRow: planRow(for: message, ledger: target, occurredAt: occurredAt),
                     onAccept: { [weak self] in self?.accept(message) },
                     onDismiss: { [weak self] in self?.session.dismiss(message) },
                     onOpen: { [weak self] in self?.openExpense(message.expenseId, ledgerId: target?.id) },
-                    onSelectPlace: { [weak self] candidate in self?.selectPlace(candidate, for: message) }
+                    onSelectPlace: { [weak self] candidate in self?.selectPlace(candidate, for: message) },
+                    onSelectPlan: { [weak self] plan in self?.selectPlan(plan, for: message) }
                 )
                 }
                 .disabled(acceptingProposal == message.id)
@@ -444,14 +447,14 @@ final class ChatViewController: UIViewController {
                     : ExpenseProposal.decode(message.payload ?? "").currency
                 guard try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: ledger.id, from: self) else { return }
                 await session.syncCards()
-                try session.accept(message, place: candidate)
+                try session.accept(message, place: candidate, plan: planOverrides[message.id])
             } catch {
                 showFailure("记账失败", error)
             }
         }
     }
 
-    private func decodedProposal(_ message: Message) -> ExpenseProposal? {
+    func decodedProposal(_ message: Message) -> ExpenseProposal? {
         guard message.kind == .proposal, let payload = message.payload else { return nil }
         return try? ExpenseProposal.decode(payload)
     }
@@ -499,7 +502,7 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    private func refreshPlaceRow(for messageId: EntityID) {
+    func refreshPlaceRow(for messageId: EntityID) {
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(messageId) != nil else { return }
         snapshot.reconfigureItems([messageId])

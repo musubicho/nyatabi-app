@@ -14,6 +14,7 @@ struct ExpenseFormView: View {
     var settlementCurrency = ""
     var rates: [String: Decimal] = [:]
     var plans: [Plan] = []
+    var planTimeZone: TimeZone = .current
     var onCancel: () -> Void
     var onSave: (ExpenseDraft) async throws -> Void
 
@@ -41,7 +42,7 @@ struct ExpenseFormView: View {
     @FocusState private var amountFocused: Bool
 
     init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
-         rates: [String: Decimal] = [:], plans: [Plan] = [], onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
+         rates: [String: Decimal] = [:], plans: [Plan] = [], planTimeZone: TimeZone = .current, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
         self.participants = participants
         self.currencies = currencies
         self.base = base
@@ -49,6 +50,7 @@ struct ExpenseFormView: View {
         self.settlementCurrency = settlementCurrency
         self.rates = rates
         self.plans = plans
+        self.planTimeZone = planTimeZone
         _planId = State(initialValue: base.planId)
         _expanded = State(initialValue: base.totalMinor > 0)
         self.onCancel = onCancel
@@ -210,9 +212,7 @@ struct ExpenseFormView: View {
     }
 
     private var dayPlans: [Plan] {
-        let day = LocalClock.string(occurredAt, in: timeZone)
-        func key(_ plan: Plan) -> (Int, String, Date) { (plan.canceledAt == nil ? 0 : 1, plan.startTime ?? "", plan.createdAt) }
-        return plans.filter { $0.startDate == day || $0.id == planId }.sorted { key($0) < key($1) }
+        Plan.choices(on: occurredAt, in: planTimeZone, plans: plans, keeping: planId)
     }
 
     private var planCard: some View {
@@ -425,7 +425,8 @@ enum ExpenseForm {
             let form = ExpenseFormView(participants: participants, currencies: currencies, base: base, ledgerName: ledger.name,
                                        settlementCurrency: ledger.settlementCurrency,
                                        rates: Dictionary(rates.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 }),
-                                       plans: !ledger.isTrip ? [] : plans) {
+                                       plans: !ledger.isTrip ? [] : plans,
+                                       planTimeZone: ledger.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current) {
                 controller?.dismiss(animated: true)
             } onSave: { draft in
                 guard try await !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }

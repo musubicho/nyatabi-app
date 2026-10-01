@@ -15,6 +15,7 @@ extension ChatViewController {
             try session.setTarget(message, ledgerId: ledger.id)
             placeLookups[message.id] = nil
             placeOverrides[message.id] = nil
+            planOverrides[message.id] = nil
         } catch { showFailure("没法改到这个账本", error) }
     }
 

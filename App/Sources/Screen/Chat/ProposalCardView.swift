@@ -84,10 +84,12 @@ struct ProposalCardView: View {
     var state: ProposalState
     var preview: Result<ProposalPreview, Error>
     var placeRow: ProposalPlaceRow?
+    var planRow: ProposalPlanRow?
     var onAccept: () -> Void
     var onDismiss: () -> Void
     var onOpen: () -> Void
     var onSelectPlace: (Candidate?) -> Void = { _ in }
+    var onSelectPlan: (Plan?) -> Void = { _ in }
 
     var body: some View {
         Group {
@@ -132,6 +134,13 @@ struct ProposalCardView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    if case .fixed(let plan) = planRow {
+                        Text("行程 · \(ProposalPlanRow.label(plan))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("proposal-plan-fixed")
+                    }
                 }
                 Spacer(minLength: Spacing.s)
                 Text(preview.total.formatted)
@@ -192,6 +201,12 @@ struct ProposalCardView: View {
                 }
                 if let original = preview.original { row("标价", original.formatted) }
                 if let note = preview.note, !note.isEmpty { row("备注", note) }
+                if let planRow {
+                    GridRow {
+                        Text("行程").foregroundStyle(.secondary)
+                        ProposalPlanValue(row: planRow, onSelect: onSelectPlan)
+                    }
+                }
                 if let placeRow {
                     GridRow {
                         Text("地点").foregroundStyle(.secondary)

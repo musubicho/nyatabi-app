@@ -158,14 +158,14 @@ final class ChatSession {
         task?.cancel()
     }
 
-    func accept(_ proposal: Message, place: Candidate? = nil) throws {
+    func accept(_ proposal: Message, place: Candidate? = nil, plan: ProposalPlanChoice? = nil) throws {
         guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
         if proposal.kind == .repayment {
             try store.acceptRepayment(messageId: proposal.id, ledgerId: ledger.id)
             cloud?.accepted(proposal, expenseId: nil, ledgerId: nil)
             return
         }
-        let expense = try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id, place: place)
+        let expense = try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id, place: place, plan: plan)
         cloud?.accepted(proposal, expenseId: expense.id, ledgerId: scope.ledger == nil ? ledger.id : nil)
     }
 
