@@ -177,7 +177,7 @@ struct LedgerFormComposer: UIViewRepresentable {
     var onFocus: () -> Void
     var onSend: (String, ChatSendOrigin?) -> Void
     var onStop: () -> Void
-    var placeholder = "描述这次旅行，帮你填账本…"
+    var placeholder: String
     var attachmentMenu: UIMenu?
 
     final class Coordinator {

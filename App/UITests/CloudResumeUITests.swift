@@ -54,8 +54,8 @@ final class CloudResumeUITests: XCTestCase {
         if let session = env["E2E_SESSION"] { app.launchArguments += ["-account-session", session] }
         app.launch()
         app.buttons["home-add"].tap()
-        app.buttons["home-new-ledger"].tap()
-        let input = app.textViews["描述这次旅行，帮你填账本…"]
+        app.buttons["home-new-trip"].tap()
+        let input = app.textViews["说说这趟旅行，帮你填…"]
         XCTAssertTrue(input.waitForExistence(timeout: 10))
         input.tap()
         input.typeText("十月去冲绳玩 5 天，日元记账，人民币结算，和阿猫、小林一起")

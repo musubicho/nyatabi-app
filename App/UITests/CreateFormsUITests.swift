@@ -1,0 +1,198 @@
+import XCTest
+
+final class CreateFormsUITests: XCTestCase {
+    private let env = ProcessInfo.processInfo.environment
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testNewTripShowsWhatIsMissingAndCountsTheNights() {
+        let app = launch()
+        open(app, "home-new-trip")
+        XCTAssertTrue(app.navigationBars["新旅行"].waitForExistence(timeout: 10))
+        let confirm = app.buttons["create-confirm"]
+        XCTAssertFalse(confirm.isEnabled, "✓ is enabled on a blank trip")
+        XCTAssertTrue(label(app, "create-missing").hasPrefix("还差：名称、日期"), "missing line is \(label(app, "create-missing"))")
+        keep(app, "trip-blank")
+
+        type(app.textFields["create-name"], "冲绳")
+        fillMyName(app)
+        dismissKeyboard(app)
+        app.buttons["date-start"].tap()
+        XCTAssertEqual(label(app, "create-missing"), "还差：日期")
+        app.buttons["date-end"].tap()
+        XCTAssertEqual(label(app, "create-span"), "1 天")
+        pickDay(app, picker: "date-end", daysFromToday: 4)
+        XCTAssertEqual(label(app, "create-span"), "5 天 4 晚")
+        XCTAssertFalse(app.staticTexts["create-missing"].exists, "the missing line stayed after everything was filled")
+        XCTAssertTrue(confirm.isEnabled, "✓ is still disabled")
+        keep(app, "trip-filled")
+
+        confirm.tap()
+        XCTAssertTrue(app.textFields["create-name"].waitForNonExistence(timeout: 10), "the form stayed open")
+        XCTAssertTrue(app.staticTexts["冲绳"].waitForExistence(timeout: 15), "the new trip did not open")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '第一日'")).firstMatch.exists, "the trip header shows no day")
+        XCTAssertTrue(app.descendants(matching: .any)["在这天添加行程"].firstMatch.waitForExistence(timeout: 10), "the trip page has no journey")
+        keep(app, "trip-created")
+    }
+
+    func testNewLedgerHasNoDatesAndOneCurrency() {
+        let app = launch()
+        open(app, "home-new-ledger")
+        XCTAssertTrue(app.navigationBars["新账本"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["date-start"].exists, "the ledger form has a 出发 row")
+        XCTAssertFalse(app.buttons["date-end"].exists, "the ledger form has a 回来 row")
+        let missing = label(app, "create-missing")
+        XCTAssertTrue(missing.hasPrefix("还差：名称") && !missing.contains("日期"), "missing line is \(missing)")
+        XCTAssertTrue(app.staticTexts["一起记的人"].exists, "the members section is not 一起记的人")
+        XCTAssertTrue(currencyRow(app, "用").exists, "no 用 row")
+        XCTAssertFalse(currencyRow(app, "当地用").exists, "the ledger form has 当地用")
+        XCTAssertFalse(currencyRow(app, "回来按").exists, "the ledger form has 回来按")
+        keep(app, "ledger-form")
+    }
+
+    func testTripToLedgerAsksFirstWhenItHasPlansAndThePageTurnsIntoAList() {
+        let app = launch()
+        createTrip(app, "京都")
+        let addPlan = app.descendants(matching: .any)["在这天添加行程"].firstMatch
+        XCTAssertTrue(addPlan.waitForExistence(timeout: 10))
+        addPlan.tap()
+        let title = app.textFields.matching(NSPredicate(format: "placeholderValue == '标题' OR placeholderValue == '航班号、车次或标题'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        type(title, "伏见稻荷")
+        app.buttons["添加"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["伏见稻荷"].waitForExistence(timeout: 10), "the plan was not added")
+
+        openSettings(app)
+        let toLedger = app.buttons["settings-to-ledger"]
+        scrollTo(app, toLedger)
+        toLedger.tap()
+        XCTAssertTrue(app.staticTexts["这趟旅行有 1 项行程"].waitForExistence(timeout: 5), "no confirmation for a trip with plans")
+        XCTAssertTrue(app.staticTexts["转成账本后行程不再显示，加回日期会恢复。"].exists)
+        keep(app, "to-ledger-confirm")
+        app.buttons.matching(NSPredicate(format: "label == '转成账本'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["settings-to-trip"].waitForExistence(timeout: 5), "the section did not turn into a ledger")
+        keep(app, "to-ledger-settings")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.textViews["记一笔，比如「午饭 35」"].waitForExistence(timeout: 10), "the input placeholder is still the trip one")
+        XCTAssertFalse(app.descendants(matching: .any)["在这天添加行程"].firstMatch.exists, "the page still shows the journey")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '第一日'")).firstMatch.exists, "the header still shows the trip day")
+        keep(app, "to-ledger-page")
+    }
+
+    func testLedgerToTripShowsTheDayAndTheTripPlaceholder() {
+        let app = launch()
+        open(app, "home-new-ledger")
+        type(app.textFields["create-name"], "702 合租")
+        fillMyName(app)
+        app.buttons["create-confirm"].tap()
+        XCTAssertTrue(app.textViews["记一笔，比如「午饭 35」"].waitForExistence(timeout: 15), "the ledger did not open with the ledger placeholder")
+
+        openSettings(app)
+        let toTrip = app.buttons["settings-to-trip"]
+        scrollTo(app, toTrip)
+        toTrip.tap()
+        app.buttons["date-start"].tap()
+        XCTAssertTrue(app.buttons["date-end"].exists, "no 回来 row after picking 出发")
+        keep(app, "to-trip-half")
+        app.buttons["date-end"].tap()
+        XCTAssertTrue(app.buttons["settings-to-ledger"].waitForExistence(timeout: 5), "the section did not turn into a trip")
+        keep(app, "to-trip-settings")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.textViews["记一笔，或问问行程…"].waitForExistence(timeout: 10), "the input placeholder is still the ledger one")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '第一日'")).firstMatch.exists, "the header shows no trip day")
+        XCTAssertTrue(app.descendants(matching: .any)["在这天添加行程"].firstMatch.waitForExistence(timeout: 10), "the page did not switch to the journey")
+        keep(app, "to-trip-page")
+    }
+
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-no-seed", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
+        app.launch()
+        return app
+    }
+
+    private func open(_ app: XCUIApplication, _ item: String) {
+        let add = app.buttons["home-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        add.tap()
+        app.buttons[item].tap()
+        XCTAssertTrue(app.textFields["create-name"].waitForExistence(timeout: 10))
+    }
+
+    private func createTrip(_ app: XCUIApplication, _ name: String) {
+        open(app, "home-new-trip")
+        type(app.textFields["create-name"], name)
+        fillMyName(app)
+        dismissKeyboard(app)
+        app.buttons["date-start"].tap()
+        app.buttons["date-end"].tap()
+        app.buttons["create-confirm"].tap()
+        XCTAssertTrue(app.textFields["create-name"].waitForNonExistence(timeout: 10), "the form stayed open")
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 15), "the new trip did not open")
+    }
+
+    private func openSettings(_ app: XCUIApplication) {
+        app.buttons["更多"].firstMatch.tap()
+        app.buttons["账本设置"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["账本设置"].waitForExistence(timeout: 10))
+    }
+
+    private func pickDay(_ app: XCUIApplication, picker: String, daysFromToday offset: Int) {
+        let target = Calendar.current.date(byAdding: .day, value: offset, to: Date())!
+        app.datePickers[picker].firstMatch.tap()
+        if !Calendar.current.isDate(target, equalTo: Date(), toGranularity: .month) {
+            app.buttons.matching(NSPredicate(format: "label == 'Next Month' OR label == '下个月'")).firstMatch.tap()
+        }
+        let parts = Calendar.current.dateComponents([.month, .day], from: target)
+        let english = DateFormatter()
+        english.locale = Locale(identifier: "en_US_POSIX")
+        let month = english.monthSymbols[parts.month! - 1]
+        let day = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label ENDSWITH %@ OR label CONTAINS %@",
+            ", \(parts.day!) \(month)", " \(month) \(parts.day!)", "\(parts.month!)月\(parts.day!)日")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 5), "no calendar day for \(target):\n\(app.debugDescription)")
+        day.tap()
+        app.navigationBars.staticTexts.firstMatch.tap()
+        XCTAssertTrue(day.waitForNonExistence(timeout: 5), "the calendar stayed open")
+    }
+
+    private func currencyRow(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ",")).firstMatch
+    }
+
+    private func label(_ app: XCUIApplication, _ id: String) -> String {
+        let element = app.staticTexts[id]
+        return element.waitForExistence(timeout: 5) ? element.label : ""
+    }
+
+    private func type(_ field: XCUIElement, _ text: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(text)
+    }
+
+    private func fillMyName(_ app: XCUIApplication) {
+        let me = app.textFields["create-my-name"]
+        if me.exists { type(me, "小林") }
+    }
+
+    private func dismissKeyboard(_ app: XCUIApplication) {
+        if app.keyboards.firstMatch.exists { app.typeText("\n") }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up")
+    }
+
+    private func scrollTo(_ app: XCUIApplication, _ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        for _ in 0..<5 where !element.isHittable { app.swipeUp() }
+    }
+
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+}

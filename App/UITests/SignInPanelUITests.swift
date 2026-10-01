@@ -23,7 +23,8 @@ final class SignInPanelUITests: XCTestCase {
         keep(app, "home-panel")
 
         app.buttons["sign-in-manual"].tap()
-        XCTAssertTrue(app.textFields["create-name"].waitForExistence(timeout: 10), "先自己填 did not open the new trip form")
+        XCTAssertTrue(app.navigationBars["新旅行"].waitForExistence(timeout: 10), "先自己填 did not open the new trip form")
+        XCTAssertTrue(app.textFields["create-name"].exists)
     }
 
     func testLedgerSentenceOpensThePanelAndManualOpensTheExpenseForm() {
@@ -124,9 +125,9 @@ final class SignInPanelUITests: XCTestCase {
         let add = app.buttons["home-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 20))
         add.tap()
-        app.buttons["home-new-ledger"].tap()
+        app.buttons["home-new-trip"].tap()
         XCTAssertTrue(app.textFields["create-name"].waitForExistence(timeout: 10))
-        send(app, "十月去冲绳玩 5 天", input: app.textViews["描述这次旅行，帮你填账本…"])
+        send(app, "十月去冲绳玩 5 天", input: app.textViews["说说这趟旅行，帮你填…"])
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no inline sign-in card in the create form")
         XCTAssertEqual(heading.label, "登录后，AI 帮你填")
@@ -185,22 +186,20 @@ final class SignInPanelUITests: XCTestCase {
         let add = app.buttons["home-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 20))
         add.tap()
-        app.buttons["home-new-ledger"].tap()
+        app.buttons[dated ? "home-new-trip" : "home-new-ledger"].tap()
         let field = app.textFields["create-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(name)
-        let me = app.textFields["你的名字"]
+        let me = app.textFields["create-my-name"]
         if me.exists {
             me.tap()
             me.typeText("小林")
         }
         if dated {
-            let toggle = app.switches["设置起止日期"]
             if app.keyboards.count > 0 { app.keyboards.buttons["return"].firstMatch.tap() }
-            for _ in 0..<5 where !toggle.isHittable { app.swipeUp() }
-            toggle.switches.firstMatch.tap()
-            XCTAssertEqual(toggle.value as? String, "1", "the date toggle did not turn on")
+            app.buttons["date-start"].tap()
+            app.buttons["date-end"].tap()
         }
         app.buttons["create-confirm"].tap()
         XCTAssertTrue(app.buttons["添加小票"].waitForExistence(timeout: 15), "the new ledger did not open")
