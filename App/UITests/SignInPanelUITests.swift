@@ -179,6 +179,7 @@ final class SignInPanelUITests: XCTestCase {
         keep(app, "plan-compact-card")
         app.buttons["sign-in-manual"].tap()
         XCTAssertTrue(heading.waitForNonExistence(timeout: 5), "先自己填 did not fold the card")
+        XCTAssertTrue(app.buttons["form-assistant-expand"].waitForExistence(timeout: 5), "先自己填 left no 展开 row over the input")
         XCTAssertEqual(input.value as? String, sentence, "先自己填 dropped the sentence from the input")
     }
 

@@ -157,6 +157,13 @@ final class CreateFormsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["form-assistant-reply"].firstMatch.waitForExistence(timeout: 10), "the reopened panel has no transcript")
         XCTAssertEqual(input.value as? String ?? "", "", "展开 sent or restored text")
         keep(app, "reopened")
+
+        app.buttons["form-assistant-collapse"].tap()
+        XCTAssertTrue(expand.waitForExistence(timeout: 10))
+        type(input, "住那霸")
+        record(app, "collapsed-send", seconds: 3) { sendButton(app).tap() }
+        XCTAssertTrue(app.buttons["form-assistant-collapse"].waitForExistence(timeout: 10), "sending from the collapsed row did not reopen the panel")
+        XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 120), "the third reply never finished")
     }
 
     func testPlanFormAIHighlightsTheFieldsItFills() throws {

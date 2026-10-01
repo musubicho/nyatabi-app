@@ -43,7 +43,9 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
     @Namespace private var namespace
     @State private var expanded = false
     @State private var large = false
-    @State private var drag: CGFloat = 0
+    @GestureState(reset: { _, transaction in
+        transaction.animation = UIAccessibility.isReduceMotionEnabled ? nil : FormAssistantMotion.spring
+    }) private var drag: CGFloat = 0
     @State private var transcriptHeight: CGFloat = 0
     @State private var composerHeight: CGFloat = 60
     @State private var composerFrame: CGRect = .zero
@@ -51,12 +53,12 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
 
     private static var space: String { "form-assistant-panel" }
 
-    private var showsHeader: Bool { expanded || (!assistant.messages.isEmpty && flight == nil) }
+    private var showsHeader: Bool { expanded || !assistant.messages.prefix { $0.id != flight?.id }.isEmpty }
 
     private var contentHeight: CGFloat {
         guard expanded else { return 0 }
         let standard = max(available * 0.46, min(available - 160, 300))
-        let fitsSignIn = assistant.pendingSignIn != nil && flight == nil ? transcriptHeight + 56 + composerHeight : 0
+        let fitsSignIn = assistant.pendingSignIn != nil ? transcriptHeight + 56 + composerHeight : 0
         let target = large ? available - Spacing.xl : max(standard, min(fitsSignIn, available - Spacing.xl))
         return min(max(target - drag, composerHeight + 60), available) - composerHeight
     }
@@ -64,11 +66,17 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                if showsHeader { header }
-                if expanded { conversation }
+                if showsHeader { header.transition(.opacity.animation(FormAssistantMotion.fade)) }
+                if expanded || flight != nil {
+                    conversation
+                        .frame(height: expanded ? nil : 0)
+                        .transition(.opacity.animation(FormAssistantMotion.fade))
+                }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: expanded ? contentHeight : nil, alignment: .top)
+            .transaction { if reduceMotion { $0.animation = nil } } body: {
+                $0.frame(height: expanded ? contentHeight : nil, alignment: .top)
+            }
             .clipped()
             LedgerFormComposer(text: $text, height: $composerHeight, isRunning: assistant.isRunning,
                                showsConversation: expanded, showsEdgeFade: !showsHeader, onFocus: {}, onSend: submit,
@@ -79,7 +87,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         .background(alignment: .bottom) {
             Color.clear
                 .glassEffect(.regular, in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
-                .opacity(showsHeader ? 1 : 0)
+                .animation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) { $0.opacity(showsHeader ? 1 : 0) }
                 .ignoresSafeArea(.container, edges: .bottom)
         }
         .background(Color.pageBackground.opacity(showsHeader ? 0 : 1))
@@ -87,7 +95,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         .coordinateSpace(.named(Self.space))
         .onChange(of: assistant.messages.count) { old, new in
             guard new > old, flight == nil, !expanded else { return }
-            withAnimation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) { expanded = true }
+            expand()
         }
     }
 
@@ -100,11 +108,8 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                 Button {
                     if expanded { collapse() } else { expand() }
                 } label: {
-                    HStack(spacing: 3) {
-                        Text(expanded ? "收起" : "展开")
-                        Image(systemName: expanded ? "chevron.down" : "chevron.up").font(.caption2.weight(.semibold))
-                    }
-                    .padding(.vertical, Spacing.xs)
+                    Text("\(expanded ? "收起" : "展开") \(Image(systemName: expanded ? "chevron.down" : "chevron.up"))")
+                        .padding(.vertical, Spacing.xs)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(expanded ? "form-assistant-collapse" : "form-assistant-expand")
@@ -118,18 +123,15 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         .contentShape(Rectangle())
         .onTapGesture { if !expanded { expand() } }
         .gesture(DragGesture(minimumDistance: 8)
-            .onChanged { if expanded { drag = $0.translation.height } }
+            .updating($drag) { value, drag, _ in if expanded { drag = value.translation.height } }
             .onEnded { value in
                 let distance = value.predictedEndTranslation.height
                 guard expanded else {
                     if distance < -40 { expand() }
                     return
                 }
-                withAnimation(FormAssistantMotion.spring) {
-                    drag = 0
-                    if distance < -80 { large = true }
-                    else if distance > 80 { if large { large = false } else { collapse() } }
-                }
+                if distance < -80 { animate { large = true } }
+                else if distance > 80 { if large { animate { large = false } } else { collapse() } }
             })
     }
 
@@ -140,14 +142,14 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                     ForEach(visibleMessages) { message in
                         if message.isUser { userBubble(message) } else { reply(message.text) }
                     }
-                    if flight == nil {
-                        footer
-                        if assistant.pendingSignIn != nil {
-                            AISignInPanel(context: .form, compact: compactSignIn, onManual: manual, onSignedIn: onSignedIn)
-                                .padding(compactSignIn ? Spacing.m : Spacing.l)
-                                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-                                .transition(.opacity)
-                        }
+                    if flight == nil { footer }
+                    if assistant.pendingSignIn != nil {
+                        AISignInPanel(context: .form, compact: compactSignIn, onManual: manual, onSignedIn: onSignedIn)
+                            .padding(compactSignIn ? Spacing.m : Spacing.l)
+                            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+                            .opacity(flight == nil ? 1 : 0)
+                            .allowsHitTesting(flight == nil)
+                            .accessibilityHidden(flight != nil)
                     }
                     Color.clear.frame(height: 1).id("form-assistant-bottom")
                 }
@@ -180,7 +182,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                 .opacity(flight?.id == message.id ? 0 : 1)
                 .animation(nil, value: flight?.id)
         }
-        .transition(.opacity)
+        .transition(.opacity.animation(FormAssistantMotion.fade))
     }
 
     private func bubble(_ text: String, filled: Bool) -> some View {
@@ -205,7 +207,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(FormAssistantMotion.fade, value: text.isEmpty)
         .accessibilityIdentifier("form-assistant-reply")
-        .transition(.opacity)
+        .transition(.opacity.animation(FormAssistantMotion.fade))
     }
 
     @ViewBuilder private var flyingBubble: some View {
@@ -229,10 +231,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         let message = assistant.messages[count]
         if assistant.isRunning || assistant.pendingSignIn != nil { text = "" }
         if assistant.pendingSignIn != nil { UIApplication.shared.dismissKeyboard() }
-        guard let origin, !reduceMotion else {
-            withAnimation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) { expanded = true }
-            return
-        }
+        guard let origin, !reduceMotion else { return expand() }
         flight = Flight(id: message.id, text: message.text, origin: origin.offsetBy(dx: composerFrame.minX, dy: composerFrame.minY))
         DispatchQueue.main.async {
             withAnimation(FormAssistantMotion.spring) {
@@ -247,8 +246,12 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         }
     }
 
+    private func animate(_ change: () -> Void) {
+        if reduceMotion { change() } else { withAnimation(FormAssistantMotion.spring, change) }
+    }
+
     private func expand() {
-        withAnimation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) { expanded = true }
+        animate { expanded = true }
     }
 
     private func manual() {
@@ -257,8 +260,8 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
     }
 
     private func collapse() {
-        withAnimation(reduceMotion ? FormAssistantMotion.fade : FormAssistantMotion.spring) {
-            flight = nil
+        guard flight == nil else { return }
+        animate {
             expanded = false
             large = false
         }
