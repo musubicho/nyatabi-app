@@ -150,9 +150,16 @@ final class LedgerViewController: UIViewController {
         guard isViewLoaded, let indexPath = dataSource.indexPath(for: .balance) else { return }
         let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
         let cardBottom = collectionView.layoutAttributesForItem(at: indexPath)?.frame.maxY ?? 0
-        let scrolledPast = visibleTop > cardBottom - 40
-        navigationItem.title = scrolledPast ? ledger.name : nil
-        navigationItem.subtitle = scrolledPast ? headerCard.navigationSubtitle : nil
+        // Keep the title in the bar so its scroll-edge backdrop doesn't appear/disappear at a threshold.
+        let opacity = min(1, max(0, (visibleTop - (cardBottom - 40)) / 40))
+        var title = AttributedString(ledger.name)
+        title.uiKit.foregroundColor = UIColor.label.withAlphaComponent(opacity)
+        navigationItem.attributedTitle = title
+        navigationItem.attributedSubtitle = headerCard.navigationSubtitle.map {
+            var subtitle = AttributedString($0)
+            subtitle.uiKit.foregroundColor = UIColor.secondaryLabel.withAlphaComponent(opacity)
+            return subtitle
+        }
     }
 
     @available(*, unavailable)
@@ -224,6 +231,7 @@ final class LedgerViewController: UIViewController {
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .pageBackground
+        collectionView.topEdgeEffect.style = .soft
         collectionView.delegate = self
         collectionView.keyboardDismissMode = .interactive
         view.addSubview(collectionView)
@@ -318,6 +326,7 @@ final class LedgerViewController: UIViewController {
             collectionView.verticalScrollIndicatorInsets.bottom = inset
         }
         positionFilterBar()
+        updateNavigationTitle()
     }
 
     private func positionFilterBar() {
@@ -327,7 +336,6 @@ final class LedgerViewController: UIViewController {
         filterBar.frame = CGRect(x: 0, y: max(spacer.minY, visibleTop), width: collectionView.bounds.width, height: ExpenseFilterBar.height)
         collectionView.bringSubviewToFront(filterBar)
         let pinned = spacer.minY < visibleTop - 0.5
-        collectionView.topEdgeEffect.style = pinned ? .hard : .automatic
         guard pinned != filterBar.interactions.contains(where: { $0 is UIScrollEdgeElementContainerInteraction }) else { return }
         if pinned {
             let edge = UIScrollEdgeElementContainerInteraction()

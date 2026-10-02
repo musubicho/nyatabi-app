@@ -7,6 +7,25 @@ final class LedgerPageUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testLedgerKeepsItsNavigationIdentityWhileTheHeaderScrolls() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-debug-open", "open-ledger"]
+        app.launch()
+        let navigation = app.navigationBars["日本旅行 2026.09"]
+        XCTAssertTrue(navigation.waitForExistence(timeout: 20), "the faded title should still identify the screen for accessibility")
+        // The fixture's expenses are in September; keep this check independent of the current month.
+        let previous = app.buttons["month-previous"]
+        for _ in 0..<24 where !app.staticTexts["机票 回程"].exists && previous.isEnabled { previous.tap() }
+        XCTAssertTrue(app.staticTexts["机票 回程"].exists)
+        keep(app, "navigation-header-visible")
+        app.swipeUp()
+        XCTAssertTrue(navigation.exists, "scrolling must not replace the navigation title")
+        keep(app, "navigation-header-pinned")
+        app.swipeDown()
+        XCTAssertTrue(navigation.exists, "reversing the scroll must preserve the screen's navigation identity")
+        keep(app, "navigation-header-returned")
+    }
+
     func testBeforeDepartureTheTripShowsProgressNextStepsAndFoldsBlankDays() {
         let app = launch()
         createTrip(app, "石垣", member: "阿树")
