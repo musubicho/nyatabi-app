@@ -12,8 +12,9 @@ struct LedgerLimitView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
+            VStack(spacing: Spacing.xl) {
                 ProTicketView(title: "账本数量已达上限", subtitle: "免费版可同时使用 2 本自建账本。\n升级 Pro，给下一趟留个位置。")
+                    .padding(.horizontal, Spacing.l).padding(.top, Spacing.xl * 2 + Spacing.l)
                 VStack(alignment: .leading, spacing: Spacing.xl) {
                     Button { showsStore = true } label: {
                         HStack {
@@ -39,7 +40,7 @@ struct LedgerLimitView: View {
                                     .accessibilityLabel("完成\(ledger.name)")
                             }
                             .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.xs)
-                            .background(Color.pageBackground, in: .rect(cornerRadius: Spacing.radius))
+                            .background(Color.cardBackground, in: .rect(cornerRadius: Spacing.radius))
                         }
                     }
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
@@ -47,7 +48,7 @@ struct LedgerLimitView: View {
                 .padding(.horizontal, Spacing.xl).padding(.bottom, Spacing.xl)
             }
         }
-        .background(Color.cardBackground)
+        .background(Color.pageBackground)
         .overlay(alignment: .topTrailing) {
             Button("关闭", systemImage: "xmark") { dismiss() }
                 .font(.system(size: 17, weight: .semibold))

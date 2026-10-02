@@ -29,6 +29,8 @@ struct DebugView: View {
             }
             Section("页面") {
                 row("open-pro", "Pro 订阅", "sparkles")
+                row("open-credits", "加购识别额度", "viewfinder")
+                row("open-paywall-preview", "付费页预览（已登录，假价格）", "creditcard")
                 row("open-ledger", "账本页", "list.bullet")
                 row("open-map", "Map", "map")
                 row("open-detail", "最近一笔消费详情", "doc.text.magnifyingglass")
@@ -95,6 +97,8 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     func open(_ id: String) {
         if id == "open-pro" { return present(UIHostingController(rootView: ProStoreView()), animated: true) }
+        if id == "open-credits" { return present(UIHostingController(rootView: ProStoreView(purchase: .credits)), animated: true) }
+        if id == "open-paywall-preview" { return present(UIHostingController(rootView: DebugPaywallPreview()), animated: true) }
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
         if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }

@@ -4,6 +4,7 @@ import SwiftUI
 struct ProStoreView: View {
     enum Purchase: Hashable { case pro, credits }
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var account = AccountModel.shared
     @State private var model = BillingModel.shared
     @State var purchase: Purchase = .pro
@@ -13,7 +14,6 @@ struct ProStoreView: View {
         NavigationStack {
             content
                 .background(Color.pageBackground)
-                .navigationTitle(purchase == .pro ? "Musubicho Pro" : "加购识别额度")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -55,40 +55,30 @@ struct ProStoreView: View {
                     SubscriptionStoreView(productIDs: BillingModel.productIds) {
                         introduction
                     }
-                    .subscriptionStoreControlStyle(.prominentPicker)
-                    .subscriptionStoreButtonLabel(.multiline)
+                    .subscriptionStoreControlStyle(PlanPickerStyle(crossSell: crossSell))
                     .containerBackground(Color.pageBackground, for: .subscriptionStoreFullHeight)
                     .storeButton(.visible, for: .restorePurchases)
                     .storeButton(.hidden, for: .cancellation)
                 } else {
-                    ScrollView {
-                        VStack(spacing: Spacing.xl) {
-                            introduction
-                            ProductView(id: BillingModel.creditProductId) {
-                                Image(systemName: "viewfinder").foregroundStyle(Color.kin)
-                            }
-                            .productViewStyle(.compact)
-                            .padding(.horizontal, Spacing.xl)
+                    pinned {
+                        VStack(spacing: Spacing.s) {
+                            ProductView(id: BillingModel.creditProductId).productViewStyle(CreditsPurchaseStyle())
                             Button("恢复购买") { Task { await model.restore() } }
-                                .font(.footnote)
+                                .font(.footnote).foregroundStyle(.secondary).frame(minHeight: 32)
+                            crossSell
                         }
-                        .padding(.bottom, Spacing.xl)
                     }
                 }
             } else {
-                ScrollView {
-                    VStack(spacing: Spacing.xl) {
-                        introduction
-                        VStack(spacing: Spacing.l) {
-                            Text(purchase == .pro ? "登录后，选择适合你的月付或年付" : "登录后，加购额度会保存在你的账号中")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                            LoginButtons(height: 50)
-                            Text("账本和已保存的记录都会保留")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, Spacing.xl)
+                pinned {
+                    VStack(spacing: Spacing.m) {
+                        Text(purchase == .pro ? "登录后，选择月付或年付" : "登录后，加购额度会保存在你的账号中")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        LoginButtons(fill: .cardBackground, height: 50)
+                        Text("账本和已保存的记录都会保留")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        crossSell
                     }
-                    .padding(.bottom, Spacing.xl)
                 }
                 .lobeHubVerificationSheet()
             }
@@ -96,119 +86,165 @@ struct ProStoreView: View {
         .id(purchase)
     }
 
+    @ViewBuilder
+    private func pinned(@ViewBuilder footer: () -> some View) -> some View {
+        let footer = footer().multilineTextAlignment(.center).padding(.horizontal, Spacing.l)
+        if dynamicTypeSize.isAccessibilitySize {
+            ScrollView {
+                VStack(spacing: Spacing.xl) {
+                    introduction
+                    footer
+                }
+                .padding(.bottom, Spacing.xl)
+            }
+        } else {
+            ScrollView { introduction }
+                .safeAreaInset(edge: .bottom) {
+                    footer.padding(.top, Spacing.m).background(Color.pageBackground)
+                }
+        }
+    }
+
     private var introduction: some View {
         VStack(spacing: Spacing.m) {
-            ProTicketView(title: purchase == .pro ? "下一趟，也一起出发" : "100 张识别额度",
-                          subtitle: purchase == .pro ? "让饭团陪你记好每一趟旅行" : "一次购买，按需使用", credits: purchase == .credits, showsBrand: false)
-            if purchase == .credits, account.isSignedIn {
-                Text("加购剩余 \(model.status?.imageCredits ?? 0) 张").font(.subheadline.weight(.semibold)).monospacedDigit()
+            if purchase == .pro {
+                ProTicketView(title: "下一趟，\n也一起出发", subtitle: "让饭团陪你记好每一趟旅行", compact: account.isSignedIn)
+            } else {
+                ProTicketView(title: "100", unit: "张识别", subtitle: "一次购买，按需使用", credits: true,
+                              balance: account.isSignedIn ? model.status?.imageCredits ?? 0 : nil)
             }
             if let message = model.message {
-                Text(message).font(.footnote).foregroundStyle(.red).padding(.horizontal, Spacing.xl)
+                Text(message).font(.footnote).foregroundStyle(.red)
             }
-            Button { purchase = purchase == .pro ? .credits : .pro } label: {
-                HStack(spacing: Spacing.m) {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(purchase == .pro ? "只想多识别几张？" : "想要更多会员权益？").font(.subheadline.weight(.semibold))
-                        Text(purchase == .pro ? "无需订阅，单次加购识别额度" : "了解 Pro 订阅，按月补充额度")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+        }
+        .padding(.horizontal, Spacing.l)
+        .padding(.top, Spacing.s)
+    }
+
+    private var crossSell: some View {
+        CrossSellLink(toCredits: purchase == .pro) { purchase = purchase == .pro ? .credits : .pro }
+    }
+}
+
+struct CrossSellLink: View {
+    var toCredits: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.xs) {
+                Text(toCredits ? "只想多识别几张？" : "想要更多会员权益？").foregroundStyle(Color.secondary)
+                Text(toCredits ? "单次加购识别额度" : "了解 Pro 订阅").fontWeight(.semibold)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.accentColor)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(toCredits ? "billing-show-credits" : "billing-show-subscription")
+    }
+}
+
+private struct PlanPickerStyle<CrossSell: View>: SubscriptionStoreControlStyle {
+    var crossSell: CrossSell
+
+    func makeBody(configuration: Configuration) -> some View {
+        let options = configuration.options.sorted { isYearly($0.subscription) && !isYearly($1.subscription) }
+        SubscriptionPicker {
+            HStack(alignment: .top, spacing: Spacing.m) {
+                ForEach(options, id: \.subscription.id) { option in
+                    SubscriptionPickerOption(option) { PlanStub(product: $0.subscription, isSelected: $0.isSelected) }
                 }
-                .foregroundStyle(Color.primary)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .padding(Spacing.m)
-                .background(Color.cardBackground, in: .rect(cornerRadius: Spacing.radius))
             }
-            .buttonStyle(.plain).padding(.horizontal, Spacing.xl)
-            .accessibilityIdentifier(purchase == .pro ? "billing-show-credits" : "billing-show-subscription")
+            .padding(.top, Spacing.m)
+        } confirmation: { option in
+            VStack(spacing: Spacing.s) {
+                SubscribeButton(option).buttonStyle(.glass(.regular.tint(Color.accentColor))).controlSize(.large).foregroundStyle(.white)
+                crossSell
+            }
         }
     }
 }
 
-struct ProTicketView: View {
-    var title: String
-    var subtitle: String
-    var credits = false
-    var showsBrand = true
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+private func isYearly(_ product: Product) -> Bool {
+    product.subscription?.subscriptionPeriod.unit == .year
+}
+
+struct PlanStub: View {
+    var yearly: Bool
+    var price: String
+    var perMonth: String
+    var isSelected: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: Spacing.l) {
-                if showsBrand {
-                    HStack(spacing: Spacing.s) {
-                        Text("MUSUBICHO").font(.system(size: 12, weight: .semibold, design: .monospaced)).tracking(2)
-                        Text(credits ? "CREDIT" : "PRO").font(.system(size: 11, weight: .heavy, design: .rounded))
-                            .padding(.horizontal, 8).padding(.vertical, 4)
-                            .background(Color.kin.opacity(0.14), in: Capsule())
-                    }
+        Ticket(stroke: isSelected ? Color.accentColor : Color.kin.opacity(0.2), radius: 18) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(yearly ? "YEARLY" : "MONTHLY").font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
                     .foregroundStyle(Color.kin)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(credits ? "Musubicho 识别额度" : "Musubicho Pro")
+                Text(yearly ? "年付" : "月付").font(.headline)
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(price).font(.system(.title3, design: .rounded, weight: .heavy)).monospacedDigit()
+                    Text(yearly ? "/年" : "/月").font(.footnote).foregroundStyle(.secondary)
                 }
-                if dynamicTypeSize.isAccessibilitySize {
-                    illustration.frame(maxWidth: .infinity)
-                    heading
-                } else {
-                    HStack(alignment: .center, spacing: Spacing.s) {
-                        heading
-                        illustration
-                    }
-                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.top, Spacing.s)
             }
-            .padding(.horizontal, Spacing.xl)
-            .padding(.top, showsBrand ? 36 : Spacing.m)
-            .padding(.bottom, Spacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.kin.opacity(0.07))
-            VStack(alignment: .leading, spacing: Spacing.l) {
-                if credits {
-                    benefit("viewfinder", "100 张图片识别", detail: "小票、支付与预订截图")
-                    benefit("clock", "单次购买，不自动续费", detail: "加购余额长期有效")
-                    benefit("gift", "先用免费或订阅额度", detail: "用完再扣加购余额")
-                    Text("无需订阅 Pro；加购只增加图片识别额度，不包含会员权益。")
-                        .font(.footnote).foregroundStyle(.secondary)
-                } else {
-                    benefit("book.closed", "不限自建账本", detail: "日常、旅行，都有位置")
-                    benefit("viewfinder", "每月 300 张云端识别", detail: "小票、支付与预订截图")
-                    benefit("sparkles", "50 倍云端 AI 额度", detail: "让饭团多帮你一点")
-                    benefit("tablecells", "Excel 账本导出", detail: "旅途结束，好好收好")
-                }
-            }
-            .padding(Spacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background { PerforatedEdge().fill(Color.cardBackground) }
+            .padding(Spacing.m + 2)
+        } content: {
+            Text(yearly ? "折合 \(perMonth)/月" : "按月续费，随时可取消")
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(Spacing.m + 2)
         }
-        .background(Color.pageBackground)
-        .accessibilityIdentifier("pro-ticket")
-    }
-
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(title).font(.system(.title2, design: .rounded, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-            Text(subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var illustration: some View {
-        Image("pro-cat").resizable().scaledToFit().frame(width: 136, height: 126).rotationEffect(.degrees(-3))
-            .accessibilityHidden(true)
-    }
-
-    private func benefit(_ symbol: String, _ title: String, detail: String) -> some View {
-        HStack(spacing: Spacing.m) {
-            Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(Color.kin)
-                .frame(width: 36, height: 36).background(Color.kin.opacity(0.08), in: .rect(cornerRadius: 11))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
+        .foregroundStyle(Color.primary)
+        .overlay(alignment: .topTrailing) {
+            if isSelected {
+                Text("选").font(.system(size: 16, weight: .black, design: .serif))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 34, height: 34)
+                    .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
+                    .rotationEffect(.degrees(-14))
+                    .opacity(0.9)
+                    .padding(Spacing.s + 2)
+                    .transition(.scale(scale: 1.6).combined(with: .opacity))
+                    .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .combine)
+        .overlay(alignment: .topLeading) {
+            if yearly {
+                Text("更划算").font(.system(.caption2, design: .rounded, weight: .bold))
+                    .foregroundStyle(Color.cardBackground)
+                    .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
+                    .background(Color.kin, in: Capsule())
+                    .offset(x: Spacing.m + 2, y: -10)
+            }
+        }
+        .shadow(color: Color.accentColor.opacity(isSelected ? 0.14 : 0), radius: 12, y: 6)
+        .animation(.spring(duration: 0.35, bounce: 0.3), value: isSelected)
+    }
+}
+
+extension PlanStub {
+    init(product: Product, isSelected: Bool) {
+        self.init(yearly: isYearly(product), price: product.displayPrice,
+                  perMonth: (product.price / 12).formatted(product.priceFormatStyle), isSelected: isSelected)
+    }
+}
+
+private struct CreditsPurchaseStyle: ProductViewStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        switch configuration.state {
+        case .success(let product):
+            Button { configuration.purchase() } label: {
+                Text("购买 100 张 · \(product.displayPrice)").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glass(.regular.tint(Color.accentColor))).controlSize(.large).foregroundStyle(.white).fontWeight(.semibold)
+            .accessibilityIdentifier("billing-buy-credits")
+        case .loading:
+            ProgressView().frame(maxWidth: .infinity, minHeight: 50)
+        default:
+            Text("暂时无法购买，请稍后再试").font(.footnote).foregroundStyle(.secondary).frame(minHeight: 50)
+        }
     }
 }

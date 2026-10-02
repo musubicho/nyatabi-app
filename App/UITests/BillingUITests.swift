@@ -8,12 +8,11 @@ final class BillingUITests: XCTestCase {
         app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-pro"]
         app.launch()
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.navigationBars["Musubicho Pro"].exists)
+        XCTAssertTrue(app.staticTexts["不限自建账本"].exists)
         let credits = app.buttons["billing-show-credits"]
         for _ in 0..<4 where !credits.isHittable { app.swipeUp() }
         credits.tap()
-        XCTAssertTrue(app.navigationBars["加购识别额度"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["100 张图片识别"].exists)
+        XCTAssertTrue(app.staticTexts["单次购买，不自动续费"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["不限自建账本"].exists)
         for _ in 0..<4 where !app.buttons["sign-in-apple"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.buttons["sign-in-apple"].isHittable)
@@ -27,7 +26,7 @@ final class BillingUITests: XCTestCase {
         for _ in 0..<4 where !subscription.isHittable { app.swipeDown() }
         subscription.tap()
         XCTAssertTrue(app.staticTexts["不限自建账本"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.navigationBars["Musubicho Pro"].exists)
+        XCTAssertTrue(app.staticTexts["不限自建账本"].exists)
         app.buttons["pro-close"].tap()
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForNonExistence(timeout: 5))
     }

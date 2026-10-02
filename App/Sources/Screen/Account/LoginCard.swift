@@ -71,6 +71,7 @@ struct LoginInlineCard: View {
 
 struct LoginButtons: View {
     var compact = false
+    var fill: Color = .pageBackground
     var height: CGFloat
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var account = AccountModel.shared
@@ -101,7 +102,7 @@ struct LoginButtons: View {
                 .opacity(account.isBusy && pending != .lobehub ? 0.5 : 1)
             }
             .font(compact ? .subheadline.weight(.semibold) : .headline)
-            .buttonStyle(ProviderButtonStyle(height: height))
+            .buttonStyle(ProviderButtonStyle(height: height, fill: fill))
             #if DEBUG
             if let session = Self.debugSession {
                 Button("Debug 登录") { account.signIn(debugSession: session) }.font(.footnote).accessibilityIdentifier("signin-debug")
@@ -128,13 +129,14 @@ struct LoginButtons: View {
 
 private struct ProviderButtonStyle: ButtonStyle {
     var height: CGFloat
+    var fill: Color
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(ProviderLabelStyle())
             .foregroundStyle(Color.primary)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(Color.pageBackground, in: Capsule())
+            .background(fill, in: Capsule())
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
