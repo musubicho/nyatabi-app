@@ -87,6 +87,11 @@ struct DebugGalleryView: View {
                 UserBubbleView(text: "晚饭 9700 日元，百合付的，四人分")
                 UserBubbleView(text: "短")
             }
+            Section("新旅行卡片") {
+                LedgerProposalCardView(state: .pending, proposal: try? JSONDecoder().decode(LedgerProposal.self, from: Data("""
+                    {"name":"冲绳 5 日","members":["阿猫","小林"],"currency":"JPY","settlementCurrency":"CNY","startsOn":"2026-10-12","endsOn":"2026-10-16","cover":"beach"}
+                    """.utf8)), onAccept: {}, onRevise: {}, onOpen: {})
+            }
             Section("助手") {
                 VStack(spacing: 4) {
                     AssistantBubbleView(text: "这周一共 **38,200 円**", isLast: false)
