@@ -13,6 +13,8 @@ public struct MapPin: Hashable, Sendable, Identifiable {
         public var payerNames: String
         public var payerParticipantIds: [EntityID]
         public var consumerCount: Int
+        public var presentCount: Int
+        public var treaterName: String?
     }
 
     public var place: Place
@@ -147,6 +149,8 @@ extension LedgerStore {
             var payerNames: String
             var payerParticipantIds: String
             var consumerCount: Int
+            var presentCount: Int
+            var consumerNames: String
         }
         let rows = try Row.fetchAll(db, sql: """
                 SELECT COALESCE(p.id, e.id) AS placeId, COALESCE(p.name, '已记录位置') AS name,
@@ -186,7 +190,9 @@ extension LedgerStore {
                 timeZone: row.timeZone, currency: row.currency, totalMinor: row.totalMinor,
                 payerNames: row.payerNames,
                 payerParticipantIds: row.payerParticipantIds.split(separator: ",").compactMap { EntityID(String($0)) },
-                consumerCount: row.consumerCount
+                consumerCount: row.consumerCount,
+                presentCount: row.presentCount,
+                treaterName: treater(consumerCount: row.consumerCount, presentCount: row.presentCount, consumerNames: row.consumerNames)
             ))
             if let category = row.expenseCategory {
                 categoryCounts[row.placeId, default: [:]][category, default: 0] += 1

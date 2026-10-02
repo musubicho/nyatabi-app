@@ -125,7 +125,8 @@ struct LinkedExpenseRowView: View {
 
     private var label: String {
         let zone = TimeZone(identifier: row.timeZone) ?? .current
-        var parts = [row.merchant, row.consumerCount > 1 ? String(localized: "Shared by \(row.consumerCount)") : String(localized: "Personal")]
+        let split = row.treaterName.map(TreatText.short) ?? (row.presentCount > 1 ? String(localized: "Shared by \(row.presentCount)") : String(localized: "Personal"))
+        var parts = [row.merchant, split]
         if LocalClock.string(row.occurredAt, in: zone) != planDate { parts.append(ExpenseDates.day(row.occurredAt, timeZone: zone)) }
         return parts.joined(separator: " · ")
     }

@@ -160,7 +160,7 @@ struct ReceiptExpenseCard: View {
     private var split: String {
         let lines = preview.lines
         guard let first = lines.first else { return "" }
-        let uniform = Set(lines.map(\.consumers)).count == 1 && !lines.contains { $0.exact }
+        let uniform = Set(lines.map(\.consumers)).count == 1 && Set(lines.map(\.treat)).count == 1 && !lines.contains { $0.exact }
         return lines.count == 1 || uniform ? ProposalCardView.shortSplit(first) : String(localized: "\(lines.count) items")
     }
 

@@ -3,6 +3,7 @@
 | Script | What it measures | Run |
 |---|---|---|
 | `guests.ts` | Guest expenses: explicit outsiders, payer-only guests, reuse, exclusion from later defaults, unknown participation status, item splits and trip headcount (8 cases) | `node evals/guests.ts [results-directory]` → `results/<date>-guests/` |
+| `treat.ts` | Treat expenses: whole-bill treat, treater who did not pay, treat on one item, covering one person, treating some of five, "I'll pay" without treat, personal purchase (7 cases) | `node evals/treat.ts [results-directory]` → `results/<date>-treat/` |
 | `jev-memory.ts` | Jev (TypeSafe System One) accuracy on Chinese memory extraction: 22-trait catalog, then source/lifetime per hit, over 36 samples | `JEV_API_KEY=… [JEV_MODEL=jev-latest] node evals/jev-memory.ts` → `results/2026-10-01-jev-memory/<model>/` |
 | `jev-subjects.ts` | Jev subject detection for shared-ledger memory: which of self / ledger participants a message is about, then per-subject diet and health traits, over 14 samples | `JEV_API_KEY=… [JEV_MODEL=jev-latest] node evals/jev-subjects.ts` → `results/2026-10-01-jev-subjects/<model>/` |
 | `memory-v2.ts` | Memory v2 live: Jev routing (which on-demand features a message touches, who it states or retracts facts about) over 14 messages, then the whole background write — Jev classify plus the LLM operator — over 5 add / update / reinforce / delete cases | `JEV_API_KEY=… DEEPSEEK_API_KEY=… node evals/memory-v2.ts` → `results/2026-10-01-memory-v2/` |
@@ -117,3 +118,14 @@ All runs use `deepseek-flash`; commands, comparisons and original JSON are retai
 | `results/2026-10-02-booking-i18n/` | `booking.ts` | tool 7/7, plan 7/7, payment 7/7, date 7/7, confirmation 7/7 (pass); categories are ids |
 | `results/2026-10-02-smoke-i18n/` | `plan-changes.ts`, `receipt.ts`, `reference-tool.ts` | Same cards and answers as `smoke-r12` / `smoke-08c`; receipt category `food`; 「这个账本」 0 times |
 | `results/2026-10-02-reply-style-i18n/` | `reply-style.ts` | 11/12, 2.6 bubbles (impl 12/12, 2.3); the fail is one 61-character bubble |
+
+## Result directories added with treat
+
+All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the `treat` field (bill and item) to `propose_expense`.
+
+| Directory | Script | Result |
+|---|---|---|
+| `results/2026-10-03-treat/` | `treat.ts` | 7/7, 0 validation errors: whole treat, treater who did not pay, item treat, covering one, treating two of five, "我买单" without treat, personal purchase |
+| `results/2026-10-03-guests-treat/` | `guests.ts` | 8/8, 0 validation errors; same as guests-location |
+| `results/2026-10-03-expense-plan-treat/` | `expense-plan.ts` | 11/12, 0 wrong links; the miss is a malformed tool call, same shape as expense-plan-i18n |
+| `results/2026-10-03-booking-treat/` | `booking.ts` | Tool, plan, payment, date and confirmation all 7/7 (pass) |

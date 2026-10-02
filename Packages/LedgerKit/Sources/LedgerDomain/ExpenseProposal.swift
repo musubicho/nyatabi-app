@@ -25,6 +25,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
     public var consumers: [String]?
     public var guests: [String]?
     public var shares: [ExpenseProposalShare]?
+    public var treat: ExpenseProposalTreat?
     public var items: [ExpenseProposalItem]?
     public var occurredAt: String?
     public var endsAt: String?
@@ -37,7 +38,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
     public var planDate: String?
 
     enum CodingKeys: String, CodingKey {
-        case merchant, amount, currency, payer, consumers, guests, shares, items, category, note, place, plan
+        case merchant, amount, currency, payer, consumers, guests, shares, treat, items, category, note, place, plan
         case planDate = "plan_date"
         case receiptId = "receipt_id"
         case occurredAt = "occurred_at"
@@ -99,6 +100,14 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             guard !ids.isEmpty else { throw ProposalError.emptyItems }
             return ids
         }
+        func lineConsumers(_ names: [String]?, _ treat: ExpenseProposalTreat?) throws -> [ConsumerDraft] {
+            let present = try consumerIds(names)
+            guard let treat else { return present.map { ConsumerDraft($0) } }
+            guard let consumers = TreatShape.consumers(present: present, by: try resolve(treat.by), treated: try treat.treated?.map(resolve)) else {
+                throw ProposalError.invalidTreat
+            }
+            return consumers
+        }
         let lines: [LineDraft]
         if let items {
             guard !items.isEmpty else { throw ProposalError.emptyItems }
@@ -115,10 +124,11 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
                 guard !overflow else { throw ProposalError.invalidAmount(amount) }
                 total = sum
                 return try LineDraft(kind: isDiscount ? .discount : .item, name: name, quantity: item.quantity ?? 1, amountMinor: itemMinor,
-                                     consumers: consumerIds(item.consumers ?? consumers).map { ConsumerDraft($0) })
+                                     consumers: lineConsumers(item.consumers ?? consumers, item.treat ?? treat))
             }
             guard total == minor else { throw ProposalError.itemTotalMismatch }
         } else if let shares {
+            guard treat == nil else { throw ProposalError.invalidTreat }
             guard !shares.isEmpty else { throw ProposalError.emptyItems }
             var seen = Set<EntityID>()
             let exact = try shares.map { share -> ConsumerDraft in
@@ -129,8 +139,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             guard exact.reduce(Int64(0), { $0 + ($1.exactMinor ?? 0) }) == minor else { throw ProposalError.shareTotalMismatch }
             lines = [LineDraft(name: merchant, amountMinor: minor, splitRule: .exact, consumers: exact)]
         } else {
-            lines = [try LineDraft(name: merchant, amountMinor: minor,
-                                   consumers: consumerIds(consumers).map { ConsumerDraft($0) })]
+            lines = [try LineDraft(name: merchant, amountMinor: minor, consumers: lineConsumers(consumers, treat))]
         }
         let referenced = Set([payerId] + lines.flatMap { $0.consumers.map(\.participantId) })
         for name in guestNames {
@@ -169,11 +178,22 @@ public struct ExpenseProposalShare: Hashable, Sendable, Codable {
     public var amount: String
 }
 
+public struct ExpenseProposalTreat: Hashable, Sendable, Codable {
+    public var by: String
+    public var treated: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case by
+        case treated = "for"
+    }
+}
+
 public struct ExpenseProposalItem: Hashable, Sendable, Codable {
     public var quantity: Int64?
     public var name: String
     public var amount: String
     public var consumers: [String]?
+    public var treat: ExpenseProposalTreat?
 }
 
 public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
@@ -190,6 +210,7 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
     case invalidQuantity
     case itemTotalMismatch
     case shareTotalMismatch
+    case invalidTreat
     case samePerson
     case notPending
     case ledgerUnavailable
@@ -209,6 +230,7 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
         case .invalidQuantity: String(localized: "Item quantities must be greater than zero", bundle: .module)
         case .itemTotalMismatch: String(localized: "The items don't add up to the expense total", bundle: .module)
         case .shareTotalMismatch: String(localized: "The shares don't add up to the expense total, or a member is listed twice", bundle: .module)
+        case .invalidTreat: String(localized: "Whoever treats and whoever is treated must be sharing this expense", bundle: .module)
         case .samePerson: String(localized: "The payer and payee can't be the same person", bundle: .module)
         case .notPending: String(localized: "This card was already handled", bundle: .module)
         case .ledgerUnavailable: String(localized: "The target ledger was deleted or marked done", bundle: .module)

@@ -42,6 +42,14 @@ function optionalArray<T>(source: Json, key: string, item: (value: unknown) => T
 
 const asString = (value: unknown): string => (typeof value === 'string' ? value : malformed());
 
+type Treat = { by: string; for?: string[] };
+function optionalTreat(source: Json): Treat | undefined {
+  if (source.treat === undefined || source.treat === null) return undefined;
+  const treat = object(source.treat);
+  return { by: string(treat, 'by'), for: optionalArray(treat, 'for', asString) };
+}
+const invalidTreat = () => fail('treat.by and every name in treat.for must share this line; treat.for cannot include treat.by or be empty');
+
 function optionalInteger(source: Json, key: string): number | undefined {
   const value = source[key];
   if (value === undefined || value === null) return undefined;
@@ -112,6 +120,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const payer = string(proposal, 'payer');
   const receiptId = optionalString(proposal, 'receipt_id');
   const consumers = optionalArray(proposal, 'consumers', asString);
+  const treat = optionalTreat(proposal);
   const guests = optionalArray(proposal, 'guests', asString) ?? [];
   const guestNames: string[] = [];
   for (const raw of guests) {
@@ -130,7 +139,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const items = optionalArray(proposal, 'items', value => {
     const item = object(value);
     return { quantity: optionalInteger(item, 'quantity'), name: string(item, 'name'), amount: string(item, 'amount'),
-             consumers: optionalArray(item, 'consumers', asString) };
+             consumers: optionalArray(item, 'consumers', asString), treat: optionalTreat(item) };
   });
   const occurredAt = optionalString(proposal, 'occurred_at');
   const endsAt = optionalString(proposal, 'ends_at');
@@ -166,6 +175,12 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
     for (const id of ids) referenced.add(id);
     return ids;
   };
+  const checkTreat = (present: string[], lineTreat: Treat | undefined) => {
+    if (!lineTreat) return;
+    const by = resolve(lineTreat.by);
+    const treated = lineTreat.for ? lineTreat.for.map(resolve) : present.filter(id => id !== by);
+    if (!present.includes(by) || !treated.length || treated.includes(by) || treated.some(id => !present.includes(id))) invalidTreat();
+  };
   if (items !== undefined) {
     if (!items.length) fail('账单项目不能为空');
     let total = 0n;
@@ -176,10 +191,11 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
       const discount = value.startsWith('-');
       const magnitude = minorUnits(discount ? value.slice(1) : value);
       total += discount ? -magnitude : magnitude;
-      consumerIds(item.consumers ?? consumers);
+      checkTreat(consumerIds(item.consumers ?? consumers), item.treat ?? treat);
     }
     if (total !== minor) fail('项目金额合计与账单总额不符');
   } else if (shares !== undefined) {
+    if (treat) invalidTreat();
     if (!shares.length) fail('账单项目不能为空');
     const seen = new Set<string>();
     let sum = 0n;
@@ -192,7 +208,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
     }
     if (sum !== minor) fail('每人金额合计与账单总额不符，或成员重复');
   } else {
-    consumerIds(consumers);
+    checkTreat(consumerIds(consumers), treat);
   }
   for (const name of guestNames) {
     if (!referenced.has(resolve(name))) fail(`来宾「${name}」还没有选择付款或分摊`);

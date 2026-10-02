@@ -113,10 +113,11 @@ struct MapPreviewCard: View {
     private func payerLabel(_ expense: LedgerPersistence.MapPin.ExpenseRef) -> String {
         let isMe = myParticipantId != nil && expense.payerParticipantIds == [myParticipantId]
         let paidPrefix = isMe ? String(localized: "You paid") : String(localized: "Paid by \(expense.payerNames)")
+        if let treater = expense.treaterName { return TreatText.whole(treater, count: expense.presentCount) }
         return switch expense.consumerCount {
         case 0: isMe ? String(localized: "You") : expense.payerNames
         case 1: String(localized: "\(paidPrefix) · personal")
-        default: String(localized: "\(paidPrefix) · shared by \(expense.consumerCount)")
+        default: String(localized: "\(paidPrefix) · shared by \(expense.presentCount)")
         }
     }
 

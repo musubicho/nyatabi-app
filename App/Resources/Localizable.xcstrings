@@ -364,6 +364,44 @@
       },
       "shouldTranslate": false
     },
+    "%@'s treat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@のおごり"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@请客"
+          }
+        }
+      }
+    },
+    "%@'s treat · %lld people": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@'s treat · %2$lld people"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@のおごり · %2$lld 人"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@请客 · %2$lld 人"
+          }
+        }
+      }
+    },
     "%@, %@ h ahead of here": {
       "localizations": {
         "en": {
@@ -3072,6 +3110,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "至少选一位分摊的人"
+          }
+        }
+      }
+    },
+    "Choose who is being treated": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おごる相手を選んでください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择被请的人"
           }
         }
       }
@@ -9403,6 +9457,22 @@
         }
       }
     },
+    "Present": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その場にいた人"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在场"
+          }
+        }
+      }
+    },
     "Previous Guests": {
       "localizations": {
         "ja": {
@@ -11079,6 +11149,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 人分摊"
+          }
+        }
+      }
+    },
+    "Shared by %lld · %@ covers %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Shared by %1$lld · %2$@ covers %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 人で分担 · %2$@が%3$@の分を負担"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 人分摊 · %2$@出%3$@那份"
           }
         }
       }
@@ -13077,6 +13169,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行者"
+          }
+        }
+      }
+    },
+    "Treat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おごり"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请客"
+          }
+        }
+      }
+    },
+    "Treated": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おごってもらった"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被请"
+          }
+        }
+      }
+    },
+    "Treated by": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おごる人"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请客的人"
+          }
+        }
+      }
+    },
+    "Treating": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おごる相手"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请了谁"
           }
         }
       }

@@ -869,6 +869,22 @@
         }
       }
     },
+    "Whoever treats and whoever is treated must be sharing this expense": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おごる人とおごられる人は、この支出の分担者に含めてください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请客的人和被请的人都要在这笔分摊里"
+          }
+        }
+      }
+    },
     "Your name": {
       "localizations": {
         "ja": {

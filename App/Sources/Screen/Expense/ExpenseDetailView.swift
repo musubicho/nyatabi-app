@@ -42,6 +42,15 @@ struct ExpenseDetailView: View {
                             amount: detail.money(share.owedMinor)
                         )
                     }
+                    ForEach(detail.treated, id: \.self) { share in
+                        PersonRow(
+                            name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
+                            initial: share.participantName,
+                            avatar: share.participantAvatar,
+                            subtitle: String(localized: "Treated"),
+                            amount: detail.money(0)
+                        )
+                    }
                 }
             } else if let method = detail.payments.first?.method {
                 Section {

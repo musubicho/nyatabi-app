@@ -28,8 +28,7 @@ struct ExpenseFormView: View {
     @State private var amount: String
     @State private var currency: String
     @State private var payer: EntityID
-    @State private var consumers: Set<EntityID>
-    @State private var exactMode: Bool
+    @State private var split: FormSplit
     @State private var exactAmounts: [EntityID: String]
     @State private var occurredAt: Date
     @State private var spansDays: Bool
@@ -76,10 +75,11 @@ struct ExpenseFormView: View {
         _merchant = State(initialValue: base.merchant)
         _amount = State(initialValue: base.totalMinor > 0 ? Money(minor: base.totalMinor, currency: base.currency).plainText : "")
         _currency = State(initialValue: base.currency)
-        _payer = State(initialValue: base.payments.first?.participantId ?? participants.first!.id)
-        _consumers = State(initialValue: Set(visible.count == 1 ? visible.map(\.id) : base.lines.first?.consumers.map(\.participantId) ?? visible.filter { !$0.isGuest }.map(\.id)))
+        let payer = base.payments.first?.participantId ?? participants.first!.id
+        _payer = State(initialValue: payer)
+        _split = State(initialValue: FormSplit(line: visible.count == 1 ? nil : base.lines.first, payer: payer,
+                                               fallback: visible.count == 1 ? visible.map(\.id) : visible.filter { !$0.isGuest }.map(\.id)))
         let exactLine = base.lines.count == 1 && base.lines[0].splitRule == .exact ? base.lines[0] : nil
-        _exactMode = State(initialValue: visible.count > 1 && exactLine != nil)
         _exactAmounts = State(initialValue: Dictionary(uniqueKeysWithValues: (exactLine?.consumers ?? []).compactMap { consumer in
             consumer.exactMinor.map { (consumer.participantId, Money(minor: $0, currency: base.currency).plainText) }
         }))
@@ -141,6 +141,7 @@ struct ExpenseFormView: View {
                 guard !categoryTouched, base.category == nil else { return }
                 category = CategoryPresets.preset(for: name)?.id ?? ""
             }
+            .onChange(of: payer) { _, id in split.setPayer(id, order: participants.map(\.id)) }
             .onAppear { if base.totalMinor == 0 { amountFocused = true } }
             .alert("Couldn't save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) { error = nil }
@@ -163,35 +164,9 @@ struct ExpenseFormView: View {
         return "≈ " + money.converted(to: settlementCurrency, rate: rate).formatted
     }
 
-    private var splitHint: String {
-        if exactMode, let remaining = exactRemaining {
-            return remaining.minor == 0 ? String(localized: "All assigned") : remaining.minor > 0 ? String(localized: "\(remaining.formatted) left") : String(localized: "\(Money(minor: -remaining.minor, currency: currency).formatted) over")
-        }
-        guard !consumers.isEmpty else { return String(localized: "Choose at least one person") }
-        guard let total = Money(parsing: amount, currency: currency), total.minor > 0 else { return String(localized: "Split evenly by \(consumers.count)") }
-        return String(localized: "Split evenly by \(consumers.count) · \(Money(minor: total.minor / Int64(consumers.count), currency: currency).formatted) each")
-    }
-
     private var splitCard: some View {
-        FormCard(title: String(localized: "Shared By"), hint: splitHint, onAddGuest: { guestEntry = .split }) {
-            if exactMode {
-                ForEach(visibleParticipants) { participant in
-                    HStack(spacing: Spacing.s) {
-                        AvatarView(name: participant.name, avatar: participant.avatar, size: 28, isGuest: participant.isGuest)
-                        Text(participant.name).accessibilityLabel(participant.isGuest ? String(localized: "\(participant.name), guest") : participant.name)
-                        Spacer()
-                        TextField("0", text: Binding(get: { exactAmounts[participant.id] ?? "" }, set: { exactAmounts[participant.id] = $0 }))
-                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
-                            .frame(width: 96).padding(.vertical, 5).padding(.horizontal, 8)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    }
-                }
-            } else {
-                PeoplePicker(participants: visibleParticipants, selected: consumers, dimsUnselected: true) { id in
-                    if consumers.contains(id) { consumers.remove(id) } else { consumers.insert(id) }
-                }
-            }
-        }
+        ExpenseSplitCard(split: $split, exactAmounts: $exactAmounts, participants: visibleParticipants, order: participants.map(\.id),
+                         total: Money(parsing: amount, currency: currency), exactRemaining: exactRemaining) { guestEntry = .split }
     }
 
     private var itemCards: some View {
@@ -313,15 +288,6 @@ struct ExpenseFormView: View {
                 }
             }
             .environment(\.timeZone, timeZone)
-            if canSplit && !isItemized {
-                FormCard(title: String(localized: "Split Method")) {
-                    Picker("Split Method", selection: $exactMode) {
-                        Text("Evenly").tag(false)
-                        Text("By Amount").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                }
-            }
             FormCard {
                 Toggle("Listed in another currency", isOn: $hasOriginal)
                 if hasOriginal {
@@ -407,7 +373,7 @@ struct ExpenseFormView: View {
         } else {
             guard let money = Money(parsing: amount, currency: currency) else { throw FormError("Invalid amount") }
             total = money.minor
-            if exactMode {
+            if split.mode == .exact {
                 var shares: [ConsumerDraft] = []
                 for participant in participants {
                     let text = (exactAmounts[participant.id] ?? "").trimmingCharacters(in: .whitespaces)
@@ -419,9 +385,9 @@ struct ExpenseFormView: View {
                 guard exactRemaining?.minor == 0 else { throw FormError("Everyone's amounts must add up to the total") }
                 draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, splitRule: .exact, consumers: shares)]
             } else {
-                guard !consumers.isEmpty else { throw FormError("Choose at least one person to share it") }
-                let ordered = participants.map(\.id).filter(consumers.contains)
-                draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, consumers: ordered.map { ConsumerDraft($0) })]
+                guard !split.present.isEmpty else { throw FormError("Choose at least one person to share it") }
+                guard let consumers = split.consumers(order: participants.map(\.id)) else { throw FormError("Choose who is being treated") }
+                draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, consumers: consumers)]
             }
         }
         let method = base.payments.first { $0.participantId == payer }?.method
@@ -437,7 +403,7 @@ struct ExpenseFormView: View {
         if participants.first(where: { $0.id == guest.id })?.isGuest == true { includedGuests.insert(guest.id) }
         switch entry {
         case .payer: payer = guest.id
-        case .split: if !exactMode { consumers.insert(guest.id) }
+        case .split: if split.mode != .exact, !split.present.contains(guest.id) { split.toggle(guest.id, order: participants.map(\.id)) }
         case .items: break
         }
     }

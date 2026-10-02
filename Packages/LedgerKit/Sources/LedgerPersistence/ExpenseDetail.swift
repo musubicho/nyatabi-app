@@ -23,6 +23,7 @@ public struct ExpenseDetail: Hashable, Sendable {
     public var payments: [Payment]
     public var shares: [Share]
     public var lineShares: [Share] = []
+    public var treated: [Share] = []
     public var participantCount: Int
     public var settlementCurrency: String
     public var rate: Decimal?
@@ -75,6 +76,13 @@ extension LedgerStore {
                 GROUP BY je.lineId, je.participantId
                 ORDER BY p.name, je.participantId
                 """, arguments: [id])
+        let treated = try ExpenseDetail.Share.fetchAll(db, sql: """
+                SELECT NULL AS lineId, p.id AS participantId, p.name AS participantName, p.avatar AS participantAvatar, 0 AS owedMinor
+                FROM participant p
+                WHERE p.id IN (SELECT lc.participantId FROM lineConsumer lc JOIN expenseLine l ON l.id = lc.lineId
+                               WHERE l.expenseId = ? AND lc.weight = 0 AND lc.exactMinor IS NULL)
+                ORDER BY p.name, p.id
+                """, arguments: [id]).filter { person in !shares.contains { $0.participantId == person.participantId } }
         let rate = try ExchangeRate
             .filter(Column("ledgerId") == ledger.id.description && Column("currency") == expense.currency)
             .fetchOne(db)?.rate
@@ -85,7 +93,7 @@ extension LedgerStore {
                           longitude: longitude, provider: "gps", createdAt: expense.createdAt, updatedAt: expense.updatedAt)
         }
         return ExpenseDetail(
-            expense: expense, lines: lines, payments: payments, shares: shares, lineShares: lineShares,
+            expense: expense, lines: lines, payments: payments, shares: shares, lineShares: lineShares, treated: treated,
             participantCount: participantCount,
             settlementCurrency: ledger.settlementCurrency, rate: rate, place: place, placeQuery: expense.placeQuery,
             isReadOnly: try isLedgerReadOnly(db, ledgerId: ledger.id)

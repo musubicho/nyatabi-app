@@ -10,6 +10,7 @@ struct ProposalPreview {
         var amount: Money
         var consumers: [String]
         var exact = false
+        var treat: String?
     }
 
     struct Share {
@@ -56,7 +57,8 @@ struct ProposalPreview {
                          consumer.exactMinor.map { "\(name) \(Money(minor: $0, currency: draft.currency).formatted)" } ?? name
                      }
                  },
-                 exact: line.splitRule == .exact)
+                 exact: line.splitRule == .exact,
+                 treat: TreatText.line(line.consumers, names: names))
         }
         let (settlement, rate) = try store.writer.read { db in
             let settlement = try Ledger.fetchOne(db, key: ledger.id.description)?.settlementCurrency ?? ledger.settlementCurrency
@@ -193,6 +195,7 @@ struct ProposalCardView: View {
     }
 
     static func shortSplit(_ line: ProposalPreview.Line) -> String {
+        if let treat = line.treat { return treat }
         if line.exact { return String(localized: "Split by amount") }
         return line.consumers.count == 1 ? String(localized: "\(line.consumers[0]) only") : String(localized: "Split evenly by \(line.consumers.count)")
     }
@@ -281,6 +284,7 @@ struct ProposalCardView: View {
     }
 
     private func splitLabel(_ line: ProposalPreview.Line) -> String {
+        if let treat = line.treat { return treat }
         let consumers = line.consumers
         if line.exact { return consumers.formatted(.list(type: .and)) }
         return consumers.count == 1 ? String(localized: "\(consumers[0]) only") : String(localized: "\(consumers.formatted(.list(type: .and))) (split evenly by \(consumers.count))")

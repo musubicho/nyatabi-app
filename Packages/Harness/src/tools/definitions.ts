@@ -12,6 +12,16 @@ export interface ToolDefinition {
 
 const text = (description: string) => ({ type: 'string', description });
 const names = (description: string) => ({ type: 'array', description, items: { type: 'string' } });
+const treatSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['by'],
+  description: 'Someone treats: by bears the share of everyone in for. Both must be among the people sharing this line.',
+  properties: {
+    by: text('Person who treats; may differ from payer.'),
+    for: names('People being treated; omit to treat everyone else sharing this line.'),
+  },
+};
 
 export const expenseSchema = {
   type: 'object',
@@ -31,6 +41,7 @@ export const expenseSchema = {
           consumers: names('Members who share this item; omit to use the top-level consumers.'),
           name: text('Item name.'),
           quantity: { type: 'integer', minimum: 1, description: 'Quantity on this line; amount stays the line subtotal, not the unit price.' },
+          treat: treatSchema,
         },
       },
     },
@@ -60,10 +71,11 @@ export const expenseSchema = {
       },
     },
     receipt_id: text('Receipt id copied exactly from <receipts>; omit for text entries.'),
+    treat: treatSchema,
     shares: {
       type: 'array',
       minItems: 1,
-      description: 'Exact amount per member for an uneven split; must sum to amount. Mutually exclusive with items and consumers.',
+      description: 'Exact amount per member for an uneven split; must sum to amount. Mutually exclusive with items, consumers and treat.',
       items: {
         type: 'object',
         additionalProperties: false,
@@ -265,6 +277,7 @@ Text entry without a payer: ask who paid. Receipts: extract merchant, time, item
 For receipts, list every identifiable item in items, even when everything is split evenly; never record only the total or use top-level shares instead of items. Subtotal, total, cash received and change are not items. Keep printed discounts as negative items; never add tax to tax-inclusive prices. Record in the currency actually paid even when the ledger has no exchange rate for it; never ask the user to convert.
 When recording a receipt listed in <receipts>, copy its id into receipt_id, and keep that receipt_id after the user clarifies the split. With no split instructions, split evenly and create the card directly.
 Payer and consumers are different: "我买单" or "我先付" only sets payer and never assigns all items to the payer.
+Treating is different from paying. When someone treats ("my treat", "X is treating", "this one is on X"), set treat.by to them and keep everyone at the meal in consumers; payer stays whoever actually paid, which is the treater unless the user says otherwise. Covering someone ("I'll cover X's share") is treat with for listing only those people. A treat that covers only some items goes on those items. Use shares instead when two people each cover someone on the same line.
 "鸡腿我的、可乐小林的、汤一起" means the current user has the chicken, 小林 the cola, and everyone at this meal shares the soup. "我和小林" limits this expense to those two; never add other ledger members.
 Resolve "我", clear nicknames and earlier references from the context. When "他的" or "另一个人" could mean more than one member, ask which member; never guess from member order, names or gender, and never say someone bears an item before it is clear. Your own unconfirmed guesses are not evidence; while it stays unclear, create no card, even after a receipt arrives. If item ownership matters but the reference is unclear, ask; never default to the payer.
 With no split instructions at all, split evenly among the known participants of this expense, or among the regular companions in <members> when none were named, and say so in the reply and the card; never ask only to confirm an even split. When there are split instructions but key ownership is missing, clarify first.

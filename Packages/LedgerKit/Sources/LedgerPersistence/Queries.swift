@@ -15,6 +15,7 @@ public struct LedgerRow: Hashable, Sendable, Decodable, FetchableRecord, Identif
     public var totalMinor: Int64
     public var payerNames: String
     public var consumerCount: Int
+    public var presentCount: Int
     public var category: String?
     public var placeId: EntityID?
     public var placeName: String?
@@ -23,10 +24,12 @@ public struct LedgerRow: Hashable, Sendable, Decodable, FetchableRecord, Identif
     public var planId: EntityID?
     private var payerParticipantIds: String
     private var consumerParticipantIds: String
+    private var consumerNames: String
 
     public var total: Money { Money(minor: totalMinor, currency: currency) }
     public var payerIds: [EntityID] { Self.ids(payerParticipantIds) }
     public var consumerIds: [EntityID] { Self.ids(consumerParticipantIds) }
+    public var treaterName: String? { treater(consumerCount: consumerCount, presentCount: presentCount, consumerNames: consumerNames) }
 
     public var day: DateComponents {
         var calendar = Calendar(identifier: .gregorian)
@@ -43,6 +46,10 @@ public struct LedgerRow: Hashable, Sendable, Decodable, FetchableRecord, Identif
             .map { Money(minor: $0.value.reduce(0) { $0 + $1.totalMinor }, currency: $0.key) }
             .sorted { $0.currency < $1.currency }
     }
+}
+
+func treater(consumerCount: Int, presentCount: Int, consumerNames: String) -> String? {
+    consumerCount == 1 && presentCount > 1 ? consumerNames : nil
 }
 
 public struct BalanceRow: Hashable, Sendable, Decodable, FetchableRecord {
@@ -65,7 +72,13 @@ extension LedgerStore {
                WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0)) AS consumerCount,
             (SELECT COALESCE(group_concat(DISTINCT lc.participantId), '') FROM lineConsumer lc
                JOIN expenseLine l ON l.id = lc.lineId
-               WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0)) AS consumerParticipantIds
+               WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0)) AS consumerParticipantIds,
+            (SELECT COUNT(DISTINCT lc.participantId) FROM lineConsumer lc
+               JOIN expenseLine l ON l.id = lc.lineId
+               WHERE l.expenseId = e.id) AS presentCount,
+            (SELECT COALESCE(group_concat(DISTINCT pc.name), '') FROM lineConsumer lc
+               JOIN expenseLine l ON l.id = lc.lineId JOIN participant pc ON pc.id = lc.participantId
+               WHERE l.expenseId = e.id AND (lc.weight > 0 OR lc.exactMinor > 0)) AS consumerNames
             """
 
     public func observeLedgers() -> ValueObservation<ValueReducers.Fetch<[Ledger]>> {
@@ -89,7 +102,7 @@ extension LedgerStore {
                 WHERE e.ledgerId = ? AND e.deletedAt IS NULL
                 UNION ALL
                 SELECT tr.id, 'transfer', pf.name || ' → ' || pt.name, tr.occurredAt, NULL, ?, tr.currency, tr.amountMinor,
-                  pf.name, tr.fromParticipantId, 0, tr.fromParticipantId || ',' || tr.toParticipantId, NULL, NULL, NULL, NULL, NULL, NULL
+                  pf.name, tr.fromParticipantId, 0, tr.fromParticipantId || ',' || tr.toParticipantId, 0, '', NULL, NULL, NULL, NULL, NULL, NULL
                 FROM transfer tr
                 JOIN participant pf ON pf.id = tr.fromParticipantId
                 JOIN participant pt ON pt.id = tr.toParticipantId

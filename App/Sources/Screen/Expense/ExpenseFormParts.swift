@@ -43,6 +43,7 @@ struct PeoplePicker: View {
     var selected: Set<EntityID>
     var dimsUnselected: Bool
     var size: CGFloat = 42
+    var captions: [EntityID: String] = [:]
     var onTap: (EntityID) -> Void
 
     var body: some View {
@@ -72,6 +73,10 @@ struct PeoplePicker: View {
                                 Text(person.name).font(.caption2.weight(on ? .semibold : .regular))
                                     .foregroundStyle(on ? Color(uiColor: .label) : Color(uiColor: .secondaryLabel))
                                     .lineLimit(1).frame(maxWidth: size + 26)
+                                if let caption = captions[person.id] {
+                                    Text(caption).font(.caption2).monospacedDigit().foregroundStyle(Color(uiColor: .secondaryLabel))
+                                        .lineLimit(1).frame(maxWidth: size + 26)
+                                }
                             }
                         }
                     }
@@ -94,10 +99,33 @@ struct AmountHeader: View {
     var approx: String?
     var locked: Bool
     var focus: FocusState<Bool>.Binding
+    @State private var text = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(spacing: Spacing.s) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if let symbol = AmountInput.symbol(for: currency) {
+                    Text(symbol)
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
+                        .accessibilityHidden(true)
+                }
+                TextField("0", text: $text)
+                    .font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .keyboardType(.decimalPad)
+                    .onAppear { text = AmountInput.display(amount) }
+                    .onChange(of: text) { _, new in
+                        let raw = AmountInput.raw(new)
+                        if amount != raw { amount = raw }
+                        let shown = AmountInput.display(raw)
+                        if shown != new { text = shown }
+                    }
+                    .onChange(of: amount) { _, raw in
+                        if AmountInput.raw(text) != raw { text = AmountInput.display(raw) }
+                    }
+                    .focused(focus)
+                    .disabled(locked)
+                    .accessibilityLabel("Amount")
                 Menu {
                     Picker("Currency", selection: $currency) {
                         ForEach(currencies, id: \.self) { Text($0).tag($0) }
@@ -105,24 +133,14 @@ struct AmountHeader: View {
                 } label: {
                     HStack(spacing: 3) {
                         Text(currency)
-                        if !locked { Image(systemName: "chevron.down").font(.caption2.weight(.bold)) }
+                        if !locked { Image(systemName: "chevron.down").font(.caption.weight(.bold)) }
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
-                    .padding(.horizontal, 11).padding(.vertical, 6)
-                    .background(Color.cardBackground, in: Capsule())
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(locked ? Color(uiColor: .secondaryLabel) : Color.accentColor)
+                    .frame(minHeight: 44)
                 }
                 .disabled(locked)
                 .accessibilityLabel("Currency \(currency)")
-                TextField("0", text: $amount)
-                    .font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .keyboardType(.decimalPad)
-                    .onChange(of: amount) { _, text in
-                        let digits = text.filter { $0.isASCII && ($0.isNumber || $0 == ".") }
-                        if digits != text { amount = digits }
-                    }
-                    .focused(focus)
-                    .disabled(locked)
-                    .accessibilityLabel("Amount")
             }
             if locked {
                 Label("Total of the items; edit the items to change the amount", systemImage: "lock.fill").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))

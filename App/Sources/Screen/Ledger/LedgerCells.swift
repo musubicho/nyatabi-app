@@ -49,9 +49,10 @@ struct ExpenseRowView: View {
     private var subtitle: String {
         let base = switch (row.kind, row.consumerCount) {
         case (.transfer, _): String(localized: "Repayment")
+        case _ where row.treaterName != nil: TreatText.whole(row.treaterName ?? "", count: row.presentCount)
         case (_, 0): row.payerNames
         case (_, 1): String(localized: "Paid by \(row.payerNames) · personal")
-        default: String(localized: "Paid by \(row.payerNames) · shared by \(row.consumerCount)")
+        default: String(localized: "Paid by \(row.payerNames) · shared by \(row.presentCount)")
         }
         guard let endsAt = row.endsAt else {
             return "\(base) · \(ExpenseDates.time(row.occurredAt, timeZone: TimeZone(identifier: row.timeZone) ?? .current))"
