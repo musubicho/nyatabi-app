@@ -99,8 +99,8 @@ struct ProStoreView: View {
             }
         } else {
             ScrollView { introduction }
-                .safeAreaInset(edge: .bottom) {
-                    footer.padding(.top, Spacing.m).background(Color.pageBackground)
+                .safeAreaBar(edge: .bottom) {
+                    footer.padding(.top, Spacing.m)
                 }
         }
     }

@@ -25,7 +25,7 @@ struct DebugPaywallPreview: View {
                 .padding(.horizontal, Spacing.l)
                 .padding(.top, Spacing.s)
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaBar(edge: .bottom) {
                 VStack(spacing: Spacing.s) {
                     Button {} label: {
                         Text(credits ? "购买 100 张 · ¥6.00" : yearly ? "订阅年付" : "订阅月付").frame(maxWidth: .infinity)
@@ -36,7 +36,6 @@ struct DebugPaywallPreview: View {
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.top, Spacing.m)
-                .background(Color.pageBackground)
             }
             .background(Color.pageBackground)
             .navigationTitle("预览 · 已登录")
