@@ -4155,7 +4155,20 @@
       }
     },
     "Debug Sign In": {
-      "shouldTranslate": false
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバッグ用サインイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调试登录"
+          }
+        }
+      }
     },
     "Deer": {
       "localizations": {
@@ -12182,6 +12195,22 @@
         }
       }
     },
+    "TestFlight test purchase": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TestFlight のテスト購入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TestFlight 测试购买"
+          }
+        }
+      }
+    },
     "The European Central Bank has no rate for %@. Please enter it manually.": {
       "localizations": {
         "ja": {
@@ -12470,6 +12499,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前的 AI 来源不保存记忆"
+          }
+        }
+      }
+    },
+    "This account isn't on the test purchase allowlist. No benefits were added.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアカウントはテスト購入の許可リストに含まれていないため、特典は付与されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前账号不在测试白名单内，本次未发放权益。"
           }
         }
       }
