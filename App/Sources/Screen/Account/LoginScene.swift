@@ -6,6 +6,7 @@ struct LoginScene: View {
     var shown: Set<LoginStage>
     var hop: Int
     var scale: CGFloat = 1
+    var backdrop = LoginBackdrop.current
 
     @State private var tilt = LoginTilt()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,7 +15,7 @@ struct LoginScene: View {
         GeometryReader { geo in
             let width = geo.size.width
             ZStack(alignment: .top) {
-                Image("login-sky")
+                Image(backdrop.sky)
                     .resizable().scaledToFill()
                     .frame(width: width + 40, height: horizon + 80)
                     .offset(shift(-0.3))
@@ -22,8 +23,8 @@ struct LoginScene: View {
                     .frame(width: width, height: horizon + 40)
                     .clipped()
                 clouds(width: width)
-                layer("login-fuji", width: width * 1.25 * scale, bottom: horizon - 4, depth: 0.35, rise: 50, at: .fuji)
-                layer("login-town", width: width * 1.35 * scale, bottom: horizon + 14, depth: 0.7, rise: 70, at: .town)
+                layer(backdrop.far, width: width * 1.25 * scale, bottom: horizon - 4, depth: 0.35, rise: 50, at: .fuji)
+                layer(backdrop.near, width: width * 1.35 * scale, bottom: horizon + 14, depth: 0.7, rise: 70, at: .town)
                 cat(width: width)
             }
             .frame(width: width, alignment: .top)
@@ -86,6 +87,40 @@ struct LoginScene: View {
 
     private func shift(_ depth: Double) -> CGSize {
         CGSize(width: tilt.x * depth * 14, height: tilt.y * depth * 8)
+    }
+}
+
+enum LoginBackdrop: String, CaseIterable {
+    case japan, shanghai, world
+
+    static var current: LoginBackdrop {
+        #if DEBUG
+        if let forced = UserDefaults.standard.string(forKey: "debug.loginBackdrop").flatMap(LoginBackdrop.init) { return forced }
+        #endif
+        return switch Locale.current.region?.identifier {
+        case "JP": .japan
+        case "CN": .shanghai
+        default: .world
+        }
+    }
+
+    var sky: String { self == .japan ? "login-sky" : "login-world-sky" }
+    var stamp: String { self == .japan ? "cover-fuji" : "cover-suitcase" }
+
+    var far: String {
+        switch self {
+        case .japan: "login-fuji"
+        case .shanghai: "login-shanghai-far"
+        case .world: "login-world-far"
+        }
+    }
+
+    var near: String {
+        switch self {
+        case .japan: "login-town"
+        case .shanghai: "login-shanghai-near"
+        case .world: "login-world-near"
+        }
     }
 }
 

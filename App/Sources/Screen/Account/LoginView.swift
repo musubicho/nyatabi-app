@@ -86,9 +86,10 @@ struct LoginView: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
-            HStack(alignment: .top, spacing: Spacing.m) {
+            HStack(alignment: .center, spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Sign In to Musubicho").font(.system(.title2, design: .rounded, weight: .heavy)).accessibilityIdentifier("login-title")
+                    Text("One account for all your trips and ledgers").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 PostageStamp(stamped: account.isSignedIn, shown: shown.contains(.postmark))
@@ -122,7 +123,8 @@ struct LoginView: View {
             Text(text).font(.subheadline)
             Spacer(minLength: 0)
         }
-        .frame(height: 38)
+        .padding(.vertical, Spacing.s)
+        .frame(minHeight: 38)
         .overlay(alignment: .bottom) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.5) }
         .opacity(shown.contains(step) ? 1 : 0)
         .blur(radius: shown.contains(step) || reduceMotion ? 0 : 8)

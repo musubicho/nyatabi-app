@@ -28,6 +28,10 @@ struct DebugView: View {
                 ForEach(DebugGallery.allCases) { row($0.id, $0.title, $0.symbol) }
             }
             Section("页面") {
+                row("open-login", "登录页（按地区）", "person.crop.circle")
+                ForEach(LoginBackdrop.allCases, id: \.self) { backdrop in
+                    row("open-login:\(backdrop.rawValue)", "登录页 · \(backdrop.rawValue)", "photo")
+                }
                 row("open-pro", "Pro 订阅", "sparkles")
                 row("open-credits", "加购识别额度", "viewfinder")
                 row("open-paywall-preview", "付费页预览（已登录，假价格）", "creditcard")
@@ -99,6 +103,10 @@ final class DebugViewController: UIHostingController<DebugView> {
     }
 
     func open(_ id: String) {
+        if id == "open-login" || id.hasPrefix("open-login:") {
+            UserDefaults.standard.set(id.split(separator: ":").dropFirst().first.map(String.init), forKey: "debug.loginBackdrop")
+            return present(LoginViewController(), animated: true)
+        }
         if id == "open-pro" { return present(UIHostingController(rootView: ProStoreView()), animated: true) }
         if id == "open-credits" { return present(UIHostingController(rootView: ProStoreView(purchase: .credits)), animated: true) }
         if id == "open-paywall-preview" { return present(UIHostingController(rootView: DebugPaywallPreview()), animated: true) }
