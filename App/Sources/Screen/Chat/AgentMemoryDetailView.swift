@@ -32,7 +32,7 @@ struct AgentMemoryDetailView: View {
                         }
                     }
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
+                    .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: Spacing.s, trailing: Spacing.xs))
                 }
                 if !sources.isEmpty {
                     Section("依据") {
@@ -58,15 +58,15 @@ struct AgentMemoryDetailView: View {
                     }
                 }
                 if let error { Text(error).foregroundStyle(.red).listRowBackground(Color.cardBackground) }
-                Section {
-                    if memory.source == "inferred" {
+                if memory.source == "inferred" {
+                    Section {
                         Button { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } } label: {
-                            Text("对，是我说的").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                            Text("对，是我说的").font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.accentColor)
                     }
+                }
+                Section {
                     Button("忘记这条", role: .destructive) { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)

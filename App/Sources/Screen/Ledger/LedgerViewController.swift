@@ -7,6 +7,8 @@ import UIKit
 final class LedgerViewController: UIViewController {
     enum Section: Hashable {
         case summary
+        case receipts
+        case status
         case checklist
         case day(DateComponents)
         case journeyDay(String)
@@ -197,13 +199,6 @@ final class LedgerViewController: UIViewController {
         config.headerMode = .supplementary
         config.headerTopPadding = 0
         config.backgroundColor = .pageBackground
-        config.itemSeparatorHandler = { indexPath, separator in
-            guard indexPath.section == 0 else { return separator }
-            var hidden = separator
-            hidden.topSeparatorVisibility = .hidden
-            hidden.bottomSeparatorVisibility = .hidden
-            return hidden
-        }
         config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             guard let self, !isReadOnly else { return nil }
             switch dataSource.itemIdentifier(for: indexPath) {
@@ -218,12 +213,13 @@ final class LedgerViewController: UIViewController {
         }
         let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
             var sectionConfig = config
-            let blank = if case .journeyBlank = self?.dataSource?.sectionIdentifier(for: index) { true } else { false }
-            if index == 0 || blank { sectionConfig.headerMode = .none }
+            let kind = self?.dataSource?.sectionIdentifier(for: index)
+            let blank = if case .journeyBlank = kind { true } else { false }
+            if blank || [.summary, .receipts, .status].contains(kind) { sectionConfig.headerMode = .none }
             let section = NSCollectionLayoutSection.list(using: sectionConfig, layoutEnvironment: environment)
-            section.contentInsets.top = index == 0 ? Spacing.s : blank ? Spacing.m : 0
-            section.contentInsets.bottom = index == 0 ? 0 : Spacing.xs
-            return section
+            section.contentInsets.top = kind == .summary ? Spacing.s : blank ? Spacing.m : 0
+            section.contentInsets.bottom = kind == .summary || kind == .status ? 0 : Spacing.xs
+            return kind == .summary ? .unclippedList(placedLike: section, environment: environment) : section
         }
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -439,15 +435,15 @@ final class LedgerViewController: UIViewController {
                 return
             case .empty:
                 cell.contentConfiguration = UIHostingConfiguration {
-                    ContentUnavailableView {
-                        Label {
-                            Text(allRows.isEmpty ? "还没有消费" : "这个月还没有消费")
-                        } icon: {
-                            Image(.mascot).resizable().scaledToFit().frame(width: 96, height: 96)
-                        }
-                    } description: {
-                        Text("在下面说一笔，或者拍张小票，我来记。")
+                    VStack(spacing: Spacing.s) {
+                        Image(.mascot).resizable().scaledToFit().frame(width: 112, height: 112).accessibilityHidden(true)
+                        Text(allRows.isEmpty ? "还没有消费" : "这个月还没有消费").font(.system(.title3, design: .rounded, weight: .bold))
+                        Text("在下面说一笔，或者拍张小票，我来记。").font(.subheadline).foregroundStyle(.secondary)
                     }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Spacing.xl)
+                    .accessibilityElement(children: .combine)
                 }
                 cell.backgroundConfiguration = .clear()
                 cell.accessories = []
@@ -546,17 +542,24 @@ final class LedgerViewController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.summary])
         snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
-        snapshot.appendItems(receipts.filter { $0.receipt.isUnprocessed }.map { .receipt($0.receipt.id) }, toSection: .summary)
-        if filter.isActive { snapshot.appendItems(rows.isEmpty ? [.filterResult, .empty] : [.filterResult], toSection: .summary) }
-        else if let journey { appendJourney(journey, to: &snapshot) }
-        else if rows.isEmpty { snapshot.appendItems([.empty], toSection: .summary) }
+        let unprocessed = receipts.filter { $0.receipt.isUnprocessed }.map { Item.receipt($0.receipt.id) }
+        if !unprocessed.isEmpty {
+            snapshot.appendSections([.receipts])
+            snapshot.appendItems(unprocessed, toSection: .receipts)
+        }
+        let status: [Item] = filter.isActive ? (rows.isEmpty ? [.filterResult, .empty] : [.filterResult]) : journey == nil && rows.isEmpty ? [.empty] : []
+        if !status.isEmpty {
+            snapshot.appendSections([.status])
+            snapshot.appendItems(status, toSection: .status)
+        }
+        if !filter.isActive, let journey { appendJourney(journey, to: &snapshot) }
         let grouped = filter.isActive || journey == nil ? Dictionary(grouping: rows) { $0.day } : [:]
         for day in grouped.keys.sorted(by: { ($0.year!, $0.month!, $0.day!) > ($1.year!, $1.month!, $1.day!) }) {
             snapshot.appendSections([.day(day)])
             snapshot.appendItems(grouped[day]!.map(\.item), toSection: .day(day))
         }
         let previous = dataSource.snapshot()
-        snapshot.reloadSections(snapshot.sectionIdentifiers.filter { $0 != .summary && previous.sectionIdentifiers.contains($0) })
+        snapshot.reloadSections(snapshot.sectionIdentifiers.filter { ![.summary, .receipts, .status].contains($0) && previous.sectionIdentifiers.contains($0) })
         let reconfigurable = ([Item.filterResult, .empty] + receipts.map { .receipt($0.receipt.id) }).filter { previous.indexOfItem($0) != nil && snapshot.indexOfItem($0) != nil }
         if !reconfigurable.isEmpty { snapshot.reconfigureItems(reconfigurable) }
         dataSource.apply(snapshot, animatingDifferences: animated && view.window != nil) { [weak self] in self?.positionFilterBar() }

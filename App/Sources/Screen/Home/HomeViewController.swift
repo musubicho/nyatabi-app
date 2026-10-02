@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 
 final class HomeViewController: UICollectionViewController {
-    private enum Section: Hashable { case hero, trips, ledgers, archived, empty }
+    private enum Section: Hashable { case hero, trips, ledgers, archiveToggle, archived, empty }
     private enum Item: Hashable { case empty, hero(EntityID), tripPrompt, ledger(EntityID), archivedToggle }
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     var rows: [HomeRow] = []
@@ -284,8 +284,11 @@ final class HomeViewController: UICollectionViewController {
             section.headerMode = listed ? .supplementary : .none
             if !listed { section.showsSeparators = false }
             let layout = NSCollectionLayoutSection.list(using: section, layoutEnvironment: environment)
-            if kind == .hero { layout.contentInsets.top = Spacing.xs }
-            return layout
+            if kind == .archived { layout.contentInsets.top = 0 }
+            guard kind == .hero || kind == .empty || kind == .archiveToggle else { return layout }
+            let unclipped = NSCollectionLayoutSection.unclippedList(placedLike: layout, environment: environment)
+            if kind == .hero { unclipped.contentInsets.top = Spacing.xs }
+            return unclipped
         }
         collectionView.backgroundColor = .clear
         collectionView.keyboardDismissMode = .interactive
@@ -403,8 +406,12 @@ final class HomeViewController: UICollectionViewController {
         }
         let archived = rows.filter { $0.ledger.archivedAt != nil }
         if !archived.isEmpty {
-            snapshot.appendSections([.archived])
-            snapshot.appendItems([.archivedToggle] + (showsArchived ? archived.map { .ledger($0.id) } : []), toSection: .archived)
+            snapshot.appendSections([.archiveToggle])
+            snapshot.appendItems([.archivedToggle], toSection: .archiveToggle)
+            if showsArchived {
+                snapshot.appendSections([.archived])
+                snapshot.appendItems(archived.map { .ledger($0.id) }, toSection: .archived)
+            }
         }
         let previous = Set(dataSource.snapshot().itemIdentifiers)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { previous.contains($0) })

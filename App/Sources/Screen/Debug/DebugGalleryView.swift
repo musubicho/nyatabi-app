@@ -117,14 +117,14 @@ struct DebugGalleryView: View {
             if let single = f.mapPins.first(where: { $0.expenses.count == 1 }) {
                 Section("单笔") {
                     MapPreviewCard(pin: single, settlementCurrency: f.ledger.settlementCurrency, rates: f.rates, onSelectExpense: { _ in })
-                        .listRowInsets(EdgeInsets())
+                        .listRowInsets(EdgeInsets(top: Spacing.s, leading: 0, bottom: 0, trailing: 0))
                         .listRowBackground(Color.clear)
                 }
             }
             if let multi = f.mapPins.first(where: { $0.expenses.count > 1 }) {
                 Section("多笔") {
                     MapPreviewCard(pin: multi, settlementCurrency: f.ledger.settlementCurrency, rates: f.rates, onSelectExpense: { _ in })
-                        .listRowInsets(EdgeInsets())
+                        .listRowInsets(EdgeInsets(top: Spacing.s, leading: 0, bottom: 0, trailing: 0))
                         .listRowBackground(Color.clear)
                 }
             }
