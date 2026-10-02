@@ -7,10 +7,7 @@ extension HomeViewController {
     func configureComposer() {
         bottomBar.axis = .vertical
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
-        bottomBar.addArrangedSubview(targetRow)
         bottomBar.addArrangedSubview(composer)
-        targetRow.addSubview(targetButton)
-        targetButton.translatesAutoresizingMaskIntoConstraints = false
         var configuration = UIButton.Configuration.glass()
         configuration.buttonSize = .small
         configuration.imagePadding = 6
@@ -23,10 +20,6 @@ extension HomeViewController {
         edge.edge = .bottom
         bottomBar.addInteraction(edge)
         NSLayoutConstraint.activate([
-            targetRow.heightAnchor.constraint(equalToConstant: 44),
-            targetButton.leadingAnchor.constraint(equalTo: targetRow.leadingAnchor, constant: Spacing.l),
-            targetButton.centerYAnchor.constraint(equalTo: targetRow.centerYAnchor),
-            targetButton.trailingAnchor.constraint(lessThanOrEqualTo: targetRow.trailingAnchor, constant: -Spacing.l),
             bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
@@ -36,8 +29,6 @@ extension HomeViewController {
     }
 
     func bindComposer() {
-        composing = false
-        targetRow.isHidden = false
         composer.isEnabled = true
         composer.isStreaming = false
         composer.attachScrollEdge(to: collectionView)
@@ -45,16 +36,15 @@ extension HomeViewController {
         composer.onStop = nil
         composer.onNoticeTap = { [weak self] in self?.askSignIn(nil) }
         composer.onModelTap = nil
-        composer.onFocusChange = { [weak self] focused in
-            guard let self else { return }
-            composing = focused
-            targetRow.isHidden = focused
-            view.setNeedsLayout()
+        composer.onFocusChange = nil
+        composer.leadingChip = targetButton
+        composer.attachmentMenu = composer.photoMenu
+        composer.attachmentLabel = "添加照片"
+        composer.onAttachmentsChange = { [weak self] in
+            if self?.composer.attachments.isEmpty == false { self?.holdTarget() }
         }
         composer.onTextChange = { [weak self] text in
-            guard let self, !text.isEmpty, targetChoice == nil else { return }
-            targetChoice = target.map { .ledger($0.id) } ?? .newTrip
-            targetChosenExplicitly = false
+            if !text.isEmpty { self?.holdTarget() }
         }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         composer.onSend = { [weak self] text in
@@ -70,7 +60,9 @@ extension HomeViewController {
                     composer.translatesAutoresizingMaskIntoConstraints = true
                     composer.frame = frame
                 }
-                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), origin: origin)
+                let images = composer.agentImages
+                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images,
+                                      origin: images.isEmpty ? origin : nil)
                 composer.clear()
                 if !targetChosenExplicitly || targetChoice == .newTrip {
                     targetChoice = nil
@@ -139,17 +131,17 @@ extension HomeViewController {
         let menu = UIMenu(children: [actions.filter(\.0).map(\.1), actions.filter { !$0.0 }.map(\.1), [newTripAction]]
             .filter { !$0.isEmpty }.map { UIMenu(options: .displayInline, children: $0) })
         targetButton.menu = menu
-        composer.targetMenu = menu
-        composer.modelTitle = target?.ledger.name ?? "新旅行"
+        guard composer.superview === bottomBar else { return }
+        composer.targetMenu = nil
+        composer.modelTitle = ""
         composer.placeholder = (target.map { ChatScope.ledger($0.ledger) } ?? .home).placeholder
-        composer.showsAttachments = target != nil
-        if !composing { targetRow.isHidden = false }
-        composer.attachmentMenu = target.map { row in
-            UIMenu(children: [
-                UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scan(row.ledger, source: .camera) },
-                UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scan(row.ledger, source: .library) },
-            ])
-        }
+        composer.showsAttachments = true
+    }
+
+    func holdTarget() {
+        guard targetChoice == nil else { return }
+        targetChoice = target.map { .ledger($0.id) } ?? .newTrip
+        targetChosenExplicitly = false
     }
 
     static func chipImage(_ image: UIImage) -> UIImage {

@@ -1,0 +1,156 @@
+import ImageIO
+import PhotosUI
+import UIKit
+import UniformTypeIdentifiers
+
+struct ComposerAttachment {
+    let id = UUID()
+    let thumbnail: UIImage
+    let jpeg: Data
+    let capturedAt: Date
+
+    @MainActor init?(_ image: UIImage, capturedAt: Date) {
+        guard let jpeg = LedgerViewController.receiptJPEG(image) else { return nil }
+        let scale = 72 / max(1, min(image.size.width, image.size.height))
+        thumbnail = image.preparingThumbnail(of: CGSize(width: image.size.width * scale, height: image.size.height * scale)) ?? image
+        self.jpeg = jpeg
+        self.capturedAt = capturedAt
+    }
+}
+
+final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
+    private weak var composer: ChatComposerView?
+
+    init(composer: ChatComposerView) {
+        self.composer = composer
+    }
+
+    lazy var menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+        let full = (self?.composer?.attachments.count ?? 0) >= ChatComposerView.attachmentLimit
+        completion([
+            UIAction(title: "拍照", image: UIImage(systemName: "camera"), attributes: full ? .disabled : []) { _ in self?.pick(.camera) },
+            UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle"), attributes: full ? .disabled : []) { _ in
+                self?.pick(.library)
+            },
+        ])
+    }])
+
+    private var presenter: UIViewController? {
+        sequence(first: composer as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? UIViewController }.first
+    }
+
+    private func pick(_ source: ReceiptSource) {
+        guard let composer, let presenter else { return }
+        if source == .camera, UIImagePickerController.isSourceTypeAvailable(.camera) {
+            let picker = UIImagePickerController()
+            picker.sourceType = .camera
+            picker.delegate = self
+            presenter.present(picker, animated: true)
+        } else {
+            var configuration = PHPickerConfiguration()
+            configuration.filter = .images
+            configuration.selection = .ordered
+            configuration.selectionLimit = max(1, ChatComposerView.attachmentLimit - composer.attachments.count)
+            let picker = PHPickerViewController(configuration: configuration)
+            picker.delegate = self
+            presenter.present(picker, animated: true)
+        }
+    }
+
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        let capturedAt = (info[.mediaMetadata] as? [String: Any]).flatMap(ReceiptPhotoMetadata.captureDate) ?? Date()
+        picker.dismiss(animated: true)
+        guard let image = info[.originalImage] as? UIImage else { return }
+        composer?.addAttachment(image, capturedAt: capturedAt)
+    }
+
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        picker.dismiss(animated: true)
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        let pickedAt = Date()
+        Task {
+            var failed = false
+            for result in results {
+                let data = await withCheckedContinuation { continuation in
+                    _ = result.itemProvider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                        continuation.resume(returning: data)
+                    }
+                }
+                guard let data, let image = UIImage(data: data) else { failed = true; continue }
+                let metadata = CGImageSourceCreateWithData(data as CFData, nil)
+                    .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [String: Any]
+                composer?.addAttachment(image, capturedAt: metadata.flatMap(ReceiptPhotoMetadata.captureDate) ?? pickedAt)
+            }
+            guard failed else { return }
+            let alert = UIAlertController(title: "读取照片失败", message: "有照片没能读取，请重新选择。", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "好", style: .cancel))
+            presenter?.present(alert, animated: true)
+        }
+    }
+}
+
+final class ComposerAttachmentChip: UIView {
+    let attachmentId: UUID
+
+    init(_ attachment: ComposerAttachment, onRemove: @escaping () -> Void) {
+        attachmentId = attachment.id
+        super.init(frame: .zero)
+        backgroundColor = .label.withAlphaComponent(0.06)
+        layer.cornerRadius = 16
+        layer.cornerCurve = .continuous
+        let thumbnail = UIImageView(image: attachment.thumbnail)
+        thumbnail.contentMode = .scaleAspectFill
+        thumbnail.clipsToBounds = true
+        thumbnail.layer.cornerRadius = 6
+        thumbnail.layer.cornerCurve = .continuous
+        let label = UILabel()
+        label.text = Self.title(attachment.capturedAt)
+        label.font = .systemFont(ofSize: 13, weight: .regular)
+        label.textColor = .label
+        let remove = UIButton(type: .system)
+        remove.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold)), for: .normal)
+        remove.tintColor = .secondaryLabel
+        remove.accessibilityLabel = "移除\(label.text ?? "")的照片"
+        remove.addAction(UIAction { _ in onRemove() }, for: .primaryActionTriggered)
+        let stack = UIStackView(arrangedSubviews: [thumbnail, label, remove])
+        stack.alignment = .center
+        stack.spacing = 6
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 32),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+            thumbnail.widthAnchor.constraint(equalToConstant: 24),
+            thumbnail.heightAnchor.constraint(equalToConstant: 24),
+            remove.widthAnchor.constraint(equalToConstant: 30),
+            remove.heightAnchor.constraint(equalTo: heightAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    static func title(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = Locale(identifier: "zh_CN")
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
+        if calendar.isDate(date, inSameDayAs: now) {
+            formatter.dateFormat = "今天 HH:mm"
+        } else if calendar.isDate(date, inSameDayAs: yesterday) {
+            formatter.dateFormat = "昨天 HH:mm"
+        } else if calendar.isDate(date, equalTo: now, toGranularity: .year) {
+            formatter.dateFormat = "M月d日 HH:mm"
+        } else {
+            formatter.dateFormat = "yyyy年M月d日 HH:mm"
+        }
+        return formatter.string(from: date)
+    }
+}

@@ -11,10 +11,8 @@ final class HomeViewController: UICollectionViewController {
     var rows: [HomeRow] = []
     var targetChoice: HomeTarget?
     var targetChosenExplicitly = false
-    var composing = false
     let composer = ChatComposerView()
     let targetButton = UIButton(type: .system)
-    let targetRow = UIView()
     let bottomBar = UIStackView()
     private let profileButton = UIButton(type: .custom)
     private var showsArchived = false

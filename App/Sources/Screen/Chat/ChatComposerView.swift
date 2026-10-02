@@ -1,7 +1,9 @@
+import LedgerPersistence
 import UIKit
 
 final class ChatComposerView: UIView, UITextViewDelegate {
     private static let maximumInputHeight: CGFloat = 140
+    static let attachmentLimit = 4
     private let container = UIVisualEffectView(effect: nil)
     private let edgeFade = ComposerEdgeFade()
     private let inputSurface = UIVisualEffectView(effect: nil)
@@ -16,6 +18,12 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private let attachGlyph = UIImageView()
     private let accessoryBar = UIView()
     private let modelButton = UIButton(type: .system)
+    private let chipRow = UIScrollView()
+    private let chipStack = UIStackView()
+    private let chipDivider = UIView()
+    private var chipRowHeight: NSLayoutConstraint!
+    private lazy var photoPicker = ComposerPhotoPicker(composer: self)
+    private(set) var attachments: [ComposerAttachment] = []
     private var inputHeight: NSLayoutConstraint!
     private var accessoryHeight: NSLayoutConstraint!
     private var hintTop: NSLayoutConstraint!
@@ -42,6 +50,21 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var attachmentMenu: UIMenu? {
         get { attach.menu }
         set { attach.menu = newValue }
+    }
+    var attachmentLabel: String? {
+        get { attach.accessibilityLabel }
+        set { attach.accessibilityLabel = newValue }
+    }
+    var photoMenu: UIMenu { photoPicker.menu }
+    var agentImages: [AgentImage] { attachments.map { AgentImage(mimeType: "image/jpeg", data: $0.jpeg) } }
+    var onAttachmentsChange: (() -> Void)?
+    var leadingChip: UIView? {
+        didSet {
+            guard leadingChip !== oldValue else { return }
+            if oldValue?.superview === chipStack { oldValue?.removeFromSuperview() }
+            if let leadingChip { chipStack.insertArrangedSubview(leadingChip, at: 0) }
+            update()
+        }
     }
     var targetMenu: UIMenu? {
         get { modelButton.menu }
@@ -73,7 +96,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         if focused { input.becomeFirstResponder() } else { input.resignFirstResponder() }
     }
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: (inputHeight?.constant ?? 44) + (accessoryHeight?.constant ?? 0) + (noticeHeight?.constant ?? 0) + 16)
+        CGSize(width: UIView.noIntrinsicMetric, height: (inputHeight?.constant ?? 44) + (accessoryHeight?.constant ?? 0) + (noticeHeight?.constant ?? 0)
+            + (chipRowHeight?.constant ?? 0) + 16)
     }
 
     var onSend: ((String) -> Void)?
@@ -151,14 +175,21 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         noticeView.onTap = { [weak self] in self?.onNoticeTap?() }
 
         addSubview(edgeFade)
+        addSubview(chipRow)
         addSubview(container)
+        chipRow.showsHorizontalScrollIndicator = false
+        chipRow.addSubview(chipStack)
+        chipStack.alignment = .center
+        chipStack.spacing = 8
+        chipStack.addArrangedSubview(chipDivider)
+        chipDivider.backgroundColor = .separator
         container.contentView.addSubview(noticeView)
         container.contentView.addSubview(attachSurface)
         container.contentView.addSubview(inputSurface)
         attachSurface.contentView.addSubview(attach)
         for view in [input, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
         accessoryBar.addSubview(modelButton)
-        for view in [container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton] {
+        for view in [chipRow, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
 
@@ -166,6 +197,10 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         accessoryHeight = accessoryBar.heightAnchor.constraint(equalToConstant: 0)
         hintTop = hint.topAnchor.constraint(equalTo: input.topAnchor, constant: 13)
         noticeHeight = noticeView.heightAnchor.constraint(equalToConstant: 0)
+        chipRowHeight = chipRow.heightAnchor.constraint(equalToConstant: 0)
+        // While a send flies the composer in a fixed frame, the row collapses without dragging the input up.
+        let chipRowTop = chipRow.topAnchor.constraint(equalTo: topAnchor)
+        chipRowTop.priority = .defaultHigh
         separateLayout = [
             attachSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             inputSurface.leadingAnchor.constraint(equalTo: attachSurface.trailingAnchor, constant: 8),
@@ -175,7 +210,18 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             inputSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
         ]
         NSLayoutConstraint.activate(separateLayout + [
-            container.topAnchor.constraint(equalTo: topAnchor),
+            chipRow.leadingAnchor.constraint(equalTo: leadingAnchor),
+            chipRow.trailingAnchor.constraint(equalTo: trailingAnchor),
+            chipRowTop,
+            chipRowHeight,
+            chipStack.leadingAnchor.constraint(equalTo: chipRow.contentLayoutGuide.leadingAnchor, constant: 16),
+            chipStack.trailingAnchor.constraint(equalTo: chipRow.contentLayoutGuide.trailingAnchor, constant: -16),
+            chipStack.topAnchor.constraint(equalTo: chipRow.contentLayoutGuide.topAnchor),
+            chipStack.bottomAnchor.constraint(equalTo: chipRow.contentLayoutGuide.bottomAnchor),
+            chipStack.heightAnchor.constraint(equalTo: chipRow.frameLayoutGuide.heightAnchor),
+            chipDivider.widthAnchor.constraint(equalToConstant: 1),
+            chipDivider.heightAnchor.constraint(equalToConstant: 20),
+            container.topAnchor.constraint(equalTo: chipRow.bottomAnchor),
             container.leadingAnchor.constraint(equalTo: leadingAnchor),
             container.trailingAnchor.constraint(equalTo: trailingAnchor),
             container.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -241,7 +287,27 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
     func clear() {
         input.text = ""
+        attachments = []
+        chipStack.arrangedSubviews.filter { $0 is ComposerAttachmentChip }.forEach { $0.removeFromSuperview() }
         update()
+    }
+
+    func addAttachment(_ image: UIImage, capturedAt: Date) {
+        guard attachments.count < Self.attachmentLimit, let attachment = ComposerAttachment(image, capturedAt: capturedAt) else { return }
+        attachments.append(attachment)
+        let chip = ComposerAttachmentChip(attachment) { [weak self] in self?.removeAttachment(attachment.id) }
+        chipStack.addArrangedSubview(chip)
+        update()
+        onAttachmentsChange?()
+        chipRow.layoutIfNeeded()
+        chipRow.scrollRectToVisible(chip.convert(chip.bounds, to: chipRow), animated: true)
+    }
+
+    private func removeAttachment(_ id: UUID) {
+        attachments.removeAll { $0.id == id }
+        chipStack.arrangedSubviews.first { ($0 as? ComposerAttachmentChip)?.attachmentId == id }?.removeFromSuperview()
+        update()
+        onAttachmentsChange?()
     }
 
     func textViewDidChange(_ textView: UITextView) { update(); onTextChange?(input.text) }
@@ -272,7 +338,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             onStop?()
         } else {
             let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty else { return }
+            guard !text.isEmpty || !attachments.isEmpty else { return }
             sendFeedback.impactOccurred()
             onSend?(text)
         }
@@ -296,11 +362,15 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         send.accessibilityLabel = isStreaming ? "停止生成" : "发送给 AI"
-        send.isEnabled = isEnabled && (isStreaming || hasContent)
+        send.isEnabled = isEnabled && (isStreaming || hasContent || !attachments.isEmpty)
         if send.isEnabled && !isStreaming { sendFeedback.prepare() }
         sendVisual.render(isStreaming ? .stop : .send)
         sendVisual.alpha = send.isEnabled ? 1 : 0.35
 
+        let showsChips = leadingChip != nil || !attachments.isEmpty
+        chipRow.isHidden = !showsChips
+        chipRowHeight.constant = showsChips ? 44 : 0
+        chipDivider.isHidden = leadingChip == nil || attachments.isEmpty
         noticeView.configure(text: notice, action: noticeAction)
         noticeHeight.constant = (notice ?? "").isEmpty ? 0 : ComposerNoticeView.height
         noticeView.isHidden = (notice ?? "").isEmpty

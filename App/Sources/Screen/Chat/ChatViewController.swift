@@ -148,14 +148,20 @@ final class ChatViewController: UIViewController {
         composer.targetMenu = nil
         composer.onTextChange = nil
         composer.onFocusChange = nil
+        composer.leadingChip = nil
+        composer.onAttachmentsChange = nil
+        composer.showsAttachments = true
+        composer.attachmentMenu = composer.photoMenu
+        composer.attachmentLabel = "添加照片"
         composer.onSend = { [weak self] text in
             guard let self else { return }
             if AISource.needsSignIn {
                 return presentSignIn(.compose(text), onManual: nil) { [weak self] in
-                    if self?.send(text) == true { self?.composer.clear() }
+                    guard let self, send(text, images: composer.agentImages) else { return }
+                    composer.clear()
                 }
             }
-            guard send(text) else { return }
+            guard send(text, images: composer.agentImages) else { return }
             composer.clear()
         }
         composer.onStop = { [weak self] in self?.session.stop() }

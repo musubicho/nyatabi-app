@@ -363,6 +363,7 @@ final class LedgerViewController: UIViewController {
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         bottomBar.onModelTap = { [weak self] in self?.openChat() }
         bottomBar.onNoticeTap = { [weak self] in self?.askSignIn(nil) }
+        bottomBar.attachmentLabel = "添加小票"
         bottomBar.attachmentMenu = UIMenu(children: [
             UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
             UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scanReceipt(source: .library) },
@@ -380,7 +381,8 @@ final class LedgerViewController: UIViewController {
                     bottomBar.translatesAutoresizingMaskIntoConstraints = true
                     bottomBar.frame = frame
                 }
-                try chat.startMessage(text, origin: origin)
+                let images = bottomBar.agentImages
+                try chat.startMessage(text, images: images, origin: images.isEmpty ? origin : nil)
                 bottomBar.clear()
                 // The composer stays in place; the text flight is the page transition.
                 navigationController.pushViewController(chat, animated: false)
