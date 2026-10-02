@@ -49,8 +49,8 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
         guard frame["type"] as? String == "turn.start", let messageId = frame["messageId"] as? String else { return }
         #expect((frame["env"] as? [String: String])?["timeZone"] == "Asia/Tokyo")
         connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId, "userMessageId": messageId])
-        connection.push(event(runId, 1, ["type": "text", "messageId": "\(runId):a", "delta": "已生成"]))
-        connection.push(event(runId, 2, ["type": "text", "messageId": "\(runId):a", "delta": "卡片"]))
+        connection.push(event(runId, 1, ["type": "segment", "messageId": "\(runId):a", "index": 0, "text": "已生成"]))
+        connection.push(event(runId, 2, ["type": "segment", "messageId": "\(runId):a", "index": 1, "text": "卡片"]))
         harness.relay.withState {
             $0.agentMessages = [row(messageId, role: "user", text: "晚饭 1200", runId: runId, agentMessageId: messageId, at: 1_790_000_001_000),
                                 row(replyId, text: "已生成卡片", runId: runId, agentMessageId: "\(runId):a", at: 1_790_000_002_000),
@@ -61,11 +61,11 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     }
     let chat = try harness.chat()
     var streamed: [String] = []
-    chat.onStreamingUpdate = { _, text in streamed.append(text) }
+    chat.onChange = { streamed += (try? harness.messages(chat).filter { $0.status == .streaming }.map(\.text)) ?? [] }
     let sent = try chat.send("晚饭 1200")
     #expect(try harness.messages(chat).map(\.id) == [sent])
     try await waitUntil { !chat.isRunning }
-    #expect(streamed.contains("已生成卡片"))
+    #expect(streamed.contains("已生成\n<next/>\n卡片"))
     let rows = try harness.messages(chat)
     #expect(rows.map(\.text) == ["晚饭 1200", "已生成卡片", ""])
     #expect(rows[1].status == .complete && rows[2].kind == .proposal && rows[2].proposalState == .pending)
@@ -102,14 +102,14 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     }
     harness.server.script = { frame, connection in
         guard frame["type"] as? String == "run.subscribe" else { return }
-        connection.push(event(runId, 1, ["type": "text", "messageId": "\(runId):a", "delta": "你好呀"]))
+        connection.push(event(runId, 1, ["type": "segment", "messageId": "\(runId):a", "index": 0, "text": "你好呀"]))
         connection.push(event(runId, 2, ["type": "message_end", "entry": ["id": "\(runId):a"]]))
-        connection.push(event(runId, 3, ["type": "text", "messageId": "\(runId):b", "delta": "再见"]))
+        connection.push(event(runId, 3, ["type": "segment", "messageId": "\(runId):b", "index": 0, "text": "再见"]))
         harness.relay.withState { $0.agentActiveRunId = nil }
         connection.push(settled(runId, 4))
     }
     var streamed: [String] = []
-    chat.onStreamingUpdate = { _, text in streamed.append(text) }
+    chat.onChange = { streamed += (try? harness.messages(chat).filter { $0.status == .streaming }.map(\.text)) ?? [] }
     await chat.resume()
     #expect(!streamed.contains("你好呀"))
     #expect(streamed.contains("再见"))
@@ -131,7 +131,7 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
             harness.relay.withState { $0.agentActiveRunId = recovered }
             return connection.push(["type": "run.settled", "runId": old, "seq": 0, "result": ["status": "failed", "error": "interrupted"]])
         }
-        connection.push(event(recovered, 1, ["type": "text", "messageId": "\(recovered):a", "delta": "接上了"]))
+        connection.push(event(recovered, 1, ["type": "segment", "messageId": "\(recovered):a", "index": 0, "text": "接上了"]))
         harness.relay.withState {
             $0.agentActiveRunId = nil
             $0.agentMessages.append(row(EntityID().description, text: "接上了", runId: recovered, agentMessageId: "\(recovered):a", at: 1_790_000_002_000))
@@ -178,8 +178,8 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     harness.server.script = { frame, connection in
         guard frame["type"] as? String == "run.subscribe" else { return }
         #expect(frame["after"] as? Int == 0)
-        connection.push(event(runId, 1, ["type": "text", "messageId": "\(runId):a", "delta": "你"]))
-        connection.push(event(runId, 2, ["type": "text", "messageId": "\(runId):a", "delta": "也好"]))
+        connection.push(event(runId, 1, ["type": "segment", "messageId": "\(runId):a", "index": 0, "text": "你"]))
+        connection.push(event(runId, 2, ["type": "segment", "messageId": "\(runId):a", "index": 1, "text": "也好"]))
         harness.relay.withState {
             $0.agentActiveRunId = nil
             $0.agentMessages.append(row(EntityID().description, text: "你也好", runId: runId, agentMessageId: "\(runId):a", at: 1_790_000_002_000))
@@ -187,9 +187,9 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
         connection.push(settled(runId, 3))
     }
     var streamed: [String] = []
-    first.onStreamingUpdate = { _, text in streamed.append(text) }
+    first.onChange = { streamed += (try? harness.messages(first).filter { $0.status == .streaming }.map(\.text)) ?? [] }
     await first.resume()
-    #expect(streamed.last == "你也好")
+    #expect(streamed.last == "你\n<next/>\n也好")
     #expect(try harness.messages(first).map(\.text) == ["你好", "你也好"])
     #expect(!first.isRunning)
 }

@@ -24,25 +24,19 @@ final class ChatSession {
     private var currentRunId: EntityID?
     private var activeTextId: String?
     private var activeText = ""
-    private var lastFlush = Date.distantPast
-    private var localStreamingMessageId: EntityID?
-    private var localStreamingText = ""
     private var localToolName: String?
     private var localCompacting = false
-    var onStreamingUpdate: ((EntityID, String) -> Void)?
     var onStreamingStateChange: (() -> Void)?
     var onRunError: ((String) -> Void)?
     var onConversationChange: (() -> Void)?
 
     var isStreaming: Bool { cloud?.isRunning ?? (task != nil) }
-    var streamingMessageId: EntityID? { cloud.map(\.streamingMessageId) ?? localStreamingMessageId }
-    var streamingText: String { cloud?.streamingText ?? localStreamingText }
     var status: AgentStatus? {
         guard isStreaming else { return nil }
         if cloud?.isCompacting ?? localCompacting { return .compacting }
         if let name = cloud?.toolName ?? localToolName { return .working(Self.toolStatus(name)) }
         if cloud?.isConnected == false { return .working("连接中…") }
-        return streamingMessageId == nil || streamingText.isEmpty ? .thinking : nil
+        return .thinking
     }
 
     init(scope: ChatScope, defaultTargetId: EntityID? = nil) throws {
@@ -64,7 +58,6 @@ final class ChatSession {
 
     private func bindCloud() {
         cloud?.onChange = { [weak self] in self?.onStreamingStateChange?() }
-        cloud?.onStreamingUpdate = { [weak self] id, text in self?.onStreamingUpdate?(id, text) }
         cloud?.onConversationChange = { [weak self] in
             guard let self, let cloud = self.cloud else { return }
             conversation = cloud.conversation
@@ -286,10 +279,6 @@ final class ChatSession {
             await runtime?.close()
             runtime = nil
             LocalAgent.recover(from: errorText)
-            if let activeTextId, !activeText.isEmpty {
-                try? store.updateAgentText(conversationId: conversation.id, runId: runId,
-                                           messageId: activeTextId, text: activeText)
-            }
             do {
                 try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
             } catch {
@@ -301,7 +290,6 @@ final class ChatSession {
             task = nil
             activeTextId = nil
             activeText = ""
-            localStreamingMessageId = nil
             localToolName = nil
             localCompacting = false
             onStreamingStateChange?()
@@ -318,36 +306,17 @@ final class ChatSession {
         guard event.run.conversationID == conversation.id.description,
               let runId = EntityID(event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
         switch event.kind {
-        case .textDelta(let id, let delta):
-            if activeTextId != id {
-                activeTextId = id
-                activeText = ""
-                lastFlush = .distantPast
-            }
-            activeText += delta
-            if Date().timeIntervalSince(lastFlush) > 0.3 {
-                try store.updateAgentText(conversationId: conversation.id, runId: runId, messageId: id, text: activeText)
-                lastFlush = Date()
-            }
-            if let message = try store.writer.read({ db in
-                try Message.filter(Column("conversationId") == conversation.id.description && Column("agentMessageId") == id).fetchOne(db)
-            }) {
-                localStreamingMessageId = message.id
-                localStreamingText = activeText
-                onStreamingUpdate?(message.id, activeText)
-            }
-        case .messageEnded:
-            if let id = localStreamingMessageId {
-                onStreamingUpdate?(id, activeText)
-                localStreamingMessageId = nil
-            }
+        case .segment(let id, _, let segment):
+            activeText = activeTextId == id ? activeText + "\n<next/>\n" + segment : segment
+            activeTextId = id
+            try store.updateAgentText(conversationId: conversation.id, runId: runId, messageId: id, text: activeText)
         case .toolStarted(let call):
             localToolName = call.name
             onStreamingStateChange?()
         case .toolEnded:
             localToolName = nil
             onStreamingStateChange?()
-        case .messageStarted, .settled: break
+        case .messageStarted, .messageEnded, .settled: break
         }
     }
 

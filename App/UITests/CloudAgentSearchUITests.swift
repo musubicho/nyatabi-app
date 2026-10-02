@@ -3,6 +3,7 @@ import XCTest
 final class CloudAgentSearchUITests: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
     private var ledger: String { env["E2E_LEDGER"] ?? "Cloud QA 冲绳" }
+    private var replyStart = 0
 
     override func setUp() {
         continueAfterFailure = false
@@ -88,6 +89,7 @@ final class CloudAgentSearchUITests: XCTestCase {
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { input.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard never appeared")
         input.typeText(text)
+        replyStart = bubbles(app).count
         app.buttons["发送给 AI"].tap()
         XCTAssertTrue(app.buttons["停止生成"].waitForExistence(timeout: 30), "the reply never started")
     }
@@ -97,8 +99,12 @@ final class CloudAgentSearchUITests: XCTestCase {
         XCTAssertFalse(app.buttons["重试"].exists, "a failed message is showing")
     }
 
+    private func bubbles(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(identifier: "assistant-bubble")
+    }
+
     private func latestReply(_ app: XCUIApplication) -> String {
-        app.descendants(matching: .any).matching(identifier: "assistant-message").allElementsBoundByIndex.last?.label ?? ""
+        bubbles(app).allElementsBoundByIndex.dropFirst(replyStart).map { $0.label }.joined(separator: "\n")
     }
 
     private func keep(_ app: XCUIApplication, _ name: String, _ text: String) {

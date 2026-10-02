@@ -77,9 +77,9 @@ test('real pi provider completes tools, awaits checkpoints, preserves message bo
   assert.equal(h.calls.length, 1);
   assert.equal(requests, 2);
   assert.deepEqual(h.saved.map(e => e.message.role), ['user', 'assistant', 'toolResult', 'assistant']);
-  const text = h.events.filter(e => e.type === 'text');
-  assert.equal(new Set(text.map(e => e.messageId)).size, 2);
-  assert.equal(text.map(e => e.delta).join(''), '先生成卡片。东京 東京，等待确认。');
+  const segments = h.events.filter(e => e.type === 'segment');
+  assert.equal(new Set(segments.map(e => e.messageId)).size, 2);
+  assert.deepEqual(segments.map(e => [e.index, e.text]), [[0, '先生成卡片。'], [0, '东京 東京，等待确认。']]);
   assert.equal(h.events.at(-1)?.type, 'settled');
   const snapshot = session.messages;
   snapshot.length = 0;
@@ -246,7 +246,7 @@ test('tool-only success is valid and tool errors are returned to the model', asy
   h.host.executeTool = async () => ({ ...toolResult, terminate: true });
   assert.deepEqual(await createAgentSession(config, h.host).run('run', input), { status: 'complete' });
   assert.equal(h.saved.at(-1)?.message.role, 'toolResult');
-  assert.equal(h.events.filter(e => e.type === 'text').length, 0);
+  assert.equal(h.events.filter(e => e.type === 'segment').length, 0);
 
   let requests = 0;
   h.host.fetch = async (_url, init) => {
@@ -278,7 +278,7 @@ test('abort during streamed text reaches transport and persists the partial resp
   let cancelled = false;
   const h = harness(async (_url, init) => new Response(new ReadableStream({
     start(controller) {
-      controller.enqueue(new TextEncoder().encode('data: {"id":"stream","choices":[{"index":0,"delta":{"content":"等待"},"finish_reason":null}]}\n\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"id":"stream","choices":[{"index":0,"delta":{"content":"等待\\n\\n继"},"finish_reason":null}]}\n\n'));
       init?.signal?.addEventListener('abort', () => {
         cancelled = true;
         controller.error(new DOMException('Aborted', 'AbortError'));
@@ -288,14 +288,14 @@ test('abort during streamed text reaches transport and persists the partial resp
   const session = createAgentSession(config, h.host);
   h.host.onEvent = event => {
     h.events.push(structuredClone(event));
-    if (event.type === 'text') session.abort(event.runId);
+    if (event.type === 'segment') session.abort(event.runId);
   };
   assert.deepEqual(await session.run('run', input), { status: 'aborted' });
   assert.equal(cancelled, true);
-  assert.equal(h.events.filter(e => e.type === 'text').map(e => e.delta).join(''), '等待');
+  assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => e.text), ['等待']);
   const last = h.saved.at(-1)?.message;
   assert.ok(last?.role === 'assistant' && last.stopReason === 'aborted');
-  assert.ok(last.content.some(block => block.type === 'text' && block.text === '等待'));
+  assert.ok(last.content.some(block => block.type === 'text' && block.text === '等待\n\n继'));
 });
 
 test('Anthropic provider uses native fetch and preserves streamed Unicode', async () => {
@@ -315,7 +315,36 @@ test('Anthropic provider uses native fetch and preserves streamed Unicode', asyn
   });
   const session = createAgentSession({ ...config, model: { ...model, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
   assert.deepEqual(await session.run('run', input), { status: 'complete' });
-  assert.equal(h.events.filter(e => e.type === 'text').map(e => e.delta).join(''), '等待确认。');
+  assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => e.text), ['等待确认。']);
+});
+
+test('segments split on <next/> across deltas and are numbered within a message', async () => {
+  const h = harness(async () => sse([{ content: '在的。\n<ne' }, { content: 'xt/>\n有什么' }, { content: '事？' }]));
+  assert.deepEqual(await createAgentSession(config, h.host).run('run', input), { status: 'complete' });
+  const segments = h.events.filter(e => e.type === 'segment');
+  assert.deepEqual(segments.map(e => [e.index, e.text]), [[0, '在的。'], [1, '有什么事？']]);
+  const end = h.events.findIndex(e => e.type === 'message_end' && e.entry.message.role === 'assistant');
+  assert.ok(h.events.lastIndexOf(segments.at(-1)!) < end, 'the last segment is flushed before message_end');
+});
+
+test('a new text block in the same message starts a new segment', async () => {
+  const h = harness(async () => {
+    const events = [
+      { type: 'message_start', message: { id: 'msg', type: 'message', role: 'assistant', model: 'fixture', content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 0 } } },
+      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '我先查一下。' } },
+      { type: 'content_block_stop', index: 0 },
+      { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } },
+      { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '查到了。' } },
+      { type: 'content_block_stop', index: 1 },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } },
+      { type: 'message_stop' },
+    ];
+    return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+  });
+  const session = createAgentSession({ ...config, model: { ...model, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
+  assert.deepEqual(await session.run('run', input), { status: 'complete' });
+  assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => [e.index, e.text]), [[0, '我先查一下。'], [1, '查到了。']]);
 });
 
 test('hooks transform context, override tool results and prepare the next model request', async () => {
@@ -377,4 +406,33 @@ test('next-turn model cannot escape the configured provider boundary', async () 
   const result = await createAgentSession({ ...config, hooks: ['prepareNextTurn'] }, h.host).run('origin', input);
   assert.equal(result.status, 'failed');
   assert.equal(requests, 1);
+});
+
+test('the last sentence of a text block is sent before the next block starts', async () => {
+  let release!: () => void;
+  const released = new Promise<void>(resolve => { release = resolve; });
+  const sse = (e: object) => new TextEncoder().encode(`event: ${(e as { type: string }).type}\ndata: ${JSON.stringify(e)}\n\n`);
+  const h = harness(async () => new Response(new ReadableStream({
+    async start(controller) {
+      controller.enqueue(sse({ type: 'message_start', message: { id: 'msg', type: 'message', role: 'assistant', model: 'fixture', content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 0 } } }));
+      controller.enqueue(sse({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }));
+      controller.enqueue(sse({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '我先查一下。' } }));
+      controller.enqueue(sse({ type: 'content_block_stop', index: 0 }));
+      await released;
+      controller.enqueue(sse({ type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }));
+      controller.enqueue(sse({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '查到了。' } }));
+      controller.enqueue(sse({ type: 'content_block_stop', index: 1 }));
+      controller.enqueue(sse({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }));
+      controller.enqueue(sse({ type: 'message_stop' }));
+      controller.close();
+    },
+  }), { headers: { 'content-type': 'text/event-stream' } }));
+  const onEvent = h.host.onEvent;
+  h.host.onEvent = event => {
+    if (event.type === 'segment') release();
+    return onEvent(event);
+  };
+  const session = createAgentSession({ ...config, model: { ...model, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
+  assert.deepEqual(await session.run('run', input), { status: 'complete' });
+  assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => [e.index, e.text]), [[0, '我先查一下。'], [1, '查到了。']]);
 });

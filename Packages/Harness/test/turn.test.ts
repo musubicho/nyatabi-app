@@ -242,7 +242,7 @@ test('compaction tells the host when it starts and ends, and marks the request i
   assert.deepEqual(result, { status: 'complete' });
   const types = events.map(e => e.type);
   assert.deepEqual(types.slice(0, 2), ['compaction_start', 'compaction_end']);
-  assert.ok(types.indexOf('text') > 1);
+  assert.ok(types.indexOf('segment') > 1);
   assert.deepEqual(store.requests.map(r => r.compacted), [true]);
 });
 

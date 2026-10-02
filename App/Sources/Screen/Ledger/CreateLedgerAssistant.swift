@@ -71,7 +71,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                 }, onEvent: { [weak self] event in
                     switch event {
                     case .ledgerDraft(let data), .planDraft(let data): try await self?.receive(try JSONDecoder().decode(Draft.self, from: data))
-                    case .agent(let event): if case .textDelta(_, let delta) = event.kind { await self?.append(delta) }
+                    case .agent(let event): if case .segment(_, _, let segment) = event.kind { await self?.append(segment) }
                     case .compaction: break
                     }
                 })
@@ -120,8 +120,8 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                         if let history = raw["history"] { cloudHistory = try JSONSerialization.data(withJSONObject: history) }
                     } else if let draft = (raw["event"] as? [String: Any])?["draft"] {
                         try receive(try JSONDecoder().decode(Draft.self, from: JSONSerialization.data(withJSONObject: draft)))
-                    } else if frame.event?.type == "text", let delta = frame.event?.delta {
-                        append(delta)
+                    } else if frame.event?.type == "segment", let segment = frame.event?.text {
+                        append(segment)
                     }
                 }
                 switch outcome {
@@ -163,9 +163,9 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         proposal = value
     }
 
-    private func append(_ delta: String) {
+    private func append(_ segment: String) {
         guard isRunning, task?.isCancelled == false else { return }
-        reply += delta
+        reply += reply.isEmpty ? segment : "\n\n" + segment
     }
 }
 

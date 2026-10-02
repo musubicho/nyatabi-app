@@ -3,6 +3,7 @@ import type { TSchema, UserMessage } from '@earendil-works/pi-ai';
 import { createAgentSession as createTurnSession } from './agentSession.ts';
 import { LOBEHUB_API } from './lobehub.ts';
 import { createRuntimeStreamFn, type AiModel } from './modelsRuntime.ts';
+import { SegmentBuffer } from './segments.ts';
 
 export interface StoredMessage {
   id: string;
@@ -18,7 +19,7 @@ export type RunResult = { status: 'complete' | 'aborted' } | { status: 'failed';
 
 export type SessionEvent = RunIdentity & (
   | { type: 'message_start' | 'message_end'; entry: StoredMessage }
-  | { type: 'text'; messageId: string; delta: string }
+  | { type: 'segment'; messageId: string; index: number; text: string }
   | { type: 'tool_start'; messageId: string; toolCallId: string; name: string; arguments: unknown }
   | { type: 'tool_end'; messageId: string; toolCallId: string; result: unknown; isError: boolean }
   | { type: 'settled'; result: RunResult }
@@ -160,6 +161,12 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     streamFn: createRuntimeStreamFn(config.apiKey, host.fetch),
   });
   const { agent } = turnSession;
+  let segments = new SegmentBuffer();
+  let segmentCount = 0;
+
+  async function emitSegments(identity: RunIdentity, texts: string[]) {
+    for (const text of texts) await host.onEvent({ ...identity, type: 'segment', messageId: currentMessageId, index: segmentCount++, text });
+  }
 
   agent.subscribe(async event => {
     if (!active || active.failure) return;
@@ -170,11 +177,16 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
           ? inputId : `${identity.runId}:${++active.counter}`;
         if (ids.has(currentMessageId)) throw new Error('Duplicate message ID');
         ids.add(currentMessageId);
-        if (event.message.role === 'assistant') assistantMessageId = currentMessageId;
+        if (event.message.role === 'assistant') {
+          assistantMessageId = currentMessageId;
+          segments = new SegmentBuffer();
+          segmentCount = 0;
+        }
         if (!active.aborted) await host.onEvent({ ...identity, type: 'message_start', entry: {
           id: currentMessageId, message: structuredClone(event.message),
         } });
       } else if (event.type === 'message_end') {
+        if (!active.aborted && event.message.role === 'assistant') await emitSegments(identity, segments.flush());
         const entry = { id: currentMessageId, message: structuredClone(event.message) };
         // pi awaits subscribers before executing tools or requesting the next model response.
         await host.checkpoint(identity, structuredClone(entry));
@@ -182,9 +194,9 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
         if (!active.aborted) await host.onEvent({ ...identity, type: 'message_end', entry: structuredClone(entry) });
       } else if (!active.aborted && event.type === 'message_update') {
         const delta = event.assistantMessageEvent;
-        if (delta.type === 'text_delta') await host.onEvent({
-          ...identity, type: 'text', messageId: currentMessageId, delta: delta.delta,
-        });
+        if (delta.type === 'text_start') segments.breakBlock();
+        else if (delta.type === 'text_delta') await emitSegments(identity, segments.push(delta.delta));
+        else if (delta.type === 'text_end') await emitSegments(identity, segments.flush());
       } else if (!active.aborted && event.type === 'tool_execution_start') {
         await host.onEvent({ ...identity, type: 'tool_start', messageId: assistantMessageId,
           toolCallId: event.toolCallId, name: event.toolName, arguments: structuredClone(event.args) });

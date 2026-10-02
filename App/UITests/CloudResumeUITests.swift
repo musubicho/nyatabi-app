@@ -34,6 +34,22 @@ final class CloudResumeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["重试"].exists, "a failed message is showing")
     }
 
+    func testAReplyArrivesAsSeveralBubblesWithoutTheMarker() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "http://inneismac-studio.local:3000", "-debug-open", "open-home-chat"]
+        if let session = env["E2E_SESSION"] { app.launchArguments += ["-account-session", session] }
+        app.launch()
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20), "chat did not open")
+        let bubbles = app.staticTexts.matching(identifier: "assistant-bubble")
+        let before = bubbles.count
+        send(app, "在吗？简单说说你能帮我做什么")
+        waitForReply(app)
+        XCTAssertGreaterThanOrEqual(bubbles.count - before, 2, "the reply was not split into bubbles")
+        for index in before..<bubbles.count {
+            XCTAssertFalse(bubbles.element(boundBy: index).label.contains("<next/>"), "a bubble shows the marker")
+        }
+    }
+
     func testAReceiptPhotoIsReadByTheCloudAgentAndItsCardAccepted() {
         let app = XCUIApplication()
         app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "http://inneismac-studio.local:3000",

@@ -205,13 +205,13 @@ struct ResultWire: Decodable {
     }
 }
 struct EventWire: Decodable {
-    let type: String; let entry: AgentEntry?; let messageId: String?; let delta: String?
+    let type: String; let entry: AgentEntry?; let messageId: String?; let index: Int?; let text: String?
     let toolCallId: String?; let result: AgentValue?; let isError: Bool?
     func kind(_ payload: String) throws -> AgentEvent.Kind {
         switch type {
         case "message_start": .messageStarted(try required(entry))
         case "message_end": .messageEnded(try required(entry))
-        case "text": .textDelta(messageID: try required(messageId), delta: try required(delta))
+        case "segment": .segment(messageID: try required(messageId), index: try required(index), text: try required(text))
         case "tool_start": .toolStarted(try BridgeCodec.decode(AgentToolCall.self, payload))
         case "tool_end": .toolEnded(messageID: try required(messageId), toolCallID: try required(toolCallId),
                                    result: try required(result).decode(AgentToolResult.self), isError: try required(isError))

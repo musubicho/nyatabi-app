@@ -5,7 +5,8 @@ public struct ServerFrame: Decodable, Sendable {
     public struct Event: Decodable, Sendable {
         public var type: String
         public var messageId: String?
-        public var delta: String?
+        public var index: Int?
+        public var text: String?
         public var name: String?
         public var entry: Entry?
     }

@@ -6,15 +6,19 @@ import UIKit
 
 final class ChatViewController: UIViewController {
     private enum Section { case main }
-    private static let referenceItem = EntityID(rawValue: 0)
-    private static let statusItem = EntityID(rawValue: 1)
+    private struct Item: Hashable {
+        var id: EntityID
+        var bubble = 0
+    }
+    private static let referenceItem = Item(id: EntityID(rawValue: 0))
+    private static let statusItem = Item(id: EntityID(rawValue: 1))
     enum PlaceLookup { case searching, candidates([Candidate]) }
 
     let session: ChatSession
     private var messages: [EntityID: Message] = [:]
     private var observation: AnyDatabaseCancellable?
     private var collectionView: UICollectionView!
-    private var dataSource: UICollectionViewDiffableDataSource<Section, EntityID>!
+    private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     let composer: ChatComposerView
     private var pendingSend: (EntityID, ChatSendOrigin)?
     private var cancelSendAnimation: (() -> Void)?
@@ -78,7 +82,7 @@ final class ChatViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded() }
-        if let id = revisingCard, let index = dataSource.indexPath(for: id) {
+        if let id = revisingCard, let index = dataSource.indexPath(for: Item(id: id)) {
             revisingCard = nil
             pinnedToBottom = index.item == collectionView.numberOfItems(inSection: 0) - 1
             collectionView.scrollToItem(at: index, at: .bottom, animated: false)
@@ -111,7 +115,7 @@ final class ChatViewController: UIViewController {
         guard composer.window != nil, view.window != nil else { return }
         let base = max(0, view.bounds.maxY - composer.convert(composer.bounds, to: view).minY - view.safeAreaInsets.bottom) + 8
         var space: CGFloat = 0
-        if let id = anchoredMessageId, let index = dataSource.indexPath(for: id),
+        if let id = anchoredMessageId, let index = dataSource.indexPath(for: Item(id: id)),
            let frame = collectionView.layoutAttributesForItem(at: index)?.frame {
             let naturalBottom = collectionView.contentSize.height - collectionView.bounds.height + collectionView.safeAreaInsets.bottom + base
             space = max(0, frame.minY - collectionView.adjustedContentInset.top - naturalBottom)
@@ -205,7 +209,7 @@ final class ChatViewController: UIViewController {
 
     private func finishSendAnimation() {
         guard view.window != nil, let (id, origin) = pendingSend,
-              let index = dataSource.indexPath(for: id) else { return }
+              let index = dataSource.indexPath(for: Item(id: id)) else { return }
         collectionView.layoutIfNeeded()
         updateBottomInset()
         scrollToBottom()
@@ -224,10 +228,12 @@ final class ChatViewController: UIViewController {
             let photos = userImages(message.id)
             cell.contentConfiguration = UIHostingConfiguration { UserBubbleView(text: message.text, images: photos) }.margins(.vertical, 2)
         }
-        let assistant = UICollectionView.CellRegistration<AssistantMessageCell, Message> { [unowned self] cell, _, message in
-            let streaming = session.streamingMessageId == message.id
-            cell.configure(text: streaming ? session.streamingText : message.text, streaming: streaming)
-            cell.onHeightChange = { [weak self] in self?.relayoutStreamingCell() }
+        let assistant = UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { cell, _, item in
+            let (message, index) = item
+            let segments = message.segments
+            cell.contentConfiguration = UIHostingConfiguration {
+                AssistantBubbleView(text: segments.indices.contains(index) ? segments[index] : "", isFirst: index == 0, isLast: index == segments.count - 1)
+            }.margins(.vertical, 2)
         }
         let proposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let target = session.targetLedger(for: message)
@@ -272,7 +278,7 @@ final class ChatViewController: UIViewController {
                                        onOpen: { [weak self] in created.map { self?.openLedger($0) } })
             }
         }
-        let reference = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [unowned self] cell, _, _ in
+        let reference = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
             cell.contentConfiguration = UIHostingConfiguration {
                 Label("引用 新旅行对话\(day) ›", systemImage: "arrow.uturn.backward")
@@ -284,7 +290,7 @@ final class ChatViewController: UIViewController {
                     .frame(maxWidth: .infinity)
             }
         }
-        let status = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [unowned self] cell, _, _ in
+        let status = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let status = shownStatus ?? .thinking
             cell.contentConfiguration = UIHostingConfiguration { AgentStatusView(status: status) }.margins(.vertical, 2)
         }
@@ -309,7 +315,7 @@ final class ChatViewController: UIViewController {
         }
         let failed = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             cell.contentConfiguration = UIHostingConfiguration {
-                FailedMessageView(text: message.text, error: message.error ?? "失败") { [weak self] in
+                FailedMessageView(segments: message.segments, error: message.error ?? "失败") { [weak self] in
                     do { try self?.session.retry(message) }
                     catch {
                         let alert = UIAlertController(title: "重试失败", message: error.localizedDescription, preferredStyle: .alert)
@@ -321,20 +327,20 @@ final class ChatViewController: UIViewController {
         }
         let cards = [MessageKind.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges, .booking: bookingRegistration(),
                      .compaction: divider, .memoryWritten: memoryWrittenRegistration(), .memoryUsed: memoryUsedRegistration()]
-        dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, id in
-            let cell = dequeue(collectionView, indexPath, id)
+        dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, item in
+            let cell = dequeue(collectionView, indexPath, item)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
             cell.backgroundColor = .clear
             return cell
         }
-        func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ id: EntityID) -> UICollectionViewCell {
-            if id == Self.referenceItem {
-                return collectionView.dequeueConfiguredReusableCell(using: reference, for: indexPath, item: id)
+        func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ item: Item) -> UICollectionViewCell {
+            if item == Self.referenceItem {
+                return collectionView.dequeueConfiguredReusableCell(using: reference, for: indexPath, item: item)
             }
-            if id == Self.statusItem {
-                return collectionView.dequeueConfiguredReusableCell(using: status, for: indexPath, item: id)
+            if item == Self.statusItem {
+                return collectionView.dequeueConfiguredReusableCell(using: status, for: indexPath, item: item)
             }
-            guard let message = messages[id] else { return UICollectionViewCell() }
+            guard let message = messages[item.id] else { return UICollectionViewCell() }
             if let card = cards[message.kind] {
                 return collectionView.dequeueConfiguredReusableCell(using: card, for: indexPath, item: message)
             }
@@ -344,18 +350,12 @@ final class ChatViewController: UIViewController {
             case (.assistant, .failed):
                 return collectionView.dequeueConfiguredReusableCell(using: failed, for: indexPath, item: message)
             case (.assistant, _):
-                return collectionView.dequeueConfiguredReusableCell(using: assistant, for: indexPath, item: message)
+                return collectionView.dequeueConfiguredReusableCell(using: assistant, for: indexPath, item: (message, item.bubble))
             }
         }
     }
 
     private func bindSession() {
-        session.onStreamingUpdate = { [weak self] id, text in
-            self?.refreshStatus()
-            guard let self, let indexPath = dataSource.indexPath(for: id),
-                  let cell = collectionView.cellForItem(at: indexPath) as? AssistantMessageCell else { return }
-            cell.configure(text: text, streaming: session.streamingMessageId == id)
-        }
         session.onStreamingStateChange = { [weak self] in
             guard let self else { return }
             composer.isStreaming = session.isStreaming
@@ -383,23 +383,20 @@ final class ChatViewController: UIViewController {
     private func apply(_ list: [Message]) {
         let previous = messages
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
-        var snapshot = NSDiffableDataSourceSnapshot<Section, EntityID>()
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.main])
         if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
-        snapshot.appendItems(list.map(\.id))
+        snapshot.appendItems(list.flatMap(items))
         let status = session.status
         if status != nil { snapshot.appendItems([Self.statusItem]) }
         if status != shownStatus, shownStatus != nil, status != nil { snapshot.reconfigureItems([Self.statusItem]) }
         shownStatus = status
         let existing = Set(dataSource.snapshot().itemIdentifiers)
-        var reload: [EntityID] = []
-        var reconfigure: [EntityID] = []
-        for message in list where existing.contains(message.id) {
-            if previous[message.id].map(cellKind) != cellKind(message) {
-                reload.append(message.id)
-            } else if message.id != session.streamingMessageId {
-                reconfigure.append(message.id)
-            }
+        var reload: [Item] = []
+        var reconfigure: [Item] = []
+        for message in list {
+            let shown = items(message).filter(existing.contains)
+            if previous[message.id].map(cellKind) != cellKind(message) { reload += shown } else { reconfigure += shown }
         }
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
@@ -413,8 +410,6 @@ final class ChatViewController: UIViewController {
         let status = session.status
         var snapshot = dataSource.snapshot()
         guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
-        // The reply row arrives through the database observation a run loop later; apply(_:) swaps the two in one snapshot.
-        if status == nil, let id = session.streamingMessageId, snapshot.indexOfItem(id) == nil { return }
         switch (shownStatus, status) {
         case (nil, .some): snapshot.appendItems([Self.statusItem])
         case (.some, nil): snapshot.deleteItems([Self.statusItem])
@@ -422,6 +417,11 @@ final class ChatViewController: UIViewController {
         }
         shownStatus = status
         dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in self?.scrollToBottomIfPinned() }
+    }
+
+    private func items(_ message: Message) -> [Item] {
+        guard message.role == .assistant, message.kind == .text, message.status != .failed else { return [Item(id: message.id)] }
+        return message.segments.indices.map { Item(id: message.id, bubble: $0) }
     }
 
     private func userImages(_ messageId: EntityID) -> [UIImage] {
@@ -516,8 +516,8 @@ final class ChatViewController: UIViewController {
 
     func refreshPlaceRow(for messageId: EntityID) {
         var snapshot = dataSource.snapshot()
-        guard snapshot.indexOfItem(messageId) != nil else { return }
-        snapshot.reconfigureItems([messageId])
+        guard snapshot.indexOfItem(Item(id: messageId)) != nil else { return }
+        snapshot.reconfigureItems([Item(id: messageId)])
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
@@ -535,16 +535,6 @@ final class ChatViewController: UIViewController {
             try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == store.actorId.description).fetchOne(db)?.participantId
         }
         navigationController?.pushViewController(ExpenseDetailViewController(expenseId: expenseId, myParticipantId: me), animated: true)
-    }
-
-    private func relayoutStreamingCell() {
-        DispatchQueue.main.async { [self] in
-            UIView.performWithoutAnimation {
-                collectionView.collectionViewLayout.invalidateLayout()
-                collectionView.layoutIfNeeded()
-                scrollToBottomIfPinned()
-            }
-        }
     }
 
     private func scrollToBottomIfPinned() {

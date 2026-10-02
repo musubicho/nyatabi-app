@@ -26,8 +26,6 @@ public struct CloudQuota: Equatable, Sendable {
 @MainActor
 public final class CloudChat {
     public private(set) var conversation: Conversation
-    public private(set) var streamingMessageId: EntityID?
-    public private(set) var streamingText = ""
     public private(set) var toolName: String?
     public private(set) var isCompacting = false
     public private(set) var isRunning = false
@@ -35,7 +33,6 @@ public final class CloudChat {
     public private(set) var quota: CloudQuota?
     public private(set) var isUnavailable = false
     public var onChange: (() -> Void)?
-    public var onStreamingUpdate: ((EntityID, String) -> Void)?
     public var onConversationChange: (() -> Void)?
     public var defaultTargetId: EntityID?
     public var prepare: (() async -> Void)?
@@ -52,8 +49,6 @@ public final class CloudChat {
     private var cursor: Double?
     private var runId: EntityID?
     private var texts: [String: String] = [:]
-    private var lastFlush = Date.distantPast
-    private var streamingAgentId: String?
     private var finished: Set<String> = []
     private var pendingRequest: String?
     private var refreshing = false
@@ -306,8 +301,6 @@ public final class CloudChat {
             if next != runId { try? store.dropCloudStreams(conversationId: conversation.id) }
             texts.removeAll()
             finished.removeAll()
-            streamingMessageId = nil
-            streamingAgentId = nil
             isCompacting = false
             runId = next
             frames = await socket.subscribe(runId: next, after: 0)
@@ -328,26 +321,17 @@ public final class CloudChat {
 
     private func handle(_ event: ServerFrame.Event, runId: EntityID) async {
         switch event.type {
-        case "text":
-            guard let id = event.messageId, let delta = event.delta, !finished.contains(id) else { return }
-            let text = (texts[id] ?? "") + delta
+        case "segment":
+            guard let id = event.messageId, let segment = event.text, !finished.contains(id) else { return }
+            let text = texts[id].map { $0 + "\n<next/>\n" + segment } ?? segment
             texts[id] = text
-            if streamingAgentId != id || Date().timeIntervalSince(lastFlush) > 0.3 {
-                lastFlush = Date()
-                guard let row = try? store.streamCloudText(conversationId: conversation.id, runId: runId, agentMessageId: id, text: text) else { return }
-                guard row.isStreaming else {
-                    finished.insert(id)
-                    return
-                }
-                streamingMessageId = row.id
-                streamingAgentId = id
+            guard let row = try? store.streamCloudText(conversationId: conversation.id, runId: runId, agentMessageId: id, text: text) else { return }
+            guard row.isStreaming else {
+                finished.insert(id)
+                return
             }
-            streamingText = text
-            if let streamingMessageId { onStreamingUpdate?(streamingMessageId, text) }
+            onChange?()
         case "message_end":
-            if let id = streamingMessageId { onStreamingUpdate?(id, streamingText) }
-            streamingMessageId = nil
-            streamingAgentId = nil
             if let id = event.entry?.id, finished.contains(id) { return }
             scheduleRefresh()
         case "tool_start":
@@ -369,9 +353,6 @@ public final class CloudChat {
     private func finish() {
         isRunning = false
         runId = nil
-        streamingMessageId = nil
-        streamingAgentId = nil
-        streamingText = ""
         toolName = nil
         isCompacting = false
         texts.removeAll()

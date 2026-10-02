@@ -15,6 +15,7 @@
 | `expense-plan.ts` | Trip expense cards link the right plan: 12 sentences on a 5-day Okinawa trip with 12 plans (an idea, a canceled plan, two 午饭) — time inside a plan, merchant at the plan's place, minibar to lodging, prepaid tour, same title needing `plan_date`, convenience stores, idea and canceled. A prepaid sample also counts when it yields an accepted `propose_booking` with the right `plan` and a `payment` (07). Pass: ≥ 10/12 correct, 0 wrong links | `node evals/expense-plan.ts [out.json]` → `results/<date>-expense-plan/` |
 | `booking.ts` | Booking confirmations become one `propose_booking` card: 7 samples on an Okinawa trip with two unbooked stays and an idea — a paid hotel screenshot, a pay-at-the-hotel confirmation, a new paid flight screenshot, an aquarium ticket for the idea, the same hotel screenshot again, a restaurant receipt and a pasted English email. Pass: right tool 7/7; plan, payment, date and confirmation each ≥ 6/7. Images: `fixtures/booking-*.png` from `fixtures/make-booking.sh` | `node evals/booking.ts [out.json]` → `results/<date>-booking/` |
 | `receipt.ts` | A receipt photo (`fixtures/receipt.jpg`) becomes an itemized `propose_expense` card | `node evals/receipt.ts [out.json]` → `results/<date>-smoke/` |
+| `reply-style.ts` | Whether replies come as short bubbles split by `<next/>`: 12 home and trip messages (chat, totals, breakdown, card, web search, refusal); per reply ≤ 5 bubbles, ≤ 60 characters per non-list bubble, no headings, tables, rules or `<next/>` inside a list. Bubbles come from the Harness `segment` events, so the scorer sees what the app shows | `node evals/reply-style.ts [out.json]` → `results/<date>-reply-style*/` |
 | `capture-requests.ts` | Offline: the exact request bodies for every scenario in the message-assembly doc (no model call) | `node evals/capture-requests.ts <out.json>` |
 
 ## Model and rerunning
@@ -45,3 +46,17 @@ Live evals read the model from the environment (`support.ts`): `EVAL_API_KEY` (o
 | `results/2026-10-01-expense-plan-r12/` | `expense-plan.ts` | 11/12, 0 wrong links (pass ≥ 10/12); the miss is a malformed tool call |
 | `results/2026-10-01-smoke-r12/` | `plan-changes.ts` | Same `propose_plan_changes` card; 「这个账本」 0 times |
 | `results/2026-10-01-booking-r12/` | `booking.ts` | tool 7/7, plan 7/7, payment 7/7, date 7/7, confirmation 7/7 (pass) |
+
+## Result directories added with the reply-style prototype
+
+| Directory | Script | Headline |
+|---|---|---|
+| `results/2026-10-02-reply-style/` | `reply-style.ts` | baseline 7/12, 1.3 bubbles; personal 8/12, 2.2 bubbles, no markdown sections or emoji; web-search turns fall back to paragraphs |
+| `results/2026-10-02-reply-style-v2/` | `reply-style.ts` | split at text blocks + no repeating cards: personal 9/12, 2.3 bubbles; inline `<next/>` once, 「周哥」 nickname, invented small talk |
+| `results/2026-10-02-reply-style-v3/` | `reply-style.ts` | splitter takes `<next/>` anywhere + blank lines; exact names, no invented small talk: personal 11/12, 2.5 bubbles; `plan-day` repeats itself across search blocks |
+| `results/2026-10-02-reply-style-impl/` | `reply-style.ts` | `<reply_style>` in `chat.ts`, bubbles from Harness `segment` events: 12/12, 2.3 bubbles; no repetition across search blocks |
+| `results/2026-10-02-smoke-reply-style/` | `plan-changes.ts` | Same `propose_plan_changes` card as `smoke-r12`; 「这个账本」 0 times |
+| `results/2026-10-02-expense-plan-reply-style/` | `expense-plan.ts` | 12/12, 0 wrong links (r12: 11/12) |
+| `results/2026-10-02-booking-reply-style/` | `booking.ts` | tool, plan, payment, date, confirmation all 7/7 (pass, same as r12) |
+
+v1–v3 ran an earlier version of `reply-style.ts` that swapped the prompt into the request (`baseline` / `personal` arms) and split text inside the script; from `-impl` on, the script runs `chat.ts` as shipped.

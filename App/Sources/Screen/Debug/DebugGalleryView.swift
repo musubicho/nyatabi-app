@@ -87,10 +87,18 @@ struct DebugGalleryView: View {
                 UserBubbleView(text: "晚饭 9700 日元，百合付的，四人分")
                 UserBubbleView(text: "短")
             }
+            Section("助手") {
+                VStack(spacing: 4) {
+                    AssistantBubbleView(text: "这周一共 **38,200 円**", isLast: false)
+                    AssistantBubbleView(text: "大头是周二的温泉旅馆，占了一半多", isFirst: false, isLast: false)
+                    AssistantBubbleView(text: "剩下主要是吃饭和电车", isFirst: false)
+                }
+                AssistantBubbleView(text: "按类别：\n- 住宿 24000\n- 餐饮 6400")
+            }
             Section("失败") {
-                FailedMessageView(text: "", error: "HTTP 401: invalid api key", onRetry: {})
-                FailedMessageView(text: "已经输出的一部分内容……", error: "已停止", onRetry: {})
-                FailedMessageView(text: "", error: "compactionInvalid", onRetry: {})
+                FailedMessageView(segments: [], error: "HTTP 401: invalid api key", onRetry: {})
+                FailedMessageView(segments: ["已经输出的一部分内容……"], error: "已停止", onRetry: {})
+                FailedMessageView(segments: [], error: "compactionInvalid", onRetry: {})
             }
             Section("状态") {
                 AgentStatusView(status: .thinking)

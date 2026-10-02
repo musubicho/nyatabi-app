@@ -1,0 +1,16 @@
+{
+  "cases": [
+    { "name": "single sentence", "text": "在的，小明。", "segments": ["在的，小明。"] },
+    { "name": "marker on its own line", "text": "在的。\n<next/>\n有什么事？", "segments": ["在的。", "有什么事？"] },
+    { "name": "inline marker", "text": "好呀～ <next/> 先回首页", "segments": ["好呀～", "先回首页"] },
+    { "name": "blank line", "text": "一共 53160 JPY。\n\n小周还差你 4680 JPY。", "segments": ["一共 53160 JPY。", "小周还差你 4680 JPY。"] },
+    { "name": "whitespace-only line counts as blank", "text": "一句\n \t\n两句", "segments": ["一句", "两句"] },
+    { "name": "empty segments are dropped", "text": "<next/>\n\n一句\n<next/>\n<next/>\n", "segments": ["一句"] },
+    { "name": "tight list stays with its intro", "text": "按类别：\n- 住宿 24000\n- 餐饮 6400", "segments": ["按类别：\n- 住宿 24000\n- 餐饮 6400"] },
+    { "name": "loose list merges back", "text": "按类别：\n\n- 住宿 24000\n- 餐饮 6400\n\n- 门票 800\n\n合计 31200", "segments": ["按类别：", "- 住宿 24000\n- 餐饮 6400\n- 门票 800", "合计 31200"] },
+    { "name": "numbered loose list merges back", "text": "1. 万座毛\n\n2、琉球村\n\n3) 古宇利岛", "segments": ["1. 万座毛\n2、琉球村\n3) 古宇利岛"] },
+    { "name": "markdown stays inside a bubble", "text": "这周一共 **38,200 円**\n<next/>\n剩下主要是吃饭", "segments": ["这周一共 **38,200 円**", "剩下主要是吃饭"] },
+    { "name": "no markers", "text": "抱歉，已经记下的账我没法修改或删掉。", "segments": ["抱歉，已经记下的账我没法修改或删掉。"] },
+    { "name": "empty text", "text": "", "segments": [] }
+  ]
+}

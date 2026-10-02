@@ -414,7 +414,7 @@ enum AgentJSON {
     }
     static func text(_ message: [String: Any]) -> String {
         if let text = message["content"] as? String { return text }
-        return (message["content"] as? [[String: Any]] ?? []).filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined()
+        return (message["content"] as? [[String: Any]] ?? []).filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined(separator: "\n\n")
     }
     static func identity(_ json: String) throws -> String {
         var value = try object(json)

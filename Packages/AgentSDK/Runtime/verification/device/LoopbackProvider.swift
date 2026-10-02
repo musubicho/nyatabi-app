@@ -93,7 +93,7 @@ private final class HTTPClient: @unchecked Sendable {
         }
         let header = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n"
         if headers.hasPrefix("POST /slow/") {
-            let first = header + (try chunk(["content": "waiting"]))
+            let first = header + (try chunk(["content": "waiting\n<next/>\n"]))
             connection.send(content: Data(first.utf8), completion: .contentProcessed { _ in })
             queue.asyncAfter(deadline: .now() + 1) { [self] in
                 let last = (try! chunk(["content": "LATE"])) + (try! chunk([:], finish: "stop")) + "data: [DONE]\n\n"

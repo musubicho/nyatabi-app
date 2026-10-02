@@ -228,7 +228,7 @@ public enum AgentRunResult: Sendable, Equatable { case complete, aborted, failed
 public struct AgentEvent: Sendable {
     public enum Kind: Sendable {
         case messageStarted(AgentEntry), messageEnded(AgentEntry)
-        case textDelta(messageID: String, delta: String)
+        case segment(messageID: String, index: Int, text: String)
         case toolStarted(AgentToolCall)
         case toolEnded(messageID: String, toolCallID: String, result: AgentToolResult, isError: Bool)
         case settled(AgentRunResult)

@@ -6,7 +6,7 @@ private actor Evidence {
     var text = ""
     func tool() { calls += 1 }
     func event(_ event: AgentEvent) {
-        if case .textDelta(_, let delta) = event.kind { text += delta }
+        if case .segment(_, _, let segment) = event.kind { text += segment }
     }
     func verify() { precondition(calls == 1 && text.contains("東京")) }
 }

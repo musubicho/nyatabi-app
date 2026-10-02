@@ -7,7 +7,7 @@ private let runId = EntityID().description
 
 private func collect(_ frames: AsyncStream<ServerFrame>) async -> [String] {
     var seen: [String] = []
-    for await frame in frames { seen.append(frame.type == "run.settled" ? "settled" : "\(frame.seq ?? 0):\(frame.event?.delta ?? "")") }
+    for await frame in frames { seen.append(frame.type == "run.settled" ? "settled" : "\(frame.seq ?? 0):\(frame.event?.text ?? "")") }
     return seen
 }
 
@@ -16,8 +16,8 @@ private func collect(_ frames: AsyncStream<ServerFrame>) async -> [String] {
     server.script = { frame, connection in
         guard frame["type"] as? String == "turn.start" else { return }
         connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId, "userMessageId": frame["messageId"]!])
-        connection.push(event(runId, 1, ["type": "text", "messageId": "a", "delta": "你"]))
-        connection.push(event(runId, 2, ["type": "text", "messageId": "a", "delta": "好"]))
+        connection.push(event(runId, 1, ["type": "segment", "messageId": "a", "index": 0, "text": "你"]))
+        connection.push(event(runId, 2, ["type": "segment", "messageId": "a", "index": 0, "text": "好"]))
         connection.push(settled(runId, 3))
     }
     let socket = server.socket()
@@ -32,12 +32,12 @@ private func collect(_ frames: AsyncStream<ServerFrame>) async -> [String] {
         switch frame["type"] as? String {
         case "turn.start":
             connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId])
-            connection.push(event(runId, 1, ["type": "text", "messageId": "a", "delta": "一"]))
-            connection.push(event(runId, 2, ["type": "text", "messageId": "a", "delta": "二"]))
+            connection.push(event(runId, 1, ["type": "segment", "messageId": "a", "index": 0, "text": "一"]))
+            connection.push(event(runId, 2, ["type": "segment", "messageId": "a", "index": 0, "text": "二"]))
         case "run.subscribe":
             #expect(frame["after"] as? Int == 2)
-            connection.push(event(runId, 2, ["type": "text", "messageId": "a", "delta": "二"]))
-            connection.push(event(runId, 3, ["type": "text", "messageId": "a", "delta": "三"]))
+            connection.push(event(runId, 2, ["type": "segment", "messageId": "a", "index": 0, "text": "二"]))
+            connection.push(event(runId, 3, ["type": "segment", "messageId": "a", "index": 0, "text": "三"]))
             connection.push(settled(runId, 4))
         default: break
         }

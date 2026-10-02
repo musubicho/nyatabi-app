@@ -96,7 +96,7 @@ final class SignInPanelUITests: XCTestCase {
         app.buttons["signin-debug"].tap()
         XCTAssertTrue(app.staticTexts["sign-in-title"].waitForNonExistence(timeout: 20), "the panel stayed open after sign-in")
         XCTAssertTrue(app.staticTexts[sentence].waitForExistence(timeout: 20), "the chat does not show the kept sentence")
-        let reply = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'assistant-message' AND label != ''")).firstMatch
+        let reply = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'assistant-bubble' AND label != ''")).firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 60), "no reply arrived for the kept sentence")
         XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 180), "reply never finished")
         XCTAssertFalse(app.alerts.firstMatch.exists, "sending after sign-in raised an alert")

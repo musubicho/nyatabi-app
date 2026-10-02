@@ -45,7 +45,11 @@ final class DeviceTests: XCTestCase {
         settings.baseURL = base + "/slow"
         settings.save()
         let cancellation = try ChatSession(scope: .ledger(ledger))
-        cancellation.onStreamingUpdate = { [weak cancellation] _, _ in cancellation?.stop() }
+        let stopOnFirstSentence = store.observeMessages(conversationId: cancellation.conversation.id)
+            .start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak cancellation] rows in
+                if rows.contains(where: { $0.role == .assistant && $0.status == .streaming }) { cancellation?.stop() }
+            }
+        defer { stopOnFirstSentence.cancel() }
         let userID = try cancellation.send("cancel streaming")
         try await waitUntilFinished(cancellation)
         let status = try await store.writer.read { db in
