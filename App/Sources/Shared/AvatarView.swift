@@ -88,7 +88,7 @@ struct AvatarPicker: View {
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.l)], alignment: .leading, spacing: Spacing.l) {
-                    cell(nil, label: String(localized: "Initial"))
+                    Section { cell(nil, label: String(localized: "Initial")) }
                     ForEach(Avatars.groups, id: \.title) { group in
                         Section {
                             ForEach(group.items, id: \.key) { cell($0.key, label: $0.value) }
