@@ -257,23 +257,19 @@ struct ReceiptNoticeCard: View {
             if secondary != nil || primary != nil {
                 HStack(spacing: Spacing.s) {
                     if let secondary {
-                        Button(action: secondary.run) {
-                            Text(secondary.title).frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Color.primary.opacity(0.06), in: Capsule())
-                        }
-                        .accessibilityIdentifier(secondary.id)
+                        Button(secondary.title, action: secondary.run)
+                            .buttonStyle(.bordered)
+                            .tint(.secondary)
+                            .accessibilityIdentifier(secondary.id)
                     }
                     if let primary {
-                        Button(action: primary.run) {
-                            Text(primary.title).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Color.accentColor, in: Capsule())
-                        }
-                        .accessibilityIdentifier(primary.id)
+                        Button(primary.title, action: primary.run)
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier(primary.id)
                     }
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-                .buttonStyle(.plain)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
                 .padding(.top, Spacing.xs)
             }
         }

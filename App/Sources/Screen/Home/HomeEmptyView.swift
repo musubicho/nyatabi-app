@@ -50,12 +50,9 @@ struct HomeEmptyView: View {
                 status(title: "连不上服务器", detail: "你之前的旅行和账本还在云端，\n连上网就能拉回来。") {
                     Image("state-offline").resizable().scaledToFit().frame(width: 120, height: 120).accessibilityHidden(true)
                 }
-                Button(action: onRetry) {
-                    Text("重试").font(.body.weight(.semibold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Color.accentColor, in: Capsule())
-                }
-                .buttonStyle(.plain)
+                Button("重试", action: onRetry)
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
                 Button("先在本机开始", action: onStartLocally).font(.system(size: 15)).foregroundStyle(.secondary)
             }
             .statusCard()

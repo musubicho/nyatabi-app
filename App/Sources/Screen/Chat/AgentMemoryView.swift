@@ -27,7 +27,6 @@ struct AgentMemoryView: View {
                         Button("登录") { showsLogin = true }
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
-                            .controlSize(.large)
                     }
                 }
             } else if !AISource.isCloud {
@@ -36,7 +35,6 @@ struct AgentMemoryView: View {
                         Button("切换到 Musubicho Cloud") { choice = AISource.cloud.rawValue }
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
-                            .controlSize(.large)
                     }
                 }
             } else {
@@ -165,16 +163,15 @@ struct AgentMemoryView: View {
             }
             .buttonStyle(.plain)
             HStack(spacing: Spacing.s) {
-                Button { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } } label: {
-                    Text("不对，忘记").font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Color.pageBackground, in: Capsule())
-                }
-                Button { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } } label: {
-                    Text("对，记住").font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Color.accentColor, in: Capsule())
-                }
+                Spacer()
+                Button("不对，忘记") { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
+                    .buttonStyle(.bordered)
+                    .tint(.secondary)
+                Button("对，记住") { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } }
+                    .buttonStyle(.borderedProminent)
             }
-            .buttonStyle(.plain)
+            .buttonBorderShape(.capsule)
+            .controlSize(.small)
         }
         .padding(.vertical, Spacing.xs)
         .listRowBackground(Color.cardBackground)
