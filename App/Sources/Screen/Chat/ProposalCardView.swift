@@ -28,16 +28,19 @@ struct ProposalPreview {
     var original: Money?
     var category: String?
     var note: String?
+    var guests: [String]
 
-    static func make(payload: String?, createdAt: Date, ledger: Ledger, store: LedgerStore) -> Result<ProposalPreview, Error> {
+    static func make(payload: String?, createdAt: Date, ledger: Ledger, store: LedgerStore, expenseId: EntityID? = nil) -> Result<ProposalPreview, Error> {
         Result {
             let participants = try store.participants(ledgerId: ledger.id)
-            let draft = try ExpenseProposal.decode(payload ?? "").draft(ledgerId: ledger.id, participants: participants.map { (id: $0.id, name: $0.name) }, now: createdAt)
+            let draft = try expenseId.map { try store.editableExpense(id: $0).draft }
+                ?? ExpenseProposal.decode(payload ?? "").draft(ledgerId: ledger.id, participants: participants, now: createdAt)
             return try make(draft: draft, participants: participants, ledger: ledger, store: store)
         }
     }
 
     static func make(draft: ExpenseDraft, participants: [Participant], ledger: Ledger, store: LedgerStore) throws -> ProposalPreview {
+        let participants = participants + draft.newGuests.map { $0.participant(ledgerId: ledger.id, actorId: store.actorId) }
         let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
         let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participants.map(\.id)), actorId: store.actorId)
         let totals = Dictionary(grouping: aggregate.entries.filter { $0.lineId != nil }, by: \.participantId)
@@ -71,7 +74,10 @@ struct ProposalPreview {
             endsAt: draft.endsAt,
             original: draft.original,
             category: draft.category,
-            note: draft.note
+            note: draft.note,
+            guests: participants.filter { person in
+                person.isGuest && (draft.payments.contains { $0.participantId == person.id } || draft.lines.contains { $0.consumers.contains { $0.participantId == person.id } })
+            }.map(\.name)
         )
     }
 }
@@ -223,6 +229,7 @@ struct ProposalCardView: View {
                 }
                 if let original = preview.original { row("标价", original.formatted) }
                 if let note = preview.note, !note.isEmpty { row("备注", note) }
+                if !preview.guests.isEmpty { row("来宾", preview.guests.joined(separator: "、")) }
                 if let planRow {
                     GridRow {
                         Text("行程").foregroundStyle(.secondary)
@@ -237,6 +244,10 @@ struct ProposalCardView: View {
                 }
             }
             .font(.subheadline)
+            if !preview.guests.isEmpty {
+                Text("来宾只参与选中的消费，后续不会默认选中。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if preview.lines.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("项目明细").font(.subheadline.weight(.semibold))

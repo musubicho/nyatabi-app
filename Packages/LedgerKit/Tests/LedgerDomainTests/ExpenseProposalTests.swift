@@ -4,7 +4,10 @@ import Testing
 
 private let ledger = EntityID()
 private let me = EntityID(), nuka = EntityID(), white = EntityID()
-private let members = [(id: me, name: "innei"), (id: nuka, name: "nuka"), (id: white, name: "willow")]
+private func person(_ id: EntityID, _ name: String) -> Participant {
+    Participant(id: id, ledgerId: ledger, name: name, createdAt: .now, updatedAt: .now, version: 1, createdBy: me, updatedBy: me)
+}
+private let members = [person(me, "innei"), person(nuka, "nuka"), person(white, "willow")]
 private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 
 @Test func proposalResolvesMembersAndDefaultsToEveryone() throws {
@@ -100,7 +103,7 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 @Test func receiptDiscountKeepsForeignCurrencyAndBalancedShares() throws {
     let me = EntityID(), other = EntityID()
     let proposal = try ExpenseProposal.decode(#"{"merchant":"HARBOUR TEST CAFE","amount":"20.00","currency":"SGD","payer":"me","items":[{"name":"Latte","amount":"12.00"},{"name":"Sandwich","amount":"14.00"},{"name":"Voucher discount","amount":"-6.00"}]}"#)
-    let draft = try proposal.draft(ledgerId: EntityID(), participants: [(me, "me"), (other, "Alex")])
+    let draft = try proposal.draft(ledgerId: EntityID(), participants: [person(me, "me"), person(other, "Alex")])
     let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: [me, other], actorId: EntityID())
     #expect(aggregate.expense.currency == "SGD")
     #expect(aggregate.lines.last?.kind == .discount)

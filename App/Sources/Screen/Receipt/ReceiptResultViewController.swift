@@ -250,7 +250,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     private func edit() {
         guard let card = snapshot.card, let proposal = try? ExpenseProposal.decode(card.payload ?? "") else { return }
         do {
-            let participants = try store.participants(ledgerId: ledger.id).map { (id: $0.id, name: $0.name) }
+            let participants = try store.participants(ledgerId: ledger.id)
             var draft = try proposal.draft(ledgerId: ledger.id, participants: participants, now: card.createdAt)
             draft.planId = switch planChoice {
             case .plan(let id): id

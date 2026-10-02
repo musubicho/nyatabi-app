@@ -75,7 +75,7 @@ enum DebugSeedGuests {
         try add("美丽海水族馆", "门票", date(zone, 8, 11, 14), payer: nuka, 6300, core)
         try add("Hotel Orion 3 晚", "住宿", date(zone, 8, 10, 15), endsAt: date(zone, 8, 13, 11), payer: white, 48000, core)
 
-        let guest = try store.addParticipant(ledgerId: ledger.id, name: "小林")
+        let guest = try store.addParticipant(ledgerId: ledger.id, name: "小林", isGuest: true)
         let withGuest = core + [guest]
         try add("燒肉 琉球の牛", "餐饮", date(zone, 8, 12, 19), payer: innei, 16000, withGuest)
         try add("Blue Seal 冰淇淋", "奶茶", date(zone, 8, 12, 21), payer: guest, 2400, withGuest)
@@ -107,7 +107,7 @@ enum DebugSeedGuests {
         }
 
         try add("海底捞", "餐饮", date(zone, 9, 20, 19), payer: cat, 68000, regulars)
-        let momo = try store.addParticipant(ledgerId: ledger.id, name: "Momo")
+        let momo = try store.addParticipant(ledgerId: ledger.id, name: "Momo", isGuest: true)
         try add("木屋烧烤", "餐饮", date(zone, 9, 26, 20), payer: innei, 52000, regulars + [momo])
         try add("喜茶", "饮品", date(zone, 9, 26, 22), payer: momo, 9000, regulars + [momo])
     }

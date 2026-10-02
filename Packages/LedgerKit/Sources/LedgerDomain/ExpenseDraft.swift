@@ -59,8 +59,9 @@ public struct ExpenseDraft: Hashable, Sendable {
     public var lines: [LineDraft]
     public var payments: [PaymentDraft]
     public var planId: EntityID?
+    public var newGuests: [GuestDraft]
 
-    public init(ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft], planId: EntityID? = nil) {
+    public init(ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft], planId: EntityID? = nil, newGuests: [GuestDraft] = []) {
         self.ledgerId = ledgerId
         self.merchant = merchant
         self.note = note
@@ -75,6 +76,7 @@ public struct ExpenseDraft: Hashable, Sendable {
         self.lines = lines
         self.payments = payments
         self.planId = planId
+        self.newGuests = newGuests
     }
 
     public var totalMinor: Int64 { lines.reduce(0) { $0 + $1.amountMinor } }

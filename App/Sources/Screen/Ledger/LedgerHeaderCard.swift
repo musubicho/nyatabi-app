@@ -26,6 +26,7 @@ struct LedgerHeaderCard: View {
     var onMap: () -> Void
     var onWrite: () -> Void
     var onMonth: (Int) -> Void
+    private var companions: [Participant] { participants.filter { !$0.isGuest } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -34,7 +35,7 @@ struct LedgerHeaderCard: View {
                     Text(caption).font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
                 }
                 Text(ledger.name).font(.title2.weight(.bold)).lineLimit(2).padding(.trailing, 88)
-                Text("\(participants.count) 人 · 结算币种 \(ledger.settlementCurrency)").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                Text("\(companions.count)\(ledger.isTrip ? " 位同行" : " 人") · 结算币种 \(ledger.settlementCurrency)").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
             if let cord { KnotCord(day: cord).frame(height: 24) }
             if case .upcoming = stage, let start = ledger.startsOn, let end = ledger.endsOn {
@@ -60,7 +61,7 @@ struct LedgerHeaderCard: View {
             }
             HStack(spacing: Spacing.s) {
                 HStack(spacing: -8) {
-                    ForEach(participants.prefix(5)) { person in
+                    ForEach(companions.prefix(5)) { person in
                         AvatarView(name: person.name, avatar: person.avatar, size: 28)
                             .overlay(Circle().strokeBorder(Color.cardBackground, lineWidth: 2))
                     }

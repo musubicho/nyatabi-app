@@ -13,6 +13,9 @@ final class LedgerSettingsModel {
         var inUse: [String] = []
         var isReadOnly = false
         var planCount = 0
+        var balances: [SettlementRow] = []
+        var missingRates: [String] = []
+        var guestExpenseCounts: [EntityID: Int] = [:]
     }
 
     let ledgerId: EntityID
@@ -25,13 +28,26 @@ final class LedgerSettingsModel {
         self.ledgerId = ledgerId
         let store = AppServices.store
         observation = ValueObservation.tracking { db in
-            Snapshot(
+            let balances = try LedgerStore.fetchSettlement(db, ledgerId: ledgerId)
+            let counts = try Row.fetchAll(db, sql: """
+                SELECT participantId, COUNT(DISTINCT expenseId) AS count FROM (
+                    SELECT c.participantId, e.id AS expenseId FROM expense e
+                    JOIN expenseLine l ON l.expenseId = e.id JOIN lineConsumer c ON c.lineId = l.id
+                    WHERE e.ledgerId = ?1 AND e.deletedAt IS NULL
+                    UNION ALL
+                    SELECT p.participantId, e.id AS expenseId FROM expense e
+                    JOIN expensePayment p ON p.expenseId = e.id WHERE e.ledgerId = ?1 AND e.deletedAt IS NULL
+                ) GROUP BY participantId
+                """, arguments: [ledgerId])
+            return Snapshot(
                 ledger: try Ledger.fetchOne(db, key: ledgerId),
                 participants: try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db),
                 rates: try LedgerStore.fetchRates(db, ledgerId: ledgerId),
                 inUse: try LedgerStore.fetchCurrenciesInUse(db, ledgerId: ledgerId),
                 isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledgerId),
-                planCount: try LedgerStore.fetchPlans(db, ledgerId: ledgerId).count
+                planCount: try LedgerStore.fetchPlans(db, ledgerId: ledgerId).count,
+                balances: balances.rows, missingRates: balances.missingRates,
+                guestExpenseCounts: Dictionary(uniqueKeysWithValues: counts.map { row -> (EntityID, Int) in (row["participantId"], row["count"]) })
             )
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] in self?.snapshot = $0 }
     }
@@ -124,18 +140,8 @@ struct LedgerSettingsView: View {
         let settlement = snapshot.ledger?.settlementCurrency ?? ""
         Form {
             Section {
-                ForEach(snapshot.participants) { participant in
-                    HStack(alignment: .top, spacing: Spacing.m) {
-                        AvatarView(name: participant.name, avatar: participant.avatar, size: 32)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(participant.name).frame(minHeight: 32)
-                            if let memories, memories.isAvailable {
-                                MemberMemoryChips(memories: memories.byParticipant[participant.id] ?? [], isMe: memories.me == participant.id) { memory in
-                                    Task { await memories.forget(memory) }
-                                }
-                            }
-                        }
-                    }
+                ForEach(snapshot.participants.filter { !$0.isGuest }) { participant in
+                    participantRow(participant)
                 }
                 TextField("新成员名字", text: $participantName)
                 Button("添加成员") {
@@ -151,13 +157,25 @@ struct LedgerSettingsView: View {
                 if let participantError { Text(participantError).foregroundStyle(.red) }
                 if let error = memories?.error { Text(error).foregroundStyle(.red) }
             } header: {
-                Text("成员")
+                Text(snapshot.ledger?.isTrip == true ? "同行人" : "成员")
             } footer: {
                 if memories?.isAvailable == true {
                     Text("在聊天里提到同行人的忌口、过敏或身体状况，会记在这里，成员都能看到，任何成员都能删掉。")
                 }
             }
             .listRowBackground(Color.cardBackground)
+            if snapshot.participants.contains(where: \.isGuest) {
+                Section {
+                    ForEach(snapshot.participants.filter(\.isGuest)) { participant in
+                        participantRow(participant)
+                    }
+                } header: {
+                    Text("来宾")
+                } footer: {
+                    Text("来宾只参与选中的消费。设为同行人后，新消费会默认选中，已经记下的账不变。")
+                }
+                .listRowBackground(Color.cardBackground)
+            }
             LedgerDatesSection(model: model)
             Section {
                 Picker("结算币种", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
@@ -200,6 +218,42 @@ struct LedgerSettingsView: View {
             let loaded = memories ?? LedgerMemberMemories(ledgerId: model.ledgerId)
             memories = loaded
             await loaded.load()
+        }
+    }
+
+    private func participantRow(_ participant: Participant) -> some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            AvatarView(name: participant.name, avatar: participant.avatar, size: 32, isGuest: participant.isGuest)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(participant.name).frame(minHeight: 32)
+                if participant.isGuest {
+                    let net = model.snapshot.balances.first { $0.participantId == participant.id }?.net
+                    let status = !model.snapshot.missingRates.isEmpty ? "待补汇率" : net.map { money in
+                        money.minor == 0 ? "已结清" : "\(money.minor > 0 ? "应收" : "应付") \(Money(minor: abs(money.minor), currency: money.currency).formatted)"
+                    } ?? "已结清"
+                    Text("参与 \(model.snapshot.guestExpenseCounts[participant.id, default: 0]) 笔 · \(status)")
+                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
+                if let memories, memories.isAvailable {
+                    MemberMemoryChips(memories: memories.byParticipant[participant.id] ?? [], isMe: memories.me == participant.id) { memory in
+                        Task { await memories.forget(memory) }
+                    }
+                }
+            }
+            if participant.isGuest {
+                Spacer()
+                Menu {
+                    Button("设为同行人") {
+                        do {
+                            try AppServices.store.setParticipantGuest(id: participant.id, isGuest: false)
+                            participantError = nil
+                        } catch { participantError = error.localizedDescription }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("\(participant.name)的参与方式")
+            }
         }
     }
 }

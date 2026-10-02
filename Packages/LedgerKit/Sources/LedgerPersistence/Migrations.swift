@@ -211,6 +211,9 @@ enum Migrations {
         migrator.registerMigration("receipt-plan-v1") { db in
             try db.execute(sql: "ALTER TABLE receipt ADD COLUMN planId INTEGER")
         }
+        migrator.registerMigration("participant-guest-v1") { db in
+            try db.execute(sql: "ALTER TABLE participant ADD COLUMN isGuest BOOLEAN NOT NULL DEFAULT 0 CHECK (isGuest IN (0, 1))")
+        }
         return migrator
     }
 

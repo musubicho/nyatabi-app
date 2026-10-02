@@ -2,6 +2,7 @@
 
 | Script | What it measures | Run |
 |---|---|---|
+| `guests.ts` | Guest expenses: explicit outsiders, payer-only guests, reuse, exclusion from later defaults, unknown participation status, item splits and trip headcount (8 cases) | `node evals/guests.ts [results-directory]` → `results/<date>-guests/` |
 | `jev-memory.ts` | Jev (TypeSafe System One) accuracy on Chinese memory extraction: 22-trait catalog, then source/lifetime per hit, over 36 samples | `JEV_API_KEY=… [JEV_MODEL=jev-latest] node evals/jev-memory.ts` → `results/2026-10-01-jev-memory/<model>/` |
 | `jev-subjects.ts` | Jev subject detection for shared-ledger memory: which of self / ledger participants a message is about, then per-subject diet and health traits, over 14 samples | `JEV_API_KEY=… [JEV_MODEL=jev-latest] node evals/jev-subjects.ts` → `results/2026-10-01-jev-subjects/<model>/` |
 | `memory-v2.ts` | Memory v2 live: Jev routing (which on-demand features a message touches, who it states or retracts facts about) over 14 messages, then the whole background write — Jev classify plus the LLM operator — over 5 add / update / reinforce / delete cases | `JEV_API_KEY=… DEEPSEEK_API_KEY=… node evals/memory-v2.ts` → `results/2026-10-01-memory-v2/` |
@@ -67,3 +68,21 @@ v1–v3 ran an earlier version of `reply-style.ts` that swapped the prompt into 
 |---|---|---|
 | `results/2026-10-02-smoke-glossary/` | `plan-changes.ts` | Tool called 15/18 with the glossary against 17/18 on HEAD (the miss is a known flake on both); 「这个账本」 0 times |
 | `results/2026-10-02-reply-style-glossary/` | `reply-style.ts` | 11/12, 2.1 bubbles (impl: 12/12, 2.3); the miss is the long `plan-when` bubbles seen in v3 |
+
+## Guest participation
+
+All runs below use `deepseek-flash`; each directory retains `summary.md` and unmodified `raw.json`.
+
+| Directory | Script | Result |
+|---|---|---|
+| `results/2026-10-02-guests/` | `guests.ts` | Initial scorer used the wrong successful status; documented correction, outputs retained |
+| `results/2026-10-02-guests-v2/` | `guests.ts` | 8/8 with corrected status scorer |
+| `results/2026-10-02-guests-v3/` | `guests.ts` | Scorer missed a valid exact split; documented correction, outputs retained |
+| `results/2026-10-02-guests-v4/` | `guests.ts` | 8/8 with exact shares supported |
+| `results/2026-10-02-guests-v5/` | `guests.ts` | 7/8; unknown name was not asked companion versus guest; final prompt tightened |
+| `results/2026-10-02-guests-v6/` | `guests.ts` | Final prompt: 8/8, 0 validation errors |
+| `results/2026-10-02-receipt-guests/`, `results/2026-10-02-receipt-guests-final/`, `results/2026-10-02-receipt-guests-v6/` | `receipt.ts` | All retain the CNY 175 receipt as three itemized lines, no invented guest |
+| `results/2026-10-02-expense-plan-guests/` | `expense-plan.ts` | 10/12, 1 wrong link and 1 missing card; failed threshold |
+| `results/2026-10-02-expense-plan-guests-final/` | `expense-plan.ts` | 11/12, 0 wrong links, 1 missing card; passed threshold |
+| `results/2026-10-02-expense-plan-guests-v6/` | `expense-plan.ts` | Final prompt: 12/12, 0 wrong links or missing cards; same accuracy as reply-style baseline |
+| `results/2026-10-02-booking-guests/`, `results/2026-10-02-booking-guests-final/`, `results/2026-10-02-booking-guests-v6/` | `booking.ts` | Tool, plan, payment, date and confirmation all 7/7; same as reply-style baseline |

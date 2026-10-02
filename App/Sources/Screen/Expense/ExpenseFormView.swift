@@ -7,7 +7,11 @@ import UIKit
 struct ExpenseFormView: View {
     static let categories = CategoryPresets.all.map(\.name)
 
-    let participants: [Participant]
+    @State private var participants: [Participant]
+    @State private var newGuests: [GuestDraft]
+    @State private var includedGuests: Set<EntityID>
+    @State private var guestEntry: GuestEntry?
+    private enum GuestEntry: String, Identifiable { case payer, split, items; var id: String { rawValue } }
     let currencies: [String]
     let base: ExpenseDraft
     var ledgerName = ""
@@ -44,7 +48,12 @@ struct ExpenseFormView: View {
 
     init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
          rates: [String: Decimal] = [:], plans: [Plan] = [], planTimeZone: TimeZone = .current, isEditing: Bool = false, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
-        self.participants = participants
+        let people = participants + base.newGuests.map { $0.participant(ledgerId: base.ledgerId, actorId: AppServices.store.actorId) }
+        let referenced = Set(base.payments.map(\.participantId) + base.lines.flatMap { $0.consumers.map(\.participantId) })
+        let visible = people.filter { !$0.isGuest || referenced.contains($0.id) }
+        _participants = State(initialValue: people)
+        _newGuests = State(initialValue: base.newGuests)
+        _includedGuests = State(initialValue: Set(people.filter { $0.isGuest && referenced.contains($0.id) }.map(\.id)))
         self.currencies = currencies
         self.base = base
         self.ledgerName = ledgerName
@@ -58,19 +67,19 @@ struct ExpenseFormView: View {
         self.onCancel = onCancel
         self.onSave = onSave
         _itemLines = State(initialValue: base.lines.map { line in
-            guard participants.count == 1 else { return line }
+            guard visible.count == 1 else { return line }
             var line = line
             line.splitRule = .weighted
-            line.consumers = [ConsumerDraft(participants[0].id)]
+            line.consumers = [ConsumerDraft(visible[0].id)]
             return line
         })
         _merchant = State(initialValue: base.merchant)
         _amount = State(initialValue: base.totalMinor > 0 ? Money(minor: base.totalMinor, currency: base.currency).plainText : "")
         _currency = State(initialValue: base.currency)
         _payer = State(initialValue: base.payments.first?.participantId ?? participants.first!.id)
-        _consumers = State(initialValue: Set(participants.count == 1 ? participants.map(\.id) : base.lines.first?.consumers.map(\.participantId) ?? participants.map(\.id)))
+        _consumers = State(initialValue: Set(visible.count == 1 ? visible.map(\.id) : base.lines.first?.consumers.map(\.participantId) ?? visible.filter { !$0.isGuest }.map(\.id)))
         let exactLine = base.lines.count == 1 && base.lines[0].splitRule == .exact ? base.lines[0] : nil
-        _exactMode = State(initialValue: participants.count > 1 && exactLine != nil)
+        _exactMode = State(initialValue: visible.count > 1 && exactLine != nil)
         _exactAmounts = State(initialValue: Dictionary(uniqueKeysWithValues: (exactLine?.consumers ?? []).compactMap { consumer in
             consumer.exactMinor.map { (consumer.participantId, Money(minor: $0, currency: base.currency).plainText) }
         }))
@@ -85,7 +94,8 @@ struct ExpenseFormView: View {
     }
 
     private var isItemized: Bool { base.lines.count > 1 || base.lines.first.map { $0.name != base.merchant || $0.quantity > 1 } == true }
-    private var canSplit: Bool { participants.count > 1 }
+    private var visibleParticipants: [Participant] { participants.filter { !$0.isGuest || includedGuests.contains($0.id) } }
+    private var canSplit: Bool { visibleParticipants.count > 1 }
     private var timeZone: TimeZone { TimeZone(identifier: base.timeZone) ?? .current }
 
     var body: some View {
@@ -96,9 +106,12 @@ struct ExpenseFormView: View {
                         .padding(.horizontal, Spacing.xs)
                     TextField("商户或事项", text: $merchant).modifier(CapsuleField())
                     if canSplit {
-                        FormCard(title: "谁付的") {
-                            PeoplePicker(participants: participants, selected: [payer], dimsUnselected: false) { payer = $0 }
+                        FormCard(title: "谁付的", onAddGuest: { guestEntry = .payer }) {
+                            PeoplePicker(participants: visibleParticipants, selected: [payer], dimsUnselected: false) { payer = $0 }
                         }
+                    }
+                    if !canSplit && !isItemized {
+                        Button("添加来宾", systemImage: "plus") { guestEntry = .split }.frame(minHeight: 44)
                     }
                     if isItemized { itemCards } else if canSplit { splitCard }
                     if !dayPlans.isEmpty { planCard }
@@ -133,6 +146,11 @@ struct ExpenseFormView: View {
                 Button("好", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
             .interactiveDismissDisabled(saving)
+            .sheet(item: $guestEntry) { entry in
+                GuestPickerView(participants: participants) { joinGuest($0, entry: entry) }
+                    .presentationDetents([.medium])
+                    .presentationBackground(Color.pageBackground)
+            }
             .environment(\.locale, Locale(identifier: "zh-Hans"))
         }
     }
@@ -156,12 +174,12 @@ struct ExpenseFormView: View {
     }
 
     private var splitCard: some View {
-        FormCard(title: "谁分摊", hint: splitHint) {
+        FormCard(title: "谁分摊", hint: splitHint, onAddGuest: { guestEntry = .split }) {
             if exactMode {
-                ForEach(participants) { participant in
+                ForEach(visibleParticipants) { participant in
                     HStack(spacing: Spacing.s) {
-                        AvatarView(name: participant.name, avatar: participant.avatar, size: 28)
-                        Text(participant.name)
+                        AvatarView(name: participant.name, avatar: participant.avatar, size: 28, isGuest: participant.isGuest)
+                        Text(participant.name).accessibilityLabel(participant.name + (participant.isGuest ? "，来宾" : ""))
                         Spacer()
                         TextField("0", text: Binding(get: { exactAmounts[participant.id] ?? "" }, set: { exactAmounts[participant.id] = $0 }))
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
@@ -170,7 +188,7 @@ struct ExpenseFormView: View {
                     }
                 }
             } else {
-                PeoplePicker(participants: participants, selected: consumers, dimsUnselected: true) { id in
+                PeoplePicker(participants: visibleParticipants, selected: consumers, dimsUnselected: true) { id in
                     if consumers.contains(id) { consumers.remove(id) } else { consumers.insert(id) }
                 }
             }
@@ -179,7 +197,7 @@ struct ExpenseFormView: View {
 
     private var itemCards: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            FormCard(title: "\(canSplit ? "商品分摊" : "商品明细") · \(itemLines.count) 项") {
+            FormCard(title: "\(canSplit ? "商品分摊" : "商品明细") · \(itemLines.count) 项", onAddGuest: { guestEntry = .items }) {
                 ForEach(itemLines.indices, id: \.self) { index in
                     let line = itemLines[index]
                     VStack(alignment: .leading, spacing: Spacing.s) {
@@ -190,7 +208,7 @@ struct ExpenseFormView: View {
                             Text(Money(minor: line.amountMinor, currency: currency).formatted).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
                         }
                         if canSplit {
-                            PeoplePicker(participants: participants, selected: Set(line.consumers.map(\.participantId)), dimsUnselected: true, size: 30) { id in
+                            PeoplePicker(participants: visibleParticipants, selected: Set(line.consumers.map(\.participantId)), dimsUnselected: true, size: 30) { id in
                                 var ids = Set(itemLines[index].consumers.map(\.participantId))
                                 if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
                                 setItemConsumers(index, ids: ids)
@@ -203,8 +221,8 @@ struct ExpenseFormView: View {
                     if index < itemLines.count - 1 { Divider() }
                 }
                 if canSplit {
-                    Button("全部均分") {
-                        for index in itemLines.indices { setItemConsumers(index, ids: Set(participants.map(\.id))) }
+                    Button(includedGuests.isEmpty ? "全部均分" : "本次 \(visibleParticipants.count) 人均分") {
+                        for index in itemLines.indices { setItemConsumers(index, ids: Set(visibleParticipants.map(\.id))) }
                     }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
                     .padding(.horizontal, 14).padding(.vertical, 7)
@@ -366,6 +384,7 @@ struct ExpenseFormView: View {
 
     private func makeDraft() throws -> ExpenseDraft {
         var draft = base
+        draft.newGuests = newGuests
         draft.merchant = merchant.trimmingCharacters(in: .whitespaces)
         draft.category = category.isEmpty ? nil : category
         draft.note = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : note
@@ -409,6 +428,19 @@ struct ExpenseFormView: View {
         let method = base.payments.first { $0.participantId == payer }?.method
         draft.payments = [PaymentDraft(payer, amountMinor: total, method: method)]
         return draft
+    }
+
+    private func joinGuest(_ guest: GuestDraft, entry: GuestEntry) {
+        if !participants.contains(where: { $0.id == guest.id }) {
+            newGuests.append(guest)
+            participants.append(guest.participant(ledgerId: base.ledgerId, actorId: AppServices.store.actorId))
+        }
+        if participants.first(where: { $0.id == guest.id })?.isGuest == true { includedGuests.insert(guest.id) }
+        switch entry {
+        case .payer: payer = guest.id
+        case .split: if !exactMode { consumers.insert(guest.id) }
+        case .items: break
+        }
     }
 }
 

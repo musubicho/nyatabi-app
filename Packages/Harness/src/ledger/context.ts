@@ -1,7 +1,7 @@
 import { attr, element, esc } from '../context/tags.ts';
 import { formatDecimal, formatMonthDayTime, parseStoredDate } from '../format.ts';
 import type { Env, LedgerFacts, LedgerReader, Row } from '../ports.ts';
-import { activity, categories, liveParticipants, lodging, myParticipantId, settlement } from './facts.ts';
+import { activity, categories, isGuest, liveParticipants, lodging, myParticipantId, settlement } from './facts.ts';
 import { messageLines } from '../tools/reference.ts';
 import { plansText, tripPhase } from './trip.ts';
 
@@ -35,7 +35,9 @@ function overviewFields(facts: LedgerFacts, env: Env, reference: string | null):
   }).filter(([, value]) => value != null).map(([key, value]) => ` ${key}="${attr(String(value))}"`).join('');
   const fields = [`<ledger${attrs}/>`];
   if (myName !== undefined) fields.push(field('current_user', myName));
-  fields.push(field('members', participants.map(p => p.name).join(', ')));
+  fields.push(field('members', participants.filter(p => !isGuest(p)).map(p => p.name).join(', ')));
+  const guests = participants.filter(isGuest);
+  if (guests.length) fields.push(field('guests', guests.map(p => p.name).join(', ')));
   fields.push(field('exchange_rates', facts.exchangeRates.length
     ? facts.exchangeRates.map(r => `1 ${r.currency} = ${r.rate} ${target}`).join('; ') : 'none set'));
   fields.push(field('categories', [...used, ...presets.filter(name => !used.includes(name))].join(', ')));

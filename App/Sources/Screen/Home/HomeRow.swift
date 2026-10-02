@@ -48,7 +48,7 @@ struct HomeRow: Identifiable {
                 status = "\(net.minor > 0 ? "你应收" : "你应付") \(Money(minor: abs(net.minor), currency: net.currency).formatted)"
                 tone = net.minor > 0 ? .receive : .owe
             } else { status = stats.categories.isEmpty ? "还没有消费" : "已结清"; tone = .neutral }
-            let people = try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).order(Column("createdAt")).fetchAll(db)
+            let people = try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil && Column("isGuest") == false).order(Column("createdAt")).fetchAll(db)
             let activity = try Row.fetchOne(db, sql: """
                     SELECT COUNT(*) AS count, MIN(occurredAt) AS first, MAX(COALESCE(endsAt, occurredAt)) AS last, MAX(createdAt) AS touched
                     FROM expense WHERE ledgerId = ? AND deletedAt IS NULL

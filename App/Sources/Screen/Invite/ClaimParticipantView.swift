@@ -24,16 +24,13 @@ struct ClaimParticipantView: View {
                                 }
                             } label: {
                                 HStack(spacing: Spacing.m) {
-                                    Image(systemName: "person.fill")
-                                        .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(Color.accentColor)
-                                        .frame(width: 32, height: 32)
-                                        .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+                                    AvatarView(name: participant.name, avatar: participant.avatar, size: 32, isGuest: participant.isGuest)
                                     Text(participant.name).font(.body.weight(.medium))
                                     Spacer()
                                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                                 }
                             }
+                            .accessibilityLabel(participant.name + (participant.isGuest ? "，来宾" : ""))
                             .tint(.primary)
                             .listRowBackground(Color.cardBackground)
                         }

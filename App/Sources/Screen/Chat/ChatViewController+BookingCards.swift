@@ -14,7 +14,7 @@ extension ChatViewController {
                 Result {
                     guard let ledger else { throw ProposalError.ledgerUnavailable }
                     let json = String(decoding: try JSONEncoder().encode(payment), as: UTF8.self)
-                    return try ProposalPreview.make(payload: json, createdAt: message.createdAt, ledger: ledger, store: store).get()
+                    return try ProposalPreview.make(payload: json, createdAt: message.createdAt, ledger: ledger, store: store, expenseId: message.expenseId).get()
                 }
             }
             let myName = ledger.flatMap { store.myName(in: $0.id) }

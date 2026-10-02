@@ -24,25 +24,39 @@ struct AvatarView: View {
     var name: String
     var avatar: String?
     var size: CGFloat = 28
+    var isGuest = false
 
     var body: some View {
-        // A newer peer can sync a key this build ships no sticker for; fall back to the letter.
-        if let avatar, let image = UIImage(named: "avatar-" + avatar) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
-                .padding(size * 0.06)
-                .frame(width: size, height: size)
-                .background(Color.kin.opacity(0.14), in: Circle())
-                .accessibilityHidden(true)
-        } else {
-            Text(name.prefix(1).uppercased())
-                .font(.system(size: size * 0.46, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: size, height: size)
-                .background(Self.palette[name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Self.palette.count], in: Circle())
-                .accessibilityHidden(true)
+        Group {
+            // A newer peer can sync a key this build ships no sticker for; fall back to the letter.
+            if let avatar, let image = UIImage(named: "avatar-" + avatar) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.06)
+                    .frame(width: size, height: size)
+                    .background(Color.kin.opacity(0.14), in: Circle())
+            } else {
+                Text(name.prefix(1).uppercased())
+                    .font(.system(size: size * 0.46, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: size, height: size)
+                    .background(Self.palette[name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Self.palette.count], in: Circle())
+            }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if isGuest { Self.guestBadge(size: size) }
+        }
+        .accessibilityHidden(true)
+    }
+
+    static func guestBadge(size: CGFloat) -> some View {
+        Image(decorative: "musubi-guest")
+            .resizable().scaledToFit()
+            .frame(width: max(16, size * 0.44), height: max(16, size * 0.44))
+            .background(Color.cardBackground, in: Circle())
+            .offset(x: 2, y: 2)
+            .accessibilityHidden(true)
     }
 }
 

@@ -100,11 +100,11 @@ public final class LedgerStore: Sendable {
     }
 
     @discardableResult
-    public func addParticipant(ledgerId: EntityID, name: String) throws -> Participant {
+    public func addParticipant(ledgerId: EntityID, name: String, isGuest: Bool = false) throws -> Participant {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         let now = Date()
-        let participant = Participant(id: EntityID(), ledgerId: ledgerId, name: name, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        let participant = Participant(id: EntityID(), ledgerId: ledgerId, name: name, isGuest: isGuest, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try syncWrite { db in
             try participant.insert(db)
             try SyncLog.touch(db, .participant, participant.id)
@@ -118,6 +118,7 @@ public final class LedgerStore: Sendable {
     }
 
     static func insertExpense(_ db: Database, _ draft: ExpenseDraft, actorId: EntityID) throws -> Expense {
+        let draft = try resolveNewGuests(db, draft, actorId: actorId)
         let participantIds = try Participant
             .filter(Column("ledgerId") == draft.ledgerId.description && Column("deletedAt") == nil)
             .fetchAll(db)

@@ -23,6 +23,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
     public var currency: String
     public var payer: String
     public var consumers: [String]?
+    public var guests: [String]?
     public var shares: [ExpenseProposalShare]?
     public var items: [ExpenseProposalItem]?
     public var occurredAt: String?
@@ -36,7 +37,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
     public var planDate: String?
 
     enum CodingKeys: String, CodingKey {
-        case merchant, amount, currency, payer, consumers, shares, items, category, note, place, plan
+        case merchant, amount, currency, payer, consumers, guests, shares, items, category, note, place, plan
         case planDate = "plan_date"
         case receiptId = "receipt_id"
         case occurredAt = "occurred_at"
@@ -61,13 +62,25 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         return found[0]
     }
 
-    public func draft(ledgerId: EntityID, participants: [(id: EntityID, name: String)], now: Date = Date(), timeZone: TimeZone = .current) throws -> ExpenseDraft {
+    public func draft(ledgerId: EntityID, participants: [Participant], now: Date = Date(), timeZone: TimeZone = .current) throws -> ExpenseDraft {
+        var guestNames: [String] = []
+        var newGuests: [GuestDraft] = []
+        for raw in guests ?? [] {
+            let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty, !guestNames.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else { throw ProposalError.invalidGuests }
+            guestNames.append(name)
+            if !participants.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+                newGuests.append(GuestDraft(name: name))
+            }
+        }
+        let defaults = participants.filter { !$0.isGuest }.map(\.name)
         func resolve(_ name: String) throws -> EntityID {
             let key = name.trimmingCharacters(in: .whitespaces)
-            guard let match = participants.first(where: { $0.name.caseInsensitiveCompare(key) == .orderedSame }) else {
-                throw ProposalError.unknownMember(key)
-            }
-            return match.id
+            let matches = participants.filter { $0.name.caseInsensitiveCompare(key) == .orderedSame }
+            guard matches.count <= 1 else { throw ProposalError.ambiguousMember(key) }
+            if let match = matches.first { return match.id }
+            if let guest = newGuests.first(where: { $0.name.caseInsensitiveCompare(key) == .orderedSame }) { return guest.id }
+            throw ProposalError.unknownMember(key)
         }
         let code = currency.trimmingCharacters(in: .whitespaces).uppercased()
         guard code.count == 3 else { throw ProposalError.invalidCurrency(currency) }
@@ -80,9 +93,10 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         let payerId = try resolve(payer)
         func consumerIds(_ names: [String]?) throws -> [EntityID] {
             var ids: [EntityID] = []
-            for id in try (names?.isEmpty == false ? names! : participants.map(\.name)).map(resolve) where !ids.contains(id) {
+            for id in try (names?.isEmpty == false ? names! : defaults).map(resolve) where !ids.contains(id) {
                 ids.append(id)
             }
+            guard !ids.isEmpty else { throw ProposalError.emptyItems }
             return ids
         }
         let lines: [LineDraft]
@@ -118,6 +132,10 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             lines = [try LineDraft(name: merchant, amountMinor: minor,
                                    consumers: consumerIds(consumers).map { ConsumerDraft($0) })]
         }
+        let referenced = Set([payerId] + lines.flatMap { $0.consumers.map(\.participantId) })
+        for name in guestNames {
+            guard referenced.contains(try resolve(name)) else { throw ProposalError.unusedGuest(name) }
+        }
         func parseDate(_ raw: String) throws -> Date {
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -140,7 +158,8 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             ledgerId: ledgerId, merchant: merchant, note: note, category: category,
             occurredAt: occurred, endsAt: ends, timeZone: timeZone.identifier, currency: code, original: original, source: .agent,
             lines: lines,
-            payments: [PaymentDraft(payerId, amountMinor: minor)]
+            payments: [PaymentDraft(payerId, amountMinor: minor)],
+            newGuests: newGuests
         )
     }
 }
@@ -160,6 +179,9 @@ public struct ExpenseProposalItem: Hashable, Sendable, Codable {
 public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
     case malformed
     case unknownMember(String)
+    case ambiguousMember(String)
+    case invalidGuests
+    case unusedGuest(String)
     case invalidAmount(String)
     case invalidCurrency(String)
     case invalidDate(String)
@@ -176,6 +198,9 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
         switch self {
         case .malformed: "卡片内容无法解析"
         case .unknownMember(let name): "找不到成员「\(name)」"
+        case .ambiguousMember(let name): "有多位「\(name)」，请用不同的昵称区分"
+        case .invalidGuests: "来宾名字不能为空或重复"
+        case .unusedGuest(let name): "来宾「\(name)」还没有选择付款或分摊"
         case .invalidAmount(let amount): "金额无效：\(amount)"
         case .invalidCurrency(let code): "币种无效：\(code)"
         case .invalidDate(let raw): "时间无效：\(raw)"

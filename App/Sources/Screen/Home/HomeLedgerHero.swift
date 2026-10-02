@@ -14,7 +14,7 @@ struct HomeLedgerHero: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("hero-month")
-            if row.members > 1, let net = row.net, net.minor != 0 {
+            if let net = row.net, net.minor != 0 {
                 HomeHeroView.stat(net.minor > 0 ? "你应收" : "你应付", Money(minor: abs(net.minor), currency: net.currency).formatted,
                                   detail: nil, tint: row.tone.tint)
                     .fixedSize()

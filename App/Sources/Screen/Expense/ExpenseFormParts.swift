@@ -6,6 +6,7 @@ struct FormCard<Content: View>: View {
     var title: String?
     var hint: String?
     var highlighted = false
+    var onAddGuest: (() -> Void)?
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -14,8 +15,12 @@ struct FormCard<Content: View>: View {
                 HStack(alignment: .firstTextBaseline) {
                     if let title { Text(title).font(.subheadline.weight(.semibold)) }
                     Spacer()
-                    if let hint { Text(hint).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel)).monospacedDigit() }
+                    if let onAddGuest {
+                        Button("来宾", systemImage: "plus", action: onAddGuest)
+                            .font(.subheadline).frame(minHeight: 44)
+                    } else if let hint { Text(hint).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel)).monospacedDigit() }
                 }
+                if onAddGuest != nil, let hint { Text(hint).font(.footnote).foregroundStyle(.secondary).monospacedDigit() }
             }
             content
         }
@@ -60,6 +65,9 @@ struct PeoplePicker: View {
                                             .overlay(Circle().strokeBorder(Color.cardBackground, lineWidth: 1.5))
                                     }
                                 }
+                                .overlay(alignment: .bottomTrailing) {
+                                    if person.isGuest { AvatarView.guestBadge(size: size) }
+                                }
                             if size > 32 {
                                 Text(person.name).font(.caption2.weight(on ? .semibold : .regular))
                                     .foregroundStyle(on ? Color(uiColor: .label) : Color(uiColor: .secondaryLabel))
@@ -68,7 +76,8 @@ struct PeoplePicker: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(person.name)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel(person.name + (person.isGuest ? "，来宾" : ""))
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }

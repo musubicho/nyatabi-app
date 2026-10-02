@@ -78,7 +78,7 @@ private func net(_ store: LedgerStore, _ ledger: EntityID) throws -> [EntityID: 
     let (ledger, a) = try store.createLedger(name: "Item QA", currency: "CNY", myName: "A")
     let b = try store.addParticipant(ledgerId: ledger.id, name: "B")
     let proposal = try ExpenseProposal.decode(#"{"merchant":"晚餐","amount":"60","currency":"CNY","payer":"A","items":[{"name":"鸡腿","amount":"20","consumers":["A"]},{"name":"可乐","amount":"10","consumers":["B"]},{"name":"汤","amount":"30","consumers":["A","B"]}]}"#)
-    let expense = try store.createExpense(proposal.draft(ledgerId: ledger.id, participants: [(a.id, "A"), (b.id, "B")]))
+    let expense = try store.createExpense(proposal.draft(ledgerId: ledger.id, participants: [a, b]))
     func detail() throws -> ExpenseDetail {
         try #require(store.writer.read { try LedgerStore.fetchExpenseDetail($0, expenseId: expense.id) })
     }

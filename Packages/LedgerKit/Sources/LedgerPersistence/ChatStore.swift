@@ -160,7 +160,6 @@ extension LedgerStore {
             .filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
             .order(Column("createdAt"))
             .fetchAll(db)
-            .map { (id: $0.id, name: $0.name) }
         var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
         draft.planId = planId
         return try insertReceiptExpense(db, draft, receipt: receipt, place: place, hint: proposal.place)

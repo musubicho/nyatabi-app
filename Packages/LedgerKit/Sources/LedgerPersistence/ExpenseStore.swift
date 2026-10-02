@@ -95,6 +95,8 @@ extension LedgerStore {
     }
 
     private static func replaceContents(_ db: Database, _ expense: inout Expense, _ draft: ExpenseDraft, actorId: EntityID) throws {
+        guard draft.ledgerId == expense.ledgerId else { throw ProposalError.ledgerUnavailable }
+        let draft = try resolveNewGuests(db, draft, actorId: actorId)
         let participantIds = try Participant
             .filter(Column("ledgerId") == expense.ledgerId.description && Column("deletedAt") == nil)
             .fetchAll(db).map(\.id)

@@ -8,7 +8,10 @@ extension LedgerViewController {
     func observeChecklistPeople() {
         let store = AppServices.store
         observations.append(ValueObservation.tracking { [ledger] db in
-            try Member.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil).fetchAll(db)
+            try Member.fetchAll(db, sql: """
+                SELECT m.* FROM member m JOIN participant p ON p.id = m.participantId
+                WHERE m.ledgerId = ? AND m.deletedAt IS NULL AND p.deletedAt IS NULL AND p.isGuest = 0
+                """, arguments: [ledger.id])
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] members in
             guard let self else { return }
             claimedParticipantIds = Set(members.map(\.participantId))

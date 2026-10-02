@@ -3,6 +3,7 @@ import { caseInsensitiveEqual, graphemeCount, trimSwift } from '../foundation.ts
 import type { Env, LedgerFacts, LedgerReader, Row, ToolOutcome } from '../ports.ts';
 import { PLAN_CHANGE_ACTIONS } from './definitions.ts';
 import { isLedgerDay, parseExpenseDate } from './dates.ts';
+import { isGuest } from '../ledger/facts.ts';
 
 export class ProposalFailure extends Error {}
 
@@ -61,8 +62,9 @@ const code = (currency: string) => trimSwift(currency, 'whitespaces').toUpperCas
 function resolver(participants: Row[]) {
   return (name: string): string => {
     const key = trimSwift(name, 'whitespaces');
-    const match = participants.find(p => caseInsensitiveEqual(p.name as string, key));
-    return match ? (match.id as string) : unknownMember(key);
+    const matches = participants.filter(p => caseInsensitiveEqual(p.name as string, key));
+    if (matches.length > 1) fail(`有多位「${key}」，请用不同的昵称区分`);
+    return matches.length ? (matches[0].id as string) : unknownMember(key);
   };
 }
 
@@ -109,6 +111,17 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const payer = string(proposal, 'payer');
   const receiptId = optionalString(proposal, 'receipt_id');
   const consumers = optionalArray(proposal, 'consumers', asString);
+  const guests = optionalArray(proposal, 'guests', asString) ?? [];
+  const guestNames: string[] = [];
+  for (const raw of guests) {
+    const name = trimSwift(raw, 'whitespacesAndNewlines');
+    if (!name || guestNames.some(guest => caseInsensitiveEqual(guest, name))) fail('来宾名字不能为空或重复');
+    guestNames.push(name);
+    if (!participants.some(person => caseInsensitiveEqual(person.name as string, name))) {
+      participants.push({ id: `new-guest-${guestNames.length}`, name, isGuest: true });
+    }
+  }
+  const defaults = participants.filter(p => !isGuest(p));
   const shares = optionalArray(proposal, 'shares', value => {
     const share = object(value);
     return { member: string(share, 'member'), amount: string(share, 'amount') };
@@ -142,10 +155,12 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const minorUnits = (text: string, unit = currencyCode) => parseMinor(text, unit) ?? invalidAmount(text);
   const minor = minorUnits(amount);
   const resolve = resolver(participants);
-  resolve(payer);
+  const referenced = new Set([resolve(payer)]);
   const consumerIds = (names: string[] | undefined) => {
     const ids: string[] = [];
-    for (const id of (names?.length ? names : participants.map(p => p.name as string)).map(resolve)) if (!ids.includes(id)) ids.push(id);
+    for (const id of (names?.length ? names : defaults.map(p => p.name as string)).map(resolve)) if (!ids.includes(id)) ids.push(id);
+    if (!ids.length) fail('账单项目不能为空');
+    for (const id of ids) referenced.add(id);
     return ids;
   };
   if (items !== undefined) {
@@ -169,11 +184,15 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
       const id = resolve(share.member);
       if (seen.has(id)) fail('每人金额合计与账单总额不符，或成员重复');
       seen.add(id);
+      referenced.add(id);
       sum += minorUnits(share.amount);
     }
     if (sum !== minor) fail('每人金额合计与账单总额不符，或成员重复');
   } else {
     consumerIds(consumers);
+  }
+  for (const name of guestNames) {
+    if (!referenced.has(resolve(name))) fail(`来宾「${name}」还没有选择付款或分摊`);
   }
   const parse = (raw: string) => parseExpenseDate(raw, context.env.timeZone) ?? invalidDate(raw);
   const occurred = occurredAt !== undefined ? parse(occurredAt) : context.env.now;

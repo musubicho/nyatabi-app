@@ -68,7 +68,7 @@ private func proposal(_ fixture: Fixture) throws -> Message? {
 @Test func savingTheFormRecordsTheExpenseClosesTheReceiptAndAcceptsTheCardTogether() throws {
     let fixture = try fixture()
     let pending = try card(fixture)
-    let participants = try fixture.store.participants(ledgerId: fixture.ledger.id).map { (id: $0.id, name: $0.name) }
+    let participants = try fixture.store.participants(ledgerId: fixture.ledger.id)
     var draft = try ExpenseProposal.decode(lunch).draft(ledgerId: fixture.ledger.id, participants: participants)
     draft.lines[0].consumers = [ConsumerDraft(participants[0].id)]
 
@@ -99,7 +99,7 @@ private func proposal(_ fixture: Fixture) throws -> Message? {
 @Test func savingTheFormRefusesWhenItsCardIsNoLongerPendingEvenIfANewerOneIs() throws {
     let fixture = try fixture()
     let older = try card(fixture)
-    let participants = try fixture.store.participants(ledgerId: fixture.ledger.id).map { (id: $0.id, name: $0.name) }
+    let participants = try fixture.store.participants(ledgerId: fixture.ledger.id)
     let draft = try ExpenseProposal.decode(lunch).draft(ledgerId: fixture.ledger.id, participants: participants)
     try fixture.store.dismissProposal(messageId: older.id)
     let newer = try card(fixture)
