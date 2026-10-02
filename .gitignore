@@ -19,6 +19,7 @@ __pycache__/
 Packages/Harness/evals/.variants/
 
 build/*
+output/
 
 verification/**/*.log
 verification/**/*.png
