@@ -37,11 +37,20 @@ private struct LobeHubSourceSections: View {
         Group {
             if lobehub.isSignedIn {
                 Section("AI 助手") {
-                    Picker("AI 来源", selection: $choice) {
-                        Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
-                        Text("LobeHub").tag(AISource.lobehub.rawValue)
+                    Menu {
+                        Picker("AI 来源", selection: $choice) {
+                            Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
+                            Text("LobeHub").tag(AISource.lobehub.rawValue)
+                        }
+                    } label: {
+                        TileRow("AI 来源", symbol: "sparkles", color: .accentColor) {
+                            HStack(spacing: 4) {
+                                Text(choice == AISource.lobehub.rawValue ? "LobeHub" : "Musubicho Cloud")
+                                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+                            }
+                            .foregroundStyle(.secondary)
+                        }
                     }
-                    .pickerStyle(.segmented)
                     .accessibilityIdentifier("ai-source")
                 }
                 .listRowBackground(Color.cardBackground)

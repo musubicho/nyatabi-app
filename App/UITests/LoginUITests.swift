@@ -17,7 +17,7 @@ final class LoginUITests: XCTestCase {
         openSettings(app)
         XCTAssertTrue(app.buttons["ai-login"].exists, "the signed-out AI section has no 登录 row")
         XCTAssertFalse(app.staticTexts["LobeHub"].exists, "the signed-out settings mention LobeHub")
-        XCTAssertFalse(app.segmentedControls.firstMatch.exists, "the signed-out settings show an AI source picker")
+        XCTAssertFalse(app.buttons["ai-source"].exists, "the signed-out settings show an AI source picker")
         keep(app, "settings-signed-out")
 
         app.buttons["settings-login"].tap()
@@ -31,7 +31,7 @@ final class LoginUITests: XCTestCase {
         openSettings(app)
         XCTAssertTrue(app.staticTexts["已使用 Apple 登录"].waitForExistence(timeout: 10), "the account card does not say Apple")
         XCTAssertTrue(app.buttons["已保存的记忆"].waitForExistence(timeout: 10), "the Apple account has no Musubicho Cloud section")
-        XCTAssertFalse(app.segmentedControls.firstMatch.exists, "an Apple account shows the AI source picker")
+        XCTAssertFalse(app.buttons["ai-source"].exists, "an Apple account shows the AI source picker")
         XCTAssertFalse(app.staticTexts["LobeHub"].exists, "an Apple account's settings mention LobeHub")
         keep(app, "settings-apple")
     }
@@ -40,11 +40,15 @@ final class LoginUITests: XCTestCase {
         let app = launch(["-account-session", try session(), "-account-provider", "lobehub", "-lobehub-access-token", "debug-lobehub-token"])
         openSettings(app)
         XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
-        let picker = app.segmentedControls.firstMatch
+        let picker = app.buttons["ai-source"]
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "a LobeHub account has no AI source picker")
-        XCTAssertTrue(picker.buttons["Musubicho Cloud"].isSelected, "the AI source does not default to Musubicho Cloud")
+        XCTAssertTrue(picker.label.contains("Musubicho Cloud"), "the AI source does not default to Musubicho Cloud")
         keep(app, "settings-lobehub-cloud")
-        picker.buttons["LobeHub"].tap()
+        picker.tap()
+        let lobehub = app.buttons["LobeHub"]
+        if !lobehub.waitForExistence(timeout: 3) { picker.tap() }
+        XCTAssertTrue(lobehub.waitForExistence(timeout: 5), "the AI source menu has no LobeHub")
+        lobehub.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '模型'")).firstMatch.waitForExistence(timeout: 10),
                       "choosing LobeHub shows no model row")
         XCTAssertTrue(app.staticTexts["已连接"].exists, "a connected LobeHub account does not say 已连接")
@@ -57,7 +61,7 @@ final class LoginUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
         XCTAssertTrue(app.buttons["lobehub-reconnect"].waitForExistence(timeout: 10), "a LobeHub account without its token offers no reconnect")
         XCTAssertTrue(app.buttons["已保存的记忆"].exists, "a LobeHub account without its token has no Musubicho Cloud section")
-        XCTAssertFalse(app.segmentedControls.firstMatch.exists, "the AI source picker shows without a LobeHub token")
+        XCTAssertFalse(app.buttons["ai-source"].exists, "the AI source picker shows without a LobeHub token")
         XCTAssertFalse(app.staticTexts["已连接"].exists, "a LobeHub account without its token says 已连接")
         keep(app, "settings-lobehub-reconnect")
     }
@@ -73,7 +77,7 @@ final class LoginUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["login-title"].waitForNonExistence(timeout: 20), "the postcard stayed open after sign-in")
         openSettings(app)
         XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
-        XCTAssertTrue(app.segmentedControls.firstMatch.exists, "the LobeHub account has no AI source picker")
+        XCTAssertTrue(app.buttons["ai-source"].exists, "the LobeHub account has no AI source picker")
     }
 
     func testThreePostcardStylesInLightAndDark() {
