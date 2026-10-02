@@ -108,13 +108,13 @@ struct HomeHeroView: View {
     @ViewBuilder
     private func writeButtons(accentScan: Bool) -> some View {
         Button("记一笔", action: onWrite)
-            .buttonStyle(.bordered)
+            .buttonStyle(.glass)
             .buttonBorderShape(.capsule)
             .tint(.primary)
             .font(.subheadline.weight(.semibold))
             .accessibilityIdentifier("hero-write")
         Group {
-            if accentScan { scanMenu.buttonStyle(.borderedProminent) } else { scanMenu.buttonStyle(.bordered).tint(.primary) }
+            if accentScan { scanMenu.buttonStyle(.glassProminent) } else { scanMenu.buttonStyle(.glass).tint(.primary) }
         }
         .buttonBorderShape(.capsule)
         .font(.subheadline.weight(.semibold))

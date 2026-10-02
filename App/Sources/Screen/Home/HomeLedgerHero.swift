@@ -82,8 +82,8 @@ struct HomeTripPrompt: View {
         HStack(spacing: Spacing.s) {
             Text("要出门？").font(.body.weight(.medium))
             Spacer(minLength: Spacing.s)
-            Button("说说去哪", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-prompt-ask")
-            Button("自己填", action: onManual).buttonStyle(.bordered).accessibilityIdentifier("home-prompt-manual")
+            Button("说说去哪", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-prompt-ask")
+            Button("自己填", action: onManual).buttonStyle(.glass).tint(.primary).accessibilityIdentifier("home-prompt-manual")
         }
         .font(.subheadline.weight(.semibold))
         .buttonBorderShape(.capsule)
