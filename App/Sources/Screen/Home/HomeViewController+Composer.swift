@@ -11,7 +11,8 @@ extension HomeViewController {
         var configuration = UIButton.Configuration.glass()
         configuration.buttonSize = .small
         configuration.imagePadding = 6
-        configuration.contentInsets.leading = 8
+        // Puts the 20 pt icon on the same vertical line as the sign-in notice's sparkle below it.
+        configuration.contentInsets.leading = 11
         targetButton.configuration = configuration
         targetButton.showsMenuAsPrimaryAction = true
         view.addSubview(bottomBar)
@@ -33,8 +34,12 @@ extension HomeViewController {
         composer.isStreaming = false
         composer.attachScrollEdge(to: collectionView)
         collectionView.bottomEdgeEffect.isHidden = false
+        collectionView.bottomEdgeEffect.style = .soft
         composer.onStop = nil
-        composer.onNoticeTap = { [weak self] in self?.askSignIn(nil) }
+        composer.onNoticeTap = { [weak self] in
+            self?.composer.focusInput(false)
+            self?.present(LoginViewController(), animated: true)
+        }
         composer.onModelTap = nil
         composer.onFocusChange = nil
         composer.leadingChip = targetButton
@@ -76,15 +81,14 @@ extension HomeViewController {
         }
     }
 
-    func askSignIn(_ text: String?) {
+    func askSignIn(_ text: String) {
         composer.focusInput(false)
         let ledger = target?.ledger
         presentSignIn(.compose(text), onManual: { [weak self] in
             guard let self else { return }
             if let ledger { ExpenseForm.present(from: self, ledger: ledger) } else { create(.trip) }
         }, onSignedIn: { [weak self] in
-            guard let self, let text else { return }
-            composer.onSend?(text)
+            self?.composer.onSend?(text)
         })
     }
 

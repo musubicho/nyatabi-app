@@ -90,7 +90,12 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         rootView.onRevise = { [weak self] in self?.revise() }
         rootView.onRetry = { [weak self] in self?.recognize() }
         rootView.onManual = { [weak self] in self?.writeExpense(nil, cardId: nil) }
-        rootView.onSignIn = { [weak self] in self?.askSignIn() }
+        rootView.onSignIn = { [weak self] in
+            self?.present(LoginViewController { [weak self] in
+                self?.render()
+                self?.recognize()
+            }, animated: true)
+        }
         rootView.onOpenExpense = { [weak self] in self?.openExpense() }
         rootView.onOpenPlan = { [weak self] in self?.openPlan() }
         rootView.onSelectPlan = { [weak self] plan in

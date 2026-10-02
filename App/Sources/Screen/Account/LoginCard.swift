@@ -3,42 +3,39 @@ import UIKit
 
 struct LoginSheetCard: View {
     var context: LoginView.Context
-    var hop: Int
     var stamped: Bool
     var onManual: (() -> Void)?
+    var onFit: ((CGFloat) -> Void)?
 
     var body: some View {
-        VStack(spacing: 0) {
-            GeometryReader { geo in
-                LoginScene(horizon: geo.size.height - 8, shown: Set(LoginStage.allCases).subtracting([.sky]), hop: hop, scale: 0.36)
-            }
-            .frame(minHeight: 56, maxHeight: 110)
-            .background(LinearGradient(colors: [Color(red: 0.95, green: 0.85, blue: 0.78), Color(red: 0.97, green: 0.93, blue: 0.89)], startPoint: .top, endPoint: .bottom))
-            .clipped()
-            VStack(alignment: .leading, spacing: Spacing.m) {
-                Text(title)
-                    .font(.system(.title3, design: .rounded, weight: .heavy))
-                    .accessibilityIdentifier("sign-in-title")
-                if case .compose(let text?) = context {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(text).font(.subheadline).accessibilityIdentifier("sign-in-pending-text")
-                        Text("这句话已经留着，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    .padding(Spacing.m)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: Spacing.m, style: .continuous))
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            HStack(alignment: .top, spacing: Spacing.m) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(title)
+                        .font(.system(.title2, design: .rounded, weight: .heavy))
+                        .accessibilityIdentifier("sign-in-title")
+                    Text("账本跟着账号走，换手机也在").font(.subheadline).foregroundStyle(.secondary)
                 }
-                LoginButtons(height: 50)
-                if let onManual { ManualButton(action: onManual) }
+                Spacer(minLength: 0)
+                PostageStamp(stamped: stamped, shown: stamped).rotationEffect(.degrees(4))
             }
-            .padding(.horizontal, Spacing.xl)
-            .padding(.top, Spacing.l)
-            .padding(.bottom, Spacing.s)
-            .fixedSize(horizontal: false, vertical: true)
-            .overlay(alignment: .topTrailing) {
-                Postmark(stamped: true, shown: stamped).padding(.trailing, Spacing.xl).offset(y: -36)
+            if case .compose(let text?) = context {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(text).font(.subheadline).accessibilityIdentifier("sign-in-pending-text")
+                    Text("这句话已经留着，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
+                }
+                .padding(Spacing.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: Spacing.m, style: .continuous))
             }
+            LoginButtons(height: 50)
+            if let onManual { ManualButton(action: onManual) }
         }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.top, Spacing.xl + Spacing.xs)
+        .padding(.bottom, Spacing.s)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onFit?($0) }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.cardBackground)
     }
@@ -77,47 +74,47 @@ struct LoginButtons: View {
     var height: CGFloat
     @State private var account = AccountModel.shared
     @State private var lobehub = LobeHubAccount.shared
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var pending: AccountModel.Provider?
 
     var body: some View {
         VStack(spacing: Spacing.s) {
-            let layout = compact ? AnyLayout(HStackLayout(spacing: Spacing.s)) : AnyLayout(VStackLayout(spacing: Spacing.m))
-            layout {
-                Button(action: account.signInWithApple) {
-                    Label(compact ? "Apple" : "通过 Apple 登录", systemImage: "apple.logo")
-                        .labelStyle(LoginLabelStyle())
-                        .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
-                        .frame(maxWidth: .infinity, minHeight: height)
-                        .background(colorScheme == .dark ? Color.white : Color.black, in: shape)
+            HStack(spacing: compact ? Spacing.s : Spacing.m) {
+                Button {
+                    pending = .apple
+                    account.signInWithApple()
+                } label: {
+                    Label { Text("Apple") } icon: { icon(.apple) { Image(systemName: "apple.logo") } }
                 }
+                .accessibilityLabel("通过 Apple 登录")
                 .accessibilityIdentifier("sign-in-apple")
-                Button(action: account.signInWithLobeHub) {
-                    Label { Text(compact ? "LobeHub" : "通过 LobeHub 登录") } icon: { LobeHubIcon(size: compact ? 20 : 22) }
-                        .labelStyle(LoginLabelStyle())
-                        .foregroundStyle(Color.primary)
-                        .frame(maxWidth: .infinity, minHeight: height)
-                        .background(Color.cardBackground, in: shape)
-                        .overlay { shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 1.5) }
+                .opacity(account.isBusy && pending != .apple ? 0.5 : 1)
+                Button {
+                    pending = .lobehub
+                    account.signInWithLobeHub()
+                } label: {
+                    Label { Text("LobeHub") } icon: { icon(.lobehub) { LobeHubIcon(size: compact ? 20 : 22) } }
                 }
+                .accessibilityLabel("通过 LobeHub 登录")
                 .accessibilityIdentifier("sign-in-lobehub")
+                .opacity(account.isBusy && pending != .lobehub ? 0.5 : 1)
             }
             .font(compact ? .subheadline.weight(.semibold) : .headline)
-            .buttonStyle(.plain)
-            .opacity(account.isBusy ? 0.5 : 1)
-            .overlay { if account.isBusy { ProgressView() } }
+            .buttonStyle(ProviderButtonStyle(height: height))
             #if DEBUG
             if let session = Self.debugSession {
                 Button("Debug 登录") { account.signIn(debugSession: session) }.font(.footnote).accessibilityIdentifier("signin-debug")
             }
             #endif
-            if let message = account.message ?? lobehub.message {
-                Text(message).font(.footnote).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
         .disabled(account.isBusy)
+        .onChange(of: account.message) { _, message in if let message { Toast.show(message, style: .failure) } }
+        .onChange(of: lobehub.message) { _, message in if let message { Toast.show(message, style: .failure) } }
     }
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Spacing.m, style: .continuous) }
+    @ViewBuilder
+    private func icon(_ provider: AccountModel.Provider, @ViewBuilder _ image: () -> some View) -> some View {
+        if account.isBusy, pending == provider { ProgressView() } else { image() }
+    }
 
     #if DEBUG
     private static var debugSession: String? {
@@ -127,7 +124,20 @@ struct LoginButtons: View {
     #endif
 }
 
-private struct LoginLabelStyle: LabelStyle {
+private struct ProviderButtonStyle: ButtonStyle {
+    var height: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(ProviderLabelStyle())
+            .foregroundStyle(Color.primary)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .background(Color.pageBackground, in: Capsule())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+private struct ProviderLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Spacing.s) {
             configuration.icon
@@ -145,6 +155,25 @@ private struct ManualButton: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("sign-in-manual")
+    }
+}
+
+struct PostageStamp: View {
+    var stamped: Bool
+    var shown: Bool
+
+    var body: some View {
+        Image("cover-fuji")
+            .resizable().scaledToFit()
+            .frame(width: 42, height: 42)
+            .frame(width: 56, height: 66)
+            .background(Color(red: 0.97, green: 0.90, blue: 0.84))
+            .padding(4)
+            .overlay(Rectangle().strokeBorder(Color(red: 0.85, green: 0.80, blue: 0.73), style: StrokeStyle(lineWidth: 2, dash: [2, 3])))
+            .overlay(alignment: .bottomLeading) {
+                Postmark(stamped: stamped, shown: shown).offset(x: -30, y: 8)
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -184,10 +213,18 @@ extension UIViewController {
             let panel = host
             Task { @MainActor in close(panel, then: next) }
         }
-        let login = LoginView(style: .sheet, context: context, onManual: onManual.map { manual in { finish(manual) } }, onSignedIn: { finish(onSignedIn) })
+        var login = LoginView(style: .sheet, context: context, onManual: onManual.map { manual in { finish(manual) } }, onSignedIn: { finish(onSignedIn) })
+        login.onFit = { height in
+            guard let host, let sheet = host.sheetPresentationController, host.preferredContentSize.height != height else { return }
+            host.preferredContentSize.height = height
+            sheet.animateChanges { sheet.invalidateDetents() }
+        }
         let controller = UIHostingController(rootView: login)
         controller.view.backgroundColor = .cardBackground
-        controller.sheetPresentationController?.detents = [.medium()]
+        controller.sheetPresentationController?.detents = [.custom { [weak controller] context in
+            let height = controller?.preferredContentSize.height ?? 0
+            return height > 0 ? min(height, context.maximumDetentValue) : context.maximumDetentValue / 2
+        }]
         controller.sheetPresentationController?.prefersGrabberVisible = true
         host = controller
         (navigationController ?? self).present(controller, animated: true)

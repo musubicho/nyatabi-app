@@ -11,7 +11,7 @@ extension ChatViewController {
             }), animated: true)
             return
         }
-        if AISource.needsSignIn { return presentSignIn(.compose(nil), onManual: nil) {} }
+        if AISource.needsSignIn { return present(LoginViewController(), animated: true) }
         navigationController?.pushViewController(AISource.settingsController(), animated: true)
     }
 

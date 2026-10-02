@@ -36,7 +36,7 @@ final class ComposerNoticeView: UIVisualEffectView {
         for view in [icon, label, pillBackground, button] { contentView.addSubview(view) }
         for view in [icon, label, pill, pillBackground, button] { view.translatesAutoresizingMaskIntoConstraints = false }
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Spacing.l),
+            icon.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Spacing.m),
             icon.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 18),
             icon.heightAnchor.constraint(equalToConstant: 18),

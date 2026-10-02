@@ -10,6 +10,7 @@ struct LoginView: View {
     var compact = false
     var onManual: (() -> Void)?
     var onSignedIn: () -> Void
+    var onFit: ((CGFloat) -> Void)?
 
     @State private var account = AccountModel.shared
     @State private var shown: Set<LoginStage> = []
@@ -34,7 +35,7 @@ struct LoginView: View {
         Group {
             switch style {
             case .full: postcard
-            case .sheet: LoginSheetCard(context: context, hop: hop, stamped: account.isSignedIn, onManual: onManual)
+            case .sheet: LoginSheetCard(context: context, stamped: account.isSignedIn, onManual: onManual, onFit: onFit)
             case .inline: LoginInlineCard(compact: compact, onManual: onManual)
             }
         }
@@ -91,7 +92,7 @@ struct LoginView: View {
                     Text("从这里出发，账本、AI 和记忆一路同行。").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                postage
+                PostageStamp(stamped: account.isSignedIn, shown: shown.contains(.postmark))
             }
             VStack(spacing: 0) {
                 benefit("icloud", "换手机也能找回账本", at: .line1)
@@ -114,20 +115,6 @@ struct LoginView: View {
                 .shadow(color: Color(red: 0.29, green: 0.16, blue: 0.13).opacity(0.12), radius: 15, y: -6)
                 .ignoresSafeArea(edges: .bottom)
         }
-    }
-
-    private var postage: some View {
-        Image("cover-fuji")
-            .resizable().scaledToFit()
-            .frame(width: 42, height: 42)
-            .frame(width: 56, height: 66)
-            .background(Color(red: 0.97, green: 0.90, blue: 0.84))
-            .padding(4)
-            .overlay(Rectangle().strokeBorder(Color(red: 0.85, green: 0.80, blue: 0.73), style: StrokeStyle(lineWidth: 2, dash: [2, 3])))
-            .overlay(alignment: .bottomLeading) {
-                Postmark(stamped: account.isSignedIn, shown: shown.contains(.postmark)).offset(x: -30, y: 8)
-            }
-            .accessibilityHidden(true)
     }
 
     private func benefit(_ symbol: String, _ text: String, at step: LoginStage) -> some View {
@@ -182,9 +169,11 @@ private struct PerforatedEdge: Shape {
 }
 
 final class LoginViewController: UIHostingController<LoginView> {
-    init() {
+    init(onSignedIn: (() -> Void)? = nil) {
         super.init(rootView: LoginView(onClose: {}))
-        rootView = LoginView { [weak self] in self?.dismiss(animated: true) }
+        rootView = LoginView(style: .full, onManual: { [weak self] in self?.dismiss(animated: true) }, onSignedIn: { [weak self] in
+            self?.dismiss(animated: true, completion: onSignedIn)
+        })
         modalPresentationStyle = .pageSheet
         sheetPresentationController?.detents = [.large()]
     }

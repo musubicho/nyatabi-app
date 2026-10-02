@@ -303,11 +303,10 @@ final class LedgerViewController: UIViewController {
         navigationController?.pushViewController(ReceiptResultViewController(ledger: ledger, receiptId: id, recognize: recognize, readOnly: isReadOnly), animated: true)
     }
 
-    private func askSignIn(_ text: String?) {
+    private func askSignIn(_ text: String) {
         bottomBar.focusInput(false)
         presentSignIn(.compose(text), onManual: { [weak self] in self?.writeExpense() }, onSignedIn: { [weak self] in
-            guard let self, let text else { return }
-            bottomBar.onSend?(text)
+            self?.bottomBar.onSend?(text)
         })
     }
 
@@ -358,7 +357,10 @@ final class LedgerViewController: UIViewController {
         bottomBar.isStreaming = false
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         bottomBar.onModelTap = { [weak self] in self?.openChat() }
-        bottomBar.onNoticeTap = { [weak self] in self?.askSignIn(nil) }
+        bottomBar.onNoticeTap = { [weak self] in
+            self?.bottomBar.focusInput(false)
+            self?.present(LoginViewController(), animated: true)
+        }
         bottomBar.attachmentLabel = "添加小票"
         bottomBar.attachmentMenu = UIMenu(children: [
             UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
