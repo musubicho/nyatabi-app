@@ -167,7 +167,7 @@ struct PostageStamp: View {
     var shown: Bool
 
     var body: some View {
-        Image("cover-fuji")
+        Image("cover-suitcase")
             .resizable().scaledToFit()
             .frame(width: 42, height: 42)
             .frame(width: 56, height: 66)
