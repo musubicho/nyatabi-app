@@ -134,8 +134,15 @@ public static func target(_ choice: HomeTarget?, ledgers: [Ledger], writable: Se
 
 ### 4.7 输入框
 
+视觉稿：Design 画布「Composer 形态」（https://claude.ai/artifact/U1S2faf4jKdfzPK6XsQFuA）的「D · 目标 + 附件 chip 同一行」。
+
 - 目标默认值、菜单用 4.1 的 `target` / `choosable`（替换 `LedgerListViewController.swift:22-29`）。菜单分两组：旅行（进行中 / 即将出发 / 回来后）、账本；最后一组「新旅行」。
-- `showsAttachments`：有目标时为真（不变）。
+- 目标 chip（`targetButton`）常驻输入框上方：收起和输入中都显示、位置不变。输入中卡片里不再放目标按钮（首页 `modelTitle` 为空）。
+- 「+」一直显示，「新旅行」也有（`showsAttachments` 恒为真）。菜单「拍照」「照片图库」；选中的照片不建小票，作为附件暂存，发送时和文字一起成为一条消息（`startMessage(_:images:)`）。图库可多选，最多 4 张；满 4 张后菜单项置灰。
+- 附件 chip 和目标 chip 在同一行，中间一条竖线。目标 chip 是玻璃 + ⌃⌄；附件 chip 是实底、左侧缩略图、中间拍摄时间（今天 / 昨天 HH:mm，更早 M月d日 HH:mm，跨年加年份；读 EXIF `DateTimeOriginal`，相机拍的用拍摄时刻，读不到用选取时刻）、右侧 × 移除。一行放不下时整行横向滚动。
+- 只有附件、没有文字也能发送。发送后清空附件；切换目标不清空。
+- 这一行属于 `ChatComposerView`（`leadingChip` 放目标 chip，附件 chip 跟在后面）。对话页的输入框同样：「+」暂存照片成 chip，没有目标 chip，只在有附件时出现这一行。
+- 直接建小票的入口仍是大卡片「拍小票」和账本页的「+」。账本页输入框里若带着从对话页留下的附件 chip，发送时一起发出。
 - 无日期账本的占位改为「记一笔，比如「午饭 35」」（`ChatScope.swift:30`）。
 - AI 不可用时，`bottomBar` 最上面插入 03 定义的提示行（组件与显示条件以 03 为准），在 `targetRow` 之上；键盘弹起时也保留。
 
