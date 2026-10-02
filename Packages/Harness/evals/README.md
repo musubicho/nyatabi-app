@@ -107,3 +107,13 @@ All runs use `deepseek-flash`; commands, comparisons and original JSON are retai
 | `results/2026-10-02-smoke-location/`, `results/2026-10-02-smoke-location-run2/` | `receipt.ts`, `reference-tool.ts`, `plan-changes.ts` | Receipt remains CNY 175 / 3 items; reference retains allergy. Plan-change first run emitted malformed DSML, repeat produced the correct card; both retained |
 
 `cache-bench.ts` accepts an optional output JSON path after `--live`; `compaction.ts` accepts `--location` after its output path to check transient snapshot exclusion.
+
+## Result directories added with i18n
+
+| Directory | Script | Headline |
+|---|---|---|
+| `results/2026-10-02-reply-language/` | `reply-language.ts` | 6/6: en replies in English and ja in Japanese, even to Chinese messages |
+| `results/2026-10-02-expense-plan-i18n/` | `expense-plan.ts` | 11/12, 0 wrong links (same as R12); the miss is a malformed tool call |
+| `results/2026-10-02-booking-i18n/` | `booking.ts` | tool 7/7, plan 7/7, payment 7/7, date 7/7, confirmation 7/7 (pass); categories are ids |
+| `results/2026-10-02-smoke-i18n/` | `plan-changes.ts`, `receipt.ts`, `reference-tool.ts` | Same cards and answers as `smoke-r12` / `smoke-08c`; receipt category `food`; 「这个账本」 0 times |
+| `results/2026-10-02-reply-style-i18n/` | `reply-style.ts` | 11/12, 2.6 bubbles (impl 12/12, 2.3); the fail is one 61-character bubble |

@@ -1219,22 +1219,6 @@
         }
       }
     },
-    "Stay in %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ に宿泊"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@住宿"
-          }
-        }
-      }
-    },
     "Stopped": {
       "localizations": {
         "ja": {
