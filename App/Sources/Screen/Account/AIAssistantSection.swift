@@ -46,7 +46,7 @@ private struct LobeHubSourceSections: View {
                 }
                 .listRowBackground(Color.cardBackground)
                 if choice == AISource.lobehub.rawValue {
-                    LobeHubSection(onShowMemory: onShowMemory)
+                    LobeHubSection()
                 } else {
                     BillingSection(showsHeader: false, onShowMemory: onShowMemory)
                 }
@@ -100,7 +100,6 @@ struct LobeHubIcon: View {
 
 private struct LobeHubSection: View {
     @State private var lobehub = LobeHubAccount.shared
-    var onShowMemory: () -> Void
 
     var body: some View {
         Section {
@@ -124,7 +123,6 @@ private struct LobeHubSection: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            Button(action: onShowMemory) { TileRow("已保存的记忆", symbol: "bookmark", color: .kin, chevron: true) }
         } footer: {
             Text("对话保存在本机，用量计入你的 LobeHub 额度。")
         }
