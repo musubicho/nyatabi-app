@@ -63,7 +63,7 @@ UIKit 页面（首屏、账本页、对话页）把设置提示行的代码放�
 | 账本页 | `needsSignIn` 且非只读 | 旅行：同首屏旅行；账本：同首屏账本 |
 | 对话页 | `needsSignIn` | 「登录后继续和 AI 对话 · 每月有免费额度」 |
 
-`noticeAction` 都是「登录」，点了弹 `AISignInPanel`（不带原话）。输入框保持可编辑、可发送（对话页不再 `isEnabled = false`，只在额度用完时禁用）。
+`noticeAction` 都是「登录」，点了打开全屏明信片（09 §4.4 的入口表，2026-10-02 改）。输入框保持可编辑、可发送（对话页不再 `isEnabled = false`，只在额度用完时禁用）。
 
 ### 4.3 `AISignInPanel`
 
