@@ -247,32 +247,32 @@
     },
     "Guest names can't be empty or repeated": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "来宾名字不能为空或重复"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "ゲストの名前は空にも重複にもできません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来宾名字不能为空或重复"
           }
         }
       }
     },
     "Guest “%@” isn't paying or sharing yet": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "来宾「%@」还没有选择付款或分摊"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "ゲスト「%@」はまだ支払いも分担も選ばれていません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来宾「%@」还没有选择付款或分摊"
           }
         }
       }
@@ -535,16 +535,16 @@
     },
     "Several members are named “%@”; use different nicknames to tell them apart": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有多位「%@」，请用不同的昵称区分"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "「%@」という名前のメンバーが複数います。別のニックネームで区別してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有多位「%@」，请用不同的昵称区分"
           }
         }
       }

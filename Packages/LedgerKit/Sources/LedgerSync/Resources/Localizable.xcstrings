@@ -9,48 +9,48 @@
             "value": "%1$@. Resets %2$@. You can still record expenses manually."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@，%2$@重置。仍可手动记账。"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@。%2$@ にリセットされます。手動での記録はできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@重置。仍可手动记账。"
           }
         }
       }
     },
     "AI is temporarily unavailable": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI 暂不可用"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "AI は一時的に利用できません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 暂不可用"
           }
         }
       }
     },
     "AI quota for this period is used up": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期 AI 额度已用完"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "今期の AI 枠を使い切りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本期 AI 额度已用完"
           }
         }
       }
@@ -105,48 +105,48 @@
     },
     "Photo recognitions for this period are used up": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期图片识别额度不足"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "今期の写真読み取り枠を使い切りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本期图片识别额度不足"
           }
         }
       }
     },
     "Sign-in expired. Please sign in again.": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录已过期，请重新登录"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "サインインの期限が切れました。もう一度サインインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录已过期，请重新登录"
           }
         }
       }
     },
     "Today's free photo recognitions are used up": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日免费图片识别额度不足"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "今日の無料写真読み取り枠を使い切りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日免费图片识别额度不足"
           }
         }
       }
