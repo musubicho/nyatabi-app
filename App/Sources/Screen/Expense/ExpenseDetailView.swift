@@ -28,18 +28,24 @@ struct ExpenseDetailView: View {
             }
             ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version)
                 .disabled(detail.isReadOnly)
-            Section("分账") {
-                ForEach(detail.payments, id: \.self) { payment in
-                    PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, avatar: payment.participantAvatar, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
+            if detail.participantCount > 1 {
+                Section("分账") {
+                    ForEach(detail.payments, id: \.self) { payment in
+                        PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, avatar: payment.participantAvatar, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
+                    }
+                    ForEach(detail.shares, id: \.self) { share in
+                        PersonRow(
+                            name: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
+                            initial: share.participantName,
+                            avatar: share.participantAvatar,
+                            subtitle: "应承担 · " + shareSubtitle(share, detail),
+                            amount: detail.money(share.owedMinor)
+                        )
+                    }
                 }
-                ForEach(detail.shares, id: \.self) { share in
-                    PersonRow(
-                        name: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
-                        initial: share.participantName,
-                        avatar: share.participantAvatar,
-                        subtitle: "应承担 · " + shareSubtitle(share, detail),
-                        amount: detail.money(share.owedMinor)
-                    )
+            } else if let method = detail.payments.first?.method {
+                Section {
+                    LabeledContent("支付方式", value: Self.methodName(method))
                 }
             }
             if detail.lines.count > 1 || detail.lines.first?.name != detail.expense.merchant {
@@ -52,14 +58,16 @@ struct ExpenseDetailView: View {
                                 if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
                                 Text(detail.money(line.amountMinor).formatted).monospacedDigit()
                             }
-                            ForEach(detail.lineShares.filter { $0.lineId == line.id }, id: \.participantId) { share in
-                                HStack {
-                                    Text(share.participantName)
-                                    Spacer()
-                                    Text(detail.money(share.owedMinor).formatted).monospacedDigit()
+                            if detail.participantCount > 1 {
+                                ForEach(detail.lineShares.filter { $0.lineId == line.id }, id: \.participantId) { share in
+                                    HStack {
+                                        Text(share.participantName)
+                                        Spacer()
+                                        Text(detail.money(share.owedMinor).formatted).monospacedDigit()
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                 }
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
                             }
                         }
                         .font(.subheadline)

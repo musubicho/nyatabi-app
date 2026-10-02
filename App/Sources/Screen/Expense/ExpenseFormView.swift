@@ -57,14 +57,20 @@ struct ExpenseFormView: View {
         _expanded = State(initialValue: base.totalMinor > 0)
         self.onCancel = onCancel
         self.onSave = onSave
-        _itemLines = State(initialValue: base.lines)
+        _itemLines = State(initialValue: base.lines.map { line in
+            guard participants.count == 1 else { return line }
+            var line = line
+            line.splitRule = .weighted
+            line.consumers = [ConsumerDraft(participants[0].id)]
+            return line
+        })
         _merchant = State(initialValue: base.merchant)
         _amount = State(initialValue: base.totalMinor > 0 ? Money(minor: base.totalMinor, currency: base.currency).plainText : "")
         _currency = State(initialValue: base.currency)
         _payer = State(initialValue: base.payments.first?.participantId ?? participants.first!.id)
-        _consumers = State(initialValue: Set(base.lines.first?.consumers.map(\.participantId) ?? participants.map(\.id)))
+        _consumers = State(initialValue: Set(participants.count == 1 ? participants.map(\.id) : base.lines.first?.consumers.map(\.participantId) ?? participants.map(\.id)))
         let exactLine = base.lines.count == 1 && base.lines[0].splitRule == .exact ? base.lines[0] : nil
-        _exactMode = State(initialValue: exactLine != nil)
+        _exactMode = State(initialValue: participants.count > 1 && exactLine != nil)
         _exactAmounts = State(initialValue: Dictionary(uniqueKeysWithValues: (exactLine?.consumers ?? []).compactMap { consumer in
             consumer.exactMinor.map { (consumer.participantId, Money(minor: $0, currency: base.currency).plainText) }
         }))
@@ -79,6 +85,7 @@ struct ExpenseFormView: View {
     }
 
     private var isItemized: Bool { base.lines.count > 1 || base.lines.first.map { $0.name != base.merchant || $0.quantity > 1 } == true }
+    private var canSplit: Bool { participants.count > 1 }
     private var timeZone: TimeZone { TimeZone(identifier: base.timeZone) ?? .current }
 
     var body: some View {
@@ -88,10 +95,12 @@ struct ExpenseFormView: View {
                     AmountHeader(amount: $amount, currency: $currency, currencies: currencies, approx: approx, locked: isItemized, focus: $amountFocused)
                         .padding(.horizontal, Spacing.xs)
                     TextField("商户或事项", text: $merchant).modifier(CapsuleField())
-                    FormCard(title: "谁付的") {
-                        PeoplePicker(participants: participants, selected: [payer], dimsUnselected: false) { payer = $0 }
+                    if canSplit {
+                        FormCard(title: "谁付的") {
+                            PeoplePicker(participants: participants, selected: [payer], dimsUnselected: false) { payer = $0 }
+                        }
                     }
-                    if isItemized { itemCards } else { splitCard }
+                    if isItemized { itemCards } else if canSplit { splitCard }
                     if !dayPlans.isEmpty { planCard }
                     metaChips
                     if expanded { details }
@@ -170,7 +179,7 @@ struct ExpenseFormView: View {
 
     private var itemCards: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            FormCard(title: "商品分摊 · \(itemLines.count) 项") {
+            FormCard(title: "\(canSplit ? "商品分摊" : "商品明细") · \(itemLines.count) 项") {
                 ForEach(itemLines.indices, id: \.self) { index in
                     let line = itemLines[index]
                     VStack(alignment: .leading, spacing: Spacing.s) {
@@ -180,32 +189,38 @@ struct ExpenseFormView: View {
                             Spacer()
                             Text(Money(minor: line.amountMinor, currency: currency).formatted).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
                         }
-                        PeoplePicker(participants: participants, selected: Set(line.consumers.map(\.participantId)), dimsUnselected: true, size: 30) { id in
-                            var ids = Set(itemLines[index].consumers.map(\.participantId))
-                            if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
-                            setItemConsumers(index, ids: ids)
+                        if canSplit {
+                            PeoplePicker(participants: participants, selected: Set(line.consumers.map(\.participantId)), dimsUnselected: true, size: 30) { id in
+                                var ids = Set(itemLines[index].consumers.map(\.participantId))
+                                if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
+                                setItemConsumers(index, ids: ids)
+                            }
+                            Text(itemSplitLabel(line)).font(.caption)
+                                .foregroundStyle(line.consumers.isEmpty && line.splitRule != .proportional ? Color.orange : Color(uiColor: .secondaryLabel))
                         }
-                        Text(itemSplitLabel(line)).font(.caption)
-                            .foregroundStyle(line.consumers.isEmpty && line.splitRule != .proportional ? Color.orange : Color(uiColor: .secondaryLabel))
                     }
                     .padding(.vertical, Spacing.xs)
                     if index < itemLines.count - 1 { Divider() }
                 }
-                Button("全部均分") {
-                    for index in itemLines.indices { setItemConsumers(index, ids: Set(participants.map(\.id))) }
-                }
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
-                .padding(.horizontal, 14).padding(.vertical, 7)
-                .background(Color.primary.opacity(0.06), in: Capsule())
-                .padding(.top, Spacing.xs)
-            }
-            FormCard(title: "每人应承担") {
-                if let totals = itemTotals {
-                    ForEach(participants.filter { totals[$0.id, default: 0] != 0 }) { participant in
-                        LabeledContent(participant.name, value: Money(minor: totals[participant.id, default: 0], currency: currency).formatted).monospacedDigit()
+                if canSplit {
+                    Button("全部均分") {
+                        for index in itemLines.indices { setItemConsumers(index, ids: Set(participants.map(\.id))) }
                     }
-                } else {
-                    Label("还有商品待分配", systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(Color.primary.opacity(0.06), in: Capsule())
+                    .padding(.top, Spacing.xs)
+                }
+            }
+            if canSplit {
+                FormCard(title: "每人应承担") {
+                    if let totals = itemTotals {
+                        ForEach(participants.filter { totals[$0.id, default: 0] != 0 }) { participant in
+                            LabeledContent(participant.name, value: Money(minor: totals[participant.id, default: 0], currency: currency).formatted).monospacedDigit()
+                        }
+                    } else {
+                        Label("还有商品待分配", systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                    }
                 }
             }
         }
@@ -281,7 +296,7 @@ struct ExpenseFormView: View {
                 }
             }
             .environment(\.timeZone, timeZone)
-            if !isItemized {
+            if canSplit && !isItemized {
                 FormCard(title: "分摊方式") {
                     Picker("分摊方式", selection: $exactMode) {
                         Text("均分").tag(false)

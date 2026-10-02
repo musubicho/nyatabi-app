@@ -23,6 +23,7 @@ public struct ExpenseDetail: Hashable, Sendable {
     public var payments: [Payment]
     public var shares: [Share]
     public var lineShares: [Share] = []
+    public var participantCount: Int
     public var settlementCurrency: String
     public var rate: Decimal?
     public var place: Place?
@@ -45,6 +46,9 @@ extension LedgerStore {
         guard let expense = try Expense.fetchOne(db, key: id), expense.deletedAt == nil,
               let ledger = try Ledger.fetchOne(db, key: expense.ledgerId) else { return nil }
         let lines = try ExpenseLine.filter(Column("expenseId") == id).order(Column("sortOrder")).fetchAll(db)
+        let participantCount = try Participant
+            .filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil)
+            .fetchCount(db)
         let payments = try ExpenseDetail.Payment.fetchAll(db, sql: """
                 SELECT p.name AS participantName, p.avatar AS participantAvatar, ep.amountMinor, ep.method
                 FROM expensePayment ep JOIN participant p ON p.id = ep.participantId
@@ -82,6 +86,7 @@ extension LedgerStore {
         }
         return ExpenseDetail(
             expense: expense, lines: lines, payments: payments, shares: shares, lineShares: lineShares,
+            participantCount: participantCount,
             settlementCurrency: ledger.settlementCurrency, rate: rate, place: place, placeQuery: expense.placeQuery,
             isReadOnly: try isLedgerReadOnly(db, ledgerId: ledger.id)
         )

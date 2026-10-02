@@ -104,6 +104,72 @@ final class LedgerPageUITests: XCTestCase {
         keep(app, "ideas-chat")
     }
 
+    func testSoloLedgerHidesSplitControlsUntilAnotherParticipantIsAdded() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["home-add"].waitForExistence(timeout: 20))
+        app.buttons["home-add"].tap()
+        app.buttons["home-new-ledger"].tap()
+        type(app.textFields["create-name"], "日账")
+        fillMyName(app)
+        app.buttons["create-confirm"].tap()
+        XCTAssertTrue(app.textViews["记一笔，比如「午饭 35」"].waitForExistence(timeout: 15))
+
+        hittable(app.buttons.matching(NSPredicate(format: "label == '记一笔'"))).tap()
+        let amount = app.textFields["金额"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["谁付的"].exists)
+        XCTAssertFalse(app.staticTexts["谁分摊"].exists)
+        type(amount, "199")
+        type(app.textFields["商户或事项"], "优衣库")
+        dismissKeyboard(app)
+        hittable(app.buttons.matching(NSPredicate(format: "label == '更多'"))).tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["分摊方式"].exists)
+        keep(app, "solo-expense-form")
+        app.buttons["保存"].firstMatch.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 10))
+
+        app.staticTexts["优衣库"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["消费详情"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["分账"].exists)
+        XCTAssertFalse(any(app, "label CONTAINS %@", "应承担").exists)
+        keep(app, "solo-expense-detail")
+        app.navigationBars["消费详情"].buttons.element(boundBy: 1).tap()
+        app.buttons["编辑"].tap()
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["谁付的"].exists)
+        XCTAssertFalse(app.staticTexts["谁分摊"].exists)
+        XCTAssertFalse(app.staticTexts["分摊方式"].exists)
+        amount.tap()
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "299")
+        app.buttons["保存"].firstMatch.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(any(app, "label CONTAINS %@", "299.00").exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(item(app, "ledger-month-total").label.contains("299"))
+
+        app.buttons["更多"].firstMatch.tap()
+        app.buttons["账本设置"].tap()
+        let member = app.textFields.matching(NSPredicate(format: "placeholderValue == '新成员名字'")).firstMatch
+        for _ in 0..<5 where !member.isHittable { app.swipeUp() }
+        type(member, "小雨")
+        app.buttons["添加成员"].tap()
+        XCTAssertTrue(app.staticTexts["小雨"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.staticTexts["优衣库"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["消费详情"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["分账"].exists, "a personal expense in a multi-person ledger still needs its ownership shown")
+        XCTAssertTrue(any(app, "label CONTAINS %@", "应承担").exists)
+        keep(app, "multi-person-expense-detail")
+        app.navigationBars["消费详情"].buttons.element(boundBy: 1).tap()
+        app.buttons["编辑"].tap()
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["谁付的"].exists)
+        XCTAssertTrue(app.staticTexts["谁分摊"].exists)
+        keep(app, "multi-person-expense-form")
+    }
+
     func testADailyLedgerShowsOneMonthAtATime() {
         let app = launch()
         let add = app.buttons["home-add"]
