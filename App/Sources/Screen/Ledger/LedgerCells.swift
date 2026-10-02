@@ -137,10 +137,9 @@ struct BalanceCardView: View {
                         .accessibilityHint("记录这笔还款")
                         if mine {
                             Button("记录还款") { onSettle(transfer) }
-                                .font(.footnote.weight(.semibold)).foregroundStyle(Color.pageBackground)
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Color.accentColor, in: Capsule())
-                                .buttonStyle(.plain)
+                                .buttonStyle(.borderedProminent)
+                                .buttonBorderShape(.capsule)
+                                .controlSize(.small)
                         }
                     }
                 }

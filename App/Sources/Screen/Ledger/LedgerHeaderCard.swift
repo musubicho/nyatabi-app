@@ -173,13 +173,10 @@ struct LedgerHeaderCard: View {
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
     private func chip(_ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .buttonStyle(.plain)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(primary ? Color.pageBackground : Color(uiColor: .label))
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(primary ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
+        let button = Button(title, action: action).buttonBorderShape(.capsule).font(.subheadline.weight(.semibold))
+        if primary { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered).tint(.primary) }
     }
 
     private var mine: SettlementRow? {

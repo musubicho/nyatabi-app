@@ -186,6 +186,7 @@ struct MemoryUsedView: View {
             }
             .font(.footnote)
             .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
             .controlSize(.small)
             .tint(.secondary)
         }

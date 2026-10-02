@@ -179,11 +179,10 @@ struct ReceiptPrimaryButton: View {
                 if busy { ProgressView().tint(.white) }
             }
             .font(.body.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Color.accentColor, in: Capsule())
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
     }

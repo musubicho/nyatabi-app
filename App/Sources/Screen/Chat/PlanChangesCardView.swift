@@ -92,21 +92,21 @@ struct PlanChangesCardView: View {
     private func footer(count: Int) -> some View {
         switch state {
         case .pending:
-            HStack {
-                Button("都不改", role: .cancel, action: onDismiss).buttonStyle(.bordered)
+            HStack(spacing: Spacing.s) {
                 Spacer()
+                Button("都不改", role: .cancel, action: onDismiss).buttonStyle(.glass)
                 Button("应用 \(count) 处") {
                     guard case .success(let proposal) = proposal else { return }
                     onAccept(proposal.changes.indices.filter { !unselected.contains($0) })
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .disabled(count == 0)
             }
         case .accepted:
             HStack {
                 Label("已改好", systemImage: "checkmark.circle.fill").foregroundStyle(Color.matcha)
                 Spacer()
-                Button("打开行程", action: onOpen).buttonStyle(.bordered)
+                Button("打开行程", action: onOpen).buttonStyle(.glass)
             }
         case .dismissed:
             Text("已忽略").font(.subheadline).foregroundStyle(.secondary)

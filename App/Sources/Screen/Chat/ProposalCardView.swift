@@ -286,25 +286,21 @@ struct ProposalCardView: View {
     private var actions: some View {
         switch state {
         case .pending:
-            HStack(spacing: Spacing.l) {
+            HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("不记了", role: .cancel, action: onDismiss)
-                    .buttonStyle(.borderless)
-                    .tint(.secondary)
+                Button("不记了", role: .cancel, action: onDismiss).buttonStyle(.glass)
                 if case .success = preview {
                     Button("记账", action: onAccept)
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
+                        .buttonStyle(.glassProminent)
                         .accessibilityIdentifier("proposal-accept")
                 }
             }
-            .controlSize(.small)
         case .accepted:
             Button(action: onOpen) {
                 Label("已记账", systemImage: "checkmark.circle.fill")
             }
-            .buttonStyle(.bordered)
-            .tint(.green)
+            .buttonStyle(.glass)
+            .foregroundStyle(Color.matcha)
         case .dismissed:
             Text("已取消")
                 .font(.subheadline)

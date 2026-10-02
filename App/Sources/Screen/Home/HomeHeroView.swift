@@ -108,10 +108,20 @@ struct HomeHeroView: View {
     @ViewBuilder
     private func writeButtons(accentScan: Bool) -> some View {
         Button("记一笔", action: onWrite)
-            .buttonStyle(.plain).font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(Color.primary.opacity(0.06), in: Capsule())
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(.primary)
+            .font(.subheadline.weight(.semibold))
             .accessibilityIdentifier("hero-write")
+        Group {
+            if accentScan { scanMenu.buttonStyle(.borderedProminent) } else { scanMenu.buttonStyle(.bordered).tint(.primary) }
+        }
+        .buttonBorderShape(.capsule)
+        .font(.subheadline.weight(.semibold))
+        .accessibilityIdentifier("hero-scan")
+    }
+
+    private var scanMenu: some View {
         Menu {
             Button("拍照", systemImage: "camera") { onScan(.camera) }
             Button("照片图库", systemImage: "photo.on.rectangle") { onScan(.library) }
@@ -120,19 +130,14 @@ struct HomeHeroView: View {
                 MusubiIcon(symbol: "camera.fill", size: 18, monochrome: true)
                 Text("拍小票")
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(accentScan ? Color.pageBackground : Color.primary)
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(accentScan ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
         } primaryAction: { onScan(.camera) }
-        .accessibilityIdentifier("hero-scan")
     }
 
     private func primary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .buttonStyle(.plain).font(.subheadline.weight(.semibold)).foregroundStyle(Color.pageBackground)
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(Color.accentColor, in: Capsule())
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .font(.subheadline.weight(.semibold))
             .accessibilityIdentifier(id)
     }
 

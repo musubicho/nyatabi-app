@@ -55,9 +55,26 @@ Image(systemName: symbol)
 - Amounts and big numbers: `.system(_, design: .rounded, weight: .semibold)` + `.monospacedDigit()`.
 - Empty-state headlines: `.system(.title2, design: .rounded, weight: .bold)` or `ContentUnavailableView` with an accent tile as its icon.
 
+## Buttons
+
+Two sets. Pick by where the button sits, never draw a custom capsule (`.plain` + padding + `Capsule()` background).
+
+**A · Glass** — `.buttonStyle(.glass)` for the secondary action, `.glassProminent` for the primary one; default size, trailing, secondary left of primary.
+- AI proposal cards in chat: 记账、行程建议、行程改动、还款、预订、新旅行 and their accepted-state 打开 buttons.
+- Buttons floating over an image, map or scene (小票放大, 登录页关闭, 地图选点「使用这个地点」) and the bottom full-width primary (`ReceiptPrimaryButton`, `.controlSize(.large)`).
+- Chrome that already floats: composer chip, Toast.
+
+**B · Solid capsule** — `.bordered` / `.borderedProminent` + `.buttonBorderShape(.capsule)`.
+- Inline actions inside content (重试, 不对 / 撤销, 记录还款, 小票 notice): add `.controlSize(.small)`.
+- Quick actions on home / ledger cards and empty-state CTAs: default size; a neutral one uses `.tint(.primary)` or `.tint(.secondary)`.
+- Settings 登录 rows.
+
+Outside both: Apple / LobeHub provider buttons, form selection chips, the ledger filter bar, the black composer 登录 pill. Never make an inline button 44pt tall with a tinted pill background.
+
 ## Checklist before shipping a screen
 
 1. Background is `pageBackground`, surfaces are `cardBackground` — no system gray or white anywhere.
 2. At most one accent-colored element per row.
 3. Row icons are 32pt tiles at 16% tint.
 4. Check dark mode once: the assets flip, hardcoded colors don't.
+5. Every button is set A or set B (see Buttons); no hand-drawn capsules.

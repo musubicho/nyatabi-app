@@ -35,13 +35,11 @@ struct RepaymentCardView: View {
             }
             switch state {
             case .pending:
-                HStack {
-                    Button("取消", role: .cancel, action: onDismiss)
-                        .buttonStyle(.bordered)
+                HStack(spacing: Spacing.s) {
                     Spacer()
+                    Button("取消", role: .cancel, action: onDismiss).buttonStyle(.glass)
                     if case .success = repayment {
-                        Button("记录还款", action: onAccept)
-                            .buttonStyle(.borderedProminent)
+                        Button("记录还款", action: onAccept).buttonStyle(.glassProminent)
                     }
                 }
             case .accepted:

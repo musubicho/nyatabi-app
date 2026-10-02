@@ -54,8 +54,8 @@ struct BookingCardView: View {
         case .pending:
             HStack(spacing: Spacing.s) {
                 Spacer(minLength: 0)
-                Button("改一下", action: onRevise).buttonStyle(.bordered).accessibilityIdentifier("booking-revise")
-                Button("确认", action: onAccept).buttonStyle(.borderedProminent).accessibilityIdentifier("booking-accept")
+                Button("改一下", action: onRevise).buttonStyle(.glass).accessibilityIdentifier("booking-revise")
+                Button("确认", action: onAccept).buttonStyle(.glassProminent).accessibilityIdentifier("booking-accept")
             }
         case .accepted:
             HStack {
@@ -65,7 +65,7 @@ struct BookingCardView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("booking-accepted")
                 Spacer()
-                Button("打开", action: onOpen).buttonStyle(.bordered).accessibilityIdentifier("booking-open")
+                Button("打开", action: onOpen).buttonStyle(.glass).accessibilityIdentifier("booking-open")
             }
         case .dismissed:
             Text("已忽略").font(.subheadline).foregroundStyle(.secondary)

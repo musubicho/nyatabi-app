@@ -382,7 +382,7 @@ private struct PlaceMapPicker: View {
                     } label: {
                         Text("使用这个地点").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .controlSize(.large)
                     .disabled(coordinate == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
