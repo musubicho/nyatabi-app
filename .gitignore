@@ -17,3 +17,13 @@ Packages/AgentSDK/Sources/AgentClient/Resources/agent.js
 node_modules/
 __pycache__/
 Packages/Harness/evals/.variants/
+
+build/*
+
+verification/**/*.log
+verification/**/*.png
+verification/**/*.json
+verification/**/*.jsonl
+verification/**/*.txt
+verification/**/*.pdf
+verification/**/*.xlsx
