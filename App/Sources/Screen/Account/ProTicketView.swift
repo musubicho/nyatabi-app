@@ -38,7 +38,7 @@ struct ProTicketView: View {
                               alignment: .leading, spacing: Spacing.m) {
                         ForEach(benefits) { benefit in
                             HStack(spacing: Spacing.s + 2) {
-                                tile(benefit.symbol)
+                                IconTile(symbol: benefit.symbol, color: .kin)
                                 Text(benefit.short ?? benefit.title).font(.subheadline.weight(.semibold))
                             }
                             .accessibilityElement(children: .combine)
@@ -48,7 +48,7 @@ struct ProTicketView: View {
                     VStack(alignment: .leading, spacing: Spacing.l) {
                         ForEach(benefits) { benefit in
                             HStack(spacing: Spacing.m) {
-                                tile(benefit.symbol)
+                                IconTile(symbol: benefit.symbol, color: .kin)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(benefit.title).font(.subheadline.weight(.semibold))
                                     Text(benefit.detail).font(.footnote).foregroundStyle(.secondary)
@@ -128,15 +128,6 @@ struct ProTicketView: View {
 
     private var illustration: some View {
         Image("pro-cat").resizable().scaledToFit().frame(width: compact ? 116 : 156).rotationEffect(.degrees(-3))
-            .accessibilityHidden(true)
-    }
-
-    private func tile(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Color.kin)
-            .frame(width: 32, height: 32)
-            .background(Color.kin.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
             .accessibilityHidden(true)
     }
 
