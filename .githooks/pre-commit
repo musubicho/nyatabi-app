@@ -1,0 +1,11 @@
+#!/bin/sh
+staged=$(git diff --cached --name-only --diff-filter=ACM -- '*.xcstrings')
+[ -n "$staged" ] || exit 0
+for path in $staged; do
+  if ! git diff --quiet -- "$path"; then
+    echo "pre-commit: $path has unstaged changes; stage or stash them, then commit again" >&2
+    exit 1
+  fi
+done
+python3 scripts/normalize-xcstrings.py $staged || exit 1
+git add -- $staged

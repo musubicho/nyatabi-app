@@ -82,6 +82,8 @@ scripts/check-l10n.sh --sync   # 从 DerivedData 的 .stringsdata 同步进各�
 scripts/check-l10n.sh          # 报缺 zh-Hans / ja 翻译的 key 和源码里残留的 CJK 字面量
 ```
 
+提交时 `.githooks/pre-commit` 会把暂存的 `.xcstrings` 改回规范格式（按码位排序、`": "` 分隔），挡住 Xcode 重存造成的整文件 diff。新 clone 先运行一次 `git config core.hooksPath .githooks`。
+
 ## 测试与验证
 
 - **Swift 单测**：`Musubicho` scheme（见上）。
