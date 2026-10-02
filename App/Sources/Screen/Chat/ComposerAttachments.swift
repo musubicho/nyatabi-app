@@ -92,15 +92,16 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
     }
 }
 
-final class ComposerAttachmentChip: UIView {
+final class ComposerAttachmentChip: UIVisualEffectView {
     let attachmentId: UUID
 
     init(_ attachment: ComposerAttachment, onRemove: @escaping () -> Void) {
         attachmentId = attachment.id
-        super.init(frame: .zero)
-        backgroundColor = .label.withAlphaComponent(0.06)
-        layer.cornerRadius = 16
-        layer.cornerCurve = .continuous
+        super.init(effect: nil)
+        let glass = UIGlassEffect(style: .regular)
+        glass.isInteractive = true
+        effect = glass
+        cornerConfiguration = .capsule()
         let thumbnail = UIImageView(image: attachment.thumbnail)
         thumbnail.contentMode = .scaleAspectFill
         thumbnail.clipsToBounds = true
@@ -119,13 +120,13 @@ final class ComposerAttachmentChip: UIView {
         stack.alignment = .center
         stack.spacing = 6
         stack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stack)
+        contentView.addSubview(stack)
         NSLayoutConstraint.activate([
             heightAnchor.constraint(equalToConstant: 32),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stack.topAnchor.constraint(equalTo: topAnchor),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 4),
+            stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: contentView.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             thumbnail.widthAnchor.constraint(equalToConstant: 24),
             thumbnail.heightAnchor.constraint(equalToConstant: 24),
             remove.widthAnchor.constraint(equalToConstant: 30),
