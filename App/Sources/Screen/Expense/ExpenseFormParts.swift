@@ -99,6 +99,7 @@ struct AmountHeader: View {
     var approx: String?
     var locked: Bool
     var focus: FocusState<Bool>.Binding
+    var onMoreCurrencies: () -> Void
     @State private var text = ""
 
     var body: some View {
@@ -128,8 +129,10 @@ struct AmountHeader: View {
                     .accessibilityLabel("Amount")
                 Menu {
                     Picker("Currency", selection: $currency) {
-                        ForEach(currencies, id: \.self) { Text($0).tag($0) }
+                        ForEach(Set(currencies + [currency]).sorted(), id: \.self) { Text(CurrencyPresets.label($0)).tag($0) }
                     }
+                    Divider()
+                    Button("More Currencies…", action: onMoreCurrencies)
                 } label: {
                     HStack(spacing: 3) {
                         Text(currency)

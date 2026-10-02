@@ -43,6 +43,7 @@ struct ExpenseFormView: View {
     @State private var expanded: Bool
     @State private var categoryTouched = false
     @State private var planId: EntityID?
+    @State private var choosingCurrency = false
     @FocusState private var amountFocused: Bool
 
     init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
@@ -102,7 +103,7 @@ struct ExpenseFormView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.m) {
-                    AmountHeader(amount: $amount, currency: $currency, currencies: currencies, approx: approx, locked: isItemized, focus: $amountFocused)
+                    AmountHeader(amount: $amount, currency: $currency, currencies: currencies, approx: approx, locked: isItemized, focus: $amountFocused) { choosingCurrency = true }
                         .padding(.horizontal, Spacing.xs)
                     TextField("Merchant or item", text: $merchant).modifier(CapsuleField())
                     if canSplit {
@@ -141,6 +142,7 @@ struct ExpenseFormView: View {
                 guard !categoryTouched, base.category == nil else { return }
                 category = CategoryPresets.preset(for: name)?.id ?? ""
             }
+            .navigationDestination(isPresented: $choosingCurrency) { CurrencyPickerView(selection: $currency) }
             .onChange(of: payer) { _, id in split.setPayer(id, order: participants.map(\.id)) }
             .onAppear { if base.totalMinor == 0 { amountFocused = true } }
             .alert("Couldn't save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {

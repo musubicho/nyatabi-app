@@ -136,15 +136,13 @@ struct CreateLedgerView: View {
             .listRowBackground(rowHighlight("members"))
             Section("Money") {
                 if isTrip {
-                    Picker("Local Currency", selection: Binding(get: { currency }, set: { value in
+                    currencyRow("Local Currency", Binding(get: { currency }, set: { value in
                         if settlementCurrency == currency { settlementCurrency = value }
                         currency = value
-                    })) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
-                    Picker("Settlement Currency", selection: $settlementCurrency) {
-                        ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) }
-                    }
+                    }))
+                    currencyRow("Settlement Currency", $settlementCurrency)
                 } else {
-                    Picker("Currency", selection: $currency) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
+                    currencyRow("Currency", $currency)
                 }
             }
             .listRowBackground(rowHighlight("currency"))
@@ -163,8 +161,12 @@ struct CreateLedgerView: View {
         .scrollContentBackground(.hidden)
     }
 
-    private var currencyOptions: [String] {
-        Array(Set(CurrencyPresets.common + [currency, settlementCurrency])).sorted()
+    private func currencyRow(_ title: LocalizedStringKey, _ selection: Binding<String>) -> some View {
+        NavigationLink {
+            CurrencyPickerView(selection: selection)
+        } label: {
+            LabeledContent(title, value: CurrencyPresets.label(selection.wrappedValue))
+        }
     }
 
     private var span: String? {

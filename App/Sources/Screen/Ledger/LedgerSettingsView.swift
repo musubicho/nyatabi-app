@@ -58,10 +58,6 @@ final class LedgerSettingsModel {
         Set(snapshot.inUse + snapshot.rates.map(\.currency)).subtracting([settlement]).sorted()
     }
 
-    var settlementOptions: [String] {
-        Set(snapshot.inUse + [settlement, "CNY", "USD", "JPY", "HKD", "EUR"]).sorted()
-    }
-
     func rate(for currency: String) -> ExchangeRate? {
         snapshot.rates.first { $0.currency == currency }
     }
@@ -134,6 +130,7 @@ struct LedgerSettingsView: View {
     @State private var memories: LedgerMemberMemories?
     @State private var participantName = ""
     @State private var participantError: String?
+    @State private var choosingSettlement = false
 
     var body: some View {
         let snapshot = model.snapshot
@@ -178,8 +175,24 @@ struct LedgerSettingsView: View {
             }
             LedgerDatesSection(model: model)
             Section {
-                Picker("Settlement Currency", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
-                    ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }
+                Button { choosingSettlement = true } label: {
+                    LabeledContent("Settlement Currency") {
+                        HStack(spacing: Spacing.xs) {
+                            Text(CurrencyPresets.label(settlement))
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+                .foregroundStyle(Color(uiColor: .label))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Settlement Currency")
+                .accessibilityValue(CurrencyPresets.label(settlement))
+                .accessibilityAddTraits(.isButton)
+                .sheet(isPresented: $choosingSettlement) {
+                    NavigationStack {
+                        CurrencyPickerView(selection: Binding(get: { settlement }, set: { model.setSettlement($0) }))
+                    }
+                    .presentationBackground(Color.pageBackground)
                 }
             } footer: {
                 Text("Balances are converted to this currency. Changing it clears existing exchange rates.")
