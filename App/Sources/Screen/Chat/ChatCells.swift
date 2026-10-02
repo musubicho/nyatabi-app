@@ -84,7 +84,7 @@ struct AssistantBubbleView: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: isFirst ? 18 : 6, bottomLeadingRadius: isLast ? 18 : 6,
                                            bottomTrailingRadius: 18, topTrailingRadius: 18, style: .continuous)
         HStack {
-            Text(Self.markdown(text))
+            content
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .background(Color.cardBackground, in: shape)
@@ -97,7 +97,13 @@ struct AssistantBubbleView: View {
         .padding(.bottom, isLast ? 4 : 0)
     }
 
-    static func markdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
+    @ViewBuilder
+    private var content: some View {
+        let blocks = ChatMarkdownBlock.parse(text)
+        if blocks.count == 1, case .text(let line) = blocks[0] {
+            Text(line)
+        } else {
+            ChatMarkdownView(blocks: blocks).accessibilityElement(children: .combine)
+        }
     }
 }

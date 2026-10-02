@@ -176,7 +176,8 @@ final class ChatViewController: UIViewController {
         composer.onStop = { [weak self] in self?.session.stop() }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         composer.onNoticeTap = { [weak self] in self?.openNotice() }
-        composer.onModelTap = { [weak self] in self?.openNotice() }
+        composer.modelTitle = ""
+        composer.onModelTap = nil
     }
 
     private func mountComposer() {

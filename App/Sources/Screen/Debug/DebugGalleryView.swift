@@ -9,6 +9,7 @@ enum DebugGallery: String, CaseIterable, Identifiable {
     case expenseRow = "gallery-expense-row"
     case proposal = "gallery-proposal"
     case chat = "gallery-chat"
+    case markdown = "gallery-markdown"
     case mapPreview = "gallery-map-preview"
 
     var id: String { rawValue }
@@ -19,6 +20,7 @@ enum DebugGallery: String, CaseIterable, Identifiable {
         case .expenseRow: "消费行"
         case .proposal: "记账卡片"
         case .chat: "聊天气泡"
+        case .markdown: "AI 消息 Markdown"
         case .mapPreview: "地图预览卡片"
         }
     }
@@ -29,6 +31,7 @@ enum DebugGallery: String, CaseIterable, Identifiable {
         case .expenseRow: "list.bullet.rectangle"
         case .proposal: "square.and.pencil"
         case .chat: "bubble.left.and.bubble.right"
+        case .markdown: "textformat"
         case .mapPreview: "map"
         }
     }
@@ -126,6 +129,22 @@ struct DebugGalleryView: View {
                 ])
             }
             .listRowBackground(Color.clear)
+        case .markdown:
+            ForEach(DebugFixtures.markdownSamples, id: \.title) { sample in
+                Section(sample.title) {
+                    VStack(spacing: 4) {
+                        let segments = Message.segments(sample.text)
+                        ForEach(segments.indices, id: \.self) { index in
+                            AssistantBubbleView(text: segments[index], isFirst: index == 0, isLast: index == segments.count - 1)
+                        }
+                    }
+                    Text(sample.text)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                .listRowBackground(Color.clear)
+            }
         case .mapPreview:
             if let single = f.mapPins.first(where: { $0.expenses.count == 1 }) {
                 Section("单笔") {
@@ -179,6 +198,27 @@ struct DebugFixtures {
         var state: ProposalState
         var payload: @Sendable (DebugFixtures) -> String
     }
+
+    static let markdownSamples: [(title: String, text: String)] = [
+        ("行内样式", "这周一共 **38,200 円**，*大头*是住宿，~~已删除~~，`JPY` 记在原币"),
+        ("链接", "地址在 [Google Maps](https://maps.google.com/?q=Kyoto)，也可以直接打开 https://example.com/a/very/long/path/that/should/wrap/in/the/bubble"),
+        ("列表合并成一个气泡", "按类别：<next/>- 住宿 24000<next/>- 餐饮 6400<next/>- 交通 7800"),
+        ("有序列表", "1. 先确认金额\n2. 再选付款人\n3. 最后记账"),
+        ("中文顿号列表", "1、早餐\n2、午餐\n3、晚餐"),
+        ("空行分段", "第一句话。\n\n第二句话。\n\n第三句话。"),
+        ("单个换行保留", "第一行\n第二行\n第三行"),
+        ("标题", "# 行程\n## 第一天"),
+        ("代码块", "```\nlet total = 38200\n```"),
+        ("表格", "| 项目 | 金额 |\n| --- | ---: |\n| 住宿 | 24000 |\n| **餐饮** | 6400 |\n| 交通 | 7800 |"),
+        ("宽表格", "| 日期 | 商户 | 付款人 | 金额 |\n| --- | --- | :---: | ---: |\n| 10/2 | 6673号小馆 | 我 | 88 |\n| 10/3 | ごちそう焼むすび おにまる 京都四条河原町店 | 百合 | 1,280 |"),
+        ("引用", "> 不吃牛肉\n> 也别排太早"),
+        ("引用 + 正文", "你之前说过：\n\n> 不吃牛肉\n\n所以这家烤肉先跳过"),
+        ("嵌套列表", "1. 京都\n   - 清水寺\n   - 祇园\n2. 大阪"),
+        ("分隔线", "上面\n\n---\n\n下面"),
+        ("转义与符号", "价格 \\*不是\\* 斜体，5 * 3 = 15，_下划线_ 和 a_b_c"),
+        ("混排英文", "The old **824 CNY** card is still there — just *dismiss* it."),
+        ("未闭合标记", "**没闭合的粗体，和 `没闭合的代码"),
+    ]
 
     static let proposals: [ProposalSample] = [
         ProposalSample(title: "待确认 · 全员均分", state: .pending) { f in

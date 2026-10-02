@@ -44,19 +44,12 @@ extension ChatViewController {
             composer.isEnabled = unavailable == nil && !quotaExceeded
         }
         if AISource.current == .lobehub {
-            let name = LobeHub.storedModel?.name ?? "LobeHub"
-            composer.modelTitle = name
-            navigationItem.subtitle = "LobeHub · \(name)"
-            return
+            navigationItem.subtitle = "LobeHub · \(LobeHub.storedModel?.name ?? "LobeHub")"
         }
         #if DEBUG
         if AISource.current == .local {
-            let model = AgentSettings.load().model
-            composer.modelTitle = model
-            navigationItem.subtitle = "本地 AI · \(model)"
-            return
+            navigationItem.subtitle = "本地 AI · \(AgentSettings.load().model)"
         }
         #endif
-        composer.modelTitle = "Musubicho"
     }
 }
