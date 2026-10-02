@@ -17,11 +17,8 @@ struct ProStoreView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { dismiss() } label: {
-                            Image(systemName: "xmark").font(.system(size: 17, weight: .semibold))
-                                .frame(width: 44, height: 44).contentShape(Circle())
-                        }
-                            .buttonStyle(.plain).accessibilityLabel("Close")
+                        Button(role: .close) { dismiss() }
+                            .buttonBorderShape(.circle)
                             .accessibilityIdentifier("pro-close")
                     }
                 }

@@ -42,7 +42,8 @@ struct DebugPaywallPreview: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭", systemImage: "xmark") { dismiss() }
+                    Button(role: .close) { dismiss() }
+                        .buttonBorderShape(.circle)
                 }
             }
         }

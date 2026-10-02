@@ -44,8 +44,10 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["sign-in-lobehub"].isHittable)
         XCTAssertGreaterThan(app.buttons["sign-in-lobehub"].frame.minY, app.buttons["sign-in-apple"].frame.maxY)
         XCTAssertTrue(app.buttons["pro-close"].isHittable)
-        XCTAssertGreaterThanOrEqual(app.buttons["pro-close"].frame.width, 40)
-        XCTAssertGreaterThanOrEqual(app.buttons["pro-close"].frame.height, 40)
+        let close = app.buttons["pro-close"]
+        XCTAssertGreaterThanOrEqual(close.frame.width, 40)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 40)
+        XCTAssertEqual(close.frame.width, close.frame.height, accuracy: 1)
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "pro-sheet-accessibility"
         capture.lifetime = .keepAlways
