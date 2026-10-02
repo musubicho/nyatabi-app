@@ -27,9 +27,12 @@ final class FormAssistant<Draft: Decodable & Sendable> {
     private(set) var proposal: Draft?
     private(set) var pendingSignIn: (text: String, images: [AgentImage])?
     private(set) var revision = 0
+    private(set) var offersUpgrade = false
+    private(set) var offersImageCredits = false
     private var task: Task<Void, Never>?
     private var snapshot = AgentSnapshot()
     private var cloudHistory = Data("[]".utf8)
+    private var cloudHistorySignature: String?
     private let conversationId = EntityID()
 
     init(kind: Kind = .ledger) { self.kind = kind }
@@ -50,6 +53,8 @@ final class FormAssistant<Draft: Decodable & Sendable> {
     func dismissSignIn() { pendingSignIn = nil }
 
     private func run(_ text: String, current: some Encodable, knowsMe: Bool, trip: [String: String], images: [AgentImage]) {
+        offersUpgrade = false
+        offersImageCredits = false
         messages.append(Message(isUser: false, text: ""))
         if let reason = AISource.unavailableReason {
             reply = "\(reason)；你也可以直接填写表单。"
@@ -101,23 +106,30 @@ final class FormAssistant<Draft: Decodable & Sendable> {
 
     private func sendToCloud(_ text: String, form: Data, knowsMe: Bool, trip: [String: String], images: [AgentImage]) {
         task = Task {
-            defer { isRunning = false; task = nil }
+            defer {
+                isRunning = false; task = nil
+                Task { await BillingModel.shared.refresh() }
+            }
             do {
                 let env = AISource.cloudContext()
-                let frame: [String: Any] = [
+                var frame: [String: Any] = [
                     "type": "ledgerForm.start", "text": text, "knowsMe": knowsMe, "kind": kind.rawValue, "trip": trip,
                     "images": images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] },
                     "form": try JSONSerialization.jsonObject(with: form),
                     "history": try JSONSerialization.jsonObject(with: cloudHistory),
                     "env": ["locale": env.locale, "timeZone": env.timeZone, "actorId": env.actorId.description],
                 ]
+                if let cloudHistorySignature { frame["historySignature"] = cloudHistorySignature }
                 var outcome: (String, String?) = ("aborted", nil)
                 for try await frame in try await AppServices.agentSocket.ledgerForm(try JSONSerialization.data(withJSONObject: frame)) {
                     try Task.checkCancellation()
                     let raw = try JSONSerialization.jsonObject(with: frame.raw) as? [String: Any] ?? [:]
                     if frame.type == "ledgerForm.settled" {
                         outcome = (frame.result?.status ?? "failed", frame.result?.error)
-                        if let history = raw["history"] { cloudHistory = try JSONSerialization.data(withJSONObject: history) }
+                        if let history = raw["history"], let signature = raw["historySignature"] as? String {
+                            cloudHistory = try JSONSerialization.data(withJSONObject: history)
+                            cloudHistorySignature = signature
+                        }
                     } else if let draft = (raw["event"] as? [String: Any])?["draft"] {
                         try receive(try JSONDecoder().decode(Draft.self, from: JSONSerialization.data(withJSONObject: draft)))
                     } else if frame.event?.type == "segment", let segment = frame.event?.text {
@@ -132,6 +144,11 @@ final class FormAssistant<Draft: Decodable & Sendable> {
             } catch is CancellationError {
                 settleStopped()
             } catch {
+                if case AgentSocketError.server(let code, _, let plan, _) = error,
+                   code == "imageQuotaExceeded" || (code == "quotaExceeded" && plan != "pro") {
+                    offersUpgrade = true
+                    offersImageCredits = code == "imageQuotaExceeded"
+                }
                 settleFailed(error.localizedDescription)
             }
         }

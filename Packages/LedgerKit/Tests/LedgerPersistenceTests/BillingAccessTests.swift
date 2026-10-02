@@ -1,0 +1,74 @@
+import Foundation
+import GRDB
+import LedgerDomain
+@testable import LedgerPersistence
+import Testing
+
+@Test func ledgerSlotsExcludeInvitationsAndAreReleasedByCompletionAndDeletion() throws {
+    let store = try LedgerStore.inMemory()
+    let peer = try LedgerStore.inMemory()
+    let first = try store.createLedger(name: "日常", currency: "CNY", myName: "我").ledger
+    let second = try store.createLedger(name: "旅行", currency: "CNY").ledger
+    _ = try peer.createLedger(name: "朋友的旅行", currency: "CNY", myName: "朋友")
+    let remote = try peer.writer.read { try SyncAction.fetchAll($0) }
+    #expect(try store.applyRemote(remote).isEmpty)
+    #expect(try store.ownedActiveLedgers().count == 2)
+    #expect(throws: BillingAccessError.ledgerLimit) { try store.createLedger(name: "第三本", currency: "CNY") }
+    try store.archiveLedger(id: first.id)
+    _ = try store.createLedger(name: "新旅行", currency: "CNY")
+    #expect(throws: BillingAccessError.ledgerLimit) { try store.unarchiveLedger(id: first.id) }
+    #expect(try store.writer.read { try Ledger.fetchOne($0, key: first.id)?.archivedAt } != nil)
+    try store.deleteLedger(id: second.id)
+    try store.unarchiveLedger(id: first.id)
+    #expect(throws: BillingAccessError.ledgerLimit) { try store.restoreLedger(id: second.id) }
+}
+
+@Test func proExpiryPreservesWritesAndLinkedDeviceLedgersShareTheLimit() throws {
+    let store = try LedgerStore.inMemory()
+    let peer = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "日常", currency: "CNY", myName: "我")
+    _ = try peer.createLedger(name: "另一台设备", currency: "CNY", myName: "我")
+    _ = try store.applyRemote(peer.writer.read { try SyncAction.fetchAll($0) })
+    try store.setBillingActors([peer.actorId])
+    #expect(throws: BillingAccessError.ledgerLimit) { try store.createLedger(name: "第三本", currency: "CNY") }
+    try store.setBillingAccess(proExpiresAt: Date().addingTimeInterval(3600))
+    _ = try store.createLedger(name: "第三本", currency: "CNY")
+    try store.setBillingAccess(proExpiresAt: Date().addingTimeInterval(-1))
+    #expect(try !store.hasProAccess())
+    #expect(try store.ownedActiveLedgers().count == 3)
+    _ = try store.createExpense(ExpenseDraft(ledgerId: ledger.id, merchant: "午饭", occurredAt: Date(), currency: "CNY",
+        lines: [LineDraft(name: "合计", amountMinor: 1200, consumers: [ConsumerDraft(me.id)])], payments: [PaymentDraft(me.id, amountMinor: 1200)]))
+    #expect(throws: BillingAccessError.ledgerLimit) { try store.createLedger(name: "第四本", currency: "CNY") }
+    // Remote merges keep already-created data, including offline overages.
+    try peer.setBillingAccess(proExpiresAt: .distantFuture)
+    _ = try peer.createLedger(name: "离线新建", currency: "CNY")
+    _ = try store.applyRemote(peer.writer.read { try SyncAction.fetchAll($0) })
+    #expect(try store.ownedActiveLedgers().count == 4)
+}
+
+@Test func completionBlocksNewExpensesAndPlansButAllowsCorrections() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "旅行", currency: "CNY", myName: "我")
+    var draft = ExpenseDraft(ledgerId: ledger.id, merchant: "午饭", occurredAt: Date(), currency: "CNY",
+        lines: [LineDraft(name: "合计", amountMinor: 1200, consumers: [ConsumerDraft(me.id)])], payments: [PaymentDraft(me.id, amountMinor: 1200)])
+    let expense = try store.createExpense(draft)
+    try store.archiveLedger(id: ledger.id)
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.createExpense(draft) }
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .sight, title: "公园")) }
+    draft.merchant = "午饭修正"
+    _ = try store.updateExpense(id: expense.id, draft, expectedVersion: expense.version)
+    #expect(try store.editableExpense(id: expense.id).draft.merchant == "午饭修正")
+}
+
+@Test func aiLedgerConfirmationChecksTheSameLimitAndKeepsThePendingCard() throws {
+    let store = try LedgerStore.inMemory()
+    _ = try store.createLedger(name: "日常", currency: "CNY", myName: "我")
+    _ = try store.createLedger(name: "旅行", currency: "CNY")
+    let conversation = try store.openConversation(scope: .home)
+    let card = Message(id: EntityID(), conversationId: conversation.id, role: .assistant, text: "", status: .complete,
+        createdAt: Date(), updatedAt: Date(), kind: .ledgerProposal,
+        payload: #"{"name":"新旅行","currency":"CNY","members":[]}"#, proposalState: .pending)
+    try store.writer.write { try card.insert($0) }
+    #expect(throws: BillingAccessError.ledgerLimit) { try store.acceptLedgerProposal(messageId: card.id) }
+    #expect(try store.writer.read { try Message.fetchOne($0, key: card.id)?.proposalState } == .pending)
+}

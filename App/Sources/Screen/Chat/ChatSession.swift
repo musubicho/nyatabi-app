@@ -67,6 +67,12 @@ final class ChatSession {
 
     private func bindCloud() {
         cloud?.onChange = { [weak self] in self?.onStreamingStateChange?() }
+        cloud?.onFinish = { [weak self] in
+            Task {
+                await BillingModel.shared.refresh()
+                self?.onStreamingStateChange?()
+            }
+        }
         cloud?.onConversationChange = { [weak self] in
             guard let self, let cloud = self.cloud else { return }
             conversation = cloud.conversation

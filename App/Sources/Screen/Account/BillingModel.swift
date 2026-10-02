@@ -1,5 +1,6 @@
 import Foundation
 import LedgerSync
+import LedgerPersistence
 import Observation
 import StoreKit
 
@@ -7,12 +8,27 @@ import StoreKit
 final class BillingModel {
     static let shared = BillingModel()
     static let productIds = ["dev.innei.musubicho.pro.monthly", "dev.innei.musubicho.pro.yearly"]
+    static let creditProductId = "dev.innei.musubicho.credits.images100"
 
-    private(set) var status: BillingStatus?
+    private static let cacheKey = "billing.status"
+    private(set) var status: BillingStatus? = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? JSONDecoder().decode(BillingStatus.self, from: $0) }
     var message: String?
     private var updates: Task<Void, Never>?
 
-    var isPro: Bool { status?.plan == .pro }
+    var isPro: Bool { session != nil && ((try? AppServices.store.hasProAccess()) ?? false) }
+
+    private func remember(_ status: BillingStatus) throws {
+        try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt)
+        UserDefaults.standard.set(try JSONEncoder().encode(status), forKey: Self.cacheKey)
+        self.status = status
+        message = nil
+    }
+
+    func signedOut() throws {
+        try AppServices.store.setBillingAccess(proExpiresAt: nil)
+        status = nil
+        UserDefaults.standard.removeObject(forKey: Self.cacheKey)
+    }
 
     private var session: String? {
         Keychain.read(account: AccountModel.sessionKey).flatMap { $0.isEmpty ? nil : $0 }
@@ -27,26 +43,38 @@ final class BillingModel {
 
     func refresh() async {
         guard let session else { return status = nil }
-        do { status = try await AppServices.relay.billingStatus(sessionToken: session) } catch { message = error.localizedDescription }
+        do {
+            let current = try await AppServices.relay.billingStatus(sessionToken: session)
+            guard self.session == session else { return }
+            try remember(current)
+        } catch { message = error.localizedDescription }
         for await result in Transaction.unfinished { await record(result) }
     }
 
-    func record(_ result: VerificationResult<Transaction>) async {
-        guard let session else { return }
+    @discardableResult
+    func record(_ result: VerificationResult<Transaction>) async -> Bool {
+        guard let session else { return false }
         do {
-            status = try await AppServices.relay.recordTransaction(sessionToken: session, signedTransaction: result.jwsRepresentation)
-            message = nil
+            let current = try await AppServices.relay.recordTransaction(sessionToken: session, signedTransaction: result.jwsRepresentation)
+            guard self.session == session else { return false }
+            try remember(current)
             if case .verified(let transaction) = result { await transaction.finish() }
+            return true
         } catch RelayError.rejected(409, _) {
-            message = "这个订阅已属于另一个 Musubicho 账号。"
+            message = "这笔购买已属于另一个 Musubicho 账号。"
         } catch {
             message = error.localizedDescription
         }
+        return false
     }
 
     func restore() async {
         do { try await AppStore.sync() } catch { return message = error.localizedDescription }
-        for await result in Transaction.currentEntitlements { await record(result) }
+        var failure: String?
+        for await result in Transaction.all {
+            if !(await record(result)) { failure = message }
+        }
         await refresh()
+        if let failure { message = failure }
     }
 }

@@ -34,6 +34,7 @@ extension LedgerStore {
 
     @discardableResult
     static func insertPlan(_ db: Database, _ draft: PlanDraft, actorId: EntityID) throws -> Plan {
+        try requireOpenLedgerForNewEntry(db, ledgerId: draft.ledgerId)
         let now = Date()
         let plan = Plan(id: EntityID(), draft: try validated(db, draft), createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try plan.insert(db)

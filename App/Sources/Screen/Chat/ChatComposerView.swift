@@ -109,6 +109,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var showsAttachments = true { didSet { if showsAttachments != oldValue { update() } } }
     var isStreaming = false { didSet { update() } }
     var isEnabled = true { didSet { update() } }
+    var canSend = true { didSet { update() } }
     var notice: String? { didSet { update() } }
     var noticeAction: String? { didSet { update() } }
     var modelTitle = "" { didSet { update() } }
@@ -362,7 +363,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         send.accessibilityLabel = isStreaming ? "停止生成" : "发送给饭团"
-        send.isEnabled = isEnabled && (isStreaming || hasContent || !attachments.isEmpty)
+        send.isEnabled = isEnabled && (isStreaming || (canSend && (hasContent || !attachments.isEmpty)))
         if send.isEnabled && !isStreaming { sendFeedback.prepare() }
         sendVisual.render(isStreaming ? .stop : .send)
         sendVisual.alpha = send.isEnabled ? 1 : 0.35

@@ -166,6 +166,8 @@ final class HomeViewController: UICollectionViewController {
     }
 
     func create(_ kind: CreateLedgerView.Kind) {
+        do { try AppServices.store.requireLedgerSlot() }
+        catch { showError(error); return }
         let me = try? AppServices.store.profile()
         let form = CreateLedgerView(kind: kind, me: me) { [weak self] input in
             let (ledger, _) = try AppServices.store.createLedger(
@@ -197,6 +199,7 @@ final class HomeViewController: UICollectionViewController {
     }
 
     func showError(_ error: Error, offersAISettings: Bool = false) {
+        if showLedgerLimit(error) { return }
         let alert = UIAlertController(title: "没能完成", message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default))
         if offersAISettings { alert.addLocalAISettings(from: self) }

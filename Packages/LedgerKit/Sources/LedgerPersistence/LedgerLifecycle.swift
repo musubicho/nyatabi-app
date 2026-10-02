@@ -48,7 +48,11 @@ extension LedgerStore {
             guard var ledger = try Ledger.fetchOne(db, key: id.description), (ledger.deletedAt != nil) == deleted else {
                 throw LedgerLifecycleError.notFound
             }
+            let wasActive = ledger.deletedAt == nil && ledger.archivedAt == nil
             change(&ledger)
+            if !wasActive, ledger.deletedAt == nil, ledger.archivedAt == nil {
+                try Self.requireLedgerSlot(db, creator: ledger.createdBy, now: clock())
+            }
             ledger.updatedAt = Date()
             ledger.updatedBy = actorId
             ledger.version += 1

@@ -40,10 +40,25 @@ public struct ServerFrame: Decodable, Sendable {
     }
 }
 
-public enum AgentSocketError: Error, Equatable, Sendable {
+public enum AgentSocketError: Error, Equatable, Sendable, LocalizedError {
     case server(code: String, message: String, plan: String?, resetsAt: Double?)
     case closed(Int)
     case offline
+
+    public var errorDescription: String? {
+        switch self {
+        case .server(let code, let message, let plan, let resetsAt):
+            if code == "imageQuotaExceeded" || code == "quotaExceeded" {
+                let label = code == "imageQuotaExceeded" ? (plan == "pro" ? "本期图片识别额度不足" : "今日免费图片识别额度不足") : "本期 AI 额度已用完"
+                let reset = resetsAt.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.month().day().hour().minute()) }
+                return reset.map { "\(label)，\($0)重置。仍可手动记账。" } ?? label
+            }
+            return message.isEmpty ? code : message
+        case .closed(4401): return "登录已过期，请重新登录"
+        case .closed: return "AI 暂不可用"
+        case .offline: return "网络不可用，请联网后重试"
+        }
+    }
 }
 
 public protocol AgentSocketConnection: Sendable {

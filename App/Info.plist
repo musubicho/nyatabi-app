@@ -50,6 +50,8 @@
 	<string>拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给你配置的 AI 服务进行识别。</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。</string>
+	<key>SKIncludeConsumableInAppPurchaseHistory</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -32,6 +32,7 @@ struct CreateLedgerView: View {
     @State private var myName = ""
     @State private var cover: String?
     @State private var error: String?
+    @State private var showsLedgerLimit = false
     @State private var datesIgnored = false
     @State private var assistant = CreateLedgerAssistant()
     @State private var instruction = ""
@@ -79,6 +80,7 @@ struct CreateLedgerView: View {
                 }
             }
             .onDisappear { assistant.stop() }
+            .sheet(isPresented: $showsLedgerLimit) { LedgerLimitView() }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
             .navigationTitle(isTrip ? "新旅行" : "新账本")
@@ -193,7 +195,10 @@ struct CreateLedgerView: View {
 
     private func create() {
         addMember()
-        do { try onCreate(currentInput) } catch { self.error = error.localizedDescription }
+        do { try onCreate(currentInput) } catch {
+            self.error = error.localizedDescription
+            if error as? BillingAccessError == .ledgerLimit { showsLedgerLimit = true }
+        }
     }
 
     private var currentInput: NewLedgerInput {

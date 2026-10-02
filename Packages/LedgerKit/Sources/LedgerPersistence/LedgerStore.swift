@@ -19,6 +19,7 @@ public final class LedgerStore: Sendable {
             if let highest = try Migrations.highestEntityID(db) { EntityID.advance(beyond: highest) }
         }
         try writer.write { db in
+            try db.execute(sql: "INSERT OR IGNORE INTO billingActor (actorId) VALUES (?)", arguments: [actorId.description])
             try Self.failInterruptedStreams(db)
             try Self.backfillProfile(db, actorId: actorId)
             try SyncLog.backfill(db)
@@ -59,6 +60,7 @@ public final class LedgerStore: Sendable {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerInputError.emptyName }
         try validateDates(startsOn, endsOn)
+        try requireLedgerSlot(db, creator: actorId)
         let given = myName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let stored = try Profile.fetchOne(db, key: actorId.description)
         guard let myName = given.flatMap({ $0.isEmpty ? nil : $0 }) ?? stored?.displayName else { throw LedgerInputError.unknownMe }
@@ -118,6 +120,7 @@ public final class LedgerStore: Sendable {
     }
 
     static func insertExpense(_ db: Database, _ draft: ExpenseDraft, actorId: EntityID) throws -> Expense {
+        try requireOpenLedgerForNewEntry(db, ledgerId: draft.ledgerId)
         let draft = try resolveNewGuests(db, draft, actorId: actorId)
         let participantIds = try Participant
             .filter(Column("ledgerId") == draft.ledgerId.description && Column("deletedAt") == nil)

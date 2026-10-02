@@ -5,8 +5,8 @@ import UIKit
 
 extension ChatViewController {
     func openNotice() {
-        if quotaExceeded, BillingModel.shared.status?.plan != .pro {
-            present(UIHostingController(rootView: ProStoreView { [weak self] in
+        if quotaExceeded, !composer.attachments.isEmpty || !BillingModel.shared.isPro {
+            present(UIHostingController(rootView: ProStoreView(purchase: composer.attachments.isEmpty ? .pro : .credits) { [weak self] in
                 self?.session.cloud?.clearQuota()
                 self?.setNeedsUpdateProperties()
             }), animated: true)
@@ -23,11 +23,24 @@ extension ChatViewController {
 
     var quotaExceeded: Bool {
         guard session.cloud != nil else { return false }
-        return session.cloud?.quota != nil || (BillingModel.shared.status?.percentUsed ?? 0) >= 100
+        let status = BillingModel.shared.status
+        if !composer.attachments.isEmpty {
+            return status.map { ($0.images.resetsAt > Date() ? $0.images.remaining : $0.images.limit) + $0.imageCredits < composer.attachments.count }
+                ?? ((session.cloud?.imageQuota?.resetsAt ?? .distantPast) > Date())
+        }
+        return (session.cloud?.quota?.resetsAt ?? .distantPast) > Date()
+            || (status.map { $0.resetsAt > Date() && $0.percentUsed >= 100 } ?? false)
     }
 
     var quotaNotice: String? {
         guard quotaExceeded else { return nil }
+        if !composer.attachments.isEmpty {
+            let quota = session.cloud?.imageQuota
+            let pro = quota?.isPro ?? BillingModel.shared.isPro
+            let reset = quota?.resetsAt ?? BillingModel.shared.status?.images.resetsAt
+            let time = reset.map { $0.formatted(.dateTime.month().day().hour().minute()) } ?? ""
+            return "\(pro ? "本期" : "今日免费")图片识别额度不足，\(time)重置 · 加购额度"
+        }
         let pro = session.cloud?.quota?.isPro ?? (BillingModel.shared.status?.plan == .pro)
         let resetsAt = session.cloud?.quota?.resetsAt ?? BillingModel.shared.status?.resetsAt
         let day = resetsAt.map { $0.formatted(.dateTime.month().day()) } ?? ""
@@ -36,6 +49,7 @@ extension ChatViewController {
 
     override func updateProperties() {
         super.updateProperties()
+        composer.canSend = !quotaExceeded
         if session.fakeReply != nil {
             composer.notice = nil
             composer.isEnabled = true
@@ -51,7 +65,7 @@ extension ChatViewController {
             let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? "AI 暂不可用" : nil)
             composer.notice = unavailable ?? quotaNotice
             composer.noticeAction = nil
-            composer.isEnabled = unavailable == nil && !quotaExceeded
+            composer.isEnabled = unavailable == nil
         }
         if AISource.current == .lobehub {
             navigationItem.subtitle = "LobeHub · \(LobeHub.storedModel?.name ?? "LobeHub")"

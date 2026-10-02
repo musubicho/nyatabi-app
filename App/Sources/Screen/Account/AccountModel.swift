@@ -101,6 +101,7 @@ final class AccountModel {
     }
 
     private static func forgetSession() async {
+        try? BillingModel.shared.signedOut()
         if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
@@ -155,10 +156,12 @@ final class AccountModel {
     }
 
     private nonisolated static func syncAccount(_ account: RelayAccount) async throws {
+        try AppServices.store.setBillingActors(account.deviceIds)
         try await AppServices.sync.shareLocalLedgers()
         try await AppServices.sync.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
         await AppServices.startSyncIfNeeded()
         await CloudImporter.shared.start(force: true)
+        await BillingModel.shared.refresh()
     }
 
     private static func bind(_ session: String, conflict: Error?) async throws -> RelayAccount {

@@ -31,6 +31,8 @@ public final class CloudChat {
     public private(set) var isRunning = false
     public private(set) var isConnected = true
     public private(set) var quota: CloudQuota?
+    public private(set) var imageQuota: CloudQuota?
+    public var onFinish: (() -> Void)?
     public private(set) var isUnavailable = false
     public var onChange: (() -> Void)?
     public var onConversationChange: (() -> Void)?
@@ -115,6 +117,7 @@ public final class CloudChat {
 
     public func clearQuota() {
         quota = nil
+        imageQuota = nil
         isUnavailable = false
         onChange?()
     }
@@ -243,6 +246,9 @@ public final class CloudChat {
         case is CancellationError: return "已停止"
         case AgentSocketError.server(let code, let message, let plan, let resetsAt):
             switch code {
+            case "imageQuotaExceeded":
+                imageQuota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt.map { Date(timeIntervalSince1970: $0 / 1000) })
+                return error.localizedDescription
             case "quotaExceeded":
                 quota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt.map { Date(timeIntervalSince1970: $0 / 1000) })
                 return plan == "pro" ? "本期 AI 额度已用完" : "本月免费 AI 额度已用完"
@@ -358,5 +364,6 @@ public final class CloudChat {
         texts.removeAll()
         finished.removeAll()
         onChange?()
+        onFinish?()
     }
 }

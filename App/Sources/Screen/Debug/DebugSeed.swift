@@ -37,6 +37,9 @@ enum DebugSeed {
     static func seedIfEmpty(_ store: LedgerStore) throws {
         let hasLedger = try store.writer.read { try Ledger.fetchCount($0) > 0 }
         guard !hasLedger else { return }
+        let proExpiresAt = try store.writer.read { try Date.fetchOne($0, sql: "SELECT proExpiresAt FROM billingAccess WHERE id = 1") }
+        try store.setBillingAccess(proExpiresAt: .distantFuture)
+        defer { try? store.setBillingAccess(proExpiresAt: proExpiresAt) }
         let (ledger, innei) = try store.createLedger(name: "日本旅行 2026.09", currency: "JPY", settlementCurrency: "CNY", myName: "innei")
         let willow = try store.addParticipant(ledgerId: ledger.id, name: "willow")
         let nuka = try store.addParticipant(ledgerId: ledger.id, name: "nuka")

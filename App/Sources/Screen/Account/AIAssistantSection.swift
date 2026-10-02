@@ -56,6 +56,7 @@ private struct LobeHubSourceSections: View {
                 .listRowBackground(Color.cardBackground)
                 if choice == AISource.lobehub.rawValue {
                     LobeHubSection()
+                    BillingSection(showsHeader: true, showsCloudUsage: false, onShowMemory: onShowMemory)
                 } else {
                     BillingSection(showsHeader: false, onShowMemory: onShowMemory)
                 }

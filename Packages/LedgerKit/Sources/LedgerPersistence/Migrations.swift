@@ -214,6 +214,13 @@ enum Migrations {
         migrator.registerMigration("participant-guest-v1") { db in
             try db.execute(sql: "ALTER TABLE participant ADD COLUMN isGuest BOOLEAN NOT NULL DEFAULT 0 CHECK (isGuest IN (0, 1))")
         }
+        migrator.registerMigration("billing-access-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE billingAccess (id INTEGER PRIMARY KEY CHECK (id = 1), proExpiresAt DATETIME);
+                INSERT INTO billingAccess (id) VALUES (1);
+                CREATE TABLE billingActor (actorId INTEGER PRIMARY KEY NOT NULL);
+                """)
+        }
         return migrator
     }
 

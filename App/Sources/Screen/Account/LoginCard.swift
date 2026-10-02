@@ -72,13 +72,15 @@ struct LoginInlineCard: View {
 struct LoginButtons: View {
     var compact = false
     var height: CGFloat
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var account = AccountModel.shared
     @State private var lobehub = LobeHubAccount.shared
     @State private var pending: AccountModel.Provider?
 
     var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: compact ? Spacing.s : Spacing.m))
         VStack(spacing: Spacing.s) {
-            HStack(spacing: compact ? Spacing.s : Spacing.m) {
+            layout {
                 Button {
                     pending = .apple
                     account.signInWithApple()
@@ -113,7 +115,7 @@ struct LoginButtons: View {
 
     @ViewBuilder
     private func icon(_ provider: AccountModel.Provider, @ViewBuilder _ image: () -> some View) -> some View {
-        if account.isBusy, pending == provider { ProgressView() } else { image() }
+        if account.isBusy, pending == provider { ProgressView() } else { image().font(.system(size: compact ? 20 : 22)) }
     }
 
     #if DEBUG

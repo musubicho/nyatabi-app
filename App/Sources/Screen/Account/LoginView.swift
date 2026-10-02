@@ -146,7 +146,7 @@ enum LoginStage: CaseIterable {
     ]
 }
 
-private struct PerforatedEdge: Shape {
+struct PerforatedEdge: Shape {
     func path(in rect: CGRect) -> Path {
         let radius: CGFloat = 7
         let pitch: CGFloat = 20

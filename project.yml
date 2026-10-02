@@ -57,6 +57,7 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        SKIncludeConsumableInAppPurchaseHistory: true
         CFBundleURLTypes:
           - CFBundleURLName: dev.innei.musubicho.join
             CFBundleURLSchemes: [musubicho]

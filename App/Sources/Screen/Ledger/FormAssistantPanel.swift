@@ -42,6 +42,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var namespace
     @State private var expanded = false
+    @State private var showsStore = false
     @State private var large = false
     @GestureState(resetTransaction: Transaction(animation: FormAssistantMotion.spring)) private var drag: CGFloat = 0
     @State private var transcriptHeight: CGFloat = 0
@@ -92,6 +93,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         .background(Color.pageBackground.opacity(showsHeader ? 0 : 1))
         .overlay(alignment: .topLeading) { flyingBubble }
         .coordinateSpace(.named(Self.space))
+        .sheet(isPresented: $showsStore) { ProStoreView(purchase: assistant.offersImageCredits ? .credits : .pro) }
         .onChange(of: assistant.messages.count) { old, new in
             guard new > old, flight == nil, !expanded else { return }
             expand()
@@ -151,6 +153,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                             .accessibilityHidden(flight != nil)
                     }
                     Color.clear.frame(height: 1).id("form-assistant-bottom")
+                    if assistant.offersUpgrade { Button(assistant.offersImageCredits ? "加购识别额度" : "升级 Pro") { showsStore = true } }
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.vertical, Spacing.s)

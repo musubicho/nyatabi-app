@@ -33,15 +33,40 @@ public struct RelayAccount: Hashable, Sendable, Decodable {
     public var ledgerIds: [EntityID]
 }
 
-public struct BillingStatus: Sendable, Equatable, Decodable {
-    public enum Plan: String, Sendable, Decodable { case free, pro }
+public struct BillingStatus: Sendable, Equatable, Codable {
+    public enum Plan: String, Sendable, Codable { case free, pro }
+    public struct Images: Sendable, Equatable, Codable {
+        public var limit: Int
+        public var used: Int
+        public var remaining: Int
+        public var resetsAt: Date
+
+        private enum CodingKeys: String, CodingKey { case limit, used, remaining, resetsAt }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            limit = try c.decode(Int.self, forKey: .limit)
+            used = try c.decode(Int.self, forKey: .used)
+            remaining = try c.decode(Int.self, forKey: .remaining)
+            resetsAt = Date(timeIntervalSince1970: Double(try c.decode(Int64.self, forKey: .resetsAt)) / 1000)
+        }
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(limit, forKey: .limit)
+            try c.encode(used, forKey: .used)
+            try c.encode(remaining, forKey: .remaining)
+            try c.encode(Int64(resetsAt.timeIntervalSince1970 * 1000), forKey: .resetsAt)
+        }
+    }
     public var plan: Plan
     public var percentUsed: Int
     public var memoryPercentUsed: Int
     public var resetsAt: Date
     public var appAccountToken: UUID
+    public var proExpiresAt: Date?
+    public var images: Images
+    public var imageCredits: Int
 
-    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken }
+    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -50,6 +75,21 @@ public struct BillingStatus: Sendable, Equatable, Decodable {
         memoryPercentUsed = try container.decodeIfPresent(Int.self, forKey: .memoryPercentUsed) ?? 0
         resetsAt = Date(timeIntervalSince1970: Double(try container.decode(Int64.self, forKey: .resetsAt)) / 1000)
         appAccountToken = try container.decode(UUID.self, forKey: .appAccountToken)
+        proExpiresAt = try container.decodeIfPresent(Int64.self, forKey: .proExpiresAt).map { Date(timeIntervalSince1970: Double($0) / 1000) }
+        images = try container.decode(Images.self, forKey: .images)
+        imageCredits = try container.decode(Int.self, forKey: .imageCredits)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(plan, forKey: .plan)
+        try c.encode(percentUsed, forKey: .percentUsed)
+        try c.encode(memoryPercentUsed, forKey: .memoryPercentUsed)
+        try c.encode(Int64(resetsAt.timeIntervalSince1970 * 1000), forKey: .resetsAt)
+        try c.encode(appAccountToken, forKey: .appAccountToken)
+        try c.encodeIfPresent(proExpiresAt.map { Int64($0.timeIntervalSince1970 * 1000) }, forKey: .proExpiresAt)
+        try c.encode(images, forKey: .images)
+        try c.encode(imageCredits, forKey: .imageCredits)
     }
 }
 
@@ -173,7 +213,7 @@ public final class RelayClient: Sendable {
     }
 
     public func billingStatus(sessionToken: String) async throws -> BillingStatus {
-        try await request("GET", "billing/status", body: nil, token: sessionToken, as: BillingStatus.self).value
+        try await request("GET", "billing/status", query: ["timeZone": TimeZone.current.identifier], body: nil, token: sessionToken, as: BillingStatus.self).value
     }
 
     public func recordTransaction(sessionToken: String, signedTransaction: String) async throws -> BillingStatus {

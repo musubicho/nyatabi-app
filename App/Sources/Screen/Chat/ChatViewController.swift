@@ -163,7 +163,7 @@ final class ChatViewController: UIViewController {
         composer.onTextChange = nil
         composer.onFocusChange = nil
         composer.leadingChip = nil
-        composer.onAttachmentsChange = nil
+        composer.onAttachmentsChange = { [weak self] in self?.setNeedsUpdateProperties() }
         composer.showsAttachments = true
         composer.attachmentMenu = composer.photoMenu
         composer.attachmentLabel = "添加照片"

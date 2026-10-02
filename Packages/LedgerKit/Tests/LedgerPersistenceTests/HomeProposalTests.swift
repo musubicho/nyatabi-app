@@ -32,8 +32,9 @@ private struct World {
     let osaka: Ledger
     let home: Conversation
 
-    init() throws {
+    init(pro: Bool = false) throws {
         store = try LedgerStore.inMemory()
+        if pro { try store.setBillingAccess(proExpiresAt: .distantFuture) }
         try store.setProfileName("innei")
         okinawa = try store.createLedger(name: "冲绳", currency: "JPY", members: ["百合"]).ledger
         osaka = try store.createLedger(name: "大阪", currency: "JPY").ledger
@@ -59,7 +60,7 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
 }
 
 @Test func acceptingLedgerProposalCreatesLedgerOnceWithReference() throws {
-    let w = try World()
+    let w = try World(pro: true)
     let proposal: [String: Any] = ["name": "京都 2026.11", "note": "赏枫", "currency": "JPY", "settlementCurrency": "CNY",
                                    "members": ["百合", "阿猫"], "startsOn": "2026-11-20", "endsOn": "2026-11-23"]
     let execution = try call(w.store, conversation: w.home.id, tool: "propose_ledger", args: proposal)
@@ -74,7 +75,7 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
 }
 
 @Test func acceptingTripProposalSetsItsTimeZoneAndUnbookedStays() throws {
-    let w = try World()
+    let w = try World(pro: true)
     let proposal: [String: Any] = ["name": "冲绳 2027", "currency": "JPY", "members": ["百合"], "startsOn": "2027-01-08", "endsOn": "2027-01-12",
                                    "timeZone": "Asia/Tokyo",
                                    "stays": [["area": "那霸", "checkIn": "2027-01-08", "checkOut": "2027-01-10"], ["area": "恩纳", "checkIn": "2027-01-10", "checkOut": "2027-01-12"]]]
@@ -116,7 +117,7 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
 }
 
 @Test func storedProfileWinsOverModelSuppliedName() throws {
-    let w = try World()
+    let w = try World(pro: true)
     let execution = try call(w.store, conversation: w.home.id, tool: "propose_ledger", args: ["name": "京都", "currency": "JPY", "members": ["百合"], "myName": "我"])
     let ledger = try w.store.acceptLedgerProposal(messageId: #require(execution.proposalId))
     #expect(Set(try w.store.participants(ledgerId: ledger.id).map(\.name)) == ["innei", "百合"])

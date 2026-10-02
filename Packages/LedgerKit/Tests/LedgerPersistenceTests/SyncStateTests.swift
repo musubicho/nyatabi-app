@@ -142,6 +142,7 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
 
 @Test func deletingTheAccountFreesSoloLedgersAndLeavesTheRestToSync() throws {
     let store = try LedgerStore.inMemory()
+    try store.setBillingAccess(proExpiresAt: .distantFuture)
     let (solo, me) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     let (shared, _) = try store.createLedger(name: "聚餐", currency: "CNY", myName: "innei")
     let (local, _) = try store.createLedger(name: "日常", currency: "CNY", myName: "innei")
