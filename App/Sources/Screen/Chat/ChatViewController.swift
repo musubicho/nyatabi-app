@@ -17,7 +17,7 @@ final class ChatViewController: UIViewController {
     let session: ChatSession
     private var messages: [EntityID: Message] = [:]
     private var observation: AnyDatabaseCancellable?
-    private var collectionView: UICollectionView!
+    private var collectionView: ChatCollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     let composer: ChatComposerView
     private var pendingSend: (EntityID, ChatSendOrigin)?
@@ -26,6 +26,9 @@ final class ChatViewController: UIViewController {
     private var revisingCard: EntityID?
     private var pinnedToBottom = true
     private var anchoredMessageId: EntityID?
+    // Keep the occupied viewport when a status row disappears or a card contracts.
+    // Released by the next user turn, just like the space below its top anchor.
+    private var minimumBottomOffset: CGFloat?
     var placeLookups: [EntityID: PlaceLookup] = [:]
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
@@ -119,11 +122,14 @@ final class ChatViewController: UIViewController {
     private func updateBottomInset() {
         guard composer.window != nil, view.window != nil else { return }
         let base = max(0, view.bounds.maxY - composer.convert(composer.bounds, to: view).minY - view.safeAreaInsets.bottom) + 8
+        let naturalBottom = collectionView.contentSize.height - collectionView.bounds.height + collectionView.safeAreaInsets.bottom + base
         var space: CGFloat = 0
         if let id = anchoredMessageId, let index = dataSource.indexPath(for: Item(id: id)),
            let frame = collectionView.layoutAttributesForItem(at: index)?.frame {
-            let naturalBottom = collectionView.contentSize.height - collectionView.bounds.height + collectionView.safeAreaInsets.bottom + base
             space = max(0, frame.minY - collectionView.adjustedContentInset.top - naturalBottom)
+        }
+        if let minimumBottomOffset {
+            space = max(space, minimumBottomOffset - naturalBottom)
         }
         let bottom = base + space
         guard collectionView.contentInset.bottom != bottom else { return }
@@ -133,6 +139,7 @@ final class ChatViewController: UIViewController {
 
     // Offscreen rows only have estimated heights; they self-size once scrolled into view and grow contentSize, so repeat until the offset settles.
     private func scrollToBottom() {
+        collectionView.preservedOffset = nil
         for _ in 0..<4 {
             let inset = collectionView.adjustedContentInset
             let y = max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
@@ -146,7 +153,9 @@ final class ChatViewController: UIViewController {
         var config = UICollectionLayoutListConfiguration(appearance: .plain)
         config.showsSeparators = false
         config.backgroundColor = .pageBackground
-        collectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewCompositionalLayout.list(using: config))
+        let list = ChatCollectionView(frame: .zero, collectionViewLayout: UICollectionViewCompositionalLayout.list(using: config))
+        collectionView = list
+        list.onLayout = { [weak self] in self?.updateBottomInset() }
         collectionView.keyboardDismissMode = .interactive
         collectionView.delegate = self
         composer.attachScrollEdge(to: collectionView)
@@ -219,6 +228,7 @@ final class ChatViewController: UIViewController {
 
     func startMessage(_ text: String, images: [AgentImage] = [], origin: ChatSendOrigin? = nil) throws {
         loadViewIfNeeded()
+        minimumBottomOffset = nil
         let id = try session.send(text, images: images)
         anchoredMessageId = id
         if let origin {
@@ -260,7 +270,7 @@ final class ChatViewController: UIViewController {
         }
         let proposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let target = session.targetLedger(for: message)
-            let preview = (target.map { ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: $0, store: AppServices.store, expenseId: message.expenseId) }
+            let preview = (target.map { ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: $0, store: session.store, expenseId: message.expenseId) }
                 ?? .failure(ProposalError.ledgerUnavailable))
                 .mapError { error -> Error in
                     guard session.scope.ledger == nil, let target, case ProposalError.unknownMember(let name) = error else { return error }
@@ -271,7 +281,6 @@ final class ChatViewController: UIViewController {
             let options = chip ? activeLedgers() : []
             cell.contentConfiguration = UIHostingConfiguration {
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                if acceptingProposal == message.id { ProgressView("Preparing the expense…") }
                 if chip {
                     ProposalTargetChip(current: target, options: options) { [weak self] ledger in self?.retarget(message, to: ledger) }
                 }
@@ -288,11 +297,17 @@ final class ChatViewController: UIViewController {
                 )
                 }
                 .disabled(acceptingProposal == message.id)
+                .overlay {
+                    if acceptingProposal == message.id {
+                        ProgressView().accessibilityLabel("Preparing the expense…")
+                            .padding(12).background(.regularMaterial, in: Circle())
+                    }
+                }
             }.margins(.vertical, 2)
         }
         let ledgerProposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let proposal = try? LedgerProposal.decode(message.payload ?? "")
-            let profile = try? AppServices.store.profile()
+            let profile = try? session.store.profile()
             let created = message.proposalState == .accepted ? session.targetLedger(for: message) : nil
             cell.contentConfiguration = UIHostingConfiguration {
                 LedgerProposalCardView(state: message.proposalState ?? .dismissed, proposal: proposal, myName: profile?.displayName, myAvatar: profile?.avatar, created: created,
@@ -324,7 +339,7 @@ final class ChatViewController: UIViewController {
         let plans = planProposalRegistration()
         let planChanges = planChangesRegistration()
         let repayment = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
-            let participants = session.targetLedger(for: message).flatMap { try? AppServices.store.participants(ledgerId: $0.id) } ?? []
+            let participants = session.targetLedger(for: message).flatMap { try? session.store.participants(ledgerId: $0.id) } ?? []
             let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
             let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
             cell.contentConfiguration = UIHostingConfiguration {
@@ -398,7 +413,7 @@ final class ChatViewController: UIViewController {
     }
 
     private func observe() {
-        let store = AppServices.store
+        let store = session.store
         observation = store.observeMessages(conversationId: session.conversation.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] messages in
             self?.apply(messages)
         }
@@ -406,6 +421,8 @@ final class ChatViewController: UIViewController {
 
     private func apply(_ list: [Message]) {
         let previous = messages
+        retainVisibleBottom()
+        let followsReply = list.contains { previous[$0.id] == nil || previous[$0.id]?.text != $0.text }
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.main])
@@ -419,13 +436,14 @@ final class ChatViewController: UIViewController {
         var reload: [Item] = []
         var reconfigure: [Item] = []
         for message in list {
+            guard previous[message.id] != message else { continue }
             let shown = items(message).filter(existing.contains)
             if previous[message.id].map(cellKind) != cellKind(message) { reload += shown } else { reconfigure += shown }
         }
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
         dataSource.apply(snapshot, animatingDifferences: view.window != nil && pendingSend == nil && cancelSendAnimation == nil) { [weak self] in
-            self?.scrollToBottomIfPinned()
+            if followsReply { self?.scrollToBottomIfPinned() }
             self?.finishSendAnimation()
         }
     }
@@ -438,13 +456,16 @@ final class ChatViewController: UIViewController {
         let status = visibleStatus
         var snapshot = dataSource.snapshot()
         guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
+        retainVisibleBottom()
         switch (shownStatus, status) {
         case (nil, .some): snapshot.appendItems([Self.statusItem])
         case (.some, nil): snapshot.deleteItems([Self.statusItem])
         default: snapshot.reconfigureItems([Self.statusItem])
         }
         shownStatus = status
-        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in self?.scrollToBottomIfPinned() }
+        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
+            if status != nil { self?.scrollToBottomIfPinned() }
+        }
     }
 
     private func items(_ message: Message) -> [Item] {
@@ -454,7 +475,7 @@ final class ChatViewController: UIViewController {
 
     private func userImages(_ messageId: EntityID) -> [UIImage] {
         if let cached = images[messageId] { return cached }
-        let loaded = ((try? AppServices.store.messageImages(messageId: messageId)) ?? []).compactMap(UIImage.init(data:))
+        let loaded = ((try? session.store.messageImages(messageId: messageId)) ?? []).compactMap(UIImage.init(data:))
         images[messageId] = loaded
         return loaded
     }
@@ -492,7 +513,7 @@ final class ChatViewController: UIViewController {
                 let currency = try message.kind == .repayment
                     ? RepaymentProposal.decode(message.payload ?? "").currency
                     : ExpenseProposal.decode(message.payload ?? "").currency
-                guard try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: ledger.id, from: self) else { return }
+                guard try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: ledger.id, from: self, store: session.store) else { return }
                 await session.syncCards()
                 try session.accept(message, place: candidate, plan: planOverrides[message.id])
             } catch {
@@ -545,12 +566,13 @@ final class ChatViewController: UIViewController {
     func refreshPlaceRow(for messageId: EntityID) {
         var snapshot = dataSource.snapshot()
         guard snapshot.indexOfItem(Item(id: messageId)) != nil else { return }
+        retainVisibleBottom()
         snapshot.reconfigureItems([Item(id: messageId)])
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     private func acceptedPlace(expenseId: EntityID) -> Place? {
-        try? AppServices.store.writer.read { db in
+        try? session.store.writer.read { db in
             guard let expense = try Expense.fetchOne(db, key: expenseId.description), let placeId = expense.placeId else { return nil }
             return try Place.fetchOne(db, key: placeId.description)
         }
@@ -558,7 +580,7 @@ final class ChatViewController: UIViewController {
 
     private func openExpense(_ expenseId: EntityID?, ledgerId: EntityID?) {
         guard let expenseId, let ledgerId else { return }
-        let store = AppServices.store
+        let store = session.store
         let me = try? store.writer.read { db in
             try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == store.actorId.description).fetchOne(db)?.participantId
         }
@@ -570,6 +592,14 @@ final class ChatViewController: UIViewController {
         updateBottomInset()
         scrollToBottom()
     }
+
+    private func retainVisibleBottom() {
+        guard view.window != nil, !dataSource.snapshot().itemIdentifiers.isEmpty else { return }
+        minimumBottomOffset = max(minimumBottomOffset ?? collectionView.contentOffset.y, collectionView.contentOffset.y)
+        if !collectionView.isDragging, !collectionView.isDecelerating {
+            collectionView.preservedOffset = collectionView.contentOffset
+        }
+    }
 }
 
 private struct MemberNotInLedger: LocalizedError {
@@ -579,6 +609,10 @@ private struct MemberNotInLedger: LocalizedError {
 }
 
 extension ChatViewController: UICollectionViewDelegate {
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        collectionView.preservedOffset = nil
+    }
+
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         dataSource.itemIdentifier(for: indexPath) == Self.referenceItem
     }
@@ -594,6 +628,28 @@ extension ChatViewController: UICollectionViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView.isDragging || scrollView.isDecelerating else { return }
         let distance = scrollView.contentSize.height - scrollView.bounds.height - scrollView.contentOffset.y + scrollView.adjustedContentInset.bottom
-        pinnedToBottom = distance < scrollView.bounds.height
+        pinnedToBottom = distance < 24
+    }
+}
+
+private final class ChatCollectionView: UICollectionView {
+    var onLayout: (() -> Void)?
+    var preservedOffset: CGPoint?
+
+    override func action(for layer: CALayer, forKey event: String) -> (any CAAction)? {
+        // Self-sizing cells may animate scroll bounds even when the final offset is unchanged.
+        // Keep the viewport still while allowing the cells' own height animations.
+        if event == "bounds", preservedOffset != nil { return NSNull() }
+        return super.action(for: layer, forKey: event)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        UIView.performWithoutAnimation {
+            onLayout?()
+            if let preservedOffset, !isDragging, !isDecelerating {
+                setContentOffset(preservedOffset, animated: false)
+            }
+        }
     }
 }

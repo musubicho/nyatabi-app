@@ -5,7 +5,7 @@ import UIKit
 
 extension ChatViewController {
     func activeLedgers() -> [Ledger] {
-        (try? AppServices.store.writer.read { db in
+        (try? session.store.writer.read { db in
             try Ledger.filter(Column("deletedAt") == nil && Column("archivedAt") == nil).order(Column("createdAt").desc).fetchAll(db)
         }) ?? []
     }
@@ -20,7 +20,7 @@ extension ChatViewController {
     }
 
     func acceptLedger(_ message: Message, proposal: LedgerProposal?) {
-        let known = (try? AppServices.store.profile()) != nil || proposal?.myName != nil
+        let known = (try? session.store.profile()) != nil || proposal?.myName != nil
         let isTrip = proposal?.isTrip != false
         guard known else { return askName(isTrip: isTrip) { [weak self] name in self?.acceptLedger(message, myName: name, isTrip: isTrip) } }
         acceptLedger(message, myName: nil, isTrip: isTrip)

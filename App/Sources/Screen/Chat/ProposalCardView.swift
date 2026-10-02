@@ -300,6 +300,7 @@ struct ProposalCardView: View {
             HStack(spacing: Spacing.s) {
                 Spacer()
                 Button("Not Now", role: .cancel, action: onDismiss).buttonStyle(.glass)
+                    .accessibilityIdentifier("proposal-dismiss")
                 if case .success = preview {
                     Button("Record", action: onAccept)
                         .buttonStyle(.glassProminent)

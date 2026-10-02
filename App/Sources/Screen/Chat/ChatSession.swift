@@ -18,7 +18,7 @@ final class ChatSession {
         didSet { cloud?.defaultTargetId = defaultTargetId }
     }
     private(set) var cloud: CloudChat?
-    private let store = AppServices.store
+    let store: LedgerStore
     private var task: Task<Void, Never>?
     private var runtime: HarnessSession?
     private var currentRunId: EntityID?
@@ -32,7 +32,12 @@ final class ChatSession {
     var onLocationRequest: (@MainActor @Sendable () async -> UserLocationContext)?
     private(set) var fakeReply: String?
 
-    var isStreaming: Bool { cloud?.isRunning ?? (task != nil) }
+    var isStreaming: Bool {
+        #if DEBUG
+        if mockReply != nil { return mockStreaming }
+        #endif
+        return cloud?.isRunning ?? (task != nil)
+    }
     var status: AgentStatus? {
         guard isStreaming else { return nil }
         if cloud?.isCompacting ?? localCompacting { return .compacting }
@@ -43,13 +48,23 @@ final class ChatSession {
 
     init(scope: ChatScope, defaultTargetId: EntityID? = nil) throws {
         self.scope = scope
+        store = AppServices.store
         self.defaultTargetId = defaultTargetId
         (cloud, conversation) = try Self.open(scope: scope, defaultTargetId: defaultTargetId)
         bindCloud()
     }
 
     #if DEBUG
-    init(fakeConversation conversation: Conversation, scope: ChatScope, reply: String) {
+    var mockReply: ((EntityID) -> Void)?
+    private var mockStreaming = false
+
+    func finishMockReply() {
+        mockStreaming = false
+        onStreamingStateChange?()
+    }
+
+    init(fakeConversation conversation: Conversation, scope: ChatScope, reply: String, store: LedgerStore = AppServices.store) {
+        self.store = store
         self.scope = scope
         self.conversation = conversation
         fakeReply = reply
@@ -329,6 +344,14 @@ final class ChatSession {
     private func fakeSend(_ text: String, reply: String) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy }
         let turn = try store.appendUserTurn(conversationId: conversation.id, text: text)
+        #if DEBUG
+        if let mockReply {
+            mockStreaming = true
+            onStreamingStateChange?()
+            mockReply(turn.assistant.id)
+            return turn.user.id
+        }
+        #endif
         task = Task { [self, store] in
             try? await Task.sleep(for: .seconds(2))
             try? store.updateAssistantTurn(messageId: turn.assistant.id, text: reply, status: .complete)

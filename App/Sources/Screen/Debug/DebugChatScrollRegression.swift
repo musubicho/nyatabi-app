@@ -1,0 +1,147 @@
+#if DEBUG
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import UIKit
+
+/// Uses the production cells, database observation and card actions; no model/network request.
+final class DebugChatScrollRegression: UIViewController {
+    private let scenario: String
+    private let chat: ChatViewController
+    private let session: ChatSession
+    private let result = UILabel()
+    private var assistantId: EntityID?
+    private var reply = ""
+    private var displayLink: CADisplayLink?
+    private var samples: [CGFloat] = []
+    private var heights: [CGFloat] = []
+    private var geometry: [[CGFloat]] = []
+    private var anchor: IndexPath?
+    private var collection: UICollectionView { chat.view.subviews.compactMap { $0 as? UICollectionView }.first! }
+
+    init(scenario: String) throws {
+        self.scenario = scenario
+        let store = try LedgerStore.inMemory()
+        let ledger = try store.createLedger(name: "Scroll QA \(UUID().uuidString.prefix(8))", currency: "CNY", myName: "Tester").ledger
+        let conversation = try store.openConversation(ledgerId: ledger.id)
+        session = ChatSession(fakeConversation: conversation, scope: .ledger(ledger), reply: "", store: store)
+        chat = ChatViewController(session: session)
+        super.init(nibName: nil, bundle: nil)
+        session.mockReply = { [weak self] in self?.assistantId = $0 }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        addChild(chat)
+        chat.view.frame = view.bounds
+        chat.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(chat.view)
+        chat.didMove(toParent: self)
+        result.text = scenario
+        result.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        result.accessibilityIdentifier = "scroll-probe"
+        result.accessibilityValue = "preparing"
+        navigationItem.titleView = result
+        navigationItem.prompt = scenario.contains("card") ? "Tap Measure, then confirm or dismiss the card." : "Tap Measure to finish the mock reply."
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Measure", primaryAction: UIAction { [weak self] _ in self?.measure() })
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard assistantId == nil else { return }
+        do {
+            try chat.startMessage("Keep this message in place")
+            guard let assistantId else { return }
+            if scenario.contains("card") {
+                let payload = #"{"merchant":"Scroll QA Cafe","amount":"88","currency":"CNY","payer":"Tester","category":"food","note":"A mock expense with enough detail to reproduce the confirmation card shrinking."}"#
+                try session.store.writer.write { db in
+                    try db.execute(sql: "UPDATE message SET kind = 'proposal', payload = ?, proposalState = 'pending', status = 'complete' WHERE id = ?", arguments: [payload, assistantId.description])
+                }
+                session.finishMockReply()
+                if scenario == "scrolled-card" {
+                    for index in 0..<5 {
+                        let turn = try session.store.appendUserTurn(conversationId: session.conversation.id, text: "Later message \(index)")
+                        try session.store.updateAssistantTurn(messageId: turn.assistant.id, text: "A later reply that makes the earlier card scrollable.", status: .complete)
+                    }
+                }
+            } else {
+                reply = scenario == "long-reply" ? (1...16).map { "Paragraph \($0). A streaming reply fills the viewport while we keep reading the latest response." }.joined(separator: "<next/>") : "A short reply with space underneath."
+                try session.store.updateAssistantTurn(messageId: assistantId, text: reply, status: .streaming)
+            }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(700))
+                self?.result.accessibilityValue = "ready"
+            }
+        } catch { result.text = error.localizedDescription }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        displayLink?.invalidate()
+        displayLink = nil
+    }
+
+    private func measure() {
+        displayLink?.invalidate()
+        samples = []
+        heights = []
+        geometry = []
+        if scenario.contains("card") {
+            anchor = IndexPath(item: 1, section: 0)
+        } else if scenario == "long-reply" {
+            anchor = collection.indexPathsForVisibleItems.sorted().last { $0.item < collection.numberOfItems(inSection: 0) - 1 }
+        } else { anchor = IndexPath(item: 0, section: 0) }
+        result.accessibilityValue = "measuring"
+        sample()
+        let link = CADisplayLink(target: self, selector: #selector(sample))
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+        if !scenario.contains("card"), let assistantId {
+            if scenario == "streaming-reply" {
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    for index in 1...3 {
+                        try? await Task.sleep(for: .milliseconds(250))
+                        reply += "<next/>Streaming paragraph \(index)."
+                        try? session.store.updateAssistantTurn(messageId: assistantId, text: reply, status: .streaming)
+                    }
+                    try? session.store.updateAssistantTurn(messageId: assistantId, text: reply, status: .complete)
+                    session.finishMockReply()
+                }
+            } else {
+                try? session.store.updateAssistantTurn(messageId: assistantId, text: reply, status: .complete)
+                session.finishMockReply()
+            }
+        }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self else { return }
+            sample()
+            displayLink?.invalidate()
+            displayLink = nil
+            let drift = (samples.max() ?? 0) - (samples.min() ?? 0)
+            result.text = String(format: "Δ %.1f pt · %d frames", drift, samples.count)
+            let low = heights.min() ?? 0
+            let high = heights.max() ?? 0
+            let intermediate = heights.filter { $0 > low + 2 && $0 < high - 2 }.count
+            result.accessibilityValue = "done:\(drift):\(samples.count):\(intermediate)"
+            print("SCROLL_QA \(scenario) drift=\(drift) frames=\(samples.count) intermediate=\(intermediate)")
+            let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "scroll-\(scenario).json")
+            try? JSONEncoder().encode(geometry).write(to: file)
+        }
+    }
+
+    @objc private func sample() {
+        guard let anchor, let cell = collection.cellForItem(at: anchor) else { return }
+        // Presentation coordinates catch transient movement that a final screenshot misses.
+        let frame = cell.layer.presentation()?.frame ?? cell.frame
+        let bounds = collection.layer.presentation()?.bounds ?? collection.bounds
+        samples.append(frame.minY - bounds.minY)
+        heights.append(frame.height)
+        geometry.append([frame.minY, bounds.minY, cell.frame.minY, collection.contentOffset.y, frame.height, collection.contentInset.bottom, collection.contentSize.height])
+    }
+}
+#endif

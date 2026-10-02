@@ -18,7 +18,7 @@ extension ChatViewController {
 
     private var isReadOnlyLedger: Bool {
         guard let ledger = session.scope.ledger else { return false }
-        return (try? AppServices.store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) ?? false
+        return (try? session.store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) ?? false
     }
 
     var quotaExceeded: Bool {

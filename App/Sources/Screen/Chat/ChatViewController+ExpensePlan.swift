@@ -6,7 +6,7 @@ import UIKit
 extension ChatViewController {
     func planRow(for message: Message, ledger: Ledger?, occurredAt: Date) -> ProposalPlanRow? {
         guard let ledger, ledger.isTrip else { return nil }
-        let store = AppServices.store
+        let store = session.store
         let plans = (try? store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }) ?? []
         switch message.proposalState {
         case .accepted:

@@ -8,7 +8,7 @@ extension ChatViewController {
     func planProposalRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
         UICollectionView.CellRegistration { [unowned self] cell, _, message in
             let ledger = session.targetLedger(for: message)
-            let plans = ledger.flatMap { ledger in try? AppServices.store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) } } ?? []
+            let plans = ledger.flatMap { ledger in try? session.store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) } } ?? []
             cell.contentConfiguration = UIHostingConfiguration {
                 PlanProposalCardView(state: message.proposalState ?? .dismissed,
                                      proposal: Result { try PlanProposal.decode(message.payload ?? "") },
@@ -24,7 +24,7 @@ extension ChatViewController {
     func planChangesRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
         UICollectionView.CellRegistration { [unowned self] cell, _, message in
             let ledger = session.targetLedger(for: message)
-            let plans = ledger.flatMap { ledger in try? AppServices.store.writer.read { try Plan.filter(Column("ledgerId") == ledger.id.description).fetchAll($0) } } ?? []
+            let plans = ledger.flatMap { ledger in try? session.store.writer.read { try Plan.filter(Column("ledgerId") == ledger.id.description).fetchAll($0) } } ?? []
             cell.contentConfiguration = UIHostingConfiguration {
                 PlanChangesCardView(state: message.proposalState ?? .dismissed,
                                     proposal: Result { try PlanChangeProposal.decode(message.payload ?? "") },

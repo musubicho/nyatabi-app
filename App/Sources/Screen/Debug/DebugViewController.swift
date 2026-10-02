@@ -37,6 +37,9 @@ struct DebugView: View {
                 row("open-ledger-settings", "账本设置 / 汇率", "gearshape")
                 row("open-chat", "Agent Chat", "sparkles")
                 row("open-chat-regression", "聊天回归", "checklist")
+                ForEach(["short-reply", "long-reply", "streaming-reply", "card", "scrolled-card", "dismiss-card"], id: \.self) { scenario in
+                    row("open-chat-scroll:\(scenario)", "Scroll QA · \(scenario)", "arrow.up.and.down")
+                }
                 row("open-agent-settings", "应用设置", "gearshape.2")
                 row("open-sync", "同步", "arrow.triangle.2.circlepath")
             }
@@ -147,6 +150,9 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     private func makeController(_ id: String) -> UIViewController? {
         let store = AppServices.store
+        if id.hasPrefix("open-chat-scroll:") {
+            return try? DebugChatScrollRegression(scenario: String(id.dropFirst("open-chat-scroll:".count)))
+        }
         if let gallery = DebugGallery(rawValue: id) {
             let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: store)))
             controller.title = gallery.title

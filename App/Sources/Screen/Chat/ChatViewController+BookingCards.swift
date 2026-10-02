@@ -7,7 +7,7 @@ import UIKit
 extension ChatViewController {
     func bookingRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
         UICollectionView.CellRegistration { [unowned self] cell, _, message in
-            let store = AppServices.store
+            let store = session.store
             let ledger = session.targetLedger(for: message)
             let proposal = Result { try BookingProposal.decode(message.payload ?? "") }
             let payment = (try? proposal.get().payment).map { payment in
@@ -36,7 +36,7 @@ extension ChatViewController {
         Task {
             do {
                 if let ledger = session.targetLedger(for: message), let payment = try BookingProposal.decode(message.payload ?? "").payment {
-                    guard try await ExpenseRateCompletion.ensure(currency: payment.currency, ledgerId: ledger.id, from: self) else { return }
+                    guard try await ExpenseRateCompletion.ensure(currency: payment.currency, ledgerId: ledger.id, from: self, store: session.store) else { return }
                 }
                 await session.syncCards()
                 try session.acceptBooking(message)

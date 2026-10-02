@@ -6,10 +6,9 @@ import UIKit
 @MainActor
 enum ExpenseRateCompletion {
     /// Finish the rate before committing the entry, so totals never briefly omit it.
-    static func ensure(currency: String, ledgerId: EntityID, from presenter: UIViewController) async throws -> Bool {
+    static func ensure(currency: String, ledgerId: EntityID, from presenter: UIViewController, store: LedgerStore = AppServices.store) async throws -> Bool {
         let currency = currency.trimmingCharacters(in: .whitespaces).uppercased()
         guard currency.count == 3 else { throw ProposalError.invalidCurrency(currency) }
-        let store = AppServices.store
         let settlement = try await store.writer.read { db in
             guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description) else { throw ProposalError.ledgerUnavailable }
             return ledger.settlementCurrency
