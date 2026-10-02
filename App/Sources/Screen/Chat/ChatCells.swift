@@ -54,7 +54,7 @@ struct FailedMessageView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("没能回复")
                         .font(.subheadline.weight(.medium))
-                    Text(compaction ? "对话都还在，点重试再来一次" : error)
+                    Text(compaction ? "对话都还在，点重试再来一次" : AgentFailure.text(error))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(3)

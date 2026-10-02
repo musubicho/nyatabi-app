@@ -78,7 +78,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                 session = runtime
                 let (result, history) = try await runtime.assistLedgerForm(
                     conversationID: conversationId.description, knowsMe: knowsMe, form: form, text: text,
-                    history: snapshot, environment: HarnessEnvironment(actorId: AppServices.store.actorId.description),
+                    history: snapshot, environment: HarnessEnvironment(actorId: AppServices.store.actorId.description, locale: .reply),
                     kind: kind.rawValue, trip: trip, images: images.map { ($0.mimeType, $0.data) })
                 try Task.checkCancellation()
                 switch result {

@@ -50,12 +50,7 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
         let code = (error ?? "").lowercased()
         if code == "interrupted" { return "识别被打断了" }
         if runStatus == "aborted" || code == "aborted" || code.contains("cancel") { return "识别已停止" }
-        if ["network", "offline", "internet", "timed out", "-1009", "-1001"].contains(where: code.contains) { return "网络不可用，请联网后重试" }
-        if ["unauthorized", "401", "expired"].contains(where: code.contains) { return "登录已过期，请重新登录" }
-        if code.contains("quota") { return "AI 额度已用完" }
-        if ["relay", "forbidden", "disabled", "server", "503", "502", "500"].contains(where: code.contains) { return "AI 暂不可用" }
-        if let error, error.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) { return error }
-        return reply
+        return AgentFailure.known(error) ?? reply
     }
 }
 

@@ -1,3 +1,4 @@
+import LedgerPersistence
 import LedgerSync
 import SwiftUI
 import UIKit
@@ -13,6 +14,11 @@ extension ChatViewController {
         }
         if AISource.needsSignIn { return present(LoginViewController(), animated: true) }
         navigationController?.pushViewController(AISource.settingsController(), animated: true)
+    }
+
+    private var isReadOnlyLedger: Bool {
+        guard let ledger = session.scope.ledger else { return false }
+        return (try? AppServices.store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) ?? false
     }
 
     var quotaExceeded: Bool {
@@ -33,6 +39,10 @@ extension ChatViewController {
         if session.fakeReply != nil {
             composer.notice = nil
             composer.isEnabled = true
+        } else if isReadOnlyLedger {
+            composer.notice = SyncWriteError.ledgerReadOnly.localizedDescription
+            composer.noticeAction = nil
+            composer.isEnabled = false
         } else if AISource.needsSignIn {
             composer.notice = AISource.signInNotice
             composer.noticeAction = "登录"

@@ -275,7 +275,7 @@ final class ChatSession {
                 }
                 let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
                                                        scope: harnessScope, recover: recover,
-                                                       environment: HarnessEnvironment(actorId: store.actorId.description))
+                                                       environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply))
                 switch result {
                 case .complete: status = .complete
                 case .aborted: status = .aborted

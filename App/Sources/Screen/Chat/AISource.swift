@@ -54,7 +54,7 @@ enum AISource: String, CaseIterable, Identifiable {
     }
 
     static func cloudContext() -> CloudTurnContext {
-        let env = HarnessEnvironment(actorId: AppServices.store.actorId.description)
+        let env = HarnessEnvironment(actorId: AppServices.store.actorId.description, locale: .reply)
         return CloudTurnContext(locale: env.locale, timeZone: env.timeZone, actorId: AppServices.store.actorId,
                                 displayName: try? AppServices.store.profile()?.displayName)
     }
@@ -74,4 +74,9 @@ extension AppServices {
         guard let token = AISource.sessionToken else { throw AgentSocketError.closed(4401) }
         return URLSessionAgentConnection(request: relay.agentSocketRequest(sessionToken: token))
     }
+}
+
+extension Locale {
+    // The UI ships only in Simplified Chinese, so a phone set to English must not switch the agent's reply language.
+    static var reply: Locale { Locale(languageCode: .chinese, script: .hanSimplified, languageRegion: Locale.current.region) }
 }

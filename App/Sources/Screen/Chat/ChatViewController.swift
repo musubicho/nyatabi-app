@@ -85,7 +85,7 @@ final class ChatViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded() }
+        UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded(); scrollToBottomIfPinned() }
         if let id = revisingCard, let index = dataSource.indexPath(for: Item(id: id)) {
             revisingCard = nil
             pinnedToBottom = index.item == collectionView.numberOfItems(inSection: 0) - 1
@@ -131,10 +131,15 @@ final class ChatViewController: UIViewController {
         collectionView.verticalScrollIndicatorInsets.bottom = base
     }
 
+    // Offscreen rows only have estimated heights; they self-size once scrolled into view and grow contentSize, so repeat until the offset settles.
     private func scrollToBottom() {
-        let inset = collectionView.adjustedContentInset
-        let y = max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
-        collectionView.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+        for _ in 0..<4 {
+            let inset = collectionView.adjustedContentInset
+            let y = max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
+            guard abs(collectionView.contentOffset.y - y) > 0.5 else { return }
+            collectionView.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+            collectionView.layoutIfNeeded()
+        }
     }
 
     private func configureViews() {
