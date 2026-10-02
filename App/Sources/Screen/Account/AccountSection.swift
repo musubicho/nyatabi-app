@@ -94,7 +94,7 @@ struct AccountSections: View {
                 Button("注销", role: .destructive) { model.deleteAccount() }
                 Button("取消", role: .cancel) {}
             } message: {
-                Text("云端对话与账号将删除，本机账本保留；订阅请到系统设置取消")
+                Text("云端对话与账号将删除，本机账本保留；订阅请到系统设置取消。")
             }
         } else {
             Section {

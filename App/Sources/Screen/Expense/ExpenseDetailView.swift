@@ -88,7 +88,7 @@ struct ExpenseDetailView: View {
             }
             Section {
             } footer: {
-                Text("\(detail.expense.source == .agent ? "由 Agent 记录" : "手动记录") · \(ExpenseDates.day(detail.expense.createdAt)) \(ExpenseDates.time(detail.expense.createdAt))")
+                Text("\(detail.expense.source == .agent ? "由饭团记录" : "手动记录") · \(ExpenseDates.day(detail.expense.createdAt)) \(ExpenseDates.time(detail.expense.createdAt))")
             }
             }
             .listRowBackground(Color.cardBackground)
@@ -250,7 +250,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
             do {
                 try AppServices.store.deleteExpense(id: id)
             } catch {
-                let failure = UIAlertController(title: "删除失败", message: error.localizedDescription, preferredStyle: .alert)
+                let failure = UIAlertController(title: "没能删除", message: error.localizedDescription, preferredStyle: .alert)
                 failure.addAction(UIAlertAction(title: "好", style: .default))
                 present(failure, animated: true)
                 return

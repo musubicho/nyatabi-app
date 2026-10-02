@@ -33,7 +33,7 @@ enum JoinCoordinator {
                 }
             } catch {
                 progress.dismiss(animated: true) {
-                    let alert = UIAlertController(title: "无法加入", message: AppServices.syncMessage(for: error), preferredStyle: .alert)
+                    let alert = UIAlertController(title: "没能加入", message: AppServices.syncMessage(for: error), preferredStyle: .alert)
                     alert.addAction(UIAlertAction(title: "好", style: .cancel) { _ in
                         guard firstLaunch else { return }
                         FirstLaunch.done = false

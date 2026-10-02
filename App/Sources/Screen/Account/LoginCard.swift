@@ -22,7 +22,7 @@ struct LoginSheetCard: View {
             if case .compose(let text?) = context {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(text).font(.subheadline).accessibilityIdentifier("sign-in-pending-text")
-                    Text("这句话已经留着，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
+                    Text("这句话已保存，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(Spacing.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,9 +42,9 @@ struct LoginSheetCard: View {
 
     private var title: String {
         switch context {
-        case .compose: "登录后，AI 接着帮你"
+        case .compose: "登录后，饭团接着帮你"
         case .receipt: "小票已保存，登录后马上识别"
-        case .form: "登录后，AI 帮你填"
+        case .form: "登录后，饭团帮你填"
         }
     }
 }
@@ -56,11 +56,11 @@ struct LoginInlineCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(compact ? "登录后，AI 帮你填这一项" : "登录后，AI 帮你填")
+                Text(compact ? "登录后，饭团帮你填这一项" : "登录后，饭团帮你填")
                     .font(compact ? .subheadline.weight(.semibold) : .headline)
                     .accessibilityIdentifier("sign-in-title")
                 if !compact {
-                    Text("这句话已经留着，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
+                    Text("这句话已保存，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             LoginButtons(compact: true, height: 44)

@@ -73,7 +73,7 @@ struct FilterResultView: View {
                 Button("清除", action: onClear).font(.subheadline).frame(minHeight: 32)
             }
             if !summary.missingRates.isEmpty {
-                Text("缺少 \(summary.missingRates.joined(separator: "、")) 汇率，未计入")
+                Text(CurrencyPresets.missingRatesNotice(summary.missingRates))
                     .font(.caption).foregroundStyle(.orange)
             }
         }
@@ -90,7 +90,7 @@ struct BalanceCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let mine {
-                Text(mine.net.minor == 0 ? "你已两清" : mine.net.minor > 0 ? "你应收" : "你应付")
+                Text(mine.net.minor == 0 ? "你已结清" : mine.net.minor > 0 ? "你应收" : "你应付")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text(Money(minor: abs(mine.net.minor), currency: mine.net.currency).formatted)
@@ -99,7 +99,7 @@ struct BalanceCardView: View {
                     .foregroundStyle(mine.net.minor == 0 ? Color.primary : mine.net.minor > 0 ? Color.matcha : Color.accentColor)
             }
             if !settlement.missingRates.isEmpty {
-                Label("缺少 \(settlement.missingRates.joined(separator: "、")) 汇率，未计入", systemImage: "exclamationmark.triangle")
+                Label(CurrencyPresets.missingRatesNotice(settlement.missingRates), systemImage: "exclamationmark.triangle")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
@@ -108,8 +108,8 @@ struct BalanceCardView: View {
                     HStack(spacing: Spacing.m) {
                         Image(.mascot).resizable().scaledToFit().frame(width: 72, height: 72).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: Spacing.xs) {
-                            Text("大家都两清啦").font(.headline)
-                            Text("没有需要转账的了").font(.subheadline).foregroundStyle(.secondary)
+                            Text("大家都结清了").font(.headline)
+                            Text("没有需要还款的了").font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                         SettledStamp()

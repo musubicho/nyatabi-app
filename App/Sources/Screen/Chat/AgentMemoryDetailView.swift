@@ -52,7 +52,7 @@ struct AgentMemoryDetailView: View {
                 }
                 if memory.subjectParticipantId != nil {
                     Section("谁能看到") {
-                        Text("\(place ?? "这里")的成员都能看到，任何人都可以忘记。\(memory.mine ? "你" : memory.writerName ?? "成员") \(Date(timeIntervalSince1970: memory.recordedAt / 1000).formatted(MemoryLabels.monthDay))记下。")
+                        Text("\(place ?? "这里")的成员都能看到，任何成员都能删掉。\(memory.mine ? "你" : memory.writerName ?? "成员") \(Date(timeIntervalSince1970: memory.recordedAt / 1000).formatted(MemoryLabels.monthDay))记下。")
                             .font(.subheadline)
                             .listRowBackground(Color.cardBackground)
                     }
@@ -61,7 +61,7 @@ struct AgentMemoryDetailView: View {
                 if memory.source == "inferred" {
                     Section {
                         Button { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } } label: {
-                            Text("对，是我说的").font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
+                            Text("对，记住").font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
                         }
                         .listRowBackground(Color.accentColor)
                     }
@@ -103,7 +103,7 @@ struct AgentMemoryDetailView: View {
 
     private func origin(_ source: CloudMemoryDetail.Source) -> String {
         let when = Date(timeIntervalSince1970: source.at / 1000).formatted(MemoryLabels.monthDay.hour().minute())
-        let scope = source.scope == "home" ? "新旅行对话" : source.ledgerId.map { ledgerNames[$0] ?? "已归档" } ?? "对话"
+        let scope = source.scope == "home" ? "首页对话" : source.ledgerId.map { ledgerNames[$0] ?? "已删除的账本" } ?? "对话"
         return "\(scope) · \(when)"
     }
 

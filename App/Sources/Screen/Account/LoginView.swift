@@ -89,14 +89,13 @@ struct LoginView: View {
             HStack(alignment: .top, spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("登录 Musubicho").font(.system(.title2, design: .rounded, weight: .heavy)).accessibilityIdentifier("login-title")
-                    Text("从这里出发，账本、AI 和记忆一路同行。").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 PostageStamp(stamped: account.isSignedIn, shown: shown.contains(.postmark))
             }
             VStack(spacing: 0) {
                 benefit("icloud", "换手机也能找回账本", at: .line1)
-                benefit("sparkles", "AI 帮你排行程、记账，每月有免费额度", at: .line2)
+                benefit("sparkles", "饭团帮你排行程、记账，每月有免费额度", at: .line2)
                 benefit("bookmark", "记住你的忌口和偏好", at: .line3)
             }
             VStack(spacing: Spacing.m) {

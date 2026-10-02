@@ -19,7 +19,7 @@ struct InviteView: View {
                 }
                 ForEach(model.nearby.peers) { peer in
                     HStack(spacing: Spacing.m) {
-                        tileRow("iphone", peer.name, detail: peer.connected ? peer.distance.map { String(format: "约 %.1f 米", $0) } ?? "在附近" : "连接中…")
+                        tileRow("iphone", peer.name, detail: peer.connected ? peer.distance.map { String(format: "约 %.1f 米", $0) } ?? "在附近" : "正在连接…")
                         Spacer()
                         if model.isMember(peer) {
                             Text("已加入").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
@@ -65,7 +65,7 @@ struct InviteView: View {
             .listRowBackground(Color.cardBackground)
 
             if !model.members.isEmpty {
-                Section("成员设备") {
+                Section("已加入的 iPhone") {
                     ForEach(model.members) { member in
                         HStack(spacing: Spacing.m) {
                             AvatarView(name: member.name, avatar: member.avatar, size: 32)

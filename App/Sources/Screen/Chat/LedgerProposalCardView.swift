@@ -54,7 +54,7 @@ struct LedgerProposalCardView: View {
             HStack(spacing: Spacing.s) {
                 Spacer(minLength: 0)
                 Button("改一下", action: onRevise).buttonStyle(.glass)
-                Button(proposal.isTrip ? "建立行程" : "创建账本", action: onAccept).buttonStyle(.glassProminent)
+                Button(proposal.isTrip ? "创建旅行" : "创建账本", action: onAccept).buttonStyle(.glassProminent)
             }
             .padding(.top, Spacing.m)
             .overlay(alignment: .top) { Divider() }
@@ -78,7 +78,7 @@ struct LedgerProposalCardView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(created?.name ?? proposal?.name ?? "").font(.body.weight(.semibold)).lineLimit(1)
-                    Text(([proposal?.isTrip == true ? "已建立" : "已创建"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
+                    Text((["已创建"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)

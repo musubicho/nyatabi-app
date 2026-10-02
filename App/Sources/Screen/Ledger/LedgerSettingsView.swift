@@ -106,7 +106,7 @@ final class LedgerSettingsModel {
             let result = try await ExchangeRateFetcher.fetch(settlement: settlement, currencies: wanted)
             try AppServices.store.setRates(ledgerId: ledgerId, result.rates, source: .fetched, asOf: result.asOf)
             let skipped = wanted.filter { result.rates[$0] == nil }
-            message = skipped.isEmpty ? nil : "数据源不支持 \(skipped.joined(separator: "、"))，请手动填写"
+            message = skipped.isEmpty ? nil : "欧洲央行没有 \(skipped.joined(separator: "、")) 的汇率，请手动填写"
         } catch {
             message = error.localizedDescription
         }
@@ -154,17 +154,17 @@ struct LedgerSettingsView: View {
                 Text("成员")
             } footer: {
                 if memories?.isAvailable == true {
-                    Text("在聊天里提到同行人的忌口、过敏或身体状况，会记在这里，成员都能看到，谁都可以忘记。")
+                    Text("在聊天里提到同行人的忌口、过敏或身体状况，会记在这里，成员都能看到，任何成员都能删掉。")
                 }
             }
             .listRowBackground(Color.cardBackground)
             LedgerDatesSection(model: model)
             Section {
-                Picker(snapshot.ledger?.isTrip == true ? "回来按" : "结算用", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
+                Picker("结算币种", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
                     ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }
                 }
             } footer: {
-                Text("余额都折算成这种货币。切换后原有汇率会清空。")
+                Text("余额都折算成这个币种。切换后原有汇率会清空。")
             }
             .listRowBackground(Color.cardBackground)
             Section {
@@ -189,7 +189,7 @@ struct LedgerSettingsView: View {
             } header: {
                 Text("汇率")
             } footer: {
-                Text(model.message ?? "汇率不会自动更新。点「更新汇率」从欧洲央行数据拉取一次，之后仍可手改。")
+                Text(model.message ?? "汇率不会自动更新。点「更新汇率」从欧洲央行获取一次，之后仍可手改。")
             }
             .listRowBackground(Color.cardBackground)
         }

@@ -40,8 +40,8 @@ enum AISource: String, CaseIterable, Identifiable {
 
     @MainActor static var unavailableReason: String? {
         switch current {
-        case .cloud: AccountModel.shared.isSignedIn ? nil : "登录后使用 AI 助手"
-        case .local: AgentSettings.load().isConfigured ? nil : "未配置本地 AI，点击设置"
+        case .cloud: AccountModel.shared.isSignedIn ? nil : signInNotice
+        case .local: AgentSettings.load().isConfigured ? nil : "未配置本地 AI，点这里设置"
         case .lobehub: LobeHubAccount.shared.isSignedIn ? nil : "登录 LobeHub 后使用 AI 助手"
         }
     }

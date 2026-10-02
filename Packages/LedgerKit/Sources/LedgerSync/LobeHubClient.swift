@@ -27,12 +27,14 @@ public struct LobeHubModel: Sendable, Equatable, Identifiable, Codable {
 public enum LobeHubError: Error, Equatable, Sendable, LocalizedError {
     case signedOut
     case rejected(String)
+    case noModels
     case offline
 
     public var errorDescription: String? {
         switch self {
         case .signedOut: "LobeHub 登录已过期，请重新登录"
-        case .rejected(let reason): "LobeHub 拒绝了请求：\(reason)"
+        case .rejected: "LobeHub 暂不可用，稍后再试"
+        case .noModels: "LobeHub 没有可用的模型"
         case .offline: "网络不可用，请联网后重试"
         }
     }

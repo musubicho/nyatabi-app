@@ -85,7 +85,7 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
                 composer?.addAttachment(image, capturedAt: metadata.flatMap(ReceiptPhotoMetadata.captureDate) ?? pickedAt)
             }
             guard failed else { return }
-            let alert = UIAlertController(title: "读取照片失败", message: "有照片没能读取，请重新选择。", preferredStyle: .alert)
+            let alert = UIAlertController(title: "没能读取照片", message: "有照片没能读取，请重新选择。", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "好", style: .cancel))
             presenter?.present(alert, animated: true)
         }

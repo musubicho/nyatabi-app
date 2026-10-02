@@ -37,7 +37,7 @@ final class ExpensePlanUITests: XCTestCase {
         picker.tap()
         let choice = app.buttons.matching(NSPredicate(format: "label == %@", walk)).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 5), "the 行程 menu does not list 「\(walk)」")
-        XCTAssertTrue(app.buttons["proposal-plan-none"].exists, "the 行程 menu has no 不挂到行程")
+        XCTAssertTrue(app.buttons["proposal-plan-none"].exists, "the 行程 menu has no 不关联行程")
         choice.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'proposal-plan' AND label CONTAINS %@", walk)).firstMatch.waitForExistence(timeout: 5),
                       "the picker did not switch to 「\(walk)」")

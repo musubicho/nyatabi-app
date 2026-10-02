@@ -17,7 +17,7 @@ struct CompanionMemoriesView: View {
 
     var body: some View {
         List {
-            Text("在账本里说到同行人的忌口、过敏或身体状况，会记在那个账本里。账本成员都能看到，任何人都可以忘记。")
+            Text("在账本里说到同行人的忌口、过敏或身体状况，会记在那个账本里。成员都能看到，任何成员都能删掉。")
                 .font(.footnote).foregroundStyle(.secondary)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))

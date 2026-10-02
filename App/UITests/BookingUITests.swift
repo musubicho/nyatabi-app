@@ -64,7 +64,7 @@ final class BookingUITests: XCTestCase {
         app.buttons["receipt-accept"].tap()
         let accepted = app.descendants(matching: .any)["receipt-handled"]
         XCTAssertTrue(accepted.waitForExistence(timeout: 20), "the booking was not accepted")
-        XCTAssertEqual(accepted.label, paid == nil ? "已更新行程" : "已入账")
+        XCTAssertEqual(accepted.label, paid == nil ? "已更新行程" : "已记账")
         XCTAssertTrue(app.buttons[paid == nil ? "receipt-open-plan" : "receipt-open-expense"].exists, "no way to open what was recorded")
         keep(app, "booking-accepted")
     }

@@ -6,10 +6,10 @@ public enum LedgerExportError: LocalizedError {
     case missingLedger, missingRates([String]), tooLarge, invalidData
     public var errorDescription: String? {
         switch self {
-        case .missingLedger: "账本已不存在。"
-        case .missingRates(let codes): "请先在账本设置中补全汇率：\(codes.joined(separator: "、"))。"
-        case .tooLarge: "账本超过 XLSX 支持的大小，无法导出。"
-        case .invalidData: "账本数据不完整，无法生成准确的分摊报表。"
+        case .missingLedger: "账本已不存在"
+        case .missingRates(let codes): "请先在账本设置里补上汇率：\(codes.joined(separator: "、"))"
+        case .tooLarge: "账本太大，超出 Excel 表格的上限，无法导出"
+        case .invalidData: "账本数据不完整，没能生成准确的表格"
         }
     }
 }

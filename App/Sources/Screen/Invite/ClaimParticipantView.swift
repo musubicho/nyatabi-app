@@ -40,7 +40,7 @@ struct ClaimParticipantView: View {
                     } header: {
                         Text("你是哪位？")
                     } footer: {
-                        Text("账本里已经有人记过你的名字的话，选中它，之前的账目会算到你头上。")
+                        Text("账本里已经有人记过你的名字的话，选中它，之前记在这个名字下的消费会归到你名下。")
                     }
                 }
                 Section {

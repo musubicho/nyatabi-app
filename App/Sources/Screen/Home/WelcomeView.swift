@@ -18,7 +18,7 @@ struct WelcomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 Text("Musubicho").font(.custom("HiraMinProN-W6", size: 34)).accessibilityAddTraits(.isHeader)
-                Text("出门旅行还是日常开销，钱都帮你记好、分好。").foregroundStyle(.secondary)
+                Text("出门旅行还是日常消费，钱都帮你记好、分好。").foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     HStack(spacing: Spacing.m) {
                         Text("怎么称呼")

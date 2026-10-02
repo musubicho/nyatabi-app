@@ -13,7 +13,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
     func start(from presenter: UIViewController, ledger: Ledger, destination: Destination, finished: @escaping () -> Void) {
         self.presenter = presenter
         self.finished = finished
-        let progress = UIAlertController(title: "正在生成表格", message: "消费明细、分摊与结算将保存为 XLSX。", preferredStyle: .alert)
+        let progress = UIAlertController(title: "正在生成表格", message: "消费明细、分摊与结算会保存成 Excel 表格。", preferredStyle: .alert)
         progress.addAction(UIAlertAction(title: "取消", style: .cancel) { [weak self] _ in self?.worker?.cancel() })
         presenter.present(progress, animated: true)
         let store = AppServices.store
@@ -87,7 +87,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
         let callback = finished;finished = nil;callback?()
     }
     private func showError(_ error: Error) {
-        let alert = UIAlertController(title:"导出失败",message:error.localizedDescription,preferredStyle:.alert)
+        let alert = UIAlertController(title:"没能导出",message:error.localizedDescription,preferredStyle:.alert)
         alert.addAction(UIAlertAction(title:"好",style:.default))
         presenter?.present(alert,animated:true)
     }

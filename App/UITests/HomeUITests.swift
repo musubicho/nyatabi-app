@@ -14,7 +14,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(caption.waitForExistence(timeout: 10), "home has no hero")
         XCTAssertEqual(caption.label, "本月 · \(Calendar.current.component(.month, from: Date()))月")
         let month = app.descendants(matching: .any)["hero-month"].firstMatch
-        XCTAssertTrue(month.label.hasPrefix("本月支出"), "the hero total is \(month.label)")
+        XCTAssertTrue(month.label.hasPrefix("本月消费"), "the hero total is \(month.label)")
         let before = month.label
         XCTAssertTrue(app.staticTexts["在下面说一笔，比如「午饭 35」，或者拍张小票。"].exists, "no hint on an empty month")
         XCTAssertTrue(app.textViews["记一笔，比如「午饭 35」"].exists, "the input placeholder is not the ledger one")
@@ -77,7 +77,7 @@ final class HomeUITests: XCTestCase {
         keep(app, "empty-next")
 
         app.buttons["home-empty-daily"].tap()
-        XCTAssertTrue(caption.waitForExistence(timeout: 10), "加一本日常 did not bring a hero back")
+        XCTAssertTrue(caption.waitForExistence(timeout: 10), "加一个日常账本 did not bring a hero back")
         XCTAssertFalse(app.staticTexts["下一趟去哪？"].exists)
     }
 
@@ -133,7 +133,7 @@ final class HomeUITests: XCTestCase {
         let me = app.textFields["create-my-name"]
         if me.exists { type(me, "小林") }
         if let member {
-            type(app.textFields.matching(NSPredicate(format: "placeholderValue == '添加同行的人'")).firstMatch, member + "\n")
+            type(app.textFields.matching(NSPredicate(format: "placeholderValue == '添加同行人'")).firstMatch, member + "\n")
         }
         dismissKeyboard(app)
         app.buttons["date-start"].tap()

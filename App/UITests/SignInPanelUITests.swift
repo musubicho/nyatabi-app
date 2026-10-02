@@ -192,7 +192,7 @@ final class SignInPanelUITests: XCTestCase {
         app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-account-signed-out", "-debug.aiSource", "local"]
         app.launch()
         send(app, "下个月和小周去京都三天")
-        let alert = app.alerts["暂时无法完成"]
+        let alert = app.alerts["没能完成"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "an unconfigured local AI raised no alert")
         XCTAssertFalse(app.staticTexts["sign-in-title"].exists, "the sign-in panel opened for the local AI")
         alert.buttons["去设置"].tap()

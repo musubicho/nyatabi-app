@@ -91,7 +91,7 @@ struct PlanProposalCardView: View {
         case .pending:
             HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("都不要", role: .cancel, action: onDismiss).buttonStyle(.glass)
+                Button("不用了", role: .cancel, action: onDismiss).buttonStyle(.glass)
                 Button("加入 \(count) 项") {
                     guard case .success(let proposal) = proposal else { return }
                     onAccept(proposal.plans.indices.filter { !unselected.contains($0) })

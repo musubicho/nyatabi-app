@@ -7,7 +7,7 @@ struct TripProgressGrid: View {
     var body: some View {
         Grid(horizontalSpacing: Spacing.s, verticalSpacing: Spacing.s) {
             GridRow {
-                status("框架", "已定", tint: .matcha)
+                status("日期", "已定", tint: .matcha)
                 status("想去", "\(progress.ideas) 项", tint: .primary)
             }
             GridRow {

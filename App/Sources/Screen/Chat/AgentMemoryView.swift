@@ -23,7 +23,7 @@ struct AgentMemoryView: View {
         List {
             if !account.isSignedIn || AISource.sessionToken == nil {
                 Section {
-                    emptyState("登录后，Musubi 会记住你", detail: "聊天里说过的忌口、过敏和旅行习惯会被记下，推荐和安排时自动照顾到。") {
+                    emptyState("登录后，饭团会记住你", detail: "聊天里说过的忌口、过敏和旅行习惯会被记下，推荐和安排时自动照顾到。") {
                         Button("登录") { showsLogin = true }
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
@@ -40,7 +40,7 @@ struct AgentMemoryView: View {
             } else {
                 Section {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text("Musubi 从聊天里记下这些，用来推荐和安排。只有你能看到。").foregroundStyle(.secondary)
+                        Text("饭团从聊天里记下这些，用来推荐和安排。只有你能看到。").foregroundStyle(.secondary)
                         if let error { Text(error).foregroundStyle(.red) }
                     }
                     .font(.footnote)
@@ -48,7 +48,7 @@ struct AgentMemoryView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
                 }
                 if mine.isEmpty {
-                    Section { emptyState("还没有保存的记忆", detail: "聊天时提到忌口、过敏或旅行习惯，Musubi 会自动记下。") }
+                    Section { emptyState("还没有保存的记忆", detail: "聊天时提到忌口、过敏或旅行习惯，饭团会自动记下。") }
                 }
                 if !pending.isEmpty {
                     Section {
@@ -57,8 +57,8 @@ struct AgentMemoryView: View {
                         Label("待你确认 · \(pending.count)", systemImage: "sparkles").foregroundStyle(Color.kin)
                     }
                 }
-                section("每次都用", footer: "每次聊天都告诉 AI，推荐和安排时一定会避开或照顾到。", confirmed.filter(\.resident))
-                section("聊到相关的事才用", footer: "只在那类话题里告诉 AI，平时不占用对话。", confirmed.filter { !$0.resident })
+                section("每次都用", footer: "每次聊天都告诉饭团，推荐和安排时一定会避开或照顾到。", confirmed.filter(\.resident))
+                section("聊到相关的事才用", footer: "只在那类话题里告诉饭团，其他时候不会用到。", confirmed.filter { !$0.resident })
                 Section { companionsLink }
                 if let status = BillingModel.shared.status { quota(status) }
             }
@@ -154,7 +154,7 @@ struct AgentMemoryView: View {
                     IconTile(symbol: MemoryLabels.symbol(memory.dimension), color: .kin)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(memory.text).font(.body.weight(.medium)).foregroundStyle(.primary)
-                        Text(memory.observations < 2 ? "只见过 1 次，确认或再见到一次才会用" : "见过 \(memory.observations) 次，已在用")
+                        Text(memory.observations < 2 ? "只提到过 1 次，确认或再提到一次才会用" : "提到过 \(memory.observations) 次，已在用")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
@@ -207,13 +207,13 @@ struct AgentMemoryView: View {
 
     private func scope(_ memory: CloudMemory) -> String? {
         var parts: [String] = []
-        if memory.lifetime == "trip", let ledger = memory.ledgerId { parts.append(ledgerNames[ledger] ?? "本次行程") }
+        if memory.lifetime == "trip", let ledger = memory.ledgerId { parts.append(ledgerNames[ledger] ?? "本次旅行") }
         if let expiresAt = memory.expiresAt { parts.append("至 \(Date(timeIntervalSince1970: expiresAt / 1000).formatted(MemoryLabels.monthDay))") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func place(_ memory: CloudMemory) -> String? {
-        memory.ledgerId.map { ledgerNames[$0] ?? "已归档" }
+        memory.ledgerId.map { ledgerNames[$0] ?? "已删除的账本" }
     }
 
     private func sorted(_ list: [CloudMemory]) -> [CloudMemory] {

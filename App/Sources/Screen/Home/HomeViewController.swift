@@ -197,7 +197,7 @@ final class HomeViewController: UICollectionViewController {
     }
 
     func showError(_ error: Error, offersAISettings: Bool = false) {
-        let alert = UIAlertController(title: "暂时无法完成", message: error.localizedDescription, preferredStyle: .alert)
+        let alert = UIAlertController(title: "没能完成", message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default))
         if offersAISettings { alert.addLocalAISettings(from: self) }
         present(alert, animated: true)
@@ -231,14 +231,14 @@ final class HomeViewController: UICollectionViewController {
             }
         }
         guard row.tone != .neutral else { return archive() }
-        let alert = UIAlertController(title: "还有没结清的余额", message: "「\(row.ledger.name)」\(row.status)。仍要标记为已完成吗？", preferredStyle: .alert)
+        let alert = UIAlertController(title: "还有没结清的余额", message: "「\(row.ledger.name)」还没结清：\(row.status)。仍要标记为已完成吗？", preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         alert.addAction(UIAlertAction(title: "仍然完成", style: .default) { _ in archive() })
         present(alert, animated: true)
     }
 
     private func confirmDelete(_ row: HomeRow) {
-        let sheet = UIAlertController(title: "删除「\(row.ledger.name)」？", message: "\(row.ledger.noun)和其中的 \(row.expenseCount) 笔账目都会移除，可以撤销。", preferredStyle: .actionSheet)
+        let sheet = UIAlertController(title: "删除「\(row.ledger.name)」？", message: "\(row.ledger.noun)和其中的 \(row.expenseCount) 笔消费都会移除，可以撤销。", preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: "删除\(row.ledger.noun)", style: .destructive) { [weak self] _ in
             guard let self, perform({ try AppServices.store.deleteLedger(id: row.id) }) else { return }
             Toast.show("已删除「\(row.ledger.name)」") {

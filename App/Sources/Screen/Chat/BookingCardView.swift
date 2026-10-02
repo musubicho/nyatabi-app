@@ -59,7 +59,7 @@ struct BookingCardView: View {
             }
         case .accepted:
             HStack {
-                Label(["已更新行程", (try? payment?.get()).map { "已记 \($0.total.formatted)" }].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
+                Label(["已更新行程", (try? payment?.get()).map { "已记账 \($0.total.formatted)" }].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
                     .font(.subheadline)
                     .foregroundStyle(Color.matcha)
                     .accessibilityElement(children: .combine)
@@ -89,7 +89,7 @@ struct BookingCardView: View {
         let end = day(booking.endDate).flatMap { $0 == start ? nil : $0 }
         let dates = [start, end].compactMap { $0 }.joined(separator: "–")
         let times = [booking.startTime, booking.endTime].compactMap { $0 }.joined(separator: "–")
-        let confirmation = booking.confirmation.flatMap { $0.isEmpty ? nil : "确认号 \($0)" }
+        let confirmation = booking.confirmation.flatMap { $0.isEmpty ? nil : "订单号 \($0)" }
         return [dates, times.isEmpty ? nil : times, confirmation].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
@@ -136,6 +136,6 @@ struct BookingPaymentRow: View {
     private var detail: String {
         let payer = payment.payer == myName ? "你付" : "\(payment.payer) 付"
         let split = payment.lines.count == 1 ? payment.lines.first.map(ProposalCardView.shortSplit) : "\(payment.lines.count) 项"
-        return [payer, split, "挂在这条\(PlanStyle.label(for: kind))下"].compactMap { $0 }.joined(separator: " · ")
+        return [payer, split, "关联到这项\(PlanStyle.label(for: kind))"].compactMap { $0 }.joined(separator: " · ")
     }
 }

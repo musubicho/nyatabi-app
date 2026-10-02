@@ -54,10 +54,10 @@ final class CreateFormsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["date-end"].exists, "the ledger form has a 回来 row")
         let missing = label(app, "create-missing")
         XCTAssertTrue(missing.hasPrefix("还差：名称") && !missing.contains("日期"), "missing line is \(missing)")
-        XCTAssertTrue(app.staticTexts["一起记的人"].exists, "the members section is not 一起记的人")
-        XCTAssertTrue(currencyRow(app, "用").exists, "no 用 row")
-        XCTAssertFalse(currencyRow(app, "当地用").exists, "the ledger form has 当地用")
-        XCTAssertFalse(currencyRow(app, "回来按").exists, "the ledger form has 回来按")
+        XCTAssertTrue(app.staticTexts["成员"].exists, "the members section is not 成员")
+        XCTAssertTrue(currencyRow(app, "币种").exists, "no 币种 row")
+        XCTAssertFalse(currencyRow(app, "当地币种").exists, "the ledger form has 当地币种")
+        XCTAssertFalse(currencyRow(app, "结算币种").exists, "the ledger form has 结算币种")
         keep(app, "ledger-form")
     }
 
@@ -110,16 +110,16 @@ final class CreateFormsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings-to-ledger"].waitForExistence(timeout: 5), "the section did not turn into a trip")
         keep(app, "to-trip-settings")
         XCTAssertTrue(app.navigationBars["旅行设置"].waitForExistence(timeout: 5), "the settings title stayed 账本设置 after converting to a trip")
-        let back = app.descendants(matching: .any)["回来按"].firstMatch
+        let back = app.descendants(matching: .any)["结算币种"].firstMatch
         scrollTo(app, back)
-        XCTAssertTrue(back.exists, "the settlement row is not 回来按 after converting to a trip")
+        XCTAssertTrue(back.exists, "the settlement row is not 结算币种 after converting to a trip")
         let toLedger = app.buttons["settings-to-ledger"]
         scrollTo(app, toLedger)
         toLedger.tap()
         XCTAssertTrue(app.navigationBars["账本设置"].waitForExistence(timeout: 5), "the settings title stayed 旅行设置 after converting back")
-        let use = app.descendants(matching: .any)["结算用"].firstMatch
+        let use = app.descendants(matching: .any)["结算币种"].firstMatch
         scrollTo(app, use)
-        XCTAssertTrue(use.exists, "the settlement row is not 结算用 on a ledger")
+        XCTAssertTrue(use.exists, "the settlement row is not 结算币种 on a ledger")
         scrollTo(app, app.buttons["settings-to-trip"])
         app.buttons["settings-to-trip"].tap()
         app.buttons["date-start"].tap()

@@ -30,8 +30,8 @@ final class LedgerPageUITests: XCTestCase {
         keep(app, "upcoming-expanded")
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        let open = app.buttons["打开行程"]
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "the home hero has no 打开行程")
+        let open = app.buttons["打开旅行"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "the home hero has no 打开旅行")
         open.tap()
         XCTAssertTrue(item(app, "journey-blank-run").label.contains("5 天还没安排"), "the run did not fold again on re-entry")
 
@@ -63,7 +63,7 @@ final class LedgerPageUITests: XCTestCase {
         let dismiss = app.buttons["不需要"]
         XCTAssertTrue(dismiss.waitForExistence(timeout: 5), "no 不需要 in the long-press menu")
         dismiss.tap()
-        XCTAssertTrue(gone(app, "checklist-invite"), "叫上同行的人 stayed after 不需要")
+        XCTAssertTrue(gone(app, "checklist-invite"), "叫上同行人 stayed after 不需要")
 
         item(app, "checklist-lodging").tap()
         addPlan(app, "那霸住宿", kind: "住宿")
@@ -175,9 +175,9 @@ final class LedgerPageUITests: XCTestCase {
         app.buttons["更多"].firstMatch.tap()
         app.buttons["旅行设置"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["旅行设置"].waitForExistence(timeout: 10), "the settings title does not say 旅行设置")
-        let settlement = app.descendants(matching: .any)["回来按"].firstMatch
+        let settlement = app.descendants(matching: .any)["结算币种"].firstMatch
         for _ in 0..<5 where !settlement.exists { app.swipeUp() }
-        XCTAssertTrue(settlement.exists, "the settlement row is not 回来按")
+        XCTAssertTrue(settlement.exists, "the settlement row is not 结算币种")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         item(app, "checklist-ideas").tap()
@@ -214,7 +214,7 @@ final class LedgerPageUITests: XCTestCase {
         type(app.textFields["create-name"], name)
         fillMyName(app)
         if let member {
-            type(app.textFields.matching(NSPredicate(format: "placeholderValue == '添加同行的人'")).firstMatch, member + "\n")
+            type(app.textFields.matching(NSPredicate(format: "placeholderValue == '添加同行人'")).firstMatch, member + "\n")
         }
         dismissKeyboard(app)
         app.buttons["date-start"].tap()

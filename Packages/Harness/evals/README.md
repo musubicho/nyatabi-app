@@ -60,3 +60,10 @@ Live evals read the model from the environment (`support.ts`): `EVAL_API_KEY` (o
 | `results/2026-10-02-booking-reply-style/` | `booking.ts` | tool, plan, payment, date, confirmation all 7/7 (pass, same as r12) |
 
 v1–v3 ran an earlier version of `reply-style.ts` that swapped the prompt into the request (`baseline` / `personal` arms) and split text inside the script; from `-impl` on, the script runs `chat.ts` as shipped.
+
+## Result directories added with the per-language glossary
+
+| Directory | Script | Headline |
+|---|---|---|
+| `results/2026-10-02-smoke-glossary/` | `plan-changes.ts` | Tool called 15/18 with the glossary against 17/18 on HEAD (the miss is a known flake on both); 「这个账本」 0 times |
+| `results/2026-10-02-reply-style-glossary/` | `reply-style.ts` | 11/12, 2.1 bubbles (impl: 12/12, 2.3); the miss is the long `plan-when` bubbles seen in v3 |

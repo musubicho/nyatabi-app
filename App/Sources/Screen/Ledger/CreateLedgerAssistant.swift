@@ -126,7 +126,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                 }
                 switch outcome {
                 case ("complete", _): settleComplete()
-                case ("failed", let message): settleFailed(message ?? "运行失败")
+                case ("failed", let message): settleFailed(message ?? "没能完成，请重试")
                 default: settleStopped()
                 }
             } catch is CancellationError {
@@ -141,7 +141,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         if proposal != nil { revision += 1 }
         guard reply.isEmpty else { return }
         switch kind {
-        case .ledger: reply = proposal == nil ? "请补充想创建的账本信息。" : "已填入表单，可以继续修改或点击创建。"
+        case .ledger: reply = proposal == nil ? "请补充想创建的账本信息。" : "已填入表单，可以继续修改或点「创建」。"
         case .plan: reply = proposal == nil ? "说说要加的行程，或者发张截图。" : "已填入表单，确认后点「添加」。"
         }
     }

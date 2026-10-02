@@ -94,7 +94,7 @@ final class LedgerViewController: UIViewController {
     private func configureNavigationMenu() {
         let ledger = self.ledger
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: "导出表格", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
+            UIAction(title: "导出 Excel 表格", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
             UIAction(title: "另存为…", image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
             UIAction(title: "邀请", image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
@@ -242,7 +242,7 @@ final class LedgerViewController: UIViewController {
     private func exportLedger(to destination: LedgerExportController.Destination) {
         guard AISource.current != .local else { return startExport(to: destination) }
         guard AccountModel.shared.isSignedIn else {
-            let alert = UIAlertController(title: "导出是 Musubicho Pro 功能", message: "登录 Musubicho 并订阅 Pro 后即可导出 Excel 账单。", preferredStyle: .alert)
+            let alert = UIAlertController(title: "导出是 Musubicho Pro 功能", message: "登录 Musubicho 并订阅 Pro 后即可导出 Excel 表格。", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "取消", style: .cancel))
             alert.addAction(UIAlertAction(title: "去登录", style: .default) { [weak self] _ in
                 self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
@@ -386,7 +386,7 @@ final class LedgerViewController: UIViewController {
                 navigationController.pushViewController(chat, animated: false)
             } catch {
                 configureBottomBar()
-                let alert = UIAlertController(title: "发送失败", message: error.localizedDescription, preferredStyle: .alert)
+                let alert = UIAlertController(title: "没能发送", message: error.localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: "好", style: .cancel))
                 alert.addLocalAISettings(from: self)
                 present(alert, animated: true)
@@ -427,7 +427,7 @@ final class LedgerViewController: UIViewController {
             case .empty where filter.isActive:
                 cell.contentConfiguration = UIHostingConfiguration {
                     ContentUnavailableView {
-                        Label("没有符合条件的账目", systemImage: "line.3.horizontal.decrease.circle")
+                        Label("没有符合条件的消费", systemImage: "line.3.horizontal.decrease.circle")
                     } actions: {
                         Button("清除筛选") { [weak self] in self?.filterBar.clear() }
                     }
@@ -581,7 +581,7 @@ final class LedgerViewController: UIViewController {
             do {
                 try AppServices.store.recordTransfer(ledgerId: ledger.id, from: transfer.from, to: transfer.to, amount: amount)
             } catch {
-                let failure = UIAlertController(title: "记录失败", message: error.localizedDescription, preferredStyle: .alert)
+                let failure = UIAlertController(title: "没能记录", message: error.localizedDescription, preferredStyle: .alert)
                 failure.addAction(UIAlertAction(title: "好", style: .default))
                 (presentedViewController ?? self).present(failure, animated: true)
             }

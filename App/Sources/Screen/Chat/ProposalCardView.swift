@@ -288,7 +288,7 @@ struct ProposalCardView: View {
         case .pending:
             HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("不记了", role: .cancel, action: onDismiss).buttonStyle(.glass)
+                Button("不用了", role: .cancel, action: onDismiss).buttonStyle(.glass)
                 if case .success = preview {
                     Button("记账", action: onAccept)
                         .buttonStyle(.glassProminent)
@@ -302,7 +302,7 @@ struct ProposalCardView: View {
             .buttonStyle(.glass)
             .foregroundStyle(Color.matcha)
         case .dismissed:
-            Text("已取消")
+            Text("已忽略")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -318,7 +318,7 @@ struct ProposalPlaceValue: View {
         case .searching:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
-                Text("解析中…")
+                Text("正在解析…")
             }
             .foregroundStyle(.secondary)
         case .fixed(let name, _):

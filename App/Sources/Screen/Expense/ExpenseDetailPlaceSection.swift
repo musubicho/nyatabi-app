@@ -63,7 +63,7 @@ struct ExpensePlaceSection: View {
                 .disabled(isReadOnly)
             }
         }
-        .alert("地点更新失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .alert("没能更新地点", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("好", role: .cancel) { errorMessage = nil }
         } message: { Text(errorMessage ?? "") }
         .sheet(item: $searchRequest) { request in
@@ -163,7 +163,7 @@ struct PlaceResultsSheet: View {
         NavigationStack {
             List {
                 if searching {
-                    ProgressView("搜索中…")
+                    ProgressView("正在搜索…")
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                 } else if candidates.isEmpty {
@@ -197,7 +197,7 @@ struct PlaceResultsSheet: View {
                                 .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                         }
                     } description: {
-                        Text(searched ? "换个关键词，或在地图上选点" : "加上城市或商圈更准，比如“新宿 一兰”")
+                        Text(searched ? "换个关键词，或在地图上选点" : "加上城市或商圈更准，比如「新宿 一兰」")
                     }
                     .allowsHitTesting(false)
                 }

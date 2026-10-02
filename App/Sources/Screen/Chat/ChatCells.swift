@@ -52,9 +52,9 @@ struct FailedMessageView: View {
                     .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(compaction ? "历史整理未完成" : "没有完成回复")
+                    Text("没能回复")
                         .font(.subheadline.weight(.medium))
-                    Text(compaction ? "原始记录都在，重试会重新整理再回答" : error)
+                    Text(compaction ? "对话都还在，点重试再来一次" : error)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(3)

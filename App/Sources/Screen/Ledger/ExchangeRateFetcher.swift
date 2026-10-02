@@ -12,8 +12,8 @@ enum ExchangeRateFetcher {
 
         var errorDescription: String? {
             switch self {
-            case .unsupportedBase(let code): "数据源不支持 \(code)，请手动填写汇率"
-            case .http(let status): "获取失败（HTTP \(status)）"
+            case .unsupportedBase(let code): "欧洲央行没有 \(code) 的汇率，请手动填写"
+            case .http: "汇率没取到，稍后再试或手动填写"
             }
         }
     }

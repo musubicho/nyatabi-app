@@ -201,7 +201,7 @@ final class AccountModel {
         switch error as? RelayError {
         case .unauthorized: return "Apple 登录失败，请重试"
         case .rejected(409, _): return "这台设备已登录其他账号"
-        case .forbidden: return "登录已过期，请重试"
+        case .forbidden: return "登录已过期，请重新登录"
         case .server(502): return "Apple 暂时无法完成注销，请稍后再试"
         default: return AppServices.syncMessage(for: error)
         }

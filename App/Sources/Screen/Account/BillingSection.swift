@@ -67,10 +67,10 @@ struct ProStoreView: View {
                     .frame(width: 72, height: 72)
                     .background(Color.accentColor, in: .rect(cornerRadius: 18))
                 Text("Musubicho Pro").font(.largeTitle.bold())
-                Text("让 AI 助手陪你记完每一趟旅行").foregroundStyle(.secondary)
+                Text("让饭团陪你记完每一趟旅行").foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    Label("AI 记账额度大幅提高，日常和旅行都够用", systemImage: "checkmark")
-                    Label("导出 Excel 账单", systemImage: "checkmark")
+                    Label("AI 额度是免费版的 50 倍", systemImage: "checkmark")
+                    Label("导出 Excel 表格", systemImage: "checkmark")
                 }
                 .padding(.top, Spacing.s)
             }

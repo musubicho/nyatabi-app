@@ -95,7 +95,7 @@ final class LedgerMapViewController: UIViewController {
         let image = UIImageView(image: UIImage(named: "state-map"))
         image.contentMode = .scaleAspectFit
         let label = UILabel()
-        label.text = "还没有带地点的消费。记账时说出店名或分店，Agent 会帮你找到位置。"
+        label.text = "还没有带地点的消费。记账时说出店名或分店，饭团会帮你找到位置。"
         label.numberOfLines = 0
         label.textAlignment = .center
         label.textColor = .secondaryLabel

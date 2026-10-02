@@ -1,5 +1,6 @@
 import { formatISO8601 } from '../format.ts';
 import type { ContentBlock, Env, ModelMessage } from '../ports.ts';
+import { glossary } from '../prompts/glossary.ts';
 
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -25,7 +26,9 @@ export function localTime(ms: number, timeZone: string): string {
 
 export function userContext(env: Pick<Env, 'locale' | 'timeZone'>, aboutUser: string[] = []): string {
   const about = aboutUser.length ? `\n<about_user>\n${aboutUser.join('\n')}\n</about_user>` : '';
-  return `<user_context>\n<response_language>${esc(env.locale)}</response_language>\n<timezone>${esc(env.timeZone)}</timezone>${about}\n</user_context>`;
+  const terms = glossary(env.locale);
+  const words = terms ? `\n<glossary>\n${esc(terms)}\n</glossary>` : '';
+  return `<user_context>\n<response_language>${esc(env.locale)}</response_language>${words}\n<timezone>${esc(env.timeZone)}</timezone>${about}\n</user_context>`;
 }
 
 export function withSentAt(message: ModelMessage, timeZone: string): ModelMessage {

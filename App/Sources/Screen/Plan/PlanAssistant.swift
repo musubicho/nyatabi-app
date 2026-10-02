@@ -17,7 +17,7 @@ struct PlanAssistantBar: View {
     @State private var photo: PhotosPickerItem?
 
     var body: some View {
-        FormAssistantPanel(assistant: assistant, title: "AI 只帮你填这一项", placeholder: placeholder, available: available,
+        FormAssistantPanel(assistant: assistant, title: "让饭团帮你填", placeholder: placeholder, available: available,
                            compactSignIn: true, attachmentMenu: menu, text: $text,
                            send: { value in _ = send(value, images: []) },
                            onManual: {

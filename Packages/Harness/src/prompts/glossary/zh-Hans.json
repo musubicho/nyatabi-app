@@ -1,0 +1,11 @@
+[
+  { "concept": "your name", "term": "饭团" },
+  { "concept": "trip", "term": "旅行", "avoid": ["账本"] },
+  { "concept": "ledger without dates", "term": "账本" },
+  { "concept": "plan", "term": "行程" },
+  { "concept": "idea", "term": "想去" },
+  { "concept": "expense", "term": "消费", "avoid": ["账目", "开销"] },
+  { "concept": "repayment", "term": "还款" },
+  { "concept": "settled up", "term": "已结清", "avoid": ["两清"] },
+  { "concept": "pending card", "term": "卡片" }
+]

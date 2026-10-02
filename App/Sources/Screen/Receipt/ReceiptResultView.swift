@@ -80,7 +80,7 @@ struct ReceiptResultView: View {
                                   scanning: isRecognizing, onZoom: onZoom)
                 card
                 if isRecognizing {
-                    Text("可以先返回，识别完会出现在账本里")
+                    Text("可以先返回，识别完会自动出现")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("receipt-recognizing")
@@ -108,7 +108,7 @@ struct ReceiptResultView: View {
         case .booking(.success(let proposal), let payment):
             ReceiptBookingCard(proposal: proposal, payment: payment, myName: state.myName)
         case .recorded(let preview):
-            ReceiptExpenseCard(preview: preview, handled: "已入账", planRow: state.planRow, placeRow: state.placeRow)
+            ReceiptExpenseCard(preview: preview, handled: "已记账", planRow: state.planRow, placeRow: state.placeRow)
         case .planned(let plan):
             ReceiptPlanCard(plan: plan)
         case .failed(let detail):
@@ -134,7 +134,7 @@ struct ReceiptResultView: View {
         case .expense(.success), .booking(.success, _):
             if state.canAct { confirmBar(editable: isExpense) }
         case .expense(.failure), .booking(.failure, _):
-            if state.canAct { textButton("让 AI 改一下", "receipt-revise", onRevise).padding(.bottom, Spacing.s) }
+            if state.canAct { textButton("让饭团改一下", "receipt-revise", onRevise).padding(.bottom, Spacing.s) }
         case .recorded:
             ReceiptPrimaryButton(title: "查看这笔", id: "receipt-open-expense", action: onOpenExpense).padding(Spacing.l)
         case .planned:
@@ -146,10 +146,10 @@ struct ReceiptResultView: View {
 
     private func confirmBar(editable: Bool) -> some View {
         VStack(spacing: Spacing.s) {
-            ReceiptPrimaryButton(title: "记下", id: "receipt-accept", busy: state.busy, action: onAccept)
+            ReceiptPrimaryButton(title: "记账", id: "receipt-accept", busy: state.busy, action: onAccept)
             HStack(spacing: Spacing.xl) {
                 if editable { textButton("在表单里改", "receipt-edit", onEdit) }
-                textButton("让 AI 改一下", "receipt-revise", onRevise)
+                textButton("让饭团改一下", "receipt-revise", onRevise)
             }
         }
         .padding(.horizontal, Spacing.l)

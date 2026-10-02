@@ -16,7 +16,7 @@ extension ChatViewController {
             placeLookups[message.id] = nil
             placeOverrides[message.id] = nil
             planOverrides[message.id] = nil
-        } catch { showFailure("没改成", error) }
+        } catch { showFailure("没能修改", error) }
     }
 
     func acceptLedger(_ message: Message, proposal: LedgerProposal?) {
@@ -29,7 +29,7 @@ extension ChatViewController {
     func acceptLedger(_ message: Message, myName: String?, noun: String) {
         Task {
             await session.syncCards()
-            do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("创建\(noun)失败", error) }
+            do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("没能创建\(noun)", error) }
         }
     }
 

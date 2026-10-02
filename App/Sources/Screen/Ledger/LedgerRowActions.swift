@@ -46,7 +46,7 @@ extension LedgerViewController {
         do {
             try AppServices.store.deleteExpense(id: id)
         } catch {
-            let alert = UIAlertController(title: "删除失败", message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: "没能删除", message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "好", style: .default))
             present(alert, animated: true)
             return

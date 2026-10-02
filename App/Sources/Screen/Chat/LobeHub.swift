@@ -47,7 +47,7 @@ enum LobeHub {
 
     static func selectedModel() async throws -> LobeHubModel {
         if let storedModel { return storedModel }
-        guard let first = try await availableModels().first else { throw LobeHubError.rejected("没有可用的 LobeHub 模型") }
+        guard let first = try await availableModels().first else { throw LobeHubError.noModels }
         store(first)
         return first
     }
@@ -109,7 +109,7 @@ final class LobeHubAccount {
                         return
                     case .expired:
                         verificationURL = nil
-                        message = "授权已过期，请重新登录"
+                        message = "登录已过期，请重新登录"
                         return
                     }
                 }

@@ -208,7 +208,7 @@ final class FirstLaunchUITests: XCTestCase {
             me.typeText("innei")
         }
         for member in members {
-            let draft = app.textFields[trip ? "添加同行的人" : "添加"]
+            let draft = app.textFields[trip ? "添加同行人" : "添加成员"]
             draft.tap()
             draft.typeText(member + "\n")
             XCTAssertTrue(app.staticTexts[member].waitForExistence(timeout: 5), "\(member) was not added")

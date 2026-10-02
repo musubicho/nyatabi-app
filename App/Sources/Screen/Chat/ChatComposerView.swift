@@ -147,7 +147,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         hint.isUserInteractionEnabled = false
 
         attach.accessibilityLabel = "添加小票"
-        send.accessibilityLabel = "发送给 AI"
+        send.accessibilityLabel = "发送给饭团"
         attach.tintColor = .label
         attach.showsMenuAsPrimaryAction = true
         attach.menu = UIMenu(children: [
@@ -361,7 +361,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         input.isEditable = isEnabled
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        send.accessibilityLabel = isStreaming ? "停止生成" : "发送给 AI"
+        send.accessibilityLabel = isStreaming ? "停止生成" : "发送给饭团"
         send.isEnabled = isEnabled && (isStreaming || hasContent || !attachments.isEmpty)
         if send.isEnabled && !isStreaming { sendFeedback.prepare() }
         sendVisual.render(isStreaming ? .stop : .send)

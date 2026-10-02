@@ -16,7 +16,7 @@ enum ProposalPlanRow {
     }
 
     static func label(_ plan: Plan?) -> String {
-        plan.map { [$0.startTime, $0.title].compactMap { $0 }.joined(separator: " ") } ?? "不挂到行程"
+        plan.map { [$0.startTime, $0.title].compactMap { $0 }.joined(separator: " ") } ?? "不关联行程"
     }
 }
 
@@ -41,7 +41,7 @@ struct ProposalPlanValue: View {
                         }
                     }
                 }
-                Button("不挂到行程") { onSelect(nil) }
+                Button("不关联行程") { onSelect(nil) }
                     .accessibilityIdentifier("proposal-plan-none")
             } label: {
                 HStack(spacing: Spacing.xs) {

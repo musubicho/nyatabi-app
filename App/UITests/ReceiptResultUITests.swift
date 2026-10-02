@@ -27,7 +27,7 @@ final class ReceiptResultUITests: XCTestCase {
         keep(app, "result")
 
         app.buttons["receipt-accept"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 30), "the page did not turn to 已入账")
+        XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 30), "the page did not turn to 已记账")
         XCTAssertTrue(app.buttons["receipt-open-expense"].exists, "no 查看这笔 after recording")
         keep(app, "handled")
 
@@ -64,7 +64,7 @@ final class ReceiptResultUITests: XCTestCase {
         app.buttons["保存"].firstMatch.tap()
         XCTAssertTrue(amount.waitForNonExistence(timeout: 10), "the form stayed open")
 
-        XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 10), "the page did not turn to 已入账 after the form")
+        XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 10), "the page did not turn to 已记账 after the form")
         XCTAssertNotEqual(app.staticTexts["receipt-split"].label, splitBefore, "the split did not change")
         XCTAssertFalse(app.buttons["receipt-accept"].exists, "记下 is still offered")
         keep(app, "form-handled")

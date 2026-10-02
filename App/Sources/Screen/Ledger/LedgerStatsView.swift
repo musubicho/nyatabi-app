@@ -16,7 +16,7 @@ struct LedgerStatsView: View {
             List {
                 Group {
                     if !stats.missingRates.isEmpty {
-                        Label("缺少 \(stats.missingRates.joined(separator: "、")) 汇率，未计入", systemImage: "exclamationmark.triangle")
+                        Label(CurrencyPresets.missingRatesNotice(stats.missingRates), systemImage: "exclamationmark.triangle")
                             .font(.footnote)
                             .foregroundStyle(.orange)
                     }
@@ -31,7 +31,7 @@ struct LedgerStatsView: View {
                                  total: sum(stats.people.map(\.total), stats.currency))
                             .fontWeight(.semibold)
                     } header: {
-                        Text("每人总花费")
+                        Text("每人消费")
                     } footer: {
                         Text("共同 = 多人分摊中自己的份额（深色）；个人 = 只有自己参与的消费（浅色）。")
                     }
@@ -85,7 +85,7 @@ private struct CategoryDonut: View {
                 if let plot = proxy.plotFrame {
                     let frame = geo[plot]
                     VStack(spacing: 2) {
-                        Text("总花费")
+                        Text("总消费")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Text(total.formatted)

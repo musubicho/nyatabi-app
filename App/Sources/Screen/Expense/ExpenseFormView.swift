@@ -120,7 +120,7 @@ struct ExpenseFormView: View {
                 category = CategoryPresets.preset(for: name)?.name ?? ""
             }
             .onAppear { if base.totalMinor == 0 { amountFocused = true } }
-            .alert("保存失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            .alert("没能保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
             .interactiveDismissDisabled(saving)
@@ -191,7 +191,7 @@ struct ExpenseFormView: View {
                     .padding(.vertical, Spacing.xs)
                     if index < itemLines.count - 1 { Divider() }
                 }
-                Button("全部均摊") {
+                Button("全部均分") {
                     for index in itemLines.indices { setItemConsumers(index, ids: Set(participants.map(\.id))) }
                 }
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
@@ -321,7 +321,7 @@ struct ExpenseFormView: View {
         if line.splitRule == .proportional { return "按商品金额比例分摊" }
         let names = participants.filter { person in line.consumers.contains { $0.participantId == person.id } }.map(\.name)
         if names.isEmpty { return "待分配" }
-        let rule = line.splitRule == .exact ? "指定金额" : line.consumers.contains { $0.weight != 1 } ? "按份额" : names.count == 1 ? "独享" : "均摊"
+        let rule = line.splitRule == .exact ? "指定金额" : line.consumers.contains { $0.weight != 1 } ? "按份额" : names.count == 1 ? "独享" : "均分"
         return names.joined(separator: "、") + " · " + rule
     }
 
@@ -367,7 +367,7 @@ struct ExpenseFormView: View {
         let total: Int64
         if isItemized {
             guard itemLines.allSatisfy({ $0.splitRule == .proportional || !$0.consumers.isEmpty }) else {
-                throw FormError("请为每件商品选择参与分摊的人")
+                throw FormError("请为每件商品选分摊的人")
             }
             draft.lines = itemLines
             total = draft.totalMinor
@@ -382,11 +382,11 @@ struct ExpenseFormView: View {
                     guard let share = Money(parsing: text, currency: currency) else { throw FormError("\(participant.name) 的金额无效") }
                     shares.append(ConsumerDraft(participant.id, exactMinor: share.minor))
                 }
-                guard !shares.isEmpty else { throw FormError("至少填写一位参与人的金额") }
+                guard !shares.isEmpty else { throw FormError("至少给一位分摊的人填金额") }
                 guard exactRemaining?.minor == 0 else { throw FormError("每人金额合计需等于总额") }
                 draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, splitRule: .exact, consumers: shares)]
             } else {
-                guard !consumers.isEmpty else { throw FormError("至少选择一位参与人") }
+                guard !consumers.isEmpty else { throw FormError("至少选一位分摊的人") }
                 let ordered = participants.map(\.id).filter(consumers.contains)
                 draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, consumers: ordered.map { ConsumerDraft($0) })]
             }
@@ -445,7 +445,7 @@ enum ExpenseForm {
             controller = UIHostingController(rootView: form)
             presenter.present(controller!, animated: true)
         } catch {
-            let alert = UIAlertController(title: "无法打开", message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: "没能打开", message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "好", style: .default))
             presenter.present(alert, animated: true)
         }

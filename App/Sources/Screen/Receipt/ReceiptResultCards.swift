@@ -37,12 +37,12 @@ struct ReceiptImageStrip: View {
                 .resizable()
                 .aspectRatio(contentMode: height > 200 ? .fit : .fill)
                 .frame(maxWidth: .infinity, maxHeight: height, alignment: .top)
-                .accessibilityLabel("小票凭证")
+                .accessibilityLabel("小票")
         } else if remote {
             VStack(spacing: Spacing.xs) {
                 Image("state-receipt").resizable().scaledToFit().frame(width: 56, height: 56).accessibilityHidden(true)
                 Text("图片在其他成员的设备上").font(.subheadline.weight(.semibold))
-                Text("小票原图不会同步，账目与分摊已经同步过来了。").font(.caption).foregroundStyle(.secondary)
+                Text("小票原图不会同步，消费与分摊已经同步过来了。").font(.caption).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
             .padding(Spacing.l)

@@ -110,7 +110,7 @@ private struct LobeHubSection: View {
                 if lobehub.isSignedIn { Text("已连接").font(.caption.weight(.semibold)).foregroundStyle(Color.matcha) }
             }
             Menu {
-                Picker("LobeHub 托管模型", selection: Binding(get: { lobehub.selectedId }, set: { id in
+                Picker("模型", selection: Binding(get: { lobehub.selectedId }, set: { id in
                     if let model = lobehub.models.first(where: { $0.id == id }) { lobehub.select(model) }
                 })) {
                     ForEach(lobehub.models) { Text($0.name).tag(Optional($0.id)) }

@@ -7,4 +7,8 @@ enum CurrencyPresets {
     static func label(_ code: String) -> String {
         Locale(identifier: "zh-Hans").localizedString(forCurrencyCode: code).map { "\(code) \($0)" } ?? code
     }
+
+    static func missingRatesNotice(_ codes: [String]) -> String {
+        "缺少 \(codes.joined(separator: "、")) 汇率，未计入"
+    }
 }

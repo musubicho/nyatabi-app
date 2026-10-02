@@ -42,8 +42,8 @@ extension LedgerViewController {
         guard let checklist else { cell.contentConfiguration = nil; return }
         let row: (String, String, String) = switch item {
         case .lodging: ("bed.double", "订住宿", Self.lodgingDetail(checklist.unbookedLodging))
-        case .ideas: ("mappin.and.ellipse", "想去哪", AISource.unavailableReason == nil ? "问 AI，或自己加" : "加几个想去的地方")
-        case .invite: ("person.badge.plus", "叫上同行的人", Self.inviteDetail(checklist.unclaimedNames))
+        case .ideas: ("mappin.and.ellipse", "想去哪", AISource.unavailableReason == nil ? "问饭团，或自己加" : "加几个想去的地方")
+        case .invite: ("person.badge.plus", "叫上同行人", Self.inviteDetail(checklist.unclaimedNames))
         }
         cell.contentConfiguration = UIHostingConfiguration {
             TileRow(title: row.1, subtitle: row.2, chevron: true) {

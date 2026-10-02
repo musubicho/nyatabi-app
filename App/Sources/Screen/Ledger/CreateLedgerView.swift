@@ -48,7 +48,7 @@ struct CreateLedgerView: View {
             GeometryReader { geometry in
                 ledgerForm
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        FormAssistantPanel(assistant: assistant, title: isTrip ? "AI 只帮你填这趟旅行" : "AI 只帮你填这个账本",
+                        FormAssistantPanel(assistant: assistant, title: "让饭团帮你填",
                                            placeholder: isTrip ? "说说这趟旅行，帮你填…" : "说说这个账本，帮你填…",
                                            available: geometry.size.height, text: $instruction,
                                            send: { text in
@@ -109,7 +109,7 @@ struct CreateLedgerView: View {
                     if let summary = NewLedgerForm.summary(missing) { Text(summary).accessibilityIdentifier("create-missing") }
                 }
             }
-            Section(isTrip ? "同行" : "一起记的人") {
+            Section(isTrip ? "同行人" : "成员") {
                 HStack(spacing: Spacing.m) {
                     if let me {
                         AvatarView(name: me.displayName, avatar: me.avatar, size: 28)
@@ -127,22 +127,22 @@ struct CreateLedgerView: View {
                     }
                 }
                 .onDelete { members.remove(atOffsets: $0) }
-                TextField(isTrip ? "添加同行的人" : "添加", text: $memberDraft)
+                TextField(isTrip ? "添加同行人" : "添加成员", text: $memberDraft)
                     .submitLabel(.done)
                     .onSubmit(addMember)
             }
             .listRowBackground(rowHighlight("members"))
             Section("钱") {
                 if isTrip {
-                    Picker("当地用", selection: Binding(get: { currency }, set: { value in
+                    Picker("当地币种", selection: Binding(get: { currency }, set: { value in
                         if settlementCurrency == currency { settlementCurrency = value }
                         currency = value
                     })) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
-                    Picker("回来按", selection: $settlementCurrency) {
-                        ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0) + "结算").tag($0) }
+                    Picker("结算币种", selection: $settlementCurrency) {
+                        ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) }
                     }
                 } else {
-                    Picker("用", selection: $currency) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
+                    Picker("币种", selection: $currency) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
                 }
             }
             .listRowBackground(rowHighlight("currency"))
@@ -152,7 +152,7 @@ struct CreateLedgerView: View {
             } header: {
                 Text("备注（可选）")
             } footer: {
-                Text("备注会告诉 AI，帮它判断地点、分类和默认分摊。")
+                Text("备注会告诉饭团，帮它判断地点、分类和默认分摊。")
             }
             if let error { Text(error).foregroundStyle(.red).listRowBackground(Color.cardBackground) }
         }

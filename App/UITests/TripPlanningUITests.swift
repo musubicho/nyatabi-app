@@ -25,12 +25,12 @@ final class TripPlanningUITests: XCTestCase {
             item.tap()
         }
         send(app, "明年 1 月 8 日到 12 日和小周去冲绳，前两晚住那霸，后两晚住恩纳。账本就叫\(name)")
-        let build = app.buttons["建立行程"]
+        let build = app.buttons["创建旅行"]
         XCTAssertTrue(build.waitForExistence(timeout: 180), "no trip framing card")
         waitForReply(app)
         keep(app, "trip-framing-card")
         build.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '已建立'")).firstMatch.waitForExistence(timeout: 20), "the trip was not created")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '已创建'")).firstMatch.waitForExistence(timeout: 20), "the trip was not created")
         app.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 10), "the new trip is not on the home screen")
         let home = app.buttons.matching(NSPredicate(format: "label == '新旅行' OR label BEGINSWITH '发到 '")).firstMatch

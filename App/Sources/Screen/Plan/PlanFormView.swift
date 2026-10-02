@@ -133,7 +133,7 @@ struct PlanFormView: View {
                     picking = nil
                 }
             }
-            .alert("保存失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            .alert("没能保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
             .interactiveDismissDisabled(saving)
@@ -233,7 +233,7 @@ struct PlanFormView: View {
     private var linkedCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack {
-                FormSectionTitle(text: "这条行程的消费")
+                FormSectionTitle(text: "这项行程的消费")
                 Spacer()
                 Text(LedgerRow.expenseTotals(linked).map(\.formatted).joined(separator: " · "))
                     .font(.footnote).monospacedDigit().foregroundStyle(Color(uiColor: .secondaryLabel)).padding(.horizontal, 14)
@@ -249,7 +249,7 @@ struct PlanFormView: View {
                     Divider()
                 }
                 if let onAddExpense {
-                    Button(action: onAddExpense) { actionRow("为此记一笔", symbol: "plus", color: .accentColor) }
+                    Button(action: onAddExpense) { actionRow("给这项记一笔", symbol: "plus", color: .accentColor) }
                         .buttonStyle(.plain)
                 }
             }

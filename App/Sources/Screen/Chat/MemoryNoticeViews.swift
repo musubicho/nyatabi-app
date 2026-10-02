@@ -40,7 +40,7 @@ struct MemoryWrittenView: View {
             if !saved.isEmpty { card }
             ForEach(items.filter { $0.op == "delete" }) { forgotten($0) }
             ForEach(items.filter(\.isGuess)) { item in
-                Label("推测：\(item.label) · 再见到一次才会用", systemImage: "bookmark")
+                Label("推测：\(item.label) · 再提到一次才会用", systemImage: "bookmark")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)
@@ -86,7 +86,7 @@ struct MemoryWrittenView: View {
         }
         if item.subject != nil { return "账本成员可见" }
         return switch item.lifetime {
-        case "trip": "本次行程"
+        case "trip": "本次旅行"
         case "recent": "近期"
         default: "长期"
         }

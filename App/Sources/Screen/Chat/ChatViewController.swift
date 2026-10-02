@@ -198,7 +198,7 @@ final class ChatViewController: UIViewController {
             pinnedToBottom = true
             return true
         } catch {
-            let alert = UIAlertController(title: "发送失败", message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: "没能发送", message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "好", style: .default))
             present(alert, animated: true)
             return false
@@ -293,7 +293,7 @@ final class ChatViewController: UIViewController {
         let reference = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
             cell.contentConfiguration = UIHostingConfiguration {
-                Label("引用 新旅行对话\(day) ›", systemImage: "arrow.uturn.backward")
+                Label("引用首页对话\(day) ›", systemImage: "arrow.uturn.backward")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)
@@ -330,7 +330,7 @@ final class ChatViewController: UIViewController {
                 FailedMessageView(segments: message.segments, error: message.error ?? "失败") { [weak self] in
                     do { try self?.session.retry(message) }
                     catch {
-                        let alert = UIAlertController(title: "重试失败", message: error.localizedDescription, preferredStyle: .alert)
+                        let alert = UIAlertController(title: "没能重试", message: error.localizedDescription, preferredStyle: .alert)
                         alert.addAction(UIAlertAction(title: "好", style: .default))
                         self?.present(alert, animated: true)
                     }
@@ -379,7 +379,7 @@ final class ChatViewController: UIViewController {
             self?.observe()
         }
         session.onRunError = { [weak self] message in
-            let alert = UIAlertController(title: "保存失败", message: message, preferredStyle: .alert)
+            let alert = UIAlertController(title: "没能保存", message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "好", style: .default))
             self?.present(alert, animated: true)
         }
@@ -484,7 +484,7 @@ final class ChatViewController: UIViewController {
                 await session.syncCards()
                 try session.accept(message, place: candidate, plan: planOverrides[message.id])
             } catch {
-                showFailure("记账失败", error)
+                showFailure("没能记账", error)
             }
         }
     }
@@ -563,7 +563,7 @@ final class ChatViewController: UIViewController {
 private struct MemberNotInLedger: LocalizedError {
     var name: String
     var ledger: String
-    var errorDescription: String? { "\(name) 不在 \(ledger)，换个账本或让 AI 改一下" }
+    var errorDescription: String? { "\(name) 不在 \(ledger)，换个账本或让饭团改一下" }
 }
 
 extension ChatViewController: UICollectionViewDelegate {

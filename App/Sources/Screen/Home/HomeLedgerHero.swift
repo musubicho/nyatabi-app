@@ -7,7 +7,7 @@ struct HomeLedgerHero: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: Spacing.l) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("本月支出").font(.caption).foregroundStyle(.secondary)
+                Text("本月消费").font(.caption).foregroundStyle(.secondary)
                 Text(row.month.formatted).font(.system(.largeTitle, design: .rounded, weight: .semibold)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6)
             }

@@ -48,7 +48,7 @@ enum ExpenseRateCompletion {
 
     private static func ask(currency: String, settlement: String, from presenter: UIViewController) async -> Decimal? {
         await withCheckedContinuation { continuation in
-            let alert = UIAlertController(title: "补充 \(currency) 汇率", message: "暂时无法自动获取。请输入 1 \(currency) 等于多少 \(settlement)，填写后继续记账。", preferredStyle: .alert)
+            let alert = UIAlertController(title: "补上 \(currency) 汇率", message: "暂时无法自动获取。请输入 1 \(currency) 等于多少 \(settlement)，填写后继续记账。", preferredStyle: .alert)
             alert.addTextField {
                 $0.placeholder = "1 \(currency) = ? \(settlement)"
                 $0.keyboardType = .decimalPad
@@ -68,6 +68,6 @@ enum ExpenseRateCompletion {
 
     private enum RateError: LocalizedError {
         case settlementChanged
-        var errorDescription: String? { "结算用的货币改了，请重新确认这一笔。" }
+        var errorDescription: String? { "结算币种改了，请重新确认这一笔。" }
     }
 }

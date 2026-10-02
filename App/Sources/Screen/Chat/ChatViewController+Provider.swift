@@ -25,7 +25,7 @@ extension ChatViewController {
         let pro = session.cloud?.quota?.isPro ?? (BillingModel.shared.status?.plan == .pro)
         let resetsAt = session.cloud?.quota?.resetsAt ?? BillingModel.shared.status?.resetsAt
         let day = resetsAt.map { $0.formatted(.dateTime.month().day()) } ?? ""
-        return pro ? "本期 AI 额度已用完，\(day)续订后重置" : "本月免费 AI 额度已用完，\(day)恢复 · 升级到 Pro"
+        return pro ? "本期 AI 额度已用完，\(day)续订后重置" : "本月免费 AI 额度已用完，\(day)重置 · 升级 Pro"
     }
 
     override func updateProperties() {
@@ -34,7 +34,7 @@ extension ChatViewController {
             composer.notice = nil
             composer.isEnabled = true
         } else if AISource.needsSignIn {
-            composer.notice = "登录后继续对话 · 每月有免费额度"
+            composer.notice = AISource.signInNotice
             composer.noticeAction = "登录"
             composer.isEnabled = true
         } else {

@@ -34,7 +34,7 @@ struct LedgerHeaderCard: View {
                     Text(caption).font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
                 }
                 Text(ledger.name).font(.title2.weight(.bold)).lineLimit(2).padding(.trailing, 88)
-                Text("\(participants.count) 人 · 结算 \(ledger.settlementCurrency)").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                Text("\(participants.count) 人 · 结算币种 \(ledger.settlementCurrency)").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
             if let cord { KnotCord(day: cord).frame(height: 24) }
             if case .upcoming = stage, let start = ledger.startsOn, let end = ledger.endsOn {
@@ -55,7 +55,7 @@ struct LedgerHeaderCard: View {
                 .padding(.top, Spacing.m)
                 .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
                 if !missingRates.isEmpty {
-                    Text("缺少 \(missingRates.joined(separator: "、")) 汇率，未计入").font(.caption).foregroundStyle(.orange)
+                    Text(CurrencyPresets.missingRatesNotice(missingRates)).font(.caption).foregroundStyle(.orange)
                 }
             }
             HStack(spacing: Spacing.s) {
@@ -184,9 +184,9 @@ struct LedgerHeaderCard: View {
     }
 
     private var balanceTitle: String {
-        guard settlement.missingRates.isEmpty else { return "分账待补全汇率" }
+        guard settlement.missingRates.isEmpty else { return "分账待补上汇率" }
         guard let mine else { return settlement.rows.isEmpty ? "分账" : "成员分账" }
-        return mine.net.minor == 0 ? "你已两清" : mine.net.minor > 0 ? "你应收" : "你应付"
+        return mine.net.minor == 0 ? "你已结清" : mine.net.minor > 0 ? "你应收" : "你应付"
     }
 
     private var balanceValue: String? {

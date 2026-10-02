@@ -283,7 +283,7 @@ private struct TypingDots: View {
         .padding(.vertical, Spacing.s)
         .onAppear { lit = true }
         .accessibilityElement()
-        .accessibilityLabel("正在想")
+        .accessibilityLabel("正在输入")
         .accessibilityIdentifier("form-assistant-typing")
     }
 }

@@ -38,7 +38,7 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
         hasProposal = row["hasProposal"]
     }
     public var title: String {
-        if receipt.expenseId != nil { return "已入账" }
+        if receipt.expenseId != nil { return "已记账" }
         if receipt.planId != nil { return "已更新行程" }
         if hasProposal { return "识别好了，等你确认" }
         if runStatus == "running" { return "正在识别…" }

@@ -30,7 +30,7 @@ final class CloudAgentSearchUITests: XCTestCase {
         app.collectionViews.firstMatch.swipeUp()
         keep(app, "vague-receipt-card", latestReply(app))
         let place = try XCTUnwrap(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '📍'")).allElementsBoundByIndex.last, "the card has no place row")
-        XCTAssertTrue(NSPredicate(format: "NOT (label CONTAINS '解析中')").wait(for: place, timeout: 30), "place never resolved")
+        XCTAssertTrue(NSPredicate(format: "NOT (label CONTAINS '正在解析')").wait(for: place, timeout: 30), "place never resolved")
         let reply = latestReply(app)
         XCTAssertTrue(["那覇市牧志", "那霸市牧志"].contains { reply.contains($0) }, "the agent did not locate the shop: \(reply)")
         var chosen = place.label

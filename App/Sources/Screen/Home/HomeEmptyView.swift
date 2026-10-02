@@ -19,8 +19,8 @@ struct HomeEmptyView: View {
                     Image(.mascot).resizable().scaledToFit().frame(width: 96, height: 96).accessibilityHidden(true)
                     Text(hasArchived ? "下一趟去哪？" : "第一趟旅行，从一句话开始").font(.system(.title2, design: .rounded, weight: .bold))
                         .accessibilityIdentifier("home-empty-title")
-                    Text(hasArchived ? "说去哪、几天、和谁，我帮你搭好每天的框架。"
-                         : "说去哪、几天、和谁，我帮你搭好每天的框架。路上拍张小票，钱就记好、分好。")
+                    Text(hasArchived ? "说去哪、几天、和谁，我帮你把每天排好。"
+                         : "说去哪、几天、和谁，我帮你把每天排好。路上拍张小票，钱就记好、分好。")
                         .foregroundStyle(.secondary).lineSpacing(5)
                     HStack(spacing: Spacing.m) {
                         Button("说说去哪", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-empty-ask")
@@ -32,14 +32,14 @@ struct HomeEmptyView: View {
                 .padding(Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                 HStack(spacing: Spacing.xs) {
-                    Text("也记日常开销？").foregroundStyle(.secondary)
-                    Button("加一本日常", action: onDaily).accessibilityIdentifier("home-empty-daily")
+                    Text("也记日常消费？").foregroundStyle(.secondary)
+                    Button("加一个日常账本", action: onDaily).accessibilityIdentifier("home-empty-daily")
                 }
                 .font(.subheadline)
                 .padding(.horizontal, Spacing.xs)
             }
         case .restoring:
-            status(title: "正在恢复你的旅行和账本…", detail: "你之前登录过，账本都在云端，\n拉回来就好。") {
+            status(title: "正在恢复你的旅行和账本…", detail: "你之前登录过，账本都在云端，\n稍等就好。") {
                 RestoringRing()
             }
             .statusCard()
@@ -47,7 +47,7 @@ struct HomeEmptyView: View {
             .accessibilityIdentifier("home-restoring")
         case .offline:
             VStack(spacing: 14) {
-                status(title: "连不上服务器", detail: "你之前的旅行和账本还在云端，\n连上网就能拉回来。") {
+                status(title: "连不上服务器", detail: "你之前的旅行和账本还在云端，\n连上网就能恢复。") {
                     Image("state-offline").resizable().scaledToFit().frame(width: 120, height: 120).accessibilityHidden(true)
                 }
                 Button("重试", action: onRetry)

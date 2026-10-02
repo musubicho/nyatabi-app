@@ -75,7 +75,7 @@ struct PlanRowView: View {
         case .checkout:
             return [(["退房", place].compactMap { $0 }).joined(separator: " · ")]
         case .start where plan.kind == .lodging:
-            return [([nights.map { "住 \($0) 晚" }, place, plan.confirmation.map { "订单 \($0)" }].compactMap { $0 }).joined(separator: " · ")]
+            return [([nights.map { "住 \($0) 晚" }, place, plan.confirmation.map { "订单号 \($0)" }].compactMap { $0 }).joined(separator: " · ")]
         case .start where plan.kind.isTransport:
             let destination = plan.endPlaceId.flatMap { places[$0] }.map(Self.name)
             var lines = [[place, destination].compactMap { $0 }.joined(separator: " → ")].filter { !$0.isEmpty }

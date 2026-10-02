@@ -123,7 +123,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         if let expenseId = status.receipt.expenseId { return recorded(expenseId, into: &state) }
         if let planId = status.receipt.planId {
             guard let plan = try? store.writer.read({ try Plan.fetchOne($0, key: planId.description) }), plan.deletedAt == nil else {
-                return .notice("这条行程已删除")
+                return .notice("这项行程已删除")
             }
             return .planned(plan)
         }
@@ -295,7 +295,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     }
 
     private func fail(message: String) {
-        let alert = UIAlertController(title: "记账失败", message: message, preferredStyle: .alert)
+        let alert = UIAlertController(title: "没能记账", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default))
         present(alert, animated: true)
     }

@@ -36,7 +36,7 @@ final class ChatSession {
         guard isStreaming else { return nil }
         if cloud?.isCompacting ?? localCompacting { return .compacting }
         if let name = cloud?.toolName ?? localToolName { return .working(Self.toolStatus(name)) }
-        if cloud?.isConnected == false { return .working("连接中…") }
+        if cloud?.isConnected == false { return .working("正在连接…") }
         return .thinking
     }
 
@@ -94,13 +94,13 @@ final class ChatSession {
 
     private static func toolStatus(_ name: String) -> String {
         switch name {
-        case "propose_ledger": "正在生成新旅行卡片…"
-        case "propose_repayment": "正在生成还款卡片…"
-        case "propose_plans": "正在生成行程卡片…"
-        case "propose_plan_changes": "正在生成改行程卡片…"
-        case "propose_booking": "正在生成预订卡片…"
-        case "read_reference_conversation": "正在回看新旅行对话…"
-        default: "正在生成记账卡片…"
+        case "propose_ledger": "正在准备新旅行…"
+        case "propose_repayment": "正在整理还款…"
+        case "propose_plans": "正在排行程…"
+        case "propose_plan_changes": "正在改行程…"
+        case "propose_booking": "正在整理预订…"
+        case "read_reference_conversation": "正在翻首页对话…"
+        default: "正在整理这笔账…"
         }
     }
 
@@ -294,7 +294,7 @@ final class ChatSession {
             } catch {
                 try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
                                           error: error.localizedDescription)
-                onRunError?("无法保存 Agent 运行结果：" + error.localizedDescription)
+                onRunError?("这次回复没能保存：" + error.localizedDescription)
             }
             currentRunId = nil
             task = nil

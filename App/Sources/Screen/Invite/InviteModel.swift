@@ -97,7 +97,7 @@ final class InviteModel {
         }
         members = devices.map { device in
             let known = byActor[device.deviceId]
-            return MemberRow(id: device.deviceId, name: known?.name ?? "还没认领名字的成员", avatar: known?.avatar, isMe: device.deviceId == AppServices.actorId)
+            return MemberRow(id: device.deviceId, name: known?.name ?? "还没选名字", avatar: known?.avatar, isMe: device.deviceId == AppServices.actorId)
         }
     }
 

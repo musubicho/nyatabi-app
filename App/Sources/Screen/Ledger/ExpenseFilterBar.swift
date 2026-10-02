@@ -99,7 +99,7 @@ final class ExpenseFilterBar: UIView {
         let memberTitle = switch (filter.payers.count, filter.consumers.count) {
         case (0, 0): "成员"
         case (1, 0): "\(names[filter.payers.first!] ?? "")付的"
-        case (0, 1): "\(names[filter.consumers.first!] ?? "")参与"
+        case (0, 1): "\(names[filter.consumers.first!] ?? "")分摊"
         default: "成员 · \(memberCount)"
         }
         style(memberChip, title: memberTitle, active: memberCount > 0, menu: true)
@@ -134,7 +134,7 @@ final class ExpenseFilterBar: UIView {
             })
         }
         return menu(clearing: filter.payers.isEmpty && filter.consumers.isEmpty ? nil : { $0.payers = []; $0.consumers = [] },
-                    [group("谁付的", \.payers), group("谁参与", \.consumers)])
+                    [group("谁付的", \.payers), group("谁分摊", \.consumers)])
     }
 
     private func categoryMenu() -> UIMenu {

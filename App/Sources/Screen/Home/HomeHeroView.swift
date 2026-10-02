@@ -37,7 +37,7 @@ struct HomeHeroView: View {
                 HStack(spacing: Spacing.s) {
                     if !row.isReadOnly { writeButtons(accentScan: false) }
                     Spacer(minLength: Spacing.s)
-                    primary("打开行程", id: "hero-open", action: onOpen)
+                    primary("打开旅行", id: "hero-open", action: onOpen)
                 }
             } else if returned {
                 back
@@ -83,7 +83,7 @@ struct HomeHeroView: View {
     private var back: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(balanceLabel).font(.caption).foregroundStyle(.secondary)
-            Text(row.tone == .neutral ? "已两清" : balanceAmount)
+            Text(row.tone == .neutral ? "已结清" : balanceAmount)
                 .font(.system(.largeTitle, design: .rounded, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(row.tone.tint).lineLimit(1).minimumScaleFactor(0.6)
         }
@@ -181,7 +181,7 @@ struct HomeHeroView: View {
             parts.append("共 \(row.total.formatted)")
         } else {
             parts.append("\(Self.monthDay(start)) – \(Self.monthDay(end))")
-            parts.append("回来按 \(row.ledger.settlementCurrency) 结算")
+            parts.append("结算币种 \(row.ledger.settlementCurrency)")
         }
         return parts.joined(separator: " · ")
     }

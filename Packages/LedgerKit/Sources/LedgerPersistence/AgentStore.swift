@@ -53,12 +53,12 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
     case busy, staleRun, invalidMessage, identityConflict, needsRecovery, cannotResume
     public var errorDescription: String? {
         switch self {
-        case .busy: "这个会话正在运行"
-        case .staleRun: "这次运行已经结束或不属于当前会话"
-        case .invalidMessage: "Agent 消息格式或顺序无效"
-        case .identityConflict: "同一条 Agent 消息或工具调用的内容发生冲突"
-        case .needsRecovery: "上一轮工具调用尚未完成，请先重试恢复"
-        case .cannotResume: "这次运行已完成，或已有后续对话，不能继续"
+        case .busy: "上一条还没处理完，稍等一下"
+        case .staleRun: "这条对话出了点问题，请重试"
+        case .invalidMessage: "这条对话出了点问题，请重试"
+        case .identityConflict: "这条对话出了点问题，请重试"
+        case .needsRecovery: "上一条还没处理完，请先重试"
+        case .cannotResume: "这条对话出了点问题，请重试"
         }
     }
 }
@@ -192,7 +192,7 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE message SET status = 'failed', error = ?, updatedAt = ? WHERE agentRunId = ? AND status = 'streaming'",
                            arguments: [error ?? (status == .aborted ? "已停止" : "interrupted"), Date(), runId.description])
             if status != .complete {
-                try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "已停止" : "运行失败"))
+                try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "已停止" : "没能完成，请重试"))
             }
         }
     }

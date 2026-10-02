@@ -31,7 +31,7 @@ enum MemoryLabels {
         case "diet.taste": "口味"
         case "profile.health": "身体状况"
         case "profile.basics": "称呼与基本信息"
-        case "profile.party": "同行的人"
+        case "profile.party": "同行人"
         case "travel.lodging": "住宿"
         case "travel.transport": "交通"
         case "travel.pace": "节奏"
@@ -57,14 +57,14 @@ enum MemoryLabels {
     }
 
     static func usage(feature: String, resident: Bool) -> String {
-        if resident { return "每次聊天都告诉 AI，推荐和安排时一定会避开或照顾到。" }
-        return "\(moment(feature))告诉 AI，平时不占用对话。"
+        if resident { return "每次聊天都告诉饭团，推荐和安排时一定会避开或照顾到。" }
+        return "\(moment(feature))告诉饭团，其他时候不会用到。"
     }
 
     static func tags(_ memory: CloudMemory) -> [String] {
         var tags = [title(memory.dimension)]
-        if memory.source == "inferred" { tags.append(memory.observations < 2 ? "推测 · 再见到一次才会用" : "推测 · 见过 \(memory.observations) 次") }
-        if memory.lifetime == "trip" { tags.append("本次行程") }
+        if memory.source == "inferred" { tags.append(memory.observations < 2 ? "推测 · 再提到一次才会用" : "推测 · 提到过 \(memory.observations) 次") }
+        if memory.lifetime == "trip" { tags.append("本次旅行") }
         if let expiresAt = memory.expiresAt { tags.append("至 \(Date(timeIntervalSince1970: expiresAt / 1000).formatted(monthDay))") }
         return tags
     }

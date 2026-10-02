@@ -14,7 +14,7 @@ struct ReceiptPreview: View {
     var body: some View {
         ScrollView {
             if let image {
-                Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("小票凭证")
+                Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("小票")
             } else if remote {
                 ContentUnavailableView {
                     Label {
@@ -23,10 +23,10 @@ struct ReceiptPreview: View {
                         Image("state-receipt").resizable().scaledToFit().frame(width: 120, height: 120)
                     }
                 } description: {
-                    Text("小票原图不会同步，账目与分摊已经同步过来了。")
+                    Text("小票原图不会同步，消费与分摊已经同步过来了。")
                 }
             } else if let error {
-                ContentUnavailableView("无法读取凭证", systemImage: "doc.questionmark", description: Text(error))
+                ContentUnavailableView("无法读取小票", systemImage: "doc.questionmark", description: Text(error))
             } else { ProgressView() }
         }
         .task {
@@ -58,7 +58,7 @@ struct ExpenseReceiptSection: View {
 
     var body: some View {
         if !receipts.isEmpty || error != nil {
-            Section("小票凭证") {
+            Section("小票") {
                 ForEach(receipts) { receipt in
                     Button("查看小票") { selected = receipt }
                 }
