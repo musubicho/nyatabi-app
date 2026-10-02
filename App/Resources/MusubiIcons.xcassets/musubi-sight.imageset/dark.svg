@@ -3,5 +3,5 @@
   <desc>一道柔和上扬的鸟居。</desc>
   <path d="M5 9q19 6 38 0M7 15q17 3 34 0" stroke="#FF7A5C" />
   <path d="M15 17l-2 24M33 17l2 24M12 24h24M24 17v7" />
-  <path d="M10 42h6M32 42h6M20 9h8" stroke="#E0A526" />
+  <path d="M10 42h6M32 42h6" stroke="#E0A526" />
 </svg>
