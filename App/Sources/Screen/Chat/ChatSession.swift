@@ -29,6 +29,7 @@ final class ChatSession {
     var onStreamingStateChange: (() -> Void)?
     var onRunError: ((String) -> Void)?
     var onConversationChange: (() -> Void)?
+    private(set) var fakeReply: String?
 
     var isStreaming: Bool { cloud?.isRunning ?? (task != nil) }
     var status: AgentStatus? {
@@ -45,6 +46,14 @@ final class ChatSession {
         (cloud, conversation) = try Self.open(scope: scope, defaultTargetId: defaultTargetId)
         bindCloud()
     }
+
+    #if DEBUG
+    init(fakeConversation conversation: Conversation, scope: ChatScope, reply: String) {
+        self.scope = scope
+        self.conversation = conversation
+        fakeReply = reply
+    }
+    #endif
 
     private static func open(scope: ChatScope, defaultTargetId: EntityID?) throws -> (CloudChat?, Conversation) {
         let store = AppServices.store
@@ -66,7 +75,7 @@ final class ChatSession {
     }
 
     func followSource() throws {
-        guard AISource.isCloud != (cloud != nil), !isStreaming else { return }
+        guard fakeReply == nil, AISource.isCloud != (cloud != nil), !isStreaming else { return }
         (cloud, conversation) = try Self.open(scope: scope, defaultTargetId: defaultTargetId)
         bindCloud()
         onConversationChange?()
@@ -103,6 +112,7 @@ final class ChatSession {
 
     @discardableResult
     func send(_ text: String, images: [AgentImage] = []) throws -> EntityID {
+        if let fakeReply { return try fakeSend(text, reply: fakeReply) }
         if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
         try followSource()
         if let cloud { return try cloud.send(text, images: images) }
@@ -295,6 +305,19 @@ final class ChatSession {
             onStreamingStateChange?()
         }
         onStreamingStateChange?()
+    }
+
+    private func fakeSend(_ text: String, reply: String) throws -> EntityID {
+        guard task == nil else { throw AgentStoreError.busy }
+        let turn = try store.appendUserTurn(conversationId: conversation.id, text: text)
+        task = Task { [self, store] in
+            try? await Task.sleep(for: .seconds(2))
+            try? store.updateAssistantTurn(messageId: turn.assistant.id, text: reply, status: .complete)
+            task = nil
+            onStreamingStateChange?()
+        }
+        onStreamingStateChange?()
+        return turn.user.id
     }
 
     private func setCompacting(_ compacting: Bool) {

@@ -38,14 +38,18 @@ final class ChatViewController: UIViewController {
         try self.init(scope: .ledger(ledger), composer: composer)
     }
 
-    init(scope: ChatScope, defaultTargetId: EntityID? = nil, composer: ChatComposerView? = nil) throws {
+    convenience init(scope: ChatScope, defaultTargetId: EntityID? = nil, composer: ChatComposerView? = nil) throws {
+        self.init(session: try ChatSession(scope: scope, defaultTargetId: defaultTargetId), composer: composer)
+    }
+
+    init(session: ChatSession, composer: ChatComposerView? = nil) {
         self.composer = composer ?? ChatComposerView()
-        if composer == nil { self.composer.placeholder = scope.placeholder }
+        if composer == nil { self.composer.placeholder = session.scope.placeholder }
         focusOnArrival = composer != nil
-        session = try ChatSession(scope: scope, defaultTargetId: defaultTargetId)
+        self.session = session
         super.init(nibName: nil, bundle: nil)
-        title = scope.title
-        navigationItem.subtitle = scope.subtitle
+        title = session.scope.title
+        navigationItem.subtitle = session.scope.subtitle
         navigationItem.largeTitleDisplayMode = .never
     }
 
@@ -103,6 +107,7 @@ final class ChatViewController: UIViewController {
         cancelSendAnimation = nil
         pendingSend = nil
         collectionView.alpha = 1
+        refreshStatus()
     }
 
     override func viewDidLayoutSubviews() {
@@ -159,7 +164,7 @@ final class ChatViewController: UIViewController {
         composer.attachmentLabel = "添加照片"
         composer.onSend = { [weak self] text in
             guard let self else { return }
-            if AISource.needsSignIn {
+            if AISource.needsSignIn, session.fakeReply == nil {
                 return presentSignIn(.compose(text), onManual: nil) { [weak self] in
                     guard let self, send(text, images: composer.agentImages) else { return }
                     composer.clear()
@@ -203,7 +208,10 @@ final class ChatViewController: UIViewController {
         loadViewIfNeeded()
         let id = try session.send(text, images: images)
         anchoredMessageId = id
-        if let origin { pendingSend = (id, origin) }
+        if let origin {
+            pendingSend = (id, origin)
+            refreshStatus()
+        }
         pinnedToBottom = true
     }
 
@@ -219,8 +227,10 @@ final class ChatViewController: UIViewController {
         pendingSend = nil
         cancelSendAnimation = animateMessageSend(from: origin, to: cell.contentView) { [weak self] in
             self?.cancelSendAnimation = nil
+            self?.refreshStatus()
             self?.scrollToBottomIfPinned()
         }
+        if cancelSendAnimation == nil { refreshStatus() }
     }
 
     private func configureDataSource() {
@@ -265,7 +275,7 @@ final class ChatViewController: UIViewController {
                 )
                 }
                 .disabled(acceptingProposal == message.id)
-            }
+            }.margins(.vertical, 2)
         }
         let ledgerProposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let proposal = try? LedgerProposal.decode(message.payload ?? "")
@@ -276,7 +286,8 @@ final class ChatViewController: UIViewController {
                                        onAccept: { [weak self] in self?.acceptLedger(message, proposal: proposal) },
                                        onRevise: { [weak self] in self?.revise() },
                                        onOpen: { [weak self] in created.map { self?.openLedger($0) } })
-            }
+                    .padding(.vertical, 4)
+            }.margins(.vertical, 2)
         }
         let reference = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
@@ -311,7 +322,7 @@ final class ChatViewController: UIViewController {
                                   onDismiss: { [weak self] in self?.session.dismiss(message) })
                 }
                 .disabled(acceptingProposal == message.id)
-            }
+            }.margins(.vertical, 2)
         }
         let failed = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             cell.contentConfiguration = UIHostingConfiguration {
@@ -323,7 +334,7 @@ final class ChatViewController: UIViewController {
                         self?.present(alert, animated: true)
                     }
                 }
-            }
+            }.margins(.vertical, 2)
         }
         let cards = [MessageKind.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges, .booking: bookingRegistration(),
                      .compaction: divider, .memoryWritten: memoryWrittenRegistration(), .memoryUsed: memoryUsedRegistration()]
@@ -387,7 +398,7 @@ final class ChatViewController: UIViewController {
         snapshot.appendSections([.main])
         if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
         snapshot.appendItems(list.flatMap(items))
-        let status = session.status
+        let status = visibleStatus
         if status != nil { snapshot.appendItems([Self.statusItem]) }
         if status != shownStatus, shownStatus != nil, status != nil { snapshot.reconfigureItems([Self.statusItem]) }
         shownStatus = status
@@ -406,8 +417,12 @@ final class ChatViewController: UIViewController {
         }
     }
 
+    private var visibleStatus: AgentStatus? {
+        pendingSend == nil && cancelSendAnimation == nil ? session.status : nil
+    }
+
     private func refreshStatus() {
-        let status = session.status
+        let status = visibleStatus
         var snapshot = dataSource.snapshot()
         guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
         switch (shownStatus, status) {

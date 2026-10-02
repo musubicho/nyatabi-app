@@ -30,7 +30,10 @@ extension ChatViewController {
 
     override func updateProperties() {
         super.updateProperties()
-        if AISource.needsSignIn {
+        if session.fakeReply != nil {
+            composer.notice = nil
+            composer.isEnabled = true
+        } else if AISource.needsSignIn {
             composer.notice = "登录后继续对话 · 每月有免费额度"
             composer.noticeAction = "登录"
             composer.isEnabled = true

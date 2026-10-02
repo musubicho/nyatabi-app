@@ -28,7 +28,7 @@ extension ChatViewController {
                                     self?.openLedger(ledger, on: try? proposal.get().booking.startDate)
                                 })
                     .id(message.id)
-            }
+            }.margins(.vertical, 2)
         }
     }
 

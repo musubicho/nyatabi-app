@@ -33,6 +33,7 @@ struct DebugView: View {
                 row("open-detail", "最近一笔消费详情", "doc.text.magnifyingglass")
                 row("open-ledger-settings", "账本设置 / 汇率", "gearshape")
                 row("open-chat", "Agent Chat", "sparkles")
+                row("open-chat-regression", "聊天回归", "checklist")
                 row("open-agent-settings", "应用设置", "gearshape.2")
                 row("open-sync", "同步", "arrow.triangle.2.circlepath")
             }
@@ -162,6 +163,8 @@ final class DebugViewController: UIHostingController<DebugView> {
             return LedgerSettingsViewController(ledgerId: fixtures.ledger.id)
         case "open-chat":
             return try? ChatViewController(ledger: fixtures.ledger)
+        case "open-chat-regression":
+            return try? DebugChatRegression.makeController(store: store, fixtures: fixtures)
         case "open-agent-settings":
             return AgentSettingsViewController()
         case "open-local-ai":

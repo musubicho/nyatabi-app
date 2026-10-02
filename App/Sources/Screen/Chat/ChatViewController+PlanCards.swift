@@ -17,7 +17,7 @@ extension ChatViewController {
                                      onDismiss: { [weak self] in self?.session.dismiss(message) },
                                      onOpen: { [weak self] in ledger.map { self?.openLedger($0) } })
                     .id(message.id)
-            }
+            }.margins(.vertical, 2)
         }
     }
 
@@ -33,7 +33,7 @@ extension ChatViewController {
                                     onDismiss: { [weak self] in self?.session.dismiss(message) },
                                     onOpen: { [weak self] in ledger.map { self?.openLedger($0) } })
                     .id(message.id)
-            }
+            }.margins(.vertical, 2)
         }
     }
 
