@@ -13,16 +13,20 @@ struct ProTicketView: View {
     var body: some View {
         Ticket(stubTint: Color.kin.opacity(0.13)) {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                brand
                 if dynamicTypeSize.isAccessibilitySize {
                     illustration.frame(maxWidth: .infinity)
+                    brand
                     heading
                 } else {
-                    HStack(spacing: Spacing.xs) {
-                        heading
+                    HStack(alignment: .top, spacing: Spacing.xs) {
+                        VStack(alignment: .leading, spacing: Spacing.m) {
+                            brand
+                            heading
+                        }
                         illustration
                     }
                 }
+                details
             }
             .padding(.vertical, compact ? Spacing.l : Spacing.l + Spacing.xs)
             .padding(.leading, Spacing.l + Spacing.xs)
@@ -83,7 +87,7 @@ struct ProTicketView: View {
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
+        Group {
             if let unit {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs + 2) {
                     Text(title).font(.system(size: numberSize, weight: .heavy, design: .rounded)).monospacedDigit()
@@ -96,26 +100,34 @@ struct ProTicketView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(title.replacingOccurrences(of: "\n", with: ""))
             }
-            if let subtitle, !compact {
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            if let balance {
-                Label {
-                    Text("\(balance) purchased recognitions left").monospacedDigit()
-                } icon: {
-                    Image(systemName: "viewfinder").foregroundStyle(Color.kin)
-                }
-                .font(.footnote.weight(.semibold))
-                .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.xs + 2)
-                .background(Color.cardBackground, in: Capsule())
-                .padding(.top, Spacing.xs)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder private var details: some View {
+        if (subtitle != nil && !compact) || balance != nil {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                if let subtitle, !compact {
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                if let balance {
+                    Label {
+                        Text("\(balance) purchased recognitions left").monospacedDigit()
+                    } icon: {
+                        Image(systemName: "viewfinder").foregroundStyle(Color.kin)
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.xs + 2)
+                    .background(Color.cardBackground, in: Capsule())
+                }
+            }
+            .padding(.trailing, Spacing.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private var illustration: some View {
-        Image("pro-cat").resizable().scaledToFit().frame(width: compact ? 108 : 132).rotationEffect(.degrees(-3))
+        Image("pro-cat").resizable().scaledToFit().frame(width: compact ? 116 : 156).rotationEffect(.degrees(-3))
             .accessibilityHidden(true)
     }
 

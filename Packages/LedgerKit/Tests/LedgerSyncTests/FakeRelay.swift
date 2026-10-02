@@ -23,6 +23,7 @@ final class FakeRelay: @unchecked Sendable {
     private var sessions: [String: String] = [:]
     private var owners: [String: String] = [:]
     var subscriptions: [String: String] = [:]
+    var sandboxPurchaseSkipped = false
     var offline = false
     var rejectedIds: Set<String> = []
     var forcedPushStatus: Int?
@@ -197,8 +198,8 @@ final class FakeRelay: @unchecked Sendable {
         case ("POST", ["api", "billing", "transactions"]):
             guard let jws = body["signedTransaction"] as? String, jws.hasPrefix("jws.") else { return error(400, "INVALID_TRANSACTION") }
             if let owner = subscriptions[jws], owner != user { return error(409, "SUBSCRIPTION_OWNED") }
-            subscriptions[jws] = user
-            return ok(200, billingStatus(user))
+            if !sandboxPurchaseSkipped { subscriptions[jws] = user }
+            return ok(200, ["status": billingStatus(user), "sandboxPurchaseSkipped": sandboxPurchaseSkipped])
         case ("POST", ["api", "auth", "sign-out"]):
             sessions[session] = nil
             return (200, try JSONSerialization.data(withJSONObject: ["success": true]), [:])

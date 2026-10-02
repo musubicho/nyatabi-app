@@ -31,7 +31,7 @@ final class ToastModel {
 
         var duration: Duration {
             if action != nil { return .seconds(8) }
-            return style == .failure ? .seconds(4) : .milliseconds(2500)
+            return style == .failure || detail != nil ? .seconds(4) : .milliseconds(2500)
         }
     }
 
@@ -245,20 +245,23 @@ private struct ToastBody: View {
 
     var body: some View {
         let size = model.expanded ? CGSize(width: min(model.contentSize.width, model.maxWidth), height: model.contentSize.height) : model.collapsedSize
+        let shape = RoundedRectangle(cornerRadius: min(size.height / 2, 26), style: .continuous)
         ZStack {
-            Capsule().fill(.black.opacity(model.ink))
+            shape.fill(.black.opacity(model.ink))
             content
                 .opacity(model.contentVisible ? 1 : 0)
                 .blur(radius: model.contentVisible ? 0 : 6)
                 .scaleEffect(model.contentVisible ? 1 : 0.96)
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(Capsule())
-        .glassEffect(.regular, in: .capsule)
+        .clipShape(shape)
+        .glassEffect(.regular, in: shape)
         .opacity(model.island == nil && !model.expanded ? 0 : 1)
         .background {
-            content.fixedSize().hidden()
+            content.fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { model.contentSize = $0 }
+                .frame(width: model.maxWidth)
+                .hidden()
         }
         .accessibilityElement(children: .combine)
     }
@@ -276,10 +279,9 @@ private struct ToastBody: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.message).font(.subheadline.weight(.semibold))
                 if let detail = item.detail {
-                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .lineLimit(1)
             if let action = item.action {
                 Button(action.title, systemImage: "arrow.uturn.backward", action: onAction)
                     .labelStyle(.titleAndIcon)

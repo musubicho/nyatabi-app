@@ -12,41 +12,32 @@ struct LedgerLimitView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.xl) {
-                ProTicketView(title: String(localized: "Ledger limit reached"), subtitle: String(localized: "The free plan allows 2 active ledgers you created.\nUpgrade to Pro to make room for the next trip."))
-                    .padding(.horizontal, Spacing.l).padding(.top, Spacing.xl * 2 + Spacing.l)
-                VStack(alignment: .leading, spacing: Spacing.xl) {
-                    Button { showsStore = true } label: {
-                        HStack {
-                            Spacer()
-                            Text("Upgrade to Musubicho Pro")
-                            Image(systemName: "arrow.right")
-                            Spacer()
-                        }
-                        .frame(minHeight: 38)
-                    }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-                    .accessibilityIdentifier("billing-upgrade")
-                    VStack(alignment: .leading, spacing: Spacing.m) {
-                        Text("Or mark a ledger as done first").font(.subheadline.weight(.semibold))
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                ProTicketView(title: String(localized: "Ledger limit reached"), subtitle: String(localized: "The free plan allows 2 active ledgers you created. Upgrade to Pro to make room for the next trip."))
+                    .padding(.top, Spacing.xl * 2 + Spacing.l)
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text("Or mark a ledger as done").font(.subheadline.weight(.semibold))
                         Text("Its records stay and can still be edited and settled. Reopen it to add new expenses.")
                             .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, Spacing.xs)
+                    VStack(spacing: 0) {
                         ForEach(ledgers) { ledger in
-                            HStack {
-                                Text(ledger.name).font(.subheadline)
-                                Spacer()
-                                Button("Done") { selected = ledger }.buttonStyle(.bordered).controlSize(.large)
-                                    .buttonBorderShape(.capsule).frame(minHeight: 44)
-                                    .accessibilityLabel("Mark \(ledger.name) as done")
-                            }
-                            .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.xs)
-                            .background(Color.cardBackground, in: .rect(cornerRadius: Spacing.radius))
+                            if ledger.id != ledgers.first?.id { Divider().padding(.leading, Spacing.l + 40 + Spacing.m) }
+                            row(ledger)
                         }
                     }
-                    if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                    .background(Color.cardBackground, in: .rect(cornerRadius: Spacing.radius, style: .continuous))
                 }
-                .padding(.horizontal, Spacing.xl).padding(.bottom, Spacing.xl)
+                if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             }
+            .padding(.horizontal, Spacing.l).padding(.bottom, Spacing.xl)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .safeAreaBar(edge: .bottom) {
+            ReceiptPrimaryButton(title: String(localized: "Upgrade to Musubicho Pro"), id: "billing-upgrade") { showsStore = true }
+                .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
         }
         .background(Color.pageBackground)
         .overlay(alignment: .topTrailing) {
@@ -69,6 +60,25 @@ struct LedgerLimitView: View {
         .sheet(isPresented: $showsStore) {
             ProStoreView { showsStore = false; dismiss() }
         }
+    }
+
+    private func row(_ ledger: Ledger) -> some View {
+        HStack(spacing: Spacing.m) {
+            Image("cover-" + LedgerCovers.cover(type: ledger.type, name: ledger.name))
+                .resizable().scaledToFit().frame(width: 40, height: 40)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ledger.name).font(.body.weight(.medium)).lineLimit(1)
+                if ledger.isTrip, let range = DayFormat.range(ledger.startsOn, ledger.endsOn) {
+                    Text(range).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: Spacing.s)
+            Button("Mark done") { selected = ledger }
+                .buttonStyle(.glass).controlSize(.small)
+                .accessibilityLabel("Mark \(ledger.name) as done")
+        }
+        .padding(.leading, Spacing.l).padding(.trailing, Spacing.m).padding(.vertical, Spacing.m)
     }
 
     private func refresh() {

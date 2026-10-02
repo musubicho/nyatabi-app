@@ -31,8 +31,12 @@ struct ProStoreView: View {
             return [.appAccountToken(token)]
         }
         .onInAppPurchaseCompletion { product, result in
-            if case .success(.success(let verification)) = result, await model.record(verification) {
-                if product.type == .consumable || model.isPro { onFinish(); dismiss() }
+            if case .success(.success(let verification)) = result, let recorded = await model.record(verification) {
+                if recorded.sandboxPurchaseSkipped {
+                    dismiss()
+                    Toast.show(String(localized: "TestFlight test purchase"),
+                               detail: String(localized: "This account isn't on the test purchase allowlist. No benefits were added."))
+                } else if product.type == .consumable || model.isPro { onFinish(); dismiss() }
             }
         }
         .presentationDragIndicator(.visible)

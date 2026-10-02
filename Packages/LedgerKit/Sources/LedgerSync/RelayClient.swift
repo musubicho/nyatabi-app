@@ -33,6 +33,11 @@ public struct RelayAccount: Hashable, Sendable, Decodable {
     public var ledgerIds: [EntityID]
 }
 
+public struct BillingTransactionResult: Sendable, Equatable, Decodable {
+    public var status: BillingStatus
+    public var sandboxPurchaseSkipped: Bool
+}
+
 public struct BillingStatus: Sendable, Equatable, Codable {
     public enum Plan: String, Sendable, Codable { case free, pro }
     public struct Images: Sendable, Equatable, Codable {
@@ -216,9 +221,9 @@ public final class RelayClient: Sendable {
         try await request("GET", "billing/status", query: ["timeZone": TimeZone.current.identifier], body: nil, token: sessionToken, as: BillingStatus.self).value
     }
 
-    public func recordTransaction(sessionToken: String, signedTransaction: String) async throws -> BillingStatus {
+    public func recordTransaction(sessionToken: String, signedTransaction: String) async throws -> BillingTransactionResult {
         let body = try JSONEncoder().encode(["signedTransaction": signedTransaction])
-        return try await request("POST", "billing/transactions", body: body, token: sessionToken, as: BillingStatus.self).value
+        return try await request("POST", "billing/transactions", body: body, token: sessionToken, as: BillingTransactionResult.self).value
     }
 
     public func deleteAccount(sessionToken: String, authorizationCode: String? = nil, lobehubRefreshToken: String? = nil) async throws -> [EntityID] {

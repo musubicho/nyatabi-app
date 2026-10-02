@@ -52,27 +52,27 @@ final class BillingModel {
     }
 
     @discardableResult
-    func record(_ result: VerificationResult<Transaction>) async -> Bool {
-        guard let session else { return false }
+    func record(_ result: VerificationResult<Transaction>) async -> BillingTransactionResult? {
+        guard let session else { return nil }
         do {
             let current = try await AppServices.relay.recordTransaction(sessionToken: session, signedTransaction: result.jwsRepresentation)
-            guard self.session == session else { return false }
-            try remember(current)
+            guard self.session == session else { return nil }
+            try remember(current.status)
             if case .verified(let transaction) = result { await transaction.finish() }
-            return true
+            return current
         } catch RelayError.rejected(409, _) {
             message = String(localized: "This purchase already belongs to another Musubicho account.")
         } catch {
             message = error.localizedDescription
         }
-        return false
+        return nil
     }
 
     func restore() async {
         do { try await AppStore.sync() } catch { return message = error.localizedDescription }
         var failure: String?
         for await result in Transaction.all {
-            if !(await record(result)) { failure = message }
+            if await record(result) == nil { failure = message }
         }
         await refresh()
         if let failure { message = failure }

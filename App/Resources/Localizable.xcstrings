@@ -7066,6 +7066,22 @@
         }
       }
     },
+    "Mark done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了にする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标为完成"
+          }
+        }
+      }
+    },
     "Mark “%@” as Done": {
       "localizations": {
         "ja": {
@@ -8597,18 +8613,18 @@
         }
       }
     },
-    "Or mark a ledger as done first": {
+    "Or mark a ledger as done": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "先に帳簿を 1 冊完了にすることもできます"
+            "value": "または帳簿を 1 冊完了にする"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "也可以先完成一本账本"
+            "value": "或者先完成一本账本"
           }
         }
       }
@@ -12230,18 +12246,18 @@
         }
       }
     },
-    "The free plan allows 2 active ledgers you created.\nUpgrade to Pro to make room for the next trip.": {
+    "The free plan allows 2 active ledgers you created. Upgrade to Pro to make room for the next trip.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "無料プランで同時に使える自分の帳簿は 2 冊です。\nPro にアップグレードして、次の旅の分を空けましょう。"
+            "value": "無料プランで同時に使える自分の帳簿は 2 冊です。Pro にアップグレードして、次の旅の分を空けましょう。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "免费版可同时使用 2 本自建账本。\n升级 Pro，给下一趟留个位置。"
+            "value": "免费版可同时使用 2 本自建账本。升级 Pro，给下一趟留个位置。"
           }
         }
       }

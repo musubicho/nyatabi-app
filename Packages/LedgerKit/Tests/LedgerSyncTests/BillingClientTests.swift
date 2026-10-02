@@ -14,10 +14,25 @@ import Testing
     #expect(free.imageCredits == 100)
     #expect(try JSONDecoder().decode(BillingStatus.self, from: JSONEncoder().encode(free)) == free)
     let pro = try await client.recordTransaction(sessionToken: session, signedTransaction: "jws.alice")
-    #expect(pro.plan == .pro)
-    #expect(pro.proExpiresAt != nil && pro.images.remaining == 299)
+    #expect(pro.status.plan == .pro && !pro.sandboxPurchaseSkipped)
+    #expect(pro.status.proExpiresAt != nil && pro.status.images.remaining == 299)
     let bob = try await client.signIn(appleIdToken: "bob", nonce: "nonce")
     await #expect(throws: RelayError.rejected(409, "SUBSCRIPTION_OWNED")) {
         try await client.recordTransaction(sessionToken: bob, signedTransaction: "jws.alice")
     }
+}
+
+@Test func acknowledgesASandboxPurchaseWithoutChangingBillingStatus() async throws {
+    let relay = FakeRelay()
+    relay.sandboxPurchaseSkipped = true
+    let client = makeClient(relay)
+    let session = try await client.signIn(appleIdToken: "alice", nonce: "nonce")
+    let before = try await client.billingStatus(sessionToken: session)
+    let recorded = try await client.recordTransaction(sessionToken: session, signedTransaction: "jws.sandbox")
+    #expect(recorded.sandboxPurchaseSkipped)
+    #expect(recorded.status == before)
+    #expect(try await client.billingStatus(sessionToken: session) == before)
+    relay.sandboxPurchaseSkipped = false
+    let applied = try await client.recordTransaction(sessionToken: session, signedTransaction: "jws.allowed")
+    #expect(!applied.sandboxPurchaseSkipped && applied.status.plan == .pro)
 }
