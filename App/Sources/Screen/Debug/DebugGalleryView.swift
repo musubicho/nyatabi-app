@@ -11,6 +11,7 @@ enum DebugGallery: String, CaseIterable, Identifiable {
     case chat = "gallery-chat"
     case markdown = "gallery-markdown"
     case mapPreview = "gallery-map-preview"
+    case hero = "gallery-hero"
 
     var id: String { rawValue }
 
@@ -22,6 +23,7 @@ enum DebugGallery: String, CaseIterable, Identifiable {
         case .chat: "聊天气泡"
         case .markdown: "AI 消息 Markdown"
         case .mapPreview: "地图预览卡片"
+        case .hero: "首页卡片"
         }
     }
 
@@ -33,6 +35,7 @@ enum DebugGallery: String, CaseIterable, Identifiable {
         case .chat: "bubble.left.and.bubble.right"
         case .markdown: "textformat"
         case .mapPreview: "map"
+        case .hero: "house"
         }
     }
 }
@@ -145,6 +148,8 @@ struct DebugGalleryView: View {
                 }
                 .listRowBackground(Color.clear)
             }
+        case .hero:
+            EmptyView()
         case .mapPreview:
             if let single = f.mapPins.first(where: { $0.expenses.count == 1 }) {
                 Section("单笔") {

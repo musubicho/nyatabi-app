@@ -2,6 +2,7 @@ import GRDB
 import LedgerDomain
 import LedgerPersistence
 import SwiftUI
+import UIKit
 
 struct HomeRow: Identifiable {
     enum Tone { case owe, receive, neutral, warning }
@@ -157,5 +158,25 @@ struct HomeRowView: View {
     }
 
     private var statusColor: Color { row.tone.tint }
+}
+
+extension HomeRow.Tone {
+    var tint: Color {
+        switch self {
+        case .owe: .accentColor
+        case .receive: .matcha
+        case .warning: .orange
+        case .neutral: .secondary
+        }
+    }
+
+    var uiColor: UIColor {
+        switch self {
+        case .owe: .accent
+        case .receive: .matcha
+        case .warning: .systemOrange
+        case .neutral: .secondaryLabel
+        }
+    }
 }
 

@@ -314,17 +314,17 @@ final class HomeViewController: UICollectionViewController {
                 guard let row = rows.first(where: { $0.id == id }) else { return }
                 let now = Date()
                 let returned = HomePicker.isReturned(row.ledger, open: row.open ? [row.id] : [], now: now)
-                cell.contentConfiguration = UIHostingConfiguration {
-                    HomeHeroView(row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: now),
-                                 stage: TripStage(ledger: row.ledger, now: now), returned: returned,
-                                 next: TripProgress.nextPlan(row.plans, now: now, timeZone: HomePicker.zone(of: row.ledger)),
-                                 onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
-                                 onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
-                                 onOpen: { [weak self] in self?.openLedger(row.ledger) },
-                                 onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
-                                 onFinish: { [weak self] in self?.confirmArchive(row) },
-                                 onNavigate: { [weak self] plan in self?.navigate(to: plan) })
-                }.margins(.all, 0)
+                cell.directionalLayoutMargins = .zero
+                cell.contentConfiguration = HomeHeroView.Configuration(
+                    row: row, day: TripDay(startsOn: row.ledger.startsOn, endsOn: row.ledger.endsOn, on: now),
+                    stage: TripStage(ledger: row.ledger, now: now), returned: returned,
+                    next: TripProgress.nextPlan(row.plans, now: now, timeZone: HomePicker.zone(of: row.ledger)),
+                    onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
+                    onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
+                    onOpen: { [weak self] in self?.openLedger(row.ledger) },
+                    onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
+                    onFinish: { [weak self] in self?.confirmArchive(row) },
+                    onNavigate: { [weak self] plan in self?.navigate(to: plan) })
                 cell.backgroundConfiguration = .clear()
                 return
             case .tripPrompt:

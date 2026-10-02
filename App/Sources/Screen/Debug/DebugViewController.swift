@@ -162,6 +162,7 @@ final class DebugViewController: UIHostingController<DebugView> {
             return try? DebugChatScrollRegression(scenario: String(id.dropFirst("open-chat-scroll:".count)))
         }
         if let gallery = DebugGallery(rawValue: id) {
+            if gallery == .hero { return DebugHeroGalleryViewController() }
             let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: store)))
             controller.title = gallery.title
             return controller
