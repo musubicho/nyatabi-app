@@ -22,9 +22,9 @@ struct HomeEmptyView: View {
                     Text(hasArchived ? "Tell me where, how many days, and with whom, and I'll plan each day."
                          : "Tell me where, how many days, and with whom, and I'll plan each day. Snap receipts on the way and the money is recorded and split.")
                         .foregroundStyle(.secondary).lineSpacing(5)
-                    HStack(spacing: Spacing.m) {
-                        Button("Tell Me Where", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-empty-ask")
-                        Button("Fill It In Myself", action: onManual).buttonStyle(.bordered).accessibilityIdentifier("home-empty-manual")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Spacing.m) { startButtons }
+                        VStack(alignment: .leading, spacing: Spacing.s) { startButtons }
                     }
                     .font(.subheadline.weight(.semibold))
                     .buttonBorderShape(.capsule)
@@ -57,6 +57,11 @@ struct HomeEmptyView: View {
             }
             .statusCard()
         }
+    }
+
+    @ViewBuilder private var startButtons: some View {
+        Button("Tell Me Where", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-empty-ask")
+        Button("Fill It In Myself", action: onManual).buttonStyle(.bordered).accessibilityIdentifier("home-empty-manual")
     }
 
     private func status(title: LocalizedStringKey, detail: LocalizedStringKey, @ViewBuilder icon: () -> some View) -> some View {

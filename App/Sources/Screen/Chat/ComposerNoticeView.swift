@@ -23,6 +23,8 @@ final class ComposerNoticeView: UIVisualEffectView {
         label.textColor = .label
         label.lineBreakMode = .byTruncatingTail
         label.numberOfLines = 1
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.8
         pill.font = .systemFont(ofSize: 13, weight: .semibold)
         pill.textColor = UIColor { $0.userInterfaceStyle == .dark ? .black : .white }
         pill.setContentCompressionResistancePriority(.required, for: .horizontal)
