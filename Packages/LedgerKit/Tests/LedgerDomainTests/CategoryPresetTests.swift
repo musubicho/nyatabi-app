@@ -1,28 +1,42 @@
 import LedgerDomain
 import Testing
 
-@Test func presetsResolveExactNamesSynonymsAndUnknown() {
-    #expect(CategoryPresets.preset(for: "餐饮")?.symbol == "fork.knife")
-    #expect(CategoryPresets.preset(for: " 住宿 ")?.name == "住宿")
-    #expect(CategoryPresets.preset(for: "奶茶")?.name == "饮品")
-    #expect(CategoryPresets.preset(for: "居酒屋")?.name == "餐饮")
-    #expect(CategoryPresets.preset(for: "出租车")?.name == "打车")
-    #expect(CategoryPresets.preset(for: "uber")?.name == "打车")
-    #expect(CategoryPresets.preset(for: "药妆")?.name == "便利店")
-    #expect(CategoryPresets.preset(for: "买药")?.name == "医疗")
-    #expect(CategoryPresets.preset(for: "eSIM")?.name == "通讯")
-    #expect(CategoryPresets.preset(for: "酒店")?.name == "住宿")
-    #expect(CategoryPresets.preset(for: "Uber Eats")?.name == "外卖")
-    #expect(CategoryPresets.preset(for: "租车")?.name == "自驾")
-    #expect(CategoryPresets.preset(for: "超市")?.name == "买菜")
-    #expect(CategoryPresets.preset(for: "电费")?.name == "水电")
+@Test func presetsResolveIdsAndMerchantSynonyms() {
+    #expect(CategoryPresets.preset(for: "food")?.symbol == "fork.knife")
+    #expect(CategoryPresets.preset(for: " lodging ")?.id == "lodging")
+    #expect(CategoryPresets.preset(for: "住宿")?.id == "lodging")
+    #expect(CategoryPresets.preset(for: "奶茶")?.id == "drinks")
+    #expect(CategoryPresets.preset(for: "居酒屋")?.id == "food")
+    #expect(CategoryPresets.preset(for: "出租车")?.id == "taxi")
+    #expect(CategoryPresets.preset(for: "uber")?.id == "taxi")
+    #expect(CategoryPresets.preset(for: "药妆")?.id == "convenience")
+    #expect(CategoryPresets.preset(for: "买药")?.id == "medical")
+    #expect(CategoryPresets.preset(for: "eSIM")?.id == "telecom")
+    #expect(CategoryPresets.preset(for: "酒店")?.id == "lodging")
+    #expect(CategoryPresets.preset(for: "Uber Eats")?.id == "takeout")
+    #expect(CategoryPresets.preset(for: "租车")?.id == "driving")
+    #expect(CategoryPresets.preset(for: "超市")?.id == "groceries")
+    #expect(CategoryPresets.preset(for: "电费")?.id == "utilities")
+    #expect(CategoryPresets.preset(for: "ホテル")?.id == "lodging")
     #expect(CategoryPresets.preset(for: "名古屋") == nil)
+    #expect(CategoryPresets.preset(for: "モスバーガー")?.id != "alcohol")
+    #expect(CategoryPresets.preset(for: "ジャパンレールパス")?.id != "desserts")
+    #expect(CategoryPresets.preset(for: "バスタオル") == nil)
+    #expect(CategoryPresets.preset(for: "服务费") == nil)
     #expect(CategoryPresets.preset(for: "") == nil)
     #expect(CategoryPresets.preset(for: nil) == nil)
 }
 
-@Test func presetNamesAndSymbolsAreUnique() {
+@Test func presetIdsNamesAndSymbolsAreUnique() {
     #expect(CategoryPresets.all.count == 24)
+    #expect(Set(CategoryPresets.all.map(\.id)).count == 24)
     #expect(Set(CategoryPresets.all.map(\.name)).count == 24)
     #expect(Set(CategoryPresets.all.map(\.symbol)).count == 24)
+}
+
+@Test func displayNamesLocalizeIdsAndPassOtherTextThrough() {
+    #expect(CategoryPresets.displayName(for: "lodging") == "Lodging")
+    #expect(CategoryPresets.displayName(for: "visa_insurance") == "Visa & Insurance")
+    #expect(CategoryPresets.displayName(for: "猫粮") == "猫粮")
+    #expect(CategoryPresets.displayName(for: nil) == nil)
 }

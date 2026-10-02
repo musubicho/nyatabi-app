@@ -3,17 +3,17 @@ import UIKit
 
 enum Avatars {
     static let groups: [(title: String, items: KeyValuePairs<String, String>)] = [
-        ("动物", [
-            "neko": "小猫", "shiba": "柴犬", "panda": "熊猫", "usagi": "兔子", "kaeru": "青蛙", "penguin": "企鹅",
-            "hamster": "仓鼠", "kitsune": "狐狸", "tanuki": "狸猫", "onigiri": "饭团", "taiyaki": "鲷鱼烧", "dango": "团子",
+        (String(localized: "Animals"), [
+            "neko": String(localized: "Kitten"), "shiba": String(localized: "Shiba Inu"), "panda": String(localized: "Panda"), "usagi": String(localized: "Bunny"), "kaeru": String(localized: "Frog"), "penguin": String(localized: "Penguin"),
+            "hamster": String(localized: "Hamster"), "kitsune": String(localized: "Fox"), "tanuki": String(localized: "Tanuki"), "onigiri": String(localized: "Onigiri"), "taiyaki": String(localized: "Taiyaki"), "dango": String(localized: "Dango"),
         ]),
-        ("人物", [
-            "seifuku": "水手服", "gakuran": "学生", "miko": "巫女", "ninja": "忍者", "chef": "厨师", "tabibito": "旅行者",
-            "salaryman": "上班族", "barista": "咖啡师", "yukata": "浴衣", "gamer": "玩家", "nekomimi": "猫耳", "samurai": "武士",
+        (String(localized: "People"), [
+            "seifuku": String(localized: "Sailor Uniform"), "gakuran": String(localized: "Student"), "miko": String(localized: "Shrine Maiden"), "ninja": String(localized: "Ninja"), "chef": String(localized: "Chef"), "tabibito": String(localized: "Traveler"),
+            "salaryman": String(localized: "Office Worker"), "barista": String(localized: "Barista"), "yukata": String(localized: "Yukata"), "gamer": String(localized: "Gamer"), "nekomimi": String(localized: "Cat Ears"), "samurai": String(localized: "Samurai"),
         ]),
-        ("和风", [
-            "maneki": "招财猫", "daruma": "达摩", "kappa": "河童", "teruteru": "晴天娃娃", "kitsunemen": "狐面", "koinobori": "鲤鱼旗",
-            "fujisan": "富士山", "shika": "小鹿", "kokeshi": "木芥子", "omamori": "御守", "tengu": "天狗", "karakasa": "唐伞",
+        (String(localized: "Japanese"), [
+            "maneki": String(localized: "Lucky Cat"), "daruma": String(localized: "Daruma"), "kappa": String(localized: "Kappa"), "teruteru": String(localized: "Teru Teru Bozu"), "kitsunemen": String(localized: "Fox Mask"), "koinobori": String(localized: "Carp Streamer"),
+            "fujisan": String(localized: "Mount Fuji"), "shika": String(localized: "Deer"), "kokeshi": String(localized: "Kokeshi"), "omamori": String(localized: "Omamori"), "tengu": String(localized: "Tengu"), "karakasa": String(localized: "Paper Umbrella"),
         ]),
     ]
 }
@@ -88,7 +88,7 @@ struct AvatarPicker: View {
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.l)], alignment: .leading, spacing: Spacing.l) {
-                    cell(nil, label: "文字头像")
+                    cell(nil, label: String(localized: "Initial"))
                     ForEach(Avatars.groups, id: \.title) { group in
                         Section {
                             ForEach(group.items, id: \.key) { cell($0.key, label: $0.value) }
@@ -104,10 +104,10 @@ struct AvatarPicker: View {
                 .padding(Spacing.l)
             }
             .background(Color.pageBackground)
-            .navigationTitle("选择头像")
+            .navigationTitle("Choose Avatar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("关闭", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
             }
         }
         .presentationDetents([.medium])

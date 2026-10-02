@@ -61,7 +61,7 @@ final class BillingModel {
             if case .verified(let transaction) = result { await transaction.finish() }
             return true
         } catch RelayError.rejected(409, _) {
-            message = "这笔购买已属于另一个 Musubicho 账号。"
+            message = String(localized: "This purchase already belongs to another Musubicho account.")
         } catch {
             message = error.localizedDescription
         }

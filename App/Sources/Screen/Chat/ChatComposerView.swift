@@ -152,13 +152,13 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         hint.textColor = .placeholderText
         hint.isUserInteractionEnabled = false
 
-        attach.accessibilityLabel = "添加小票"
-        send.accessibilityLabel = "发送给饭团"
+        attach.accessibilityLabel = String(localized: "Add Receipt")
+        send.accessibilityLabel = String(localized: "Send to Musubi")
         attach.tintColor = .label
         attach.showsMenuAsPrimaryAction = true
         attach.menu = UIMenu(children: [
-            UIAction(title: "拍照", image: UIImage(systemName: "camera"), attributes: .disabled) { _ in },
-            UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle.angled"), attributes: .disabled) { _ in },
+            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera"), attributes: .disabled) { _ in },
+            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle.angled"), attributes: .disabled) { _ in },
         ])
         attachGlyph.image = Self.plusImage(pointSize: 17)
         attachGlyph.tintColor = .label
@@ -167,7 +167,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         attach.addSubview(attachGlyph)
         accessoryBar.clipsToBounds = true
 
-        locationButton.accessibilityLabel = "自动附带位置"
+        locationButton.accessibilityLabel = String(localized: "Share Location Automatically")
         locationButton.accessibilityIdentifier = "chat.locationToggle"
         locationButton.configuration = .plain()
         locationButton.configuration?.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 10, weight: .regular)
@@ -383,7 +383,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         attach.isHidden = !showsAttachments
         locationButton.isHidden = !expanded || !showsLocation
         locationButton.isEnabled = isEnabled
-        locationButton.accessibilityValue = sharesLocation ? "已开启" : "已关闭"
+        locationButton.accessibilityValue = sharesLocation ? String(localized: "On") : String(localized: "Off")
         locationButton.accessibilityTraits = sharesLocation ? [.button, .selected] : [.button]
         locationButton.configuration?.image = UIImage(systemName: sharesLocation ? "location.fill" : "location")
         locationButton.configuration?.baseForegroundColor = sharesLocation ? .systemBlue : .label
@@ -391,7 +391,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         input.isEditable = isEnabled
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        send.accessibilityLabel = isStreaming ? "停止生成" : "发送给饭团"
+        send.accessibilityLabel = isStreaming ? String(localized: "Stop") : String(localized: "Send to Musubi")
         send.isEnabled = isEnabled && (isStreaming || (canSend && (hasContent || !attachments.isEmpty)))
         if send.isEnabled && !isStreaming { sendFeedback.prepare() }
         sendVisual.render(isStreaming ? .stop : .send)

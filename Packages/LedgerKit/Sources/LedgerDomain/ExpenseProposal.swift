@@ -196,22 +196,22 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .malformed: "卡片内容无法解析"
-        case .unknownMember(let name): "找不到成员「\(name)」"
-        case .ambiguousMember(let name): "有多位「\(name)」，请用不同的昵称区分"
-        case .invalidGuests: "来宾名字不能为空或重复"
-        case .unusedGuest(let name): "来宾「\(name)」还没有选择付款或分摊"
-        case .invalidAmount(let amount): "金额无效：\(amount)"
-        case .invalidCurrency(let code): "币种无效：\(code)"
-        case .invalidDate(let raw): "时间无效：\(raw)"
-        case .emptyItems: "消费明细不能为空"
-        case .emptyItemName: "项目名称不能为空"
-        case .invalidQuantity: "商品数量必须大于零"
-        case .itemTotalMismatch: "明细合计与消费总额不符"
-        case .shareTotalMismatch: "每人金额合计与消费总额不符，或成员重复"
-        case .samePerson: "付款人和收款人不能是同一人"
-        case .notPending: "这张卡片已处理"
-        case .ledgerUnavailable: "目标账本已删除或已完成"
+        case .malformed: String(localized: "The card couldn't be read", bundle: .module)
+        case .unknownMember(let name): String(localized: "No member named “\(name)”", bundle: .module)
+        case .ambiguousMember(let name): String(localized: "Several members are named “\(name)”; use different nicknames to tell them apart", bundle: .module)
+        case .invalidGuests: String(localized: "Guest names can't be empty or repeated", bundle: .module)
+        case .unusedGuest(let name): String(localized: "Guest “\(name)” isn't paying or sharing yet", bundle: .module)
+        case .invalidAmount(let amount): String(localized: "Invalid amount: \(amount)", bundle: .module)
+        case .invalidCurrency(let code): String(localized: "Invalid currency: \(code)", bundle: .module)
+        case .invalidDate(let raw): String(localized: "Invalid time: \(raw)", bundle: .module)
+        case .emptyItems: String(localized: "The expense needs at least one item", bundle: .module)
+        case .emptyItemName: String(localized: "Item names can't be empty", bundle: .module)
+        case .invalidQuantity: String(localized: "Item quantities must be greater than zero", bundle: .module)
+        case .itemTotalMismatch: String(localized: "The items don't add up to the expense total", bundle: .module)
+        case .shareTotalMismatch: String(localized: "The shares don't add up to the expense total, or a member is listed twice", bundle: .module)
+        case .samePerson: String(localized: "The payer and payee can't be the same person", bundle: .module)
+        case .notPending: String(localized: "This card was already handled", bundle: .module)
+        case .ledgerUnavailable: String(localized: "The target ledger was deleted or marked done", bundle: .module)
         }
     }
 }

@@ -109,7 +109,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                 Button {
                     if expanded { collapse() } else { expand() }
                 } label: {
-                    Text("\(expanded ? "收起" : "展开") \(Image(systemName: expanded ? "chevron.down" : "chevron.up"))")
+                    Text("\(expanded ? String(localized: "Collapse") : String(localized: "Expand")) \(Image(systemName: expanded ? "chevron.down" : "chevron.up"))")
                         .padding(.vertical, Spacing.xs)
                 }
                 .buttonStyle(.plain)
@@ -153,7 +153,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                             .accessibilityHidden(flight != nil)
                     }
                     Color.clear.frame(height: 1).id("form-assistant-bottom")
-                    if assistant.offersUpgrade { Button(assistant.offersImageCredits ? "加购识别额度" : "升级 Pro") { showsStore = true } }
+                    if assistant.offersUpgrade { Button(assistant.offersImageCredits ? "Buy More Recognitions" : "Upgrade to Pro") { showsStore = true } }
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.vertical, Spacing.s)
@@ -286,7 +286,7 @@ private struct TypingDots: View {
         .padding(.vertical, Spacing.s)
         .onAppear { lit = true }
         .accessibilityElement()
-        .accessibilityLabel("正在输入")
+        .accessibilityLabel("Typing")
         .accessibilityIdentifier("form-assistant-typing")
     }
 }

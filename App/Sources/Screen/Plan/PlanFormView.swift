@@ -74,19 +74,19 @@ struct PlanFormView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.m) {
                         kindChips
-                        TextField(kind.isTransport ? "航班号、车次或标题" : "标题", text: $title)
+                        TextField(kind.isTransport ? "Flight, train number, or title" : "Title", text: $title)
                             .font(.system(.title2, weight: .bold)).padding(.horizontal, Spacing.xs)
                             .background(highlighted.contains("title") ? Color.accentColor.opacity(0.18) : .clear,
                                         in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
                         scheduleCard
                         if !isIdea { timingCards }
-                        placeCard(.start, title: kind.isTransport ? "出发地" : kind == .lodging ? "酒店" : "地点", candidate: place, stored: base.placeId)
-                        if kind.isTransport { placeCard(.end, title: "到达地", candidate: endPlace, stored: base.endPlaceId) }
+                        placeCard(.start, title: kind.isTransport ? String(localized: "From") : kind == .lodging ? String(localized: "Hotel") : String(localized: "Place"), candidate: place, stored: base.placeId)
+                        if kind.isTransport { placeCard(.end, title: String(localized: "To"), candidate: endPlace, stored: base.endPlaceId) }
                         moreCard
                         if existing != nil { linkedCard }
                         if let onDelete {
                             Button(action: onDelete) {
-                                FormCard { actionRow("删除行程", symbol: "trash", color: .red) }
+                                FormCard { actionRow(String(localized: "Delete Plan"), symbol: "trash", color: .red) }
                             }
                             .buttonStyle(.plain)
                         }
@@ -98,7 +98,7 @@ struct PlanFormView: View {
                 .background(Color.pageBackground)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     PlanAssistantBar(assistant: assistant,
-                                     placeholder: existing == nil ? "如「25 号晚上 7 点叙々苑，4 个人」" : "如「推迟到 19:00」「改到后天」",
+                                     placeholder: existing == nil ? String(localized: "Like “Jojoen at 7 pm on the 25th, 4 people”") : String(localized: "Like “push to 19:00” or “move to the day after tomorrow”"),
                                      available: geometry.size.height,
                                      onSignedIn: { assistant.resumeAfterSignIn(current: formDraft(), knowsMe: true, trip: trip) }) { text, images in
                         assistant.send(text, current: formDraft(), knowsMe: true, trip: trip, images: images)
@@ -118,11 +118,11 @@ struct PlanFormView: View {
                 end = LocalClock.adding(days: 1, to: LocalClock.string(start, in: zone)).flatMap { LocalClock.instant($0, "11:00", self.zone) } ?? end
             }
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(existing == nil ? "新行程" : PlanStyle.label(for: kind))
+            .navigationTitle(existing == nil ? String(localized: "New Plan") : PlanStyle.label(for: kind))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark", action: onCancel).disabled(saving) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark", action: onCancel).disabled(saving) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(existing == nil ? "添加" : "完成", systemImage: "checkmark", action: save)
+                    Button(existing == nil ? "Add" : "Done", systemImage: "checkmark", action: save)
                         .disabled(saving || title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -133,11 +133,10 @@ struct PlanFormView: View {
                     picking = nil
                 }
             }
-            .alert("没能保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-                Button("好", role: .cancel) { error = nil }
+            .alert("Couldn't save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
             .interactiveDismissDisabled(saving)
-            .environment(\.locale, Locale(identifier: "zh-Hans"))
             .tint(.accentColor)
         }
     }
@@ -174,8 +173,8 @@ struct PlanFormView: View {
         FormCard(highlighted: highlighted.contains("schedule")) {
             Toggle(isOn: $isIdea) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("先放进「想去」")
-                    Text("不排日期，之后再决定哪天").font(.caption).foregroundStyle(.secondary)
+                    Text("Save to Want to Go")
+                    Text("No date yet; decide the day later").font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -183,21 +182,21 @@ struct PlanFormView: View {
 
     private var timingCards: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            FormCard(title: kind.isTransport ? "出发" : kind == .lodging ? "入住" : nil, hint: kind.isTransport ? zoneHint(zone) : nil,
+            FormCard(title: kind.isTransport ? String(localized: "Departure") : kind == .lodging ? String(localized: "Check-in") : nil, hint: kind.isTransport ? zoneHint(zone) : nil,
                      highlighted: highlighted.contains("start")) {
-                DatePicker("日期", selection: $start, displayedComponents: .date)
+                DatePicker("Date", selection: $start, displayedComponents: .date)
                 Divider()
-                Toggle("具体时间", isOn: $hasTime)
-                if hasTime { DatePicker("时间", selection: $start, displayedComponents: .hourAndMinute) }
-                if kind.isTransport { zonePicker("出发时区", $zone) }
+                Toggle("Specific Time", isOn: $hasTime)
+                if hasTime { DatePicker("Time", selection: $start, displayedComponents: .hourAndMinute) }
+                if kind.isTransport { zonePicker(String(localized: "Departure Time Zone"), $zone) }
             }
             .environment(\.timeZone, TimeZone(identifier: zone) ?? .current)
-            FormCard(title: kind.isTransport ? "到达" : kind == .lodging ? "退房" : nil, hint: kind.isTransport && hasEnd ? zoneHint(endZone) : nil,
+            FormCard(title: kind.isTransport ? String(localized: "Arrival") : kind == .lodging ? String(localized: "Check-out") : nil, hint: kind.isTransport && hasEnd ? zoneHint(endZone) : nil,
                      highlighted: highlighted.contains("end")) {
-                if kind != .lodging { Toggle(kind.isTransport ? "填写到达时间" : "结束时间", isOn: $hasEnd) }
+                if kind != .lodging { Toggle(kind.isTransport ? "Add Arrival Time" : "End Time", isOn: $hasEnd) }
                 if hasEnd || kind == .lodging {
-                    DatePicker(kind == .lodging ? "退房" : "到达", selection: $end, in: start...)
-                    if kind.isTransport { zonePicker("到达时区", $endZone) }
+                    DatePicker(kind == .lodging ? "Check-out" : "Arrival", selection: $end, in: start...)
+                    if kind.isTransport { zonePicker(String(localized: "Arrival Time Zone"), $endZone) }
                 }
             }
             .environment(\.timeZone, TimeZone(identifier: kind.isTransport ? endZone : zone) ?? .current)
@@ -211,7 +210,7 @@ struct PlanFormView: View {
                 HStack {
                     Text(title).foregroundStyle(Color(uiColor: .label))
                     Spacer()
-                    Text(name ?? "选择").foregroundStyle(name == nil ? Color.accentColor : .secondary).lineLimit(1)
+                    Text(name ?? String(localized: "Choose")).foregroundStyle(name == nil ? Color.accentColor : .secondary).lineLimit(1)
                     Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                 }
             }
@@ -221,10 +220,10 @@ struct PlanFormView: View {
 
     private var moreCard: some View {
         FormCard(highlighted: highlighted.contains("more")) {
-            DisclosureGroup("更多", isExpanded: $showsMore) {
-                TextField(kind.isTransport ? "座位、订单号" : "订单号", text: $confirmation).padding(.top, Spacing.s)
+            DisclosureGroup("More", isExpanded: $showsMore) {
+                TextField(kind.isTransport ? "Seat, confirmation number" : "Confirmation number", text: $confirmation).padding(.top, Spacing.s)
                 Divider()
-                TextField("备注，如「报团，含午餐」", text: $note, axis: .vertical)
+                TextField("Note, like “tour, lunch included”", text: $note, axis: .vertical)
             }
             .foregroundStyle(Color(uiColor: .label))
         }
@@ -233,7 +232,7 @@ struct PlanFormView: View {
     private var linkedCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack {
-                FormSectionTitle(text: "这项行程的消费")
+                FormSectionTitle(text: String(localized: "Expenses for This Plan"))
                 Spacer()
                 Text(LedgerRow.expenseTotals(linked).map(\.formatted).joined(separator: " · "))
                     .font(.footnote).monospacedDigit().foregroundStyle(Color(uiColor: .secondaryLabel)).padding(.horizontal, 14)
@@ -249,7 +248,7 @@ struct PlanFormView: View {
                     Divider()
                 }
                 if let onAddExpense {
-                    Button(action: onAddExpense) { actionRow("给这项记一笔", symbol: "plus", color: .accentColor) }
+                    Button(action: onAddExpense) { actionRow(String(localized: "Add an Expense to This"), symbol: "plus", color: .accentColor) }
                         .buttonStyle(.plain)
                 }
             }

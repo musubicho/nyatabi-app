@@ -37,7 +37,7 @@ final class ChatSession {
         guard isStreaming else { return nil }
         if cloud?.isCompacting ?? localCompacting { return .compacting }
         if let name = cloud?.toolName ?? localToolName { return .working(Self.toolStatus(name)) }
-        if cloud?.isConnected == false { return .working("正在连接…") }
+        if cloud?.isConnected == false { return .working(String(localized: "Connecting…")) }
         return .thinking
     }
 
@@ -105,14 +105,14 @@ final class ChatSession {
 
     private static func toolStatus(_ name: String) -> String {
         switch name {
-        case "propose_ledger": "正在准备新旅行…"
-        case "propose_repayment": "正在整理还款…"
-        case "propose_plans": "正在排行程…"
-        case "propose_plan_changes": "正在改行程…"
-        case "propose_booking": "正在整理预订…"
-        case "read_reference_conversation": "正在翻首页对话…"
-        case "get_current_location": "正在获取附近地点…"
-        default: "正在整理这笔账…"
+        case "propose_ledger": String(localized: "Preparing the new trip…")
+        case "propose_repayment": String(localized: "Preparing the repayment…")
+        case "propose_plans": String(localized: "Planning the itinerary…")
+        case "propose_plan_changes": String(localized: "Updating the plans…")
+        case "propose_booking": String(localized: "Preparing the booking…")
+        case "read_reference_conversation": String(localized: "Reading the home chat…")
+        case "get_current_location": String(localized: "Finding nearby places…")
+        default: String(localized: "Preparing the expense…")
         }
     }
 
@@ -141,7 +141,7 @@ final class ChatSession {
         try followSource()
         if let cloud {
             let image = try store.receiptImage(id: receipt.receipt.id, original: false)
-            try cloud.send("记这张小票", images: [AgentImage(mimeType: "image/jpeg", data: image)], receiptId: receipt.receipt.id)
+            try cloud.send(String(localized: "Record this receipt"), images: [AgentImage(mimeType: "image/jpeg", data: image)], receiptId: receipt.receipt.id)
             return
         }
         if let runId = receipt.runId, ["failed", "aborted", "interrupted"].contains(receipt.runStatus ?? "") {
@@ -149,7 +149,7 @@ final class ChatSession {
                 if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true); return }
             } catch AgentStoreError.cannotResume { }
         }
-        run(try store.beginAgentRun(conversationId: conversation.id, text: "记这张小票", receiptId: receipt.receipt.id))
+        run(try store.beginAgentRun(conversationId: conversation.id, text: String(localized: "Record this receipt"), receiptId: receipt.receipt.id))
     }
 
     func retry(_ assistant: Message) throws {
@@ -313,7 +313,7 @@ final class ChatSession {
             } catch {
                 try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
                                           error: error.localizedDescription)
-                onRunError?("这次回复没能保存：" + error.localizedDescription)
+                onRunError?(String(localized: "Couldn't save this reply: \(error.localizedDescription)"))
             }
             currentRunId = nil
             task = nil

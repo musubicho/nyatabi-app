@@ -43,13 +43,13 @@
 		<string>_musubicho-join._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>拍摄小票，交给 Agent 识别记账。</string>
+	<string>Take photos of receipts so the assistant can read them and record expenses.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>发现身边打开了 Musubicho 的 iPhone，碰一下就能邀请对方加入账本。</string>
+	<string>Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给当前 AI 服务进行识别。开启聊天定位或允许单次定位后，当前位置和附近地点也会发送给当前 AI 服务，用于回答附近地点的问题。</string>
+	<string>When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
-	<string>测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。</string>
+	<string>Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.</string>
 	<key>SKIncludeConsumableInAppPurchaseHistory</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -14,10 +14,10 @@ struct AIAssistantSection: View {
         case .apple:
             BillingSection(showsHeader: true, onShowMemory: onShowMemory)
         case nil:
-            Section("AI 助手") {
+            Section("AI Assistant") {
                 Button(action: onLogin) {
-                    TileRow("Musubicho Cloud", subtitle: "登录后使用，每月有免费额度", symbol: "sparkles", color: .accentColor, chevron: true) {
-                        Text("登录")
+                    TileRow("Musubicho Cloud", subtitle: String(localized: "Sign in to use · free quota every month"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                        Text("Sign In")
                     }
                 }
                 .accessibilityIdentifier("ai-login")
@@ -36,14 +36,14 @@ private struct LobeHubSourceSections: View {
     var body: some View {
         Group {
             if lobehub.isSignedIn {
-                Section("AI 助手") {
+                Section("AI Assistant") {
                     Menu {
-                        Picker("AI 来源", selection: $choice) {
+                        Picker("AI Source", selection: $choice) {
                             Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
                             Text("LobeHub").tag(AISource.lobehub.rawValue)
                         }
                     } label: {
-                        TileRow("AI 来源", symbol: "sparkles", color: .accentColor) {
+                        TileRow(String(localized: "AI Source"), symbol: "sparkles", color: .accentColor) {
                             HStack(spacing: 4) {
                                 Text(choice == AISource.lobehub.rawValue ? "LobeHub" : "Musubicho Cloud")
                                 Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
@@ -64,10 +64,10 @@ private struct LobeHubSourceSections: View {
                 BillingSection(showsHeader: true, onShowMemory: onShowMemory)
                 Section {
                     Button { account.signInWithLobeHub() } label: {
-                        TileRow(title: "LobeHub", subtitle: "未连接，AI 先用 Musubicho Cloud", chevron: true) {
+                        TileRow(title: "LobeHub", subtitle: String(localized: "Not connected · AI uses Musubicho Cloud for now"), chevron: true) {
                             LobeHubIcon(size: 32)
                         } trailing: {
-                            Text("重新连接")
+                            Text("Reconnect")
                         }
                     }
                     .accessibilityIdentifier("lobehub-reconnect")
@@ -116,16 +116,16 @@ private struct LobeHubSection: View {
             TileRow(title: "LobeHub", subtitle: [lobehub.info?.name, lobehub.info?.email].compactMap { $0 }.joined(separator: " · ")) {
                 LobeHubIcon(size: 32)
             } trailing: {
-                if lobehub.isSignedIn { Text("已连接").font(.caption.weight(.semibold)).foregroundStyle(Color.matcha) }
+                if lobehub.isSignedIn { Text("Connected").font(.caption.weight(.semibold)).foregroundStyle(Color.matcha) }
             }
             Menu {
-                Picker("模型", selection: Binding(get: { lobehub.selectedId }, set: { id in
+                Picker("Model", selection: Binding(get: { lobehub.selectedId }, set: { id in
                     if let model = lobehub.models.first(where: { $0.id == id }) { lobehub.select(model) }
                 })) {
                     ForEach(lobehub.models) { Text($0.name).tag(Optional($0.id)) }
                 }
             } label: {
-                TileRow("模型", symbol: "cpu", color: .kin) {
+                TileRow(String(localized: "Model"), symbol: "cpu", color: .kin) {
                     HStack(spacing: 4) {
                         Text(lobehub.models.first { $0.id == lobehub.selectedId }?.name ?? LobeHub.storedModel?.name ?? "")
                         Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
@@ -134,7 +134,7 @@ private struct LobeHubSection: View {
                 }
             }
         } footer: {
-            Text("对话保存在本机，用量计入你的 LobeHub 额度。")
+            Text("Chats are saved on this iPhone; usage counts toward your LobeHub quota.")
         }
         .listRowBackground(Color.cardBackground)
     }

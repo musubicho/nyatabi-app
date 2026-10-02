@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 
 struct ExpenseFormView: View {
-    static let categories = CategoryPresets.all.map(\.name)
+    static let categories = CategoryPresets.all.map(\.id)
 
     @State private var participants: [Participant]
     @State private var newGuests: [GuestDraft]
@@ -104,14 +104,14 @@ struct ExpenseFormView: View {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     AmountHeader(amount: $amount, currency: $currency, currencies: currencies, approx: approx, locked: isItemized, focus: $amountFocused)
                         .padding(.horizontal, Spacing.xs)
-                    TextField("商户或事项", text: $merchant).modifier(CapsuleField())
+                    TextField("Merchant or item", text: $merchant).modifier(CapsuleField())
                     if canSplit {
-                        FormCard(title: "谁付的", onAddGuest: { guestEntry = .payer }) {
+                        FormCard(title: String(localized: "Paid By"), onAddGuest: { guestEntry = .payer }) {
                             PeoplePicker(participants: visibleParticipants, selected: [payer], dimsUnselected: false) { payer = $0 }
                         }
                     }
                     if !canSplit && !isItemized {
-                        Button("添加来宾", systemImage: "plus") { guestEntry = .split }.frame(minHeight: 44)
+                        Button("Add Guest", systemImage: "plus") { guestEntry = .split }.frame(minHeight: 44)
                     }
                     if isItemized { itemCards } else if canSplit { splitCard }
                     if !dayPlans.isEmpty { planCard }
@@ -125,25 +125,25 @@ struct ExpenseFormView: View {
             .background(Color.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark", action: onCancel).disabled(saving) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark", action: onCancel).disabled(saving) }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
-                        Text(isEditing ? "编辑消费" : "记一笔").font(.headline)
+                        Text(isEditing ? "Edit Expense" : "Add Expense").font(.headline)
                         if !ledgerName.isEmpty { Text(ledgerName).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel)) }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存", systemImage: "checkmark", action: save)
+                    Button("Save", systemImage: "checkmark", action: save)
                         .disabled(saving || merchant.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
             .onChange(of: merchant) { _, name in
                 guard !categoryTouched, base.category == nil else { return }
-                category = CategoryPresets.preset(for: name)?.name ?? ""
+                category = CategoryPresets.preset(for: name)?.id ?? ""
             }
             .onAppear { if base.totalMinor == 0 { amountFocused = true } }
-            .alert("没能保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-                Button("好", role: .cancel) { error = nil }
+            .alert("Couldn't save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
             .interactiveDismissDisabled(saving)
             .sheet(item: $guestEntry) { entry in
@@ -151,7 +151,6 @@ struct ExpenseFormView: View {
                     .presentationDetents([.medium])
                     .presentationBackground(Color.pageBackground)
             }
-            .environment(\.locale, Locale(identifier: "zh-Hans"))
         }
     }
 
@@ -166,20 +165,20 @@ struct ExpenseFormView: View {
 
     private var splitHint: String {
         if exactMode, let remaining = exactRemaining {
-            return remaining.minor == 0 ? "已分完" : remaining.minor > 0 ? "还差 \(remaining.formatted)" : "超出 \(Money(minor: -remaining.minor, currency: currency).formatted)"
+            return remaining.minor == 0 ? String(localized: "All assigned") : remaining.minor > 0 ? String(localized: "\(remaining.formatted) left") : String(localized: "\(Money(minor: -remaining.minor, currency: currency).formatted) over")
         }
-        guard !consumers.isEmpty else { return "至少选一人" }
-        guard let total = Money(parsing: amount, currency: currency), total.minor > 0 else { return "\(consumers.count) 人均分" }
-        return "\(consumers.count) 人均分 · 每人 \(Money(minor: total.minor / Int64(consumers.count), currency: currency).formatted)"
+        guard !consumers.isEmpty else { return String(localized: "Choose at least one person") }
+        guard let total = Money(parsing: amount, currency: currency), total.minor > 0 else { return String(localized: "Split evenly by \(consumers.count)") }
+        return String(localized: "Split evenly by \(consumers.count) · \(Money(minor: total.minor / Int64(consumers.count), currency: currency).formatted) each")
     }
 
     private var splitCard: some View {
-        FormCard(title: "谁分摊", hint: splitHint, onAddGuest: { guestEntry = .split }) {
+        FormCard(title: String(localized: "Shared By"), hint: splitHint, onAddGuest: { guestEntry = .split }) {
             if exactMode {
                 ForEach(visibleParticipants) { participant in
                     HStack(spacing: Spacing.s) {
                         AvatarView(name: participant.name, avatar: participant.avatar, size: 28, isGuest: participant.isGuest)
-                        Text(participant.name).accessibilityLabel(participant.name + (participant.isGuest ? "，来宾" : ""))
+                        Text(participant.name).accessibilityLabel(participant.isGuest ? String(localized: "\(participant.name), guest") : participant.name)
                         Spacer()
                         TextField("0", text: Binding(get: { exactAmounts[participant.id] ?? "" }, set: { exactAmounts[participant.id] = $0 }))
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
@@ -197,7 +196,7 @@ struct ExpenseFormView: View {
 
     private var itemCards: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            FormCard(title: "\(canSplit ? "商品分摊" : "商品明细") · \(itemLines.count) 项", onAddGuest: { guestEntry = .items }) {
+            FormCard(title: canSplit ? String(localized: "Item Splits · \(itemLines.count)") : String(localized: "Items · \(itemLines.count)"), onAddGuest: { guestEntry = .items }) {
                 ForEach(itemLines.indices, id: \.self) { index in
                     let line = itemLines[index]
                     VStack(alignment: .leading, spacing: Spacing.s) {
@@ -221,7 +220,7 @@ struct ExpenseFormView: View {
                     if index < itemLines.count - 1 { Divider() }
                 }
                 if canSplit {
-                    Button(includedGuests.isEmpty ? "全部均分" : "本次 \(visibleParticipants.count) 人均分") {
+                    Button(includedGuests.isEmpty ? "Split All Evenly" : "Split Evenly by \(visibleParticipants.count)") {
                         for index in itemLines.indices { setItemConsumers(index, ids: Set(visibleParticipants.map(\.id))) }
                     }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
@@ -231,13 +230,13 @@ struct ExpenseFormView: View {
                 }
             }
             if canSplit {
-                FormCard(title: "每人应承担") {
+                FormCard(title: String(localized: "Each person's share")) {
                     if let totals = itemTotals {
                         ForEach(participants.filter { totals[$0.id, default: 0] != 0 }) { participant in
                             LabeledContent(participant.name, value: Money(minor: totals[participant.id, default: 0], currency: currency).formatted).monospacedDigit()
                         }
                     } else {
-                        Label("还有商品待分配", systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                        Label("Some items aren't assigned yet", systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                     }
                 }
             }
@@ -249,10 +248,10 @@ struct ExpenseFormView: View {
     }
 
     private var planCard: some View {
-        FormCard(title: "行程") {
+        FormCard(title: String(localized: "Plan")) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.s) {
-                    planChip(nil, title: "无", kind: nil)
+                    planChip(nil, title: String(localized: "None"), kind: nil)
                     ForEach(dayPlans) { plan in planChip(plan.id, title: [plan.startTime, plan.title].compactMap { $0 }.joined(separator: " "), kind: plan.kind) }
                 }
             }
@@ -277,24 +276,24 @@ struct ExpenseFormView: View {
     }
 
     private var timeText: String {
-        let day = Calendar.current.isDateInToday(occurredAt) ? "今天" : occurredAt.formatted(.dateTime.month().day().locale(Locale(identifier: "zh-Hans")))
-        return day + " " + occurredAt.formatted(.dateTime.hour().minute().locale(Locale(identifier: "zh-Hans")))
+        let day = Calendar.current.isDateInToday(occurredAt) ? String(localized: "Today") : occurredAt.formatted(.dateTime.month().day())
+        return day + " " + occurredAt.formatted(.dateTime.hour().minute())
     }
 
     private var metaChips: some View {
         HStack(spacing: Spacing.s) {
             Menu {
-                Picker("分类", selection: pickedCategory) {
-                    Text("未分类").tag("")
-                    ForEach(Self.categories, id: \.self) { Text($0).tag($0) }
+                Picker("Category", selection: pickedCategory) {
+                    Text("Uncategorized").tag("")
+                    ForEach(Self.categories, id: \.self) { Text(CategoryPresets.displayName(for: $0) ?? $0).tag($0) }
                 }
             } label: {
-                MetaChip(title: category.isEmpty ? "未分类" : category, image: CategoryStyle.illustration(for: category))
+                MetaChip(title: category.isEmpty ? String(localized: "Uncategorized") : CategoryPresets.displayName(for: category) ?? category, image: CategoryStyle.illustration(for: category))
             }
             Button { withAnimation { expanded = true } } label: { MetaChip(title: timeText) }
             Spacer(minLength: 0)
             Button { withAnimation { expanded.toggle() } } label: {
-                MetaChip(title: expanded ? "收起" : "更多", tint: .accentColor)
+                MetaChip(title: expanded ? String(localized: "Collapse") : String(localized: "More"), tint: .accentColor)
             }
         }
         .buttonStyle(.plain)
@@ -302,43 +301,43 @@ struct ExpenseFormView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            FormSectionTitle(text: "分类")
+            FormSectionTitle(text: String(localized: "Category"))
             FormCard { CategoryGrid(category: pickedCategory) }
             FormCard {
-                DatePicker(spansDays ? "开始" : "时间", selection: $occurredAt)
+                DatePicker(spansDays ? "Start" : "Time", selection: $occurredAt)
                 Divider()
-                Toggle("跨天（住宿、租车）", isOn: $spansDays)
+                Toggle("Spans days (lodging, car rental)", isOn: $spansDays)
                 if spansDays {
                     Divider()
-                    DatePicker("结束", selection: $endsAt, in: occurredAt...)
+                    DatePicker("End", selection: $endsAt, in: occurredAt...)
                 }
             }
             .environment(\.timeZone, timeZone)
             if canSplit && !isItemized {
-                FormCard(title: "分摊方式") {
-                    Picker("分摊方式", selection: $exactMode) {
-                        Text("均分").tag(false)
-                        Text("指定金额").tag(true)
+                FormCard(title: String(localized: "Split Method")) {
+                    Picker("Split Method", selection: $exactMode) {
+                        Text("Evenly").tag(false)
+                        Text("By Amount").tag(true)
                     }
                     .pickerStyle(.segmented)
                 }
             }
             FormCard {
-                Toggle("标价币种不同", isOn: $hasOriginal)
+                Toggle("Listed in another currency", isOn: $hasOriginal)
                 if hasOriginal {
                     Divider()
                     HStack {
-                        TextField("标价金额", text: $originalAmount).keyboardType(.decimalPad).monospacedDigit()
-                        Picker("标价币种", selection: $originalCurrency) {
+                        TextField("Listed amount", text: $originalAmount).keyboardType(.decimalPad).monospacedDigit()
+                        Picker("Listed currency", selection: $originalCurrency) {
                             ForEach(Set(currencies + [originalCurrency]).sorted(), id: \.self) { Text($0).tag($0) }
                         }
                         .labelsHidden()
                     }
                 }
-                Text("如支付宝按人民币扣款、小票标价日元。").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                Text("For example, Alipay charges in CNY while the receipt is in JPY.").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
             FormCard {
-                TextField("备注", text: $note, axis: .vertical)
+                TextField("Note", text: $note, axis: .vertical)
             }
         }
         .tint(.accentColor)
@@ -351,11 +350,11 @@ struct ExpenseFormView: View {
     }
 
     private func itemSplitLabel(_ line: LineDraft) -> String {
-        if line.splitRule == .proportional { return "按商品金额比例分摊" }
+        if line.splitRule == .proportional { return String(localized: "Split in proportion to item prices") }
         let names = participants.filter { person in line.consumers.contains { $0.participantId == person.id } }.map(\.name)
-        if names.isEmpty { return "待分配" }
-        let rule = line.splitRule == .exact ? "指定金额" : line.consumers.contains { $0.weight != 1 } ? "按份额" : names.count == 1 ? "独享" : "均分"
-        return names.joined(separator: "、") + " · " + rule
+        if names.isEmpty { return String(localized: "Not assigned") }
+        let rule = line.splitRule == .exact ? String(localized: "By Amount") : line.consumers.contains { $0.weight != 1 } ? String(localized: "By Share") : names.count == 1 ? String(localized: "Solo") : String(localized: "Evenly")
+        return names.formatted(.list(type: .and)) + " · " + rule
     }
 
     private var itemTotals: [EntityID: Int64]? {
@@ -393,7 +392,7 @@ struct ExpenseFormView: View {
         draft.currency = currency
         draft.planId = planId
         if hasOriginal {
-            guard let original = Money(parsing: originalAmount, currency: originalCurrency) else { throw FormError("标价金额无效") }
+            guard let original = Money(parsing: originalAmount, currency: originalCurrency) else { throw FormError("Invalid listed amount") }
             draft.original = original
         } else {
             draft.original = nil
@@ -401,26 +400,26 @@ struct ExpenseFormView: View {
         let total: Int64
         if isItemized {
             guard itemLines.allSatisfy({ $0.splitRule == .proportional || !$0.consumers.isEmpty }) else {
-                throw FormError("请为每件商品选分摊的人")
+                throw FormError("Choose who shares each item")
             }
             draft.lines = itemLines
             total = draft.totalMinor
         } else {
-            guard let money = Money(parsing: amount, currency: currency) else { throw FormError("金额无效") }
+            guard let money = Money(parsing: amount, currency: currency) else { throw FormError("Invalid amount") }
             total = money.minor
             if exactMode {
                 var shares: [ConsumerDraft] = []
                 for participant in participants {
                     let text = (exactAmounts[participant.id] ?? "").trimmingCharacters(in: .whitespaces)
                     guard !text.isEmpty, text != "0" else { continue }
-                    guard let share = Money(parsing: text, currency: currency) else { throw FormError("\(participant.name) 的金额无效") }
+                    guard let share = Money(parsing: text, currency: currency) else { throw FormError("Invalid amount for \(participant.name)") }
                     shares.append(ConsumerDraft(participant.id, exactMinor: share.minor))
                 }
-                guard !shares.isEmpty else { throw FormError("至少给一位分摊的人填金额") }
-                guard exactRemaining?.minor == 0 else { throw FormError("每人金额合计需等于总额") }
+                guard !shares.isEmpty else { throw FormError("Enter an amount for at least one person") }
+                guard exactRemaining?.minor == 0 else { throw FormError("Everyone's amounts must add up to the total") }
                 draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, splitRule: .exact, consumers: shares)]
             } else {
-                guard !consumers.isEmpty else { throw FormError("至少选一位分摊的人") }
+                guard !consumers.isEmpty else { throw FormError("Choose at least one person to share it") }
                 let ordered = participants.map(\.id).filter(consumers.contains)
                 draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, consumers: ordered.map { ConsumerDraft($0) })]
             }
@@ -446,7 +445,7 @@ struct ExpenseFormView: View {
 
 private struct FormError: LocalizedError {
     var errorDescription: String?
-    init(_ message: String) { errorDescription = message }
+    init(_ message: LocalizedStringResource) { errorDescription = String(localized: message) }
 }
 
 enum ExpenseForm {
@@ -492,8 +491,8 @@ enum ExpenseForm {
             controller = UIHostingController(rootView: form)
             presenter.present(controller!, animated: true)
         } catch {
-            let alert = UIAlertController(title: "没能打开", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
+            let alert = UIAlertController(title: String(localized: "Couldn't open"), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             presenter.present(alert, animated: true)
         }
     }

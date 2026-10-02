@@ -47,7 +47,7 @@ struct MemberMemoryChips: View {
 
     var body: some View {
         if isMe {
-            Text("你自己的记忆只有你能看到，在「AI 助手 › 已保存的记忆」里管理")
+            Text("Only you can see your own memories. Manage them in AI Assistant › Saved Memories.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         ForEach(memories) { memory in
@@ -56,14 +56,14 @@ struct MemberMemoryChips: View {
                     .font(.subheadline)
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(Color.pageBackground, in: Capsule())
-                Text("\(memory.mine ? "你" : memory.writerName ?? "成员") \(Date(timeIntervalSince1970: memory.recordedAt / 1000).formatted(MemoryLabels.monthDay))记下")
+                Text(MemoryLabels.recorded(memory))
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Button { onForget(memory) } label: {
                     Image(systemName: "xmark").font(.caption.weight(.semibold)).foregroundStyle(.secondary).frame(width: 32, height: 32)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("忘记 \(memory.text)")
+                .accessibilityLabel("Forget \(memory.text)")
             }
         }
     }

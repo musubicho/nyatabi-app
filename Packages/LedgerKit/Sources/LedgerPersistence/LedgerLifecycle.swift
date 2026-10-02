@@ -5,7 +5,7 @@ import LedgerDomain
 public enum LedgerLifecycleError: Error, Equatable, Sendable, LocalizedError {
     case notFound
 
-    public var errorDescription: String? { "找不到了，可能已被删除" }
+    public var errorDescription: String? { String(localized: "It can't be found; it may have been deleted", bundle: .module) }
 }
 
 extension LedgerStore {

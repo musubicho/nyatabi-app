@@ -13,7 +13,7 @@ struct ExpenseDetailView: View {
         if let detail {
             content(detail)
         } else {
-            ContentUnavailableView("这笔消费已删除", systemImage: "trash")
+            ContentUnavailableView("This expense was deleted", systemImage: "trash")
         }
     }
 
@@ -29,27 +29,27 @@ struct ExpenseDetailView: View {
             ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version)
                 .disabled(detail.isReadOnly)
             if detail.participantCount > 1 {
-                Section("分账") {
+                Section("Balances") {
                     ForEach(detail.payments, id: \.self) { payment in
-                        PersonRow(name: "\(payment.participantName) 付款", initial: payment.participantName, avatar: payment.participantAvatar, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
+                        PersonRow(name: String(localized: "\(payment.participantName) paid"), initial: payment.participantName, avatar: payment.participantAvatar, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
                     }
                     ForEach(detail.shares, id: \.self) { share in
                         PersonRow(
-                            name: share.participantId == myParticipantId ? "\(share.participantName)（你）" : share.participantName,
+                            name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
                             initial: share.participantName,
                             avatar: share.participantAvatar,
-                            subtitle: "应承担 · " + shareSubtitle(share, detail),
+                            subtitle: String(localized: "Owes · \(shareSubtitle(share, detail))"),
                             amount: detail.money(share.owedMinor)
                         )
                     }
                 }
             } else if let method = detail.payments.first?.method {
                 Section {
-                    LabeledContent("支付方式", value: Self.methodName(method))
+                    LabeledContent("Payment Method", value: Self.methodName(method))
                 }
             }
             if detail.lines.count > 1 || detail.lines.first?.name != detail.expense.merchant {
-                Section("明细 · \(detail.lines.count) 项") {
+                Section("Items · \(detail.lines.count)") {
                     ForEach(detail.lines) { line in
                         VStack(alignment: .leading, spacing: Spacing.xs) {
                             HStack(spacing: Spacing.s) {
@@ -96,7 +96,7 @@ struct ExpenseDetailView: View {
             }
             Section {
             } footer: {
-                Text("\(detail.expense.source == .agent ? "由饭团记录" : "手动记录") · \(ExpenseDates.day(detail.expense.createdAt)) \(ExpenseDates.time(detail.expense.createdAt))")
+                Text(detail.expense.source == .agent ? "Recorded by Musubi · \(ExpenseDates.day(detail.expense.createdAt)) \(ExpenseDates.time(detail.expense.createdAt))" : "Recorded manually · \(ExpenseDates.day(detail.expense.createdAt)) \(ExpenseDates.time(detail.expense.createdAt))")
             }
             }
             .listRowBackground(Color.cardBackground)
@@ -116,7 +116,7 @@ struct ExpenseDetailView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 28, height: 28)
-                Text(category?.isEmpty == false ? category! : "未分类")
+                Text(category?.isEmpty == false ? CategoryPresets.displayName(for: category) ?? "" : String(localized: "Uncategorized"))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
@@ -137,7 +137,7 @@ struct ExpenseDetailView: View {
                 }
             }
             if let original = detail.expense.original {
-                Text("标价 \(original.formatted)")
+                Text("Listed price \(original.formatted)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -151,7 +151,7 @@ struct ExpenseDetailView: View {
 
     private func shareSubtitle(_ share: ExpenseDetail.Share, _ detail: ExpenseDetail) -> String {
         let total = detail.total.minor
-        let percent = total > 0 ? "\(Int((Double(share.owedMinor) / Double(total) * 100).rounded()))%" : nil
+        let percent = total > 0 ? (Double(share.owedMinor) / Double(total)).formatted(.percent.precision(.fractionLength(0))) : nil
         let settled = detail.settled(share.owedMinor).map { "≈ \($0.formatted)" }
         return [percent, settled].compactMap { $0 }.joined(separator: " · ")
     }
@@ -165,10 +165,10 @@ struct ExpenseDetailView: View {
 
     private static func methodName(_ method: String) -> String {
         switch method {
-        case "cash": "现金"
-        case "card": "信用卡"
-        case "alipay": "支付宝"
-        case "wechat": "微信支付"
+        case "cash": String(localized: "Cash")
+        case "card": String(localized: "Credit Card")
+        case "alipay": String(localized: "Alipay")
+        case "wechat": String(localized: "WeChat Pay")
         default: method
         }
     }
@@ -206,10 +206,10 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         self.expenseId = expenseId
         super.init(rootView: ExpenseDetailView(detail: nil, myParticipantId: myParticipantId))
         navigationItem.largeTitleDisplayMode = .never
-        title = "消费详情"
+        title = String(localized: "Expense Details")
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: "编辑", image: UIImage(systemName: "pencil")) { [weak self] _ in self?.edit() },
-            UIAction(title: "删除", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete() },
+            UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil")) { [weak self] _ in self?.edit() },
+            UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete() },
         ]))
         rootView.onOpenMap = { [weak self] placeId in self?.openMap(placeId: placeId) }
         let store = AppServices.store
@@ -242,7 +242,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         let id = expenseId
         ExpenseForm.present(from: self, ledger: ledger, expenseId: id) { [weak self] previous in
             guard let self, let previous else { return }
-            Toast.show("已修改") {
+            Toast.show(String(localized: "Changed")) {
                 let current = try AppServices.store.editableExpense(id: id)
                 try AppServices.store.updateExpense(id: id, previous.draft, expectedVersion: current.version)
             }
@@ -251,24 +251,24 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
 
     private func confirmDelete() {
         guard let merchant = rootView.detail?.expense.merchant else { return }
-        let alert = UIAlertController(title: "删除「\(merchant)」？", message: "余额会随之更新。", preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: "删除", style: .destructive) { [weak self] _ in
+        let alert = UIAlertController(title: String(localized: "Delete “\(merchant)”?"), message: String(localized: "Balances will update."), preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: String(localized: "Delete"), style: .destructive) { [weak self] _ in
             guard let self else { return }
             let id = expenseId
             do {
                 try AppServices.store.deleteExpense(id: id)
             } catch {
-                let failure = UIAlertController(title: "没能删除", message: error.localizedDescription, preferredStyle: .alert)
-                failure.addAction(UIAlertAction(title: "好", style: .default))
+                let failure = UIAlertController(title: String(localized: "Couldn't delete"), message: error.localizedDescription, preferredStyle: .alert)
+                failure.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 present(failure, animated: true)
                 return
             }
             if isSheetRoot { dismiss(animated: true) } else { navigationController?.popViewController(animated: true) }
-            Toast.show("已删除「\(merchant)」") {
+            Toast.show(String(localized: "Deleted “\(merchant)”")) {
                 try AppServices.store.restoreExpense(id: id)
             }
         })
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         present(alert, animated: true)
     }
 

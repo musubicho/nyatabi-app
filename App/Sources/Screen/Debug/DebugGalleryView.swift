@@ -222,13 +222,13 @@ struct DebugFixtures {
 
     static let proposals: [ProposalSample] = [
         ProposalSample(title: "待确认 · 全员均分", state: .pending) { f in
-            #"{"merchant":"焼肉 弘","amount":"12000","currency":"JPY","payer":"\#(f.names.last ?? "")","category":"餐饮","note":"含饮料"}"#
+            #"{"merchant":"焼肉 弘","amount":"12000","currency":"JPY","payer":"\#(f.names.last ?? "")","category":"food","note":"含饮料"}"#
         },
         ProposalSample(title: "待确认 · 个人消费 · 结算币种", state: .pending) { f in
             #"{"merchant":"Lawson","amount":"12.50","currency":"CNY","payer":"\#(f.names.first ?? "")","consumers":["\#(f.names.first ?? "")"]}"#
         },
         ProposalSample(title: "已记账", state: .accepted) { f in
-            #"{"merchant":"新干线","amount":"49960","currency":"JPY","payer":"\#(f.names.first ?? "")","category":"交通"}"#
+            #"{"merchant":"新干线","amount":"49960","currency":"JPY","payer":"\#(f.names.first ?? "")","category":"transit"}"#
         },
         ProposalSample(title: "已取消", state: .dismissed) { f in
             #"{"merchant":"便利店","amount":"338","currency":"JPY","payer":"\#(f.names.first ?? "")"}"#

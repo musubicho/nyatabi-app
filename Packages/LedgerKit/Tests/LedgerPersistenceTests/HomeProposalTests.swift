@@ -83,7 +83,7 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
     let ledger = try w.store.acceptLedgerProposal(messageId: #require(execution.proposalId))
     #expect(ledger.timeZone == "Asia/Tokyo")
     let plans = try w.store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }.sorted { ($0.startDate ?? "") < ($1.startDate ?? "") }
-    #expect(plans.map(\.title) == ["那霸住宿", "恩纳住宿"])
+    #expect(plans.map(\.title) == ["Stay in 那霸", "Stay in 恩纳"])
     #expect(plans.allSatisfy { $0.kind == .lodging && $0.placeId == nil && $0.confirmation == nil && $0.startTime == nil })
     #expect(plans.map(\.startDate) == ["2027-01-08", "2027-01-10"] && plans.map(\.endDate) == ["2027-01-10", "2027-01-12"])
 }

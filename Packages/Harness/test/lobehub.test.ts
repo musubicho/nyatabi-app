@@ -66,12 +66,12 @@ test('turns LobeHub text, reasoning, split tool arguments and usage into one ass
   assert.equal(result.usage.cacheRead, 2);
 });
 
-test('reports LobeHub HTTP failures as readable errors', async () => {
+test('reports LobeHub HTTP failures as codes the app translates', async () => {
   const { result } = await run(new Response('{"error":"InsufficientBudget"}', { status: 402 }));
   assert.equal(result.stopReason, 'error');
-  assert.match(result.errorMessage ?? '', /LobeHub 额度不足/);
+  assert.equal(result.errorMessage, 'lobehubQuota');
   const expired = await run(new Response('', { status: 401 }));
-  assert.match(expired.result.errorMessage ?? '', /LobeHub 登录已失效/);
+  assert.equal(expired.result.errorMessage, 'lobehubAuth');
 });
 
 test('surfaces an error event from the stream', async () => {

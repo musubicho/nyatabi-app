@@ -1,12 +1,18 @@
 import LedgerPersistence
 import Testing
 
-@Test func failedRepliesNeverShowRawEnglish() {
-    #expect(AgentFailure.text("Aborted") == "已停止")
-    #expect(AgentFailure.text("已停止") == "已停止")
-    #expect(AgentFailure.text("interrupted") == "回复被打断了")
-    #expect(AgentFailure.text("The request timed out.") == "网络不可用，请联网后重试")
-    #expect(AgentFailure.text("LobeHub 登录已失效") == "LobeHub 登录已失效")
-    #expect(AgentFailure.text("TypeError: undefined is not a function") == "没能完成，请重试")
-    #expect(AgentFailure.text(nil) == "没能完成，请重试")
+@Test func failedRepliesShowLocalizedTextForCodesAndNeverRawErrors() {
+    #expect(AgentFailure.text("Aborted") == "Stopped")
+    #expect(AgentFailure.text("aborted") == "Stopped")
+    #expect(AgentFailure.text("interrupted") == "The reply was interrupted")
+    #expect(AgentFailure.text("The request timed out.") == "No network connection. Connect and try again.")
+    #expect(AgentFailure.text("lobehubAuth") == "Your LobeHub sign-in expired. Please sign in again.")
+    #expect(AgentFailure.text("lobehubQuota") == "Your LobeHub quota is used up")
+    #expect(AgentFailure.text("quotaExceeded") == "This month's free AI quota is used up")
+    #expect(AgentFailure.text("quotaExceededPro") == "AI quota for this period is used up")
+    #expect(AgentFailure.text("imageQuotaExceeded") == "The photo recognition quota is used up")
+    #expect(AgentFailure.text("TypeError: undefined is not a function") == "Couldn't finish. Please try again.")
+    #expect(AgentFailure.text("ledgerUnavailable") == "The target ledger was deleted or marked done")
+    #expect(AgentFailure.text("failed") == "Couldn't finish. Please try again.")
+    #expect(AgentFailure.text(nil) == "Couldn't finish. Please try again.")
 }

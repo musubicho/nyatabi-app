@@ -30,24 +30,24 @@ struct ClaimParticipantView: View {
                                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                                 }
                             }
-                            .accessibilityLabel(participant.name + (participant.isGuest ? "，来宾" : ""))
+                            .accessibilityLabel(participant.isGuest ? String(localized: "\(participant.name), guest") : participant.name)
                             .tint(.primary)
                             .listRowBackground(Color.cardBackground)
                         }
                     } header: {
-                        Text("你是哪位？")
+                        Text("Which one are you?")
                     } footer: {
-                        Text("账本里已经有人记过你的名字的话，选中它，之前记在这个名字下的消费会归到你名下。")
+                        Text("If someone already added your name to the ledger, pick it and the expenses under that name become yours.")
                     }
                 }
                 Section {
-                    TextField("你的名字", text: $newName)
+                    TextField("Your name", text: $newName)
                         .listRowBackground(Color.cardBackground)
-                    Button("以新成员加入") { claim { try AppServices.store.claimAsNew(ledgerId: ledgerId, name: newName).name } }
+                    Button("Join as a New Member") { claim { try AppServices.store.claimAsNew(ledgerId: ledgerId, name: newName).name } }
                         .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .listRowBackground(Color.cardBackground)
                 } header: {
-                    Text(participants.isEmpty ? "你是哪位？" : "不在上面")
+                    Text(participants.isEmpty ? "Which one are you?" : "Not listed")
                 } footer: {
                     if let error { Text(error).foregroundStyle(.red) }
                 }
@@ -56,7 +56,7 @@ struct ClaimParticipantView: View {
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
             .listSectionSpacing(Spacing.l)
-            .navigationTitle("加入「\(ledgerName)」")
+            .navigationTitle("Join “\(ledgerName)”")
             .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled()

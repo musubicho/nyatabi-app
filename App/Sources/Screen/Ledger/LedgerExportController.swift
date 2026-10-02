@@ -13,8 +13,8 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
     func start(from presenter: UIViewController, ledger: Ledger, destination: Destination, finished: @escaping () -> Void) {
         self.presenter = presenter
         self.finished = finished
-        let progress = UIAlertController(title: "正在生成表格", message: "消费明细、分摊与结算会保存成 Excel 表格。", preferredStyle: .alert)
-        progress.addAction(UIAlertAction(title: "取消", style: .cancel) { [weak self] _ in self?.worker?.cancel() })
+        let progress = UIAlertController(title: String(localized: "Creating spreadsheet"), message: String(localized: "Expenses, splits, and settlements are saved as an Excel spreadsheet."), preferredStyle: .alert)
+        progress.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { [weak self] _ in self?.worker?.cancel() })
         presenter.present(progress, animated: true)
         let store = AppServices.store
         let worker = Task.detached(priority: .userInitiated) {
@@ -28,7 +28,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             do {
                 let safe = String(ledger.name.prefix(60)).components(separatedBy: CharacterSet(charactersIn: "/\\:?\"<>|\n\r")).joined(separator: "_")
-                let url = directory.appendingPathComponent("\(safe.isEmpty ? "账本" : safe)-分账报告.xlsx")
+                let url = directory.appendingPathComponent(String(localized: "\(safe.isEmpty ? String(localized: "Ledger") : safe) Settlement Report") + ".xlsx")
                 try store.exportXLSX(ledgerId: ledger.id, to: url)
                 try Task.checkCancellation()
                 return url
@@ -56,7 +56,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
                     activity.completionWithItemsHandler = { [weak self] _,completed,_,error in
                         Task { @MainActor in
                             if let error { self?.showError(error) }
-                            else { Toast.show(completed ? "已导出" : "已取消导出") }
+                            else { Toast.show(completed ? String(localized: "Exported") : String(localized: "Export canceled")) }
                             self?.cleanup()
                         }
                     }
@@ -69,17 +69,17 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
                     picker.presentationController?.delegate = self
                 }
             case .failure(let error):
-                if error is CancellationError { Toast.show("已取消导出") } else { showError(error) }
+                if error is CancellationError { Toast.show(String(localized: "Export canceled")) } else { showError(error) }
                 cleanup()
             }
         }
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        Toast.show(urls.isEmpty ? "已取消导出" : "已保存表格")
+        Toast.show(urls.isEmpty ? String(localized: "Export canceled") : String(localized: "Spreadsheet saved"))
         cleanup()
     }
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { Toast.show("已取消导出");cleanup() }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { Toast.show(String(localized: "Export canceled"));cleanup() }
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { cleanup() }
     private func cleanup() {
         if let directory { try? FileManager.default.removeItem(at: directory) }
@@ -87,8 +87,8 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
         let callback = finished;finished = nil;callback?()
     }
     private func showError(_ error: Error) {
-        let alert = UIAlertController(title:"没能导出",message:error.localizedDescription,preferredStyle:.alert)
-        alert.addAction(UIAlertAction(title:"好",style:.default))
+        let alert = UIAlertController(title: String(localized: "Couldn't export"), message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         presenter?.present(alert,animated:true)
     }
 }

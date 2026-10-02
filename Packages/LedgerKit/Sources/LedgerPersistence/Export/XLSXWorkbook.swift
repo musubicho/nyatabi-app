@@ -99,7 +99,7 @@ struct XLSXWorkbook {
             if !sheet.merges.isEmpty { xml += "<mergeCells count=\"\(sheet.merges.count)\">" + sheet.merges.map { "<mergeCell ref=\"\($0)\"/>" }.joined() + "</mergeCells>" }
             if !sheet.validations.isEmpty {
                 xml += "<dataValidations count=\"\(sheet.validations.count)\">" + sheet.validations.map {
-                    "<dataValidation type=\"\($0.type)\" operator=\"greaterThanOrEqual\" allowBlank=\"0\" showErrorMessage=\"1\" errorTitle=\"请检查输入\" error=\"请填写有效数值或从列表选择。\" sqref=\"\($0.range)\"><formula1>\(Self.escape($0.formula))</formula1></dataValidation>"
+                    "<dataValidation type=\"\($0.type)\" operator=\"greaterThanOrEqual\" allowBlank=\"0\" showErrorMessage=\"1\" errorTitle=\"\(Self.escape(String(localized: "Check your input", bundle: .module)))\" error=\"\(Self.escape(String(localized: "Enter a valid number or choose from the list.", bundle: .module)))\" sqref=\"\($0.range)\"><formula1>\(Self.escape($0.formula))</formula1></dataValidation>"
                 }.joined() + "</dataValidations>"
             }
             xml += "<pageMargins left=\"0.3\" right=\"0.3\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/><pageSetup paperSize=\"8\" orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/></worksheet>"

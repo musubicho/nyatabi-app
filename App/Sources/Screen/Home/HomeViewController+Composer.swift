@@ -44,7 +44,7 @@ extension HomeViewController {
         composer.onFocusChange = nil
         composer.leadingChip = targetButton
         composer.attachmentMenu = composer.photoMenu
-        composer.attachmentLabel = "添加照片"
+        composer.attachmentLabel = String(localized: "Add Photo")
         composer.showsLocation = true
         composer.sharesLocation = ChatLocationProvider.shared.isEnabled
         composer.onLocationChange = { ChatLocationProvider.shared.isEnabled = $0 }
@@ -99,7 +99,7 @@ extension HomeViewController {
         guard composer.superview === bottomBar else { return }
         let needsSignIn = AISource.needsSignIn
         composer.notice = needsSignIn ? AISource.signInNotice : nil
-        composer.noticeAction = needsSignIn ? "登录" : nil
+        composer.noticeAction = needsSignIn ? String(localized: "Sign In") : nil
     }
 
     func reclaimComposer() {
@@ -116,13 +116,13 @@ extension HomeViewController {
         let newTrip = MusubiIcon.uiImage(for: "airplane").map { $0.imageAsset?.image(with: traitCollection) ?? $0 }
         targetButton.configuration?.image = (target.flatMap { UIImage(named: "cover-" + LedgerCovers.cover(type: $0.ledger.type, name: $0.ledger.name)) } ?? newTrip)
             .map { Self.chipImage($0) }
-        var name = AttributedString((target?.ledger.name ?? "新旅行") + " ")
+        var name = AttributedString((target?.ledger.name ?? String(localized: "New Trip")) + " ")
         name.font = .systemFont(ofSize: 13, weight: .medium)
         name.foregroundColor = .label
         let chevron = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .semibold))?
             .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
         targetButton.configuration?.attributedTitle = name + AttributedString(NSAttributedString(attachment: NSTextAttachment(image: chevron ?? UIImage())))
-        targetButton.accessibilityLabel = target.map { "发到 \($0.ledger.name) 的对话" } ?? "新旅行"
+        targetButton.accessibilityLabel = target.map { String(localized: "Send to the \($0.ledger.name) chat") } ?? String(localized: "New Trip")
         let actions = choosable.map { row in
             (row.ledger.isTrip, UIAction(title: row.ledger.name, state: row.id == target?.id ? .on : .off) { [weak self] _ in
                 self?.targetChoice = .ledger(row.id)
@@ -130,7 +130,7 @@ extension HomeViewController {
                 self?.updateComposer()
             })
         }
-        let newTripAction = UIAction(title: "新旅行", image: MusubiIcon.uiImage(for: "airplane"), state: target == nil ? .on : .off) { [weak self] _ in
+        let newTripAction = UIAction(title: String(localized: "New Trip"), image: MusubiIcon.uiImage(for: "airplane"), state: target == nil ? .on : .off) { [weak self] _ in
             self?.targetChoice = .newTrip
             self?.targetChosenExplicitly = true
             self?.updateComposer()

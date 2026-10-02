@@ -163,7 +163,7 @@ private func messages(_ store: LedgerStore, _ conversationId: EntityID) throws -
     #expect(batch.conversation.id == chat.id && batch.conversation.scope == .ledger && batch.conversation.ledgerId == ledger.id)
     #expect(batch.messages.map(\.text).contains("看这张"))
     #expect(batch.transcript.count == 1)
-    #expect(batch.transcript[0].payload.contains("已在当时处理") && !batch.transcript[0].payload.contains("imageId"))
+    #expect(batch.transcript[0].payload.contains("already handled at the time") && !batch.transcript[0].payload.contains("imageId"))
     let json = String(decoding: try JSONEncoder().encode(batch), as: UTF8.self)
     #expect(json.contains("\"createdAt\":") && !json.contains("\"agentRunId\""))
 }

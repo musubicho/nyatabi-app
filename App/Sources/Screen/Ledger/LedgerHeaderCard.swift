@@ -35,7 +35,7 @@ struct LedgerHeaderCard: View {
                     Text(caption).font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
                 }
                 Text(ledger.name).font(.title2.weight(.bold)).lineLimit(2).padding(.trailing, 88)
-                Text("\(companions.count)\(ledger.isTrip ? " 位同行" : " 人") · 结算币种 \(ledger.settlementCurrency)").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                Text(verbatim: "\(ledger.isTrip ? String(localized: "\(companions.count) companions") : String(localized: "\(companions.count) people")) · \(String(localized: "Settle in \(ledger.settlementCurrency)"))").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
             if let cord { KnotCord(day: cord).frame(height: 24) }
             if case .upcoming = stage, let start = ledger.startsOn, let end = ledger.endsOn {
@@ -43,14 +43,14 @@ struct LedgerHeaderCard: View {
             } else {
                 HStack(alignment: .top, spacing: Spacing.l) {
                     if month == nil || participants.count > 1 {
-                        stat(title: balanceTitle, link: "分账", value: balanceValue, tint: balanceColor, footnote: pendingText, stamped: isSettled, action: onSettlement)
+                        stat(title: balanceTitle, link: String(localized: "Balances"), value: balanceValue, tint: balanceColor, footnote: pendingText, stamped: isSettled, action: onSettlement)
                         Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 44)
                     }
                     if let month {
                         monthStat(month)
                     } else {
-                        stat(title: missingRates.isEmpty ? "累计消费" : "累计消费 · 部分", link: "统计", value: total.formatted, tint: .primary,
-                             footnote: "\(expenseCount) 笔", action: onStats)
+                        stat(title: missingRates.isEmpty ? String(localized: "Total spent") : String(localized: "Total spent · partial"), link: String(localized: "Stats"), value: total.formatted, tint: .primary,
+                             footnote: String(localized: "\(expenseCount) expenses"), action: onStats)
                     }
                 }
                 .padding(.top, Spacing.m)
@@ -68,8 +68,8 @@ struct LedgerHeaderCard: View {
                 }
                 .accessibilityHidden(true)
                 Spacer(minLength: Spacing.s)
-                chip("地图", primary: false, action: onMap)
-                if !isReadOnly { chip("记一笔", primary: true, action: onWrite) }
+                chip(String(localized: "Map"), primary: false, action: onMap)
+                if !isReadOnly { chip(String(localized: "Add Expense"), primary: true, action: onWrite) }
             }
         }
         .padding(18)
@@ -100,25 +100,20 @@ struct LedgerHeaderCard: View {
     private var caption: String? {
         guard let stage, let start = ledger.startsOn, let end = ledger.endsOn else { return nil }
         switch stage {
-        case .upcoming(let days): return days == 1 ? "明天出发" : "出发前 · 还有 \(days) 天"
-        case .inProgress(let day, let count): return "第\(KanjiNumber.string(day))日 · 全\(KanjiNumber.string(count))日"
+        case .upcoming(let days): return days == 1 ? String(localized: "Leaving tomorrow") : String(localized: "Before the trip · \(days) days to go")
+        case .inProgress(let day, let count): return "\(TripDayText.day(day)) · \(TripDayText.length(count))"
         case .finished:
-            return "\(Self.kanjiDay(start, withMonth: true)) – \(Self.kanjiDay(end, withMonth: start.prefix(7) != end.prefix(7))) · 全\(KanjiNumber.string(dayCount))日"
+            let dates = TripDayText.usesKanji ? "\(KanjiNumber.day(start, withMonth: true)) – \(KanjiNumber.day(end, withMonth: start.prefix(7) != end.prefix(7)))" : DayFormat.range(start, end) ?? ""
+            return "\(dates) · \(TripDayText.length(dayCount))"
         }
-    }
-
-    private static func kanjiDay(_ day: String, withMonth: Bool) -> String {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return day }
-        return (withMonth ? "\(KanjiNumber.string(parts[1]))月" : "") + "\(KanjiNumber.string(parts[2]))日"
     }
 
     private func monthStat(_ month: LedgerMonthStat) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 0) {
-                monthStep("chevron.left", "上个月", id: "month-previous", enabled: month.canGoBack, by: -1)
+                monthStep("chevron.left", String(localized: "Previous Month"), id: "month-previous", enabled: month.canGoBack, by: -1)
                 Text(month.label).foregroundStyle(Color(uiColor: .label)).accessibilityIdentifier("ledger-month")
-                monthStep("chevron.right", "下个月", id: "month-next", enabled: month.canGoForward, by: 1)
+                monthStep("chevron.right", String(localized: "Next Month"), id: "month-next", enabled: month.canGoForward, by: 1)
             }
             .font(.caption.weight(.semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
             .padding(.leading, -8)
@@ -127,7 +122,7 @@ struct LedgerHeaderCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(total.formatted).font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.7)
-                    Text("\(month.count) 笔" + (month.average.map { " · 日均 \($0)" } ?? "")).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    Text(verbatim: [String(localized: "\(month.count) expenses"), month.average.map { String(localized: "\($0) daily average") }].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -185,9 +180,9 @@ struct LedgerHeaderCard: View {
     }
 
     private var balanceTitle: String {
-        guard settlement.missingRates.isEmpty else { return "分账待补上汇率" }
-        guard let mine else { return settlement.rows.isEmpty ? "分账" : "成员分账" }
-        return mine.net.minor == 0 ? "你已结清" : mine.net.minor > 0 ? "你应收" : "你应付"
+        guard settlement.missingRates.isEmpty else { return String(localized: "Balances need exchange rates") }
+        guard let mine else { return settlement.rows.isEmpty ? String(localized: "Balances") : String(localized: "Member balances") }
+        return mine.net.minor == 0 ? String(localized: "You're settled up") : mine.net.minor > 0 ? String(localized: "You're owed") : String(localized: "You owe")
     }
 
     private var balanceValue: String? {
@@ -206,8 +201,8 @@ struct LedgerHeaderCard: View {
 
     private var pendingText: String? {
         let count = settlement.transfers.filter { $0.from == myParticipantId || $0.to == myParticipantId }.count
-        if settlement.rows.isEmpty { return "记一笔后自动计算" }
-        return count > 0 ? "\(count) 笔待结清" : myParticipantId == nil ? "查看分账" : nil
+        if settlement.rows.isEmpty { return String(localized: "Calculated after the first expense") }
+        return count > 0 ? String(localized: "\(count) to settle") : myParticipantId == nil ? String(localized: "View balances") : nil
     }
 
     var navigationSubtitle: String? {

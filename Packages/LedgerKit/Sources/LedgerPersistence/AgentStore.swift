@@ -53,12 +53,12 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
     case busy, staleRun, invalidMessage, identityConflict, needsRecovery, cannotResume
     public var errorDescription: String? {
         switch self {
-        case .busy: "上一条还没处理完，稍等一下"
-        case .staleRun: "这条对话出了点问题，请重试"
-        case .invalidMessage: "这条对话出了点问题，请重试"
-        case .identityConflict: "这条对话出了点问题，请重试"
-        case .needsRecovery: "上一条还没处理完，请先重试"
-        case .cannotResume: "这条对话出了点问题，请重试"
+        case .busy: String(localized: "The last message is still being handled. Please wait a moment.", bundle: .module)
+        case .staleRun: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
+        case .invalidMessage: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
+        case .identityConflict: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
+        case .needsRecovery: String(localized: "The last message wasn't finished. Please retry it first.", bundle: .module)
+        case .cannotResume: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
         }
     }
 }
@@ -190,9 +190,9 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE agentRun SET status = ?, error = ?, updatedAt = ? WHERE id = ?",
                            arguments: [status.rawValue, error, Date(), runId.description])
             try db.execute(sql: "UPDATE message SET status = 'failed', error = ?, updatedAt = ? WHERE agentRunId = ? AND status = 'streaming'",
-                           arguments: [error ?? (status == .aborted ? "已停止" : "interrupted"), Date(), runId.description])
+                           arguments: [error ?? (status == .aborted ? "aborted" : "interrupted"), Date(), runId.description])
             if status != .complete {
-                try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "已停止" : "没能完成，请重试"))
+                try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "aborted" : "failed"))
             }
         }
     }
@@ -270,7 +270,7 @@ extension LedgerStore {
         var result = message
         result["content"] = try blocks.map { block -> [String: Any] in
             guard block["type"] as? String == "image", let id = block["imageId"] as? String else { return block }
-            guard inlineImages else { return ["type": "text", "text": "（用户发送的照片，已在当时处理）"] }
+            guard inlineImages else { return ["type": "text", "text": "(A photo the user sent, already handled at the time)"] }
             guard let data = try Data.fetchOne(db, sql: "SELECT data FROM messageImage WHERE id = ?", arguments: [id]) else {
                 throw AgentStoreError.invalidMessage
             }
@@ -387,7 +387,7 @@ extension LedgerStore {
             .order(Column("createdAt"), Column("id")).fetchAll(db)
         for message in messages {
             let text = message.kind != .text
-                ? "（历史记账卡片：\(message.payload ?? "")；状态：\(message.proposalState?.rawValue ?? "pending")）" : message.text
+                ? "(Earlier expense card: \(message.payload ?? ""); state: \(message.proposalState?.rawValue ?? "pending"))" : message.text
             var payload: [String: Any] = ["role": message.role.rawValue, "content": text, "timestamp": message.createdAt.timeIntervalSince1970 * 1000]
             if message.role == .assistant {
                 payload["content"] = [["type": "text", "text": text]]

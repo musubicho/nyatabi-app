@@ -16,7 +16,7 @@ struct UserBubbleView: View {
                         .scaledToFit()
                         .frame(maxWidth: 200, maxHeight: 260)
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .accessibilityLabel("照片")
+                        .accessibilityLabel("Photo")
                 }
                 if !text.isEmpty {
                     Text(text)
@@ -52,15 +52,15 @@ struct FailedMessageView: View {
                     .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("没能回复")
+                    Text("Couldn't reply")
                         .font(.subheadline.weight(.medium))
-                    Text(compaction ? "对话都还在，点重试再来一次" : AgentFailure.text(error))
+                    Text(compaction ? String(localized: "The conversation is still here. Tap Retry to try again.") : AgentFailure.text(error))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(3)
                 }
                 Spacer(minLength: 0)
-                Button("重试", action: onRetry)
+                Button("Retry", action: onRetry)
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)

@@ -1,5 +1,6 @@
 import type { ChatKind } from '../prompts/chat.ts';
 import { referenceInstructions, referenceSchema } from './reference.ts';
+import { CATEGORY_IDS } from '../ledger/context.ts';
 
 export interface ToolDefinition {
   name: string;
@@ -34,7 +35,7 @@ export const expenseSchema = {
       },
     },
     amount: text('Total actually paid, decimal string in the currency major unit, e.g. "9700" or "12.50".'),
-    category: text('Category name.'),
+    category: { type: 'string', enum: CATEGORY_IDS, description: 'Category id; prefer the ones listed first in <categories>.' },
     consumers: names('People who split the whole bill or items without their own consumers; omit for regular companions only. Guests must be selected explicitly here, in item consumers, or in shares.'),
     guests: names('Guest names to create or reuse for this bill. List new guest names here before using them in payer or consumers. This list does not select consumers; guests who share must also appear in consumers, item consumers or shares. Never infer guest status without clarifying participation.'),
     currency: text('ISO 4217 currency actually paid, e.g. JPY, CNY, USD.'),

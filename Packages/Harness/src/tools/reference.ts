@@ -43,7 +43,7 @@ export async function readReference(args: unknown, reader: LedgerReader, convers
   const conversation = await reader.conversation(conversationId);
   const reference = conversation?.referenceConversationId as string | null | undefined;
   const until = conversation?.referenceUntil as string | null | undefined;
-  if (reference == null || until == null) return { error: '不是从首屏对话建立的，没有可回看的对话' };
+  if (reference == null || until == null) return { error: 'This ledger was not created from the home chat, so there is no conversation to look back at' };
   const messages = await reader.referenceMessages(reference, until, before, limit + 1);
   const page = messages.slice(0, limit);
   const { lines, complete } = messageLines(page, MAX_CHARS, true);

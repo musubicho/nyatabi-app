@@ -39,12 +39,12 @@ extension ChatViewController {
             let pro = quota?.isPro ?? BillingModel.shared.isPro
             let reset = quota?.resetsAt ?? BillingModel.shared.status?.images.resetsAt
             let time = reset.map { $0.formatted(.dateTime.month().day().hour().minute()) } ?? ""
-            return "\(pro ? "本期" : "今日免费")图片识别额度不足，\(time)重置 · 加购额度"
+            return pro ? String(localized: "Photo recognitions for this period are used up; resets \(time) · Buy more") : String(localized: "Today's free photo recognitions are used up; resets \(time) · Buy more")
         }
         let pro = session.cloud?.quota?.isPro ?? (BillingModel.shared.status?.plan == .pro)
         let resetsAt = session.cloud?.quota?.resetsAt ?? BillingModel.shared.status?.resetsAt
         let day = resetsAt.map { $0.formatted(.dateTime.month().day()) } ?? ""
-        return pro ? "本期 AI 额度已用完，\(day)续订后重置" : "本月免费 AI 额度已用完，\(day)重置 · 升级 Pro"
+        return pro ? String(localized: "AI quota for this period is used up. It resets when you renew on \(day).") : String(localized: "This month's free AI quota is used up. It resets on \(day) · Upgrade to Pro")
     }
 
     override func updateProperties() {
@@ -59,10 +59,10 @@ extension ChatViewController {
             composer.isEnabled = false
         } else if AISource.needsSignIn {
             composer.notice = AISource.signInNotice
-            composer.noticeAction = "登录"
+            composer.noticeAction = String(localized: "Sign In")
             composer.isEnabled = true
         } else {
-            let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? "AI 暂不可用" : nil)
+            let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? String(localized: "AI is temporarily unavailable") : nil)
             composer.notice = unavailable ?? quotaNotice
             composer.noticeAction = nil
             composer.isEnabled = unavailable == nil
@@ -72,7 +72,7 @@ extension ChatViewController {
         }
         #if DEBUG
         if AISource.current == .local {
-            navigationItem.subtitle = "本地 AI · \(AgentSettings.load().model)"
+            navigationItem.subtitle = String(localized: "Local AI · \(AgentSettings.load().model)")
         }
         #endif
     }

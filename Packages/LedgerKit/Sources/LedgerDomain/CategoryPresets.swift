@@ -1,44 +1,79 @@
 import Foundation
 
 public struct CategoryPreset: Hashable, Sendable {
-    public var name: String
+    public var id: String
     public var symbol: String
     public var synonyms: [String]
+
+    public var name: String { CategoryPresets.localizedName(id) }
 }
 
 public enum CategoryPresets {
-    public static let other = "其他"
+    public static let other = "other"
 
     public static let all: [CategoryPreset] = [
-        CategoryPreset(name: "餐饮", symbol: "fork.knife", synonyms: ["吃饭", "早餐", "午餐", "晚餐", "夜宵", "居酒屋", "拉面", "寿司", "餐厅"]),
-        CategoryPreset(name: "饮品", symbol: "cup.and.saucer.fill", synonyms: ["咖啡", "奶茶", "茶", "饮料", "果汁"]),
-        CategoryPreset(name: "便利店", symbol: "cart.fill", synonyms: ["药妆", "零食"]),
-        CategoryPreset(name: "酒水", symbol: "wineglass.fill", synonyms: ["啤酒", "清酒", "烧酒", "红酒", "威士忌", "酒吧"]),
-        CategoryPreset(name: "甜品", symbol: "birthday.cake.fill", synonyms: ["甜点", "蛋糕", "冰淇淋", "和果子", "鲷鱼烧", "面包"]),
-        CategoryPreset(name: "外卖", symbol: "takeoutbag.and.cup.and.straw.fill", synonyms: ["Uber Eats", "美团", "饿了么", "出前館"]),
-        CategoryPreset(name: "买菜", symbol: "basket.fill", synonyms: ["超市", "生鲜", "菜市场", "水果"]),
-        CategoryPreset(name: "日用", symbol: "bubbles.and.sparkles.fill", synonyms: ["日用品", "纸巾", "洗护", "洗衣"]),
-        CategoryPreset(name: "交通", symbol: "tram.fill", synonyms: ["电车", "地铁", "新干线", "巴士", "公交", "JR", "Suica", "火车", "高铁"]),
-        CategoryPreset(name: "机票", symbol: "airplane", synonyms: ["航班", "飞机", "行李额"]),
-        CategoryPreset(name: "打车", symbol: "car.fill", synonyms: ["出租", "Uber", "滴滴"]),
-        CategoryPreset(name: "自驾", symbol: "fuelpump.fill", synonyms: ["租车", "加油", "停车", "过路费", "高速", "ETC"]),
-        CategoryPreset(name: "住宿", symbol: "bed.double.fill", synonyms: ["酒店", "民宿", "Airbnb", "旅馆", "青旅"]),
-        CategoryPreset(name: "门票", symbol: "ticket.fill", synonyms: ["景点", "博物馆", "展览", "乐园"]),
-        CategoryPreset(name: "签证保险", symbol: "person.text.rectangle.fill", synonyms: ["签证", "保险", "手续费", "换汇"]),
-        CategoryPreset(name: "购物", symbol: "bag.fill", synonyms: ["衣服", "电器", "周边", "服装"]),
-        CategoryPreset(name: "手信", symbol: "gift.fill", synonyms: ["礼物", "伴手礼", "纪念品"]),
-        CategoryPreset(name: "娱乐", symbol: "gamecontroller.fill", synonyms: ["KTV", "温泉", "游戏", "按摩", "电影"]),
-        CategoryPreset(name: "医疗", symbol: "cross.case.fill", synonyms: ["药", "诊所", "医院"]),
-        CategoryPreset(name: "通讯", symbol: "simcard.fill", synonyms: ["SIM", "流量", "WiFi", "话费"]),
-        CategoryPreset(name: "订阅", symbol: "repeat.circle.fill", synonyms: ["会员", "流媒体", "Netflix", "Spotify", "iCloud"]),
-        CategoryPreset(name: "房租", symbol: "house.fill", synonyms: ["租金", "物业"]),
-        CategoryPreset(name: "水电", symbol: "bolt.fill", synonyms: ["水费", "电费", "燃气", "煤气", "网费", "宽带"]),
-        CategoryPreset(name: other, symbol: "tag.fill", synonyms: []),
+        CategoryPreset(id: "food", symbol: "fork.knife", synonyms: ["餐饮", "吃饭", "早餐", "午餐", "晚餐", "夜宵", "居酒屋", "拉面", "寿司", "餐厅", "ランチ", "ラーメン", "レストラン", "restaurant", "lunch", "dinner"]),
+        CategoryPreset(id: "drinks", symbol: "cup.and.saucer.fill", synonyms: ["饮品", "咖啡", "奶茶", "茶", "饮料", "果汁", "コーヒー", "カフェ", "coffee", "cafe"]),
+        CategoryPreset(id: "convenience", symbol: "cart.fill", synonyms: ["便利店", "药妆", "零食", "ドラッグストア", "おやつ"]),
+        CategoryPreset(id: "alcohol", symbol: "wineglass.fill", synonyms: ["酒水", "啤酒", "清酒", "烧酒", "红酒", "威士忌", "酒吧", "ビール", "日本酒", "beer", "wine"]),
+        CategoryPreset(id: "desserts", symbol: "birthday.cake.fill", synonyms: ["甜品", "甜点", "蛋糕", "冰淇淋", "和果子", "鲷鱼烧", "面包", "ケーキ", "アイス", "dessert", "cake"]),
+        CategoryPreset(id: "takeout", symbol: "takeoutbag.and.cup.and.straw.fill", synonyms: ["外卖", "Uber Eats", "美团", "饿了么", "出前館", "出前", "delivery"]),
+        CategoryPreset(id: "groceries", symbol: "basket.fill", synonyms: ["买菜", "超市", "生鲜", "菜市场", "水果", "スーパー", "supermarket"]),
+        CategoryPreset(id: "household", symbol: "bubbles.and.sparkles.fill", synonyms: ["日用", "日用品", "纸巾", "洗护", "洗衣", "洗剤", "toiletries", "laundry"]),
+        CategoryPreset(id: "transit", symbol: "tram.fill", synonyms: ["交通", "电车", "地铁", "新干线", "巴士", "公交", "JR", "Suica", "火车", "高铁", "電車", "地下鉄", "新幹線", "subway"]),
+        CategoryPreset(id: "flights", symbol: "airplane", synonyms: ["机票", "航班", "飞机", "行李额", "飛行機", "flight"]),
+        CategoryPreset(id: "taxi", symbol: "car.fill", synonyms: ["打车", "出租", "Uber", "滴滴"]),
+        CategoryPreset(id: "driving", symbol: "fuelpump.fill", synonyms: ["自驾", "租车", "加油", "停车", "过路费", "高速", "ETC", "レンタカー", "ガソリン", "駐車", "rental car", "parking"]),
+        CategoryPreset(id: "lodging", symbol: "bed.double.fill", synonyms: ["住宿", "酒店", "民宿", "Airbnb", "旅馆", "青旅", "ホテル", "旅館", "hotel", "hostel"]),
+        CategoryPreset(id: "tickets", symbol: "ticket.fill", synonyms: ["门票", "景点", "博物馆", "展览", "乐园", "入場", "美術館", "博物館", "museum", "admission"]),
+        CategoryPreset(id: "visa_insurance", symbol: "person.text.rectangle.fill", synonyms: ["签证保险", "签证", "保险", "手续费", "换汇", "ビザ", "保険", "手数料", "両替", "visa", "insurance"]),
+        CategoryPreset(id: "shopping", symbol: "bag.fill", synonyms: ["购物", "衣服", "电器", "周边", "服装", "家電", "clothes"]),
+        CategoryPreset(id: "souvenirs", symbol: "gift.fill", synonyms: ["手信", "礼物", "伴手礼", "纪念品", "土産", "プレゼント", "souvenir", "gift"]),
+        CategoryPreset(id: "entertainment", symbol: "gamecontroller.fill", synonyms: ["娱乐", "KTV", "温泉", "游戏", "按摩", "电影", "カラオケ", "ゲーム", "映画", "karaoke", "movie"]),
+        CategoryPreset(id: "medical", symbol: "cross.case.fill", synonyms: ["医疗", "药", "诊所", "医院", "薬", "病院", "pharmacy", "clinic"]),
+        CategoryPreset(id: "telecom", symbol: "simcard.fill", synonyms: ["通讯", "SIM", "流量", "WiFi", "话费"]),
+        CategoryPreset(id: "subscriptions", symbol: "repeat.circle.fill", synonyms: ["订阅", "会员", "流媒体", "Netflix", "Spotify", "iCloud"]),
+        CategoryPreset(id: "rent", symbol: "house.fill", synonyms: ["房租", "租金", "物业", "管理費"]),
+        CategoryPreset(id: "utilities", symbol: "bolt.fill", synonyms: ["水电", "水费", "电费", "燃气", "煤气", "网费", "宽带", "電気代", "ガス代", "水道代", "electricity", "internet"]),
+        CategoryPreset(id: other, symbol: "tag.fill", synonyms: []),
     ]
 
     public static func preset(for category: String?) -> CategoryPreset? {
-        guard let name = category?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
-        if let exact = all.first(where: { $0.name == name }) { return exact }
-        return all.first { $0.synonyms.contains { name.localizedCaseInsensitiveContains($0) } }
+        guard let value = category?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+        return all.first { $0.id == value } ?? all.first { $0.synonyms.contains { value.localizedCaseInsensitiveContains($0) } }
+    }
+
+    public static func displayName(for category: String?) -> String? {
+        guard let category else { return nil }
+        return all.contains { $0.id == category } ? localizedName(category) : category
+    }
+
+    static func localizedName(_ id: String) -> String {
+        switch id {
+        case "food": String(localized: "Food", bundle: .module)
+        case "drinks": String(localized: "Drinks", bundle: .module)
+        case "convenience": String(localized: "Convenience Store", bundle: .module)
+        case "alcohol": String(localized: "Alcohol", bundle: .module)
+        case "desserts": String(localized: "Desserts", bundle: .module)
+        case "takeout": String(localized: "Takeout", bundle: .module)
+        case "groceries": String(localized: "Groceries", bundle: .module)
+        case "household": String(localized: "Household", bundle: .module)
+        case "transit": String(localized: "Transit", bundle: .module)
+        case "flights": String(localized: "Flights", bundle: .module)
+        case "taxi": String(localized: "Taxi", bundle: .module)
+        case "driving": String(localized: "Driving", bundle: .module)
+        case "lodging": String(localized: "Lodging", bundle: .module)
+        case "tickets": String(localized: "Tickets", bundle: .module)
+        case "visa_insurance": String(localized: "Visa & Insurance", bundle: .module)
+        case "shopping": String(localized: "Shopping", bundle: .module)
+        case "souvenirs": String(localized: "Souvenirs", bundle: .module)
+        case "entertainment": String(localized: "Entertainment", bundle: .module)
+        case "medical": String(localized: "Medical", bundle: .module)
+        case "telecom": String(localized: "Phone & Data", bundle: .module)
+        case "subscriptions": String(localized: "Subscriptions", bundle: .module)
+        case "rent": String(localized: "Rent", bundle: .module)
+        case "utilities": String(localized: "Utilities", bundle: .module)
+        default: String(localized: "Other", bundle: .module)
+        }
     }
 }

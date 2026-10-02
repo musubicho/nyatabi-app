@@ -17,17 +17,21 @@ struct AgentSettingsView: View {
             } else {
                 Section {
                     Button(action: onOpenMemory) {
-                        TileRow("已保存的记忆", symbol: "bookmark", color: .kin, chevron: true)
+                        TileRow(String(localized: "Saved Memories"), symbol: "bookmark", color: .kin, chevron: true)
                     }
                 } header: {
-                    Text("AI 助手")
+                    Text("AI Assistant")
                 } footer: {
-                    Text("对话完成后，使用本地 AI 在后台提取明确的长期偏好；你可以随时查看和删除。")
+                    Text("After each chat, local AI picks out clear long-term preferences in the background. You can review and delete them anytime.")
                 }
                 .listRowBackground(Color.cardBackground)
             }
             Section {
-                TileRow("版本", symbol: "info.circle", color: .secondary) { Text(Self.version) }
+                Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
+                    TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
+                }
+                .accessibilityIdentifier("settings-language")
+                TileRow(String(localized: "Version"), symbol: "info.circle", color: .secondary) { Text(Self.version) }
             }
             .listRowBackground(Color.cardBackground)
         }
@@ -39,6 +43,11 @@ struct AgentSettingsView: View {
         }
     }
 
+    private static var language: String {
+        let identifier = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale(identifier: identifier).localizedString(forIdentifier: identifier) ?? identifier
+    }
+
     private static let version: String = {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
@@ -48,7 +57,7 @@ struct AgentSettingsView: View {
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
         super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}))
-        title = "设置"
+        title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
         } onOpenMemory: { [weak self] in

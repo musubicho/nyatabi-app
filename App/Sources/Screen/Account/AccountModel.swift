@@ -196,16 +196,16 @@ final class AccountModel {
     private static func message(for error: Error) -> String? {
         if (error as? ASAuthorizationError)?.code == .canceled { return nil }
         switch error as? AccountError {
-        case .otherAppleID: return "请使用当前登录的 Apple ID"
-        case .otherLobeHub: return "请使用当前登录的 LobeHub 账号"
-        case .lobehubRejected: return "LobeHub 登录失败，请重试"
+        case .otherAppleID: return String(localized: "Use the Apple ID you're signed in with")
+        case .otherLobeHub: return String(localized: "Use the LobeHub account you're signed in with")
+        case .lobehubRejected: return String(localized: "LobeHub sign-in failed. Please try again.")
         case nil: break
         }
         switch error as? RelayError {
-        case .unauthorized: return "Apple 登录失败，请重试"
-        case .rejected(409, _): return "这台设备已登录其他账号"
-        case .forbidden: return "登录已过期，请重新登录"
-        case .server(502): return "Apple 暂时无法完成注销，请稍后再试"
+        case .unauthorized: return String(localized: "Sign in with Apple failed. Please try again.")
+        case .rejected(409, _): return String(localized: "This device is signed in to another account")
+        case .forbidden: return String(localized: "Sign-in expired. Please sign in again.")
+        case .server(502): return String(localized: "Apple can't finish deleting the account right now. Please try again later.")
         default: return AppServices.syncMessage(for: error)
         }
     }

@@ -86,7 +86,7 @@ function countLine(date: string, plans: Row[]): string | null {
 
 function paidLodging(facts: LedgerFacts, env: Env): string[] {
   return facts.expenses
-    .filter(({ expense }) => expense.category === '住宿' && expense.planId == null && expense.deletedAt == null)
+    .filter(({ expense }) => expense.category === 'lodging' && expense.planId == null && expense.deletedAt == null)
     .map(({ expense }) => {
       const zone = (expense.timeZone as string | null) ?? env.timeZone;
       const day = (value: unknown) => monthDay(localDate(parseStoredDate(value as string), zone));

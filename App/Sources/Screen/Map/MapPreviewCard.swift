@@ -84,7 +84,7 @@ struct MapPreviewCard: View {
             }
             Divider()
             HStack {
-                Text("合计")
+                Text("Total")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(totalLabel)
@@ -112,11 +112,11 @@ struct MapPreviewCard: View {
 
     private func payerLabel(_ expense: LedgerPersistence.MapPin.ExpenseRef) -> String {
         let isMe = myParticipantId != nil && expense.payerParticipantIds == [myParticipantId]
-        let paidPrefix = isMe ? "你支付" : "\(expense.payerNames) 支付"
+        let paidPrefix = isMe ? String(localized: "You paid") : String(localized: "Paid by \(expense.payerNames)")
         return switch expense.consumerCount {
-        case 0: isMe ? "你" : expense.payerNames
-        case 1: "\(paidPrefix) · 个人消费"
-        default: "\(paidPrefix) · \(expense.consumerCount) 人分摊"
+        case 0: isMe ? String(localized: "You") : expense.payerNames
+        case 1: String(localized: "\(paidPrefix) · personal")
+        default: String(localized: "\(paidPrefix) · shared by \(expense.consumerCount)")
         }
     }
 

@@ -17,14 +17,14 @@ struct HomeEmptyView: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     Image(.mascot).resizable().scaledToFit().frame(width: 96, height: 96).accessibilityHidden(true)
-                    Text(hasArchived ? "下一趟去哪？" : "第一趟旅行，从一句话开始").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(hasArchived ? "Where to next?" : "Your first trip starts with a sentence").font(.system(.title2, design: .rounded, weight: .bold))
                         .accessibilityIdentifier("home-empty-title")
-                    Text(hasArchived ? "说去哪、几天、和谁，我帮你把每天排好。"
-                         : "说去哪、几天、和谁，我帮你把每天排好。路上拍张小票，钱就记好、分好。")
+                    Text(hasArchived ? "Tell me where, how many days, and with whom, and I'll plan each day."
+                         : "Tell me where, how many days, and with whom, and I'll plan each day. Snap receipts on the way and the money is recorded and split.")
                         .foregroundStyle(.secondary).lineSpacing(5)
                     HStack(spacing: Spacing.m) {
-                        Button("说说去哪", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-empty-ask")
-                        Button("自己填", action: onManual).buttonStyle(.bordered).accessibilityIdentifier("home-empty-manual")
+                        Button("Tell Me Where", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-empty-ask")
+                        Button("Fill It In Myself", action: onManual).buttonStyle(.bordered).accessibilityIdentifier("home-empty-manual")
                     }
                     .font(.subheadline.weight(.semibold))
                     .buttonBorderShape(.capsule)
@@ -32,14 +32,14 @@ struct HomeEmptyView: View {
                 .padding(Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                 HStack(spacing: Spacing.xs) {
-                    Text("也记日常消费？").foregroundStyle(.secondary)
-                    Button("加一个日常账本", action: onDaily).accessibilityIdentifier("home-empty-daily")
+                    Text("Track everyday spending too?").foregroundStyle(.secondary)
+                    Button("Add an Everyday Ledger", action: onDaily).accessibilityIdentifier("home-empty-daily")
                 }
                 .font(.subheadline)
                 .padding(.horizontal, Spacing.xs)
             }
         case .restoring:
-            status(title: "正在恢复你的旅行和账本…", detail: "你之前登录过，账本都在云端，\n稍等就好。") {
+            status(title: "Restoring your trips and ledgers…", detail: "You signed in before, so your ledgers are in the cloud.\nThis will only take a moment.") {
                 RestoringRing()
             }
             .statusCard()
@@ -47,19 +47,19 @@ struct HomeEmptyView: View {
             .accessibilityIdentifier("home-restoring")
         case .offline:
             VStack(spacing: 14) {
-                status(title: "连不上服务器", detail: "你之前的旅行和账本还在云端，\n连上网就能恢复。") {
+                status(title: "Can't reach the server", detail: "Your trips and ledgers are still in the cloud.\nThey'll be restored once you're online.") {
                     Image("state-offline").resizable().scaledToFit().frame(width: 120, height: 120).accessibilityHidden(true)
                 }
-                Button("重试", action: onRetry)
+                Button("Retry", action: onRetry)
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
-                Button("先在本机开始", action: onStartLocally).font(.system(size: 15)).foregroundStyle(.secondary)
+                Button("Start on This iPhone", action: onStartLocally).font(.system(size: 15)).foregroundStyle(.secondary)
             }
             .statusCard()
         }
     }
 
-    private func status(title: String, detail: String, @ViewBuilder icon: () -> some View) -> some View {
+    private func status(title: LocalizedStringKey, detail: LocalizedStringKey, @ViewBuilder icon: () -> some View) -> some View {
         VStack(spacing: 14) {
             icon()
             Text(title).font(.system(size: 20, weight: .bold))

@@ -26,22 +26,22 @@ struct LedgerStatsView: View {
                                      bar: [(Double(person.shared.minor), .accentColor), (Double(person.personal.minor), .accentColor.opacity(0.35))],
                                      scale: personScale)
                         }
-                        StatsRow(title: "合计", shared: sum(stats.people.map(\.shared), stats.currency),
+                        StatsRow(title: String(localized: "Total"), shared: sum(stats.people.map(\.shared), stats.currency),
                                  personal: sum(stats.people.map(\.personal), stats.currency),
                                  total: sum(stats.people.map(\.total), stats.currency))
                             .fontWeight(.semibold)
                     } header: {
-                        Text("每人消费")
+                        Text("Spending per person")
                     } footer: {
-                        Text("共同 = 多人分摊中自己的份额（深色）；个人 = 只有自己参与的消费（浅色）。")
+                        Text("Shared = your share of split expenses (dark); Personal = expenses only you took part in (light).")
                     }
-                    Section("分类") {
+                    Section("Categories") {
                         if categoryTotal.minor > 0 {
                             CategoryDonut(categories: stats.categories, total: categoryTotal)
                         }
                         ForEach(stats.categories, id: \.name) { category in
                             let color = Color(uiColor: CategoryStyle.color(for: category.name))
-                            StatsRow(title: category.name, shared: category.shared, personal: category.personal, total: category.total,
+                            StatsRow(title: CategoryPresets.displayName(for: category.name) ?? category.name, shared: category.shared, personal: category.personal, total: category.total,
                                      bar: [(Double(category.total.minor), color)], scale: categoryScale,
                                      category: category.name,
                                      share: categoryTotal.minor > 0 ? Double(category.total.minor) / Double(categoryTotal.minor) : nil)
@@ -71,12 +71,12 @@ private struct CategoryDonut: View {
     private var slices: [(name: String, value: Double)] {
         let positive = categories.filter { $0.total.minor > 0 }.map { ($0.name, Double($0.total.minor)) }
         guard positive.count > 6 else { return positive }
-        return Array(positive.prefix(5)) + [("其他", positive.dropFirst(5).reduce(0) { $0 + $1.1 })]
+        return Array(positive.prefix(5)) + [(CategoryPresets.other, positive.dropFirst(5).reduce(0) { $0 + $1.1 })]
     }
 
     var body: some View {
         Chart(Array(slices.enumerated()), id: \.offset) { _, slice in
-            SectorMark(angle: .value("金额", slice.value), innerRadius: .ratio(0.64), angularInset: 1.5)
+            SectorMark(angle: .value("Amount", slice.value), innerRadius: .ratio(0.64), angularInset: 1.5)
                 .cornerRadius(4)
                 .foregroundStyle(Color(uiColor: CategoryStyle.color(for: slice.name)))
         }
@@ -85,7 +85,7 @@ private struct CategoryDonut: View {
                 if let plot = proxy.plotFrame {
                     let frame = geo[plot]
                     VStack(spacing: 2) {
-                        Text("总消费")
+                        Text("Total spent")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Text(total.formatted)
@@ -128,7 +128,7 @@ private struct StatsRow: View {
                         .monospacedDigit()
                 }
                 HStack(alignment: .firstTextBaseline) {
-                    Text("共同 \(shared.formatted) · 个人 \(personal.formatted)")
+                    Text("Shared \(shared.formatted) · Personal \(personal.formatted)")
                     Spacer()
                     if let share {
                         Text(share, format: .percent.precision(.fractionLength(0)))
@@ -169,7 +169,7 @@ private struct ShareBar: View {
 final class LedgerStatsViewController: UIHostingController<LedgerStatsView> {
     private var observation: AnyDatabaseCancellable?
 
-    init(ledgerId: EntityID, range: Range<Date>? = nil, title: String = "统计") {
+    init(ledgerId: EntityID, range: Range<Date>? = nil, title: String = String(localized: "Stats")) {
         super.init(rootView: LedgerStatsView())
         self.title = title
         navigationItem.largeTitleDisplayMode = .never

@@ -152,12 +152,12 @@ enum PlaceSearch {
 
     private static func categoryLabel(_ category: MKPointOfInterestCategory) -> String? {
         switch category {
-        case .restaurant, .foodMarket: "餐饮"
-        case .cafe, .bakery, .brewery, .winery: "餐饮"
-        case .hotel, .campground: "住宿"
-        case .airport, .publicTransport, .parking, .gasStation, .carRental: "交通"
-        case .store: "购物"
-        case .museum, .aquarium, .amusementPark, .zoo, .theater, .movieTheater: "门票"
+        case .restaurant, .foodMarket: "food"
+        case .cafe, .bakery, .brewery, .winery: "food"
+        case .hotel, .campground: "lodging"
+        case .airport, .publicTransport, .parking, .gasStation, .carRental: "transit"
+        case .store: "shopping"
+        case .museum, .aquarium, .amusementPark, .zoo, .theater, .movieTheater: "tickets"
         default: nil
         }
     }

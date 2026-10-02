@@ -14,18 +14,18 @@ struct ProfileView: View {
                 Button { picksAvatar = true } label: {
                     VStack(spacing: Spacing.s) {
                         AvatarBadge(name: displayName, avatar: avatar, size: 96)
-                        Text("更换头像").font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor)
+                        Text("Change Avatar").font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor)
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("更换头像")
+                .accessibilityLabel("Change Avatar")
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Spacing.s, trailing: 0))
             Section {
-                LabeledContent("名字") {
-                    TextField("我的名字", text: $name)
+                LabeledContent("Name") {
+                    TextField("My name", text: $name)
                         .multilineTextAlignment(.trailing)
                         .focused($editsName)
                         .submitLabel(.done)
@@ -34,7 +34,7 @@ struct ProfileView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let nameError { Text(nameError).foregroundStyle(.red) }
-                    Text("新建旅行或账本时用这个名字把你加为成员，已经加入的不会跟着改；头像会同步过去。")
+                    Text("New trips and ledgers add you as a member with this name; ones you've already joined keep the old name. Your avatar updates everywhere.")
                 }
             }
             .listRowBackground(Color.cardBackground)
@@ -48,7 +48,7 @@ struct ProfileView: View {
         }
     }
 
-    private var displayName: String { name.isEmpty ? "我" : name }
+    private var displayName: String { name.isEmpty ? String(localized: "Me") : name }
 
     private func saveName() {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -75,7 +75,7 @@ struct ProfileView: View {
 final class ProfileViewController: UIHostingController<ProfileView> {
     init() {
         super.init(rootView: ProfileView())
-        title = "个人资料"
+        title = String(localized: "Profile Details")
     }
 
     @available(*, unavailable)

@@ -28,8 +28,8 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
     lazy var menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
         let full = (self?.composer?.attachments.count ?? 0) >= ChatComposerView.attachmentLimit
         completion([
-            UIAction(title: "拍照", image: UIImage(systemName: "camera"), attributes: full ? .disabled : []) { _ in self?.pick(.camera) },
-            UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle"), attributes: full ? .disabled : []) { _ in
+            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera"), attributes: full ? .disabled : []) { _ in self?.pick(.camera) },
+            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle"), attributes: full ? .disabled : []) { _ in
                 self?.pick(.library)
             },
         ])
@@ -85,8 +85,8 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
                 composer?.addAttachment(image, capturedAt: metadata.flatMap(ReceiptPhotoMetadata.captureDate) ?? pickedAt)
             }
             guard failed else { return }
-            let alert = UIAlertController(title: "没能读取照片", message: "有照片没能读取，请重新选择。", preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .cancel))
+            let alert = UIAlertController(title: String(localized: "Couldn't load photos"), message: String(localized: "Some photos couldn't be loaded. Please choose them again."), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
             presenter?.present(alert, animated: true)
         }
     }
@@ -114,7 +114,7 @@ final class ComposerAttachmentChip: UIVisualEffectView {
         let remove = UIButton(type: .system)
         remove.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold)), for: .normal)
         remove.tintColor = .secondaryLabel
-        remove.accessibilityLabel = "移除\(label.text ?? "")的照片"
+        remove.accessibilityLabel = String(localized: "Remove photo from \(label.text ?? "")")
         remove.addAction(UIAction { _ in onRemove() }, for: .primaryActionTriggered)
         let stack = UIStackView(arrangedSubviews: [thumbnail, label, remove])
         stack.alignment = .center
@@ -138,20 +138,13 @@ final class ComposerAttachmentChip: UIVisualEffectView {
     required init?(coder: NSCoder) { nil }
 
     static func title(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "zh_CN")
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
         let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
-        if calendar.isDate(date, inSameDayAs: now) {
-            formatter.dateFormat = "今天 HH:mm"
-        } else if calendar.isDate(date, inSameDayAs: yesterday) {
-            formatter.dateFormat = "昨天 HH:mm"
-        } else if calendar.isDate(date, equalTo: now, toGranularity: .year) {
-            formatter.dateFormat = "M月d日 HH:mm"
-        } else {
-            formatter.dateFormat = "yyyy年M月d日 HH:mm"
-        }
-        return formatter.string(from: date)
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Today \(date.formatted(style))") }
+        if calendar.isDate(date, inSameDayAs: yesterday) { return String(localized: "Yesterday \(date.formatted(style))") }
+        style = calendar.isDate(date, equalTo: now, toGranularity: .year) ? style.month().day() : style.year().month().day()
+        return date.formatted(style)
     }
 }

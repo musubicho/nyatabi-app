@@ -44,9 +44,9 @@ extension LedgerViewController {
     func configureChecklistCell(_ cell: UICollectionViewListCell, _ item: TripChecklistItem) {
         guard let checklist else { cell.contentConfiguration = nil; return }
         let row: (String, String, String) = switch item {
-        case .lodging: ("bed.double", "订住宿", Self.lodgingDetail(checklist.unbookedLodging))
-        case .ideas: ("mappin.and.ellipse", "想去哪", AISource.unavailableReason == nil ? "问饭团，或自己加" : "加几个想去的地方")
-        case .invite: ("person.badge.plus", "叫上同行人", Self.inviteDetail(checklist.unclaimedNames))
+        case .lodging: ("bed.double", String(localized: "Book Lodging"), Self.lodgingDetail(checklist.unbookedLodging))
+        case .ideas: ("mappin.and.ellipse", String(localized: "Places to Go"), AISource.unavailableReason == nil ? String(localized: "Ask Musubi or add your own") : String(localized: "Add a few places you want to go"))
+        case .invite: ("person.badge.plus", String(localized: "Invite Companions"), Self.inviteDetail(checklist.unclaimedNames))
         }
         cell.contentConfiguration = UIHostingConfiguration {
             TileRow(title: row.1, subtitle: row.2, chevron: true) {
@@ -66,7 +66,7 @@ extension LedgerViewController {
             if let first = checklist?.unbookedLodging.first { openPlan(first.id) } else { addPlan(on: ledger.startsOn) }
         case .ideas:
             guard AISource.unavailableReason == nil, let chat = openChat() else { return addPlan(on: nil) }
-            chat.composer.text = "\(ledger.name)还有哪些值得去？"
+            chat.composer.text = String(localized: "What else is worth visiting on \(ledger.name)?")
             if let coordinator = navigationController?.transitionCoordinator {
                 coordinator.animate(alongsideTransition: nil) { _ in chat.composer.focusInput(true) }
             } else {
@@ -79,7 +79,7 @@ extension LedgerViewController {
 
     func checklistMenu(_ item: TripChecklistItem) -> UIContextMenuConfiguration {
         UIContextMenuConfiguration(actionProvider: { [weak self] _ in
-            UIMenu(children: [UIAction(title: "不需要", image: UIImage(systemName: "eye.slash")) { _ in self?.dismissChecklistItem(item) }])
+            UIMenu(children: [UIAction(title: String(localized: "Not Needed"), image: UIImage(systemName: "eye.slash")) { _ in self?.dismissChecklistItem(item) }])
         })
     }
 
@@ -89,14 +89,16 @@ extension LedgerViewController {
     }
 
     private static func lodgingDetail(_ plans: [Plan]) -> String {
-        guard !plans.isEmpty else { return "还没加住宿" }
-        return plans.map { plan in
+        guard !plans.isEmpty else { return String(localized: "No lodging added yet") }
+        let list = plans.map { plan in
             let nights = plan.startDate.flatMap { start in plan.endDate.flatMap { LocalClock.days(from: start, to: $0) } }
-            return nights.map { "\(plan.title) \($0) 晚" } ?? plan.title
-        }.joined(separator: "、") + "还没订"
+            return nights.map { "\(plan.title) \(String(localized: "\($0) nights"))" } ?? plan.title
+        }.formatted(.list(type: .and))
+        return String(localized: "Not booked yet: \(list)")
     }
 
     private static func inviteDetail(_ names: [String]) -> String {
-        names.prefix(3).joined(separator: "、") + (names.count > 3 ? "等 \(names.count) 人" : "") + "还没加入"
+        let shown = names.prefix(3).formatted(.list(type: .and))
+        return names.count > 3 ? String(localized: "Not joined yet: \(shown) and others, \(names.count) in all") : String(localized: "Not joined yet: \(shown)")
     }
 }

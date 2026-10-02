@@ -1,18 +1,32 @@
+import Foundation
+
 public enum AgentFailure {
     public static func text(_ error: String?) -> String {
         let code = (error ?? "").lowercased()
-        if code == "interrupted" { return "回复被打断了" }
-        if code == "aborted" || code == "已停止" || code.contains("cancel") { return "已停止" }
-        return known(error) ?? "没能完成，请重试"
+        if code == "interrupted" { return String(localized: "The reply was interrupted", bundle: .module) }
+        if code == "aborted" || code.contains("cancel") { return String(localized: "Stopped", bundle: .module) }
+        return known(error) ?? String(localized: "Couldn't finish. Please try again.", bundle: .module)
     }
 
     static func known(_ error: String?) -> String? {
+        switch error {
+        case "busy": return AgentStoreError.busy.errorDescription
+        case "lobehubAuth": return String(localized: "Your LobeHub sign-in expired. Please sign in again.", bundle: .module)
+        case "lobehubQuota": return String(localized: "Your LobeHub quota is used up", bundle: .module)
+        case "lobehubModel": return String(localized: "This LobeHub model isn't available", bundle: .module)
+        case "lobehubRateLimit": return String(localized: "Too many LobeHub requests. Try again shortly.", bundle: .module)
+        case "lobehubUnavailable", "lobehubFailed": return String(localized: "LobeHub is unavailable. Please try again later.", bundle: .module)
+        case "quotaExceeded": return String(localized: "This month's free AI quota is used up", bundle: .module)
+        case "quotaExceededPro": return String(localized: "AI quota for this period is used up", bundle: .module)
+        case "ledgerUnavailable": return String(localized: "The target ledger was deleted or marked done", bundle: .module)
+        case "imageQuotaExceeded": return String(localized: "The photo recognition quota is used up", bundle: .module)
+        default: break
+        }
         let code = (error ?? "").lowercased()
-        if ["network", "offline", "internet", "timed out", "-1009", "-1001"].contains(where: code.contains) { return "网络不可用，请联网后重试" }
-        if ["unauthorized", "401", "expired"].contains(where: code.contains) { return "登录已过期，请重新登录" }
-        if code.contains("quota") { return "AI 额度已用完" }
-        if ["relay", "forbidden", "disabled", "server", "503", "502", "500"].contains(where: code.contains) { return "AI 暂不可用" }
-        if let error, error.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) { return error }
+        if ["network", "offline", "internet", "timed out", "-1009", "-1001"].contains(where: code.contains) { return String(localized: "No network connection. Connect and try again.", bundle: .module) }
+        if ["unauthorized", "401", "expired"].contains(where: code.contains) { return String(localized: "Sign-in expired. Please sign in again.", bundle: .module) }
+        if code.contains("quota") { return String(localized: "The AI quota is used up", bundle: .module) }
+        if ["relay", "forbidden", "disabled", "unavailable", "server", "503", "502", "500"].contains(where: code.contains) { return String(localized: "AI is temporarily unavailable", bundle: .module) }
         return nil
     }
 }

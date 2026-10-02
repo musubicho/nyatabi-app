@@ -94,7 +94,7 @@ extension LedgerStore {
                 """, arguments: StatementArguments([ledgerId.description] + bounds))
         var categories: [String: LedgerStats.Category] = [:]
         for row in byCategory {
-            let name = row.category?.isEmpty == false ? row.category! : "其他"
+            let name = row.category?.isEmpty == false ? row.category! : CategoryPresets.other
             var category = categories[name] ?? .init(name: name, shared: Money(minor: 0, currency: target), personal: Money(minor: 0, currency: target))
             category.shared.minor += convert(row.sharedMinor, row.currency)
             category.personal.minor += convert(row.personalMinor, row.currency)

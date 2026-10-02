@@ -16,12 +16,12 @@ struct ExpensePlaceSection: View {
     @State private var searchRequest: PlaceSearchRequest?
 
     var body: some View {
-        Section("地点") {
+        Section("Place") {
             if let place {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     Button { onOpenMap(place.id) } label: { PlaceSnapshotView(place: place) }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("在地图中查看")
+                        .accessibilityLabel("Show on Map")
                     HStack(spacing: Spacing.s) {
                         PlaceSummary(place: place)
                         Spacer(minLength: 0)
@@ -31,12 +31,12 @@ struct ExpensePlaceSection: View {
                                 .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("导航到这里")
+                        .accessibilityLabel("Directions Here")
                         Menu {
-                            Button("更换地点", systemImage: "arrow.2.squarepath") {
+                            Button("Change Place", systemImage: "arrow.2.squarepath") {
                                 searchRequest = .name(place.name)
                             }
-                            Button("移除地点", systemImage: "trash", role: .destructive) { removePlace() }
+                            Button("Remove Place", systemImage: "trash", role: .destructive) { removePlace() }
                         } label: {
                             Image(systemName: "ellipsis")
                                 .foregroundStyle(.primary)
@@ -44,27 +44,27 @@ struct ExpensePlaceSection: View {
                                 .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("更换或移除地点")
+                        .accessibilityLabel("Change or Remove Place")
                         .disabled(isReadOnly)
                     }
                 }
                 .padding(.vertical, Spacing.xs)
             } else if let hint = decodedHint {
-                Button("重新搜索地点", systemImage: "magnifyingglass") { searchRequest = .hint(hint) }
+                Button("Search for Place Again", systemImage: "magnifyingglass") { searchRequest = .hint(hint) }
                     .disabled(isReadOnly)
             } else {
                 Button {
                     searchRequest = .name("")
                 } label: {
-                    Label { Text("添加地点") } icon: {
+                    Label { Text("Add Place") } icon: {
                         MusubiIcon(symbol: "mappin.and.ellipse", size: 20)
                     }
                 }
                 .disabled(isReadOnly)
             }
         }
-        .alert("没能更新地点", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("好", role: .cancel) { errorMessage = nil }
+        .alert("Couldn't update the place", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK", role: .cancel) { errorMessage = nil }
         } message: { Text(errorMessage ?? "") }
         .sheet(item: $searchRequest) { request in
             PlaceResultsSheet(
@@ -163,20 +163,20 @@ struct PlaceResultsSheet: View {
         NavigationStack {
             List {
                 if searching {
-                    ProgressView("正在搜索…")
+                    ProgressView("Searching…")
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                 } else if candidates.isEmpty {
-                    Section { mapPickerLink(title: "在地图上选点", subtitle: "拖动地图，把图钉对准位置") }
+                    Section { mapPickerLink(title: String(localized: "Pick on Map"), subtitle: String(localized: "Drag the map to put the pin on the spot")) }
                         .listRowBackground(Color.cardBackground)
                 } else {
                     Group {
-                        Section("搜索结果") {
+                        Section("Results") {
                             ForEach(candidates, id: \.self) { candidate in
                                 Button { select(candidate) } label: { CandidateRow(candidate: candidate) }
                             }
                         }
-                        Section { mapPickerLink(title: "没找到？在地图上选点", subtitle: nil) }
+                        Section { mapPickerLink(title: String(localized: "Not found? Pick on Map"), subtitle: nil) }
                     }
                     .listRowBackground(Color.cardBackground)
                 }
@@ -188,7 +188,7 @@ struct PlaceResultsSheet: View {
                 if !searching && candidates.isEmpty {
                     ContentUnavailableView {
                         Label {
-                            Text(searched ? "没有找到地点" : "搜索店名或地址")
+                            Text(searched ? "No places found" : "Search for a store or address")
                         } icon: {
                             MusubiIcon(symbol: "mappin.and.ellipse", size: 36)
                                 .font(.title2.weight(.semibold))
@@ -197,18 +197,18 @@ struct PlaceResultsSheet: View {
                                 .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                         }
                     } description: {
-                        Text(searched ? "换个关键词，或在地图上选点" : "加上城市或商圈更准，比如「新宿 一兰」")
+                        Text(searched ? "Try other keywords, or pick on the map" : "Adding a city or area helps, like “Shinjuku Ichiran”")
                     }
                     .allowsHitTesting(false)
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) { searchField }
             .background(Color.pageBackground)
-            .navigationTitle("选择地点")
+            .navigationTitle("Choose Place")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
             }
             .onAppear {
@@ -236,16 +236,16 @@ struct PlaceResultsSheet: View {
     private var searchField: some View {
         HStack(spacing: Spacing.s) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("店名、地址或城市", text: $query)
+            TextField("Store, address, or city", text: $query)
                 .submitLabel(.search)
                 .onSubmit(submitSearch)
-                .accessibilityLabel("搜索地点关键词")
+                .accessibilityLabel("Place search keywords")
             if !query.isEmpty {
                 Button { query = "" } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("清除")
+                .accessibilityLabel("Clear")
             }
         }
         .capsuleField()
@@ -322,7 +322,7 @@ private struct CandidateRow: View {
 
 private struct OpenStreetMapCredit: View {
     var body: some View {
-        Text("© OpenStreetMap 贡献者")
+        Text("© OpenStreetMap contributors")
             .font(.caption2)
             .foregroundStyle(.tertiary)
     }
@@ -360,7 +360,7 @@ private struct PlaceMapPicker: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     HStack {
-                        Label("拖动地图，把图钉对准位置", systemImage: "hand.draw")
+                        Label("Drag the map to put the pin on the spot", systemImage: "hand.draw")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         Spacer(minLength: Spacing.s)
@@ -370,8 +370,8 @@ private struct PlaceMapPicker: View {
                                 .foregroundStyle(.tertiary)
                         }
                     }
-                    TextField("地点名称（必填）", text: $name)
-                        .accessibilityLabel("地图选点名称")
+                    TextField("Place name (required)", text: $name)
+                        .accessibilityLabel("Name for the picked spot")
                         .capsuleField()
                     Button {
                         guard let coordinate else { return }
@@ -380,7 +380,7 @@ private struct PlaceMapPicker: View {
                             latitude: coordinate.latitude, longitude: coordinate.longitude
                         ))
                     } label: {
-                        Text("使用这个地点").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
+                        Text("Use This Place").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent)
                     .controlSize(.large)
@@ -394,7 +394,7 @@ private struct PlaceMapPicker: View {
                         .ignoresSafeArea(edges: .bottom)
                 }
             }
-            .navigationTitle("地图选点")
+            .navigationTitle("Pick on Map")
             .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -413,7 +413,7 @@ private struct PlaceSnapshotView: View {
                     .scaledToFill()
             } else {
                 Rectangle().fill(Color(.secondarySystemBackground))
-                if failed { Label("地图暂不可用", systemImage: "map").font(.caption).foregroundStyle(.secondary) }
+                if failed { Label("Map unavailable", systemImage: "map").font(.caption).foregroundStyle(.secondary) }
                 else { ProgressView() }
             }
         }

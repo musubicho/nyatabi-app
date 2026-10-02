@@ -44,7 +44,7 @@ enum PlanForm {
     static func delete(_ plan: Plan) {
         do {
             try AppServices.store.deletePlan(id: plan.id)
-            Toast.show("已删除「\(plan.title)」") { try AppServices.store.restorePlan(id: plan.id) }
+            Toast.show(String(localized: "Deleted “\(plan.title)”")) { try AppServices.store.restorePlan(id: plan.id) }
         } catch {
             Toast.show(error.localizedDescription)
         }
@@ -52,8 +52,8 @@ enum PlanForm {
 
     @MainActor
     static func fail(_ error: Error, on presenter: UIViewController) {
-        let alert = UIAlertController(title: "没能保存", message: error.localizedDescription, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        let alert = UIAlertController(title: String(localized: "Couldn't save"), message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         (presenter.presentedViewController ?? presenter).present(alert, animated: true)
     }
 }
@@ -71,12 +71,12 @@ extension LedgerViewController {
 
     func planSwipeActions(id: EntityID) -> UISwipeActionsConfiguration? {
         guard let plan = plans[id] else { return nil }
-        let delete = UIContextualAction(style: .destructive, title: "删除") { _, _, done in
+        let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { _, _, done in
             PlanForm.delete(plan)
             done(true)
         }
         delete.image = UIImage(systemName: "trash")
-        let cancel = UIContextualAction(style: .normal, title: plan.canceledAt == nil ? "取消" : "恢复") { [weak self] _, _, done in
+        let cancel = UIContextualAction(style: .normal, title: plan.canceledAt == nil ? String(localized: "Cancel plan") : String(localized: "Restore")) { [weak self] _, _, done in
             self?.change(id) { try AppServices.store.setPlanCanceled(id: id, plan.canceledAt == nil) }
             done(true)
         }
@@ -88,7 +88,7 @@ extension LedgerViewController {
         guard let plan = plans[id] else { return UIMenu() }
         var sections: [UIMenuElement] = []
         if plan.startTime != nil {
-            sections.append(UIMenu(options: .displayInline, children: [(30, "推迟 30 分钟"), (60, "推迟 1 小时")].map { minutes, title in
+            sections.append(UIMenu(options: .displayInline, children: [(30, String(localized: "Push Back 30 Minutes")), (60, String(localized: "Push Back 1 Hour"))].map { minutes, title in
                 let later = plan.draft.postponed(minutes: minutes)
                 let action = UIAction(title: title, image: UIImage(systemName: "clock.arrow.circlepath")) { [weak self] _ in self?.update(id, later) }
                 action.subtitle = later.startTime
@@ -97,19 +97,19 @@ extension LedgerViewController {
         }
         var schedule: [UIMenuElement] = []
         if plan.startDate != nil {
-            schedule.append(UIAction(title: "改时间…", image: UIImage(systemName: "calendar.badge.clock")) { [weak self] _ in self?.openPlan(id) })
-            schedule.append(UIMenu(title: "换到其他天…", image: UIImage(systemName: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
-            schedule.append(UIAction(title: "放回「想去」", image: UIImage(systemName: "star")) { [weak self] _ in self?.update(id, plan.draft.asIdea()) })
+            schedule.append(UIAction(title: String(localized: "Change Time…"), image: UIImage(systemName: "calendar.badge.clock")) { [weak self] _ in self?.openPlan(id) })
+            schedule.append(UIMenu(title: String(localized: "Move to Another Day…"), image: UIImage(systemName: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
+            schedule.append(UIAction(title: String(localized: "Move Back to Want to Go"), image: UIImage(systemName: "star")) { [weak self] _ in self?.update(id, plan.draft.asIdea()) })
         } else {
-            schedule.append(UIMenu(title: "排进某天…", image: UIImage(systemName: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
+            schedule.append(UIMenu(title: String(localized: "Schedule for a Day…"), image: UIImage(systemName: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
         }
         sections.append(UIMenu(options: .displayInline, children: schedule))
         let toggle = plan.canceledAt == nil
-            ? UIAction(title: "取消这项", image: UIImage(systemName: "xmark.circle")) { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, true) } }
-            : UIAction(title: "恢复", image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, false) } }
+            ? UIAction(title: String(localized: "Cancel This Plan"), image: UIImage(systemName: "xmark.circle")) { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, true) } }
+            : UIAction(title: String(localized: "Restore"), image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, false) } }
         sections.append(UIMenu(options: .displayInline, children: [
             toggle,
-            UIAction(title: "删除", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in PlanForm.delete(plan) },
+            UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in PlanForm.delete(plan) },
         ]))
         return UIMenu(children: sections)
     }
@@ -118,7 +118,7 @@ extension LedgerViewController {
         guard let start = ledger.startsOn, let end = ledger.endsOn, let span = LocalClock.days(from: start, to: end) else { return [] }
         return (0...max(span, 0)).compactMap { offset in
             guard let date = LocalClock.adding(days: offset, to: start), let day = LocalClock.day(date) else { return nil }
-            return UIAction(title: "\(DayHeaderView.label(for: day)) · 第\(KanjiNumber.string(offset + 1))日") { [weak self] _ in
+            return UIAction(title: "\(DayHeaderView.label(for: day)) · \(TripDayText.day(offset + 1))") { [weak self] _ in
                 self?.update(id, change(date))
             }
         }

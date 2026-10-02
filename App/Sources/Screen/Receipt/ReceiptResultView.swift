@@ -80,7 +80,7 @@ struct ReceiptResultView: View {
                                   scanning: isRecognizing, onZoom: onZoom)
                 card
                 if isRecognizing {
-                    Text("可以先返回，识别完会自动出现")
+                    Text("You can go back; the result appears once it's read")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("receipt-recognizing")
@@ -108,21 +108,21 @@ struct ReceiptResultView: View {
         case .booking(.success(let proposal), let payment):
             ReceiptBookingCard(proposal: proposal, payment: payment, myName: state.myName)
         case .recorded(let preview):
-            ReceiptExpenseCard(preview: preview, handled: "已记账", planRow: state.planRow, placeRow: state.placeRow)
+            ReceiptExpenseCard(preview: preview, handled: String(localized: "Recorded"), planRow: state.planRow, placeRow: state.placeRow)
         case .planned(let plan):
             ReceiptPlanCard(plan: plan)
         case .failed(let detail):
-            ReceiptNoticeCard(title: "没认出来", detail: detail,
-                              secondary: state.canRecognize ? ReceiptNoticeCard.Action("重新识别", "receipt-retry", onRetry) : nil,
-                              primary: state.canAct ? ReceiptNoticeCard.Action("自己填", "receipt-manual", onManual) : nil)
+            ReceiptNoticeCard(title: String(localized: "Couldn't read it"), detail: detail,
+                              secondary: state.canRecognize ? ReceiptNoticeCard.Action(String(localized: "Read Again"), "receipt-retry", onRetry) : nil,
+                              primary: state.canAct ? ReceiptNoticeCard.Action(String(localized: "Fill It In Myself"), "receipt-manual", onManual) : nil)
         case .idle(let detail):
-            ReceiptNoticeCard(title: "待识别", detail: detail,
-                              secondary: state.canRecognize ? ReceiptNoticeCard.Action("重新识别", "receipt-retry", onRetry) : nil,
-                              primary: state.canAct ? ReceiptNoticeCard.Action("自己填", "receipt-manual", onManual) : nil)
+            ReceiptNoticeCard(title: String(localized: "Waiting to be read"), detail: detail,
+                              secondary: state.canRecognize ? ReceiptNoticeCard.Action(String(localized: "Read Again"), "receipt-retry", onRetry) : nil,
+                              primary: state.canAct ? ReceiptNoticeCard.Action(String(localized: "Fill It In Myself"), "receipt-manual", onManual) : nil)
         case .signedOut:
-            ReceiptNoticeCard(title: "小票已保存，登录后马上识别",
-                              secondary: state.canRecognize ? ReceiptNoticeCard.Action("登录", "receipt-sign-in", onSignIn) : nil,
-                              primary: state.canAct ? ReceiptNoticeCard.Action("自己填", "receipt-manual", onManual) : nil)
+            ReceiptNoticeCard(title: String(localized: "Receipt saved; it's read as soon as you sign in"),
+                              secondary: state.canRecognize ? ReceiptNoticeCard.Action(String(localized: "Sign In"), "receipt-sign-in", onSignIn) : nil,
+                              primary: state.canAct ? ReceiptNoticeCard.Action(String(localized: "Fill It In Myself"), "receipt-manual", onManual) : nil)
         case .notice(let text):
             ReceiptNoticeCard(title: text)
         }
@@ -134,11 +134,11 @@ struct ReceiptResultView: View {
         case .expense(.success), .booking(.success, _):
             if state.canAct { confirmBar(editable: isExpense) }
         case .expense(.failure), .booking(.failure, _):
-            if state.canAct { textButton("让饭团改一下", "receipt-revise", onRevise).padding(.bottom, Spacing.s) }
+            if state.canAct { textButton(String(localized: "Ask Musubi to Change It"), "receipt-revise", onRevise).padding(.bottom, Spacing.s) }
         case .recorded:
-            ReceiptPrimaryButton(title: "查看这笔", id: "receipt-open-expense", action: onOpenExpense).padding(Spacing.l)
+            ReceiptPrimaryButton(title: String(localized: "View Expense"), id: "receipt-open-expense", action: onOpenExpense).padding(Spacing.l)
         case .planned:
-            ReceiptPrimaryButton(title: "打开行程", id: "receipt-open-plan", action: onOpenPlan).padding(Spacing.l)
+            ReceiptPrimaryButton(title: String(localized: "Open Plans"), id: "receipt-open-plan", action: onOpenPlan).padding(Spacing.l)
         default:
             EmptyView()
         }
@@ -146,10 +146,10 @@ struct ReceiptResultView: View {
 
     private func confirmBar(editable: Bool) -> some View {
         VStack(spacing: Spacing.s) {
-            ReceiptPrimaryButton(title: "记账", id: "receipt-accept", busy: state.busy, action: onAccept)
+            ReceiptPrimaryButton(title: String(localized: "Record"), id: "receipt-accept", busy: state.busy, action: onAccept)
             HStack(spacing: Spacing.xl) {
-                if editable { textButton("在表单里改", "receipt-edit", onEdit) }
-                textButton("让饭团改一下", "receipt-revise", onRevise)
+                if editable { textButton(String(localized: "Edit in Form"), "receipt-edit", onEdit) }
+                textButton(String(localized: "Ask Musubi to Change It"), "receipt-revise", onRevise)
             }
         }
         .padding(.horizontal, Spacing.l)

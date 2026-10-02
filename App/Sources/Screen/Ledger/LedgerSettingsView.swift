@@ -122,7 +122,7 @@ final class LedgerSettingsModel {
             let result = try await ExchangeRateFetcher.fetch(settlement: settlement, currencies: wanted)
             try AppServices.store.setRates(ledgerId: ledgerId, result.rates, source: .fetched, asOf: result.asOf)
             let skipped = wanted.filter { result.rates[$0] == nil }
-            message = skipped.isEmpty ? nil : "欧洲央行没有 \(skipped.joined(separator: "、")) 的汇率，请手动填写"
+            message = skipped.isEmpty ? nil : String(localized: "The European Central Bank has no rate for \(skipped.formatted(.list(type: .and))). Please enter it manually.")
         } catch {
             message = error.localizedDescription
         }
@@ -143,8 +143,8 @@ struct LedgerSettingsView: View {
                 ForEach(snapshot.participants.filter { !$0.isGuest }) { participant in
                     participantRow(participant)
                 }
-                TextField("新成员名字", text: $participantName)
-                Button("添加成员") {
+                TextField("New member's name", text: $participantName)
+                Button("Add Member") {
                     do {
                         try AppServices.store.addParticipant(ledgerId: model.ledgerId, name: participantName)
                         participantName = ""
@@ -157,10 +157,10 @@ struct LedgerSettingsView: View {
                 if let participantError { Text(participantError).foregroundStyle(.red) }
                 if let error = memories?.error { Text(error).foregroundStyle(.red) }
             } header: {
-                Text(snapshot.ledger?.isTrip == true ? "同行人" : "成员")
+                Text(snapshot.ledger?.isTrip == true ? "Companions" : "Members")
             } footer: {
                 if memories?.isAvailable == true {
-                    Text("在聊天里提到同行人的忌口、过敏或身体状况，会记在这里，成员都能看到，任何成员都能删掉。")
+                    Text("Companions' food restrictions, allergies, or health mentioned in chat are saved here. All members can see them, and any member can delete them.")
                 }
             }
             .listRowBackground(Color.cardBackground)
@@ -170,19 +170,19 @@ struct LedgerSettingsView: View {
                         participantRow(participant)
                     }
                 } header: {
-                    Text("来宾")
+                    Text("Guests")
                 } footer: {
-                    Text("来宾只参与选中的消费。设为同行人后，新消费会默认选中，已经记下的账不变。")
+                    Text("Guests only share the expenses they're selected for. Make one a companion and new expenses include them by default; recorded ones don't change.")
                 }
                 .listRowBackground(Color.cardBackground)
             }
             LedgerDatesSection(model: model)
             Section {
-                Picker("结算币种", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
+                Picker("Settlement Currency", selection: Binding(get: { settlement }, set: { model.setSettlement($0) })) {
                     ForEach(model.settlementOptions, id: \.self) { Text($0).tag($0) }
                 }
             } footer: {
-                Text("余额都折算成这个币种。切换后原有汇率会清空。")
+                Text("Balances are converted to this currency. Changing it clears existing exchange rates.")
             }
             .listRowBackground(Color.cardBackground)
             Section {
@@ -196,7 +196,7 @@ struct LedgerSettingsView: View {
                     Task { await model.fetchRates() }
                 } label: {
                     HStack {
-                        Text("更新汇率")
+                        Text("Update Rates")
                         if model.fetching {
                             Spacer()
                             ProgressView()
@@ -205,9 +205,9 @@ struct LedgerSettingsView: View {
                 }
                 .disabled(model.fetching || model.foreignCurrencies.isEmpty)
             } header: {
-                Text("汇率")
+                Text("Exchange Rates")
             } footer: {
-                Text(model.message ?? "汇率不会自动更新。点「更新汇率」从欧洲央行获取一次，之后仍可手改。")
+                Text(model.message ?? String(localized: "Rates don't update automatically. Tap Update Rates to fetch them once from the European Central Bank; you can still edit them afterward."))
             }
             .listRowBackground(Color.cardBackground)
         }
@@ -228,10 +228,10 @@ struct LedgerSettingsView: View {
                 Text(participant.name).frame(minHeight: 32)
                 if participant.isGuest {
                     let net = model.snapshot.balances.first { $0.participantId == participant.id }?.net
-                    let status = !model.snapshot.missingRates.isEmpty ? "待补汇率" : net.map { money in
-                        money.minor == 0 ? "已结清" : "\(money.minor > 0 ? "应收" : "应付") \(Money(minor: abs(money.minor), currency: money.currency).formatted)"
-                    } ?? "已结清"
-                    Text("参与 \(model.snapshot.guestExpenseCounts[participant.id, default: 0]) 笔 · \(status)")
+                    let status = !model.snapshot.missingRates.isEmpty ? String(localized: "Exchange rate missing") : net.map { money in
+                        money.minor == 0 ? String(localized: "Settled up") : money.minor > 0 ? String(localized: "Owed \(Money(minor: abs(money.minor), currency: money.currency).formatted)") : String(localized: "Owes \(Money(minor: abs(money.minor), currency: money.currency).formatted)")
+                    } ?? String(localized: "Settled up")
+                    Text("In \(model.snapshot.guestExpenseCounts[participant.id, default: 0]) expenses · \(status)")
                         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
                 if let memories, memories.isAvailable {
@@ -243,7 +243,7 @@ struct LedgerSettingsView: View {
             if participant.isGuest {
                 Spacer()
                 Menu {
-                    Button("设为同行人") {
+                    Button("Make Companion") {
                         do {
                             try AppServices.store.setParticipantGuest(id: participant.id, isGuest: false)
                             participantError = nil
@@ -252,7 +252,7 @@ struct LedgerSettingsView: View {
                 } label: {
                     Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44)
                 }
-                .accessibilityLabel("\(participant.name)的参与方式")
+                .accessibilityLabel("How \(participant.name) takes part")
             }
         }
     }
@@ -271,9 +271,9 @@ private struct RateRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("1 \(currency) =")
-                TextField("未设置", text: $text)
+                TextField("Not set", text: $text)
                     .focused($editing)
-                    .accessibilityLabel("\(currency) 兑 \(settlement) 汇率")
+                    .accessibilityLabel("\(currency) to \(settlement) exchange rate")
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
@@ -314,10 +314,10 @@ private struct RateRow: View {
     }
 
     private var sourceLabel: String {
-        guard let rate else { return "缺少汇率，余额暂不计入该币种" }
+        guard let rate else { return String(localized: "Rate missing. This currency isn't included in balances yet.") }
         switch rate.source {
-        case .fetched: return "欧洲央行 · \(rate.asOf ?? "")"
-        case .manual: return "手动"
+        case .fetched: return String(localized: "European Central Bank · \(rate.asOf ?? "")")
+        case .manual: return String(localized: "Manual")
         }
     }
 }
@@ -331,9 +331,9 @@ final class LedgerSettingsViewController: UIHostingController<LedgerSettingsView
     }
 
     private func followNoun(of model: LedgerSettingsModel) {
-        title = (withObservationTracking { model.snapshot.ledger?.noun } onChange: { [weak self] in
+        title = (withObservationTracking { model.snapshot.ledger?.isTrip } onChange: { [weak self] in
             Task { @MainActor in self?.followNoun(of: model) }
-        } ?? "账本") + "设置"
+        }) == true ? String(localized: "Trip Settings") : String(localized: "Ledger Settings")
     }
 
     @available(*, unavailable)

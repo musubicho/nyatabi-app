@@ -11,12 +11,11 @@ const text = (value: unknown): string | null => (typeof value === 'string' ? val
 const number = (value: unknown, fallback = 0) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
 
 export function httpError(status: number, body: string): Error {
-  if (status === 401 || status === 403) return new Error('LobeHub 登录已失效');
-  if (status === 402) return new Error('LobeHub 额度不足');
-  if (status === 404) return new Error('LobeHub 模型不可用');
-  if (status === 429) return new Error('LobeHub 请求过于频繁');
-  if (status >= 500) return new Error(`LobeHub 暂时不可用：${body}`);
-  return new Error(`LobeHub 请求失败：${status} ${body}`);
+  if (status === 401 || status === 403) return new Error('lobehubAuth');
+  if (status === 402) return new Error('lobehubQuota');
+  if (status === 404) return new Error('lobehubModel');
+  if (status === 429) return new Error('lobehubRateLimit');
+  return new Error(status >= 500 ? 'lobehubUnavailable' : 'lobehubFailed', { cause: `${status} ${body}` });
 }
 
 function parseEvents(buffer: string): { events: { event: string | null; data: string }[]; rest: string } {
@@ -94,7 +93,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
       signal: options.signal,
     });
     if (!response.ok) throw httpError(response.status, (await response.text()).slice(0, 500));
-    if (!response.body) throw new Error('LobeHub 流式响应为空');
+    if (!response.body) throw new Error('lobehubFailed');
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -149,7 +148,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
         } else if (type === 'stop') {
           stop = text(decoded) ?? text(event.reason);
         } else if (type === 'error') {
-          throw new Error(text(decoded) ?? text(event.message) ?? text(event.error) ?? 'LobeHub 流式调用失败');
+          throw new Error(text(decoded) ?? text(event.message) ?? text(event.error) ?? 'lobehubFailed');
         }
       }
       if (done) break;

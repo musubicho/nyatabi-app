@@ -109,7 +109,7 @@ private func proposal(_ fixture: Fixture) throws -> Message? {
     #expect(try fixture.store.writer.read { try LedgerStore.openReceiptCount($0, ledgerId: fixture.ledger.id) } == 1)
 }
 
-@Test func aFailedRunExplainsItselfInShortChinese() throws {
+@Test func aFailedRunExplainsItselfBriefly() throws {
     let fixture = try fixture()
     func detail(_ status: String, _ error: String?, reply: String? = "看不清这张图") throws -> String? {
         try fixture.store.writer.write { db in
@@ -117,11 +117,11 @@ private func proposal(_ fixture: Fixture) throws -> Message? {
             return try LedgerStore.receipts(db, ledgerId: fixture.ledger.id).first?.failureDetail(reply: reply)
         }
     }
-    #expect(try detail("failed", "interrupted") == "识别被打断了")
-    #expect(try detail("aborted", nil) == "识别已停止")
-    #expect(try detail("failed", "The Internet connection appears to be offline.") == "网络不可用，请联网后重试")
-    #expect(try detail("failed", "relay unavailable") == "AI 暂不可用")
-    #expect(try detail("failed", "本月免费 AI 额度已用完") == "本月免费 AI 额度已用完")
+    #expect(try detail("failed", "interrupted") == "Reading was interrupted")
+    #expect(try detail("aborted", nil) == "Reading stopped")
+    #expect(try detail("failed", "The Internet connection appears to be offline.") == "No network connection. Connect and try again.")
+    #expect(try detail("failed", "relay unavailable") == "AI is temporarily unavailable")
+    #expect(try detail("failed", "quotaExceeded") == "This month's free AI quota is used up")
     #expect(try detail("failed", "TypeError: x is undefined") == "看不清这张图")
     #expect(try detail("complete", nil) == "看不清这张图")
 }

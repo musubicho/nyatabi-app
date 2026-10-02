@@ -127,7 +127,7 @@ export function lodging(facts: LedgerFacts): { name: string; branch: string | nu
   const byPlace = new Map<string, { name: string; branch: string | null; startAt: string; endAt: string }>();
   const places = new Map(facts.places.map(row => [text(row, 'id'), row]));
   for (const { expense } of facts.expenses) {
-    if (expense.category !== '住宿' || expense.placeId == null) continue;
+    if (expense.category !== 'lodging' || expense.placeId == null) continue;
     const place = places.get(text(expense, 'placeId'));
     if (!place) continue;
     const at = text(expense, 'occurredAt');

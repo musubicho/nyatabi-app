@@ -53,7 +53,7 @@ struct ProTicketView: View {
                             .accessibilityElement(children: .combine)
                         }
                         if credits {
-                            Text("无需订阅 Pro。加购只增加图片识别额度，不含会员权益。")
+                            Text("No Pro subscription needed. This only adds photo recognitions, without member benefits.")
                                 .font(.footnote).foregroundStyle(.secondary)
                                 .padding(.top, Spacing.m)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,7 +79,7 @@ struct ProTicketView: View {
         }
         .foregroundStyle(Color.kin)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(credits ? "Musubicho 识别额度" : "Musubicho Pro")
+        .accessibilityLabel(credits ? "Musubicho recognitions" : "Musubicho Pro")
     }
 
     private var heading: some View {
@@ -101,7 +101,7 @@ struct ProTicketView: View {
             }
             if let balance {
                 Label {
-                    Text("加购剩余 \(balance) 张").monospacedDigit()
+                    Text("\(balance) purchased recognitions left").monospacedDigit()
                 } icon: {
                     Image(systemName: "viewfinder").foregroundStyle(Color.kin)
                 }
@@ -130,14 +130,14 @@ struct ProTicketView: View {
 
     private var benefits: [Benefit] {
         credits ? [
-            Benefit(symbol: "viewfinder", title: "小票、支付与预订截图", detail: "每张图片算一次识别"),
-            Benefit(symbol: "clock", title: "单次购买，不自动续费", detail: "加购余额长期有效"),
-            Benefit(symbol: "gift", title: "先用免费或订阅额度", detail: "用完再扣加购余额"),
+            Benefit(symbol: "viewfinder", title: String(localized: "Receipts, payments, and booking screenshots"), detail: String(localized: "Each photo counts as one recognition")),
+            Benefit(symbol: "clock", title: String(localized: "One-time purchase, no auto-renewal"), detail: String(localized: "The purchased balance never expires")),
+            Benefit(symbol: "gift", title: String(localized: "Free or subscription quota is used first"), detail: String(localized: "Purchased balance is used after that")),
         ] : [
-            Benefit(symbol: "book.closed", title: "不限自建账本", detail: "日常、旅行，都有位置"),
-            Benefit(symbol: "viewfinder", title: "每月 300 张云端识别", short: "每月 300 张识别", detail: "小票、支付与预订截图"),
-            Benefit(symbol: "sparkles", title: "50 倍云端 AI 额度", short: "50 倍 AI 额度", detail: "让饭团多帮你一点"),
-            Benefit(symbol: "tablecells", title: "Excel 账本导出", short: "Excel 导出", detail: "旅途结束，好好收好"),
+            Benefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
+            Benefit(symbol: "viewfinder", title: String(localized: "300 cloud recognitions a month"), short: String(localized: "300 recognitions a month"), detail: String(localized: "Receipts, payments, and booking screenshots")),
+            Benefit(symbol: "sparkles", title: String(localized: "50× cloud AI quota"), short: String(localized: "50× AI quota"), detail: String(localized: "Musubi can help you a bit more")),
+            Benefit(symbol: "tablecells", title: String(localized: "Excel export"), short: String(localized: "Excel export"), detail: String(localized: "Keep every trip safe when it ends")),
         ]
     }
 }

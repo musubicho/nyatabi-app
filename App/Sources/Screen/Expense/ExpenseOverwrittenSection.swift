@@ -17,10 +17,10 @@ struct ExpenseOverwrittenSection: View {
                         .foregroundStyle(Color.kin)
                         .frame(width: 32, height: 32)
                         .background(Color.kin.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
-                    Text("最后由 \(overwritten.editorName ?? "其他成员") 修改")
+                    Text("Last changed by \(overwritten.editorName ?? String(localized: "another member"))")
                         .font(.body.weight(.medium))
                     Spacer()
-                    Button("恢复我的版本") { restore() }
+                    Button("Restore My Version") { restore() }
                         .font(.footnote.weight(.semibold))
                 }
             } footer: {

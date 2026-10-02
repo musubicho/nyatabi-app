@@ -14,19 +14,19 @@ struct InviteView: View {
                 if model.nearby.peers.isEmpty {
                     HStack(spacing: Spacing.m) {
                         ProgressView()
-                        Text("正在寻找附近的 iPhone…").foregroundStyle(.secondary)
+                        Text("Looking for nearby iPhones…").foregroundStyle(.secondary)
                     }
                 }
                 ForEach(model.nearby.peers) { peer in
                     HStack(spacing: Spacing.m) {
-                        tileRow("iphone", peer.name, detail: peer.connected ? peer.distance.map { String(format: "约 %.1f 米", $0) } ?? "在附近" : "正在连接…")
+                        tileRow("iphone", peer.name, detail: peer.connected ? peer.distance.map { String(localized: "About \(Measurement(value: Double($0), unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1)))))") } ?? String(localized: "Nearby") : String(localized: "Connecting…"))
                         Spacer()
                         if model.isMember(peer) {
-                            Text("已加入").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            Text("Joined").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                         } else if peer.invited {
-                            Label("已发送", systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(Color.matcha)
+                            Label("Sent", systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(Color.matcha)
                         } else if peer.connected {
-                            Button("邀请") { Task { await model.inviteNearby(peer.id) } }
+                            Button("Invite") { Task { await model.inviteNearby(peer.id) } }
                                 .font(.footnote.weight(.semibold))
                                 .disabled(model.inviteURL == nil)
                         } else {
@@ -35,45 +35,45 @@ struct InviteView: View {
                     }
                 }
             } header: {
-                Text("附近的 iPhone")
+                Text("Nearby iPhones")
             } footer: {
                 Text(model.nearby.supportsUWB
-                     ? "请对方打开 Musubicho，点首屏右上角「+」里的「加入附近的旅行或账本」。两台 iPhone 碰一下会自动发送邀请。"
-                     : "请对方打开 Musubicho，点首屏右上角「+」里的「加入附近的旅行或账本」，然后在这里点对方的名字。")
+                     ? "Ask them to open Musubicho and tap Join a Nearby Trip or Ledger under + at the top right of Home. Touching the two iPhones together sends the invitation automatically."
+                     : "Ask them to open Musubicho and tap Join a Nearby Trip or Ledger under + at the top right of Home, then tap their name here.")
             }
             .listRowBackground(Color.cardBackground)
 
             Section {
                 if let url = model.inviteURL {
-                    ShareLink(item: url, subject: Text("加入「\(model.ledger.name)」"), message: Text("一起在 Musubicho 记「\(model.ledger.name)」的账")) {
-                        tileRow("link", "发送邀请链接", detail: "7 天内有效，发到群里谁都能加入")
+                    ShareLink(item: url, subject: Text("Join “\(model.ledger.name)”"), message: Text("Track “\(model.ledger.name)” together in Musubicho")) {
+                        tileRow("link", String(localized: "Send Invite Link"), detail: String(localized: "Valid for 7 days; anyone in the group chat can join"))
                     }
                     .tint(.primary)
                     .accessibilityIdentifier("invite-link")
                     .accessibilityValue(url.absoluteString)
                 } else if model.loading {
-                    HStack { ProgressView(); Text("正在准备邀请…").foregroundStyle(.secondary) }
+                    HStack { ProgressView(); Text("Preparing the invitation…").foregroundStyle(.secondary) }
                 }
-                Button("作废所有邀请链接") { confirmingRevoke = true }
+                Button("Revoke All Invite Links") { confirmingRevoke = true }
                     .disabled(model.inviteURL == nil)
-                    .confirmationDialog("作废后，之前发出的邀请链接都不能再用来加入。已经加入的成员不受影响。", isPresented: $confirmingRevoke, titleVisibility: .visible) {
-                        Button("作废链接", role: .destructive) { Task { await model.revokeLinks() } }
+                    .confirmationDialog("Invite links you've sent will no longer work. Members who already joined aren't affected.", isPresented: $confirmingRevoke, titleVisibility: .visible) {
+                        Button("Revoke Links", role: .destructive) { Task { await model.revokeLinks() } }
                     }
             } header: {
-                Text("远程邀请")
+                Text("Remote Invite")
             }
             .listRowBackground(Color.cardBackground)
 
             if !model.members.isEmpty {
-                Section("已加入的 iPhone") {
+                Section("Joined iPhones") {
                     ForEach(model.members) { member in
                         HStack(spacing: Spacing.m) {
                             AvatarView(name: member.name, avatar: member.avatar, size: 32)
-                            Text(member.isMe ? "\(member.name)（你）" : member.name)
+                            Text(member.isMe ? String(localized: "\(member.name) (you)") : member.name)
                         }
                         .swipeActions {
                             if !member.isMe {
-                                Button("移除", role: .destructive) { Task { await model.remove(member) } }
+                                Button("Remove", role: .destructive) { Task { await model.remove(member) } }
                             }
                         }
                     }
@@ -82,9 +82,9 @@ struct InviteView: View {
             }
 
             Section {
-                Button(model.ledger.isTrip ? "退出这趟旅行" : "退出这本账", role: .destructive) { confirmingLeave = true }
-                    .confirmationDialog("退出后在你的手机上变为只读，其他成员不受影响。", isPresented: $confirmingLeave, titleVisibility: .visible) {
-                        Button(model.ledger.isTrip ? "退出这趟旅行" : "退出这本账", role: .destructive) {
+                Button(model.ledger.isTrip ? "Leave This Trip" : "Leave This Ledger", role: .destructive) { confirmingLeave = true }
+                    .confirmationDialog("After leaving, it becomes read-only on your phone. Other members aren't affected.", isPresented: $confirmingLeave, titleVisibility: .visible) {
+                        Button(model.ledger.isTrip ? "Leave This Trip" : "Leave This Ledger", role: .destructive) {
                             Task { if await model.leave() { onLeft() } }
                         }
                     }
@@ -128,7 +128,7 @@ final class InviteViewController: UIHostingController<InviteView> {
         weak var weakSelf: InviteViewController?
         super.init(rootView: InviteView(model: InviteModel(ledger: ledger)) { weakSelf?.navigationController?.popViewController(animated: true) })
         weakSelf = self
-        title = "邀请"
+        title = String(localized: "Invite")
         navigationItem.largeTitleDisplayMode = .never
     }
 

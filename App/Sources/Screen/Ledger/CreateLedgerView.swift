@@ -49,8 +49,8 @@ struct CreateLedgerView: View {
             GeometryReader { geometry in
                 ledgerForm
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        FormAssistantPanel(assistant: assistant, title: "让饭团帮你填",
-                                           placeholder: isTrip ? "说说这趟旅行，帮你填…" : "说说这个账本，帮你填…",
+                        FormAssistantPanel(assistant: assistant, title: String(localized: "Let Musubi fill it in"),
+                                           placeholder: isTrip ? String(localized: "Describe the trip and I'll fill it in…") : String(localized: "Describe the ledger and I'll fill it in…"),
                                            available: geometry.size.height, text: $instruction,
                                            send: { text in
                                                addMember()
@@ -59,7 +59,7 @@ struct CreateLedgerView: View {
                                            },
                                            onSignedIn: { assistant.resumeAfterSignIn(current: currentInput, knowsMe: knowsMe) }) {
                             if datesIgnored && !assistant.isRunning {
-                                Text("账本没有日期，要建旅行请用「新旅行」")
+                                Text("Ledgers have no dates. To plan a trip, use New Trip.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                                     .accessibilityIdentifier("create-dates-ignored")
@@ -83,12 +83,12 @@ struct CreateLedgerView: View {
             .sheet(isPresented: $showsLedgerLimit) { LedgerLimitView() }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
-            .navigationTitle(isTrip ? "新旅行" : "新账本")
+            .navigationTitle(isTrip ? "New Trip" : "New Ledger")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("创建", systemImage: "checkmark", action: create).disabled(!missing.isEmpty || assistant.isRunning)
+                    Button("Create", systemImage: "checkmark", action: create).disabled(!missing.isEmpty || assistant.isRunning)
                         .accessibilityIdentifier("create-confirm")
                 }
             }
@@ -98,7 +98,7 @@ struct CreateLedgerView: View {
     private var ledgerForm: some View {
         Form {
             Section {
-                TextField(isTrip ? "去哪儿，如「冲绳」" : "账本名称，如「702 合租」", text: $name)
+                TextField(isTrip ? "Where to, like “Okinawa”" : "Ledger name, like “Apartment 702”", text: $name)
                     .accessibilityIdentifier("create-name")
                     .listRowBackground(rowHighlight("name"))
                 if isTrip {
@@ -111,14 +111,14 @@ struct CreateLedgerView: View {
                     if let summary = NewLedgerForm.summary(missing) { Text(summary).accessibilityIdentifier("create-missing") }
                 }
             }
-            Section(isTrip ? "同行人" : "成员") {
+            Section(isTrip ? "Companions" : "Members") {
                 HStack(spacing: Spacing.m) {
                     if let me {
                         AvatarView(name: me.displayName, avatar: me.avatar, size: 28)
-                        Text("你 · \(me.displayName)")
+                        Text("You · \(me.displayName)")
                     } else {
-                        AvatarView(name: myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "你" : myName, size: 28)
-                        TextField("你的名字", text: $myName)
+                        AvatarView(name: myName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? String(localized: "You") : myName, size: 28)
+                        TextField("Your name", text: $myName)
                             .accessibilityIdentifier("create-my-name")
                     }
                 }
@@ -129,32 +129,32 @@ struct CreateLedgerView: View {
                     }
                 }
                 .onDelete { members.remove(atOffsets: $0) }
-                TextField(isTrip ? "添加同行人" : "添加成员", text: $memberDraft)
+                TextField(isTrip ? "Add a companion" : "Add a member", text: $memberDraft)
                     .submitLabel(.done)
                     .onSubmit(addMember)
             }
             .listRowBackground(rowHighlight("members"))
-            Section("钱") {
+            Section("Money") {
                 if isTrip {
-                    Picker("当地币种", selection: Binding(get: { currency }, set: { value in
+                    Picker("Local Currency", selection: Binding(get: { currency }, set: { value in
                         if settlementCurrency == currency { settlementCurrency = value }
                         currency = value
                     })) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
-                    Picker("结算币种", selection: $settlementCurrency) {
+                    Picker("Settlement Currency", selection: $settlementCurrency) {
                         ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) }
                     }
                 } else {
-                    Picker("币种", selection: $currency) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
+                    Picker("Currency", selection: $currency) { ForEach(currencyOptions, id: \.self) { Text(CurrencyPresets.label($0)).tag($0) } }
                 }
             }
             .listRowBackground(rowHighlight("currency"))
             Section {
-                TextField(isTrip ? "如「自驾，住那霸」" : "如「房租水电，按人头分」", text: $note, axis: .vertical).lineLimit(1...3)
+                TextField(isTrip ? "Like “road trip, staying in Naha”" : "Like “rent and utilities, split per person”", text: $note, axis: .vertical).lineLimit(1...3)
                     .listRowBackground(rowHighlight("note"))
             } header: {
-                Text("备注（可选）")
+                Text("Note (optional)")
             } footer: {
-                Text("备注会告诉饭团，帮它判断地点、分类和默认分摊。")
+                Text("The note is shared with Musubi to help it pick places, categories, and default splits.")
             }
             if let error { Text(error).foregroundStyle(.red).listRowBackground(Color.cardBackground) }
         }
@@ -172,7 +172,7 @@ struct CreateLedgerView: View {
         return NewLedgerForm.span(startsOn: Self.day(startsOn), endsOn: Self.day(endsOn))
     }
 
-    private var missing: [String] {
+    private var missing: [NewLedgerForm.Field] {
         NewLedgerForm.missing(name: name, isTrip: isTrip, hasStart: startsOn != nil, hasEnd: endsOn != nil, needsMyName: !knowsMe, myName: myName)
     }
 

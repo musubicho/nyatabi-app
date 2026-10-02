@@ -7,8 +7,8 @@ import { plansText, tripPhase } from './trip.ts';
 
 export class ProposalError extends Error {}
 
-const HOME_ONLY = ['订阅', '房租', '水电'];
-const PRESETS = ['餐饮', '饮品', '便利店', '酒水', '甜品', '外卖', '买菜', '日用', '交通', '机票', '打车', '自驾', '住宿', '门票', '签证保险', '购物', '手信', '娱乐', '医疗', '通讯', '订阅', '房租', '水电'];
+const HOME_ONLY = ['subscriptions', 'rent', 'utilities'];
+export const CATEGORY_IDS = ['food', 'drinks', 'convenience', 'alcohol', 'desserts', 'takeout', 'groceries', 'household', 'transit', 'flights', 'taxi', 'driving', 'lodging', 'tickets', 'visa_insurance', 'shopping', 'souvenirs', 'entertainment', 'medical', 'telecom', 'subscriptions', 'rent', 'utilities', 'other'];
 
 export interface LedgerSections {
   overview: string[];
@@ -26,8 +26,8 @@ function overviewFields(facts: LedgerFacts, env: Env, reference: string | null):
   const participants = liveParticipants(facts);
   const me = myParticipantId(facts, env.actorId);
   const myName = participants.find(p => p.id === me)?.name as string | undefined;
-  const used = categories(facts);
-  const presets = ledger.startsOn != null ? PRESETS.filter(name => !HOME_ONLY.includes(name)) : PRESETS;
+  const presets = ledger.startsOn != null ? CATEGORY_IDS.filter(id => !HOME_ONLY.includes(id)) : CATEGORY_IDS;
+  const used = categories(facts).filter(id => presets.includes(id));
   const target = settlement(facts).currency;
   const attrs = Object.entries({
     name: ledger.name, default_currency: ledger.defaultCurrency, settlement_currency: target,
@@ -40,7 +40,7 @@ function overviewFields(facts: LedgerFacts, env: Env, reference: string | null):
   if (guests.length) fields.push(field('guests', guests.map(p => p.name).join(', ')));
   fields.push(field('exchange_rates', facts.exchangeRates.length
     ? facts.exchangeRates.map(r => `1 ${r.currency} = ${r.rate} ${target}`).join('; ') : 'none set'));
-  fields.push(field('categories', [...used, ...presets.filter(name => !used.includes(name))].join(', ')));
+  fields.push(field('categories', [...used, ...presets.filter(id => !used.includes(id))].join(', ')));
   if (ledger.note != null) fields.push(field('description', ledger.note as string));
   if (reference) fields.push(reference);
   return fields;
@@ -123,7 +123,7 @@ export async function referenceConversation(reader: LedgerReader, conversationId
 
 export async function ledgerSections(reader: LedgerReader, env: Env, ledgerId: string, conversationId: string): Promise<LedgerSections> {
   const facts = await reader.ledgerFacts(ledgerId);
-  if (!facts || facts.ledger.deletedAt != null) throw new ProposalError('目标账本已删除或已完成');
+  if (!facts || facts.ledger.deletedAt != null) throw new ProposalError('ledgerUnavailable');
   const plans = plansText(facts, env);
   return {
     overview: overviewFields(facts, env, await referenceConversation(reader, conversationId)),

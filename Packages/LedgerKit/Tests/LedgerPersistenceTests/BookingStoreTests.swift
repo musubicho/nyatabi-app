@@ -65,7 +65,7 @@ private func card(_ trip: Trip) throws -> Message {
     #expect(try card(trip).proposalState == .accepted && card(trip).expenseId == nil)
     #expect(try trip.store.harnessPendingReceiptIds(conversationId: conversation).isEmpty)
     #expect(try trip.store.writer.read { try LedgerStore.openReceiptCount($0, ledgerId: trip.ledger.id) } == 0)
-    #expect(try trip.store.writer.read { try LedgerStore.receipts($0, ledgerId: trip.ledger.id).first?.title } == "已更新行程")
+    #expect(try trip.store.writer.read { try LedgerStore.receipts($0, ledgerId: trip.ledger.id).first?.title } == "Plan updated")
     let action = try #require(try actions(trip.store).last { $0.entity == .receipt && $0.entityId == trip.receipt.id })
     #expect(action.payload.contains(#""planId":"\#(plan.id.description)""#))
 

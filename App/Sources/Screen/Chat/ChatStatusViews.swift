@@ -9,7 +9,7 @@ struct AgentStatusView: View {
             case .thinking:
                 TypingBubbleView()
             case .compacting:
-                progress("正在整理较早的对话…", detail: "对话有点长，先整理一下再回答，通常几秒")
+                progress(String(localized: "Tidying up earlier messages…"), detail: String(localized: "The conversation is getting long, so it's summarized before replying. This usually takes a few seconds."))
             case .working(let title):
                 progress(title, detail: nil)
             }
@@ -35,7 +35,7 @@ struct CompactionDividerView: View {
     var body: some View {
         HStack(spacing: Spacing.s) {
             line
-            Text("较早的对话已整理")
+            Text("Earlier messages were summarized")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize()
@@ -79,7 +79,7 @@ struct TypingBubbleView: View {
         .background(Color.cardBackground, in: shape)
         .overlay(shape.strokeBorder(Color(uiColor: .separator).opacity(0.3)))
         .accessibilityElement()
-        .accessibilityLabel("正在输入")
+        .accessibilityLabel("Typing")
     }
 
     private static func lift(at date: Date, dot: Int) -> Double {

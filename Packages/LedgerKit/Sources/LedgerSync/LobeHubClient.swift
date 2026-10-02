@@ -32,10 +32,10 @@ public enum LobeHubError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .signedOut: "LobeHub 登录已过期，请重新登录"
-        case .rejected: "LobeHub 暂不可用，稍后再试"
-        case .noModels: "LobeHub 没有可用的模型"
-        case .offline: "网络不可用，请联网后重试"
+        case .signedOut: String(localized: "Your LobeHub sign-in expired. Please sign in again.", bundle: .module)
+        case .rejected: String(localized: "LobeHub is unavailable. Please try again later.", bundle: .module)
+        case .noModels: String(localized: "LobeHub has no available models", bundle: .module)
+        case .offline: String(localized: "No network connection. Connect and try again.", bundle: .module)
         }
     }
 }

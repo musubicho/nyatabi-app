@@ -8,7 +8,7 @@ struct LocalAISettingsView: View {
 
     var body: some View {
         Form {
-            Section("服务") {
+            Section("Service") {
                 Picker("Provider", selection: $settings.provider) {
                     ForEach(AgentProviderKind.allCases) { Text($0.title).tag($0) }
                 }
@@ -25,7 +25,7 @@ struct LocalAISettingsView: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     if !settings.baseURL.isEmpty, !AgentSettings.isAllowedBaseURL(settings.baseURL) {
-                        Text("需要 HTTPS 地址；HTTP 仅允许 localhost。")
+                        Text("Requires an HTTPS URL; HTTP is only allowed for localhost.")
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
@@ -33,14 +33,14 @@ struct LocalAISettingsView: View {
             }
             Section("API Key") {
                 SecureField("sk-…", text: $settings.apiKey)
-                Text("仅保存在本机 Keychain，不会进入账本或导出文件。")
+                Text("Stored only in this iPhone's Keychain; never included in ledgers or exports.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("保存", systemImage: "checkmark") {
+                Button("Save", systemImage: "checkmark") {
                     settings.save()
                     onSave()
                 }
@@ -53,7 +53,7 @@ struct LocalAISettingsView: View {
 final class LocalAISettingsViewController: UIHostingController<LocalAISettingsView> {
     init() {
         super.init(rootView: LocalAISettingsView(onSave: {}))
-        title = "本地 AI"
+        title = String(localized: "Local AI")
         rootView = LocalAISettingsView { [weak self] in self?.navigationController?.popViewController(animated: true) }
     }
 

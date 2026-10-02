@@ -1,0 +1,11 @@
+[
+  { "concept": "your name", "term": "Musubi" },
+  { "concept": "trip", "term": "trip", "avoid": ["ledger"] },
+  { "concept": "ledger without dates", "term": "ledger" },
+  { "concept": "plan", "term": "plan" },
+  { "concept": "idea", "term": "want to go" },
+  { "concept": "expense", "term": "expense" },
+  { "concept": "repayment", "term": "repayment" },
+  { "concept": "settled up", "term": "settled up" },
+  { "concept": "pending card", "term": "card" }
+]

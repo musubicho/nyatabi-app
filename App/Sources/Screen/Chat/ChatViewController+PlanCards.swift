@@ -40,14 +40,14 @@ extension ChatViewController {
     func acceptPlanChanges(_ message: Message, selected: [Int]) {
         Task {
             await session.syncCards()
-            do { try session.acceptPlanChanges(message, selected: selected) } catch { showFailure("没能改行程", error) }
+            do { try session.acceptPlanChanges(message, selected: selected) } catch { showFailure(String(localized: "Couldn't change the plans"), error) }
         }
     }
 
     func acceptPlans(_ message: Message, selected: [Int]) {
         Task {
             await session.syncCards()
-            do { try session.acceptPlans(message, selected: selected) } catch { showFailure("没能加入行程", error) }
+            do { try session.acceptPlans(message, selected: selected) } catch { showFailure(String(localized: "Couldn't add the plans"), error) }
         }
     }
 }

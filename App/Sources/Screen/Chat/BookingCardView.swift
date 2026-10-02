@@ -16,7 +16,7 @@ struct BookingCardView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             switch proposal {
             case .success(let proposal):
-                Label(payment == nil ? "预订" : "行程 + 记账", systemImage: "ticket")
+                Label(payment == nil ? "Booking" : "Plan + Expense", systemImage: "ticket")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 VStack(spacing: 0) {
@@ -54,27 +54,27 @@ struct BookingCardView: View {
         case .pending:
             HStack(spacing: Spacing.s) {
                 Spacer(minLength: 0)
-                Button("改一下", action: onRevise).buttonStyle(.glass).accessibilityIdentifier("booking-revise")
-                Button("确认", action: onAccept).buttonStyle(.glassProminent).accessibilityIdentifier("booking-accept")
+                Button("Change", action: onRevise).buttonStyle(.glass).accessibilityIdentifier("booking-revise")
+                Button("Confirm", action: onAccept).buttonStyle(.glassProminent).accessibilityIdentifier("booking-accept")
             }
         case .accepted:
             HStack {
-                Label(["已更新行程", (try? payment?.get()).map { "已记账 \($0.total.formatted)" }].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
+                Label([String(localized: "Plan updated"), (try? payment?.get()).map { String(localized: "Recorded \($0.total.formatted)") }].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
                     .font(.subheadline)
                     .foregroundStyle(Color.matcha)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("booking-accepted")
                 Spacer()
-                Button("打开", action: onOpen).buttonStyle(.glass).accessibilityIdentifier("booking-open")
+                Button("Open", action: onOpen).buttonStyle(.glass).accessibilityIdentifier("booking-open")
             }
         case .dismissed:
-            Text("已忽略").font(.subheadline).foregroundStyle(.secondary)
+            Text("Dismissed").font(.subheadline).foregroundStyle(.secondary)
         }
     }
 
     static func title(_ proposal: BookingProposal) -> String {
         let title = proposal.booking.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let plan = proposal.plan?.trimmingCharacters(in: .whitespacesAndNewlines) else { return "新行程 · \(title)" }
+        guard let plan = proposal.plan?.trimmingCharacters(in: .whitespacesAndNewlines) else { return String(localized: "New plan · \(title)") }
         return plan.lowercased() == title.lowercased() ? title : "\(plan) → \(title)"
     }
 
@@ -89,7 +89,7 @@ struct BookingCardView: View {
         let end = day(booking.endDate).flatMap { $0 == start ? nil : $0 }
         let dates = [start, end].compactMap { $0 }.joined(separator: "–")
         let times = [booking.startTime, booking.endTime].compactMap { $0 }.joined(separator: "–")
-        let confirmation = booking.confirmation.flatMap { $0.isEmpty ? nil : "订单号 \($0)" }
+        let confirmation = booking.confirmation.flatMap { $0.isEmpty ? nil : String(localized: "Confirmation \($0)") }
         return [dates, times.isEmpty ? nil : times, confirmation].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
@@ -123,7 +123,7 @@ struct BookingPaymentRow: View {
         HStack(alignment: .top, spacing: Spacing.m) {
             IconTile(symbol: CategoryStyle.symbol(for: payment.category), color: Color(uiColor: CategoryStyle.color(for: payment.category)))
             VStack(alignment: .leading, spacing: 2) {
-                Text("预付 \(payment.total.formatted)").font(.body.weight(.medium)).monospacedDigit()
+                Text("Prepaid \(payment.total.formatted)").font(.body.weight(.medium)).monospacedDigit()
                 Text(detail).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -134,8 +134,8 @@ struct BookingPaymentRow: View {
     }
 
     private var detail: String {
-        let payer = payment.payer == myName ? "你付" : "\(payment.payer) 付"
-        let split = payment.lines.count == 1 ? payment.lines.first.map(ProposalCardView.shortSplit) : "\(payment.lines.count) 项"
-        return [payer, split, "关联到这项\(PlanStyle.label(for: kind))"].compactMap { $0 }.joined(separator: " · ")
+        let payer = payment.payer == myName ? String(localized: "You paid") : String(localized: "\(payment.payer) paid")
+        let split = payment.lines.count == 1 ? payment.lines.first.map(ProposalCardView.shortSplit) : String(localized: "\(payment.lines.count) items")
+        return [payer, split, String(localized: "Linked to this \(PlanStyle.label(for: kind).localizedLowercase)")].compactMap { $0 }.joined(separator: " · ")
     }
 }

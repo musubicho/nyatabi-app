@@ -72,7 +72,7 @@ extension LedgerStore {
     private static func withoutPhotos(_ payload: String) throws -> String {
         var message = try AgentJSON.object(payload)
         guard message["role"] as? String == "user", let blocks = message["content"] as? [[String: Any]] else { return payload }
-        message["content"] = blocks.map { $0["type"] as? String == "image" ? ["type": "text", "text": "（用户发送的照片，已在当时处理）"] : $0 }
+        message["content"] = blocks.map { $0["type"] as? String == "image" ? ["type": "text", "text": "(A photo the user sent, already handled at the time)"] : $0 }
         return try AgentJSON.encode(message)
     }
 }

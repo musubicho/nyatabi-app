@@ -62,5 +62,5 @@ test('read_reference_conversation pages back through the referenced chat by mess
 
 test('read_reference_conversation refuses when the ledger was not created from a home chat', async () => {
   const none: LedgerReader = { ...reader([]), conversation: async () => ({ id: 'c', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }) };
-  assert.deepEqual(await readReference({}, none, 'c'), { error: '不是从首屏对话建立的，没有可回看的对话' });
+  assert.deepEqual(await readReference({}, none, 'c'), { error: 'This ledger was not created from the home chat, so there is no conversation to look back at' });
 });

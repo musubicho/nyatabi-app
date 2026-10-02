@@ -164,7 +164,7 @@ struct ProposalCardView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     if case .fixed(let plan) = planRow {
-                        Text("行程 · \(ProposalPlanRow.label(plan))")
+                        Text("Plan · \(ProposalPlanRow.label(plan))")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -188,13 +188,13 @@ struct ProposalCardView: View {
     }
 
     private func acceptedDetail(_ preview: ProposalPreview) -> String {
-        let split = preview.lines.count == 1 ? preview.lines.first.map(Self.shortSplit) : "\(preview.lines.count) 项"
-        return ["已记账", preview.payer.isEmpty ? nil : "\(preview.payer) 付", split].compactMap { $0 }.joined(separator: " · ")
+        let split = preview.lines.count == 1 ? preview.lines.first.map(Self.shortSplit) : String(localized: "\(preview.lines.count) items")
+        return [String(localized: "Recorded"), preview.payer.isEmpty ? nil : String(localized: "\(preview.payer) paid"), split].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func shortSplit(_ line: ProposalPreview.Line) -> String {
-        if line.exact { return "按金额分" }
-        return line.consumers.count == 1 ? "\(line.consumers[0]) 个人" : "\(line.consumers.count) 人均分"
+        if line.exact { return String(localized: "Split by amount") }
+        return line.consumers.count == 1 ? String(localized: "\(line.consumers[0]) only") : String(localized: "Split evenly by \(line.consumers.count)")
     }
 
     private func details(_ preview: ProposalPreview) -> some View {
@@ -204,7 +204,7 @@ struct ProposalCardView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(preview.merchant)
                         .font(.body.weight(.medium))
-                    Text([preview.category, ExpenseDates.label(preview.occurredAt, preview.endsAt)].compactMap { $0 }.joined(separator: " · "))
+                    Text([CategoryPresets.displayName(for: preview.category), ExpenseDates.label(preview.occurredAt, preview.endsAt)].compactMap { $0 }.joined(separator: " · "))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -223,34 +223,34 @@ struct ProposalCardView: View {
             }
             Divider()
             Grid(alignment: .leading, horizontalSpacing: Spacing.m, verticalSpacing: Spacing.s) {
-                row("付款", preview.payer)
+                row(String(localized: "Paid by"), preview.payer)
                 if preview.lines.count == 1, let line = preview.lines.first {
-                    row("分摊", splitLabel(line))
+                    row(String(localized: "Split"), splitLabel(line))
                 }
-                if let original = preview.original { row("标价", original.formatted) }
-                if let note = preview.note, !note.isEmpty { row("备注", note) }
-                if !preview.guests.isEmpty { row("来宾", preview.guests.joined(separator: "、")) }
+                if let original = preview.original { row(String(localized: "Listed price"), original.formatted) }
+                if let note = preview.note, !note.isEmpty { row(String(localized: "Note"), note) }
+                if !preview.guests.isEmpty { row(String(localized: "Guests"), preview.guests.formatted(.list(type: .and))) }
                 if let planRow {
                     GridRow {
-                        Text("行程").foregroundStyle(.secondary)
+                        Text("Plan").foregroundStyle(.secondary)
                         ProposalPlanValue(row: planRow, onSelect: onSelectPlan)
                     }
                 }
                 if let placeRow {
                     GridRow {
-                        Text("地点").foregroundStyle(.secondary)
+                        Text("Place").foregroundStyle(.secondary)
                         ProposalPlaceValue(row: placeRow, onSelect: onSelectPlace)
                     }
                 }
             }
             .font(.subheadline)
             if !preview.guests.isEmpty {
-                Text("来宾只参与选中的消费，后续不会默认选中。")
+                Text("Guests only share the expenses they're selected for and aren't selected by default later.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if preview.lines.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("项目明细").font(.subheadline.weight(.semibold))
+                    Text("Items").font(.subheadline.weight(.semibold))
                     ForEach(preview.lines.indices, id: \.self) { index in
                         let line = preview.lines[index]
                         VStack(alignment: .leading, spacing: 2) {
@@ -260,14 +260,14 @@ struct ProposalCardView: View {
                                 Spacer()
                                 Text(line.amount.formatted).monospacedDigit()
                             }
-                            Text("分摊：\(splitLabel(line))")
+                            Text("Split: \(splitLabel(line))")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
                 Divider()
-                Text("每人应承担").font(.subheadline.weight(.semibold))
+                Text("Each person's share").font(.subheadline.weight(.semibold))
                 ForEach(preview.shares.indices, id: \.self) { index in
                     HStack {
                         Text(preview.shares[index].name)
@@ -282,8 +282,8 @@ struct ProposalCardView: View {
 
     private func splitLabel(_ line: ProposalPreview.Line) -> String {
         let consumers = line.consumers
-        if line.exact { return consumers.joined(separator: "、") }
-        return consumers.count == 1 ? "\(consumers[0]) 个人" : "\(consumers.joined(separator: "、"))（\(consumers.count) 人均分）"
+        if line.exact { return consumers.formatted(.list(type: .and)) }
+        return consumers.count == 1 ? String(localized: "\(consumers[0]) only") : String(localized: "\(consumers.formatted(.list(type: .and))) (split evenly by \(consumers.count))")
     }
 
     private func row(_ title: String, _ value: String) -> some View {
@@ -299,21 +299,21 @@ struct ProposalCardView: View {
         case .pending:
             HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("不用了", role: .cancel, action: onDismiss).buttonStyle(.glass)
+                Button("Not Now", role: .cancel, action: onDismiss).buttonStyle(.glass)
                 if case .success = preview {
-                    Button("记账", action: onAccept)
+                    Button("Record", action: onAccept)
                         .buttonStyle(.glassProminent)
                         .accessibilityIdentifier("proposal-accept")
                 }
             }
         case .accepted:
             Button(action: onOpen) {
-                Label("已记账", systemImage: "checkmark.circle.fill")
+                Label("Recorded", systemImage: "checkmark.circle.fill")
             }
             .buttonStyle(.glass)
             .foregroundStyle(Color.matcha)
         case .dismissed:
-            Text("已忽略")
+            Text("Dismissed")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -329,15 +329,15 @@ struct ProposalPlaceValue: View {
         case .searching:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
-                Text("正在解析…")
+                Text("Looking up…")
             }
             .foregroundStyle(.secondary)
         case .fixed(let name, _):
             Text(name)
         case .unresolved:
-            Text("待确认").foregroundStyle(.secondary)
+            Text("To be confirmed").foregroundStyle(.secondary)
         case .auto(let candidates, let selected):
-            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? "不关联地点", count: nil)
+            placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? String(localized: "No place"), count: nil)
         case .multiple(let hintName, let candidates, let selected):
             placeMenu(candidates: candidates, selected: selected, title: selected?.name ?? hintName, count: candidates.count)
         }
@@ -356,11 +356,11 @@ struct ProposalPlaceValue: View {
                     }
                 }
             }
-            Button("不关联地点", role: .destructive) { onSelect(nil) }
+            Button("No place", role: .destructive) { onSelect(nil) }
         } label: {
             HStack(spacing: Spacing.xs) {
                 Text(title).foregroundStyle(.primary).lineLimit(1)
-                if let count { Text("· \(count) 个候选").foregroundStyle(.secondary).fixedSize() }
+                if let count { Text("· \(count) options").foregroundStyle(.secondary).fixedSize() }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)

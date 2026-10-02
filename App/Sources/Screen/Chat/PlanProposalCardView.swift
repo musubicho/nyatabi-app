@@ -21,7 +21,7 @@ struct PlanProposalCardView: View {
             switch proposal {
             case .success(let proposal):
                 let rows = visibleRows(proposal)
-                Label("\(proposal.plans.allSatisfy { $0.startDate == nil } ? "想去" : "行程") · \(proposal.plans.count) 项", systemImage: "star")
+                Label(proposal.plans.allSatisfy { $0.startDate == nil } ? "Want to go · \(proposal.plans.count)" : "Plans · \(proposal.plans.count)", systemImage: "star")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 VStack(spacing: 0) {
@@ -65,7 +65,7 @@ struct PlanProposalCardView: View {
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(unselected.contains(index) ? "选中「\(item.title)」" : "不加「\(item.title)」")
+                .accessibilityLabel(unselected.contains(index) ? "Select “\(item.title)”" : "Don't add “\(item.title)”")
             }
         }
         .padding(.vertical, 8)
@@ -91,8 +91,8 @@ struct PlanProposalCardView: View {
         case .pending:
             HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("不用了", role: .cancel, action: onDismiss).buttonStyle(.glass)
-                Button("加入 \(count) 项") {
+                Button("Not Now", role: .cancel, action: onDismiss).buttonStyle(.glass)
+                Button("Add \(count)") {
                     guard case .success(let proposal) = proposal else { return }
                     onAccept(proposal.plans.indices.filter { !unselected.contains($0) })
                 }
@@ -101,12 +101,12 @@ struct PlanProposalCardView: View {
             }
         case .accepted:
             HStack {
-                Label("已加入 \(added) 项", systemImage: "checkmark.circle.fill").foregroundStyle(Color.matcha)
+                Label("Added \(added)", systemImage: "checkmark.circle.fill").foregroundStyle(Color.matcha)
                 Spacer()
-                Button("打开行程", action: onOpen).buttonStyle(.glass)
+                Button("Open Plans", action: onOpen).buttonStyle(.glass)
             }
         case .dismissed:
-            Text("已忽略").font(.subheadline).foregroundStyle(.secondary)
+            Text("Dismissed").font(.subheadline).foregroundStyle(.secondary)
         }
     }
 }

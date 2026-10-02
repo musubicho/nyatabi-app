@@ -16,7 +16,7 @@ struct FormCard<Content: View>: View {
                     if let title { Text(title).font(.subheadline.weight(.semibold)) }
                     Spacer()
                     if let onAddGuest {
-                        Button("来宾", systemImage: "plus", action: onAddGuest)
+                        Button("Guest", systemImage: "plus", action: onAddGuest)
                             .font(.subheadline).frame(minHeight: 44)
                     } else if let hint { Text(hint).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel)).monospacedDigit() }
                 }
@@ -77,7 +77,7 @@ struct PeoplePicker: View {
                     }
                     .buttonStyle(.plain)
                     .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel(person.name + (person.isGuest ? "，来宾" : ""))
+                    .accessibilityLabel(person.isGuest ? String(localized: "\(person.name), guest") : person.name)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -99,7 +99,7 @@ struct AmountHeader: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.s) {
                 Menu {
-                    Picker("币种", selection: $currency) {
+                    Picker("Currency", selection: $currency) {
                         ForEach(currencies, id: \.self) { Text($0).tag($0) }
                     }
                 } label: {
@@ -112,7 +112,7 @@ struct AmountHeader: View {
                     .background(Color.cardBackground, in: Capsule())
                 }
                 .disabled(locked)
-                .accessibilityLabel("币种 \(currency)")
+                .accessibilityLabel("Currency \(currency)")
                 TextField("0", text: $amount)
                     .font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit()
                     .keyboardType(.decimalPad)
@@ -122,10 +122,10 @@ struct AmountHeader: View {
                     }
                     .focused(focus)
                     .disabled(locked)
-                    .accessibilityLabel("金额")
+                    .accessibilityLabel("Amount")
             }
             if locked {
-                Label("按商品合计，改金额请改商品", systemImage: "lock.fill").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                Label("Total of the items; edit the items to change the amount", systemImage: "lock.fill").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             } else if let approx {
                 Text(approx).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel)).monospacedDigit()
             }
@@ -153,11 +153,11 @@ struct CategoryGrid: View {
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-            ForEach(CategoryPresets.all, id: \.name) { preset in
-                let on = category == preset.name
-                Button { category = on ? "" : preset.name } label: {
+            ForEach(CategoryPresets.all, id: \.id) { preset in
+                let on = category == preset.id
+                Button { category = on ? "" : preset.id } label: {
                     VStack(spacing: 3) {
-                        Image(decorative: CategoryStyle.illustration(for: preset.name)).resizable().scaledToFit().frame(width: 34, height: 34)
+                        Image(decorative: CategoryStyle.illustration(for: preset.id)).resizable().scaledToFit().frame(width: 34, height: 34)
                         Text(preset.name).font(.caption).foregroundStyle(on ? Color.accentColor : Color(uiColor: .label))
                             .fontWeight(on ? .semibold : .regular).lineLimit(1)
                     }

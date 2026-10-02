@@ -39,10 +39,10 @@ final class ChatLocationProvider: NSObject, @preconcurrency CLLocationManagerDel
                 await withCheckedContinuation { continuation in
                     consent.continuation = continuation
                     guard !Task.isCancelled else { return consent.finish(false) }
-                    let alert = UIAlertController(title: "使用这次定位？", message: "将当前位置和附近餐厅、咖啡馆发送给当前 AI 服务，仅用于这次回答。", preferredStyle: .alert)
+                    let alert = UIAlertController(title: String(localized: "Use your location this time?"), message: String(localized: "Your current location and nearby restaurants and cafés are sent to the current AI service, only for this answer."), preferredStyle: .alert)
                     consent.alert = alert
-                    alert.addAction(UIAlertAction(title: "暂不", style: .cancel) { _ in consent.finish(false) })
-                    alert.addAction(UIAlertAction(title: "允许这次", style: .default) { _ in consent.finish(true) })
+                    alert.addAction(UIAlertAction(title: String(localized: "Not Now"), style: .cancel) { _ in consent.finish(false) })
+                    alert.addAction(UIAlertAction(title: String(localized: "Allow Once"), style: .default) { _ in consent.finish(true) })
                     presenter.present(alert, animated: true)
                 }
             } onCancel: { Task { @MainActor in consent.finish(false) } }
@@ -86,7 +86,7 @@ final class ChatLocationProvider: NSObject, @preconcurrency CLLocationManagerDel
         result.capturedAt = location.timestamp.timeIntervalSince1970 * 1000
         let radius: CLLocationDistance = 1_000
         let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = Locale.reply.language.languageCode?.identifier == "zh" ? "餐厅" : "restaurants"
+        request.naturalLanguageQuery = String(localized: "restaurants", comment: "Apple Maps search keyword for nearby places")
         request.region = MKCoordinateRegion(center: location.coordinate, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
         request.regionPriority = .required
         request.resultTypes = .pointOfInterest

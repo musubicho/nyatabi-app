@@ -1,0 +1,11 @@
+[
+  { "concept": "your name", "term": "むすび" },
+  { "concept": "trip", "term": "旅行", "avoid": ["帳簿"] },
+  { "concept": "ledger without dates", "term": "帳簿" },
+  { "concept": "plan", "term": "予定" },
+  { "concept": "idea", "term": "行きたい" },
+  { "concept": "expense", "term": "支出", "avoid": ["出費"] },
+  { "concept": "repayment", "term": "返済" },
+  { "concept": "settled up", "term": "精算済み" },
+  { "concept": "pending card", "term": "カード" }
+]

@@ -49,6 +49,11 @@ test('an expense names its plan by title, ignoring case and spaces', async () =>
   assert.deepEqual(await propose({}), { kind: 'proposal', targetLedgerId: null });
 });
 
+test('an expense category must be one of the category ids', async () => {
+  assert.deepEqual(await propose({ category: 'lodging' }), { kind: 'proposal', targetLedgerId: null });
+  assert.deepEqual(await propose({ category: '住宿' }), { error: 'category must be one of: food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, subscriptions, rent, utilities, other' });
+});
+
 test('an expense plan must be one dated, live plan of this trip', async () => {
   assert.deepEqual(await propose({ plan: '午饭' }), { error: '有 2 个「午饭」，请用 plan_date 写明是哪一天的' });
   assert.deepEqual(await propose({ plan: '古宇利岛' }), { error: '「古宇利岛」还没有日期，不能挂' });

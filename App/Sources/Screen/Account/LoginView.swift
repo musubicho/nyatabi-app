@@ -62,7 +62,7 @@ struct LoginView: View {
         }
         .background(Color.pageBackground)
         .overlay(alignment: .topLeading) {
-            Button("关闭", systemImage: "xmark") { (onManual ?? onSignedIn)() }
+            Button("Close", systemImage: "xmark") { (onManual ?? onSignedIn)() }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
@@ -88,19 +88,19 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             HStack(alignment: .top, spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("登录 Musubicho").font(.system(.title2, design: .rounded, weight: .heavy)).accessibilityIdentifier("login-title")
+                    Text("Sign In to Musubicho").font(.system(.title2, design: .rounded, weight: .heavy)).accessibilityIdentifier("login-title")
                 }
                 Spacer(minLength: 0)
                 PostageStamp(stamped: account.isSignedIn, shown: shown.contains(.postmark))
             }
             VStack(spacing: 0) {
-                benefit("icloud", "换手机也能找回账本", at: .line1)
-                benefit("sparkles", "饭团帮你排行程、记账，每月有免费额度", at: .line2)
-                benefit("bookmark", "记住你的忌口和偏好", at: .line3)
+                benefit("icloud", String(localized: "Get your ledgers back on a new phone"), at: .line1)
+                benefit("sparkles", String(localized: "Musubi plans trips and records expenses, with a free quota every month"), at: .line2)
+                benefit("bookmark", String(localized: "Remembers your food restrictions and preferences"), at: .line3)
             }
             VStack(spacing: Spacing.m) {
                 LoginButtons(height: 52)
-                Text("不登录也能手动记账，账本只保存在这台 iPhone 上。")
+                Text("You can record expenses without signing in; ledgers stay on this iPhone only.")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }

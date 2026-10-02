@@ -5,6 +5,7 @@ options:
     iOS: "26.0"
   xcodeVersion: "26.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 packages:
   AgentSDK:
     path: Packages/AgentSDK
@@ -46,8 +47,8 @@ targets:
         CFBundleName: Musubicho
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSCameraUsageDescription: 拍摄小票，交给 Agent 识别记账。
-        NSLocationWhenInUseUsageDescription: 拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给当前 AI 服务进行识别。开启聊天定位或允许单次定位后，当前位置和附近地点也会发送给当前 AI 服务，用于回答附近地点的问题。
+        NSCameraUsageDescription: Take photos of receipts so the assistant can read them and record expenses.
+        NSLocationWhenInUseUsageDescription: When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -63,9 +64,9 @@ targets:
             CFBundleURLSchemes: [musubicho]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSLocalNetworkUsageDescription: 发现身边打开了 Musubicho 的 iPhone，碰一下就能邀请对方加入账本。
+        NSLocalNetworkUsageDescription: Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap.
         NSBonjourServices: [_musubicho-join._tcp]
-        NSNearbyInteractionUsageDescription: 测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。
+        NSNearbyInteractionUsageDescription: Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho
@@ -77,6 +78,8 @@ targets:
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         GENERATE_INFOPLIST_FILE: false
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
       configs:
         Debug:
           CODE_SIGN_ENTITLEMENTS: App/Musubicho.Debug.entitlements
@@ -106,6 +109,8 @@ schemes:
         MusubichoUITests: [test]
     test:
       config: Debug
+      language: zh-Hans
+      region: CN
       targets:
         - MusubichoUITests
   Musubicho:
@@ -123,6 +128,8 @@ schemes:
         - *agent-runtime
     test:
       config: Debug
+      language: en
+      region: US
       preActions:
         - *agent-runtime
       targets:

@@ -51,7 +51,7 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
             Task { @MainActor in
                 guard let data, let image = UIImage(data: data) else {
-                    self?.receiptFailure(error?.localizedDescription ?? "无法读取所选照片")
+                    self?.receiptFailure(error?.localizedDescription ?? String(localized: "Couldn't read the selected photo"))
                     return
                 }
                 self?.sendReceipt(image, original: data)
@@ -66,16 +66,16 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
             let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, original: source, image: data)
             openReceipt(receipt.id, recognize: AISource.needsSignIn || AISource.unavailableReason == nil)
         } catch {
-            let alert = UIAlertController(title: "没能保存小票", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "重试保存", style: .default) { [weak self] _ in self?.sendReceipt(image, original: original, location: location, capturedAt: capturedAt) })
-            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+            let alert = UIAlertController(title: String(localized: "Couldn't save the receipt"), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "Try Saving Again"), style: .default) { [weak self] _ in self?.sendReceipt(image, original: original, location: location, capturedAt: capturedAt) })
+            alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
             present(alert, animated: true)
         }
     }
 
     private func receiptFailure(_ message: String) {
-        let alert = UIAlertController(title: "没能读取照片", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .cancel))
+        let alert = UIAlertController(title: String(localized: "Couldn't load photos"), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
         present(alert, animated: true)
     }
 

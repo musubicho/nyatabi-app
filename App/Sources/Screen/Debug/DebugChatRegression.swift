@@ -25,8 +25,8 @@ enum DebugChatRegression {
         let rows: [(role: MessageRole, kind: MessageKind, text: String, payload: String?, state: ProposalState?, status: MessageStatus, error: String?)] = [
             (.user, .text, "金额改成 88", nil, nil, .complete, nil),
             (.assistant, .text, "I can't edit the card, so here's a fresh one with 88", nil, nil, .complete, nil),
-            (.assistant, .proposal, "", #"{"merchant":"6673号小馆","amount":"824","currency":"CNY","payer":"\#(payer)","category":"餐饮"}"#, .dismissed, .complete, nil),
-            (.assistant, .proposal, "", #"{"merchant":"6673号小馆","amount":"88","currency":"CNY","payer":"\#(payer)","category":"餐饮"}"#, .pending, .complete, nil),
+            (.assistant, .proposal, "", #"{"merchant":"6673号小馆","amount":"824","currency":"CNY","payer":"\#(payer)","category":"food"}"#, .dismissed, .complete, nil),
+            (.assistant, .proposal, "", #"{"merchant":"6673号小馆","amount":"88","currency":"CNY","payer":"\#(payer)","category":"food"}"#, .pending, .complete, nil),
             (.assistant, .text, "New card at 88 CNY for 6673号小馆 is up.<next/>The old 824 CNY card is still sitting there — just dismiss that one so it doesn't get recorded.", nil, nil, .complete, nil),
             (.user, .text, "顺便记一下还款", nil, nil, .complete, nil),
             (.assistant, .repayment, "", #"{"from":"\#(other)","to":"\#(payer)","amount":"3000","currency":"JPY"}"#, .pending, .complete, nil),

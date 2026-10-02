@@ -16,7 +16,7 @@ struct PlanChangesCardView: View {
         VStack(alignment: .leading, spacing: 12) {
             switch proposal {
             case .success(let proposal):
-                Label("改行程 · \(proposal.changes.count) 处", systemImage: "calendar.badge.clock")
+                Label("Plan changes · \(proposal.changes.count)", systemImage: "calendar.badge.clock")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 VStack(spacing: 0) {
@@ -58,7 +58,7 @@ struct PlanChangesCardView: View {
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(unselected.contains(index) ? "选中「\(change.plan)」的改动" : "不改「\(change.plan)」")
+                .accessibilityLabel(unselected.contains(index) ? "Select the change to “\(change.plan)”" : "Don't change “\(change.plan)”")
             }
         }
         .padding(.vertical, 8)
@@ -70,13 +70,13 @@ struct PlanChangesCardView: View {
             let after = plan.map { change.applied(to: $0) }
             let from = plan.map { Self.when($0.startDate, $0.startTime) } ?? ""
             let to = Self.when(after?.startDate ?? change.startDate, after?.startTime ?? change.startTime)
-            return from.isEmpty ? "改到 \(to)" : "\(from) → \(to)"
-        case .cancel: return "取消"
-        case .restore: return "恢复"
+            return from.isEmpty ? String(localized: "Move to \(to)") : "\(from) → \(to)"
+        case .cancel: return String(localized: "Cancel plan")
+        case .restore: return String(localized: "Restore")
         case .editNote:
             let note = (change.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            return note.isEmpty ? "清空备注" : "备注改为：\(note)"
-        case .relocate: return "地点改为：\(change.location ?? "")"
+            return note.isEmpty ? String(localized: "Clear note") : String(localized: "Note: \(note)")
+        case .relocate: return String(localized: "Place: \(change.location ?? "")")
         }
     }
 
@@ -94,8 +94,8 @@ struct PlanChangesCardView: View {
         case .pending:
             HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("不用了", role: .cancel, action: onDismiss).buttonStyle(.glass)
-                Button("应用 \(count) 处") {
+                Button("Not Now", role: .cancel, action: onDismiss).buttonStyle(.glass)
+                Button("Apply \(count)") {
                     guard case .success(let proposal) = proposal else { return }
                     onAccept(proposal.changes.indices.filter { !unselected.contains($0) })
                 }
@@ -104,12 +104,12 @@ struct PlanChangesCardView: View {
             }
         case .accepted:
             HStack {
-                Label("已改好", systemImage: "checkmark.circle.fill").foregroundStyle(Color.matcha)
+                Label("Updated", systemImage: "checkmark.circle.fill").foregroundStyle(Color.matcha)
                 Spacer()
-                Button("打开行程", action: onOpen).buttonStyle(.glass)
+                Button("Open Plans", action: onOpen).buttonStyle(.glass)
             }
         case .dismissed:
-            Text("已忽略").font(.subheadline).foregroundStyle(.secondary)
+            Text("Dismissed").font(.subheadline).foregroundStyle(.secondary)
         }
     }
 }

@@ -14,11 +14,11 @@ struct JoinNearbyView: View {
                 .scaledToFit()
                 .frame(width: 160, height: 160)
                 .accessibilityHidden(true)
-            Text("等待附近的朋友邀请你")
+            Text("Waiting for a nearby friend to invite you")
                 .font(.system(.title2, design: .rounded, weight: .bold))
             Text(channel.supportsUWB
-                 ? "让对方打开「邀请」。两台 iPhone 碰一下，或者在对方的列表里点你的名字。"
-                 : "让对方打开「邀请」，在「附近的 iPhone」里点你的名字。")
+                 ? "Ask them to open Invite. Touch the two iPhones together, or tap your name in their list."
+                 : "Ask them to open Invite and tap your name under Nearby iPhones.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -32,10 +32,10 @@ struct JoinNearbyView: View {
         .onDisappear { channel.stop() }
         .alert(item: $channel.offer) { offer in
             Alert(
-                title: Text("加入「\(offer.ledgerName)」？"),
-                message: Text("\(offer.inviterName) 邀请你加入"),
-                primaryButton: .default(Text("加入")) { onAccept(offer.token) },
-                secondaryButton: .cancel(Text("不了"))
+                title: Text("Join “\(offer.ledgerName)”?"),
+                message: Text("\(offer.inviterName) invited you to join"),
+                primaryButton: .default(Text("Join")) { onAccept(offer.token) },
+                secondaryButton: .cancel(Text("Not Now"))
             )
         }
     }
@@ -50,7 +50,7 @@ final class JoinNearbyViewController: UIHostingController<JoinNearbyView> {
             JoinCoordinator.join(token: token, in: navigation)
         })
         weakSelf = self
-        title = "加入附近的旅行或账本"
+        title = String(localized: "Join a Nearby Trip or Ledger")
         navigationItem.largeTitleDisplayMode = .never
     }
 

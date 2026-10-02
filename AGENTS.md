@@ -4,6 +4,13 @@
 
 - App 仍在本地开发，没有需要兼容的旧版本用户。改同步协议、表结构、action 格式时不考虑旧版 App 兼容，不写兼容分支，也不做强制升级。正式上线（App Store）后删掉这一条。
 
+## i18n
+
+- 代码里的文案写英文（String Catalog 源语言 en），zh-Hans 和 ja 是翻译。SwiftUI 的 `Text("…")` 自动提取；其它位置用 `String(localized:)`，LedgerKit 里加 `bundle: .module`。传给 `String` 参数的字面量不会被提取，要自己包 `String(localized:)`。
+- 构建后跑 `scripts/check-l10n.sh --sync`：把新 key 同步进各个 `Localizable.xcstrings`，然后报出缺 zh-Hans / ja 翻译的 key 和源码里残留的 CJK 字面量。补完翻译再跑一次，直到输出 `l10n ok`。
+- 分类只存 `CategoryPresets` 的 id（`food`、`lodging`…），显示走 `CategoryPresets.displayName(for:)`。
+- 发给模型的文字（提示词、工具描述、上下文）用英文；术语和助手名按语言放在 `Packages/Harness/src/prompts/glossary/<language-script>.json`。
+
 ## AI eval
 
 - 每个 AI eval（调真实模型的实测、缓存命中测试、准确率对照）都要进 repo：脚本放 `Packages/Harness/evals/`，结果（summary.md + 原始 JSON）放 `Packages/Harness/evals/results/<日期>-<名字>/`，并在 `evals/README.md` 登记。不要只留在临时目录，跑完也不要删。

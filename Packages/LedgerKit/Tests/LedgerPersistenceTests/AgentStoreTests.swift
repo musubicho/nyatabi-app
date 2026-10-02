@@ -211,7 +211,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     try store.updateAssistantTurn(messageId: oldAssistant.id, text: "old answer", status: .complete)
     try store.appendProposal(conversationId: conversation.id, payload: proposalArgs)
     let prepared = try store.beginAgentRun(conversationId: conversation.id, text: "new")
-    #expect(prepared.historyJSON.contains("历史记账卡片"))
+    #expect(prepared.historyJSON.contains("Earlier expense card"))
     #expect(!prepared.historyJSON.contains("toolCall"))
     try store.checkpointAgentMessage(conversationId: conversation.id, runId: prepared.run.id,
                                     id: prepared.run.id.description + ":1", payload: assistant(text: "finished", stop: "stop"))
@@ -331,7 +331,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 
     let next = try store.beginAgentRun(conversationId: conversation, text: "thanks")
     #expect(!next.historyJSON.contains(photo.base64EncodedString()))
-    #expect(next.historyJSON.contains("用户发送的照片"))
+    #expect(next.historyJSON.contains("A photo the user sent"))
 }
 
 @Test func receiptSurvivesRestartAndRetryCannotBookTwice() throws {

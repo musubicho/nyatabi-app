@@ -7,7 +7,7 @@ struct HomeLedgerHero: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: Spacing.l) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("本月消费").font(.caption).foregroundStyle(.secondary)
+                Text("Spent this month").font(.caption).foregroundStyle(.secondary)
                 Text(row.month.formatted).font(.system(.largeTitle, design: .rounded, weight: .semibold)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
@@ -15,7 +15,7 @@ struct HomeLedgerHero: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("hero-month")
             if let net = row.net, net.minor != 0 {
-                HomeHeroView.stat(net.minor > 0 ? "你应收" : "你应付", Money(minor: abs(net.minor), currency: net.currency).formatted,
+                HomeHeroView.stat(net.minor > 0 ? String(localized: "You're owed") : String(localized: "You owe"), Money(minor: abs(net.minor), currency: net.currency).formatted,
                                   detail: nil, tint: row.tone.tint)
                     .fixedSize()
             }
@@ -26,11 +26,11 @@ struct HomeLedgerHero: View {
                 Text(legend).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
         } else {
-            Text("在下面说一笔，比如「午饭 35」，或者拍张小票。").font(.footnote).foregroundStyle(.secondary)
+            Text("Say an expense below, like “lunch 35”, or snap a receipt.").font(.footnote).foregroundStyle(.secondary)
         }
         if !row.todayItems.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Text("今天").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Today").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 ForEach(Array(row.todayItems.enumerated()), id: \.offset) { _, item in
                     HStack(spacing: Spacing.s) {
                         Text(item.merchant).font(.subheadline).lineLimit(1)
@@ -62,7 +62,7 @@ struct HomeLedgerHero: View {
     }
 
     private var legend: String {
-        row.monthShares.map { "\($0.category) \(Int((fraction($0) * 100).rounded()))%" }.joined(separator: " · ")
+        row.monthShares.map { "\(CategoryPresets.displayName(for: $0.category) ?? $0.category) \(Double(fraction($0)).formatted(.percent.precision(.fractionLength(0))))" }.joined(separator: " · ")
     }
 
     private func fraction(_ share: HomeRow.Share) -> CGFloat {
@@ -80,10 +80,10 @@ struct HomeTripPrompt: View {
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            Text("要出门？").font(.body.weight(.medium))
+            Text("Going somewhere?").font(.body.weight(.medium))
             Spacer(minLength: Spacing.s)
-            Button("说说去哪", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-prompt-ask")
-            Button("自己填", action: onManual).buttonStyle(.glass).tint(.primary).accessibilityIdentifier("home-prompt-manual")
+            Button("Tell Me Where", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-prompt-ask")
+            Button("Fill It In Myself", action: onManual).buttonStyle(.glass).tint(.primary).accessibilityIdentifier("home-prompt-manual")
         }
         .font(.subheadline.weight(.semibold))
         .buttonBorderShape(.capsule)

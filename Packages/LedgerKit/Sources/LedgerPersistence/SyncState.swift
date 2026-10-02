@@ -18,7 +18,7 @@ public struct SyncLedger: Hashable, Sendable, Codable, FetchableRecord, Persista
 public enum SyncWriteError: Error, Equatable, Sendable, LocalizedError {
     case ledgerReadOnly
 
-    public var errorDescription: String? { "你已不在成员中，只能查看" }
+    public var errorDescription: String? { String(localized: "You're no longer a member and can only view", bundle: .module) }
 }
 
 public struct OverwrittenExpense: Hashable, Sendable {

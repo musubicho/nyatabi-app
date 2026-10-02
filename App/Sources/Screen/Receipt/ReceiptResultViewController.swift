@@ -46,7 +46,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         self.readOnly = readOnly
         recognizeOnAppear = recognize && !readOnly
         super.init(rootView: ReceiptResultView())
-        title = "小票"
+        title = String(localized: "Receipt")
         navigationItem.largeTitleDisplayMode = .never
         let data = (try? store.receiptImage(id: receiptId, original: false)) ?? (try? store.receiptImage(id: receiptId))
         rootView.state.image = data.flatMap(UIImage.init(data:))
@@ -123,7 +123,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         if let expenseId = status.receipt.expenseId { return recorded(expenseId, into: &state) }
         if let planId = status.receipt.planId {
             guard let plan = try? store.writer.read({ try Plan.fetchOne($0, key: planId.description) }), plan.deletedAt == nil else {
-                return .notice("这项行程已删除")
+                return .notice(String(localized: "This plan was deleted"))
             }
             return .planned(plan)
         }
@@ -138,7 +138,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     private func recorded(_ expenseId: EntityID, into state: inout ReceiptResultState) -> ReceiptResultState.Phase {
         do {
             guard let expense = try store.writer.read({ try Expense.fetchOne($0, key: expenseId.description) }), expense.deletedAt == nil else {
-                return .notice("这笔消费已删除")
+                return .notice(String(localized: "This expense was deleted"))
             }
             let draft = try store.editableExpense(id: expenseId).draft
             let preview = try ProposalPreview.make(draft: draft, participants: try store.participants(ledgerId: ledger.id), ledger: ledger, store: store)
@@ -206,8 +206,8 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
             render()
         } catch {
             starting = false
-            let alert = UIAlertController(title: "小票已保存，暂时无法识别", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "稍后重试", style: .cancel))
+            let alert = UIAlertController(title: String(localized: "Receipt saved but can't be read right now"), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "Try Later"), style: .cancel))
             alert.addLocalAISettings(from: self)
             present(alert, animated: true)
         }
@@ -240,7 +240,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
                 let place = proposal.place.flatMap { ProposalPlaceRow.chosen(hint: $0, candidates: placeCandidates, choice: placeChoice) }
                 try session.accept(card, place: place, plan: planChoice)
             } catch PlanError.notFound {
-                fail(message: "行程已变化，请重新发一次")
+                fail(message: String(localized: "The plans have changed. Please send it again."))
             } catch {
                 fail(message: error.localizedDescription)
             }
@@ -295,8 +295,8 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     }
 
     private func fail(message: String) {
-        let alert = UIAlertController(title: "没能记账", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        let alert = UIAlertController(title: String(localized: "Couldn't record the expense"), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)
     }
 }

@@ -17,19 +17,19 @@ struct CompanionMemoriesView: View {
 
     var body: some View {
         List {
-            Text("在账本里说到同行人的忌口、过敏或身体状况，会记在那个账本里。成员都能看到，任何成员都能删掉。")
+            Text("When you mention a companion's food restrictions, allergies, or health in a ledger, it's saved in that ledger. All members can see it, and any member can delete it.")
                 .font(.footnote).foregroundStyle(.secondary)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
             if groups.isEmpty {
                 ContentUnavailableView {
                     Label {
-                        Text("还没有同行人的记忆")
+                        Text("No companion memories yet")
                     } icon: {
                         Image("state-memory").resizable().scaledToFit().frame(width: 120, height: 120)
                     }
                 } description: {
-                    Text("在账本里提到同行人的忌口、过敏或身体状况，会记在那个账本里。")
+                    Text("When you mention a companion's food restrictions, allergies, or health in a ledger, it's saved in that ledger.")
                 }
                 .listRowBackground(Color.clear)
             }
@@ -39,7 +39,7 @@ struct CompanionMemoriesView: View {
                         CompanionAvatar(name: group.name)
                         Text(group.name).font(.body.weight(.semibold))
                         Spacer()
-                        Text("\(group.memories.count) 条").font(.footnote).foregroundStyle(.secondary)
+                        Text("\(group.memories.count) items").font(.footnote).foregroundStyle(.secondary)
                     }
                     .listRowBackground(Color.cardBackground)
                     ForEach(group.memories) { row($0) }
@@ -54,7 +54,7 @@ struct CompanionMemoriesView: View {
         .scrollContentBackground(.hidden)
         .background(Color.pageBackground)
         .listSectionSpacing(Spacing.l)
-        .navigationTitle("同行人")
+        .navigationTitle("Companions")
     }
 
     private func row(_ memory: CloudMemory) -> some View {
@@ -62,7 +62,7 @@ struct CompanionMemoriesView: View {
             HStack(spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(memory.text).font(.body.weight(.medium)).foregroundStyle(.primary)
-                    Text("\(MemoryLabels.featureTitle(memory.feature)) · \(memory.mine ? "你" : memory.writerName ?? "成员") \(Date(timeIntervalSince1970: memory.recordedAt / 1000).formatted(MemoryLabels.monthDay))记下")
+                    Text(verbatim: "\(MemoryLabels.featureTitle(memory.feature)) · \(MemoryLabels.recorded(memory))")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Spacing.s)
@@ -74,7 +74,7 @@ struct CompanionMemoriesView: View {
         .buttonStyle(.plain)
         .listRowBackground(Color.cardBackground)
         .swipeActions(edge: .trailing) {
-            Button("忘记", role: .destructive) { forget(memory) }
+            Button("Forget", role: .destructive) { forget(memory) }
         }
     }
 }

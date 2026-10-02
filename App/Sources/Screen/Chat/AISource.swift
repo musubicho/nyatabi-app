@@ -14,8 +14,8 @@ enum AISource: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .cloud: "云端"
-        case .local: "本地"
+        case .cloud: String(localized: "Cloud")
+        case .local: String(localized: "Local")
         case .lobehub: "LobeHub"
         }
     }
@@ -32,7 +32,7 @@ enum AISource: String, CaseIterable, Identifiable {
 
     @MainActor static var needsSignIn: Bool { current != .local && !AccountModel.shared.isSignedIn }
 
-    static let signInNotice = "登录后用 AI · 每月有免费额度"
+    static var signInNotice: String { String(localized: "Sign in to use AI · free quota every month") }
 
     static var sessionToken: String? {
         Keychain.read(account: AccountModel.sessionKey).flatMap { $0.isEmpty ? nil : $0 }
@@ -41,8 +41,8 @@ enum AISource: String, CaseIterable, Identifiable {
     @MainActor static var unavailableReason: String? {
         switch current {
         case .cloud: AccountModel.shared.isSignedIn ? nil : signInNotice
-        case .local: AgentSettings.load().isConfigured ? nil : "未配置本地 AI，点这里设置"
-        case .lobehub: LobeHubAccount.shared.isSignedIn ? nil : "登录 LobeHub 后使用 AI 助手"
+        case .local: AgentSettings.load().isConfigured ? nil : String(localized: "Local AI isn't set up. Tap to set it up.")
+        case .lobehub: LobeHubAccount.shared.isSignedIn ? nil : String(localized: "Sign in to LobeHub to use the AI assistant")
         }
     }
 
@@ -63,7 +63,7 @@ enum AISource: String, CaseIterable, Identifiable {
 extension UIAlertController {
     @MainActor func addLocalAISettings(from controller: UIViewController) {
         guard AISource.current == .local, AISource.unavailableReason != nil else { return }
-        addAction(UIAlertAction(title: "去设置", style: .default) { [weak controller] _ in
+        addAction(UIAlertAction(title: String(localized: "Settings"), style: .default) { [weak controller] _ in
             controller?.navigationController?.pushViewController(AISource.settingsController(), animated: true)
         })
     }
@@ -77,6 +77,9 @@ extension AppServices {
 }
 
 extension Locale {
-    // The UI ships only in Simplified Chinese, so a phone set to English must not switch the agent's reply language.
-    static var reply: Locale { Locale(languageCode: .chinese, script: .hanSimplified, languageRegion: Locale.current.region) }
+    // Follows the language the UI resolved to, not Locale.current: a phone in an unsupported language sees the English UI and must get English replies.
+    static var reply: Locale {
+        let language = Locale.Language(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        return Locale(languageCode: language.languageCode, script: language.script, languageRegion: Locale.current.region)
+    }
 }

@@ -42,7 +42,7 @@ extension ChatViewController {
                 try session.acceptBooking(message)
                 cardErrors[message.id] = nil
             } catch PlanError.notFound {
-                cardErrors[message.id] = "行程已变化，请重新发一次"
+                cardErrors[message.id] = String(localized: "The plans have changed. Please send it again.")
             } catch {
                 cardErrors[message.id] = error.localizedDescription
             }

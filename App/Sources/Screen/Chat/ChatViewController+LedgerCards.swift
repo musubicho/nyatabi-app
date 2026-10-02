@@ -16,28 +16,28 @@ extension ChatViewController {
             placeLookups[message.id] = nil
             placeOverrides[message.id] = nil
             planOverrides[message.id] = nil
-        } catch { showFailure("没能修改", error) }
+        } catch { showFailure(String(localized: "Couldn't change it"), error) }
     }
 
     func acceptLedger(_ message: Message, proposal: LedgerProposal?) {
         let known = (try? AppServices.store.profile()) != nil || proposal?.myName != nil
-        let noun = proposal?.isTrip == false ? "账本" : "旅行"
-        guard known else { return askName(noun: noun) { [weak self] name in self?.acceptLedger(message, myName: name, noun: noun) } }
-        acceptLedger(message, myName: nil, noun: noun)
+        let isTrip = proposal?.isTrip != false
+        guard known else { return askName(isTrip: isTrip) { [weak self] name in self?.acceptLedger(message, myName: name, isTrip: isTrip) } }
+        acceptLedger(message, myName: nil, isTrip: isTrip)
     }
 
-    func acceptLedger(_ message: Message, myName: String?, noun: String) {
+    func acceptLedger(_ message: Message, myName: String?, isTrip: Bool) {
         Task {
             await session.syncCards()
-            do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure("没能创建\(noun)", error) }
+            do { _ = try session.acceptLedger(message, myName: myName) } catch { showFailure(isTrip ? String(localized: "Couldn't create the trip") : String(localized: "Couldn't create the ledger"), error) }
         }
     }
 
-    func askName(noun: String, _ completion: @escaping (String) -> Void) {
-        let alert = UIAlertController(title: "怎么称呼你？", message: "新\(noun)会把你加为成员。", preferredStyle: .alert)
-        alert.addTextField { $0.placeholder = "你的名字" }
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "好", style: .default) { [weak alert] _ in
+    func askName(isTrip: Bool, _ completion: @escaping (String) -> Void) {
+        let alert = UIAlertController(title: String(localized: "What should we call you?"), message: isTrip ? String(localized: "You'll be added as a member of the new trip.") : String(localized: "You'll be added as a member of the new ledger."), preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = String(localized: "Your name") }
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { [weak alert] _ in
             let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if !name.isEmpty { completion(name) }
         })
@@ -45,7 +45,7 @@ extension ChatViewController {
     }
 
     func revise() {
-        composer.text = "改一下："
+        composer.text = String(localized: "Change: ")
         composer.focusInput(true)
     }
 
@@ -56,7 +56,7 @@ extension ChatViewController {
     func showFailure(_ title: String, _ error: Error) {
         if showLedgerLimit(error) { return }
         let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)
     }
 }

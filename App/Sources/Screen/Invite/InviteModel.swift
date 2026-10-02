@@ -34,7 +34,7 @@ final class InviteModel {
 
     func inviteNearby(_ peer: String) async {
         guard let found = nearby.peers.first(where: { $0.id == peer }), !isMember(found), nearby.claimInvite(for: peer) else { return }
-        await attempt("没能发送邀请") {
+        await attempt(String(localized: "Couldn't send the invitation")) {
             do {
                 let invite = try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .nearby)
                 try nearby.send(invite: invite.token, ledgerName: ledger.name, inviterName: myName, to: peer)
@@ -48,7 +48,7 @@ final class InviteModel {
     func prepare() async {
         loading = true
         defer { loading = false }
-        await attempt("没能准备邀请") {
+        await attempt(String(localized: "Couldn't prepare the invitation")) {
             try await AppServices.sync.share(ledgerId: ledger.id)
             AppServices.startSyncIfNeeded()
             inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
@@ -61,23 +61,23 @@ final class InviteModel {
     }
 
     func remove(_ member: MemberRow) async {
-        await attempt("没能移除成员") {
+        await attempt(String(localized: "Couldn't remove the member")) {
             try await AppServices.relay.removeMember(ledgerId: ledger.id, deviceId: member.id)
             try await reloadMembers()
         }
     }
 
     func revokeLinks() async {
-        await attempt("没能作废链接") {
+        await attempt(String(localized: "Couldn't revoke the links")) {
             try await AppServices.relay.revokeInvites(ledgerId: ledger.id)
             inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
-            Toast.show("旧链接已作废", detail: "之后发送的是新链接", style: .success)
+            Toast.show(String(localized: "Old links revoked"), detail: String(localized: "Links you send from now on are new"), style: .success)
         }
     }
 
     func leave() async -> Bool {
         var left = false
-        await attempt("没能退出") {
+        await attempt(String(localized: "Couldn't leave")) {
             try await AppServices.sync.leave(ledgerId: ledger.id)
             left = true
         }
@@ -97,7 +97,7 @@ final class InviteModel {
         }
         members = devices.map { device in
             let known = byActor[device.deviceId]
-            return MemberRow(id: device.deviceId, name: known?.name ?? "还没选名字", avatar: known?.avatar, isMe: device.deviceId == AppServices.actorId)
+            return MemberRow(id: device.deviceId, name: known?.name ?? String(localized: "No name chosen yet"), avatar: known?.avatar, isMe: device.deviceId == AppServices.actorId)
         }
     }
 

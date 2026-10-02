@@ -47,7 +47,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
@@ -63,7 +63,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
@@ -3123,7 +3123,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context_update>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>",
+                "text" : "<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>",
                 "type" : "text"
               }
             ],
@@ -3278,7 +3278,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<home>\n<current_user>小明</current_user>\nActive ledgers:\n- 冲绳 2026.10 (2026-10-09 to 2026-10-12): members 小明, 小林, 阿May; records JPY, settles CNY; description: 那霸+恩纳，自驾\n- 京都 2026.10 (2026-10-01 to 2026-10-04): members 小明, 小林, Alice; records JPY, settles CNY; the user owes 1400.38 CNY; description: 京都/大阪四日，住四条河原町\n</home>\n<cards>\n- card 499151013128429 (, accepted; ledger: 冲绳 2026.10)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<home>\n<current_user>小明</current_user>\nActive ledgers:\n- 冲绳 2026.10 (2026-10-09 to 2026-10-12): members 小明, 小林, 阿May; records JPY, settles CNY; description: 那霸+恩纳，自驾\n- 京都 2026.10 (2026-10-01 to 2026-10-04): members 小明, 小林, Alice; records JPY, settles CNY; the user owes 1400.38 CNY; description: 京都/大阪四日，住四条河原町\n</home>\n<cards>\n- card 499151013128429 (, accepted; ledger: 冲绳 2026.10)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -4860,7 +4860,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
@@ -4876,7 +4876,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
@@ -7579,7 +7579,7 @@
           {
             "content" : [
               {
-                "text" : "<overview>\n<ledger name=\"冲绳 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-09\" end=\"2026-10-12\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, 阿May</members>\n<exchange_rates>none set</exchange_rates>\n<categories>餐饮, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 交通, 机票, 打车, 自驾, 住宿, 门票, 签证保险, 购物, 手信, 娱乐, 医疗, 通讯</categories>\n<description>那霸+恩纳，自驾</description>\n<reference_conversation id=\"499150961170147\" note=\"Read-only. The home-screen chat where this ledger was created.\">\nuser: 下周和小林、阿May去冲绳，帮我建个账本\nassistant: 已生成新建账本卡片。\n</reference_conversation>\n</overview>",
+                "text" : "<overview>\n<ledger name=\"冲绳 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-09\" end=\"2026-10-12\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, 阿May</members>\n<exchange_rates>none set</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>那霸+恩纳，自驾</description>\n<reference_conversation id=\"499150961170147\" note=\"Read-only. The home-screen chat where this ledger was created.\">\nuser: 下周和小林、阿May去冲绳，帮我建个账本\nassistant: 已生成新建账本卡片。\n</reference_conversation>\n</overview>",
                 "type" : "text"
               }
             ],
@@ -7615,7 +7615,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
@@ -7631,7 +7631,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
@@ -7644,7 +7644,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"冲绳 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-09\" end=\"2026-10-12\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, 阿May</members>\n<exchange_rates>none set</exchange_rates>\n<categories>餐饮, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 交通, 机票, 打车, 自驾, 住宿, 门票, 签证保险, 购物, 手信, 娱乐, 医疗, 通讯</categories>\n<description>那霸+恩纳，自驾</description>\n<reference_conversation id=\"499150961170147\" note=\"Read-only. The home-screen chat where this ledger was created.\">\nuser: 下周和小林、阿May去冲绳，帮我建个账本\nassistant: 已生成新建账本卡片。\n</reference_conversation>\n</overview>\n<balances currency=\"CNY\">\nNo one owes anything yet.\nNo expenses recorded yet.\n</balances>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"冲绳 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-09\" end=\"2026-10-12\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, 阿May</members>\n<exchange_rates>none set</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>那霸+恩纳，自驾</description>\n<reference_conversation id=\"499150961170147\" note=\"Read-only. The home-screen chat where this ledger was created.\">\nuser: 下周和小林、阿May去冲绳，帮我建个账本\nassistant: 已生成新建账本卡片。\n</reference_conversation>\n</overview>\n<balances currency=\"CNY\">\nNo one owes anything yet.\nNo expenses recorded yet.\n</balances>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n</context>",
                   "type" : "text"
                 }
               ],

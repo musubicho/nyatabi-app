@@ -57,7 +57,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         offersImageCredits = false
         messages.append(Message(isUser: false, text: ""))
         if let reason = AISource.unavailableReason {
-            reply = "\(reason)；你也可以直接填写表单。"
+            reply = String(localized: "\(reason) You can also fill in the form yourself.")
             return
         }
         isRunning = true
@@ -138,7 +138,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                 }
                 switch outcome {
                 case ("complete", _): settleComplete()
-                case ("failed", let message): settleFailed(message ?? "没能完成，请重试")
+                case ("failed", let message): settleFailed(message ?? String(localized: "Couldn't finish. Please try again."))
                 default: settleStopped()
                 }
             } catch is CancellationError {
@@ -158,20 +158,20 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         if proposal != nil { revision += 1 }
         guard reply.isEmpty else { return }
         switch kind {
-        case .ledger: reply = proposal == nil ? "请补充想创建的账本信息。" : "已填入表单，可以继续修改或点「创建」。"
-        case .plan: reply = proposal == nil ? "说说要加的行程，或者发张截图。" : "已填入表单，确认后点「添加」。"
+        case .ledger: reply = proposal == nil ? String(localized: "Tell me more about the ledger you want to create.") : String(localized: "Filled in the form. Keep editing or tap Create.")
+        case .plan: reply = proposal == nil ? String(localized: "Describe the plan to add, or send a screenshot.") : String(localized: "Filled in the form. Check it and tap Add.")
         }
     }
 
     private func settleFailed(_ message: String) {
         LocalAgent.recover(from: message)
         proposal = nil
-        reply = "未修改表单：\(message)"
+        reply = String(localized: "The form wasn't changed: \(AgentFailure.text(message))")
     }
 
     private func settleStopped() {
         proposal = nil
-        reply = "已停止，表单未修改。"
+        reply = String(localized: "Stopped. The form wasn't changed.")
     }
 
     private func receive(_ value: Draft) throws {

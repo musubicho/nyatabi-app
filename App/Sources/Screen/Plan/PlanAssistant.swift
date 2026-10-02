@@ -17,7 +17,7 @@ struct PlanAssistantBar: View {
     @State private var photo: PhotosPickerItem?
 
     var body: some View {
-        FormAssistantPanel(assistant: assistant, title: "让饭团帮你填", placeholder: placeholder, available: available,
+        FormAssistantPanel(assistant: assistant, title: String(localized: "Let Musubi fill it in"), placeholder: placeholder, available: available,
                            compactSignIn: true, attachmentMenu: menu, text: $text,
                            send: { value in _ = send(value, images: []) },
                            onManual: {
@@ -32,7 +32,7 @@ struct PlanAssistantBar: View {
                 Task { @MainActor in
                     guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
                           let jpeg = LedgerViewController.receiptJPEG(image) else { return }
-                    guard send(text.isEmpty ? "从这张截图填写这一项" : text, images: [AgentImage(mimeType: "image/jpeg", data: jpeg)]) else { return }
+                    guard send(text.isEmpty ? String(localized: "Fill this in from the screenshot") : text, images: [AgentImage(mimeType: "image/jpeg", data: jpeg)]) else { return }
                     text = ""
                     if assistant.pendingSignIn != nil { UIApplication.shared.dismissKeyboard() }
                 }
@@ -40,7 +40,7 @@ struct PlanAssistantBar: View {
     }
 
     private var menu: UIMenu {
-        UIMenu(children: [UIAction(title: "从相册选截图", image: UIImage(systemName: "photo.on.rectangle")) { _ in pickingPhoto = true }])
+        UIMenu(children: [UIAction(title: String(localized: "Choose a Screenshot"), image: UIImage(systemName: "photo.on.rectangle")) { _ in pickingPhoto = true }])
     }
 
     private func send(_ value: String, images: [AgentImage]) -> Bool {

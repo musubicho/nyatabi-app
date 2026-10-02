@@ -78,10 +78,10 @@ private struct ReadOnlyBanner: View {
                 .foregroundStyle(.orange)
                 .frame(width: 32, height: 32)
                 .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
-            Text("你已不在成员中，只能查看")
+            Text("You're no longer a member and can only view")
                 .font(.footnote)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("删除本地副本", role: .destructive, action: onDiscard)
+            Button("Delete Local Copy", role: .destructive, action: onDiscard)
                 .font(.footnote.weight(.semibold))
         }
         .padding(.horizontal, Spacing.l)

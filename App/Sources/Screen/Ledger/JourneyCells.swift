@@ -36,7 +36,7 @@ struct PlanRowView: View {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                     Text(title).font(.body.weight(.semibold)).strikethrough(canceled).lineLimit(2)
                     Spacer(minLength: Spacing.xs)
-                    if canceled { Text("已取消").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
+                    if canceled { Text("Canceled").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
                 }
                 ForEach(details, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
@@ -56,8 +56,8 @@ struct PlanRowView: View {
 
     private var title: String {
         switch variant {
-        case .start where plan.kind == .lodging: "\(plan.title) 入住"
-        case .checkout: "\(plan.title) 退房"
+        case .start where plan.kind == .lodging: String(localized: "Check in at \(plan.title)")
+        case .checkout: String(localized: "Check out of \(plan.title)")
         default: plan.title
         }
     }
@@ -71,11 +71,11 @@ struct PlanRowView: View {
         let place = plan.placeId.flatMap { places[$0] }.map(Self.name)
         switch variant {
         case .night(let index, let count):
-            return [(["第 \(index) 晚 / 共 \(count) 晚", place].compactMap { $0 }).joined(separator: " · ")]
+            return [([String(localized: "Night \(index) of \(count)"), place].compactMap { $0 }).joined(separator: " · ")]
         case .checkout:
-            return [(["退房", place].compactMap { $0 }).joined(separator: " · ")]
+            return [([String(localized: "Check-out"), place].compactMap { $0 }).joined(separator: " · ")]
         case .start where plan.kind == .lodging:
-            return [([nights.map { "住 \($0) 晚" }, place, plan.confirmation.map { "订单号 \($0)" }].compactMap { $0 }).joined(separator: " · ")]
+            return [([nights.map { String(localized: "Stay \($0) nights") }, place, plan.confirmation.map { String(localized: "Confirmation \($0)") }].compactMap { $0 }).joined(separator: " · ")]
         case .start where plan.kind.isTransport:
             let destination = plan.endPlaceId.flatMap { places[$0] }.map(Self.name)
             var lines = [[place, destination].compactMap { $0 }.joined(separator: " → ")].filter { !$0.isEmpty }
@@ -89,12 +89,12 @@ struct PlanRowView: View {
 
     private var arrival: String? {
         guard let endTime = plan.endTime else { return nil }
-        var text = "\(endTime) 到达"
+        var text = String(localized: "Arrives \(endTime)")
         let zone = plan.endTimeZone ?? plan.timeZone
-        if let zone, zone != ledgerTimeZone, let name = TimeZone(identifier: zone)?.localizedName(for: .shortGeneric, locale: Locale(identifier: "zh_Hans")) {
-            text += "（\(name)）"
+        if let zone, zone != ledgerTimeZone, let name = TimeZone(identifier: zone)?.localizedName(for: .shortGeneric, locale: .current) {
+            text += " (\(name))"
         }
-        if let start = plan.startDate, let end = plan.endDate, let days = LocalClock.days(from: start, to: end), days > 0 { text += " +\(days) 天" }
+        if let start = plan.startDate, let end = plan.endDate, let days = LocalClock.days(from: start, to: end), days > 0 { text += " " + String(localized: "+\(days) days") }
         if let seat = plan.confirmation { text += " · \(seat)" }
         return text
     }
@@ -125,7 +125,7 @@ struct LinkedExpenseRowView: View {
 
     private var label: String {
         let zone = TimeZone(identifier: row.timeZone) ?? .current
-        var parts = [row.merchant, row.consumerCount > 1 ? "\(row.consumerCount) 人分摊" : "个人"]
+        var parts = [row.merchant, row.consumerCount > 1 ? String(localized: "Shared by \(row.consumerCount)") : String(localized: "Personal")]
         if LocalClock.string(row.occurredAt, in: zone) != planDate { parts.append(ExpenseDates.day(row.occurredAt, timeZone: zone)) }
         return parts.joined(separator: " · ")
     }
@@ -153,7 +153,7 @@ struct JourneyDayHeaderView: View {
         HStack(alignment: .center, spacing: Spacing.s) {
             Text(LocalClock.day(date).map(DayHeaderView.label(for:)) ?? date).foregroundStyle(Color(uiColor: .label))
             if let tripDay {
-                Text("第\(KanjiNumber.string(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
+                Text(TripDayText.day(tripDay)).font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
             }
             Spacer(minLength: 0)
             Text(totals.map(\.formatted).joined(separator: " · ")).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
@@ -163,7 +163,7 @@ struct JourneyDayHeaderView: View {
                         .background(Color.cardBackground, in: Circle())
                 }
                 .foregroundStyle(Color.accentColor)
-                .accessibilityLabel("在这天添加行程")
+                .accessibilityLabel("Add a plan on this day")
             }
         }
         .font(.footnote.weight(.medium))
@@ -176,8 +176,9 @@ struct EmptyDayView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(daytimeOnly ? "白天还没安排 · " : "还没安排 · ").foregroundStyle(.secondary)
-            Text("添加行程").foregroundStyle(Color.accentColor).fontWeight(.medium)
+            Text(daytimeOnly ? "Daytime not planned" : "Not planned").foregroundStyle(.secondary)
+            Text(verbatim: " · ").foregroundStyle(.secondary)
+            Text("Add Plan").foregroundStyle(Color.accentColor).fontWeight(.medium)
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, minHeight: 28)
@@ -193,9 +194,9 @@ struct BlankRunView: View {
     var body: some View {
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(Self.short(first)) – \(Self.short(last)) · \(count) 天还没安排").font(.subheadline.weight(.medium))
+                Text(verbatim: "\(DayFormat.range(first, last) ?? "") · \(String(localized: "\(count) days not planned"))").font(.subheadline.weight(.medium))
                 if !stays.isEmpty {
-                    Text("住在 \(stays.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: "、"))")
+                    Text("Staying in \(stays.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.formatted(.list(type: .and)))")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -205,10 +206,5 @@ struct BlankRunView: View {
         .frame(minHeight: 28)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("journey-blank-run")
-    }
-
-    private static func short(_ date: String) -> String {
-        guard let day = LocalClock.day(date), let month = day.month, let dayOfMonth = day.day else { return date }
-        return "\(month)/\(dayOfMonth)"
     }
 }

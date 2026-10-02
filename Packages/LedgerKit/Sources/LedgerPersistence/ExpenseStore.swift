@@ -7,8 +7,8 @@ public enum ExpenseStoreError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notFound: "这笔消费不存在或已删除"
-        case .versionConflict: "这笔消费已在别处修改，请重新打开后再改"
+        case .notFound: String(localized: "This expense doesn't exist or was deleted", bundle: .module)
+        case .versionConflict: String(localized: "This expense was changed elsewhere. Reopen it before editing.", bundle: .module)
         }
     }
 }

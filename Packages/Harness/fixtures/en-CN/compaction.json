@@ -35,7 +35,7 @@
           {
             "content" : [
               {
-                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
+                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
                 "type" : "text"
               }
             ],
@@ -59,7 +59,7 @@
           {
             "content" : [
               {
-                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>",
+                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
             ],
@@ -71,7 +71,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
+                "text" : "<user_context>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
@@ -87,7 +87,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
+                  "text" : "<user_context>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
@@ -100,7 +100,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -1190,7 +1190,7 @@
           {
             "content" : [
               {
-                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
+                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
                 "type" : "text"
               }
             ],
@@ -1214,7 +1214,7 @@
           {
             "content" : [
               {
-                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>",
+                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
             ],
@@ -1226,7 +1226,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context_update>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>",
+                "text" : "<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>",
                 "type" : "text"
               }
             ],
@@ -1549,7 +1549,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n<user_context_update>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -3273,7 +3273,7 @@
           {
             "content" : [
               {
-                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
+                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
                 "type" : "text"
               }
             ],
@@ -3297,7 +3297,7 @@
           {
             "content" : [
               {
-                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>",
+                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
             ],
@@ -3309,7 +3309,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
+                "text" : "<user_context>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
@@ -3325,7 +3325,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
+                  "text" : "<user_context>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
@@ -3351,7 +3351,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -5198,7 +5198,7 @@
           {
             "content" : [
               {
-                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
+                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
                 "type" : "text"
               }
             ],
@@ -5222,7 +5222,7 @@
           {
             "content" : [
               {
-                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>",
+                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
             ],
@@ -5234,7 +5234,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context_update>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>",
+                "text" : "<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>",
                 "type" : "text"
               }
             ],
@@ -5414,7 +5414,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n<user_context_update>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -7365,7 +7365,7 @@
           {
             "content" : [
               {
-                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
+                "text" : "<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>",
                 "type" : "text"
               }
             ],
@@ -7389,7 +7389,7 @@
           {
             "content" : [
               {
-                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>",
+                "text" : "<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
             ],
@@ -7401,7 +7401,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
+                "text" : "<user_context>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
@@ -7417,7 +7417,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<user_context>\n<response_language>en-CN</response_language>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
+                  "text" : "<user_context>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
@@ -7443,7 +7443,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>餐饮, 交通, 住宿, 购物, 饮品, 便利店, 酒水, 甜品, 外卖, 买菜, 日用, 机票, 打车, 自驾, 门票, 签证保险, 手信, 娱乐, 医疗, 通讯</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n- Paid lodging: 三井花园酒店 10/1–10/4\n</plans>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n</context>",
                   "type" : "text"
                 }
               ],

@@ -146,9 +146,9 @@ public enum LedgerInputError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .emptyName: "名字不能为空"
-        case .unknownMe: "还不知道你是谁，请先填写你的名字"
-        case .invalidDates: "日期格式不对，或结束早于开始"
+        case .emptyName: String(localized: "The name can't be empty", bundle: .module)
+        case .unknownMe: String(localized: "We don't know who you are yet. Please enter your name first.", bundle: .module)
+        case .invalidDates: String(localized: "Invalid dates, or the end is before the start", bundle: .module)
         }
     }
 }

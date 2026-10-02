@@ -1,6 +1,7 @@
 import { currencyExponent } from '../format.ts';
 import { caseInsensitiveEqual, graphemeCount, trimSwift } from '../foundation.ts';
 import type { Env, LedgerFacts, LedgerReader, Row, ToolOutcome } from '../ports.ts';
+import { CATEGORY_IDS } from '../ledger/context.ts';
 import { PLAN_CHANGE_ACTIONS } from './definitions.ts';
 import { isLedgerDay, parseExpenseDate } from './dates.ts';
 import { isGuest } from '../ledger/facts.ts';
@@ -135,7 +136,9 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const endsAt = optionalString(proposal, 'ends_at');
   const originalAmount = optionalString(proposal, 'original_amount');
   const originalCurrency = optionalString(proposal, 'original_currency');
-  for (const key of ['category', 'note']) optionalString(proposal, key);
+  optionalString(proposal, 'note');
+  const category = optionalString(proposal, 'category');
+  if (category !== undefined && !CATEGORY_IDS.includes(category)) fail(`category must be one of: ${CATEGORY_IDS.join(', ')}`);
   validateExpensePlan(proposal, facts);
   if (proposal.place !== undefined && proposal.place !== null) {
     const place = object(proposal.place);
@@ -432,7 +435,7 @@ export const CARD_TOOLS = new Set(['propose_expense', 'propose_repayment', 'prop
 
 export async function validateTool(name: string, args: unknown, context: Context): Promise<ToolOutcome> {
   const conversation = await context.reader.conversation(context.conversationId);
-  if (!conversation) throw new Error('Agent 消息格式或顺序无效');
+  if (!conversation) throw new Error('Agent message has an invalid format or order');
   const scope = conversation.scope as 'home' | 'ledger';
   const ledgerId = (conversation.ledgerId as string | null) ?? null;
   try {

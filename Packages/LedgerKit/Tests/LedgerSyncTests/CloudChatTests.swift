@@ -85,7 +85,7 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     #expect(chat.quota == CloudQuota(isPro: false, resetsAt: Date(timeIntervalSince1970: 1_792_000_000)))
     let rows = try harness.messages(chat)
     #expect(rows.map(\.status) == [.complete, .failed])
-    #expect(rows[1].error == "本月免费 AI 额度已用完")
+    #expect(rows[1].error == "quotaExceeded")
     chat.clearQuota()
     #expect(chat.quota == nil)
 }
@@ -150,7 +150,7 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     try await waitUntil { harness.server.connections.first?.sent.contains { $0["type"] as? String == "turn.start" } == true }
     chat.stop()
     try await waitUntil { !chat.isRunning }
-    #expect(try harness.messages(chat).last?.error == "已停止")
+    #expect(try harness.messages(chat).last?.error == "aborted")
 }
 
 @MainActor @Test func aCardAcceptRejectedForAnExpiredSessionStaysQueued() async throws {

@@ -1,0 +1,172 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@. Resets %@. You can still record expenses manually.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@. Resets %2$@. You can still record expenses manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@重置。仍可手动记账。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@。%2$@ にリセットされます。手動での記録はできます。"
+          }
+        }
+      }
+    },
+    "AI is temporarily unavailable": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 暂不可用"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI は一時的に利用できません"
+          }
+        }
+      }
+    },
+    "AI quota for this period is used up": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本期 AI 额度已用完"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の AI 枠を使い切りました"
+          }
+        }
+      }
+    },
+    "LobeHub has no available models": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LobeHub で利用できるモデルがありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LobeHub 没有可用的模型"
+          }
+        }
+      }
+    },
+    "LobeHub is unavailable. Please try again later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LobeHub は現在利用できません。後でもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LobeHub 暂不可用，稍后再试"
+          }
+        }
+      }
+    },
+    "No network connection. Connect and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワークに接続できません。接続してからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络不可用，请联网后重试"
+          }
+        }
+      }
+    },
+    "Photo recognitions for this period are used up": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本期图片识别额度不足"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の写真読み取り枠を使い切りました"
+          }
+        }
+      }
+    },
+    "Sign-in expired. Please sign in again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录已过期，请重新登录"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインの期限が切れました。もう一度サインインしてください。"
+          }
+        }
+      }
+    },
+    "Today's free photo recognitions are used up": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日免费图片识别额度不足"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の無料写真読み取り枠を使い切りました"
+          }
+        }
+      }
+    },
+    "Your LobeHub sign-in expired. Please sign in again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LobeHub のサインインの期限が切れました。もう一度サインインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LobeHub 登录已过期，请重新登录"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

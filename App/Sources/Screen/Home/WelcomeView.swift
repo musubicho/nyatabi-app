@@ -18,11 +18,11 @@ struct WelcomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 Text("Musubicho").font(.custom("HiraMinProN-W6", size: 34)).accessibilityAddTraits(.isHeader)
-                Text("出门旅行还是日常消费，钱都帮你记好、分好。").foregroundStyle(.secondary)
+                Text("Whether you're traveling or just living, your spending gets recorded and split.").foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     HStack(spacing: Spacing.m) {
-                        Text("怎么称呼")
-                        TextField("你的名字", text: $name)
+                        Text("Your name")
+                        TextField("Your name", text: $name)
                             .multilineTextAlignment(.trailing)
                             .focused($nameFocused)
                             .submitLabel(.done)
@@ -30,16 +30,16 @@ struct WelcomeView: View {
                     }
                     .modifier(CapsuleField())
                     if nameMissing {
-                        Text("先告诉我怎么称呼你").font(.footnote).foregroundStyle(.red)
+                        Text("Tell me what to call you first").font(.footnote).foregroundStyle(.red)
                             .padding(.horizontal, Spacing.l)
                             .accessibilityIdentifier("welcome-name-missing")
                     }
                 }
                 .padding(.top, Spacing.xl)
-                option(.trip, title: "一起旅行", detail: "排行程、路上拍小票记账、回来 AA", symbol: "airplane", id: "welcome-trip")
-                option(.daily, title: "日常记账", detail: "随手记一笔，看本月花了多少；也能和同住的人 AA", symbol: "yensign", id: "welcome-daily")
+                option(.trip, title: "Travel Together", detail: "Plan the trip, snap receipts on the way, split costs when you're back", symbol: "airplane", id: "welcome-trip")
+                option(.daily, title: "Everyday Spending", detail: "Jot down expenses and see what you spent this month; split with housemates too", symbol: "yensign", id: "welcome-daily")
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
-                Text("两样都能用，以后随时加").font(.footnote).foregroundStyle(.secondary)
+                Text("You can use both and add either anytime").font(.footnote).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                     .padding(.top, Spacing.s)
             }
@@ -54,7 +54,7 @@ struct WelcomeView: View {
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private func option(_ choice: Choice, title: String, detail: String, symbol: String, id: String) -> some View {
+    private func option(_ choice: Choice, title: LocalizedStringKey, detail: LocalizedStringKey, symbol: String, id: String) -> some View {
         Button { choose(choice) } label: {
             HStack(spacing: Spacing.m) {
                 IconTile(symbol: symbol, color: .accentColor)

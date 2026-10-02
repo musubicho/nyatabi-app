@@ -3,13 +3,13 @@ import LedgerDomain
 enum PlanStyle {
     static func label(for kind: PlanKind) -> String {
         switch kind {
-        case .flight: "航班"
-        case .train: "火车"
-        case .bus: "巴士"
-        case .lodging: "住宿"
-        case .meal: "餐饮"
-        case .sight: "游玩"
-        case .other: "其他"
+        case .flight: String(localized: "Flight")
+        case .train: String(localized: "Train")
+        case .bus: String(localized: "Bus")
+        case .lodging: String(localized: "Lodging")
+        case .meal: String(localized: "Meal")
+        case .sight: String(localized: "Sightseeing")
+        case .other: String(localized: "Other")
         }
     }
 

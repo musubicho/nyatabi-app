@@ -26,15 +26,15 @@ enum ChatScope {
 
     var placeholder: String {
         switch self {
-        case .home: "想去哪、几天、和谁…"
-        case .ledger(let ledger): ledger.isTrip ? "记一笔，或问问行程…" : "记一笔，比如「午饭 35」"
+        case .home: String(localized: "Where to, how many days, with whom…")
+        case .ledger(let ledger): ledger.isTrip ? String(localized: "Add an expense, or ask about the trip…") : String(localized: "Add an expense, like “lunch 35”")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .home: "首页对话"
-        case .ledger(let ledger): ledger.noun + "对话"
+        case .home: String(localized: "Home chat")
+        case .ledger(let ledger): ledger.isTrip ? String(localized: "Trip chat") : String(localized: "Ledger chat")
         }
     }
 }

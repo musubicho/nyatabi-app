@@ -30,7 +30,7 @@ final class ExpenseFilterBar: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        search.placeholder = "搜索商户、地点、成员"
+        search.placeholder = String(localized: "Search merchants, places, members")
         search.borderStyle = .none
         search.backgroundColor = .cardBackground
         search.layer.cornerRadius = 18
@@ -97,22 +97,22 @@ final class ExpenseFilterBar: UIView {
         let names = Dictionary(options.members.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let memberCount = filter.payers.count + filter.consumers.count
         let memberTitle = switch (filter.payers.count, filter.consumers.count) {
-        case (0, 0): "成员"
-        case (1, 0): "\(names[filter.payers.first!] ?? "")付的"
-        case (0, 1): "\(names[filter.consumers.first!] ?? "")分摊"
-        default: "成员 · \(memberCount)"
+        case (0, 0): String(localized: "Members")
+        case (1, 0): String(localized: "Paid by \(names[filter.payers.first!] ?? "")")
+        case (0, 1): String(localized: "Shared by \(names[filter.consumers.first!] ?? "")")
+        default: String(localized: "Members · \(memberCount)")
         }
         style(memberChip, title: memberTitle, active: memberCount > 0, menu: true)
         memberChip.menu = memberMenu()
 
-        let categoryTitle = filter.categories.count == 1 ? Self.categoryName(filter.categories.first!) : filter.categories.isEmpty ? "分类" : "分类 · \(filter.categories.count)"
+        let categoryTitle = filter.categories.count == 1 ? Self.categoryName(filter.categories.first!) : filter.categories.isEmpty ? String(localized: "Category") : String(localized: "Category · \(filter.categories.count)")
         style(categoryChip, title: categoryTitle, active: !filter.categories.isEmpty, menu: true)
         categoryChip.menu = categoryMenu()
 
-        style(dayChip, title: filter.day.map(DayHeaderView.label(for:)) ?? "日期", active: filter.day != nil, menu: true)
+        style(dayChip, title: filter.day.map(DayHeaderView.label(for:)) ?? String(localized: "Date"), active: filter.day != nil, menu: true)
         dayChip.menu = dayMenu()
 
-        style(mineChip, title: "与我有关", active: filter.mineOnly, menu: false)
+        style(mineChip, title: String(localized: "Involves Me"), active: filter.mineOnly, menu: false)
         mineChip.isHidden = !options.hasMe
 
         if search.text != filter.query { search.text = filter.query }
@@ -134,7 +134,7 @@ final class ExpenseFilterBar: UIView {
             })
         }
         return menu(clearing: filter.payers.isEmpty && filter.consumers.isEmpty ? nil : { $0.payers = []; $0.consumers = [] },
-                    [group("谁付的", \.payers), group("谁分摊", \.consumers)])
+                    [group(String(localized: "Paid By"), \.payers), group(String(localized: "Shared By"), \.consumers)])
     }
 
     private func categoryMenu() -> UIMenu {
@@ -146,7 +146,7 @@ final class ExpenseFilterBar: UIView {
     }
 
     private func dayMenu() -> UIMenu {
-        let all = UIAction(title: "全部日期", state: filter.day == nil ? .on : .off) { [weak self] _ in self?.update { $0.day = nil } }
+        let all = UIAction(title: String(localized: "All Dates"), state: filter.day == nil ? .on : .off) { [weak self] _ in self?.update { $0.day = nil } }
         return UIMenu(options: .singleSelection, children: [all] + options.days.map { day in
             UIAction(title: DayHeaderView.label(for: day), state: filter.day == day ? .on : .off) { [weak self] _ in
                 self?.update { $0.day = day }
@@ -156,7 +156,7 @@ final class ExpenseFilterBar: UIView {
 
     private func menu(clearing clear: ((inout ExpenseFilter) -> Void)?, _ children: [UIMenuElement]) -> UIMenu {
         guard let clear else { return UIMenu(children: children) }
-        let reset = UIAction(title: "清除", image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { [weak self] _ in self?.update(clear) }
+        let reset = UIAction(title: String(localized: "Clear"), image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { [weak self] _ in self?.update(clear) }
         return UIMenu(children: [UIMenu(options: .displayInline, children: [reset])] + children)
     }
 
@@ -187,6 +187,6 @@ final class ExpenseFilterBar: UIView {
     }
 
     static func categoryName(_ category: String) -> String {
-        category == ExpenseFilter.uncategorized ? "未分类" : category
+        category == ExpenseFilter.uncategorized ? String(localized: "Uncategorized") : CategoryPresets.displayName(for: category) ?? category
     }
 }

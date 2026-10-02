@@ -38,18 +38,18 @@ public struct ReceiptStatus: FetchableRecord, Sendable {
         hasProposal = row["hasProposal"]
     }
     public var title: String {
-        if receipt.expenseId != nil { return "已记账" }
-        if receipt.planId != nil { return "已更新行程" }
-        if hasProposal { return "识别好了，等你确认" }
-        if runStatus == "running" { return "正在识别…" }
-        if runStatus == nil { return "待识别" }
-        return "没认出来"
+        if receipt.expenseId != nil { return String(localized: "Recorded", bundle: .module) }
+        if receipt.planId != nil { return String(localized: "Plan updated", bundle: .module) }
+        if hasProposal { return String(localized: "Read and waiting for you to confirm", bundle: .module) }
+        if runStatus == "running" { return String(localized: "Reading…", bundle: .module) }
+        if runStatus == nil { return String(localized: "Waiting to be read", bundle: .module) }
+        return String(localized: "Couldn't read it", bundle: .module)
     }
 
     public func failureDetail(reply: String?) -> String? {
         let code = (error ?? "").lowercased()
-        if code == "interrupted" { return "识别被打断了" }
-        if runStatus == "aborted" || code == "aborted" || code.contains("cancel") { return "识别已停止" }
+        if code == "interrupted" { return String(localized: "Reading was interrupted", bundle: .module) }
+        if runStatus == "aborted" || code == "aborted" || code.contains("cancel") { return String(localized: "Reading stopped", bundle: .module) }
         return AgentFailure.known(error) ?? reply
     }
 }

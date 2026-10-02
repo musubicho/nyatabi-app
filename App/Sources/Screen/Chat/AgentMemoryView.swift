@@ -23,16 +23,16 @@ struct AgentMemoryView: View {
         List {
             if !account.isSignedIn || AISource.sessionToken == nil {
                 Section {
-                    emptyState("登录后，饭团会记住你", detail: "聊天里说过的忌口、过敏和旅行习惯会被记下，推荐和安排时自动照顾到。") {
-                        Button("登录") { showsLogin = true }
+                    emptyState("Sign in and Musubi will remember you", detail: "Food restrictions, allergies, and travel habits you mention in chats are saved and taken into account in recommendations and plans.") {
+                        Button("Sign In") { showsLogin = true }
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
                     }
                 }
             } else if !AISource.isCloud {
                 Section {
-                    emptyState("当前的 AI 来源不保存记忆", detail: "切换到 Musubicho Cloud 后，聊天里说过的偏好会被记住。") {
-                        Button("切换到 Musubicho Cloud") { choice = AISource.cloud.rawValue }
+                    emptyState("This AI source doesn't save memories", detail: "Switch to Musubicho Cloud and preferences you mention in chats will be remembered.") {
+                        Button("Switch to Musubicho Cloud") { choice = AISource.cloud.rawValue }
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
                     }
@@ -40,7 +40,7 @@ struct AgentMemoryView: View {
             } else {
                 Section {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text("饭团从聊天里记下这些，用来推荐和安排。只有你能看到。").foregroundStyle(.secondary)
+                        Text("Musubi saved these from your chats to use in recommendations and plans. Only you can see them.").foregroundStyle(.secondary)
                         if let error { Text(error).foregroundStyle(.red) }
                     }
                     .font(.footnote)
@@ -48,17 +48,17 @@ struct AgentMemoryView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
                 }
                 if mine.isEmpty {
-                    Section { emptyState("还没有保存的记忆", detail: "聊天时提到忌口、过敏或旅行习惯，饭团会自动记下。") }
+                    Section { emptyState("No saved memories yet", detail: "Mention food restrictions, allergies, or travel habits in a chat and Musubi will save them automatically.") }
                 }
                 if !pending.isEmpty {
                     Section {
                         ForEach(pending) { pendingRow($0) }
                     } header: {
-                        Label("待你确认 · \(pending.count)", systemImage: "sparkles").foregroundStyle(Color.kin)
+                        Label("Needs your review · \(pending.count)", systemImage: "sparkles").foregroundStyle(Color.kin)
                     }
                 }
-                section("每次都用", footer: "每次聊天都告诉饭团，推荐和安排时一定会避开或照顾到。", confirmed.filter(\.resident))
-                section("聊到相关的事才用", footer: "只在那类话题里告诉饭团，其他时候不会用到。", confirmed.filter { !$0.resident })
+                section("Always Used", footer: "Shared with Musubi in every chat, so recommendations and plans always take it into account.", confirmed.filter(\.resident))
+                section("Used When Relevant", footer: "Shared with Musubi only when that kind of topic comes up; not used otherwise.", confirmed.filter { !$0.resident })
                 Section { companionsLink }
                 if let status = BillingModel.shared.status { quota(status) }
             }
@@ -67,7 +67,7 @@ struct AgentMemoryView: View {
         .scrollContentBackground(.hidden)
         .background(Color.pageBackground)
         .listSectionSpacing(Spacing.l)
-        .navigationTitle("记忆")
+        .navigationTitle("Memories")
         .task(id: account.isSignedIn) { await reload() }
         .refreshable { await reload() }
         .sheet(isPresented: $showsLogin) { LoginView { showsLogin = false } }
@@ -77,7 +77,7 @@ struct AgentMemoryView: View {
     }
 
     @ViewBuilder
-    private func section(_ title: String, footer: String, _ rows: [CloudMemory]) -> some View {
+    private func section(_ title: LocalizedStringKey, footer: LocalizedStringKey, _ rows: [CloudMemory]) -> some View {
         if !rows.isEmpty {
             Section {
                 ForEach(rows) { row($0) }
@@ -102,8 +102,8 @@ struct AgentMemoryView: View {
                     if groups.isEmpty { IconTile(symbol: "person.2.fill", color: .kin) }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("同行人的记忆").font(.body.weight(.medium))
-                    Text(groups.isEmpty ? "在账本里提到同行人的忌口、过敏会记在这里" : "\(people) 人 · \(count) 条 · 账本成员都能看到")
+                    Text("Companion Memories").font(.body.weight(.medium))
+                    Text(groups.isEmpty ? String(localized: "Companions' food restrictions and allergies mentioned in a ledger are saved here") : [String(localized: "\(people) people"), String(localized: "\(count) items"), String(localized: "visible to ledger members")].joined(separator: " · "))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -115,24 +115,24 @@ struct AgentMemoryView: View {
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("本期记忆额度").font(.subheadline)
+                    Text("Memory quota this period").font(.subheadline)
                     Spacer()
-                    Text("\(status.memoryPercentUsed)%").font(.system(.footnote, design: .rounded, weight: .semibold)).monospacedDigit()
-                    Text("· \(status.resetsAt.formatted(MemoryLabels.monthDay))重置").font(.footnote).foregroundStyle(.secondary)
+                    Text(status.memoryPercentUsed, format: .percent).font(.system(.footnote, design: .rounded, weight: .semibold)).monospacedDigit()
+                    Text("· resets \(status.resetsAt.formatted(MemoryLabels.monthDay))").font(.footnote).foregroundStyle(.secondary)
                 }
                 ProgressView(value: Double(min(status.memoryPercentUsed, 100)), total: 100).tint(Color.kin)
-                Text(status.memoryPercentUsed >= 100 ? "本期额度已用完。聊天照常，只是不再记新的。" : "用完后聊天照常，只是不再记新的。")
+                Text(status.memoryPercentUsed >= 100 ? "This period's quota is used up. Chat works as usual; new memories just aren't saved." : "Once it's used up, chat works as usual; new memories just aren't saved.")
                     .font(.caption).foregroundStyle(status.memoryPercentUsed >= 100 ? .orange : .secondary)
             }
             .listRowBackground(Color.cardBackground)
         }
     }
 
-    private func emptyState(_ title: String, detail: String) -> some View {
+    private func emptyState(_ title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
         emptyState(title, detail: detail) { EmptyView() }
     }
 
-    private func emptyState(_ title: String, detail: String, @ViewBuilder actions: () -> some View) -> some View {
+    private func emptyState(_ title: LocalizedStringKey, detail: LocalizedStringKey, @ViewBuilder actions: () -> some View) -> some View {
         ContentUnavailableView {
             Label {
                 Text(title)
@@ -154,7 +154,7 @@ struct AgentMemoryView: View {
                     IconTile(symbol: MemoryLabels.symbol(memory.dimension), color: .kin)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(memory.text).font(.body.weight(.medium)).foregroundStyle(.primary)
-                        Text(memory.observations < 2 ? "只提到过 1 次，确认或再提到一次才会用" : "提到过 \(memory.observations) 次，已在用")
+                        Text(memory.observations < 2 ? String(localized: "Mentioned once. Used after you confirm or mention it again.") : String(localized: "Mentioned \(memory.observations) times · in use"))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
@@ -164,10 +164,10 @@ struct AgentMemoryView: View {
             .buttonStyle(.plain)
             HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("不对，忘记") { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
+                Button("No, Forget It") { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
                     .buttonStyle(.bordered)
                     .tint(.secondary)
-                Button("对，记住") { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } }
+                Button("Yes, Remember") { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } }
                     .buttonStyle(.borderedProminent)
             }
             .buttonBorderShape(.capsule)
@@ -201,19 +201,19 @@ struct AgentMemoryView: View {
         .buttonStyle(.plain)
         .listRowBackground(Color.cardBackground)
         .swipeActions(edge: .trailing) {
-            Button("忘记", role: .destructive) { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
+            Button("Forget", role: .destructive) { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
         }
     }
 
     private func scope(_ memory: CloudMemory) -> String? {
         var parts: [String] = []
-        if memory.lifetime == "trip", let ledger = memory.ledgerId { parts.append(ledgerNames[ledger] ?? "本次旅行") }
-        if let expiresAt = memory.expiresAt { parts.append("至 \(Date(timeIntervalSince1970: expiresAt / 1000).formatted(MemoryLabels.monthDay))") }
+        if memory.lifetime == "trip", let ledger = memory.ledgerId { parts.append(ledgerNames[ledger] ?? String(localized: "This trip")) }
+        if let expiresAt = memory.expiresAt { parts.append(MemoryLabels.until(expiresAt)) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func place(_ memory: CloudMemory) -> String? {
-        memory.ledgerId.map { ledgerNames[$0] ?? "已删除的账本" }
+        memory.ledgerId.map { ledgerNames[$0] ?? String(localized: "Deleted ledger") }
     }
 
     private func sorted(_ list: [CloudMemory]) -> [CloudMemory] {
@@ -228,7 +228,7 @@ struct AgentMemoryView: View {
             if let index = result.firstIndex(where: { $0.id == id }) {
                 result[index].memories.append(memory)
             } else {
-                let name = memory.subjectParticipantId.flatMap { participantNames[$0] } ?? "同行人"
+                let name = memory.subjectParticipantId.flatMap { participantNames[$0] } ?? String(localized: "Companion")
                 result.append(.init(id: id, ledger: place(memory) ?? "", name: name, memories: [memory]))
             }
         }
@@ -261,7 +261,7 @@ struct AgentMemoryView: View {
 final class AgentMemoryViewController: UIHostingController<AgentMemoryView> {
     init() {
         super.init(rootView: AgentMemoryView())
-        title = "记忆"
+        title = String(localized: "Memories")
     }
 
     @available(*, unavailable)

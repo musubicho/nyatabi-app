@@ -39,11 +39,17 @@ extension LedgerViewController {
     }
 
     func openStats() {
-        let title = ledger.isTrip ? "统计" : "统计 · \(monthLabel(now: Date()))"
+        let title = ledger.isTrip ? String(localized: "Stats") : String(localized: "Stats · \(monthLabel(now: Date()))")
         navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id, range: monthRange, title: title), animated: true)
     }
 
     private func monthLabel(now: Date) -> String {
-        LedgerMonth(now, in: monthZone).year == selectedMonth.year ? "\(selectedMonth.month)月" : "\(selectedMonth.year)年\(selectedMonth.month)月"
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = monthZone
+        guard let date = calendar.date(from: DateComponents(year: selectedMonth.year, month: selectedMonth.month, day: 1)) else { return "" }
+        var style = Date.FormatStyle.dateTime.month(.abbreviated)
+        if LedgerMonth(now, in: monthZone).year != selectedMonth.year { style = style.year() }
+        style.timeZone = monthZone
+        return date.formatted(style)
     }
 }

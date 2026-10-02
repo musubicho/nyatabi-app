@@ -10,7 +10,7 @@ enum AgentProviderKind: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .anthropic: "Anthropic"
-        case .openai: "OpenAI 兼容"
+        case .openai: String(localized: "OpenAI Compatible")
         }
     }
 

@@ -40,7 +40,7 @@ struct MemoryWrittenView: View {
             if !saved.isEmpty { card }
             ForEach(items.filter { $0.op == "delete" }) { forgotten($0) }
             ForEach(items.filter(\.isGuess)) { item in
-                Label("推测：\(item.label) · 再提到一次才会用", systemImage: "bookmark")
+                Label("Inferred: \(item.label) · used once you mention it again", systemImage: "bookmark")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)
@@ -60,9 +60,9 @@ struct MemoryWrittenView: View {
                     .foregroundStyle(Color.kin)
                     .frame(width: 24, height: 24)
                     .background(Color.kin.opacity(0.16), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text("记下了 \(saved.count) 条").font(.footnote.weight(.semibold))
+                Text("Saved \(saved.count) memories").font(.footnote.weight(.semibold))
                 Spacer()
-                Button("管理", action: onManage).font(.footnote)
+                Button("Manage", action: onManage).font(.footnote)
             }
             ForEach(saved) { item in
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
@@ -80,15 +80,15 @@ struct MemoryWrittenView: View {
 
     private func detail(_ item: MemoryNotice) -> String {
         switch item.op ?? "" {
-        case "update": return "已更新"
-        case "reinforce": return "又提到一次"
+        case "update": return String(localized: "Updated")
+        case "reinforce": return String(localized: "Mentioned again")
         default: break
         }
-        if item.subject != nil { return "账本成员可见" }
+        if item.subject != nil { return String(localized: "Visible to ledger members") }
         return switch item.lifetime {
-        case "trip": "本次旅行"
-        case "recent": "近期"
-        default: "长期"
+        case "trip": String(localized: "This trip")
+        case "recent": String(localized: "Recent")
+        default: String(localized: "Long-term")
         }
     }
 
@@ -96,9 +96,9 @@ struct MemoryWrittenView: View {
         let back = restored.contains(item.id)
         return HStack(spacing: 6) {
             Image(systemName: back ? "bookmark" : "bookmark.slash").font(.caption)
-            Text(back ? "已恢复：\(item.label)" : "已忘记：\(item.label)")
+            Text(back ? "Restored: \(item.label)" : "Forgot: \(item.label)")
             if !back {
-                Button("撤销") {
+                Button("Undo") {
                     Task {
                         error = await MemoryActions.run { try await $0.restoreMemory(sessionToken: $1, id: item.id) }
                         if error == nil { restored.insert(item.id) }
@@ -138,7 +138,7 @@ struct MemoryUsedView: View {
             } label: {
                 HStack(spacing: Spacing.s) {
                     Image(systemName: "bookmark.fill").foregroundStyle(Color.kin)
-                    Text("参考了 \(items.count) 条记忆")
+                    Text("Used \(items.count) memories")
                     Spacer()
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
                 }
@@ -149,7 +149,7 @@ struct MemoryUsedView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(expanded ? "已展开" : "已收起")
+            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
             if expanded {
                 Divider().overlay(hairline)
                 VStack(spacing: 0) {
@@ -171,11 +171,11 @@ struct MemoryUsedView: View {
         return HStack(spacing: Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.label).font(.subheadline).strikethrough(gone).foregroundStyle(gone ? .secondary : .primary)
-                Text("\(MemoryLabels.title(item.dimension)) · \(item.resident == true ? "每次都用" : "这次问到才用")")
+                Text(verbatim: "\(MemoryLabels.title(item.dimension)) · \(item.resident == true ? String(localized: "Always used") : String(localized: "Used for this question"))")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: Spacing.s)
-            Button(gone ? "撤销" : "不对") {
+            Button(gone ? "Undo" : "Not Right") {
                 Task {
                     error = await MemoryActions.run { relay, token in
                         if gone { try await relay.restoreMemory(sessionToken: token, id: item.id) }

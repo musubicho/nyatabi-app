@@ -16,34 +16,34 @@ struct BillingSection: View {
         Section {
             if let status = model.status {
                 Button { if model.isPro { managesSubscription = true } else { purchase = .pro; showsStore = true } } label: {
-                    TileRow("Musubicho Pro", subtitle: model.isPro ? nil : "更多账本、图片识别与 Excel 导出", symbol: "sparkles", color: .accentColor, chevron: true) {
+                    TileRow("Musubicho Pro", subtitle: model.isPro ? nil : String(localized: "More ledgers, photo recognition, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         if model.isPro {
                             Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(Color.accentColor, in: .rect(cornerRadius: 5))
                         } else {
-                            Text("免费版")
+                            Text("Free")
                         }
                     }
                 }
-                LabeledContent("进行中的自建账本", value: model.isPro ? "\(ledgerCount) 本 · 不限数量" : "\(ledgerCount) / 2 本")
+                LabeledContent("Active ledgers you created", value: model.isPro ? String(localized: "\(ledgerCount) · unlimited") : String(localized: "\(ledgerCount) of 2"))
                 if showsCloudUsage {
-                LabeledContent(status.plan == .pro ? "本期图片识别剩余" : "今日图片识别剩余", value: "\(status.images.remaining) / \(status.images.limit) 张")
-                Text("\(status.images.resetsAt.formatted(.dateTime.month().day().hour().minute()))重置")
+                LabeledContent(status.plan == .pro ? "Photo recognitions left this period" : "Photo recognitions left today", value: String(localized: "\(status.images.remaining) of \(status.images.limit)"))
+                Text("Resets \(status.images.resetsAt.formatted(.dateTime.month().day().hour().minute()))")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button { purchase = .credits; showsStore = true } label: {
-                    TileRow("加购识别额度", subtitle: "不自动续费，余额长期有效", symbol: "viewfinder", color: .kin, chevron: true) {
-                        Text("\(status.imageCredits) 张").monospacedDigit()
+                    TileRow(String(localized: "Buy More Recognitions"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "viewfinder", color: .kin, chevron: true) {
+                        Text("\(status.imageCredits) photos").monospacedDigit()
                     }
                 }
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     HStack {
-                        Text(status.plan == .pro ? "本期普通 AI 已用" : "本月普通 AI 已用").font(.subheadline)
+                        Text(status.plan == .pro ? "Chat AI used this period" : "Chat AI used this month").font(.subheadline)
                         Spacer()
-                        Text("\(status.percentUsed)%").font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
+                        Text(status.percentUsed, format: .percent).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
                     }
                     ProgressView(value: Double(status.percentUsed), total: 100).tint(.accentColor)
-                    Text("\(status.resetsAt.formatted(.dateTime.month().day().locale(Locale(identifier: "zh-Hans"))))重置")
+                    Text("Resets on \(status.resetsAt.formatted(.dateTime.month().day()))")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.leading, 32 + Spacing.m)
@@ -51,13 +51,13 @@ struct BillingSection: View {
             } else {
                 ProgressView().frame(maxWidth: .infinity)
             }
-            if showsCloudUsage { Button(action: onShowMemory) { TileRow("已保存的记忆", symbol: "bookmark", color: .kin, chevron: true) } }
+            if showsCloudUsage { Button(action: onShowMemory) { TileRow(String(localized: "Saved Memories"), symbol: "bookmark", color: .kin, chevron: true) } }
         } header: {
             if showsHeader { Text("Musubicho Pro") }
         } footer: {
             if let message = model.message { Text(message).foregroundStyle(.red) }
-            else if showsCloudUsage { Text("图片识别与普通 AI 对话分别计量。对话在云端运行，离开 App 也会继续。") }
-            else { Text("LobeHub 图片与对话消耗 LobeHub 额度；账本与导出使用 Musubicho 权益。") }
+            else if showsCloudUsage { Text("Photo recognition and chat AI are counted separately. Chats run in the cloud and keep going after you leave the app.") }
+            else { Text("LobeHub photos and chats use your LobeHub quota; ledgers and export use your Musubicho plan.") }
         }
         .listRowBackground(Color.cardBackground)
         .task {

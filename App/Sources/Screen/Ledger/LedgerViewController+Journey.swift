@@ -74,13 +74,13 @@ extension LedgerViewController {
             return UIHostingConfiguration { AnyView(JourneyDayHeaderView(date: date, tripDay: day.tripDay, totals: day.totals, onAdd: onAdd(date))) }
         case .checklist:
             return UIHostingConfiguration {
-                AnyView(Text("下一步").foregroundStyle(Color(uiColor: .label)).frame(maxWidth: .infinity, alignment: .leading).font(.footnote.weight(.medium)))
+                AnyView(Text("Up Next").foregroundStyle(Color(uiColor: .label)).frame(maxWidth: .infinity, alignment: .leading).font(.footnote.weight(.medium)))
             }
         case .ideas:
             let count = journey?.ideas.count ?? 0
             return UIHostingConfiguration {
                 AnyView(HStack(spacing: Spacing.s) {
-                    Text("想去").foregroundStyle(Color(uiColor: .label))
+                    Text("Want to Go").foregroundStyle(Color(uiColor: .label))
                     if count > 0 { Text("\(count)") }
                     Spacer(minLength: 0)
                     if let add = onAdd(nil) {
@@ -89,7 +89,7 @@ extension LedgerViewController {
                                 .background(Color.cardBackground, in: Circle())
                         }
                         .foregroundStyle(Color.accentColor)
-                        .accessibilityLabel("添加想去的地方")
+                        .accessibilityLabel("Add a place you want to go")
                     }
                 }
                 .font(.footnote.weight(.medium)).foregroundStyle(.secondary))

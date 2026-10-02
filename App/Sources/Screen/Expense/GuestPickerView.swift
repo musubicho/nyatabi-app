@@ -17,21 +17,21 @@ struct GuestPickerView: View {
         NavigationStack {
             List {
                 Section {
-                    TextField("名字", text: $name)
+                    TextField("Name", text: $name)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("guest-name")
-                    Button("加入这笔") {
+                    Button("Add to This Expense") {
                         join(GuestDraft(id: exactMatches.first?.id ?? EntityID(), name: trimmed))
                     }
                     .disabled(trimmed.isEmpty || exactMatches.count > 1)
                     .accessibilityIdentifier("guest-join")
                 } footer: {
-                    Text("只在你选中的消费里参与分摊。")
+                    Text("They only share the expenses you select.")
                 }
                 .listRowBackground(Color.cardBackground)
                 if !matches.isEmpty {
-                    Section(trimmed.isEmpty ? "之前的来宾" : "账本里已有的人") {
+                    Section(trimmed.isEmpty ? "Previous Guests" : "People in This Ledger") {
                         ForEach(matches) { person in
                             Button { join(GuestDraft(id: person.id, name: person.name)) } label: {
                                 HStack(spacing: Spacing.s) {
@@ -41,7 +41,7 @@ struct GuestPickerView: View {
                                 }
                                 .frame(minHeight: 44)
                             }
-                            .accessibilityLabel(person.name + (person.isGuest ? "，来宾" : "，同行人"))
+                            .accessibilityLabel(person.isGuest ? String(localized: "\(person.name), guest") : String(localized: "\(person.name), companion"))
                         }
                     }
                     .listRowBackground(Color.cardBackground)
@@ -50,9 +50,9 @@ struct GuestPickerView: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
-            .navigationTitle("添加来宾")
+            .navigationTitle("Add Guest")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
 

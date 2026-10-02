@@ -37,7 +37,7 @@ struct HomeHeroView: View {
                 HStack(spacing: Spacing.s) {
                     if !row.isReadOnly { writeButtons(accentScan: false) }
                     Spacer(minLength: Spacing.s)
-                    primary("打开旅行", id: "hero-open", action: onOpen)
+                    primary("Open Trip", id: "hero-open", action: onOpen)
                 }
             } else if returned {
                 back
@@ -66,7 +66,7 @@ struct HomeHeroView: View {
             if let next { upNext(next) }
         }
         HStack(alignment: .center, spacing: Spacing.l) {
-            Self.stat("今天", row.today.formatted, detail: row.todayCount > 0 ? "\(row.todayCount) 笔" : nil, tint: .primary)
+            Self.stat(String(localized: "Today"), row.today.formatted, detail: row.todayCount > 0 ? String(localized: "\(row.todayCount) expenses") : nil, tint: .primary)
             Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1, height: 36)
             Self.stat(balanceLabel, balanceAmount, detail: nil, tint: row.tone.tint)
         }
@@ -83,23 +83,23 @@ struct HomeHeroView: View {
     private var back: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(balanceLabel).font(.caption).foregroundStyle(.secondary)
-            Text(row.tone == .neutral ? "已结清" : balanceAmount)
+            Text(row.tone == .neutral ? String(localized: "Settled up") : balanceAmount)
                 .font(.system(.largeTitle, design: .rounded, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(row.tone.tint).lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("hero-balance")
         if row.openItems > 0 {
-            Text("还有 \(row.openItems) 张小票没处理").font(.footnote).foregroundStyle(.secondary)
+            Text("\(row.openItems) receipts still to process").font(.footnote).foregroundStyle(.secondary)
         }
         if !row.isReadOnly {
             HStack(spacing: Spacing.s) {
                 writeButtons(accentScan: false)
                 Spacer(minLength: Spacing.s)
                 if (row.net?.minor ?? 0) == 0 {
-                    primary("标记为已完成", id: "hero-finish", action: onFinish)
+                    primary("Mark as Done", id: "hero-finish", action: onFinish)
                 } else {
-                    primary("结清", id: "hero-settle", action: onSettle)
+                    primary("Settle Up", id: "hero-settle", action: onSettle)
                 }
             }
         }
@@ -107,7 +107,7 @@ struct HomeHeroView: View {
 
     @ViewBuilder
     private func writeButtons(accentScan: Bool) -> some View {
-        Button("记一笔", action: onWrite)
+        Button("Add Expense", action: onWrite)
             .buttonStyle(.glass)
             .buttonBorderShape(.capsule)
             .tint(.primary)
@@ -123,17 +123,17 @@ struct HomeHeroView: View {
 
     private var scanMenu: some View {
         Menu {
-            Button("拍照", systemImage: "camera") { onScan(.camera) }
-            Button("照片图库", systemImage: "photo.on.rectangle") { onScan(.library) }
+            Button("Take Photo", systemImage: "camera") { onScan(.camera) }
+            Button("Photo Library", systemImage: "photo.on.rectangle") { onScan(.library) }
         } label: {
             HStack(spacing: Spacing.xs) {
                 MusubiIcon(symbol: "camera.fill", size: 18, monochrome: true)
-                Text("拍小票")
+                Text("Scan Receipt")
             }
         } primaryAction: { onScan(.camera) }
     }
 
-    private func primary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+    private func primary(_ title: LocalizedStringKey, id: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
@@ -145,7 +145,7 @@ struct HomeHeroView: View {
         HStack(spacing: Spacing.m) {
             PlanTile(kind: plan.kind)
             VStack(alignment: .leading, spacing: 2) {
-                Text("接下来 · \(plan.startTime ?? "")").font(.caption).foregroundStyle(.secondary)
+                Text("Up next · \(plan.startTime ?? "")").font(.caption).foregroundStyle(.secondary)
                 Text(plan.title).font(.body.weight(.semibold)).lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -156,7 +156,7 @@ struct HomeHeroView: View {
                         .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("导航到\(plan.title)")
+                .accessibilityLabel("Directions to \(plan.title)")
             }
         }
         .padding(Spacing.m)
@@ -166,31 +166,31 @@ struct HomeHeroView: View {
     private static let overhang: CGFloat = 34
 
     private var caption: String {
-        guard row.ledger.isTrip else { return "本月 · \(Calendar.current.component(.month, from: Date()))月" }
-        if case .upcoming(let days) = stage { return "出发前 · 还有 \(days) 天" }
-        if returned, let end = row.ledger.endsOn { return "回来了 · \(Self.monthDay(end))结束" }
-        guard let day else { return "最近" }
-        return "第\(KanjiNumber.string(day.index))日 · 全\(KanjiNumber.string(day.count))日"
+        guard row.ledger.isTrip else { return String(localized: "This month · \(Date().formatted(.dateTime.month(.abbreviated)))") }
+        if case .upcoming(let days) = stage { return String(localized: "Before the trip · \(days) days to go") }
+        if returned, let end = row.ledger.endsOn { return String(localized: "Back · ended \(Self.monthDay(end))") }
+        guard let day else { return String(localized: "Recent") }
+        return "\(TripDayText.day(day.index)) · \(TripDayText.length(day.count))"
     }
 
     private var meta: String {
-        var parts = ["\(row.members) 人"]
+        var parts = [String(localized: "\(row.members) people")]
         guard let start = row.ledger.startsOn, let end = row.ledger.endsOn else { return parts[0] }
         if returned {
-            parts.append("\((LocalClock.days(from: start, to: end) ?? 0) + 1) 天")
-            parts.append("共 \(row.total.formatted)")
+            parts.append(String(localized: "\((LocalClock.days(from: start, to: end) ?? 0) + 1) days"))
+            parts.append(String(localized: "Total \(row.total.formatted)"))
         } else {
-            parts.append("\(Self.monthDay(start)) – \(Self.monthDay(end))")
-            parts.append("结算币种 \(row.ledger.settlementCurrency)")
+            parts.append(DayFormat.range(start, end) ?? "")
+            parts.append(String(localized: "Settle in \(row.ledger.settlementCurrency)"))
         }
         return parts.joined(separator: " · ")
     }
 
     private var balanceLabel: String {
         switch row.tone {
-        case .owe: "你应付"
-        case .receive: "你应收"
-        case .warning, .neutral: "余额"
+        case .owe: String(localized: "You owe")
+        case .receive: String(localized: "You're owed")
+        case .warning, .neutral: String(localized: "Balance")
         }
     }
 
@@ -225,8 +225,7 @@ struct HomeHeroView: View {
     }
 
     private static func monthDay(_ day: String) -> String {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        return parts.count == 3 ? "\(parts[1])月\(parts[2])日" : day
+        DayFormat.monthDay(day) ?? day
     }
 }
 

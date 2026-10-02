@@ -14,7 +14,7 @@ struct LoginSheetCard: View {
                     Text(title)
                         .font(.system(.title2, design: .rounded, weight: .heavy))
                         .accessibilityIdentifier("sign-in-title")
-                    Text("账本跟着账号走，换手机也在").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Ledgers follow your account, even to a new phone").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 PostageStamp(stamped: stamped, shown: stamped).rotationEffect(.degrees(4))
@@ -22,7 +22,7 @@ struct LoginSheetCard: View {
             if case .compose(let text?) = context {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(text).font(.subheadline).accessibilityIdentifier("sign-in-pending-text")
-                    Text("这句话已保存，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
+                    Text("Your message is saved and will be sent after you sign in").font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(Spacing.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,9 +42,9 @@ struct LoginSheetCard: View {
 
     private var title: String {
         switch context {
-        case .compose: "登录后，饭团接着帮你"
-        case .receipt: "小票已保存，登录后马上识别"
-        case .form: "登录后，饭团帮你填"
+        case .compose: String(localized: "Sign in and Musubi will pick up from here")
+        case .receipt: String(localized: "Receipt saved; it's read as soon as you sign in")
+        case .form: String(localized: "Sign in and Musubi will fill it in")
         }
     }
 }
@@ -56,11 +56,11 @@ struct LoginInlineCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(compact ? "登录后，饭团帮你填这一项" : "登录后，饭团帮你填")
+                Text(compact ? "Sign in and Musubi will fill this in" : "Sign in and Musubi will fill it in")
                     .font(compact ? .subheadline.weight(.semibold) : .headline)
                     .accessibilityIdentifier("sign-in-title")
                 if !compact {
-                    Text("这句话已保存，登录后自动发出").font(.footnote).foregroundStyle(.secondary)
+                    Text("Your message is saved and will be sent after you sign in").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             LoginButtons(compact: true, height: 44)
@@ -88,7 +88,7 @@ struct LoginButtons: View {
                 } label: {
                     Label { Text("Apple") } icon: { icon(.apple) { Image(systemName: "apple.logo") } }
                 }
-                .accessibilityLabel("通过 Apple 登录")
+                .accessibilityLabel("Sign in with Apple")
                 .accessibilityIdentifier("sign-in-apple")
                 .opacity(account.isBusy && pending != .apple ? 0.5 : 1)
                 Button {
@@ -97,7 +97,7 @@ struct LoginButtons: View {
                 } label: {
                     Label { Text("LobeHub") } icon: { icon(.lobehub) { LobeHubIcon(size: compact ? 20 : 22) } }
                 }
-                .accessibilityLabel("通过 LobeHub 登录")
+                .accessibilityLabel("Sign in with LobeHub")
                 .accessibilityIdentifier("sign-in-lobehub")
                 .opacity(account.isBusy && pending != .lobehub ? 0.5 : 1)
             }
@@ -105,7 +105,7 @@ struct LoginButtons: View {
             .buttonStyle(ProviderButtonStyle(height: height, fill: fill))
             #if DEBUG
             if let session = Self.debugSession {
-                Button("Debug 登录") { account.signIn(debugSession: session) }.font(.footnote).accessibilityIdentifier("signin-debug")
+                Button("Debug Sign In") { account.signIn(debugSession: session) }.font(.footnote).accessibilityIdentifier("signin-debug")
             }
             #endif
         }
@@ -154,7 +154,7 @@ private struct ManualButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button("先自己填", action: action)
+        Button("Fill It In Myself First", action: action)
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
@@ -189,7 +189,7 @@ struct Postmark: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("MUSUBICHO").font(.system(size: 7, weight: .bold)).tracking(1.5)
-            Text(stamped ? "済" : "旅").font(.system(size: 20, weight: .black, design: .serif))
+            Text(verbatim: stamped ? "済" : "旅").font(.system(size: 20, weight: .black, design: .serif))
             Text("2026.10").font(.system(size: 7, weight: .bold)).tracking(1)
         }
         .foregroundStyle(Color.accentColor)

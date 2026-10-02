@@ -7,8 +7,8 @@ public enum BillingAccessError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .ledgerLimit: "免费版支持 2 本进行中的自建账本。完成一本账本，或升级 Pro 后继续。"
-        case .ledgerCompleted: "这本账本已完成。重新打开后可以新增消费和行程，已有记录仍可修改和结算。"
+        case .ledgerLimit: String(localized: "The free plan supports 2 active ledgers you created. Mark one as done, or upgrade to Pro to continue.", bundle: .module)
+        case .ledgerCompleted: String(localized: "This ledger is done. Reopen it to add expenses and plans; existing records can still be edited and settled.", bundle: .module)
         }
     }
 }

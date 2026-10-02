@@ -1,0 +1,94 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take photos of receipts so the assistant can read them and record expenses."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍摄小票，交给 Agent 识别记账。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを撮影して、アシスタントに読み取って記録してもらいます。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现身边打开了 Musubicho 的 iPhone，碰一下就能邀请对方加入账本。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くで Musubicho を開いている iPhone を見つけ、タップするだけで帳簿に招待できます。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给当前 AI 服务进行识别。开启聊天定位或允许单次定位后，当前位置和附近地点也会发送给当前 AI 服务，用于回答附近地点的问题。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを撮影したときに撮影場所を記録し、画像と一緒に保存して近くの店舗の検索に使います。画像は現在の AI サービスに送られ、読み取りに使われます。チャットで位置情報をオンにするか一度だけ許可すると、現在地と近くの場所も現在の AI サービスに送られ、近くの場所に関する質問への回答に使われます。"
+          }
+        }
+      }
+    },
+    "NSNearbyInteractionUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手の iPhone との距離を測り、2 台が近づくと自動で帳簿の招待を送ります。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

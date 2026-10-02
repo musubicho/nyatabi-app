@@ -17,7 +17,7 @@ struct ReceiptImageStrip: View {
                 .clipped()
             if scanning { ReceiptScanLine(height: height) }
             if image != nil {
-                Button("放大查看", systemImage: "arrow.up.left.and.arrow.down.right", action: onZoom)
+                Button("Zoom In", systemImage: "arrow.up.left.and.arrow.down.right", action: onZoom)
                     .labelStyle(.iconOnly)
                     .font(.footnote.weight(.semibold))
                     .buttonStyle(.glass)
@@ -37,12 +37,12 @@ struct ReceiptImageStrip: View {
                 .resizable()
                 .aspectRatio(contentMode: height > 200 ? .fit : .fill)
                 .frame(maxWidth: .infinity, maxHeight: height, alignment: .top)
-                .accessibilityLabel("小票")
+                .accessibilityLabel("Receipt")
         } else if remote {
             VStack(spacing: Spacing.xs) {
                 Image("state-receipt").resizable().scaledToFit().frame(width: 56, height: 56).accessibilityHidden(true)
-                Text("图片在其他成员的设备上").font(.subheadline.weight(.semibold))
-                Text("小票原图不会同步，消费与分摊已经同步过来了。").font(.caption).foregroundStyle(.secondary)
+                Text("The photo is on another member's device").font(.subheadline.weight(.semibold))
+                Text("Receipt photos don't sync; the expense and split already have.").font(.caption).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
             .padding(Spacing.l)
@@ -80,7 +80,7 @@ private struct ReceiptScanLine: View {
 struct ReceiptSkeletonCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            Text("正在识别…").font(.footnote.weight(.semibold)).foregroundStyle(Color.accentColor)
+            Text("Reading…").font(.footnote.weight(.semibold)).foregroundStyle(Color.accentColor)
             bar(0.6, 14)
             bar(0.4, 26)
             bar(0.8, 14)
@@ -115,7 +115,7 @@ struct ReceiptExpenseCard: View {
                 IconTile(symbol: CategoryStyle.symbol(for: preview.category), color: Color(uiColor: CategoryStyle.color(for: preview.category)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(preview.merchant).font(.body.weight(.medium)).accessibilityIdentifier("receipt-merchant")
-                    Text([ExpenseDates.label(preview.occurredAt, preview.endsAt), preview.category].compactMap { $0 }.joined(separator: " · "))
+                    Text([ExpenseDates.label(preview.occurredAt, preview.endsAt), CategoryPresets.displayName(for: preview.category)].compactMap { $0 }.joined(separator: " · "))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -130,10 +130,10 @@ struct ReceiptExpenseCard: View {
                 }
             }
             VStack(spacing: Spacing.s) {
-                row("付款") { Text(preview.payer).accessibilityIdentifier("receipt-payer") }
-                row("分摊") { Text(split).accessibilityIdentifier("receipt-split") }
-                if let planRow { row("行程") { ProposalPlanValue(row: planRow, onSelect: onSelectPlan) } }
-                if let placeRow { row("地点") { ProposalPlaceValue(row: placeRow, onSelect: onSelectPlace) } }
+                row(String(localized: "Paid by")) { Text(preview.payer).accessibilityIdentifier("receipt-payer") }
+                row(String(localized: "Split")) { Text(split).accessibilityIdentifier("receipt-split") }
+                if let planRow { row(String(localized: "Plan")) { ProposalPlanValue(row: planRow, onSelect: onSelectPlan) } }
+                if let placeRow { row(String(localized: "Place")) { ProposalPlaceValue(row: placeRow, onSelect: onSelectPlace) } }
             }
             .font(.subheadline)
             if preview.lines.count > 1 {
@@ -161,7 +161,7 @@ struct ReceiptExpenseCard: View {
         let lines = preview.lines
         guard let first = lines.first else { return "" }
         let uniform = Set(lines.map(\.consumers)).count == 1 && !lines.contains { $0.exact }
-        return lines.count == 1 || uniform ? ProposalCardView.shortSplit(first) : "\(lines.count) 项"
+        return lines.count == 1 || uniform ? ProposalCardView.shortSplit(first) : String(localized: "\(lines.count) items")
     }
 
     private func row(_ title: String, @ViewBuilder value: () -> some View) -> some View {
@@ -180,11 +180,11 @@ struct ReceiptBookingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            section("行程")
+            section(String(localized: "Plan"))
             BookingPlanRow(kind: proposal.booking.kind, title: BookingCardView.title(proposal), detail: BookingCardView.detail(proposal.booking))
             if let payment {
                 Divider()
-                section("记账")
+                section(String(localized: "Expense"))
                 switch payment {
                 case .success(let payment): BookingPaymentRow(payment: payment, kind: proposal.booking.kind, myName: myName)
                 case .failure(let error):
@@ -207,7 +207,7 @@ struct ReceiptPlanCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ReceiptHandledLabel(text: "已更新行程")
+            ReceiptHandledLabel(text: String(localized: "Plan updated"))
             BookingPlanRow(kind: plan.kind, title: plan.title, detail: BookingCardView.detail(PlanDraftInput(
                 kind: plan.kind, title: plan.title, startDate: plan.startDate, startTime: plan.startTime, endDate: plan.endDate,
                 endTime: plan.endTime, confirmation: plan.confirmation)))

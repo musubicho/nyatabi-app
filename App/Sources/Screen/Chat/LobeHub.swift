@@ -68,7 +68,7 @@ enum LocalAgent {
 
     /// A token LobeHub rejected before its local expiry would otherwise be reused until it lapses.
     static func recover(from failure: String?) {
-        guard let failure, failure.contains("LobeHub 登录已失效") else { return }
+        guard failure == "lobehubAuth" else { return }
         Task { _ = try? await LobeHub.client.accessToken(forceRefresh: true) }
     }
 }
@@ -105,11 +105,11 @@ final class LobeHubAccount {
                         return
                     case .denied:
                         verificationURL = nil
-                        message = "已取消 LobeHub 授权"
+                        message = String(localized: "LobeHub authorization was canceled")
                         return
                     case .expired:
                         verificationURL = nil
-                        message = "登录已过期，请重新登录"
+                        message = String(localized: "Sign-in expired. Please sign in again.")
                         return
                     }
                 }

@@ -74,7 +74,7 @@ final class LedgerViewController: UIViewController {
         configureNavigationMenu()
         settlementHost?.rootView = settlementView
     }) { [weak self] name in
-        if let self { Toast.show("你以「\(name)」加入了「\(ledger.name)」") }
+        if let self { Toast.show(String(localized: "You joined “\(ledger.name)” as “\(name)”")) }
         self?.loadMyParticipant()
         self?.reloadBalance()
         self?.applyFilter(animated: false)
@@ -94,17 +94,17 @@ final class LedgerViewController: UIViewController {
     private func configureNavigationMenu() {
         let ledger = self.ledger
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: "导出 Excel 表格", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
-            UIAction(title: "另存为…", image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
-            UIAction(title: "统计", image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
-            UIAction(title: "邀请", image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            UIAction(title: String(localized: "Export Excel Spreadsheet"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
+            UIAction(title: String(localized: "Save As…"), image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
+            UIAction(title: String(localized: "Stats"), image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
+            UIAction(title: String(localized: "Invite"), image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
             },
-            UIAction(title: ledger.noun + "设置", image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
         ]))]
-        navigationItem.rightBarButtonItems?.first?.accessibilityLabel = "更多"
+        navigationItem.rightBarButtonItems?.first?.accessibilityLabel = String(localized: "More")
     }
 
     override func updateProperties() {
@@ -112,7 +112,7 @@ final class LedgerViewController: UIViewController {
         guard bottomBar.superview === view else { return }
         let needsSignIn = AISource.needsSignIn && !isReadOnly
         bottomBar.notice = needsSignIn ? AISource.signInNotice : nil
-        bottomBar.noticeAction = needsSignIn ? "登录" : nil
+        bottomBar.noticeAction = needsSignIn ? String(localized: "Sign In") : nil
     }
 
     func ledgerDidChange(to fresh: Ledger) {
@@ -205,7 +205,7 @@ final class LedgerViewController: UIViewController {
             case .expense(let id), .linked(let id): return expenseSwipeActions(id: id)
             case .plan(let id), .idea(let id): return planSwipeActions(id: id)
             case .transfer(let id):
-                return UISwipeActionsConfiguration(actions: [UIContextualAction(style: .destructive, title: "删除") { _, _, done in
+                return UISwipeActionsConfiguration(actions: [UIContextualAction(style: .destructive, title: String(localized: "Delete")) { _, _, done in
                     do { try AppServices.store.deleteTransfer(id: id); done(true) } catch { done(false) }
                 }])
             default: return nil
@@ -242,9 +242,9 @@ final class LedgerViewController: UIViewController {
     private func exportLedger(to destination: LedgerExportController.Destination) {
         guard AISource.current != .local else { return startExport(to: destination) }
         guard AccountModel.shared.isSignedIn else {
-            let alert = UIAlertController(title: "导出是 Musubicho Pro 功能", message: "登录 Musubicho 并订阅 Pro 后即可导出 Excel 表格。", preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-            alert.addAction(UIAlertAction(title: "去登录", style: .default) { [weak self] _ in
+            let alert = UIAlertController(title: String(localized: "Export is a Musubicho Pro feature"), message: String(localized: "Sign in to Musubicho and subscribe to Pro to export Excel spreadsheets."), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+            alert.addAction(UIAlertAction(title: String(localized: "Sign In"), style: .default) { [weak self] _ in
                 self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
             })
             return present(alert, animated: true)
@@ -277,10 +277,10 @@ final class LedgerViewController: UIViewController {
             }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
-            .navigationTitle("分账")
+            .navigationTitle("Balances")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) {
-                Button("完成", systemImage: "checkmark") { [weak self] in self?.dismiss(animated: true) }
+                Button("Done", systemImage: "checkmark") { [weak self] in self?.dismiss(animated: true) }
             } }
         })
     }
@@ -361,11 +361,11 @@ final class LedgerViewController: UIViewController {
             self?.bottomBar.focusInput(false)
             self?.present(LoginViewController(), animated: true)
         }
-        bottomBar.attachmentLabel = "添加小票"
+        bottomBar.attachmentLabel = String(localized: "Add Receipt")
         bottomBar.attachmentMenu = UIMenu(children: [
-            UIAction(title: "拍照", image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
-            UIAction(title: "照片图库", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scanReceipt(source: .library) },
-            UIAction(title: "聊天记录", image: UIImage(systemName: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
+            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
+            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scanReceipt(source: .library) },
+            UIAction(title: String(localized: "Chat History"), image: UIImage(systemName: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
         ])
         bottomBar.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
@@ -386,8 +386,8 @@ final class LedgerViewController: UIViewController {
                 navigationController.pushViewController(chat, animated: false)
             } catch {
                 configureBottomBar()
-                let alert = UIAlertController(title: "没能发送", message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "好", style: .cancel))
+                let alert = UIAlertController(title: String(localized: "Couldn't send"), message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
                 alert.addLocalAISettings(from: self)
                 present(alert, animated: true)
             }
@@ -401,7 +401,7 @@ final class LedgerViewController: UIViewController {
             case .receipt(let id):
                 guard let receipt = receipts.first(where: { $0.receipt.id == id }) else { return }
                 var content = cell.defaultContentConfiguration()
-                content.text = "小票 · " + ExpenseDates.label(receipt.receipt.createdAt, nil)
+                content.text = String(localized: "Receipt · \(ExpenseDates.label(receipt.receipt.createdAt, nil))")
                 content.secondaryText = receipt.title
                 content.image = UIImage(systemName: "doc.text.viewfinder")
                 cell.contentConfiguration = content
@@ -427,9 +427,9 @@ final class LedgerViewController: UIViewController {
             case .empty where filter.isActive:
                 cell.contentConfiguration = UIHostingConfiguration {
                     ContentUnavailableView {
-                        Label("没有符合条件的消费", systemImage: "line.3.horizontal.decrease.circle")
+                        Label("No matching expenses", systemImage: "line.3.horizontal.decrease.circle")
                     } actions: {
-                        Button("清除筛选") { [weak self] in self?.filterBar.clear() }
+                        Button("Clear Filters") { [weak self] in self?.filterBar.clear() }
                     }
                 }
                 cell.backgroundConfiguration = .clear()
@@ -439,8 +439,8 @@ final class LedgerViewController: UIViewController {
                 cell.contentConfiguration = UIHostingConfiguration {
                     VStack(spacing: Spacing.s) {
                         Image(.mascot).resizable().scaledToFit().frame(width: 112, height: 112).accessibilityHidden(true)
-                        Text(allRows.isEmpty ? "还没有消费" : "这个月还没有消费").font(.system(.title3, design: .rounded, weight: .bold))
-                        Text("在下面说一笔，或者拍张小票，我来记。").font(.subheadline).foregroundStyle(.secondary)
+                        Text(allRows.isEmpty ? "No expenses yet" : "No expenses this month").font(.system(.title3, design: .rounded, weight: .bold))
+                        Text("Say an expense below or snap a receipt, and I'll record it.").font(.subheadline).foregroundStyle(.secondary)
                     }
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
@@ -571,18 +571,18 @@ final class LedgerViewController: UIViewController {
         guard !isReadOnly else { return }
         let amount = Money(minor: transfer.minor, currency: settlement.currency)
         let alert = UIAlertController(
-            title: "记录还款",
-            message: "\(settlement.name(transfer.from)) 已转给 \(settlement.name(transfer.to)) \(amount.formatted)？",
+            title: String(localized: "Record Repayment"),
+            message: String(localized: "Did \(settlement.name(transfer.from)) pay \(settlement.name(transfer.to)) \(amount.formatted)?"),
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "记录", style: .default) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Record"), style: .default) { [weak self] _ in
             guard let self else { return }
             do {
                 try AppServices.store.recordTransfer(ledgerId: ledger.id, from: transfer.from, to: transfer.to, amount: amount)
             } catch {
-                let failure = UIAlertController(title: "没能记录", message: error.localizedDescription, preferredStyle: .alert)
-                failure.addAction(UIAlertAction(title: "好", style: .default))
+                let failure = UIAlertController(title: String(localized: "Couldn't record"), message: error.localizedDescription, preferredStyle: .alert)
+                failure.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 (presentedViewController ?? self).present(failure, animated: true)
             }
         })

@@ -254,7 +254,7 @@ public final class CloudChat {
 
     private func describe(_ error: Error) -> String {
         switch error {
-        case is CancellationError: return "已停止"
+        case is CancellationError: return "aborted"
         case AgentSocketError.server(let code, let message, let plan, let resetsAt):
             switch code {
             case "imageQuotaExceeded":
@@ -262,18 +262,18 @@ public final class CloudChat {
                 return error.localizedDescription
             case "quotaExceeded":
                 quota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt.map { Date(timeIntervalSince1970: $0 / 1000) })
-                return plan == "pro" ? "本期 AI 额度已用完" : "本月免费 AI 额度已用完"
+                return plan == "pro" ? "quotaExceededPro" : "quotaExceeded"
             case "agentDisabled", "forbidden":
                 isUnavailable = true
-                return "AI 暂不可用"
-            case "busy": return AgentStoreError.busy.errorDescription ?? code
+                return "unavailable"
+            case "busy": return code
             default: return message.isEmpty ? code : message
             }
-        case AgentSocketError.closed(4401), RelayError.unauthorized: return "登录已过期，请重新登录"
+        case AgentSocketError.closed(4401), RelayError.unauthorized: return "unauthorized"
         case AgentSocketError.closed, RelayError.forbidden:
             isUnavailable = true
-            return "AI 暂不可用"
-        case AgentSocketError.offline, RelayError.offline: return "网络不可用，请联网后重试"
+            return "unavailable"
+        case AgentSocketError.offline, RelayError.offline: return "offline"
         default: return error.localizedDescription
         }
     }

@@ -4,12 +4,12 @@ import UIKit
 
 extension LedgerViewController {
     func expenseSwipeActions(id: EntityID) -> UISwipeActionsConfiguration {
-        let delete = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, done in
+        let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
             self?.deleteExpense(id: id)
             done(true)
         }
         delete.image = UIImage(systemName: "trash")
-        let edit = UIContextualAction(style: .normal, title: "编辑") { [weak self] _, _, done in
+        let edit = UIContextualAction(style: .normal, title: String(localized: "Edit")) { [weak self] _, _, done in
             self?.editExpense(id: id)
             done(true)
         }
@@ -20,13 +20,13 @@ extension LedgerViewController {
 
     func expenseMenu(id: EntityID) -> UIMenu {
         var actions: [UIMenuElement] = [
-            UIAction(title: "编辑", image: UIImage(systemName: "pencil"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in self?.editExpense(id: id) },
+            UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in self?.editExpense(id: id) },
         ]
         if let placeId = rows[id]?.placeId {
-            actions.append(UIAction(title: "在地图中查看", image: UIImage(systemName: "map")) { [weak self] _ in self?.openMap(placeId: placeId) })
+            actions.append(UIAction(title: String(localized: "Show on Map"), image: UIImage(systemName: "map")) { [weak self] _ in self?.openMap(placeId: placeId) })
         }
         actions.append(UIMenu(options: .displayInline, children: [
-            UIAction(title: "删除", image: UIImage(systemName: "trash"), attributes: isReadOnly ? [.destructive, .disabled] : .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
+            UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: isReadOnly ? [.destructive, .disabled] : .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
         ]))
         return UIMenu(children: actions)
     }
@@ -34,7 +34,7 @@ extension LedgerViewController {
     func editExpense(id: EntityID) {
         ExpenseForm.present(from: self, ledger: ledger, expenseId: id) { [weak self] previous in
             guard let self, let previous else { return }
-            Toast.show("已修改") {
+            Toast.show(String(localized: "Changed")) {
                 let current = try AppServices.store.editableExpense(id: id)
                 try AppServices.store.updateExpense(id: id, previous.draft, expectedVersion: current.version)
             }
@@ -42,16 +42,16 @@ extension LedgerViewController {
     }
 
     func deleteExpense(id: EntityID) {
-        let merchant = rows[id]?.merchant ?? "这笔消费"
+        let merchant = rows[id]?.merchant ?? String(localized: "this expense")
         do {
             try AppServices.store.deleteExpense(id: id)
         } catch {
-            let alert = UIAlertController(title: "没能删除", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
+            let alert = UIAlertController(title: String(localized: "Couldn't delete"), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             present(alert, animated: true)
             return
         }
-        Toast.show("已删除「\(merchant)」") {
+        Toast.show(String(localized: "Deleted “\(merchant)”")) {
             try AppServices.store.restoreExpense(id: id)
         }
     }

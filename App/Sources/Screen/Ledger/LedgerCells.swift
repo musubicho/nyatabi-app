@@ -43,15 +43,15 @@ struct ExpenseRowView: View {
     private var placeLabel: String {
         let names = [row.placeName, row.placeBranch].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if !names.isEmpty { return names.joined(separator: " · ") }
-        return row.placeAddress.flatMap { $0.isEmpty ? nil : $0 } ?? "已记录位置"
+        return row.placeAddress.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Location recorded")
     }
 
     private var subtitle: String {
         let base = switch (row.kind, row.consumerCount) {
-        case (.transfer, _): "还款"
+        case (.transfer, _): String(localized: "Repayment")
         case (_, 0): row.payerNames
-        case (_, 1): "\(row.payerNames) 支付 · 个人消费"
-        default: "\(row.payerNames) 支付 · \(row.consumerCount) 人分摊"
+        case (_, 1): String(localized: "Paid by \(row.payerNames) · personal")
+        default: String(localized: "Paid by \(row.payerNames) · shared by \(row.consumerCount)")
         }
         guard let endsAt = row.endsAt else {
             return "\(base) · \(ExpenseDates.time(row.occurredAt, timeZone: TimeZone(identifier: row.timeZone) ?? .current))"
@@ -67,10 +67,10 @@ struct FilterResultView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("\(Text("\(summary.count) 笔").fontWeight(.semibold)) · \(summary.approximate ? "约 " : "")\(summary.total.formatted)")
+                Text("\(Text("\(summary.count) expenses").fontWeight(.semibold)) · \(summary.approximate ? "≈ " : "")\(summary.total.formatted)")
                     .font(.subheadline).monospacedDigit()
                 Spacer()
-                Button("清除", action: onClear).font(.subheadline).frame(minHeight: 32)
+                Button("Clear", action: onClear).font(.subheadline).frame(minHeight: 32)
             }
             if !summary.missingRates.isEmpty {
                 Text(CurrencyPresets.missingRatesNotice(summary.missingRates))
@@ -90,7 +90,7 @@ struct BalanceCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let mine {
-                Text(mine.net.minor == 0 ? "你已结清" : mine.net.minor > 0 ? "你应收" : "你应付")
+                Text(mine.net.minor == 0 ? "You're settled up" : mine.net.minor > 0 ? "You're owed" : "You owe")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text(Money(minor: abs(mine.net.minor), currency: mine.net.currency).formatted)
@@ -108,8 +108,8 @@ struct BalanceCardView: View {
                     HStack(spacing: Spacing.m) {
                         Image(.mascot).resizable().scaledToFit().frame(width: 72, height: 72).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: Spacing.xs) {
-                            Text("大家都结清了").font(.headline)
-                            Text("没有需要还款的了").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Everyone's settled up").font(.headline)
+                            Text("No repayments needed").font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                         SettledStamp()
@@ -117,7 +117,7 @@ struct BalanceCardView: View {
                 }
             } else {
                 Divider()
-                Text("结清方式 · \(settlement.transfers.count) 笔")
+                Text("How to settle up · \(settlement.transfers.count)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 ForEach(orderedTransfers, id: \.self) { transfer in
@@ -134,9 +134,9 @@ struct BalanceCardView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityHint("记录这笔还款")
+                        .accessibilityHint("Record this repayment")
                         if mine {
-                            Button("记录还款") { onSettle(transfer) }
+                            Button("Record Repayment") { onSettle(transfer) }
                                 .buttonStyle(.borderedProminent)
                                 .buttonBorderShape(.capsule)
                                 .controlSize(.small)
@@ -180,7 +180,7 @@ private struct TransferRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(from).font(.subheadline.weight(involvesMe ? .semibold : .regular))
                     .foregroundStyle(involvesMe ? Color(uiColor: .label) : Color(uiColor: .secondaryLabel))
-                Text("付给 \(to)").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                Text("To \(to)").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
             .lineLimit(1)
             Spacer(minLength: Spacing.s)
@@ -190,41 +190,51 @@ private struct TransferRow: View {
                 .foregroundStyle(involvesMe ? Color.accentColor : Color.primary)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(from) 转给 \(to) \(amount.formatted)")
+        .accessibilityLabel("\(from) pays \(to) \(amount.formatted)")
     }
 }
 
 enum ExpenseDates {
-    private static let zh = Locale(identifier: "zh_Hans")
-
     static func label(_ start: Date, _ end: Date?, timeZone: TimeZone = .current) -> String {
         guard let end else { return "\(day(start, timeZone: timeZone, weekday: true)) \(time(start, timeZone: timeZone))" }
-        return "\(day(start, timeZone: timeZone)) – \(day(end, timeZone: timeZone))"
+        return range(start, end, timeZone: timeZone)
     }
 
     static func day(_ date: Date, timeZone: TimeZone = .current, weekday: Bool = false) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        let year = parts.year == calendar.component(.year, from: .now) ? "" : "\(parts.year ?? 0)年"
-        var label = "\(year)\(parts.month ?? 0)月\(parts.day ?? 0)日"
-        if weekday {
-            var style = Date.FormatStyle(locale: zh).weekday(.abbreviated)
-            style.timeZone = timeZone
-            label += " \(date.formatted(style))"
-        }
-        return label
+        var style = dayStyle(date, timeZone: timeZone)
+        if weekday { style = style.weekday(.abbreviated) }
+        return date.formatted(style)
+    }
+
+    static func range(_ start: Date, _ end: Date, timeZone: TimeZone = .current) -> String {
+        var style = Date.IntervalFormatStyle().month().day()
+        if !isThisYear(start, timeZone: timeZone) { style = style.year() }
+        style.timeZone = timeZone
+        return (min(start, end)..<max(start, end)).formatted(style)
     }
 
     static func time(_ date: Date, timeZone: TimeZone = .current) -> String {
-        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: zh)
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
         style.timeZone = timeZone
         return date.formatted(style)
     }
 
     static func zoneName(_ zone: TimeZone, at date: Date) -> String? {
         guard zone.secondsFromGMT(for: date) != TimeZone.current.secondsFromGMT(for: date) else { return nil }
-        return zone.localizedName(for: .shortGeneric, locale: zh) ?? zone.identifier
+        return zone.localizedName(for: .shortGeneric, locale: .current) ?? zone.identifier
+    }
+
+    private static func dayStyle(_ date: Date, timeZone: TimeZone) -> Date.FormatStyle {
+        var style = Date.FormatStyle.dateTime.month().day()
+        if !isThisYear(date, timeZone: timeZone) { style = style.year() }
+        style.timeZone = timeZone
+        return style
+    }
+
+    private static func isThisYear(_ date: Date, timeZone: TimeZone) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.isDate(date, equalTo: .now, toGranularity: .year)
     }
 }
 
@@ -237,7 +247,7 @@ struct DayHeaderView: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
             Text(label).foregroundStyle(Color(uiColor: .label))
             if let tripDay {
-                Text("第\(KanjiNumber.string(tripDay))日").font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
+                Text(TripDayText.day(tripDay)).font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
             }
             Spacer(minLength: 0)
             Text(LedgerRow.expenseTotals(rows).map(\.formatted).joined(separator: " · "))
@@ -255,11 +265,9 @@ struct DayHeaderView: View {
         let calendar = Calendar.current
         let today = calendar.dateComponents([.year, .month, .day], from: .now)
         let yesterday = calendar.dateComponents([.year, .month, .day], from: calendar.date(byAdding: .day, value: -1, to: .now)!)
-        if day == today { return "今天" }
-        if day == yesterday { return "昨天" }
+        if day == today { return String(localized: "Today") }
+        if day == yesterday { return String(localized: "Yesterday") }
         guard let date = calendar.date(from: day) else { return "" }
-        let weekday = date.formatted(Date.FormatStyle(locale: Locale(identifier: "zh_Hans")).weekday(.abbreviated))
-        let year = day.year == today.year ? "" : "\(day.year ?? 0)年"
-        return "\(year)\(day.month ?? 0)月\(day.day ?? 0)日 \(weekday)"
+        return ExpenseDates.day(date, timeZone: calendar.timeZone, weekday: true)
     }
 }

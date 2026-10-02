@@ -14,19 +14,19 @@ struct ReceiptPreview: View {
     var body: some View {
         ScrollView {
             if let image {
-                Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("小票")
+                Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("Receipt")
             } else if remote {
                 ContentUnavailableView {
                     Label {
-                        Text("图片在其他成员的设备上")
+                        Text("The photo is on another member's device")
                     } icon: {
                         Image("state-receipt").resizable().scaledToFit().frame(width: 120, height: 120)
                     }
                 } description: {
-                    Text("小票原图不会同步，消费与分摊已经同步过来了。")
+                    Text("Receipt photos don't sync; the expense and split already have.")
                 }
             } else if let error {
-                ContentUnavailableView("无法读取小票", systemImage: "doc.questionmark", description: Text(error))
+                ContentUnavailableView("Can't read the receipt", systemImage: "doc.questionmark", description: Text(error))
             } else { ProgressView() }
         }
         .task {
@@ -58,16 +58,16 @@ struct ExpenseReceiptSection: View {
 
     var body: some View {
         if !receipts.isEmpty || error != nil {
-            Section("小票") {
+            Section("Receipt") {
                 ForEach(receipts) { receipt in
-                    Button("查看小票") { selected = receipt }
+                    Button("View Receipt") { selected = receipt }
                 }
                 if let error { Text(error).foregroundStyle(.secondary) }
             }
             .sheet(item: $selected) { receipt in
                 NavigationStack {
                     ReceiptPreview(receipt: receipt)
-                        .toolbar { Button("完成") { selected = nil } }
+                        .toolbar { Button("Done") { selected = nil } }
                 }
             }
         }

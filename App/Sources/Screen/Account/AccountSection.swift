@@ -19,7 +19,7 @@ struct ProfileCard: View {
                             Label { Text(model.providerTitle) } icon: { Circle().fill(Color.matcha).frame(width: 7, height: 7) }
                                 .labelStyle(DotLabelStyle())
                         } else {
-                            Text("未登录 · 账本只在这台 iPhone 上")
+                            Text("Not signed in · ledgers are only on this iPhone")
                         }
                     }
                     .font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
@@ -30,10 +30,10 @@ struct ProfileCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("个人资料，\(name)")
+            .accessibilityLabel("Profile, \(name)")
             if !model.isSignedIn {
                 Button(action: onLogin) {
-                    Text("登录").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                    Text("Sign In").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
@@ -43,7 +43,7 @@ struct ProfileCard: View {
             if model.message != nil || !model.isSignedIn {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let message = model.message { Text(message).foregroundStyle(.red) }
-                    if !model.isSignedIn { Text("登录后本机账本会上传到你的账号，换手机登录即可恢复。") }
+                    if !model.isSignedIn { Text("After you sign in, ledgers on this iPhone are uploaded to your account. Sign in on a new phone to restore them.") }
                 }
             }
         }
@@ -52,7 +52,7 @@ struct ProfileCard: View {
     }
 
     private var name: String {
-        guard let name = profile?.displayName, !name.isEmpty else { return "我" }
+        guard let name = profile?.displayName, !name.isEmpty else { return String(localized: "Me") }
         return name
     }
 }
@@ -65,51 +65,51 @@ struct AccountSections: View {
     var body: some View {
         if model.isSignedIn {
             Section {
-                TileRow(model.providerTitle, subtitle: "账本已同步到你的账号", symbol: "checkmark", color: .matcha) {
+                TileRow(model.providerTitle, subtitle: String(localized: "Ledgers are synced to your account"), symbol: "checkmark", color: .matcha) {
                     if model.isBusy { ProgressView() }
                 }
                 Button { model.signOut() } label: {
-                    TileRow("退出登录", symbol: "rectangle.portrait.and.arrow.right", color: .accentColor)
+                    TileRow(String(localized: "Sign Out"), symbol: "rectangle.portrait.and.arrow.right", color: .accentColor)
                 }
             } header: {
-                Text("账号")
+                Text("Account")
             } footer: {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let message = model.message { Text(message).foregroundStyle(.red) }
-                    Text("退出后，账号中的账本在本机变为只读，重新登录即可恢复。")
+                    Text("After signing out, your account's ledgers become read-only on this iPhone. Sign in again to restore them.")
                 }
             }
             .listRowBackground(Color.cardBackground)
             .disabled(model.isBusy)
             Section {
                 Button { confirmsDeletion = true } label: {
-                    TileRow("注销账号", symbol: "person.crop.circle.badge.xmark", color: .red, titleColor: .red)
+                    TileRow(String(localized: "Delete Account"), symbol: "person.crop.circle.badge.xmark", color: .red, titleColor: .red)
                 }
             } footer: {
-                Text("云端对话与账号将删除，本机账本保留；订阅请到系统设置取消。")
+                Text("Cloud chats and your account will be deleted; ledgers on this iPhone are kept. Cancel subscriptions in Settings.")
             }
             .listRowBackground(Color.cardBackground)
             .disabled(model.isBusy)
-            .alert("注销账号？", isPresented: $confirmsDeletion) {
-                Button("注销", role: .destructive) { model.deleteAccount() }
-                Button("取消", role: .cancel) {}
+            .alert("Delete Account?", isPresented: $confirmsDeletion) {
+                Button("Delete", role: .destructive) { model.deleteAccount() }
+                Button("Cancel", role: .cancel) {}
             } message: {
-                Text("云端对话与账号将删除，本机账本保留；订阅请到系统设置取消。")
+                Text("Cloud chats and your account will be deleted; ledgers on this iPhone are kept. Cancel subscriptions in Settings.")
             }
         } else {
             Section {
                 Button { showsLogin = true } label: {
-                    Text("登录").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                    Text("Sign In").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .accessibilityIdentifier("account-login")
             } header: {
-                Text("账号")
+                Text("Account")
             } footer: {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let message = model.message { Text(message).foregroundStyle(.red) }
-                    Text("登录后本机账本会上传到你的账号，换手机登录即可恢复。")
+                    Text("After you sign in, ledgers on this iPhone are uploaded to your account. Sign in on a new phone to restore them.")
                 }
             }
             .listRowBackground(Color.cardBackground)
@@ -120,7 +120,7 @@ struct AccountSections: View {
 }
 
 extension AccountModel {
-    var providerTitle: String { provider == .lobehub ? "已使用 LobeHub 登录" : "已使用 Apple 登录" }
+    var providerTitle: String { provider == .lobehub ? String(localized: "Signed in with LobeHub") : String(localized: "Signed in with Apple") }
 }
 
 private struct DotLabelStyle: LabelStyle {

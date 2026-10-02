@@ -219,7 +219,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
           } catch (error) {
             throw new FatalHostError(error instanceof Error ? error.message : String(error));
           }
-          if (committed.isError) throw new Error(committed.errorMessage ?? '工具执行失败');
+          if (committed.isError) throw new Error(committed.errorMessage ?? 'Tool execution failed');
           const { content, details } = JSON.parse(committed.resultJSON);
           return { content, details };
         },

@@ -228,7 +228,7 @@ extension LedgerStore {
                                                     myName: myName ?? (try Profile.fetchOne(db, key: actorId.description) == nil ? proposal.myName : nil),
                                                     timeZone: proposal.timeZone)
             for stay in proposal.stays ?? [] {
-                try Self.insertPlan(db, PlanDraft(ledgerId: ledger.id, kind: .lodging, title: "\(stay.area)住宿", startDate: stay.checkIn, endDate: stay.checkOut),
+                try Self.insertPlan(db, PlanDraft(ledgerId: ledger.id, kind: .lodging, title: String(localized: "Stay in \(stay.area)", bundle: .module), startDate: stay.checkIn, endDate: stay.checkOut),
                                     actorId: actorId)
             }
             let now = Date()

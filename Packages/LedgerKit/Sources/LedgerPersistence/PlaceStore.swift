@@ -107,7 +107,7 @@ extension LedgerStore {
                   MIN(e.occurredAt) AS startAt, MAX(e.occurredAt) AS endAt
                 FROM place p
                 JOIN expense e ON e.placeId = p.id AND e.deletedAt IS NULL
-                WHERE p.ledgerId = ? AND e.category = '住宿'
+                WHERE p.ledgerId = ? AND e.category = 'lodging'
                 GROUP BY p.id
                 ORDER BY startAt
                 """, arguments: [ledgerId.description])

@@ -48,7 +48,7 @@ final class LedgerMapViewController: UIViewController {
         self.ledgerId = ledgerId
         self.initialPlaceId = initialPlaceId
         super.init(nibName: nil, bundle: nil)
-        title = "消费地图"
+        title = String(localized: "Expense Map")
         navigationItem.largeTitleDisplayMode = .never
     }
 
@@ -95,7 +95,7 @@ final class LedgerMapViewController: UIViewController {
         let image = UIImageView(image: UIImage(named: "state-map"))
         image.contentMode = .scaleAspectFit
         let label = UILabel()
-        label.text = "还没有带地点的消费。记账时说出店名或分店，饭团会帮你找到位置。"
+        label.text = String(localized: "No expenses with places yet. Mention the store or branch when recording and Musubi will find the location.")
         label.numberOfLines = 0
         label.textAlignment = .center
         label.textColor = .secondaryLabel
@@ -293,7 +293,7 @@ extension LedgerMapViewController: MKMapViewDelegate {
         if totals.count == pins.count, let currency = totals.first?.currency, totals.allSatisfy({ $0.currency == currency }) {
             cluster.title = Money(minor: totals.reduce(0) { $0 + $1.minor }, currency: currency).formatted
         } else {
-            cluster.title = "\(pins.count) 个地点"
+            cluster.title = String(localized: "\(pins.count) places")
         }
         return cluster
     }

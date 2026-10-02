@@ -202,8 +202,10 @@ test('the system prompt says a section missing from the latest context has not c
 test('a trip ledger does not offer rent, utilities or subscriptions as categories', async () => {
   const sections = await ledgerMiddleware(reader(), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
   const overview = text(sections.find(c => c.source === 'ledger-state:overview')!);
-  assert.match(overview, /<categories>餐饮/);
-  assert.doesNotMatch(overview, /房租|水电|订阅/);
+  const categories = overview.match(/<categories>([^<]*)<\/categories>/)![1].split(', ');
+  assert.equal(categories[0], 'food');
+  assert.ok(categories.every(id => /^[a-z_]+$/.test(id)));
+  assert.ok(!categories.some(id => ['rent', 'utilities', 'subscriptions'].includes(id)));
 });
 
 test('the overview is sent once per session; later changes only send the changed fields', async () => {
@@ -284,4 +286,10 @@ test('a language or time zone change is appended as <user_context_update> in the
   store.begin('R3', 'again', undefined, tokyo('2027-01-10T11:00:00'));
   const third = await prepare('R3', en, 'Asia/Tokyo');
   assert.ok(!JSON.stringify(third.entries.slice(second.entries.length)).includes('user_context'));
+});
+
+test('a deleted ledger fails the turn with a code the app translates', async () => {
+  const { ledgerSections } = await import('../src/ledger/context.ts');
+  const gone = { ...reader(), ledgerFacts: async () => null };
+  await assert.rejects(ledgerSections(gone, env(Date.now()), 'L1', 'C1'), { message: 'ledgerUnavailable' });
 });

@@ -8,7 +8,7 @@ enum Toast {
     }
 
     static func show(_ message: String, detail: String? = nil, style: Style = .plain, undo: (() throws -> Void)? = nil) {
-        let action = undo.map { handler in ToastModel.Action(title: "撤销") { try? handler() } }
+        let action = undo.map { handler in ToastModel.Action(title: String(localized: "Undo")) { try? handler() } }
         center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action))
     }
 
@@ -194,7 +194,7 @@ final class ToastCenter {
         case .failure: UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .plain: break
         }
-        UIAccessibility.post(notification: .announcement, argument: [item.message, item.detail].compactMap { $0 }.joined(separator: "，"))
+        UIAccessibility.post(notification: .announcement, argument: [item.message, item.detail].compactMap { $0 }.joined(separator: "\n"))
     }
 
     private func animate(_ animation: Animation, _ body: () -> Void) async {

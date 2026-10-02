@@ -40,10 +40,10 @@ extension AppServices {
 
     static func syncMessage(for error: Error) -> String {
         switch error as? RelayError {
-        case .gone: "邀请已失效，请对方重新分享"
-        case .offline: "网络不可用，请联网后重试"
-        case .identityLost: "这台设备的同步身份已失效"
-        case .forbidden: "你已不在成员中"
+        case .gone: String(localized: "This invite has expired. Ask them to share it again.")
+        case .offline: String(localized: "No network connection. Connect and try again.")
+        case .identityLost: String(localized: "This device's sync identity is no longer valid.")
+        case .forbidden: String(localized: "You're no longer a member.")
         default: error.localizedDescription
         }
     }

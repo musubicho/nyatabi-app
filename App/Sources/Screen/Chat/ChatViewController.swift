@@ -166,7 +166,7 @@ final class ChatViewController: UIViewController {
         composer.onAttachmentsChange = { [weak self] in self?.setNeedsUpdateProperties() }
         composer.showsAttachments = true
         composer.attachmentMenu = composer.photoMenu
-        composer.attachmentLabel = "添加照片"
+        composer.attachmentLabel = String(localized: "Add Photo")
         composer.showsLocation = true
         composer.sharesLocation = ChatLocationProvider.shared.isEnabled
         composer.onLocationChange = { ChatLocationProvider.shared.isEnabled = $0 }
@@ -210,8 +210,8 @@ final class ChatViewController: UIViewController {
             pinnedToBottom = true
             return true
         } catch {
-            let alert = UIAlertController(title: "没能发送", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
+            let alert = UIAlertController(title: String(localized: "Couldn't send"), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             present(alert, animated: true)
             return false
         }
@@ -271,7 +271,7 @@ final class ChatViewController: UIViewController {
             let options = chip ? activeLedgers() : []
             cell.contentConfiguration = UIHostingConfiguration {
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                if acceptingProposal == message.id { ProgressView("正在准备记账…") }
+                if acceptingProposal == message.id { ProgressView("Preparing the expense…") }
                 if chip {
                     ProposalTargetChip(current: target, options: options) { [weak self] ledger in self?.retarget(message, to: ledger) }
                 }
@@ -305,7 +305,7 @@ final class ChatViewController: UIViewController {
         let reference = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
             cell.contentConfiguration = UIHostingConfiguration {
-                Label("引用首页对话\(day) ›", systemImage: "arrow.uturn.backward")
+                Label("Quoting home chat\(day) ›", systemImage: "arrow.uturn.backward")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)
@@ -329,7 +329,7 @@ final class ChatViewController: UIViewController {
             let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
             cell.contentConfiguration = UIHostingConfiguration {
                 VStack(alignment: .leading) {
-                if acceptingProposal == message.id { ProgressView("正在准备记账…") }
+                if acceptingProposal == message.id { ProgressView("Preparing the expense…") }
                 RepaymentCardView(state: message.proposalState ?? .dismissed, repayment: resolved, names: names,
                                   onAccept: { [weak self] in self?.accept(message) },
                                   onDismiss: { [weak self] in self?.session.dismiss(message) })
@@ -339,11 +339,11 @@ final class ChatViewController: UIViewController {
         }
         let failed = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             cell.contentConfiguration = UIHostingConfiguration {
-                FailedMessageView(segments: message.segments, error: message.error ?? "失败") { [weak self] in
+                FailedMessageView(segments: message.segments, error: message.error ?? String(localized: "Failed")) { [weak self] in
                     do { try self?.session.retry(message) }
                     catch {
-                        let alert = UIAlertController(title: "没能重试", message: error.localizedDescription, preferredStyle: .alert)
-                        alert.addAction(UIAlertAction(title: "好", style: .default))
+                        let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: error.localizedDescription, preferredStyle: .alert)
+                        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                         self?.present(alert, animated: true)
                     }
                 }
@@ -391,8 +391,8 @@ final class ChatViewController: UIViewController {
             self?.observe()
         }
         session.onRunError = { [weak self] message in
-            let alert = UIAlertController(title: "没能保存", message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
+            let alert = UIAlertController(title: String(localized: "Couldn't save"), message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             self?.present(alert, animated: true)
         }
     }
@@ -496,7 +496,7 @@ final class ChatViewController: UIViewController {
                 await session.syncCards()
                 try session.accept(message, place: candidate, plan: planOverrides[message.id])
             } catch {
-                showFailure("没能记账", error)
+                showFailure(String(localized: "Couldn't record the expense"), error)
             }
         }
     }
@@ -575,7 +575,7 @@ final class ChatViewController: UIViewController {
 private struct MemberNotInLedger: LocalizedError {
     var name: String
     var ledger: String
-    var errorDescription: String? { "\(name) 不在 \(ledger)，换个账本或让饭团改一下" }
+    var errorDescription: String? { String(localized: "\(name) isn't in \(ledger). Pick another ledger or ask Musubi to change it.") }
 }
 
 extension ChatViewController: UICollectionViewDelegate {

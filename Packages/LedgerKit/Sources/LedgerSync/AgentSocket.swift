@@ -52,14 +52,14 @@ public enum AgentSocketError: Error, Equatable, Sendable, LocalizedError {
         switch self {
         case .server(let code, let message, let plan, let resetsAt):
             if code == "imageQuotaExceeded" || code == "quotaExceeded" {
-                let label = code == "imageQuotaExceeded" ? (plan == "pro" ? "本期图片识别额度不足" : "今日免费图片识别额度不足") : "本期 AI 额度已用完"
+                let label = code == "imageQuotaExceeded" ? (plan == "pro" ? String(localized: "Photo recognitions for this period are used up", bundle: .module) : String(localized: "Today's free photo recognitions are used up", bundle: .module)) : String(localized: "AI quota for this period is used up", bundle: .module)
                 let reset = resetsAt.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.month().day().hour().minute()) }
-                return reset.map { "\(label)，\($0)重置。仍可手动记账。" } ?? label
+                return reset.map { String(localized: "\(label). Resets \($0). You can still record expenses manually.", bundle: .module) } ?? label
             }
             return message.isEmpty ? code : message
-        case .closed(4401): return "登录已过期，请重新登录"
-        case .closed: return "AI 暂不可用"
-        case .offline: return "网络不可用，请联网后重试"
+        case .closed(4401): return String(localized: "Sign-in expired. Please sign in again.", bundle: .module)
+        case .closed: return String(localized: "AI is temporarily unavailable", bundle: .module)
+        case .offline: return String(localized: "No network connection. Connect and try again.", bundle: .module)
         }
     }
 }

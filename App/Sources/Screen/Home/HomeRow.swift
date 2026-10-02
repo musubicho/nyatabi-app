@@ -43,11 +43,11 @@ struct HomeRow: Identifiable {
             let incomplete = !stats.missingRates.isEmpty || !settlement.missingRates.isEmpty
             let status: String
             let tone: Tone
-            if incomplete { status = "缺少汇率"; tone = .warning }
+            if incomplete { status = String(localized: "Exchange rate missing"); tone = .warning }
             else if let net, net.minor != 0 {
-                status = "\(net.minor > 0 ? "你应收" : "你应付") \(Money(minor: abs(net.minor), currency: net.currency).formatted)"
+                status = net.minor > 0 ? String(localized: "You're owed \(Money(minor: abs(net.minor), currency: net.currency).formatted)") : String(localized: "You owe \(Money(minor: abs(net.minor), currency: net.currency).formatted)")
                 tone = net.minor > 0 ? .receive : .owe
-            } else { status = stats.categories.isEmpty ? "还没有消费" : "已结清"; tone = .neutral }
+            } else { status = stats.categories.isEmpty ? String(localized: "No expenses yet") : String(localized: "Settled up"); tone = .neutral }
             let people = try Participant.filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil && Column("isGuest") == false).order(Column("createdAt")).fetchAll(db)
             let activity = try Row.fetchOne(db, sql: """
                     SELECT COUNT(*) AS count, MIN(occurredAt) AS first, MAX(COALESCE(endsAt, occurredAt)) AS last, MAX(createdAt) AS touched
@@ -95,11 +95,11 @@ struct HomeRow: Identifiable {
         var top = spent.prefix(3).map { Share(category: $0.name, amount: $0.total) }
         let rest = spent.dropFirst(3).reduce(0) { $0 + $1.total.minor }
         guard rest > 0, let currency = top.first?.amount.currency else { return top }
-        if let other = top.firstIndex(where: { $0.category == "其他" }) {
+        if let other = top.firstIndex(where: { $0.category == CategoryPresets.other }) {
             top[other].amount.minor += rest
             top[other].isRest = true
         } else {
-            top.append(Share(category: "其他", amount: Money(minor: rest, currency: currency), isRest: true))
+            top.append(Share(category: CategoryPresets.other, amount: Money(minor: rest, currency: currency), isRest: true))
         }
         return top
     }
@@ -132,7 +132,7 @@ struct HomeRowView: View {
                         Text(Money(minor: abs(net.minor), currency: net.currency).formatted)
                             .font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(statusColor)
-                        Text(row.tone == .owe ? "你应付" : "你应收").font(.caption).foregroundStyle(.secondary)
+                        Text(row.tone == .owe ? "You owe" : "You're owed").font(.caption).foregroundStyle(.secondary)
                     } else {
                         Text(row.status).font(.subheadline).foregroundStyle(statusColor)
                     }
@@ -148,19 +148,11 @@ struct HomeRowView: View {
     private var isArchived: Bool { row.ledger.archivedAt != nil }
 
     private var meta: String {
-        var parts = ["\(row.members) 人"]
+        var parts = [String(localized: "\(row.members) people")]
         if let first = row.firstAt, let last = row.lastAt {
-            let calendar = Calendar.current
-            let start = ExpenseDates.day(first)
-            if calendar.isDate(first, inSameDayAs: last) {
-                parts.append(start)
-            } else if calendar.isDate(first, equalTo: last, toGranularity: .month) {
-                parts.append("\(start) – \(calendar.component(.day, from: last))日")
-            } else {
-                parts.append("\(start) – \(ExpenseDates.day(last))")
-            }
+            parts.append(Calendar.current.isDate(first, inSameDayAs: last) ? ExpenseDates.day(first) : ExpenseDates.range(first, last))
         }
-        if row.expenseCount > 0 { parts.append("\(row.expenseCount) 笔") }
+        if row.expenseCount > 0 { parts.append(String(localized: "\(row.expenseCount) expenses")) }
         return parts.joined(separator: " · ")
     }
 

@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "LedgerKit",
+    defaultLocalization: "en",
     platforms: [.iOS("26.0")],
     products: [
         .library(name: "LedgerDomain", targets: ["LedgerDomain"]),
@@ -14,16 +15,17 @@ let package = Package(
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.11.1"),
     ],
     targets: [
-        .target(name: "LedgerDomain"),
+        .target(name: "LedgerDomain", resources: [.process("Resources")]),
         .target(
             name: "LedgerPersistence",
             dependencies: [
                 "LedgerDomain",
                 .product(name: "AgentClient", package: "AgentSDK"),
                 .product(name: "GRDB", package: "GRDB.swift"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
-        .target(name: "LedgerSync", dependencies: ["LedgerPersistence"]),
+        .target(name: "LedgerSync", dependencies: ["LedgerPersistence"], resources: [.process("Resources")]),
         .testTarget(name: "LedgerDomainTests", dependencies: ["LedgerDomain"]),
         .testTarget(name: "LedgerSyncTests", dependencies: ["LedgerSync", "LedgerPersistence"]),
         .testTarget(name: "LedgerPersistenceTests", dependencies: ["LedgerPersistence", .product(name: "AgentClient", package: "AgentSDK")]),

@@ -119,7 +119,7 @@ test('the ledger state resends only the section that changed', async () => {
 
 test('a trip lists lodging only in plans: paid stays show as booked, unattached lodging expenses get their own line', async () => {
   const spend = (id: string, merchant: string, planId: string | null, occurredAt: string, endsAt: string | null) => ({
-    expense: { id, merchant, currency: 'JPY', category: '住宿', occurredAt, endsAt, timeZone: 'Asia/Tokyo', placeId: null, planId, deletedAt: null },
+    expense: { id, merchant, currency: 'JPY', category: 'lodging', occurredAt, endsAt, timeZone: 'Asia/Tokyo', placeId: null, planId, deletedAt: null },
     lines: [{ id: `${id}L`, kind: 'item', splitRule: 'weighted', amountMinor: '32000', sortOrder: '0' }],
     consumers: [{ lineId: `${id}L`, participantId: 'U1', weight: '1', exactMinor: null }], payments: [{ participantId: 'U1', amountMinor: '32000' }],
   });

@@ -40,10 +40,10 @@ struct KnotCord: View {
             }
             guard (1...day.count).contains(tied) else { return }
             context.fill(Path(ellipseIn: CGRect(x: today - 9, y: y - 9, width: 18, height: 18)), with: .color(.accentColor))
-            context.draw(Text("今").font(.custom("Hiragino Mincho ProN", size: 11).weight(.heavy)).foregroundStyle(Color.cardBackground),
+            context.draw(Text(verbatim: "今").font(.custom("Hiragino Mincho ProN", size: 11).weight(.heavy)).foregroundStyle(Color.cardBackground),
                          at: CGPoint(x: today, y: y))
         }
         .accessibilityElement()
-        .accessibilityLabel(day.index > day.count ? "共 \(day.count) 天，已结束" : day.index < 1 ? "共 \(day.count) 天，还没开始" : "第 \(day.index) 天，共 \(day.count) 天")
+        .accessibilityLabel(day.index > day.count ? "\(day.count)-day trip, finished" : day.index < 1 ? "\(day.count)-day trip, not started" : "Day \(day.index) of \(day.count)")
     }
 }

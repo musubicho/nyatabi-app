@@ -7,12 +7,12 @@ struct TripProgressGrid: View {
     var body: some View {
         Grid(horizontalSpacing: Spacing.s, verticalSpacing: Spacing.s) {
             GridRow {
-                status("日期", "已定", tint: .matcha)
-                status("想去", "\(progress.ideas) 项", tint: .primary)
+                status(String(localized: "Dates"), String(localized: "Confirmed"), tint: .matcha)
+                status(String(localized: "Want to Go"), String(localized: "\(progress.ideas) places"), tint: .primary)
             }
             GridRow {
-                status("机票 · 酒店", progress.unbooked == 0 ? "已订" : "\(progress.unbooked) 项未订", tint: progress.unbooked == 0 ? .matcha : .accentColor)
-                status("每天安排", "\(progress.scheduledDays) / \(progress.totalDays) 天", tint: .primary)
+                status(String(localized: "Flights · Hotels"), progress.unbooked == 0 ? String(localized: "Booked") : String(localized: "\(progress.unbooked) not booked"), tint: progress.unbooked == 0 ? .matcha : .accentColor)
+                status(String(localized: "Daily Plans"), String(localized: "\(progress.scheduledDays) / \(progress.totalDays) days"), tint: .primary)
             }
         }
     }

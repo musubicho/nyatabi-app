@@ -21,7 +21,7 @@ struct ProStoreView: View {
                             Image(systemName: "xmark").font(.system(size: 17, weight: .semibold))
                                 .frame(width: 44, height: 44).contentShape(Circle())
                         }
-                            .buttonStyle(.plain).accessibilityLabel("关闭")
+                            .buttonStyle(.plain).accessibilityLabel("Close")
                             .accessibilityIdentifier("pro-close")
                     }
                 }
@@ -49,7 +49,7 @@ struct ProStoreView: View {
                     ScrollView {
                         introduction
                         ProgressView().padding()
-                        Button("重新加载") { Task { await model.refresh() } }
+                        Button("Reload") { Task { await model.refresh() } }
                     }
                 } else if purchase == .pro {
                     SubscriptionStoreView(productIDs: BillingModel.productIds) {
@@ -63,7 +63,7 @@ struct ProStoreView: View {
                     pinned {
                         VStack(spacing: Spacing.s) {
                             ProductView(id: BillingModel.creditProductId).productViewStyle(CreditsPurchaseStyle())
-                            Button("恢复购买") { Task { await model.restore() } }
+                            Button("Restore Purchases") { Task { await model.restore() } }
                                 .font(.footnote).foregroundStyle(.secondary).frame(minHeight: 32)
                             crossSell
                         }
@@ -72,10 +72,10 @@ struct ProStoreView: View {
             } else {
                 pinned {
                     VStack(spacing: Spacing.m) {
-                        Text(purchase == .pro ? "登录后，选择月付或年付" : "登录后，加购额度会保存在你的账号中")
+                        Text(purchase == .pro ? "Sign in, then choose monthly or yearly" : "Sign in so purchased recognitions are saved to your account")
                             .font(.subheadline).foregroundStyle(.secondary)
                         LoginButtons(fill: .cardBackground, height: 50)
-                        Text("账本和已保存的记录都会保留")
+                        Text("Your ledgers and saved records are kept")
                             .font(.footnote).foregroundStyle(.secondary)
                         crossSell
                     }
@@ -108,9 +108,9 @@ struct ProStoreView: View {
     private var introduction: some View {
         VStack(spacing: Spacing.m) {
             if purchase == .pro {
-                ProTicketView(title: "下一趟，\n也一起出发", subtitle: "让饭团陪你记好每一趟旅行", compact: account.isSignedIn)
+                ProTicketView(title: String(localized: "Next trip,\nlet's go together"), subtitle: String(localized: "Let Musubi keep you company on every trip"), compact: account.isSignedIn)
             } else {
-                ProTicketView(title: "100", unit: "张识别", subtitle: "一次购买，按需使用", credits: true,
+                ProTicketView(title: "100", unit: String(localized: "recognitions"), subtitle: String(localized: "Buy once, use as needed"), credits: true,
                               balance: account.isSignedIn ? model.status?.imageCredits ?? 0 : nil)
             }
             if let message = model.message {
@@ -133,8 +133,8 @@ struct CrossSellLink: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.xs) {
-                Text(toCredits ? "只想多识别几张？" : "想要更多会员权益？").foregroundStyle(Color.secondary)
-                Text(toCredits ? "单次加购识别额度" : "了解 Pro 订阅").fontWeight(.semibold)
+                Text(toCredits ? "Just need a few more recognitions?" : "Want more member benefits?").foregroundStyle(Color.secondary)
+                Text(toCredits ? "Buy recognitions once" : "See Pro subscription").fontWeight(.semibold)
                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
             }
             .font(.subheadline)
@@ -183,24 +183,24 @@ struct PlanStub: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(yearly ? "YEARLY" : "MONTHLY").font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
                     .foregroundStyle(Color.kin)
-                Text(yearly ? "年付" : "月付").font(.headline)
+                Text(yearly ? "Yearly" : "Monthly").font(.headline)
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(price).font(.system(.title3, design: .rounded, weight: .heavy)).monospacedDigit()
-                    Text(yearly ? "/年" : "/月").font(.footnote).foregroundStyle(.secondary)
+                    Text(yearly ? "/year" : "/month").font(.footnote).foregroundStyle(.secondary)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.top, Spacing.s)
             }
             .padding(Spacing.m + 2)
         } content: {
-            Text(yearly ? "折合 \(perMonth)/月" : "按月续费，随时可取消")
+            Text(yearly ? "\(perMonth)/month" : "Renews monthly; cancel anytime")
                 .font(.caption).foregroundStyle(.secondary)
                 .padding(Spacing.m + 2)
         }
         .foregroundStyle(Color.primary)
         .overlay(alignment: .topTrailing) {
             if isSelected {
-                Text("选").font(.system(size: 16, weight: .black, design: .serif))
+                Text(verbatim: "选").font(.system(size: 16, weight: .black, design: .serif))
                     .foregroundStyle(Color.accentColor)
                     .frame(width: 34, height: 34)
                     .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
@@ -213,7 +213,7 @@ struct PlanStub: View {
         }
         .overlay(alignment: .topLeading) {
             if yearly {
-                Text("更划算").font(.system(.caption2, design: .rounded, weight: .bold))
+                Text("Best value").font(.system(.caption2, design: .rounded, weight: .bold))
                     .foregroundStyle(Color.cardBackground)
                     .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
                     .background(Color.kin, in: Capsule())
@@ -237,14 +237,14 @@ private struct CreditsPurchaseStyle: ProductViewStyle {
         switch configuration.state {
         case .success(let product):
             Button { configuration.purchase() } label: {
-                Text("购买 100 张 · \(product.displayPrice)").frame(maxWidth: .infinity)
+                Text("Buy 100 · \(product.displayPrice)").frame(maxWidth: .infinity)
             }
             .buttonStyle(.glass(.regular.tint(Color.accentColor))).controlSize(.large).foregroundStyle(.white).fontWeight(.semibold)
             .accessibilityIdentifier("billing-buy-credits")
         case .loading:
             ProgressView().frame(maxWidth: .infinity, minHeight: 50)
         default:
-            Text("暂时无法购买，请稍后再试").font(.footnote).foregroundStyle(.secondary).frame(minHeight: 50)
+            Text("Purchases are unavailable right now. Please try again later.").font(.footnote).foregroundStyle(.secondary).frame(minHeight: 50)
         }
     }
 }

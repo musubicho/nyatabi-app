@@ -16,7 +16,7 @@ struct LedgerProposalCardView: View {
         switch state {
         case .accepted: createdRow
         case .dismissed:
-            Text("已被新卡片取代").font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            Text("Replaced by a newer card").font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
         case .pending:
             if let proposal { card(proposal) } else {
                 Label(ProposalError.malformed.localizedDescription, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange)
@@ -31,7 +31,7 @@ struct LedgerProposalCardView: View {
                     .resizable().scaledToFit().frame(width: 72, height: 72)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(proposal.isTrip ? "新旅行" : "新账本").font(.caption.weight(.semibold)).foregroundStyle(Color.kin)
+                    Text(proposal.isTrip ? "New Trip" : "New Ledger").font(.caption.weight(.semibold)).foregroundStyle(Color.kin)
                     Text(proposal.name).font(.system(.title3, design: .rounded, weight: .bold))
                     Text(Self.meta(proposal)).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -53,8 +53,8 @@ struct LedgerProposalCardView: View {
             }
             HStack(spacing: Spacing.s) {
                 Spacer(minLength: 0)
-                Button("改一下", action: onRevise).buttonStyle(.glass)
-                Button(proposal.isTrip ? "创建旅行" : "创建账本", action: onAccept).buttonStyle(.glassProminent)
+                Button("Change", action: onRevise).buttonStyle(.glass)
+                Button(proposal.isTrip ? "Create Trip" : "Create Ledger", action: onAccept).buttonStyle(.glassProminent)
             }
             .padding(.top, Spacing.m)
             .overlay(alignment: .top) { Divider() }
@@ -78,11 +78,11 @@ struct LedgerProposalCardView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(created?.name ?? proposal?.name ?? "").font(.body.weight(.semibold)).lineLimit(1)
-                    Text((["已创建"] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
+                    Text(([String(localized: "Created")] + [proposal.map(Self.meta)].compactMap { $0 }).joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Text("打开").font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                Text("Open").font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tint)
             }
             .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.m + 2)
@@ -94,7 +94,7 @@ struct LedgerProposalCardView: View {
     }
 
     private func members(_ proposal: LedgerProposal) -> some View {
-        let me = myName ?? proposal.myName ?? "我"
+        let me = myName ?? proposal.myName ?? String(localized: "Me")
         let tints: [Color] = [.kin, .matcha, .secondary]
         return HStack(spacing: Spacing.s + 2) {
             HStack(spacing: -8) {
@@ -116,15 +116,15 @@ struct LedgerProposalCardView: View {
             }
             .accessibilityHidden(true)
             (Text(me).foregroundStyle(.tint).fontWeight(.semibold)
-                + Text(proposal.members.map { "、" + $0 }.joined()).foregroundStyle(.secondary))
+                + Text(verbatim: proposal.members.map { String(localized: "list.separator", defaultValue: ", ") + $0 }.joined()).foregroundStyle(.secondary))
                 .font(.subheadline)
-                .accessibilityLabel(([me + "，我"] + proposal.members).joined(separator: "、"))
+                .accessibilityLabel(([String(localized: "\(me) (me)")] + proposal.members).formatted(.list(type: .and)))
         }
     }
 
     private static func meta(_ proposal: LedgerProposal) -> String {
-        let currency = proposal.settlementCurrency.map { $0 == proposal.currency ? proposal.currency : "\(proposal.currency) 记账 · \($0) 结算" } ?? proposal.currency
-        return ["\(proposal.members.count + 1) 人", dateLabel(proposal), currency].compactMap { $0 }.joined(separator: " · ")
+        let currency = proposal.settlementCurrency.map { $0 == proposal.currency ? proposal.currency : String(localized: "Record in \(proposal.currency) · settle in \($0)") } ?? proposal.currency
+        return [String(localized: "\(proposal.members.count + 1) people"), dateLabel(proposal), currency].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func zoneLabel(_ proposal: LedgerProposal, here: TimeZone = .current) -> String? {
@@ -133,24 +133,12 @@ struct LedgerProposalCardView: View {
         guard difference != 0 else { return nil }
         let hours = Double(abs(difference)) / 3600
         let amount = hours == hours.rounded() ? String(Int(hours)) : String(format: "%.1f", hours)
-        let name = zone.localizedName(for: .generic, locale: Locale(identifier: "zh-Hans")) ?? id
-        return "\(name)，比这里\(difference > 0 ? "快" : "慢") \(amount) 小时"
+        let name = zone.localizedName(for: .generic, locale: .current) ?? id
+        return difference > 0 ? String(localized: "\(name), \(amount) h ahead of here") : String(localized: "\(name), \(amount) h behind here")
     }
 
     static func dateLabel(_ proposal: LedgerProposal) -> String? {
-        func parts(_ day: String) -> (Int, Int)? {
-            let pieces = day.split(separator: "-").compactMap { Int($0) }
-            return pieces.count == 3 ? (pieces[1], pieces[2]) : nil
-        }
-        let start = proposal.startsOn.flatMap(parts)
-        let end = proposal.endsOn.flatMap(parts)
-        switch (start, end) {
-        case let ((m1, d1)?, (m2, d2)?) where m1 == m2 && d1 == d2: return "\(m1)月\(d1)日"
-        case let ((m1, d1)?, (m2, d2)?): return m1 == m2 ? "\(m1)月\(d1)日 – \(d2)日" : "\(m1)月\(d1)日 – \(m2)月\(d2)日"
-        case let ((m, d)?, nil): return "\(m)月\(d)日起"
-        case let (nil, (m, d)?): return "至 \(m)月\(d)日"
-        default: return nil
-        }
+        DayFormat.range(proposal.startsOn, proposal.endsOn)
     }
 }
 
@@ -164,13 +152,13 @@ private struct StaysBar: View {
     var body: some View {
         let total = max(1, (LocalClock.days(from: startsOn, to: endsOn) ?? 0))
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("住在哪").font(.footnote).foregroundStyle(.secondary)
+            Text("Where to stay").font(.footnote).foregroundStyle(.secondary)
             GeometryReader { proxy in
                 ForEach(Array(stays.enumerated()), id: \.offset) { index, stay in
                     let offset = CGFloat(LocalClock.days(from: startsOn, to: stay.checkIn) ?? 0) / CGFloat(total)
                     let width = CGFloat(LocalClock.days(from: stay.checkIn, to: stay.checkOut) ?? 1) / CGFloat(total)
                     let tint = Self.tints[index % Self.tints.count]
-                    Text("\(stay.area) · \(LocalClock.days(from: stay.checkIn, to: stay.checkOut) ?? 1) 晚")
+                    Text(verbatim: "\(stay.area) · \(String(localized: "\(LocalClock.days(from: stay.checkIn, to: stay.checkOut) ?? 1) nights"))")
                         .font(.footnote.weight(.semibold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(width: max(0, proxy.size.width * width - 3), height: 34)
                         .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -197,8 +185,8 @@ struct ProposalTargetChip: View {
             }
         } label: {
             HStack(spacing: Spacing.xs) {
-                Text("记到").foregroundStyle(.secondary)
-                Text(current?.name ?? "选择旅行或账本").lineLimit(1)
+                Text("Record to").foregroundStyle(.secondary)
+                Text(current?.name ?? String(localized: "Choose a trip or ledger")).lineLimit(1)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
             .font(.footnote.weight(.semibold))
@@ -207,6 +195,6 @@ struct ProposalTargetChip: View {
             .frame(height: 32)
             .background(Color.accentColor.opacity(0.1), in: Capsule())
         }
-        .accessibilityLabel("记到 \(current?.name ?? "未选择")")
+        .accessibilityLabel("Record to \(current?.name ?? String(localized: "not selected"))")
     }
 }

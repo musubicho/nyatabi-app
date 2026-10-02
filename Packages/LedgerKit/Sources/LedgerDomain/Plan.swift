@@ -17,13 +17,13 @@ public enum PlanError: Error, Equatable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .emptyTitle: "标题不能为空"
-        case .invalidDate: "日期格式不对"
-        case .invalidTime: "时间格式不对"
-        case .invalidTimeZone: "时区不对"
-        case .missingStartDate: "先选开始日期"
-        case .endBeforeStart: "结束时间早于开始时间"
-        case .notFound: "找不到这项行程"
+        case .emptyTitle: String(localized: "The title can't be empty", bundle: .module)
+        case .invalidDate: String(localized: "Invalid date format", bundle: .module)
+        case .invalidTime: String(localized: "Invalid time format", bundle: .module)
+        case .invalidTimeZone: String(localized: "Invalid time zone", bundle: .module)
+        case .missingStartDate: String(localized: "Choose a start date first", bundle: .module)
+        case .endBeforeStart: String(localized: "The end is before the start", bundle: .module)
+        case .notFound: String(localized: "This plan can't be found", bundle: .module)
         }
     }
 }

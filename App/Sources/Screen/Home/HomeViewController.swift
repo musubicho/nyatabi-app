@@ -54,28 +54,28 @@ final class HomeViewController: UICollectionViewController {
     init() {
         super.init(collectionViewLayout: UICollectionViewFlowLayout())
         clearsSelectionOnViewWillAppear = true
-        title = "账本"
+        title = String(localized: "Ledgers")
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.titleView = UIView()
         let brand = UIBarButtonItem(customView: BrandMark())
         brand.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = brand
-        let newTrip = UIAction(title: "新旅行", image: MusubiIcon.uiImage(for: "airplane")) { [weak self] _ in self?.create(.trip) }
+        let newTrip = UIAction(title: String(localized: "New Trip"), image: MusubiIcon.uiImage(for: "airplane")) { [weak self] _ in self?.create(.trip) }
         newTrip.accessibilityIdentifier = "home-new-trip"
-        let newLedger = UIAction(title: "新账本", image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.create(.ledger) }
+        let newLedger = UIAction(title: String(localized: "New Ledger"), image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.create(.ledger) }
         newLedger.accessibilityIdentifier = "home-new-ledger"
-        let joinNearby = UIAction(title: "加入附近的旅行或账本", image: MusubiIcon.uiImage(for: "person.2.wave.2")) { [weak self] _ in
+        let joinNearby = UIAction(title: String(localized: "Join a Nearby Trip or Ledger"), image: MusubiIcon.uiImage(for: "person.2.wave.2")) { [weak self] _ in
             self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
         }
         joinNearby.accessibilityIdentifier = "home-join-nearby"
         let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: [newTrip, newLedger, joinNearby]))
-        add.accessibilityLabel = "添加"
+        add.accessibilityLabel = String(localized: "Add")
         add.accessibilityIdentifier = "home-add"
-        profileButton.accessibilityLabel = "我的"
+        profileButton.accessibilityLabel = String(localized: "Profile")
         profileButton.addAction(UIAction { [weak self] _ in self?.presentSettings() }, for: .primaryActionTriggered)
         #if DEBUG
         profileButton.menu = UIMenu(children: [
-            UIAction(title: "应用设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.presentSettings() },
+            UIAction(title: String(localized: "App Settings"), image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.presentSettings() },
             UIAction(title: "Debug", image: UIImage(systemName: "ladybug")) { [weak self] _ in
                 self?.navigationController?.pushViewController(DebugViewController(), animated: true)
             },
@@ -200,8 +200,8 @@ final class HomeViewController: UICollectionViewController {
 
     func showError(_ error: Error, offersAISettings: Bool = false) {
         if showLedgerLimit(error) { return }
-        let alert = UIAlertController(title: "没能完成", message: error.localizedDescription, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        let alert = UIAlertController(title: String(localized: "Couldn't finish"), message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         if offersAISettings { alert.addLocalAISettings(from: self) }
         present(alert, animated: true)
     }
@@ -212,7 +212,7 @@ final class HomeViewController: UICollectionViewController {
 
     private func refreshProfile() {
         let profile = try? AppServices.store.profile()
-        let name = profile?.displayName.isEmpty == false ? profile!.displayName : "我"
+        let name = profile?.displayName.isEmpty == false ? profile!.displayName : String(localized: "Me")
         profileButton.showProfile(name: name, avatar: profile?.avatar)
         profileButton.accessibilityValue = name
     }
@@ -229,26 +229,26 @@ final class HomeViewController: UICollectionViewController {
     private func confirmArchive(_ row: HomeRow) {
         let archive = { [weak self] in
             guard let self, perform({ try AppServices.store.archiveLedger(id: row.id) }) else { return }
-            Toast.show("「\(row.ledger.name)」已完成") {
+            Toast.show(String(localized: "“\(row.ledger.name)” is done")) {
                 try AppServices.store.unarchiveLedger(id: row.id)
             }
         }
         guard row.tone != .neutral else { return archive() }
-        let alert = UIAlertController(title: "还有没结清的余额", message: "「\(row.ledger.name)」还没结清：\(row.status)。仍要标记为已完成吗？", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "仍然完成", style: .default) { _ in archive() })
+        let alert = UIAlertController(title: String(localized: "There are unsettled balances"), message: String(localized: "“\(row.ledger.name)” isn't settled up: \(row.status). Mark it as done anyway?"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Mark as Done"), style: .default) { _ in archive() })
         present(alert, animated: true)
     }
 
     private func confirmDelete(_ row: HomeRow) {
-        let sheet = UIAlertController(title: "删除「\(row.ledger.name)」？", message: "\(row.ledger.noun)和其中的 \(row.expenseCount) 笔消费都会移除，可以撤销。", preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: "删除\(row.ledger.noun)", style: .destructive) { [weak self] _ in
+        let sheet = UIAlertController(title: String(localized: "Delete “\(row.ledger.name)”?"), message: row.ledger.isTrip ? String(localized: "The trip and its \(row.expenseCount) expenses will be removed. You can undo this.") : String(localized: "The ledger and its \(row.expenseCount) expenses will be removed. You can undo this."), preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), style: .destructive) { [weak self] _ in
             guard let self, perform({ try AppServices.store.deleteLedger(id: row.id) }) else { return }
-            Toast.show("已删除「\(row.ledger.name)」") {
+            Toast.show(String(localized: "Deleted “\(row.ledger.name)”")) {
                 try AppServices.store.restoreLedger(id: row.id)
             }
         })
-        sheet.addAction(UIAlertAction(title: "取消", style: .cancel))
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         present(sheet, animated: true)
     }
 
@@ -267,12 +267,12 @@ final class HomeViewController: UICollectionViewController {
         configuration.backgroundColor = .clear
         configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isReadOnly else { return nil }
-            let delete = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, done in
+            let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
                 self?.confirmDelete(row)
                 done(false)
             }
             let archived = row.ledger.archivedAt != nil
-            let archive = UIContextualAction(style: .normal, title: archived ? "重新打开" : "完成") { [weak self] _, _, done in
+            let archive = UIContextualAction(style: .normal, title: archived ? String(localized: "Reopen") : String(localized: "Done")) { [weak self] _, _, done in
                 guard let self else { done(false); return }
                 if archived { perform { try AppServices.store.unarchiveLedger(id: row.id) } } else { confirmArchive(row) }
                 done(false)
@@ -338,14 +338,14 @@ final class HomeViewController: UICollectionViewController {
                 let open = showsArchived
                 cell.contentConfiguration = UIHostingConfiguration {
                     HStack(spacing: Spacing.s) {
-                        Text("已完成 · \(count)").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Done · \(count)").font(.subheadline).foregroundStyle(.secondary)
                         Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                             .rotationEffect(.degrees(open ? 0 : -90))
                         Spacer()
                         SettledStamp(size: 28)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("已完成 \(count)")
+                    .accessibilityLabel("Done \(count)")
                     .accessibilityAddTraits(.isButton)
                 }.margins(.horizontal, Spacing.xs).margins(.vertical, Spacing.s)
                 cell.backgroundConfiguration = .clear()
@@ -365,7 +365,7 @@ final class HomeViewController: UICollectionViewController {
             }
         }
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] cell, _, indexPath in
-            let title = dataSource.sectionIdentifier(for: indexPath.section) != .trips ? "账本" : hero?.ledger.isTrip == true ? "其他旅行" : "旅行"
+            let title = dataSource.sectionIdentifier(for: indexPath.section) != .trips ? String(localized: "Ledgers") : hero?.ledger.isTrip == true ? String(localized: "Other Trips") : String(localized: "Trips")
             cell.contentConfiguration = UIHostingConfiguration {
                 HStack(spacing: Spacing.s) {
                     RoundedRectangle(cornerRadius: 1.5).fill(Color.accentColor).frame(width: 7, height: 7).rotationEffect(.degrees(45))
@@ -449,14 +449,14 @@ final class HomeViewController: UICollectionViewController {
             guard let self else { return nil }
             var actions: [UIMenuElement] = []
             if row.ledger.archivedAt != nil {
-                actions.append(UIAction(title: "重新打开", image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.perform { try AppServices.store.unarchiveLedger(id: row.id) } })
+                actions.append(UIAction(title: String(localized: "Reopen"), image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.perform { try AppServices.store.unarchiveLedger(id: row.id) } })
             } else {
-                actions.append(UIAction(title: "记一笔", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in self?.writeManually(in: row.ledger) })
-                actions.append(UIAction(title: "标记为已完成", image: UIImage(systemName: "checkmark.seal")) { [weak self] _ in self?.confirmArchive(row) })
-                actions.append(UIAction(title: row.ledger.isTrip ? "旅行设置" : "账本设置", image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
+                actions.append(UIAction(title: String(localized: "Add Expense"), image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in self?.writeManually(in: row.ledger) })
+                actions.append(UIAction(title: String(localized: "Mark as Done"), image: UIImage(systemName: "checkmark.seal")) { [weak self] _ in self?.confirmArchive(row) })
+                actions.append(UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
             }
             actions.append(UIMenu(options: .displayInline, children: [
-                UIAction(title: "删除\(row.ledger.noun)", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete(row) }
+                UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete(row) }
             ]))
             return UIMenu(children: actions)
         })

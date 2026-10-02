@@ -20,7 +20,7 @@ enum DebugSeedGuests {
         let (settled, innei) = try store.createLedger(name: "春节聚餐", type: "group", currency: "CNY", myName: "innei")
         let cat = try store.addParticipant(ledgerId: settled.id, name: "阿猫")
         try store.createExpense(ExpenseDraft(
-            ledgerId: settled.id, merchant: "年夜饭", category: "餐饮", occurredAt: date("Asia/Shanghai", 2, 16, 19), timeZone: "Asia/Shanghai", currency: "CNY",
+            ledgerId: settled.id, merchant: "年夜饭", category: "food", occurredAt: date("Asia/Shanghai", 2, 16, 19), timeZone: "Asia/Shanghai", currency: "CNY",
             lines: [LineDraft(name: "年夜饭", amountMinor: 60000, consumers: [ConsumerDraft(innei.id), ConsumerDraft(cat.id)])],
             payments: [PaymentDraft(innei.id, amountMinor: 60000)]
         ))
@@ -70,18 +70,18 @@ enum DebugSeedGuests {
             ))
         }
 
-        try add("国际通 冲绳料理", "餐饮", date(zone, 8, 10, 19), payer: innei, 9000, core)
-        try add("OTS 租车 3 天", "交通", date(zone, 8, 11, 9), payer: white, 24000, core)
-        try add("美丽海水族馆", "门票", date(zone, 8, 11, 14), payer: nuka, 6300, core)
-        try add("Hotel Orion 3 晚", "住宿", date(zone, 8, 10, 15), endsAt: date(zone, 8, 13, 11), payer: white, 48000, core)
+        try add("国际通 冲绳料理", "food", date(zone, 8, 10, 19), payer: innei, 9000, core)
+        try add("OTS 租车 3 天", "transit", date(zone, 8, 11, 9), payer: white, 24000, core)
+        try add("美丽海水族馆", "tickets", date(zone, 8, 11, 14), payer: nuka, 6300, core)
+        try add("Hotel Orion 3 晚", "lodging", date(zone, 8, 10, 15), endsAt: date(zone, 8, 13, 11), payer: white, 48000, core)
 
         let guest = try store.addParticipant(ledgerId: ledger.id, name: "小林", isGuest: true)
         let withGuest = core + [guest]
-        try add("燒肉 琉球の牛", "餐饮", date(zone, 8, 12, 19), payer: innei, 16000, withGuest)
-        try add("Blue Seal 冰淇淋", "奶茶", date(zone, 8, 12, 21), payer: guest, 2400, withGuest)
-        try add("出租车 回酒店", "出租车", date(zone, 8, 12, 22), payer: guest, 1800, withGuest)
-        try add("浮潜体验", "潜水", date(zone, 8, 13, 10), payer: nuka, 22000, withGuest)
-        try add("居酒屋 うりずん", "餐饮", date(zone, 8, 13, 20), payer: guest, 12000, withGuest, lines: [
+        try add("燒肉 琉球の牛", "food", date(zone, 8, 12, 19), payer: innei, 16000, withGuest)
+        try add("Blue Seal 冰淇淋", "drinks", date(zone, 8, 12, 21), payer: guest, 2400, withGuest)
+        try add("出租车 回酒店", "taxi", date(zone, 8, 12, 22), payer: guest, 1800, withGuest)
+        try add("浮潜体验", "entertainment", date(zone, 8, 13, 10), payer: nuka, 22000, withGuest)
+        try add("居酒屋 うりずん", "food", date(zone, 8, 13, 20), payer: guest, 12000, withGuest, lines: [
             LineDraft(name: "料理", amountMinor: 9000, consumers: withGuest.map { ConsumerDraft($0.id) }),
             LineDraft(name: "小林的泡盛", amountMinor: 3000, consumers: [ConsumerDraft(guest.id)]),
         ])
@@ -106,10 +106,10 @@ enum DebugSeedGuests {
             ))
         }
 
-        try add("海底捞", "餐饮", date(zone, 9, 20, 19), payer: cat, 68000, regulars)
+        try add("海底捞", "food", date(zone, 9, 20, 19), payer: cat, 68000, regulars)
         let momo = try store.addParticipant(ledgerId: ledger.id, name: "Momo", isGuest: true)
-        try add("木屋烧烤", "餐饮", date(zone, 9, 26, 20), payer: innei, 52000, regulars + [momo])
-        try add("喜茶", "饮品", date(zone, 9, 26, 22), payer: momo, 9000, regulars + [momo])
+        try add("木屋烧烤", "food", date(zone, 9, 26, 20), payer: innei, 52000, regulars + [momo])
+        try add("喜茶", "drinks", date(zone, 9, 26, 22), payer: momo, 9000, regulars + [momo])
     }
 }
 #endif

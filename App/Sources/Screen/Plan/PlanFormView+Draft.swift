@@ -18,11 +18,11 @@ extension PlanFormView {
         guard let zone = TimeZone(identifier: identifier), let ledger = TimeZone(identifier: ledgerTimeZone) else { return nil }
         let hours = (zone.secondsFromGMT(for: start) - ledger.secondsFromGMT(for: start)) / 3_600
         let name = Self.zoneName(identifier)
-        return hours == 0 ? name : "\(name) · \(hours > 0 ? "快" : "慢") \(abs(hours)) 小时"
+        return hours == 0 ? name : hours > 0 ? String(localized: "\(name) · \(abs(hours)) h ahead") : String(localized: "\(name) · \(abs(hours)) h behind")
     }
 
     static func zoneName(_ identifier: String) -> String {
-        TimeZone(identifier: identifier)?.localizedName(for: .shortGeneric, locale: Locale(identifier: "zh_Hans")) ?? identifier
+        TimeZone(identifier: identifier)?.localizedName(for: .shortGeneric, locale: .current) ?? identifier
     }
 
     func makeDraft() -> PlanDraft {
