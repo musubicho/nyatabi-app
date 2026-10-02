@@ -98,14 +98,29 @@ final class DebugViewController: UIHostingController<DebugView> {
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
         guard let controller = makeController(id) else { return }
         navigationController?.pushViewController(controller, animated: true)
+        if let chat = controller as? ChatViewController, ProcessInfo.processInfo.arguments.contains("-debug-stage-photo"),
+           let image = sampleReceipt().flatMap(UIImage.init(data:)) {
+            chat.composer.addAttachment(image, capturedAt: .now)
+        }
+    }
+
+    private func ledger(named name: String) -> Ledger? {
+        let store = AppServices.store
+        let found = try? store.writer.read { try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }
+        guard found == nil, ProcessInfo.processInfo.arguments.contains("-debug-create-ledger") else { return found }
+        return try? store.createLedger(name: name, currency: "CNY", myName: "我").ledger
+    }
+
+    private func sampleReceipt() -> Data? {
+        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "e2e-receipt.jpg")
+        let fallback = ProcessInfo.processInfo.environment["E2E_RECEIPT_FILE"].map { URL(filePath: $0) }
+        return (try? Data(contentsOf: file)) ?? fallback.flatMap { try? Data(contentsOf: $0) }
     }
 
     private func scanSampleReceipt(ledgerName: String, remote: Bool = false) {
         let store = AppServices.store
-        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "e2e-receipt.jpg")
-        let fallback = ProcessInfo.processInfo.environment["E2E_RECEIPT_FILE"].map { URL(filePath: $0) }
-        guard let data = (try? Data(contentsOf: file)) ?? fallback.flatMap({ try? Data(contentsOf: $0) }),
-              let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == ledgerName && Column("deletedAt") == nil).fetchOne($0) }),
+        guard let data = sampleReceipt(),
+              let ledger = ledger(named: ledgerName),
               let receipt = try? store.saveReceipt(ledgerId: ledger.id, original: data,
                                                    image: UIImage(data: data).flatMap(LedgerViewController.receiptJPEG) ?? data) else { return }
         let activity = LedgerViewController(ledger: ledger)
@@ -134,7 +149,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         if id == "open-home-chat" { return try? ChatViewController(scope: .home) }
         if id.hasPrefix("open-ledger-chat:") {
             let name = String(id.dropFirst("open-ledger-chat:".count))
-            guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
+            guard let ledger = ledger(named: name) else { return nil }
             return try? ChatViewController(ledger: ledger)
         }
         if id.hasPrefix("open-ledger-settings:") {
