@@ -29,6 +29,9 @@ targets:
     sources:
       - App/Sources
       - App/Resources
+      - path: Packages/Harness/src
+        buildPhase: none
+        type: group
     preBuildScripts:
       - name: Build pi Agent runtime
         script: /bin/sh "$SRCROOT/Packages/AgentSDK/Runtime/build-for-xcode.sh"
