@@ -1,5 +1,6 @@
 export * from './journal.ts';
 export * from './ports.ts';
+export { parseUserLocation, type UserLocation, type NearbyPlace } from './context/location.ts';
 export { StoreError, type StoreErrorCode } from './errors.ts';
 export { foundationJSON, graphemeCount, trimSwift } from './foundation.ts';
 export { advanceIds, newEntityId } from './ids.ts';

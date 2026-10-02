@@ -45,6 +45,9 @@ extension HomeViewController {
         composer.leadingChip = targetButton
         composer.attachmentMenu = composer.photoMenu
         composer.attachmentLabel = "添加照片"
+        composer.showsLocation = true
+        composer.sharesLocation = ChatLocationProvider.shared.isEnabled
+        composer.onLocationChange = { ChatLocationProvider.shared.isEnabled = $0 }
         composer.onAttachmentsChange = { [weak self] in
             if self?.composer.attachments.isEmpty == false { self?.holdTarget() }
         }

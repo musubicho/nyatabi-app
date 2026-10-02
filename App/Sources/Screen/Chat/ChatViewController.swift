@@ -167,6 +167,13 @@ final class ChatViewController: UIViewController {
         composer.showsAttachments = true
         composer.attachmentMenu = composer.photoMenu
         composer.attachmentLabel = "添加照片"
+        composer.showsLocation = true
+        composer.sharesLocation = ChatLocationProvider.shared.isEnabled
+        composer.onLocationChange = { ChatLocationProvider.shared.isEnabled = $0 }
+        session.onLocationRequest = { [weak self] in
+            guard let self else { return UserLocationContext(status: .unavailable) }
+            return await ChatLocationProvider.shared.requestOnce(from: self)
+        }
         composer.onSend = { [weak self] text in
             guard let self else { return }
             if AISource.needsSignIn, session.fakeReply == nil {

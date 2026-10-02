@@ -1,7 +1,7 @@
 import type { LedgerFacts, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
 import { type HarnessHost, runTurn, type UsageRecord } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { model, requireKey } from './support.ts';
+import { model, requireKey, save } from './support.ts';
 
 type Step = { type: 'text'; text: string } | { type: 'tool'; name: string; input: Record<string, unknown> };
 interface Turn { text: string; replies: Step[][]; later?: number }
@@ -252,3 +252,5 @@ if (live) {
   console.log(`median per call: ${pct(rates[Math.floor((rates.length - 1) / 2)] + rates[Math.ceil((rates.length - 1) / 2)], 2)}`);
   console.log(`web search: ${records.filter(r => r.searches).length} calls, ${records.reduce((sum, r) => sum + r.searches, 0)} searches, +${extra} tokens`);
 }
+const output = process.argv.slice(2).find(arg => arg !== '--live');
+if (output) save(output, { model: model.id, date: new Date().toISOString(), live, rows });

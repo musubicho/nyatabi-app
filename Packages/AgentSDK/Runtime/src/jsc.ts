@@ -61,7 +61,8 @@ function port(target: string): any {
 
 function runHarness(runId: string, input: { entry: string; request: Record<string, any> }) {
   const host: HarnessHost = { store: port('store'), reader: port('reader'), fetch: nativeFetch,
-    emit: event => call('event', event), usage: record => call('usage', usageLine(record)) };
+    emit: event => call('event', event), usage: record => call('usage', usageLine(record)),
+    requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal) };
   const credentials = { model: harness!.model, apiKey: harness!.apiKey, env: input.request.env };
   const finish = (value: unknown) => native.nativeFinish(runId, JSON.stringify(value));
   const fail = (error: unknown) => finish({ status: 'failed', error: error instanceof Error ? error.message : String(error) });

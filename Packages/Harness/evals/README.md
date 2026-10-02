@@ -18,6 +18,7 @@
 | `receipt.ts` | A receipt photo (`fixtures/receipt.jpg`) becomes an itemized `propose_expense` card | `node evals/receipt.ts [out.json]` → `results/<date>-smoke/` |
 | `reply-style.ts` | Whether replies come as short bubbles split by `<next/>`: 12 home and trip messages (chat, totals, breakdown, card, web search, refusal); per reply ≤ 5 bubbles, ≤ 60 characters per non-list bubble, no headings, tables, rules or `<next/>` inside a list. Bubbles come from the Harness `segment` events, so the scorer sees what the app shows | `node evals/reply-style.ts [out.json]` → `results/<date>-reply-style*/` |
 | `capture-requests.ts` | Offline: the exact request bodies for every scenario in the message-assembly doc (no model call) | `node evals/capture-requests.ts <out.json>` |
+| `location.ts` | Current/updated/removed GPS, coarse accuracy, explicit other area, one-time consent and expiry, stale GPS, missing opening hours; canonical prefix retention (10 synthetic cases) | `node evals/location.ts <out.json>` |
 
 ## Model and rerunning
 
@@ -86,3 +87,22 @@ All runs below use `deepseek-flash`; each directory retains `summary.md` and unm
 | `results/2026-10-02-expense-plan-guests-final/` | `expense-plan.ts` | 11/12, 0 wrong links, 1 missing card; passed threshold |
 | `results/2026-10-02-expense-plan-guests-v6/` | `expense-plan.ts` | Final prompt: 12/12, 0 wrong links or missing cards; same accuracy as reply-style baseline |
 | `results/2026-10-02-booking-guests/`, `results/2026-10-02-booking-guests-final/`, `results/2026-10-02-booking-guests-v6/` | `booking.ts` | Tool, plan, payment, date and confirmation all 7/7; same as reply-style baseline |
+
+## Location context and one-time permission
+
+All runs use `deepseek-flash`; commands, comparisons and original JSON are retained in each directory's `summary.md`.
+
+| Directory | Script | Result |
+|---|---|---|
+| `results/2026-10-02-location/`, `results/2026-10-02-location-v2/` | `location.ts` | Original scorer mistakes retained: cache-control encoding normalization, then accepting an area question after explicit disable |
+| `results/2026-10-02-location-v3/` | `location.ts` | 10/10; 0 canonical prefix rewrites; synthetic GPS only |
+| `results/2026-10-02-cache-bench-location/` | `cache-bench.ts --live` | 20 turns / 32 calls, 0 prefix rewrites; 96.4% overall / 97.7% steady (booking baseline 97.1% / 97.2%); 4 searches |
+| `results/2026-10-02-compaction-location/` | `compaction.ts` | Existing compaction scenario retains allergy and creates a new session |
+| `results/2026-10-02-compaction-transient-location/`, `results/2026-10-02-compaction-transient-location-v2/` | `compaction.ts --location` | First run retained the transient candidate; final prompt excludes coordinates, candidate name and location XML while preserving allergy |
+| `results/2026-10-02-expense-plan-location/` | `expense-plan.ts` | 12/12, 0 wrong links or missing cards; same as guests-v6, 1 corrected validation error |
+| `results/2026-10-02-booking-location/` | `booking.ts` | All five scores 7/7; same as guests-v6, 2 corrected validation errors |
+| `results/2026-10-02-guests-location/` | `guests.ts` | 8/8, 0 validation errors; same as guests-v6 |
+| `results/2026-10-02-reply-style-location/` | `reply-style.ts` | 10/12; plan-when and plan-day exceed bubble limits; earlier runs 11–12/12, known failure shapes but no causal claim |
+| `results/2026-10-02-smoke-location/`, `results/2026-10-02-smoke-location-run2/` | `receipt.ts`, `reference-tool.ts`, `plan-changes.ts` | Receipt remains CNY 175 / 3 items; reference retains allergy. Plan-change first run emitted malformed DSML, repeat produced the correct card; both retained |
+
+`cache-bench.ts` accepts an optional output JSON path after `--live`; `compaction.ts` accepts `--location` after its output path to check transient snapshot exclusion.

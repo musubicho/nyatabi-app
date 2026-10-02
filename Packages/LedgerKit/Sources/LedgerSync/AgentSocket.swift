@@ -9,6 +9,9 @@ public struct ServerFrame: Decodable, Sendable {
         public var text: String?
         public var name: String?
         public var entry: Entry?
+        public var toolCallId: String?
+        public var actorId: String?
+        public var expiresAt: Double?
     }
 
     public struct Entry: Decodable, Sendable {
@@ -186,6 +189,11 @@ public actor AgentSocket {
         send(["type": "run.cancel", "runId": runId.description])
     }
 
+    public func respondLocation(runId: EntityID, toolCallId: String, actorId: EntityID, location: UserLocationContext) {
+        send(["type": "location.result", "runId": runId.description, "toolCallId": toolCallId,
+              "actorId": actorId.description, "location": location.socketValue])
+    }
+
     public func abandon(requestId: String) {
         guard let request = requests.removeValue(forKey: requestId) else { return }
         fail(request.waiter, CancellationError())
@@ -324,8 +332,8 @@ public actor AgentSocket {
         if frame.type == "run.settled" {
             watch.continuation.yield(frame)
             unwatch(runId: runId)
-        } else if frame.type == "run.event", let seq = frame.seq, seq > watch.lastSeq {
-            watch.lastSeq = seq
+        } else if frame.type == "run.event", let seq = frame.seq, seq > watch.lastSeq || frame.event?.type == "location_request" {
+            watch.lastSeq = max(watch.lastSeq, seq)
             runs[runId] = watch
             watch.continuation.yield(frame)
         }

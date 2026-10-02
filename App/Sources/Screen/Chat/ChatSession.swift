@@ -29,6 +29,7 @@ final class ChatSession {
     var onStreamingStateChange: (() -> Void)?
     var onRunError: ((String) -> Void)?
     var onConversationChange: (() -> Void)?
+    var onLocationRequest: (@MainActor @Sendable () async -> UserLocationContext)?
     private(set) var fakeReply: String?
 
     var isStreaming: Bool { cloud?.isRunning ?? (task != nil) }
@@ -66,6 +67,10 @@ final class ChatSession {
     }
 
     private func bindCloud() {
+        cloud?.prepareLocation = { await ChatLocationProvider.shared.automatic() }
+        cloud?.requestLocation = { [weak self] in
+            await self?.onLocationRequest?() ?? UserLocationContext(status: .unavailable)
+        }
         cloud?.onChange = { [weak self] in self?.onStreamingStateChange?() }
         cloud?.onFinish = { [weak self] in
             Task {
@@ -106,6 +111,7 @@ final class ChatSession {
         case "propose_plan_changes": "正在改行程…"
         case "propose_booking": "正在整理预订…"
         case "read_reference_conversation": "正在翻首页对话…"
+        case "get_current_location": "正在获取附近地点…"
         default: "正在整理这笔账…"
         }
     }
@@ -265,7 +271,11 @@ final class ChatSession {
             do {
                 let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
                 let runtime = try HarnessSession(model: model, apiKey: apiKey, ports: { target, method, arguments in
-                    try store.harnessCall(target: target, method: method, arguments: arguments)
+                    if target == "location", method == "request" {
+                        let location = await self.onLocationRequest?() ?? UserLocationContext(status: .unavailable)
+                        return try JSONEncoder().encode(location)
+                    }
+                    return try store.harnessCall(target: target, method: method, arguments: arguments)
                 }, onEvent: { [weak self] event in
                     guard let self else { throw CancellationError() }
                     switch event {
@@ -279,9 +289,12 @@ final class ChatSession {
                 case .ledger(let ledger): .ledger(id: ledger.id.description)
                 case .home: .home(defaultTargetId: defaultTargetId?.description)
                 }
+                let location = recover ? nil : await ChatLocationProvider.shared.automatic()
+                try Task.checkCancellation()
                 let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
                                                        scope: harnessScope, recover: recover,
-                                                       environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply))
+                                                       environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
+                                                       location: try location.map { try JSONEncoder().encode($0) })
                 switch result {
                 case .complete: status = .complete
                 case .aborted: status = .aborted

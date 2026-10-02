@@ -3,6 +3,7 @@ import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
 import { configurationKey, type ModelConfig } from './configuration.ts';
 import { type CompactionPlan, compactionPlan, CONTEXT_TOKEN_CAP } from './context/compaction.ts';
 import { type ChatScope, chatMiddleware } from './context/middlewares.ts';
+import { locationMiddleware, locationText, parseUserLocation, type UserLocation } from './context/location.ts';
 import { compactionHistory, prepareContext } from './context/pipeline.ts';
 import { localTime, userContext, withSentAt } from './context/tags.ts';
 import { graphemeCount, trimSwift } from './foundation.ts';
@@ -31,6 +32,7 @@ export interface HarnessHost {
   memoryError?(error: unknown): void;
   memoryQueued?(): void;
   memoryCommitted?(runId: string): void;
+  requestLocation?(toolCallId: string, signal: AbortSignal): Promise<UserLocation>;
 }
 
 export type UsageKind = 'turn' | 'memory' | 'jev' | 'compaction' | 'ledgerForm' | 'planForm';
@@ -69,6 +71,7 @@ export interface Credentials {
 }
 
 export interface TurnRequest extends Credentials {
+  location?: UserLocation;
   runId: string;
   conversationId: string;
   scope: ChatScope;
@@ -157,12 +160,18 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const { store, reader } = host;
   const { runId, conversationId, scope, env } = request;
   const context = { reader, env, conversationId };
-  const resolve = (name: string, args: unknown) => READ_TOOLS.has(name) ? readReference(args, reader, conversationId) : validateTool(name, args, context);
+  let locationRequest: Promise<UserLocation> | undefined;
+  const resolve = async (name: string, args: unknown, toolCallId: string) => {
+    if (name !== 'get_current_location') return READ_TOOLS.has(name) ? readReference(args, reader, conversationId) : validateTool(name, args, context);
+    if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length) return { error: '定位工具不接受参数' };
+    locationRequest ??= host.requestLocation?.(toolCallId, controller.signal) ?? Promise.resolve({ status: 'unavailable' });
+    return { text: locationText(parseUserLocation(await locationRequest), Date.now(), true) };
+  };
   const result = (async (): Promise<RunResult> => {
     try {
       if (request.recover) {
         for (const pending of await store.pendingCalls(conversationId)) {
-          const outcome = await resolve(pending.name, JSON.parse(pending.arguments));
+          const outcome = await resolve(pending.name, JSON.parse(pending.arguments), pending.id);
           await store.commitToolExecution({ conversationId, runId, assistantMessageId: pending.assistantMessageId, toolCallId: pending.id,
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }
@@ -189,7 +198,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       if (controller.signal.aborted) return { status: 'aborted' };
       const prepared = await prepareContext(store, {
         runId, afterTools: false, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone, compaction,
-        middleware: chatMiddleware(reader, env, scope, runId, memory), newId: () => newEntityId(env.now),
+        middleware: [...chatMiddleware(reader, env, scope, runId, memory), locationMiddleware(request.location, env.now, runId)], newId: () => newEntityId(env.now),
       });
       if (compaction) await host.emit({ type: 'compaction_end' });
       const used = memory ? memoryUsage(memory, prepared.sessionId) : [];
@@ -204,7 +213,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         executeTool: async call => {
           let committed;
           try {
-            const outcome = await resolve(call.name, call.arguments);
+            const outcome = await resolve(call.name, call.arguments, call.toolCallId);
             committed = await store.commitToolExecution({ conversationId, runId, assistantMessageId: call.messageId, toolCallId: call.toolCallId,
               name: call.name, arguments: JSON.stringify(call.arguments), outcome });
           } catch (error) {

@@ -2,7 +2,7 @@ import { esc } from '../context/tags.ts';
 import { graphemeCount } from '../foundation.ts';
 import type { LedgerReader, ToolOutcome } from '../ports.ts';
 
-export const READ_TOOLS = new Set(['read_reference_conversation']);
+export const READ_TOOLS = new Set(['read_reference_conversation', 'get_current_location']);
 
 export const referenceSchema = {
   type: 'object',

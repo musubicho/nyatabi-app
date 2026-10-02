@@ -38,6 +38,8 @@ public final class CloudChat {
     public var onConversationChange: (() -> Void)?
     public var defaultTargetId: EntityID?
     public var prepare: (() async -> Void)?
+    public var prepareLocation: (() async -> UserLocationContext)?
+    public var requestLocation: (() async -> UserLocationContext)?
 
     private static let pendingCardsKey = "cloud.pendingCards"
     private let store: LedgerStore
@@ -57,6 +59,9 @@ public final class CloudChat {
     private var refreshAgain = false
     private var observing: Task<Void, Never>?
     private var watchingChanges: Task<Void, Never>?
+    private var starting: Task<Void, Never>?
+    private var locationTasks: [String: Task<Void, Never>] = [:]
+    private var locationResults: [String: UserLocationContext] = [:]
 
     public init(store: LedgerStore, relay: RelayClient, socket: AgentSocket, scope: ConversationScope, defaults: UserDefaults = .standard,
                 sessionToken: @escaping () -> String?, context: @escaping () -> CloudTurnContext) throws {
@@ -86,6 +91,8 @@ public final class CloudChat {
     isolated deinit {
         observing?.cancel()
         watchingChanges?.cancel()
+        starting?.cancel()
+        locationTasks.values.forEach { $0.cancel() }
     }
 
     @discardableResult
@@ -127,6 +134,8 @@ public final class CloudChat {
             Task { await socket.cancel(runId: runId) }
         } else if let pendingRequest {
             Task { await socket.abandon(requestId: pendingRequest) }
+        } else {
+            starting?.cancel()
         }
     }
 
@@ -201,6 +210,8 @@ public final class CloudChat {
         frame["text"] = user.text
         frame["receiptId"] = receiptId?.description
         if !images.isEmpty { frame["images"] = images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] } }
+        if let location = await prepareLocation?() { frame["location"] = location.socketValue }
+        try Task.checkCancellation()
         let (started, frames) = try await startRun(frame, resendable: true)
         return (try Self.runId(started), user.id, frames)
     }
@@ -229,7 +240,7 @@ public final class CloudChat {
         isRunning = true
         quota = nil
         onChange?()
-        Task {
+        starting = Task {
             do {
                 let (runId, userMessageId, frames) = try await start()
                 if let userMessageId { try? store.startCloudRun(conversationId: conversation.id, userMessageId: userMessageId, runId: runId) }
@@ -304,7 +315,12 @@ public final class CloudChat {
                 next = active
             }
             guard let next else { break }
-            if next != runId { try? store.dropCloudStreams(conversationId: conversation.id) }
+            if next != runId {
+                try? store.dropCloudStreams(conversationId: conversation.id)
+                locationTasks.values.forEach { $0.cancel() }
+                locationTasks.removeAll()
+                locationResults.removeAll()
+            }
             texts.removeAll()
             finished.removeAll()
             isCompacting = false
@@ -347,6 +363,21 @@ public final class CloudChat {
             toolName = nil
             scheduleRefresh()
             onChange?()
+        case "location_request":
+            guard event.actorId == store.actorId.description, let callId = event.toolCallId,
+                  let expiresAt = event.expiresAt, expiresAt > Date().timeIntervalSince1970 * 1000 else { return }
+            if let result = locationResults[callId] {
+                await socket.respondLocation(runId: runId, toolCallId: callId, actorId: store.actorId, location: result)
+            } else if locationTasks[callId] == nil {
+                locationTasks[callId] = Task { [weak self] in
+                    guard let self else { return }
+                    let result = await requestLocation?() ?? UserLocationContext(status: .unavailable)
+                    guard !Task.isCancelled else { return }
+                    locationResults[callId] = result
+                    await socket.respondLocation(runId: runId, toolCallId: callId, actorId: store.actorId, location: result)
+                    locationTasks[callId] = nil
+                }
+            }
         case "compaction_start", "compaction_end":
             isCompacting = event.type == "compaction_start"
             if !isCompacting { scheduleRefresh() }
@@ -357,6 +388,10 @@ public final class CloudChat {
     }
 
     private func finish() {
+        starting = nil
+        locationTasks.values.forEach { $0.cancel() }
+        locationTasks.removeAll()
+        locationResults.removeAll()
         isRunning = false
         runId = nil
         toolName = nil

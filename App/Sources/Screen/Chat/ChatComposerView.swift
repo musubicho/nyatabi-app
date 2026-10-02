@@ -15,6 +15,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private let sendVisual = ChatComposerActionVisual()
     private let sendFeedback = UIImpactFeedbackGenerator(style: .medium)
     private let attach = UIButton(type: .system)
+    private let locationButton = UIButton(type: .system)
     private let attachGlyph = UIImageView()
     private let accessoryBar = UIView()
     private let modelButton = UIButton(type: .system)
@@ -26,6 +27,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private(set) var attachments: [ComposerAttachment] = []
     private var inputHeight: NSLayoutConstraint!
     private var accessoryHeight: NSLayoutConstraint!
+    private var modelLeading: NSLayoutConstraint!
     private var hintTop: NSLayoutConstraint!
     private var noticeHeight: NSLayoutConstraint!
     private var separateLayout: [NSLayoutConstraint] = []
@@ -58,6 +60,9 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var photoMenu: UIMenu { photoPicker.menu }
     var agentImages: [AgentImage] { attachments.map { AgentImage(mimeType: "image/jpeg", data: $0.jpeg) } }
     var onAttachmentsChange: (() -> Void)?
+    var onLocationChange: ((Bool) -> Void)?
+    var sharesLocation = false { didSet { update() } }
+    var showsLocation = false { didSet { update() } }
     var leadingChip: UIView? {
         didSet {
             guard leadingChip !== oldValue else { return }
@@ -160,6 +165,17 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         attachGlyph.contentMode = .center
         attachGlyph.isUserInteractionEnabled = false
         attach.addSubview(attachGlyph)
+        accessoryBar.clipsToBounds = true
+
+        locationButton.accessibilityLabel = "自动附带位置"
+        locationButton.accessibilityIdentifier = "chat.locationToggle"
+        locationButton.configuration = .plain()
+        locationButton.configuration?.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 10, weight: .regular)
+        locationButton.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            sharesLocation.toggle()
+            onLocationChange?(sharesLocation)
+        }, for: .primaryActionTriggered)
 
         sendVisual.translatesAutoresizingMaskIntoConstraints = false
         send.addSubview(sendVisual)
@@ -190,12 +206,14 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         attachSurface.contentView.addSubview(attach)
         for view in [input, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
         accessoryBar.addSubview(modelButton)
-        for view in [chipRow, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton] {
+        accessoryBar.addSubview(locationButton)
+        for view in [chipRow, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
 
         inputHeight = input.heightAnchor.constraint(equalToConstant: 44)
         accessoryHeight = accessoryBar.heightAnchor.constraint(equalToConstant: 0)
+        modelLeading = modelButton.leadingAnchor.constraint(equalTo: accessoryBar.leadingAnchor, constant: 54)
         hintTop = hint.topAnchor.constraint(equalTo: input.topAnchor, constant: 13)
         noticeHeight = noticeView.heightAnchor.constraint(equalToConstant: 0)
         chipRowHeight = chipRow.heightAnchor.constraint(equalToConstant: 0)
@@ -258,7 +276,11 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             sendVisual.heightAnchor.constraint(equalToConstant: 30),
             attachGlyph.centerXAnchor.constraint(equalTo: attach.centerXAnchor),
             attachGlyph.centerYAnchor.constraint(equalTo: attach.centerYAnchor),
-            modelButton.leadingAnchor.constraint(equalTo: accessoryBar.leadingAnchor, constant: 54),
+            locationButton.leadingAnchor.constraint(equalTo: accessoryBar.leadingAnchor, constant: 50),
+            locationButton.centerYAnchor.constraint(equalTo: accessoryBar.centerYAnchor),
+            locationButton.widthAnchor.constraint(equalToConstant: 44),
+            locationButton.heightAnchor.constraint(equalToConstant: 44),
+            modelLeading,
             modelButton.centerYAnchor.constraint(equalTo: send.centerYAnchor),
             modelButton.heightAnchor.constraint(equalToConstant: 44),
             modelButton.trailingAnchor.constraint(lessThanOrEqualTo: send.leadingAnchor, constant: -2),
@@ -359,6 +381,13 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         NSLayoutConstraint.activate(expanded || !showsAttachments ? focusedLayout : separateLayout)
         attachSurface.isHidden = !showsAttachments
         attach.isHidden = !showsAttachments
+        locationButton.isHidden = !expanded || !showsLocation
+        locationButton.isEnabled = isEnabled
+        locationButton.accessibilityValue = sharesLocation ? "已开启" : "已关闭"
+        locationButton.accessibilityTraits = sharesLocation ? [.button, .selected] : [.button]
+        locationButton.configuration?.image = UIImage(systemName: sharesLocation ? "location.fill" : "location")
+        locationButton.configuration?.baseForegroundColor = sharesLocation ? .systemBlue : .label
+        modelLeading.constant = showsLocation ? 98 : 54
         input.isEditable = isEnabled
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

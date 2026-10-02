@@ -286,14 +286,14 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(throws: ProposalError.notPending) { try store.acceptPlanChanges(messageId: card, ledgerId: ledger, selected: [2]) }
 }
 
-@Test func readToolResultIsStoredWithoutACard() throws {
+@Test(arguments: ["read_reference_conversation", "get_current_location"]) func readToolResultIsStoredWithoutACard(tool: String) throws {
     let store = try LedgerStore.inMemory()
     let (_, conversation, prepared) = try setup(store)
     let args = #"{"before":"12"}"#
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
-                                    id: prepared.run.id.description + ":1", payload: assistant([args], tool: "read_reference_conversation"))
+                                    id: prepared.run.id.description + ":1", payload: assistant([args], tool: tool))
     let execution = try store.commitAgentTool(conversationId: conversation, runId: prepared.run.id, assistantMessageId: prepared.run.id.description + ":1",
-                                              toolCallId: "call-0", name: "read_reference_conversation", arguments: args, outcome: .read("<reference_messages>\nNo messages.\n</reference_messages>"))
+                                              toolCallId: "call-0", name: tool, arguments: args, outcome: .read("<reference_messages>\nNo messages.\n</reference_messages>"))
     #expect(!execution.isError && execution.proposalId == nil)
     #expect(execution.resultJSON.contains("No messages."))
     #expect(try store.writer.read { try Message.filter(sql: "kind != 'text'").fetchCount($0) } == 0)

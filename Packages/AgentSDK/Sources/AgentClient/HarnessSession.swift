@@ -48,14 +48,16 @@ public actor HarnessSession {
     }
 
     public func runTurn(runID: String, conversationID: String, scope: HarnessScope, recover: Bool,
-                        environment: HarnessEnvironment) async throws -> AgentRunResult {
+                        environment: HarnessEnvironment, location: Data? = nil) async throws -> AgentRunResult {
         let scopeWire: [String: Any] = switch scope {
         case .ledger(let id): ["kind": "ledger", "ledgerId": id, "defaultTargetId": NSNull()]
         case .home(let target): ["kind": "home", "ledgerId": NSNull(), "defaultTargetId": target ?? NSNull()]
         }
-        let result = try await run(id: runID, entry: "turn", request: [
+        var request: [String: Any] = [
             "runId": runID, "conversationId": conversationID, "scope": scopeWire, "recover": recover,
-        ], environment: environment)
+        ]
+        if let location { request["location"] = try JSONSerialization.jsonObject(with: location) }
+        let result = try await run(id: runID, entry: "turn", request: request, environment: environment)
         return try BridgeCodec.decode(ResultWire.self, result).result
     }
 

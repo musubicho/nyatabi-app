@@ -297,10 +297,16 @@ const ledgerInstructions = `Use for a new trip or gathering. It creates a pendin
 export const webSearchInstructions = `Use only for concrete facts that are not in the context or common knowledge: addresses, opening hours, prices, transport, weather, new places to go. Never search for existing plans, expenses, balances or schedules, or to suggest when to leave; answer those from the context.`;
 
 export function toolDefinitions(kind: ChatKind, reference = true): ToolDefinition[] {
+  const location: ToolDefinition = {
+    name: 'get_current_location', label: '请求一次定位', description: 'Ask the phone to share its current location and nearby food places once, for this turn only.',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    instructions: 'Use when the user asks about places near them and no fresh location is available, or asks to refresh their location. The phone asks for one-time sharing when automatic sharing is off. Respect denied or unavailable results: do not ask again in this turn; ask for an area if needed. This does not turn on automatic sharing. Never request location for an unrelated task or when the user specified another search area.',
+  };
   if (kind === 'home') {
-    return [{ name: 'propose_ledger', label: "新旅行卡片", description: 'Create a pending card for a new trip or gathering ledger.', parameters: proposeLedgerSchema, instructions: ledgerInstructions }];
+    return [location, { name: 'propose_ledger', label: "新旅行卡片", description: 'Create a pending card for a new trip or gathering ledger.', parameters: proposeLedgerSchema, instructions: ledgerInstructions }];
   }
   const tools: ToolDefinition[] = [
+    location,
     { name: 'propose_expense', label: "记账卡片", description: 'Create one pending expense card for one bill; use items for per-item splits and shares for exact amounts.', parameters: kind === 'trip' ? tripExpenseSchema : expenseSchema,
       instructions: kind === 'trip' ? `${expenseInstructions}\n${tripExpenseInstructions}` : expenseInstructions },
     { name: 'propose_repayment', label: "还款卡片", description: 'Create a pending card for a member paying another member back (not an expense).', parameters: repaymentSchema, instructions: repaymentInstructions },

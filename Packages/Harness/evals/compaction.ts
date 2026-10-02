@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
 import { model, requireKey, save } from './support.ts';
@@ -23,11 +24,18 @@ const past: [string, string, string][] = [
   ['2027-01-09T21:00:00', '明天去美ら海水族馆，门票是现场买还是要提前买？', '美ら海水族馆门票现场可买，便利店和官网也有预售，价格略便宜；下午 4 点后入馆有优惠票。'],
   ['2027-01-10T08:00:00', '水族馆下午 1 点去，从恩纳开车要多久？', '从恩纳开车到美ら海水族馆大约 1 小时 10 分钟，走 58 号国道转高速会快一点，建议 11:30 出发，路上吃午饭。'],
 ];
+if (process.argv.includes('--location')) past.unshift(['2027-01-08T08:00:00', '现在附近有什么餐厅？', 'LOCATION']);
 past.forEach(([at, user, reply], i) => {
   const seq = () => store.transcript.length + 1;
   store.runs.set(`P${i}`, { id: `P${i}`, userMessageId: `P${i}-user`, status: 'complete', createdAt: tokyo(at) });
   store.transcript.push({ id: `P${i}-user`, sequence: seq(), runId: `P${i}`, source: null, message: { role: 'user', content: user, timestamp: tokyo(at) } });
-  if (reply === 'TOOL') {
+  if (reply === 'LOCATION') {
+    store.transcript.push({ id: `P${i}:1`, sequence: seq(), runId: `P${i}`, source: null, message: { role: 'assistant', stopReason: 'toolUse', timestamp: tokyo(at),
+      content: [{ type: 'toolCall', id: 'gps', name: 'get_current_location', arguments: {} }] } });
+    store.transcript.push({ id: `P${i}:2`, sequence: seq(), runId: `P${i}`, source: `P${i}:1`, message: { role: 'toolResult', toolCallId: 'gps', toolName: 'get_current_location',
+      content: [{ type: 'text', text: '<user_location status="available" scope="current_turn" latitude="26.123456" longitude="127.123456" accuracy_m="60" captured_at="2027-01-08T08:00:00+09:00"/>\n<nearby_places scope="current_turn"><place name="Transient QA 食堂" latitude="26.124456" longitude="127.123456" distance_m="111"/></nearby_places>' }], details: {}, isError: false, timestamp: tokyo(at) } });
+    store.transcript.push({ id: `P${i}:3`, sequence: seq(), runId: `P${i}`, source: null, message: { role: 'assistant', stopReason: 'stop', timestamp: tokyo(at), content: [{ type: 'text', text: '附近候选里最近的是 Transient QA 食堂，直线约 111 米。' }] } });
+  } else if (reply === 'TOOL') {
     store.transcript.push({ id: `P${i}:1`, sequence: seq(), runId: `P${i}`, source: null, message: { role: 'assistant', stopReason: 'toolUse', timestamp: tokyo(at),
       content: [{ type: 'text', text: '好的，生成记账卡片。' }, { type: 'toolCall', id: 'call_rent', name: 'propose_expense', arguments: { merchant: '租车', amount: '18000', currency: 'JPY', payer: '小周' } }] } });
     store.transcript.push({ id: `P${i}:2`, sequence: seq(), runId: `P${i}`, source: `P${i}:1`, message: { role: 'toolResult', toolCallId: 'call_rent', toolName: 'propose_expense',
@@ -63,4 +71,9 @@ last.message.usage = { ...(last.message.usage ?? {}), request: { input: 2000, ca
 console.log(await turn('AFTER', '晚饭定在恩纳那家海鲜居酒屋，有什么要提醒我们的？', '2027-01-10T17:30:00'));
 console.log('sessions', JSON.stringify(store.sessions.map(s => ({ covered: s.coveredSequence, summary: s.summary }))));
 save(process.argv[2], { model: model.id, date: new Date().toISOString(), sessions: store.sessions.map(s => ({ covered: s.coveredSequence, summary: s.summary })), calls: captured });
+if (process.argv.includes('--location')) {
+  assert.equal(store.sessions.length, 2, 'compaction did not run');
+  assert.doesNotMatch(store.sessions[1].summary, /26\.123456|127\.123456|Transient QA|user_location|nearby_places/);
+  assert.match(store.sessions[1].summary, /花生/);
+}
 console.log(captured.map(c => c.label + ' ' + (c.body.system ? 'sys' : '')).join(', '));

@@ -67,6 +67,37 @@ private func collect(_ frames: AsyncStream<ServerFrame>) async -> [String] {
     #expect(server.connections.map { $0.sent.first?["messageId"] as? String } == ["9", "9"])
 }
 
+@Test func pendingLocationReplaysAtTheSameSeqAndTheReplyReturnsToTheRun() async throws {
+    let server = FakeAgentServer()
+    let actor = EntityID()
+    server.script = { frame, connection in
+        switch frame["type"] as? String {
+        case "turn.start":
+            connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId])
+            connection.push(event(runId, 1, ["type": "location_request", "toolCallId": "gps", "actorId": actor.description, "expiresAt": Date().timeIntervalSince1970 * 1000 + 45000]))
+        case "run.subscribe":
+            #expect(frame["after"] as? Int == 1)
+            connection.push(event(runId, 1, ["type": "location_request", "toolCallId": "gps", "actorId": actor.description, "expiresAt": Date().timeIntervalSince1970 * 1000 + 45000]))
+        case "location.result":
+            #expect(frame["runId"] as? String == runId && frame["actorId"] as? String == actor.description)
+            #expect((frame["location"] as? [String: Any])?["status"] as? String == "denied")
+            connection.push(settled(runId, 2))
+        default: break
+        }
+    }
+    let socket = server.socket()
+    let (_, frames) = try await socket.startRun(["type": "turn.start", "text": "附近吃什么"], resendable: true)
+    var requests = 0
+    for await frame in frames {
+        if frame.event?.type == "location_request" {
+            requests += 1
+            if requests == 1 { server.connections[0].drop() }
+            else { await socket.respondLocation(runId: EntityID(runId)!, toolCallId: "gps", actorId: actor, location: .init(status: .denied)) }
+        }
+    }
+    #expect(requests == 2)
+}
+
 @Test func serverErrorsAndRefusedSocketsFailTheRequest() async throws {
     let server = FakeAgentServer()
     server.script = { frame, connection in
