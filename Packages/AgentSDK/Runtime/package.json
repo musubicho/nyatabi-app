@@ -9,6 +9,7 @@
     "verify:jsc": "python3 verification/run.py"
   },
   "dependencies": {
+    "@earendil-works/pi-ai": "0.85.1",
     "@musubicho/harness": "workspace:*",
     "abort-controller": "3.0.0",
     "blob-polyfill": "9.0.20240710",

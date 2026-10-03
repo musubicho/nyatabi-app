@@ -168,6 +168,9 @@ importers:
 
   Packages/AgentSDK/Runtime:
     dependencies:
+      '@earendil-works/pi-ai':
+        specifier: 0.85.1
+        version: 0.85.1(supports-color@5.5.0)(ws@8.22.0)(zod@4.6.5)
       '@musubicho/harness':
         specifier: workspace:*
         version: link:../../Harness

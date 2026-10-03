@@ -1,7 +1,8 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
 import { createAgentSession, FatalHostError, type SessionConfig } from '@musubicho/harness/agent';
-import { assistLedgerForm, createRelayStream, runTurn, usageLine, type HarnessHost, type ModelConfig, type Running, type RelayTransport } from '@musubicho/harness';
+import { assistLedgerForm, createRelayStream, runTurn, type HarnessHost, type ModelConfig, type Running, type RelayTransport } from '@musubicho/harness';
+import { withCatalogPrice } from './pricing.ts';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
 export { receiveHTTP } from './nativeFetch.ts';
@@ -38,7 +39,7 @@ export function configure(json: string) {
   if (session || harness || closed) throw new Error('Runtime already configured or closed');
   const parsed = JSON.parse(json);
   if (parsed.harness) {
-    harness = { model: parsed.model, apiKey: parsed.apiKey, relay: parsed.relay, memoryEnabled: parsed.memoryEnabled };
+    harness = { model: withCatalogPrice(parsed.model), apiKey: parsed.apiKey, relay: parsed.relay, memoryEnabled: parsed.memoryEnabled };
     return;
   }
   const config: SessionConfig = parsed;
@@ -61,7 +62,7 @@ function port(target: string): any {
 
 function runHarness(runId: string, input: { entry: string; request: Record<string, any> }) {
   const host: HarnessHost = { store: port('store'), reader: port('reader'), fetch: nativeFetch,
-    emit: event => call('event', event), usage: record => call('usage', usageLine(record)),
+    emit: event => call('event', event), usage: record => call('usage', record),
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal) };
   if (harness?.relay) {
     const relay = harness.relay;

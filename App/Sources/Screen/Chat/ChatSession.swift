@@ -304,6 +304,12 @@ final class ChatSession {
                         return try JSONEncoder().encode(location)
                     }
                     return try store.harnessCall(target: target, method: method, arguments: arguments)
+                }, onUsage: { record in
+                    try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
+                                           cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
+                                           requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
+                                           requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
+                                           costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs)
                 }, onEvent: { [weak self] event in
                     guard let self else { throw CancellationError() }
                     switch event {

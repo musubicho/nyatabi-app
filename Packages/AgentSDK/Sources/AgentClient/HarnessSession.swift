@@ -39,6 +39,31 @@ public struct HarnessRelay: Codable, Sendable {
     }
 }
 
+public struct HarnessUsage: Decodable, Sendable {
+    public struct Tokens: Decodable, Sendable {
+        public let input: Int, cacheRead: Int, cacheWrite: Int
+        public let output: Int?
+    }
+    public let kind: String
+    public let runId: String?
+    public let usage: Tokens
+    public let request: Tokens
+    public let searches: Int
+    public let cold: Bool
+    public let cost: Double?
+    public let ttftMs: Int?
+    public let durationMs: Int?
+
+    var logLine: String {
+        let requestTokens = request.input + request.cacheRead + request.cacheWrite
+        let hit = requestTokens > 0 ? String(format: "%.1f%%", Double(request.cacheRead) / Double(requestTokens) * 100) : "-"
+        let usageTokens = usage.input + usage.cacheRead + usage.cacheWrite
+        let search = searches > 0 ? " search=\(searches) +\(usageTokens - requestTokens)" : ""
+        let timing = ttftMs.flatMap { ttft in durationMs.map { " ttft=\(ttft)ms dur=\($0)ms" } } ?? ""
+        return "usage \(kind) \(runId ?? "-") in=\(request.input) read=\(request.cacheRead) write=\(request.cacheWrite) out=\(usage.output ?? 0) hit=\(hit)\(search)\(cold ? " cold" : "")\(timing)"
+    }
+}
+
 /// Runs the TypeScript harness in JavaScriptCore. Storage and ledger reads stay on the Swift side behind `ports`.
 public actor HarnessSession {
     public typealias Ports = @Sendable (_ target: String, _ method: String, _ arguments: Data) async throws -> Data
@@ -49,11 +74,13 @@ public actor HarnessSession {
     private let relay: HarnessRelay?
     private let memoryEnabled: Bool
     private let onRawEvent: (@Sendable (Data) async throws -> Void)?
+    private let onUsage: (@Sendable (HarnessUsage) async -> Void)?
     private var runtime: PiAgentRuntime?
     private var activeRun: String?
 
     public init(model: AgentModel, apiKey: String, relay: HarnessRelay? = nil, memoryEnabled: Bool = false, ports: @escaping Ports,
                 onRawEvent: (@Sendable (Data) async throws -> Void)? = nil,
+                onUsage: (@Sendable (HarnessUsage) async -> Void)? = nil,
                 onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void = { _ in }) throws {
         let url = model.baseURL
         guard !apiKey.isEmpty, !model.id.isEmpty, let host = url.host, url.user == nil, url.password == nil,
@@ -61,7 +88,7 @@ public actor HarnessSession {
             throw AgentError.invalidConfiguration("Invalid agent configuration or provider URL")
         }
         self.model = model; self.apiKey = apiKey; self.ports = ports; self.onEvent = onEvent
-        self.relay = relay; self.memoryEnabled = memoryEnabled; self.onRawEvent = onRawEvent
+        self.relay = relay; self.memoryEnabled = memoryEnabled; self.onRawEvent = onRawEvent; self.onUsage = onUsage
     }
 
     public func runTurn(runID: String, conversationID: String, scope: HarnessScope, recover: Bool,
@@ -143,8 +170,9 @@ public actor HarnessSession {
             }
             return "null"
         case "usage":
-            let line = try JSONDecoder().decode(String.self, from: Data(payload.utf8))
-            Logger(subsystem: "dev.innei.musubicho", category: "usage").info("\(line, privacy: .public)")
+            let record = try JSONDecoder().decode(HarnessUsage.self, from: Data(payload.utf8))
+            Logger(subsystem: "dev.innei.musubicho", category: "usage").info("\(record.logLine, privacy: .public)")
+            await onUsage?(record)
             return "null"
         default:
             throw AgentError.invalidResponse("Unknown harness operation")
