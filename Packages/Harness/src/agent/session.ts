@@ -4,6 +4,7 @@ import { createAgentSession as createTurnSession } from './agentSession.ts';
 import { LOBEHUB_API } from './lobehub.ts';
 import { createRuntimeStreamFn, type AiModel } from './modelsRuntime.ts';
 import { SegmentBuffer } from './segments.ts';
+import { timed } from './timing.ts';
 
 export interface StoredMessage {
   id: string;
@@ -160,7 +161,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       tools, messages: history.map(entry => entry.message),
       ...(config.model.thinkingLevel ? { thinkingLevel: config.model.thinkingLevel } : {}),
     },
-    streamFn: host.stream ?? createRuntimeStreamFn(config.apiKey, host.fetch),
+    streamFn: timed(host.stream ?? createRuntimeStreamFn(config.apiKey, host.fetch)),
   });
   const { agent } = turnSession;
   let segments = new SegmentBuffer();

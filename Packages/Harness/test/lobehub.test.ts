@@ -53,7 +53,8 @@ test('turns LobeHub text, reasoning, split tool arguments and usage into one ass
     'event: text\ndata: "已生成"\n\n',
     'event: tool_calls\ndata: [{"index":0,"id":"call-1","type":"function","function":{"name":"propose_expense","arguments":"{\\"amount\\":"}}]\n\n',
     'event: tool_calls\ndata: [{"index":0,"function":{"arguments":"\\"1200\\"}"}}]\n\n',
-    'event: usage\ndata: {"totalInputTokens":10,"totalOutputTokens":5,"inputCachedTokens":2,"totalTokens":15,"cost":0.01}\n\n',
+    'event: usage\ndata: {"inputCacheMissTokens":8,"inputCachedTokens":2,"inputWriteCacheTokens":3,"totalInputTokens":13,"totalOutputTokens":5,"totalTokens":18,"cost":0.01}\n\n',
+    'event: speed\ndata: {"duration":400,"latency":1000,"tps":12.5,"ttft":600}\n\n',
     'event: stop\ndata: "tool_calls"\n\n',
   ]));
   assert.equal(result.stopReason, 'toolUse');
@@ -62,8 +63,23 @@ test('turns LobeHub text, reasoning, split tool arguments and usage into one ass
   assert.equal(call.id, 'call-1');
   assert.equal(call.name, 'propose_expense');
   assert.deepEqual(call.arguments, { amount: '1200' });
-  assert.equal(result.usage.input, 10);
-  assert.equal(result.usage.cacheRead, 2);
+  assert.deepEqual(
+    { ...result.usage },
+    { input: 8, output: 5, cacheRead: 2, cacheWrite: 3, totalTokens: 18, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0.01 }, ttftMs: 600, durationMs: 1000 },
+  );
+});
+
+test('a LobeHub usage event without cost carries zero cost and no speed', async () => {
+  const { result } = await run(stream([
+    'event: text\ndata: "好"\n\n',
+    'event: usage\ndata: {"inputCacheMissTokens":457,"totalInputTokens":457,"totalOutputTokens":84,"totalTokens":541}\n\n',
+    'event: stop\ndata: "stop"\n\n',
+  ]));
+  assert.equal(result.usage.input, 457);
+  assert.equal(result.usage.cacheRead, 0);
+  assert.equal(result.usage.cacheWrite, 0);
+  assert.equal(result.usage.cost.total, 0);
+  assert.equal('ttftMs' in result.usage, false);
 });
 
 test('reports LobeHub HTTP failures as codes the app translates', async () => {

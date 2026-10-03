@@ -82,14 +82,16 @@ test('a conversation without cards has no cards section', async () => {
 
 test('each model call is logged with the cache hit rate of the request and, apart from it, what web search added', () => {
   const usage = { input: 222, cacheRead: 28800, cacheWrite: 0, output: 2495 };
-  assert.equal(usageLine({ kind: 'turn', runId: 'R1', usage, request: { input: 222, cacheRead: 28800, cacheWrite: 0 }, searches: 0, cold: false }),
+  assert.equal(usageLine({ kind: 'turn', runId: 'R1', usage, request: { input: 222, cacheRead: 28800, cacheWrite: 0 }, searches: 0, cold: false, cost: null, ttftMs: null, durationMs: null }),
     'usage turn R1 in=222 read=28800 write=0 out=2495 hit=99.2%');
   assert.equal(usageLine({ kind: 'turn', runId: 'R2', usage: { input: 17958, cacheRead: 11008, cacheWrite: 0, output: 900 },
-    request: { input: 269, cacheRead: 5248, cacheWrite: 0 }, searches: 2, cold: true }),
+    request: { input: 269, cacheRead: 5248, cacheWrite: 0 }, searches: 2, cold: true, cost: null, ttftMs: null, durationMs: null }),
     'usage turn R2 in=269 read=5248 write=0 out=900 hit=95.1% search=2 +23449 cold');
   const empty = { input: 0, cacheRead: 0, cacheWrite: 0 };
-  assert.equal(usageLine({ kind: 'ledgerForm', runId: null, usage: { ...empty, output: 0 }, request: empty, searches: 0, cold: false }),
+  assert.equal(usageLine({ kind: 'ledgerForm', runId: null, usage: { ...empty, output: 0 }, request: empty, searches: 0, cold: false, cost: null, ttftMs: null, durationMs: null }),
     'usage ledgerForm - in=0 read=0 write=0 out=0 hit=-');
+  assert.equal(usageLine({ kind: 'turn', runId: 'R3', usage: { ...empty, output: 4 }, request: empty, searches: 0, cold: false, cost: 0.01, ttftMs: 320, durationMs: 1500 }),
+    'usage turn R3 in=0 read=0 write=0 out=4 hit=- ttft=320ms dur=1500ms');
 });
 
 test('the context gathered for one request goes to the model as one <context> message', async () => {

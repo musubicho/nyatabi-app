@@ -61,14 +61,14 @@ function lobehubMessages(context: Context): Json[] {
   return messages;
 }
 
-function usageOf(raw: Json): AssistantMessage['usage'] {
+export function usageOf(raw: Json): AssistantMessage['usage'] {
   return {
-    input: number(raw.totalInputTokens ?? raw.inputTokens ?? raw.input),
-    output: number(raw.totalOutputTokens ?? raw.outputTokens ?? raw.output),
-    cacheRead: number(raw.inputCachedTokens ?? raw.cacheRead),
-    cacheWrite: number(raw.cacheWrite),
+    input: number(raw.inputCacheMissTokens),
+    output: number(raw.totalOutputTokens),
+    cacheRead: number(raw.inputCachedTokens),
+    cacheWrite: number(raw.inputWriteCacheTokens),
     totalTokens: number(raw.totalTokens),
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: number(raw.cost ?? raw.totalCost) },
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: number(raw.cost) },
   };
 }
 
@@ -78,6 +78,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
   const calls: { id: string; name: string; args: string }[] = [];
   const slots = new Map<number, number>();
   let stop: string | null = null;
+  let speed: { ttftMs: number; durationMs: number } | null = null;
   try {
     stream.push({ type: 'start', partial: structuredClone(output) });
     const response = await options.fetch(`${model.baseUrl}/webapi/chat/lobehub`, {
@@ -128,6 +129,10 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
           stream.push({ type: 'thinking_delta', contentIndex: activeThinking, delta, partial: structuredClone(output) });
         } else if (type === 'usage') {
           output.usage = usageOf(object(event.usage) ?? object(event.data) ?? event);
+        } else if (type === 'speed') {
+          // LobeHub's `duration` is generation time only; `latency` spans request to stream end.
+          const data = object(event.data) ?? event;
+          if (typeof data.ttft === 'number') speed = { ttftMs: data.ttft, durationMs: number(data.latency, data.ttft + number(data.duration)) };
         } else if (type === 'tool_calls') {
           const list = Array.isArray(decoded) ? decoded : Array.isArray(event.tool_calls) ? event.tool_calls : [];
           for (const [position, rawCall] of list.entries()) {
@@ -172,6 +177,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
       stream.push({ type: 'toolcall_delta', contentIndex, delta: call.args, partial: structuredClone(output) });
       stream.push({ type: 'toolcall_end', contentIndex, toolCall, partial: structuredClone(output) });
     }
+    if (speed) Object.assign(output.usage, speed);
     output.stopReason = calls.length ? 'toolUse' : stop === 'length' ? 'length' : 'stop';
     stream.push({ type: 'done', reason: output.stopReason, message: output });
     stream.end(output);

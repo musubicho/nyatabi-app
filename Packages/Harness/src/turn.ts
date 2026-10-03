@@ -49,22 +49,27 @@ export interface UsageRecord {
   request: RequestUsage;
   searches: number;
   cold: boolean;
+  cost: number | null;
+  ttftMs: number | null;
+  durationMs: number | null;
 }
 
 const tokens = ({ input, cacheRead, cacheWrite }: RequestUsage) => input + cacheRead + cacheWrite;
 
-export function usageLine({ kind, runId, usage, request, searches, cold }: UsageRecord): string {
+export function usageLine({ kind, runId, usage, request, searches, cold, ttftMs, durationMs }: UsageRecord): string {
   const hit = tokens(request) ? `${(request.cacheRead / tokens(request) * 100).toFixed(1)}%` : '-';
   const search = searches ? ` search=${searches} +${tokens(usage) - tokens(request)}` : '';
-  return `usage ${kind} ${runId ?? '-'} in=${request.input} read=${request.cacheRead} write=${request.cacheWrite} out=${usage.output} hit=${hit}${search}${cold ? ' cold' : ''}`;
+  const timing = ttftMs === null || durationMs === null ? '' : ` ttft=${ttftMs}ms dur=${durationMs}ms`;
+  return `usage ${kind} ${runId ?? '-'} in=${request.input} read=${request.cacheRead} write=${request.cacheWrite} out=${usage.output} hit=${hit}${search}${cold ? ' cold' : ''}${timing}`;
 }
 
 async function reportUsage(host: HarnessHost, kind: UsageKind, runId: string | null, event: SessionEvent, cold = () => false) {
   if (!host.usage || event.type !== 'message_end' || event.entry.message.role !== 'assistant') return;
-  const raw = (event.entry.message as { usage?: Partial<UsageRecord['usage'] & { request: RequestUsage; searches: number }> }).usage ?? {};
+  const raw = (event.entry.message as { usage?: Partial<UsageRecord['usage'] & { request: RequestUsage; searches: number; costUsd: number | null; ttftMs: number | null; durationMs: number | null }> }).usage ?? {};
   const usage = { input: raw.input ?? 0, cacheRead: raw.cacheRead ?? 0, cacheWrite: raw.cacheWrite ?? 0, output: raw.output ?? 0 };
   const request = raw.request ?? { input: usage.input, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite };
-  await host.usage({ kind, runId, usage, request, searches: raw.searches ?? 0, cold: cold() });
+  await host.usage({ kind, runId, usage, request, searches: raw.searches ?? 0, cold: cold(),
+    cost: raw.costUsd ?? null, ttftMs: raw.ttftMs ?? null, durationMs: raw.durationMs ?? null });
 }
 
 export interface Credentials {
@@ -87,7 +92,7 @@ function jevCall(host: HarnessHost, runId: string, config: JevConfig): JevCall {
     fetch: host.fetch, config,
     onTokens: async input => {
       const usage = { input, cacheRead: 0, cacheWrite: 0 };
-      await host.usage?.({ kind: 'jev', runId, usage: { ...usage, output: 0 }, request: usage, searches: 0, cold: false });
+      await host.usage?.({ kind: 'jev', runId, usage: { ...usage, output: 0 }, request: usage, searches: 0, cold: false, cost: null, ttftMs: null, durationMs: null });
     },
   };
 }
