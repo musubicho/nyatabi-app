@@ -35,6 +35,7 @@ enum DeveloperMode {
 
     // The relay URL is read once at launch, so the cursors and token of the old server are dropped on the next launch, before sync starts.
     static func setServer(_ raw: String?) {
+        guard !isSandbox else { return }
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = trimmed?.isEmpty == false ? trimmed : nil
         guard value != serverOverride else { return }

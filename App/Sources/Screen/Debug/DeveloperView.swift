@@ -16,7 +16,7 @@ struct DeveloperView: View {
 
     private var aiSource: Binding<AISource> {
         Binding(
-            get: { AISource.selectable.contains(storedSource) ? storedSource : AISource.selectable[0] },
+            get: { AISource.selectable.contains(AISource.current) ? AISource.current : AISource.selectable[0] },
             set: { storedSource = $0 }
         )
     }
@@ -75,6 +75,7 @@ struct DeveloperView: View {
                         server = DeveloperMode.serverOverride ?? ""
                         restartPending = DeveloperMode.restartPending
                     }
+                    .disabled(DeveloperMode.isSandbox)
                     .accessibilityIdentifier("developer-server")
             } header: {
                 Text("Environment")
@@ -105,6 +106,8 @@ struct DeveloperView: View {
             "Restart the app to switch servers. Shared ledgers become local ledgers on this iPhone; share them again to upload."
         } else if restartPending {
             "Restart the app to apply."
+        } else if DeveloperMode.isSandbox {
+            "Server URL can't be changed while the sample dataset is on."
         } else {
             "Server and sample dataset changes apply after restarting the app."
         }
