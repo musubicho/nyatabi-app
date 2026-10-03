@@ -132,7 +132,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
         } else if (type === 'speed') {
           // LobeHub's `duration` is generation time only; `latency` spans request to stream end.
           const data = object(event.data) ?? event;
-          if (typeof data.ttft === 'number') speed = { ttftMs: data.ttft, durationMs: number(data.latency, data.ttft + number(data.duration)) };
+          if (typeof data.ttft === 'number') speed = { ttftMs: Math.round(data.ttft), durationMs: Math.round(number(data.latency, data.ttft + number(data.duration))) };
         } else if (type === 'tool_calls') {
           const list = Array.isArray(decoded) ? decoded : Array.isArray(event.tool_calls) ? event.tool_calls : [];
           for (const [position, rawCall] of list.entries()) {

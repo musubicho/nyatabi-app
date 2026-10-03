@@ -54,6 +54,21 @@ public struct HarnessUsage: Decodable, Sendable {
     public let ttftMs: Int?
     public let durationMs: Int?
 
+    private enum CodingKeys: String, CodingKey { case kind, runId, usage, request, searches, cold, cost, ttftMs, durationMs }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(String.self, forKey: .kind)
+        runId = try c.decodeIfPresent(String.self, forKey: .runId)
+        usage = try c.decode(Tokens.self, forKey: .usage)
+        request = try c.decode(Tokens.self, forKey: .request)
+        searches = try c.decode(Int.self, forKey: .searches)
+        cold = try c.decode(Bool.self, forKey: .cold)
+        cost = try c.decodeIfPresent(Double.self, forKey: .cost)
+        ttftMs = try c.decodeIfPresent(Double.self, forKey: .ttftMs).map { Int($0.rounded()) }
+        durationMs = try c.decodeIfPresent(Double.self, forKey: .durationMs).map { Int($0.rounded()) }
+    }
+
     var logLine: String {
         let requestTokens = request.input + request.cacheRead + request.cacheWrite
         let hit = requestTokens > 0 ? String(format: "%.1f%%", Double(request.cacheRead) / Double(requestTokens) * 100) : "-"

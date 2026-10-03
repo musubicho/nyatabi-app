@@ -69,6 +69,17 @@ test('turns LobeHub text, reasoning, split tool arguments and usage into one ass
   );
 });
 
+test('fractional LobeHub speed values become integer milliseconds', async () => {
+  const { result } = await run(stream([
+    'event: text\ndata: "ok"\n\n',
+    'event: speed\ndata: {"duration":400.2,"latency":1000.6,"ttft":412.7}\n\n',
+    'event: stop\ndata: "stop"\n\n',
+  ]));
+  const usage = result.usage as typeof result.usage & { ttftMs: number; durationMs: number };
+  assert.equal(usage.ttftMs, 413);
+  assert.equal(usage.durationMs, 1001);
+});
+
 test('a LobeHub usage event without cost carries zero cost and no speed', async () => {
   const { result } = await run(stream([
     'event: text\ndata: "好"\n\n',
