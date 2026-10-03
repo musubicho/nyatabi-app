@@ -11,6 +11,7 @@ public enum RelayError: Error, Equatable, Sendable {
     case tooLarge
     case rejected(Int, String)
     case server(Int)
+    case sandbox
 }
 
 public enum InviteKind: String, Sendable {
@@ -117,6 +118,61 @@ public struct GeocodedPlaces: Sendable, Decodable {
     public var places: [Place]
 }
 
+struct CloudUsageRow: Decodable {
+    var runId: String?
+    var kind: String
+    var input: Int
+    var cacheRead: Int
+    var cacheWrite: Int
+    var output: Int
+    var requestInput: Int
+    var requestCacheRead: Int
+    var requestCacheWrite: Int
+    var searches: Int
+    var cold: Bool
+    var costMicros: Int?
+    var ttftMs: Int?
+    var durationMs: Int?
+    var createdAt: String
+
+    var row: UsageRow {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = fractional.date(from: createdAt) ?? ISO8601DateFormatter().date(from: createdAt) ?? .distantPast
+        return UsageRow(runId: runId, kind: kind, input: input, cacheRead: cacheRead, cacheWrite: cacheWrite, output: output,
+                        requestInput: requestInput, requestCacheRead: requestCacheRead, requestCacheWrite: requestCacheWrite,
+                        searches: searches, cold: cold, costMicros: costMicros, ttftMs: ttftMs, durationMs: durationMs, createdAt: date)
+    }
+}
+
+public struct UsageSummary: Sendable, Equatable, Decodable {
+    public struct Bucket: Sendable, Equatable, Decodable {
+        public var calls: Int
+        public var input: Int
+        public var cacheRead: Int
+        public var cacheWrite: Int
+        public var output: Int
+        public var hitRate: Double?
+        public var steadyHitRate: Double?
+        public var medianHitRate: Double?
+        public var searches: Int
+        public var searchCalls: Int
+        public var searchTokens: Int
+        public var costMicros: Int
+        public var ttftP50: Double?
+        public var speedP50: Double?
+    }
+    public struct Quota: Sendable, Equatable, Decodable {
+        public var plan: String
+        public var spentMicros: Int
+        public var budgetMicros: Int
+        public var resetsAt: Int64
+        public var resetsAtDate: Date { Date(timeIntervalSince1970: Double(resetsAt) / 1000) }
+    }
+    public var windows: [String: [String: Bucket]]
+    public var quota: Quota
+}
+
 public struct PullPage: Sendable, Decodable {
     public var actions: [SyncAction]
     public var lastSeq: Int64
@@ -128,12 +184,14 @@ public final class RelayClient: Sendable {
 
     public let baseURL: URL
     public let actorId: EntityID
+    public let isSandbox: Bool
     // UserDefaults is documented thread-safe but not annotated Sendable.
     nonisolated(unsafe) let defaults: UserDefaults
     let session: URLSession
     private let registration = Registration()
 
-    public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared) {
+    public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared, isSandbox: Bool = false) {
+        self.isSandbox = isSandbox
         self.baseURL = baseURL
         self.actorId = actorId
         self.defaults = defaults
@@ -240,6 +298,7 @@ public final class RelayClient: Sendable {
     }
 
     public func eventsRequest() async throws -> URLRequest {
+        if isSandbox { throw RelayError.sandbox }
         var request = URLRequest(url: baseURL.appending(path: "api/sync/events"))
         request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
@@ -254,6 +313,15 @@ public final class RelayClient: Sendable {
     public func geocode(name: String?, address: String?, area: String?) async throws -> GeocodedPlaces {
         let query = ["name": name, "address": address, "area": area].compactMapValues { $0?.isEmpty == false ? $0 : nil }
         return try await send("GET", "places/geocode", query: query, as: GeocodedPlaces.self).value
+    }
+
+    public func conversationUsage(sessionToken: String, conversationId: String) async throws -> [UsageRow] {
+        let encoded = conversationId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? conversationId
+        return try await request("GET", "agent/conversations/\(encoded)/usage", body: nil, token: sessionToken, as: [CloudUsageRow].self).value.map(\.row)
+    }
+
+    public func usageSummary(sessionToken: String) async throws -> UsageSummary {
+        try await request("GET", "usage/summary", body: nil, token: sessionToken, as: UsageSummary.self).value
     }
 
     struct Ignored: Decodable {}
@@ -296,6 +364,7 @@ public final class RelayClient: Sendable {
     }
 
     func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?) async throws -> (Data, HTTPURLResponse) {
+        if isSandbox { throw RelayError.sandbox }
         var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var request = URLRequest(url: components.url!)

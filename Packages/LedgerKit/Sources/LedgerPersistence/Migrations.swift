@@ -255,6 +255,21 @@ enum Migrations {
         migrator.registerMigration("plan-route-v1") { db in
             try db.execute(sql: "CREATE TABLE planRoute (messageId INTEGER PRIMARY KEY NOT NULL REFERENCES message(id) ON DELETE CASCADE, json TEXT NOT NULL)")
         }
+        migrator.registerMigration("usage-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE usage (
+                    id INTEGER PRIMARY KEY NOT NULL,
+                    runId INTEGER NOT NULL REFERENCES agentRun(id) ON DELETE CASCADE,
+                    kind TEXT NOT NULL,
+                    input INTEGER NOT NULL, cacheRead INTEGER NOT NULL, cacheWrite INTEGER NOT NULL, output INTEGER NOT NULL,
+                    requestInput INTEGER NOT NULL, requestCacheRead INTEGER NOT NULL, requestCacheWrite INTEGER NOT NULL,
+                    searches INTEGER NOT NULL, cold BOOLEAN NOT NULL,
+                    costMicros INTEGER, ttftMs INTEGER, durationMs INTEGER,
+                    createdAt DATETIME NOT NULL
+                );
+                CREATE INDEX usage_on_runId ON usage(runId);
+                """)
+        }
         return migrator
     }
 
