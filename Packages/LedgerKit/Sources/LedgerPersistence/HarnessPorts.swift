@@ -139,7 +139,14 @@ extension LedgerStore {
             let latest = try session.flatMap { try Row.fetchOne(db, sql: "SELECT * FROM contextRequest WHERE sessionId = ? ORDER BY id DESC LIMIT 1", arguments: [$0["id"] as EntityID]) }
             let existing = try Row.fetchOne(db, sql: "SELECT * FROM contextRequest WHERE runId = ? AND boundary = ?", arguments: [run.id.description, boundary])
             func entries(_ snapshot: String) throws -> Any {
-                (try JSONSerialization.jsonObject(with: Data(snapshot.utf8)) as? [String: Any])?["entries"] ?? []
+                let entries = (try JSONSerialization.jsonObject(with: Data(snapshot.utf8)) as? [String: Any])?["entries"] as? [[String: Any]] ?? []
+                return try entries.map { entry in
+                    var entry = entry
+                    if let message = entry["message"] as? [String: Any] {
+                        entry["message"] = try Self.modelMessage(db, attachmentDirectory, message, inlineImages: true)
+                    }
+                    return entry
+                }
             }
             return [
                 "run": ["id": run.id.description, "conversationId": run.conversationId.description,
@@ -161,7 +168,7 @@ extension LedgerStore {
             let byId = Dictionary(uniqueKeysWithValues: try Self.transcript(db, EntityID(conversationId) ?? EntityID(rawValue: 0)).map { ($0.id, $0) })
             return try ids.map { id in
                 guard let entry = byId[id] else { throw AgentStoreError.invalidMessage }
-                return ["id": id, "message": try Self.modelMessage(db, AgentJSON.object(entry.payload), inlineImages: true)]
+                return ["id": id, "message": try Self.modelMessage(db, attachmentDirectory, AgentJSON.object(entry.payload), inlineImages: true)]
             }
         }
     }
@@ -186,7 +193,7 @@ extension LedgerStore {
                 "requestId": (request?["id"] as Int64?).map { $0 as Any } ?? NSNull(),
                 "entries": try entries.map { entry in
                     ["id": entry.id, "sequence": entry.sequence, "payloadBytes": entry.payload.utf8.count,
-                     "messageJSON": try AgentJSON.encode(Self.modelMessage(db, AgentJSON.object(entry.payload), inlineImages: false))] as [String: Any]
+                     "messageJSON": try AgentJSON.encode(Self.modelMessage(db, attachmentDirectory, AgentJSON.object(entry.payload), inlineImages: false))] as [String: Any]
                 },
                 "lastActivity": lastActivity.map { HarnessJSON.milliseconds($0) as Any } ?? NSNull(),
             ]
@@ -206,8 +213,8 @@ extension LedgerStore {
               let boundary = request["boundary"] as? String, let entries = request["entries"] as? [Any],
               let contributions = request["contributions"] as? [Any] else { throw AgentStoreError.invalidMessage }
         let expected = request["expectedLatestRequestId"] as? Int64
-        let snapshot = try HarnessJSON.encode(["entries": entries, "version": 1])
-        let contributionsJSON = try HarnessJSON.encode(contributions)
+        let snapshot = try HarnessJSON.encode(AgentJSON.imageReferences(["entries": entries, "version": 1]))
+        let contributionsJSON = try HarnessJSON.encode(AgentJSON.imageReferences(contributions))
         try writer.write { db in
             guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun }
             guard try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM contextRequest WHERE runId = ? AND boundary = ?", arguments: [runId, boundary]) == 0 else {

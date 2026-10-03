@@ -22,6 +22,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         #endif
         BillingModel.shared.start()
+        StorageSettings.autoClean()
         return true
     }
 

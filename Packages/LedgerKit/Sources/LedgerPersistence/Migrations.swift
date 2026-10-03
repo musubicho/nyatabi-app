@@ -5,7 +5,7 @@ import LedgerDomain
 enum Migrations {
     static let legacyIdentifiers = Set((1...16).map { "v\($0)" })
 
-    static var migrator: DatabaseMigrator {
+    static func migrator(attachmentDirectory: URL) -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("entity-id-v1") { db in
             try db.execute(sql: """
@@ -220,6 +220,27 @@ enum Migrations {
                 INSERT INTO billingAccess (id) VALUES (1);
                 CREATE TABLE billingActor (actorId INTEGER PRIMARY KEY NOT NULL);
                 """)
+        }
+        migrator.registerMigration("message-image-file-v1") { db in
+            try db.execute(sql: "ALTER TABLE messageImage RENAME TO messageImageBlob")
+            try db.execute(sql: """
+                CREATE TABLE messageImage (id INTEGER PRIMARY KEY NOT NULL, messageId INTEGER NOT NULL REFERENCES message(id) ON DELETE CASCADE, mimeType TEXT NOT NULL, byteCount INTEGER NOT NULL, sha256 TEXT NOT NULL, createdAt DATETIME NOT NULL);
+                """)
+            for row in try Row.fetchAll(db, sql: "SELECT * FROM messageImageBlob ORDER BY rowid") {
+                let id = (row["id"] as EntityID).description, data: Data = row["data"]
+                try MessageImageFile.write(attachmentDirectory, id: id, data: data)
+                try db.execute(sql: "INSERT INTO messageImage (id, messageId, mimeType, byteCount, sha256, createdAt) VALUES (?, ?, ?, ?, ?, ?)",
+                               arguments: [id, row["messageId"], row["mimeType"], data.count, MessageImageFile.sha256(data), row["createdAt"]])
+            }
+            // Old snapshots inlined base64 without an imageId to resolve it from; their sessions restart from the transcript.
+            try db.execute(sql: """
+                DROP TABLE messageImageBlob;
+                CREATE INDEX messageImage_on_messageId ON messageImage(messageId);
+                DELETE FROM contextSession WHERE id IN (SELECT sessionId FROM contextRequest WHERE snapshot LIKE '%"type":"image"%' OR contributions LIKE '%"type":"image"%');
+                """)
+        }
+        migrator.registerMigration("message-image-removed-v1") { db in
+            try db.execute(sql: "ALTER TABLE messageImage ADD COLUMN removedAt DATETIME")
         }
         return migrator
     }

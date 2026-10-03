@@ -11,6 +11,7 @@ import Testing
     #expect(AgentFailure.text("quotaExceeded") == "This month's free AI quota is used up")
     #expect(AgentFailure.text("quotaExceededPro") == "AI quota for this period is used up")
     #expect(AgentFailure.text("imageQuotaExceeded") == "The photo recognition quota is used up")
+    #expect(AgentFailure.text("storageQuotaExceeded") == "Cloud photo storage is full. Free up space in Settings › Storage.")
     #expect(AgentFailure.text("TypeError: undefined is not a function") == "Couldn't finish. Please try again.")
     #expect(AgentFailure.text("ledgerUnavailable") == "The target ledger was deleted or marked done")
     #expect(AgentFailure.text("failed") == "Couldn't finish. Please try again.")

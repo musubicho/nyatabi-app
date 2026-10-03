@@ -8,6 +8,8 @@ struct AgentSettingsView: View {
     var onOpenProfile: () -> Void
     var onOpenMemory: () -> Void
     var onLogin: () -> Void
+    var onOpenStorage: () -> Void
+    @State private var storageBytes: Int64?
 
     var body: some View {
         Form {
@@ -27,6 +29,11 @@ struct AgentSettingsView: View {
                 .listRowBackground(Color.cardBackground)
             }
             Section {
+                Button(action: onOpenStorage) {
+                    TileRow(String(localized: "Storage"), symbol: "internaldrive", color: .secondary, chevron: true) {
+                        if let storageBytes { Text(storageBytes.byteText).monospacedDigit() }
+                    }
+                }
                 Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
                     TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
                 }
@@ -36,6 +43,7 @@ struct AgentSettingsView: View {
             .listRowBackground(Color.cardBackground)
         }
         .settingsStyle()
+        .onAppear { Task { storageBytes = await StorageSnapshot.load().total } }
         .task {
             let actorId = AppServices.actorId
             let changes = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId) }.values(in: AppServices.store.writer)
@@ -56,7 +64,7 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}))
         title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
@@ -64,6 +72,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.navigationController?.pushViewController(AgentMemoryViewController(), animated: true)
         } onLogin: { [weak self] in
             self?.present(LoginViewController(), animated: true)
+        } onOpenStorage: { [weak self] in
+            self?.navigationController?.pushViewController(StorageViewController(), animated: true)
         }
     }
 

@@ -91,15 +91,16 @@ enum PlaceSearch {
 
     private static func captureLocation(runId: EntityID?, expenseId: EntityID?, occurredAt: Date) -> CLLocation? {
         guard runId != nil || expenseId != nil else { return nil }
-        let images = try? AppServices.store.writer.read { db in
-            try Data.fetchAll(db, sql: """
-                SELECT DISTINCT i.data FROM messageImage i
+        let ids = try? AppServices.store.writer.read { db in
+            try EntityID.fetchAll(db, sql: """
+                SELECT DISTINCT i.id FROM messageImage i
                 JOIN agentRun r ON r.userMessageId = i.messageId
                 JOIN message m ON m.agentRunId = r.id
                 WHERE r.id = ? OR m.expenseId = ?
                 """, arguments: [runId?.description, expenseId?.description])
         }
-        return images?.compactMap { ReceiptPhotoMetadata.location(in: $0, occurredAt: occurredAt) }.first
+        return ids?.lazy.compactMap { try? AppServices.store.messageImageData(id: $0) }
+            .compactMap { ReceiptPhotoMetadata.location(in: $0, occurredAt: occurredAt) }.first
     }
 
     private static func biasRegion(ledgerId: EntityID, occurredAt: Date) -> MKCoordinateRegion? {

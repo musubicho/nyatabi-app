@@ -12,6 +12,13 @@ public struct CloudConversation: Decodable, Sendable {
     public var updatedAt: Double
 }
 
+public struct CloudImage: Decodable, Sendable {
+    public var id: EntityID
+    public var mimeType: String
+    public var byteCount: Int
+    public var sha256: String
+}
+
 public struct CloudMessage: Decodable, Sendable {
     public var id: EntityID
     public var role: MessageRole
@@ -25,6 +32,7 @@ public struct CloudMessage: Decodable, Sendable {
     public var targetLedgerId: EntityID?
     public var agentRunId: EntityID?
     public var agentMessageId: String?
+    public var images: [CloudImage]?
     public var createdAt: Double
     public var updatedAt: Double
 }
@@ -98,6 +106,14 @@ extension LedgerStore {
                                       agentMessageId: server.agentMessageId,
                                       targetLedgerId: try exists(db, "ledger", targetLedgerId) ? targetLedgerId : nil)
                 try message.save(db)
+                if let images = server.images {
+                    for image in images {
+                        try db.execute(sql: "INSERT OR IGNORE INTO messageImage (id, messageId, mimeType, byteCount, sha256, createdAt) VALUES (?, ?, ?, ?, ?, ?)",
+                                       arguments: [image.id.description, message.id.description, image.mimeType, image.byteCount, image.sha256, date(server.createdAt)])
+                    }
+                    try db.execute(sql: "UPDATE messageImage SET removedAt = ? WHERE messageId = ? AND removedAt IS NULL AND CAST(id AS TEXT) NOT IN (SELECT value FROM json_each(?))",
+                                   arguments: [Date(), message.id.description, String(decoding: try JSONEncoder().encode(images.map(\.id.description)), as: UTF8.self)])
+                }
                 local.append((server, message.id))
             }
             // User rows go first so each run is created with its own user message; a compaction row sits 1ms before it.
@@ -122,22 +138,19 @@ extension LedgerStore {
     }
 
     public func appendCloudUserMessage(conversationId: EntityID, text: String, images: [AgentImage], receiptId: EntityID? = nil) throws -> Message {
-        try writer.write { db in
+        try withStoredImages(images) { stored in try writer.write { db in
             let now = Date()
             let id = EntityID()
             let user = Message(id: id, conversationId: conversationId, role: .user, text: text, status: .complete, createdAt: now, updatedAt: now,
                                agentMessageId: id.description)
             try user.insert(db)
-            for image in images {
-                try db.execute(sql: "INSERT INTO messageImage (id, messageId, mimeType, data, createdAt) VALUES (?, ?, ?, ?, ?)",
-                               arguments: [EntityID().description, id.description, image.mimeType, image.data, now])
-            }
+            for image in stored { try Self.insertImage(db, image, messageId: id, at: now) }
             if let receiptId {
                 try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [id.description, receiptId.description])
             }
             try db.execute(sql: "UPDATE conversation SET updatedAt = ? WHERE id = ?", arguments: [now, conversationId.description])
             return user
-        }
+        } }
     }
 
     public func startCloudRun(conversationId: EntityID, userMessageId: EntityID, runId: EntityID) throws {
@@ -186,8 +199,7 @@ extension LedgerStore {
         try writer.write { db in
             guard let userId = try Self.latestUserMessage(db, failed.conversationId, before: failed.createdAt),
                   let user = try Message.fetchOne(db, key: userId.description) else { return nil }
-            let images = try Row.fetchAll(db, sql: "SELECT mimeType, data FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [userId.description])
-                .map { AgentImage(mimeType: $0["mimeType"], data: $0["data"]) }
+            let images = try Self.messageImages(db, attachmentDirectory, messageId: userId)
             let receiptId = try EntityID.fetchOne(db, sql: "SELECT receiptId FROM receiptInput WHERE messageId = ?", arguments: [userId.description])
             if failed.agentMessageId == nil { try failed.delete(db) }
             return CloudRetry(user: user, images: images, receiptId: receiptId)

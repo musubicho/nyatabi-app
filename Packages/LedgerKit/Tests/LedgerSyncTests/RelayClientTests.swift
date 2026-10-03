@@ -69,3 +69,31 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     try await owner.removeMember(ledgerId: ledger, deviceId: friendId)
     await #expect(throws: RelayError.forbidden) { try await friend.pull(ledgerId: ledger, after: 0, limit: 10) }
 }
+
+@Test func downloadsAndDeletesCloudPhotos() async throws {
+    let relay = FakeRelay()
+    let client = makeClient(relay)
+    let session = try await client.signIn(appleIdToken: "alice", nonce: "n")
+    let id = EntityID()
+    relay.withState { $0.cloudImages[id.description] = Data([1, 2, 3]) }
+    #expect(try await client.image(sessionToken: session, id: id) == Data([1, 2, 3]))
+    #expect(try await client.deleteImages(sessionToken: session, ids: [id, EntityID()]) == [id])
+    await #expect(throws: RelayError.rejected(404, "NOT_FOUND")) { try await client.image(sessionToken: session, id: id) }
+}
+
+@Test func aDownloadedCloudPhotoIsKeptOnThePhone() async throws {
+    let relay = FakeRelay()
+    let client = makeClient(relay)
+    let session = try await client.signIn(appleIdToken: "alice", nonce: "n")
+    let store = try LedgerStore.inMemory()
+    let conversation = try store.openCloudConversation(scope: .home)
+    let messageId = EntityID(), imageId = EntityID()
+    let json = """
+        {"id":"\(messageId)","role":"user","text":"","status":"complete","kind":"text","createdAt":1790000000000,"updatedAt":1790000000000,
+         "images":[{"id":"\(imageId)","mimeType":"image/jpeg","byteCount":3,"sha256":"039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"}]}
+        """
+    try store.mirrorCloudMessages(conversationId: conversation.id, [JSONDecoder().decode(CloudMessage.self, from: Data(json.utf8))], activeRunId: nil)
+    relay.withState { $0.cloudImages[imageId.description] = Data([1, 2, 3]) }
+    #expect(try await client.downloadImage(imageId, into: store, sessionToken: session) == Data([1, 2, 3]))
+    #expect(try store.messagePhotos(messageId: messageId).map(\.data) == [Data([1, 2, 3])])
+}

@@ -1,0 +1,123 @@
+import Foundation
+import GRDB
+import LedgerDomain
+
+public struct StorageUsage: Sendable, Equatable {
+    public var cloudPhotos: Int64 = 0
+    public var localPhotos: Int64 = 0
+    public var receiptOriginals: Int64 = 0
+    public var contextCache: Int64 = 0
+    public var database: Int64 = 0
+    public init() {}
+}
+
+public struct StoredPhoto: Sendable, Identifiable, Hashable {
+    public let id: EntityID
+    public let byteCount: Int64
+    public let createdAt: Date
+}
+
+public struct PhotoGroup: Sendable, Identifiable, Hashable {
+    public let id: EntityID
+    public let ledgerName: String?
+    public let photos: [StoredPhoto]
+    public var byteCount: Int64 { photos.reduce(0) { $0 + $1.byteCount } }
+}
+
+public struct ReceiptOriginal: Sendable, Identifiable, Hashable {
+    public let id: EntityID
+    public let ledgerName: String
+    public let byteCount: Int64
+    public let createdAt: Date
+}
+
+extension LedgerStore {
+    // A Cloud photo has another copy only once the server accepted its turn; a failed send is still local-only.
+    private static let photoSourceSQL = "CASE WHEN c.source = 'cloud' AND m.agentRunId IS NOT NULL THEN 'cloud' ELSE 'local' END"
+
+    public func storageUsage() throws -> StorageUsage {
+        var usage = StorageUsage()
+        for (photo, source) in try photos() where hasFile(photo.id) {
+            if source == .cloud { usage.cloudPhotos += photo.byteCount } else { usage.localPhotos += photo.byteCount }
+        }
+        usage.receiptOriginals = try receiptOriginals().reduce(0) { $0 + $1.byteCount }
+        usage.contextCache = try writer.read {
+            try Int64.fetchOne($0, sql: "SELECT COALESCE(SUM(length(snapshot) + length(contributions)), 0) FROM contextRequest") ?? 0
+        }
+        let files = ["", "-wal", "-shm"].reduce(Int64(0)) { $0 + Self.fileSize(URL(fileURLWithPath: writer.path + $1)) }
+        usage.database = max(0, files - usage.contextCache)
+        return usage
+    }
+
+    public func photoGroups(source: ConversationSource) throws -> [PhotoGroup] {
+        let rows = try writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT i.id, i.byteCount, i.createdAt, c.id AS conversationId, l.name AS ledgerName
+                FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId
+                LEFT JOIN ledger l ON l.id = c.ledgerId
+                WHERE i.removedAt IS NULL AND \(Self.photoSourceSQL) = ? ORDER BY i.createdAt DESC
+                """, arguments: [source.rawValue])
+        }
+        var groups: [EntityID: (name: String?, photos: [StoredPhoto])] = [:]
+        for row in rows {
+            let photo = StoredPhoto(id: row["id"], byteCount: row["byteCount"], createdAt: row["createdAt"])
+            guard source == .cloud || hasFile(photo.id) else { continue }
+            groups[row["conversationId"] as EntityID, default: (row["ledgerName"] as String?, [])].photos.append(photo)
+        }
+        return groups.map { PhotoGroup(id: $0.key, ledgerName: $0.value.name, photos: $0.value.photos) }.sorted { $0.byteCount > $1.byteCount }
+    }
+
+    public func receiptOriginals() throws -> [ReceiptOriginal] {
+        try writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT r.id, r.createdAt, l.name FROM receipt r JOIN ledger l ON l.id = r.ledgerId ORDER BY r.createdAt DESC")
+        }.compactMap { row in
+            let id: EntityID = row["id"]
+            let size = Self.fileSize(receiptDirectory.appendingPathComponent(id.description).appendingPathComponent("original"))
+            return size > 0 ? ReceiptOriginal(id: id, ledgerName: row["name"], byteCount: size, createdAt: row["createdAt"]) : nil
+        }
+    }
+
+    public func clearCloudPhotoFiles() throws {
+        for (photo, source) in try photos() where source == .cloud { removeFile(photo.id) }
+    }
+
+    public func evictCloudPhotoFiles(notOpenedSince cutoff: Date) throws {
+        for (photo, source) in try photos() where source == .cloud {
+            let url = MessageImageFile.url(attachmentDirectory, photo.id.description)
+            guard let opened = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, opened < cutoff else { continue }
+            removeFile(photo.id)
+        }
+    }
+
+    public func clearContextCache() throws {
+        try writer.write { db in
+            try db.execute(sql: "DELETE FROM contextSession WHERE conversationId NOT IN (SELECT conversationId FROM agentRun WHERE status = 'running')")
+        }
+        try writer.vacuum()
+    }
+
+    public func deleteReceiptOriginals(ids: [EntityID]) throws {
+        for id in ids { try? FileManager.default.removeItem(at: receiptDirectory.appendingPathComponent(id.description).appendingPathComponent("original")) }
+    }
+
+    private func photos() throws -> [(StoredPhoto, ConversationSource)] {
+        try writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT i.id, i.byteCount, i.createdAt, \(Self.photoSourceSQL) AS source FROM messageImage i
+                JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId WHERE i.removedAt IS NULL
+                """)
+        }.map { (StoredPhoto(id: $0["id"], byteCount: $0["byteCount"], createdAt: $0["createdAt"]), ConversationSource(rawValue: $0["source"]) ?? .local) }
+    }
+
+    private func hasFile(_ id: EntityID) -> Bool {
+        FileManager.default.fileExists(atPath: MessageImageFile.url(attachmentDirectory, id.description).path)
+    }
+
+    private func removeFile(_ id: EntityID) {
+        try? FileManager.default.removeItem(at: MessageImageFile.url(attachmentDirectory, id.description))
+    }
+
+    static func fileSize(_ url: URL) -> Int64 {
+        Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+    }
+}

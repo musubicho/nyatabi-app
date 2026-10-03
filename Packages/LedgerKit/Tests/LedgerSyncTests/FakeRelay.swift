@@ -31,6 +31,7 @@ final class FakeRelay: @unchecked Sendable {
     var cookie: String?
     var agentMessages: [[String: Any]] = []
     var agentActiveRunId: String?
+    var cloudImages: [String: Data] = [:]
     var cardActions: [String] = []
     var importReply: (_ conversation: [String: Any]) -> (Int, String?) = { _ in (200, nil) }
     private var agentConversations: [String: [String: Any]] = [:]
@@ -179,6 +180,13 @@ final class FakeRelay: @unchecked Sendable {
         case ("GET", let path) where path.count == 5 && path[2] == "conversations" && path[4] == "messages":
             let cursor = agentMessages.compactMap { $0["updatedAt"] as? Double }.max()
             return ok(200, ["messages": agentMessages, "activeRunId": agentActiveRunId as Any? ?? NSNull(), "cursor": cursor as Any? ?? NSNull()])
+        case ("GET", let path) where path.count == 4 && path[2] == "images":
+            guard let data = cloudImages[path[3]] else { return error(404, "NOT_FOUND") }
+            return (200, data, ["Content-Type": "image/jpeg"])
+        case ("DELETE", ["api", "agent", "images"]):
+            let ids = (body["ids"] as? [String] ?? []).filter { cloudImages[$0] != nil }
+            for id in ids { cloudImages[id] = nil }
+            return ok(200, ["deleted": ids])
         case ("POST", ["api", "agent", "import"]):
             let conversations = body["conversations"] as? [[String: Any]] ?? []
             var imported: [String] = []
@@ -223,6 +231,7 @@ final class FakeRelay: @unchecked Sendable {
                 "proExpiresAt": pro ? 1_792_000_000_000 : NSNull(),
                 "images": ["limit": pro ? 300 : 3, "used": 1, "remaining": pro ? 299 : 2, "resetsAt": 1_792_000_000_000],
                 "imageCredits": 100,
+                "storage": ["used": 64_200_000, "limit": pro ? 1_000_000_000 : 100_000_000],
                 "appAccountToken": "7a1f3c2e-0000-4000-8000-\(String(user.utf8.reduce(0) { $0 &+ Int($1) }, radix: 16).padding(toLength: 12, withPad: "0", startingAt: 0))"]
     }
 

@@ -36,9 +36,11 @@ public struct PreparedAgentRun: Sendable {
 public struct AgentImage: Sendable {
     public var mimeType: String
     public var data: Data
-    public init(mimeType: String, data: Data) {
+    public var id: EntityID?
+    public init(mimeType: String, data: Data, id: EntityID? = nil) {
         self.mimeType = mimeType
         self.data = data
+        self.id = id
     }
 }
 
@@ -66,13 +68,17 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
 extension LedgerStore {
     public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], receiptId: EntityID? = nil) throws -> PreparedAgentRun {
         guard receiptId != nil || images.count > 0 || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
-        return try writer.write { db in
-            var images = images
+        var images = images
+        if let receiptId {
+            guard let data = try? receiptImage(id: receiptId, original: false) else { throw AgentStoreError.invalidMessage }
+            images = [AgentImage(mimeType: "image/jpeg", data: data)]
+        }
+        let directory = attachmentDirectory
+        return try withStoredImages(images) { stored in try writer.write { db in
             if let receiptId {
                 guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
                       try Conversation.fetchOne(db, key: conversationId.description)?.ledgerId == receipt.ledgerId else { throw AgentStoreError.invalidMessage }
                 guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId LEFT JOIN receiptInput i ON i.messageId = r.userMessageId WHERE (i.receiptId = ? OR \(Receipt.payloadReceiptSQL) = ?) AND m.proposalState = 'pending')", arguments: [receiptId.description, receiptId.description])! else { throw AgentStoreError.needsRecovery }
-                images = [AgentImage(mimeType: "image/jpeg", data: try receiptImage(id: receiptId, original: false))]
             }
             try Self.requireIdle(db, conversationId)
             try Self.importAgentHistory(db, conversationId)
@@ -86,11 +92,9 @@ extension LedgerStore {
                 try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [user.id.description, receiptId.description])
             }
             var content: [[String: Any]] = []
-            for image in images {
-                let id = EntityID()
-                try db.execute(sql: "INSERT INTO messageImage (id, messageId, mimeType, data, createdAt) VALUES (?, ?, ?, ?, ?)",
-                               arguments: [id.description, user.id.description, image.mimeType, image.data, now])
-                content.append(["type": "image", "mimeType": image.mimeType, "imageId": id.description])
+            for image in stored {
+                try Self.insertImage(db, image, messageId: user.id, at: now)
+                content.append(["type": "image", "mimeType": image.mimeType, "imageId": image.id.description])
             }
             if !text.isEmpty { content.append(["type": "text", "text": text]) }
             let run = AgentRunRecord(id: EntityID(), conversationId: conversationId, userMessageId: user.id,
@@ -101,16 +105,10 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE message SET agentRunId = ?, agentMessageId = ? WHERE id = ?",
                            arguments: [run.id.description, user.id.description, user.id.description])
             try Self.touchConversation(db, conversationId)
-            let input = try Self.modelMessage(db, AgentJSON.object(payload), inlineImages: true)
-            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, history, inlineFor: nil),
+            let input = try Self.modelMessage(db, directory, AgentJSON.object(payload), inlineImages: true)
+            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, directory, history, inlineFor: nil),
                                     inputJSON: try AgentJSON.encode(["id": user.id.description, "message": input]))
-        }
-    }
-
-    public func messageImages(messageId: EntityID) throws -> [Data] {
-        try writer.read { db in
-            try Data.fetchAll(db, sql: "SELECT data FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [messageId.description])
-        }
+        } }
     }
 
     public func agentTranscript(conversationId: EntityID) throws -> [AgentTranscriptEntry] {
@@ -120,7 +118,7 @@ extension LedgerStore {
     /// Complete pi messages only. UI partial text is stored separately and never used to execute tools.
     public func checkpointAgentMessage(conversationId: EntityID, runId: EntityID, id: String, payload: String) throws {
         let object = try AgentJSON.message(payload)
-        let canonical = try AgentJSON.encode(object)
+        let canonical = try AgentJSON.encode(AgentJSON.imageReferences(object))
         try writer.write { db in
             let run = try Self.activeRun(db, conversationId, runId)
             let entries = try Self.transcript(db, conversationId)
@@ -230,7 +228,7 @@ extension LedgerStore {
             let run = AgentRunRecord(id: EntityID(), conversationId: previous.conversationId, userMessageId: previous.userMessageId,
                                      status: .running, createdAt: now, updatedAt: now)
             try run.insert(db)
-            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, history, inlineFor: previous.userMessageId.description), inputJSON: nil)
+            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, attachmentDirectory, history, inlineFor: previous.userMessageId.description), inputJSON: nil)
         }
     }
 
@@ -257,24 +255,23 @@ extension LedgerStore {
         return entries.filter { !incompleteIds.contains($0.id) && !incompleteIds.contains($0.sourceMessageId ?? "") }
     }
 
-    private static func historyJSON(_ db: Database, _ entries: [AgentTranscriptEntry], inlineFor inlineId: String?) throws -> String {
+    private static func historyJSON(_ db: Database, _ directory: URL, _ entries: [AgentTranscriptEntry], inlineFor inlineId: String?) throws -> String {
         try AgentJSON.encode(entries.map { entry in
-            ["id": entry.id, "message": try modelMessage(db, AgentJSON.object(entry.payload), inlineImages: entry.id == inlineId)]
+            ["id": entry.id, "message": try modelMessage(db, directory, AgentJSON.object(entry.payload), inlineImages: entry.id == inlineId)]
         })
     }
 
     /// Legacy snapshot callers may request a text stand-in. ContextPipeline always
     /// materializes images before sealing a request and preserves them thereafter.
-    static func modelMessage(_ db: Database, _ message: [String: Any], inlineImages: Bool) throws -> [String: Any] {
+    static func modelMessage(_ db: Database, _ directory: URL, _ message: [String: Any], inlineImages: Bool) throws -> [String: Any] {
         guard message["role"] as? String == "user", let blocks = message["content"] as? [[String: Any]] else { return message }
         var result = message
         result["content"] = try blocks.map { block -> [String: Any] in
             guard block["type"] as? String == "image", let id = block["imageId"] as? String else { return block }
-            guard inlineImages else { return ["type": "text", "text": "(A photo the user sent, already handled at the time)"] }
-            guard let data = try Data.fetchOne(db, sql: "SELECT data FROM messageImage WHERE id = ?", arguments: [id]) else {
-                throw AgentStoreError.invalidMessage
+            guard inlineImages, let data = try MessageImageFile.read(db, directory, id: id) else {
+                return ["type": "text", "text": "(A photo the user sent, already handled at the time)"]
             }
-            return ["type": "image", "mimeType": block["mimeType"] ?? "image/jpeg", "data": data.base64EncodedString()]
+            return ["type": "image", "mimeType": block["mimeType"] ?? "image/jpeg", "imageId": id, "data": data.base64EncodedString()]
         }
         return result
     }
@@ -415,6 +412,15 @@ enum AgentJSON {
     static func text(_ message: [String: Any]) -> String {
         if let text = message["content"] as? String { return text }
         return (message["content"] as? [[String: Any]] ?? []).filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined(separator: "\n\n")
+    }
+    static func imageReferences(_ value: Any) throws -> Any {
+        if let array = value as? [Any] { return try array.map(imageReferences) }
+        guard let object = value as? [String: Any] else { return value }
+        if object["type"] as? String == "image" {
+            guard let id = object["imageId"] as? String, EntityID(id) != nil else { throw AgentStoreError.invalidMessage }
+            return ["type": "image", "mimeType": object["mimeType"] ?? "", "imageId": id]
+        }
+        return try object.mapValues(imageReferences)
     }
     static func identity(_ json: String) throws -> String {
         var value = try object(json)

@@ -63,6 +63,22 @@ extension RelayClient {
                                  as: CloudMessagePage.self).value
     }
 
+    public func image(sessionToken: String, id: EntityID) async throws -> Data {
+        try await load("GET", "agent/images/\(id.description)", body: nil, token: sessionToken).0
+    }
+
+    public func downloadImage(_ id: EntityID, into store: LedgerStore, sessionToken: String) async throws -> Data {
+        let data = try await image(sessionToken: sessionToken, id: id)
+        try store.saveDownloadedImage(id: id, data: data)
+        return data
+    }
+
+    public func deleteImages(sessionToken: String, ids: [EntityID]) async throws -> [EntityID] {
+        struct Deleted: Decodable { var deleted: [EntityID] }
+        let body = try JSONEncoder().encode(["ids": ids.map(\.description)])
+        return try await request("DELETE", "agent/images", body: body, token: sessionToken, as: Deleted.self).value.deleted
+    }
+
     public func acceptCard(sessionToken: String, messageId: EntityID, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID? = nil) async throws {
         var body: [String: String] = [:]
         body["expenseId"] = expenseId?.description

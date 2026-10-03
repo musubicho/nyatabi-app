@@ -1,6 +1,7 @@
 import GRDB
 import LedgerDomain
 import LedgerPersistence
+import LedgerSync
 import SwiftUI
 import UIKit
 
@@ -34,7 +35,7 @@ final class ChatViewController: UIViewController {
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     var cardErrors: [EntityID: String] = [:]
     private var acceptingProposal: EntityID?
-    private var images: [EntityID: [UIImage]] = [:]
+    private var images: [EntityID: [BubblePhoto]] = [:]
     private var shownStatus: AgentStatus?
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
@@ -259,7 +260,9 @@ final class ChatViewController: UIViewController {
     private func configureDataSource() {
         let user = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
-            cell.contentConfiguration = UIHostingConfiguration { UserBubbleView(text: message.text, images: photos) }.margins(.vertical, 2)
+            cell.contentConfiguration = UIHostingConfiguration {
+                UserBubbleView(text: message.text, photos: photos) { [weak self] in self?.retryPhotos(message.id) }
+            }.margins(.vertical, 2)
         }
         let assistant = UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { cell, _, item in
             let (message, index) = item
@@ -473,11 +476,44 @@ final class ChatViewController: UIViewController {
         return message.segments.indices.map { Item(id: message.id, bubble: $0) }
     }
 
-    private func userImages(_ messageId: EntityID) -> [UIImage] {
+    // Files already on the phone load in place so the cell keeps its height; only missing Cloud photos load later.
+    private func userImages(_ messageId: EntityID) -> [BubblePhoto] {
         if let cached = images[messageId] { return cached }
-        let loaded = ((try? session.store.messageImages(messageId: messageId)) ?? []).compactMap(UIImage.init(data:))
-        images[messageId] = loaded
-        return loaded
+        let photos = bubblePhotos(messageId, missing: session.cloud == nil ? .unavailable : .loading)
+        images[messageId] = photos
+        if photos.contains(where: { if case .loading = $0 { true } else { false } }) { downloadPhotos(messageId) }
+        return photos
+    }
+
+    private func bubblePhotos(_ messageId: EntityID, missing: BubblePhoto) -> [BubblePhoto] {
+        ((try? session.store.messagePhotos(messageId: messageId)) ?? []).map { photo in
+            if photo.removed { return .removed }
+            return photo.data.flatMap(UIImage.init(data:)).map(BubblePhoto.image) ?? missing
+        }
+    }
+
+    private func retryPhotos(_ messageId: EntityID) {
+        images[messageId] = bubblePhotos(messageId, missing: .loading)
+        refreshPlaceRow(for: messageId)
+        downloadPhotos(messageId)
+    }
+
+    private func downloadPhotos(_ messageId: EntityID) {
+        let store = session.store
+        let missing = ((try? store.messagePhotos(messageId: messageId)) ?? []).filter { !$0.removed && $0.data == nil }
+        let token = AISource.sessionToken
+        Task { [weak self] in
+            if let token, self?.session.cloud != nil {
+                for photo in missing {
+                    do { _ = try await AppServices.relay.downloadImage(photo.id, into: store, sessionToken: token) } catch RelayError.rejected(404, _) {
+                        try? store.deleteImages(ids: [photo.id])
+                    } catch {}
+                }
+            }
+            guard let self else { return }
+            images[messageId] = bubblePhotos(messageId, missing: .unavailable)
+            refreshPlaceRow(for: messageId)
+        }
     }
 
     private func cellKind(_ message: Message) -> Int {

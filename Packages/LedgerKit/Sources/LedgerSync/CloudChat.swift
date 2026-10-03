@@ -98,6 +98,7 @@ public final class CloudChat {
     @discardableResult
     public func send(_ text: String, images: [AgentImage] = [], receiptId: EntityID? = nil) throws -> EntityID {
         guard !isRunning else { throw AgentStoreError.busy }
+        let images = images.map { AgentImage(mimeType: $0.mimeType, data: $0.data, id: $0.id ?? EntityID()) }
         let user = try store.appendCloudUserMessage(conversationId: conversation.id, text: text, images: images, receiptId: receiptId)
         begin { try await self.startTurn(user, images: images, receiptId: receiptId) }
         return user.id
@@ -209,7 +210,7 @@ public final class CloudChat {
         frame["messageId"] = user.id.description
         frame["text"] = user.text
         frame["receiptId"] = receiptId?.description
-        if !images.isEmpty { frame["images"] = images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] } }
+        if !images.isEmpty { frame["images"] = images.map { ["id": $0.id?.description ?? "", "mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] } }
         if let location = await prepareLocation?() { frame["location"] = location.socketValue }
         try Task.checkCancellation()
         let (started, frames) = try await startRun(frame, resendable: true)
@@ -266,7 +267,7 @@ public final class CloudChat {
             case "agentDisabled", "forbidden":
                 isUnavailable = true
                 return "unavailable"
-            case "busy": return code
+            case "busy", "storageQuotaExceeded": return code
             default: return message.isEmpty ? code : message
             }
         case AgentSocketError.closed(4401), RelayError.unauthorized: return "unauthorized"

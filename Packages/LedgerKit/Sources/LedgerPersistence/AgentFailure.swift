@@ -20,6 +20,7 @@ public enum AgentFailure {
         case "quotaExceededPro": return String(localized: "AI quota for this period is used up", bundle: .module)
         case "ledgerUnavailable": return String(localized: "The target ledger was deleted or marked done", bundle: .module)
         case "imageQuotaExceeded": return String(localized: "The photo recognition quota is used up", bundle: .module)
+        case "storageQuotaExceeded": return String(localized: "Cloud photo storage is full. Free up space in Settings › Storage.", bundle: .module)
         default: break
         }
         let code = (error ?? "").lowercased()

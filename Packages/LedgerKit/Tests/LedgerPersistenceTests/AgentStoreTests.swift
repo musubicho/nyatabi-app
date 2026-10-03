@@ -431,3 +431,47 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(messages.first?.role == .assistant)
     #expect(messages.first?.agentRunId == prepared.run.id)
 }
+
+@Test func photoBytesLiveInFilesAndSnapshotsKeepOnlyTheReference() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "Test", currency: "JPY", myName: "me")
+    let conversation = try store.openConversation(ledgerId: ledger.id).id
+    let photo = Data([0xFF, 0xD8, 0xFF, 0x02])
+    let prepared = try store.beginAgentRun(conversationId: conversation, text: "", images: [AgentImage(mimeType: "image/jpeg", data: photo)])
+    let input = try object(prepared.inputJSON ?? "")
+    let imageId = try #require(((input["message"] as? [String: Any])?["content"] as? [[String: Any]])?.first?["imageId"] as? String)
+    #expect(try Data(contentsOf: store.attachmentDirectory.appendingPathComponent(imageId)) == photo)
+
+    try store.harnessSealContext([
+        "runId": prepared.run.id.description, "boundary": "input", "sessionId": EntityID().description,
+        "newSession": ["configurationKey": "k", "systemPrompt": "p", "coveredSequence": 0, "summary": ""],
+        "entries": [input], "contributions": [Any](),
+    ])
+    let snapshot = try #require(try store.writer.read { try String.fetchOne($0, sql: "SELECT snapshot FROM contextRequest") })
+    #expect(snapshot.contains(imageId))
+    #expect(!snapshot.contains(photo.base64EncodedString()))
+
+    let loaded = try store.harnessLoadContext(runId: prepared.run.id.description, afterTools: false)
+    #expect(try json(loaded["existing"]!).replacingOccurrences(of: "\\/", with: "/").contains(photo.base64EncodedString()))
+
+    try Data([0]).write(to: store.attachmentDirectory.appendingPathComponent(imageId))
+    #expect(throws: AgentStoreError.invalidMessage) { try store.messageImages(messageId: prepared.run.userMessageId) }
+}
+
+@Test func storedPhotoBlobsMoveToFilesOnUpgrade() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let queue = try DatabaseQueue()
+    try Migrations.migrator(attachmentDirectory: directory).migrate(queue, upTo: "billing-access-v1")
+    let photo = Data([0xFF, 0xD8, 0x03])
+    try queue.write { db in
+        try db.execute(sql: """
+            INSERT INTO conversation (id, scope, createdAt, updatedAt) VALUES (1, 'home', 0, 0);
+            INSERT INTO message (id, conversationId, role, text, status, createdAt, updatedAt) VALUES (2, 1, 'user', '', 'complete', 0, 0);
+            """)
+        try db.execute(sql: "INSERT INTO messageImage (id, messageId, mimeType, data, createdAt) VALUES (3, 2, 'image/jpeg', ?, 0)", arguments: [photo])
+    }
+    let store = try LedgerStore(writer: queue, actorId: EntityID(), attachmentDirectory: directory)
+    #expect(try store.messageImages(messageId: EntityID(rawValue: 2)) == [photo])
+    #expect(try Data(contentsOf: directory.appendingPathComponent("3")) == photo)
+}

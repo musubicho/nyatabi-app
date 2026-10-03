@@ -2,21 +2,43 @@ import LedgerPersistence
 import SwiftUI
 import UIKit
 
+enum BubblePhoto {
+    case image(UIImage)
+    case loading
+    case unavailable
+    case removed
+}
+
 struct UserBubbleView: View {
     var text: String
-    var images: [UIImage] = []
+    var photos: [BubblePhoto] = []
+    var onRetryPhotos: () -> Void = {}
 
     var body: some View {
         HStack {
             Spacer(minLength: 60)
             VStack(alignment: .trailing, spacing: 4) {
-                ForEach(images.indices, id: \.self) { index in
-                    Image(uiImage: images[index])
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 200, maxHeight: 260)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .accessibilityLabel("Photo")
+                ForEach(photos.indices, id: \.self) { index in
+                    switch photos[index] {
+                    case .image(let image):
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 200, maxHeight: 260)
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .accessibilityLabel("Photo")
+                    case .loading:
+                        placeholder { ProgressView() }
+                            .accessibilityLabel("Loading photo")
+                    case .unavailable:
+                        Button(action: onRetryPhotos) {
+                            placeholder { Image(systemName: "arrow.clockwise").font(.title3).foregroundStyle(.secondary) }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Photo couldn't load. Retry")
+                    case .removed:
+                        placeholder { Label("Photo deleted", systemImage: "photo").font(.footnote).foregroundStyle(.secondary) }
+                    }
                 }
                 if !text.isEmpty {
                     Text(text)
@@ -29,6 +51,13 @@ struct UserBubbleView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func placeholder(@ViewBuilder _ content: () -> some View) -> some View {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .fill(Color.cardBackground)
+            .frame(width: 160, height: 120)
+            .overlay(content())
     }
 }
 

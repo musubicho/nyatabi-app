@@ -168,6 +168,28 @@
         }
       }
     },
+    "%@ of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ of %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        }
+      }
+    },
     "%@ only": {
       "localizations": {
         "ja": {
@@ -705,6 +727,28 @@
         }
       }
     },
+    "%lld items · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld items · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项 · %@"
+          }
+        }
+      }
+    },
     "%lld nights": {
       "localizations": {
         "en": {
@@ -963,6 +1007,28 @@
         }
       }
     },
+    "%lld selected · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld selected · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を選択 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %lld 项 · %@"
+          }
+        }
+      }
+    },
     "%lld to settle": {
       "localizations": {
         "ja": {
@@ -1135,6 +1201,38 @@
     "1 %@ =": {
       "shouldTranslate": false
     },
+    "1 Month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1か月"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 个月"
+          }
+        }
+      }
+    },
+    "1 Week": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1週間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 周"
+          }
+        }
+      }
+    },
     "2026.10": {
       "shouldTranslate": false
     },
@@ -1214,6 +1312,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI 助手"
+          }
+        }
+      }
+    },
+    "AI Context Cache": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI コンテキストキャッシュ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 上下文缓存"
           }
         }
       }
@@ -2149,6 +2263,22 @@
         }
       }
     },
+    "Auto-Clean": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動クリーンアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动清理"
+          }
+        }
+      }
+    },
     "Back · ended %@": {
       "localizations": {
         "ja": {
@@ -2538,6 +2668,22 @@
     "CREDIT": {
       "shouldTranslate": false
     },
+    "Cache": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存"
+          }
+        }
+      }
+    },
     "Calculated after the first expense": {
       "localizations": {
         "ja": {
@@ -2922,6 +3068,22 @@
         }
       }
     },
+    "Chat Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットの写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天照片"
+          }
+        }
+      }
+    },
     "Chats are saved on this iPhone; usage counts toward your LobeHub quota.": {
       "localizations": {
         "ja": {
@@ -3178,6 +3340,54 @@
         }
       }
     },
+    "Clear %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理 %@"
+          }
+        }
+      }
+    },
+    "Clear %@ of cache?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のキャッシュを削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理 %@ 缓存？"
+          }
+        }
+      }
+    },
+    "Clear Cache": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュを削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理缓存"
+          }
+        }
+      }
+    },
     "Clear Filters": {
       "localizations": {
         "ja": {
@@ -3206,6 +3416,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清空备注"
+          }
+        }
+      }
+    },
+    "Cleared Cloud photos stay in Cloud and download again when you open the chat.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除した写真はクラウドに残り、会話を開くと再びダウンロードされます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理后照片仍保存在云端，打开对话时会重新下载。"
           }
         }
       }
@@ -3242,6 +3468,38 @@
         }
       }
     },
+    "Cloud Chat Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドのチャット写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端聊天照片"
+          }
+        }
+      }
+    },
+    "Cloud Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドの写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端照片"
+          }
+        }
+      }
+    },
     "Cloud chats and your account will be deleted; ledgers on this iPhone are kept. Cancel subscriptions in Settings.": {
       "localizations": {
         "ja": {
@@ -3254,6 +3512,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "云端对话与账号将删除，本机账本保留；订阅请到系统设置取消。"
+          }
+        }
+      }
+    },
+    "Cloud photos download again when you open the chat, which needs a connection. Photos and receipts only on this iPhone aren't affected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドの写真は会話を開くと再ダウンロードされます（通信が必要です）。この iPhone にしかない写真やレシートには影響しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端照片会在打开对话时重新下载，需要联网。只在本机的照片和小票不受影响。"
+          }
+        }
+      }
+    },
+    "Cloud photos you haven't opened in that time are removed from this iPhone and download again when needed. Photos only on this iPhone are never removed automatically.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この期間に開いていないクラウドの写真はこの iPhone から削除され、必要なときに再ダウンロードされます。この iPhone にしかない写真は自動で削除されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超过这段时间没打开的云端照片会从本机移除，需要时再下载。只在本机的照片不会被自动删除。"
           }
         }
       }
@@ -4304,6 +4594,22 @@
         }
       }
     },
+    "Delete %lld items?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %lld 项？"
+          }
+        }
+      }
+    },
     "Delete Account": {
       "localizations": {
         "ja": {
@@ -4448,6 +4754,38 @@
         }
       }
     },
+    "Deleting removes only the original photo. The receipt, its record and the copy read by the AI stay.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除されるのは元の写真だけです。レシート、記録、AI が読んだコピーは残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只删除原图，小票、记账记录和给 AI 识别的副本都会保留。"
+          }
+        }
+      }
+    },
+    "Deleting removes the photo from Cloud and from this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除すると、写真はクラウドとこの iPhone の両方から消えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除后，照片会从云端和本机一起移除。"
+          }
+        }
+      }
+    },
     "Departure": {
       "localizations": {
         "ja": {
@@ -4524,6 +4862,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "说说这趟旅行，帮你填…"
+          }
+        }
+      }
+    },
+    "Deselect All": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて選択解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消全选"
           }
         }
       }
@@ -5126,6 +5480,22 @@
         }
       }
     },
+    "Expenses, plans and chat text": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出、予定、チャットのテキスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账目、行程和聊天文字"
+          }
+        }
+      }
+    },
     "Expenses, splits, and settlements are saved as an Excel spreadsheet.": {
       "localizations": {
         "ja": {
@@ -5410,6 +5780,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "如支付宝按人民币扣款、小票标价日元。"
+          }
+        }
+      }
+    },
+    "Forever": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無期限"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久"
           }
         }
       }
@@ -5730,6 +6116,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "身体状况"
+          }
+        }
+      }
+    },
+    "Home Chat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホームの会話"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首页对话"
           }
         }
       }
@@ -6340,6 +6742,22 @@
         }
       }
     },
+    "Keep Cloud Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウド写真の保持"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端照片保留"
+          }
+        }
+      }
+    },
     "Keep every trip safe when it ends": {
       "localizations": {
         "ja": {
@@ -6352,6 +6770,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅途结束，好好收好"
+          }
+        }
+      }
+    },
+    "Kept in Cloud, downloads again when opened": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドに保存済み。開くと再ダウンロード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端有一份，打开时重新下载"
           }
         }
       }
@@ -6560,6 +6994,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本"
+          }
+        }
+      }
+    },
+    "Ledgers & Chats": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿とチャット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本与聊天记录"
           }
         }
       }
@@ -6816,6 +7266,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "标价 %@"
+          }
+        }
+      }
+    },
+    "Loading photo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を読み込み中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载照片"
           }
         }
       }
@@ -7129,6 +7595,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地图暂不可用"
+          }
+        }
+      }
+    },
+    "Maps and network requests": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図とネットワーク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地图、网络请求"
           }
         }
       }
@@ -8504,6 +8986,38 @@
         }
       }
     },
+    "Nothing Here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何もありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里没有内容"
+          }
+        }
+      }
+    },
+    "Nothing is stored here yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここにはまだ何も保存されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里还没有存储任何内容。"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "ja": {
@@ -8600,6 +9114,22 @@
         }
       }
     },
+    "On This iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机占用"
+          }
+        }
+      }
+    },
     "Once it's used up, chat works as usual; new memories just aren't saved.": {
       "localizations": {
         "ja": {
@@ -8676,6 +9206,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "饭团"
+          }
+        }
+      }
+    },
+    "Only on This iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone のみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在这台 iPhone 上"
+          }
+        }
+      }
+    },
+    "Only on this iPhone. Deleting can't be undone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone にしかありません。削除すると元に戻せません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在这台 iPhone 上，删除后无法恢复。"
           }
         }
       }
@@ -9121,6 +9683,38 @@
         }
       }
     },
+    "Photo couldn't load. Retry": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を読み込めませんでした。再試行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片加载失败，重试"
+          }
+        }
+      }
+    },
+    "Photo deleted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真は削除されました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片已删除"
+          }
+        }
+      }
+    },
     "Photo recognition and chat AI are counted separately. Chats run in the cloud and keep going after you leave the app.": {
       "localizations": {
         "ja": {
@@ -9181,6 +9775,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今日图片识别剩余"
+          }
+        }
+      }
+    },
+    "Photos as taken": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撮影したままの写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍摄时的原始照片"
           }
         }
       }
@@ -9809,6 +10419,22 @@
         }
       }
     },
+    "Rebuilt with your next message": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次のメッセージで再構築"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一条消息时重新整理"
+          }
+        }
+      }
+    },
     "Receipt": {
       "localizations": {
         "ja": {
@@ -9821,6 +10447,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "小票"
+          }
+        }
+      }
+    },
+    "Receipt Originals": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートの元写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小票原图"
           }
         }
       }
@@ -10923,6 +11565,38 @@
         }
       }
     },
+    "Select All": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全选"
+          }
+        }
+      }
+    },
+    "Select Caches to Clear": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除するキャッシュを選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要清理的缓存"
+          }
+        }
+      }
+    },
     "Select the change to “%@”": {
       "localizations": {
         "ja": {
@@ -11015,6 +11689,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已发送"
+          }
+        }
+      }
+    },
+    "Sent in Local or LobeHub mode": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local または LobeHub モードで送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Local 或 LobeHub 模式下发送"
           }
         }
       }
@@ -12111,6 +12801,22 @@
         }
       }
     },
+    "Storage": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストレージ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间"
+          }
+        }
+      }
+    },
     "Store, address, or city": {
       "localizations": {
         "ja": {
@@ -12187,6 +12893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换到 Musubicho Cloud 后，聊天里说过的偏好会被记住。"
+          }
+        }
+      }
+    },
+    "System Cache": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムキャッシュ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统缓存"
           }
         }
       }
@@ -12639,6 +13361,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还有没结清的余额"
+          }
+        }
+      }
+    },
+    "These have no other copy. Deleting them can't be undone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらにはほかのコピーがありません。削除すると元に戻せません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些内容没有别的副本，删除后无法恢复。"
           }
         }
       }
@@ -14556,6 +15294,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的名字"
+          }
+        }
+      }
+    },
+    "Your plan includes %@ for chat photos. When it's full, new photos can't be sent until you delete some here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ご利用のプランにはチャット写真用に %@ が含まれます。いっぱいになると、ここで写真を削除するまで新しい写真を送れません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的方案含 %@ 聊天照片空间。满了以后，需要在这里删除一些照片才能发送新照片。"
           }
         }
       }

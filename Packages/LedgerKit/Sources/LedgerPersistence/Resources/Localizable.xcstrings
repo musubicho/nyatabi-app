@@ -295,6 +295,22 @@
         }
       }
     },
+    "Cloud photo storage is full. Free up space in Settings › Storage.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドの写真ストレージがいっぱいです。「設定 › ストレージ」で空きを作ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端照片空间已满，请到「设置 › 存储空间」清理。"
+          }
+        }
+      }
+    },
     "Couldn't finish. Please try again.": {
       "localizations": {
         "ja": {

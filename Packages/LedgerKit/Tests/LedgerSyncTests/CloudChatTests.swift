@@ -193,3 +193,34 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     #expect(try harness.messages(first).map(\.text) == ["你好", "你也好"])
     #expect(!first.isRunning)
 }
+
+@MainActor @Test func aPhotoTurnSendsItsLocalImageIdAndPhotosFromAnotherDeviceMirrorWithoutBytes() async throws {
+    let harness = try await Harness()
+    let runId = EntityID().description
+    let otherMessage = EntityID().description
+    let otherImage = EntityID().description
+    var sentImages: [[String: Any]] = []
+    harness.server.script = { frame, connection in
+        guard frame["type"] as? String == "turn.start", let messageId = frame["messageId"] as? String else { return }
+        sentImages = frame["images"] as? [[String: Any]] ?? []
+        connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId, "userMessageId": messageId])
+        harness.relay.withState {
+            var mine = row(messageId, role: "user", text: "看", runId: runId, agentMessageId: messageId, at: 1_790_000_001_000)
+            mine["images"] = [["id": sentImages.first?["id"] ?? "", "mimeType": "image/jpeg", "byteCount": 3, "sha256": "x"]]
+            var other = row(otherMessage, role: "user", text: "另一台", agentMessageId: otherMessage, at: 1_790_000_000_500)
+            other["images"] = [["id": otherImage, "mimeType": "image/png", "byteCount": 9, "sha256": "abc"]]
+            $0.agentMessages = [other, mine]
+        }
+        connection.push(settled(runId, 1))
+    }
+    let chat = try harness.chat()
+    let sent = try chat.send("看", images: [AgentImage(mimeType: "image/jpeg", data: Data([1, 2, 3]))])
+    try await waitUntil { !chat.isRunning }
+    let localIds = try await harness.store.writer.read { try String.fetchAll($0, sql: "SELECT CAST(id AS TEXT) FROM messageImage WHERE messageId = ?", arguments: [sent.description]) }
+    #expect(sentImages.map { $0["id"] as? String } == localIds.map(Optional.some))
+    let mirrored = try await harness.store.writer.read {
+        try String.fetchOne($0, sql: "SELECT mimeType || ' ' || byteCount || ' ' || sha256 FROM messageImage WHERE id = ? AND messageId = ?", arguments: [otherImage, otherMessage])
+    }
+    #expect(mirrored == "image/png 9 abc")
+    #expect(!FileManager.default.fileExists(atPath: harness.store.attachmentDirectory.appendingPathComponent(otherImage).path))
+}

@@ -40,6 +40,10 @@ public struct BillingTransactionResult: Sendable, Equatable, Decodable {
 
 public struct BillingStatus: Sendable, Equatable, Codable {
     public enum Plan: String, Sendable, Codable { case free, pro }
+    public struct Storage: Sendable, Equatable, Codable {
+        public var used: Int64
+        public var limit: Int64
+    }
     public struct Images: Sendable, Equatable, Codable {
         public var limit: Int
         public var used: Int
@@ -70,8 +74,9 @@ public struct BillingStatus: Sendable, Equatable, Codable {
     public var proExpiresAt: Date?
     public var images: Images
     public var imageCredits: Int
+    public var storage: Storage?
 
-    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits }
+    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits, storage }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -83,6 +88,7 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         proExpiresAt = try container.decodeIfPresent(Int64.self, forKey: .proExpiresAt).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         images = try container.decode(Images.self, forKey: .images)
         imageCredits = try container.decode(Int.self, forKey: .imageCredits)
+        storage = try container.decodeIfPresent(Storage.self, forKey: .storage)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -95,6 +101,7 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         try c.encodeIfPresent(proExpiresAt.map { Int64($0.timeIntervalSince1970 * 1000) }, forKey: .proExpiresAt)
         try c.encode(images, forKey: .images)
         try c.encode(imageCredits, forKey: .imageCredits)
+        try c.encodeIfPresent(storage, forKey: .storage)
     }
 }
 
@@ -288,7 +295,7 @@ public final class RelayClient: Sendable {
         return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode)
     }
 
-    private func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?) async throws -> (Data, HTTPURLResponse) {
+    func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?) async throws -> (Data, HTTPURLResponse) {
         var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var request = URLRequest(url: components.url!)
