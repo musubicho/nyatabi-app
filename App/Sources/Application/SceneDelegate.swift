@@ -52,7 +52,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task {
             await AppServices.sync.syncAll()
             await AccountModel.resume()
-            if let token = AISource.sessionToken {
+            if let token = AISource.sessionToken, await AIPrivacy.shared.allowsCloud() {
                 await CloudExecution.resumeAll(store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
                                                sync: AppServices.sync, token: token)
             }

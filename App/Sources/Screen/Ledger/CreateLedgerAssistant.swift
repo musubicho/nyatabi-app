@@ -67,11 +67,14 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         do { form = try JSONEncoder().encode(current) } catch { return settleFailed(error.localizedDescription) }
         if AISource.isCloud { return sendToCloud(text, form: form, knowsMe: knowsMe, trip: trip, images: images) }
         task = Task {
+            let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
+            defer { AIPrivacy.shared.unregister(permission) }
             var session: HarnessSession?
             defer { isRunning = false; task = nil }
             do {
+                guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
                 let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversationId)
-                let runtime = try HarnessSession(model: model, apiKey: apiKey, ports: { _, _, _ in
+                let runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: { _, _, _ in
                     throw AgentError.invalidResponse("The ledger form assistant has no store")
                 }, onEvent: { [weak self] event in
                     switch event {
@@ -106,11 +109,15 @@ final class FormAssistant<Draft: Decodable & Sendable> {
 
     private func sendToCloud(_ text: String, form: Data, knowsMe: Bool, trip: [String: String], images: [AgentImage]) {
         task = Task {
+            let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
+            defer { AIPrivacy.shared.unregister(permission) }
             defer {
                 isRunning = false; task = nil
                 Task { await BillingModel.shared.refresh() }
             }
             do {
+                guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
+                try await AIPrivacy.shared.require()
                 let env = AISource.cloudContext()
                 var frame: [String: Any] = [
                     "type": "ledgerForm.start", "text": text, "knowsMe": knowsMe, "kind": kind.rawValue, "trip": trip,

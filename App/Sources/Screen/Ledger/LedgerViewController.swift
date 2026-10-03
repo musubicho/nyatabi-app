@@ -408,26 +408,28 @@ final class LedgerViewController: UIViewController {
         bottomBar.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
             if AISource.needsSignIn { return askSignIn(text) }
-            let origin = bottomBar.sendOrigin()
-            do {
-                let chat = try ChatViewController(ledger: ledger, composer: bottomBar)
-                if let window = view.window {
-                    let frame = bottomBar.convert(bottomBar.bounds, to: window)
-                    window.addSubview(bottomBar)
-                    bottomBar.translatesAutoresizingMaskIntoConstraints = true
-                    bottomBar.frame = frame
+            withAIConsent { [self] in
+                let origin = bottomBar.sendOrigin()
+                do {
+                    let chat = try ChatViewController(ledger: ledger, composer: bottomBar)
+                    if let window = view.window {
+                        let frame = bottomBar.convert(bottomBar.bounds, to: window)
+                        window.addSubview(bottomBar)
+                        bottomBar.translatesAutoresizingMaskIntoConstraints = true
+                        bottomBar.frame = frame
+                    }
+                    let images = bottomBar.agentImages
+                    try chat.startMessage(text, images: images, origin: images.isEmpty ? origin : nil)
+                    bottomBar.clear()
+                    // The composer stays in place; the text flight is the page transition.
+                    navigationController.pushViewController(chat, animated: false)
+                } catch {
+                    configureBottomBar()
+                    let alert = UIAlertController(title: String(localized: "Couldn't send"), message: error.localizedDescription, preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
+                    alert.addLocalAISettings(from: self)
+                    present(alert, animated: true)
                 }
-                let images = bottomBar.agentImages
-                try chat.startMessage(text, images: images, origin: images.isEmpty ? origin : nil)
-                bottomBar.clear()
-                // The composer stays in place; the text flight is the page transition.
-                navigationController.pushViewController(chat, animated: false)
-            } catch {
-                configureBottomBar()
-                let alert = UIAlertController(title: String(localized: "Couldn't send"), message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
-                alert.addLocalAISettings(from: self)
-                present(alert, animated: true)
             }
         }
     }

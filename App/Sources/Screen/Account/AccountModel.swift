@@ -13,6 +13,7 @@ final class AccountModel {
     static let shared = AccountModel()
     nonisolated static let sessionKey = "account.session"
     nonisolated static let providerKey = "account.provider"
+    nonisolated static let userIdKey = "account.userId"
 
     private(set) var provider: Provider? = Keychain.read(account: sessionKey).map { _ in
         Provider(rawValue: Keychain.read(account: providerKey) ?? "") ?? .apple
@@ -59,6 +60,7 @@ final class AccountModel {
         Keychain.write(session, account: Self.sessionKey)
         Keychain.write(provider.rawValue, account: Self.providerKey)
         self.provider = provider
+        Keychain.write(account.userId, account: Self.userIdKey)
         try await Self.syncAccount(account)
         await PushNotifications.shared.refresh()
     }
@@ -102,10 +104,12 @@ final class AccountModel {
     }
 
     private static func forgetSession() async {
+        AIPrivacy.shared.stopAll()
         try? BillingModel.shared.signedOut()
         if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
+        Keychain.write("", account: userIdKey)
         UserDefaults.standard.removeObject(forKey: AISource.choiceKey)
         shared.provider = nil
     }
@@ -157,6 +161,7 @@ final class AccountModel {
     }
 
     private nonisolated static func syncAccount(_ account: RelayAccount) async throws {
+        Keychain.write(account.userId, account: userIdKey)
         guard !DeveloperMode.isSandbox else { return }
         try AppServices.store.setBillingActors(account.deviceIds)
         try await AppServices.sync.shareLocalLedgers()

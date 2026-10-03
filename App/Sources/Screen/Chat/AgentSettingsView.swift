@@ -10,6 +10,7 @@ struct AgentSettingsView: View {
     var onLogin: () -> Void
     var onOpenStorage: () -> Void
     var onOpenDeveloper: () -> Void
+    var onOpenPrivacy: () -> Void
     @State private var storageBytes: Int64?
     @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
 
@@ -31,6 +32,9 @@ struct AgentSettingsView: View {
                 .listRowBackground(Color.cardBackground)
             }
             Section {
+                Button(action: onOpenPrivacy) {
+                    TileRow(String(localized: "Privacy"), symbol: "hand.raised", color: .secondary, chevron: true)
+                }.accessibilityIdentifier("settings-privacy")
                 Button(action: onOpenStorage) {
                     TileRow(String(localized: "Storage"), symbol: "internaldrive", color: .secondary, chevron: true) {
                         if let storageBytes { Text(storageBytes.byteText).monospacedDigit() }
@@ -43,7 +47,7 @@ struct AgentSettingsView: View {
                 TileRow(String(localized: "Version"), symbol: "info.circle", color: .secondary) { Text(Self.version) }
             }
             .listRowBackground(Color.cardBackground)
-            if developerMode {
+            if developerMode && DeveloperMode.isEnabled {
                 Section {
                     Button(action: onOpenDeveloper) {
                         TileRow(String(localized: "Developer"), symbol: "hammer", color: .secondary, chevron: true)
@@ -75,7 +79,7 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenDeveloper: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenDeveloper: {}, onOpenPrivacy: {}))
         title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
@@ -87,6 +91,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.navigationController?.pushViewController(StorageViewController(), animated: true)
         } onOpenDeveloper: { [weak self] in
             self?.navigationController?.pushViewController(DeveloperViewController(), animated: true)
+        } onOpenPrivacy: { [weak self] in
+            self?.navigationController?.pushViewController(AIPrivacyViewController(), animated: true)
         }
     }
 

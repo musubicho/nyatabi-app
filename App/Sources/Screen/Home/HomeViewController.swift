@@ -204,6 +204,7 @@ final class HomeViewController: UICollectionViewController {
     }
 
     @objc private func brandTapped() {
+        #if DEBUG
         let now = Date()
         brandTaps = now.timeIntervalSince(lastBrandTap) < 1 ? brandTaps + 1 : 1
         lastBrandTap = now
@@ -214,6 +215,7 @@ final class HomeViewController: UICollectionViewController {
             Toast.show(String(localized: "Developer mode on"), style: .success)
         }
         navigationController?.pushViewController(DeveloperViewController(), animated: true)
+        #endif
     }
 
     private func presentSettings() {

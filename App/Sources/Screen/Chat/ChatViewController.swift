@@ -205,12 +205,16 @@ final class ChatViewController: UIViewController {
             guard let self else { return }
             if AISource.needsSignIn, session.fakeReply == nil {
                 return presentSignIn(.compose(text), onManual: nil) { [weak self] in
-                    guard let self, send(text, images: composer.agentImages) else { return }
-                    composer.clear()
+                    self?.composer.onSend?(text)
                 }
             }
-            guard send(text, images: composer.agentImages) else { return }
-            composer.clear()
+            if session.fakeReply != nil {
+                if send(text, images: composer.agentImages) { composer.clear() }
+            } else {
+                withAIConsent { [self] in
+                    if send(text, images: composer.agentImages) { composer.clear() }
+                }
+            }
         }
         composer.onStop = { [weak self] in self?.session.stop() }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
@@ -379,11 +383,13 @@ final class ChatViewController: UIViewController {
         let failed = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             cell.contentConfiguration = UIHostingConfiguration {
                 FailedMessageView(segments: message.segments, error: message.error ?? String(localized: "Failed")) { [weak self] in
-                    do { try self?.session.retry(message) }
-                    catch {
-                        let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: error.localizedDescription, preferredStyle: .alert)
-                        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-                        self?.present(alert, animated: true)
+                    self?.withAIConsent { [weak self] in
+                        do { try self?.session.retry(message) }
+                        catch {
+                            let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: error.localizedDescription, preferredStyle: .alert)
+                            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+                            self?.present(alert, animated: true)
+                        }
                     }
                 }
             }.margins(.vertical, 2)

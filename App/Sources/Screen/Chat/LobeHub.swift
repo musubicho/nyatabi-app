@@ -55,6 +55,7 @@ enum LobeHub {
 
 enum LocalAgent {
     static func credentials(conversationId: EntityID) async throws -> (model: AgentModel, apiKey: String) {
+        try await AIPrivacy.shared.require()
         if await AISource.current == .lobehub {
             let chosen = try await LobeHub.selectedModel()
             var model = AgentModel(id: chosen.id, api: .lobehub, baseURL: LobeHub.client.baseURL,
@@ -142,6 +143,8 @@ final class LobeHubAccount {
     }
 
     func signOut() async {
+        AIPrivacy.shared.stopAll()
+        Keychain.write("", account: "lobehub.subject")
         await LobeHub.client.signOut()
         isSignedIn = false
         info = nil

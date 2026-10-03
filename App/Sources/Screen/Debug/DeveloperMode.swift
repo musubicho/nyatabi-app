@@ -12,12 +12,14 @@ enum DeveloperMode {
         #if DEBUG
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
         #else
-        UserDefaults.standard.bool(forKey: enabledKey)
+        false
         #endif
     }
 
     static func enable() {
+        #if DEBUG
         UserDefaults.standard.set(true, forKey: enabledKey)
+        #endif
     }
 
     static func disable() {
@@ -30,11 +32,16 @@ enum DeveloperMode {
     }
 
     static var serverOverride: String? {
+        #if DEBUG
         UserDefaults.standard.string(forKey: AppServices.relayURLKey)
+        #else
+        nil
+        #endif
     }
 
     // The relay URL is read once at launch, so the cursors and token of the old server are dropped on the next launch, before sync starts.
     static func setServer(_ raw: String?) {
+        #if DEBUG
         guard !isSandbox else { return }
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = trimmed?.isEmpty == false ? trimmed : nil
@@ -42,18 +49,39 @@ enum DeveloperMode {
         if let value, URL(string: value)?.host == nil { return }
         UserDefaults.standard.set(value, forKey: AppServices.relayURLKey)
         UserDefaults.standard.set(true, forKey: syncResetKey)
+        #endif
     }
 
     // The store is chosen once at launch; this stays the launch-time value after the switch flips.
-    static let isSandbox = UserDefaults.standard.bool(forKey: sandboxKey)
+    static let isSandbox: Bool = {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: sandboxKey)
+        #else
+        false
+        #endif
+    }()
 
     static var sandboxRequested: Bool {
-        get { UserDefaults.standard.bool(forKey: sandboxKey) }
-        set { UserDefaults.standard.set(newValue, forKey: sandboxKey) }
+        get {
+            #if DEBUG
+            UserDefaults.standard.bool(forKey: sandboxKey)
+            #else
+            false
+            #endif
+        }
+        set {
+            #if DEBUG
+            UserDefaults.standard.set(newValue, forKey: sandboxKey)
+            #endif
+        }
     }
 
     static var syncResetPending: Bool {
+        #if DEBUG
         !isSandbox && UserDefaults.standard.bool(forKey: syncResetKey)
+        #else
+        false
+        #endif
     }
 
     static var restartPending: Bool {

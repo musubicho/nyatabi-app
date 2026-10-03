@@ -134,6 +134,10 @@ public final class CloudExecution {
         active[runId]?.stopLocal()
     }
 
+    public static func cancelAllLocal() {
+        for execution in active.values { execution.stopLocal() }
+    }
+
     private var runId: String { configuration.state.runId }
     private var actorId: String { store.actorId.description }
     private var epoch: Int { configuration.state.epoch }

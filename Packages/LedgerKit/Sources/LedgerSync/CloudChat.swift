@@ -37,7 +37,7 @@ public final class CloudChat {
     public var onChange: (() -> Void)?
     public var onConversationChange: (() -> Void)?
     public var defaultTargetId: EntityID?
-    public var prepare: (() async -> Void)?
+    public var prepare: (() async throws -> Void)?
     public var prepareLocation: (() async -> UserLocationContext)?
     public var requestLocation: (() async -> UserLocationContext)?
     public var onClientRun: ((Data) throws -> Void)?
@@ -309,7 +309,7 @@ public final class CloudChat {
     }
 
     private func ensureOpen() async throws {
-        await prepare?()
+        try await prepare?()
         guard !opened else { return }
         try await registerScope?()
         guard let token = sessionToken() else { throw RelayError.unauthorized }

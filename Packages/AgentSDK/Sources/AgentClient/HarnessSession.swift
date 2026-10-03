@@ -89,11 +89,12 @@ public actor HarnessSession {
     private let relay: HarnessRelay?
     private let memoryEnabled: Bool
     private let onRawEvent: (@Sendable (Data) async throws -> Void)?
+    private let authorizeHTTPRequest: (@Sendable () async throws -> Void)?
     private let onUsage: (@Sendable (HarnessUsage) async -> Void)?
     private var runtime: PiAgentRuntime?
     private var activeRun: String?
 
-    public init(model: AgentModel, apiKey: String, relay: HarnessRelay? = nil, memoryEnabled: Bool = false, ports: @escaping Ports,
+    public init(model: AgentModel, apiKey: String, relay: HarnessRelay? = nil, memoryEnabled: Bool = false, authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil, ports: @escaping Ports,
                 onRawEvent: (@Sendable (Data) async throws -> Void)? = nil,
                 onUsage: (@Sendable (HarnessUsage) async -> Void)? = nil,
                 onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void = { _ in }) throws {
@@ -103,6 +104,7 @@ public actor HarnessSession {
             throw AgentError.invalidConfiguration("Invalid agent configuration or provider URL")
         }
         self.model = model; self.apiKey = apiKey; self.ports = ports; self.onEvent = onEvent
+        self.authorizeHTTPRequest = authorizeHTTPRequest
         self.relay = relay; self.memoryEnabled = memoryEnabled; self.onRawEvent = onRawEvent; self.onUsage = onUsage
     }
 
@@ -146,7 +148,7 @@ public actor HarnessSession {
             var config: [String: Any] = ["harness": true, "model": configuration, "apiKey": apiKey, "memoryEnabled": memoryEnabled]
             if let relay { config["relay"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(relay)) }
             let json = try JSONSerialization.data(withJSONObject: config)
-            runtime = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self)) { [weak self] operation, payload in
+            runtime = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self), authorizeHTTPRequest: authorizeHTTPRequest) { [weak self] operation, payload in
                 guard let self else { throw CancellationError() }
                 return try await self.handle(operation, payload)
             }

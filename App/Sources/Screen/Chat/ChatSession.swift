@@ -76,7 +76,7 @@ final class ChatSession {
         let cloud = try CloudChat(store: store, relay: AppServices.relay, socket: AppServices.agentSocket, scope: scope.conversationScope,
                                   sessionToken: { AISource.sessionToken }, context: AISource.cloudContext)
         cloud.defaultTargetId = defaultTargetId
-        cloud.prepare = { await CloudImporter.shared.prepare() }
+        cloud.prepare = { try await AIPrivacy.shared.require(); await CloudImporter.shared.prepare() }
         cloud.registerScope = {
             if case .ledger(let ledger) = scope { try await AppServices.sync.registerForCloud(ledgerId: ledger.id) }
         }
@@ -121,7 +121,7 @@ final class ChatSession {
     func resume() {
         try? followSource()
         guard let cloud else { return }
-        Task { await cloud.resume() }
+        Task { if await AIPrivacy.shared.allowsCloud() { await cloud.resume() } }
     }
 
     func syncCards() async {
@@ -151,6 +151,7 @@ final class ChatSession {
     func send(_ text: String, images: [AgentImage] = []) throws -> EntityID {
         if let fakeReply { return try fakeSend(text, reply: fakeReply) }
         if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        guard AIPrivacy.shared.isAuthorized else { throw AIPrivacyError.required }
         try followSource()
         if let cloud { return try cloud.send(text, images: images) }
         guard task == nil else { throw AgentStoreError.busy }
@@ -163,6 +164,7 @@ final class ChatSession {
         guard task == nil else { throw AgentStoreError.busy }
         guard receipt.receipt.isUnprocessed, !receipt.hasProposal else { return }
         if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        guard AIPrivacy.shared.isAuthorized else { throw AIPrivacyError.required }
         try followSource()
         if let cloud {
             let image = try store.receiptImage(id: receipt.receipt.id, original: false)
@@ -179,6 +181,7 @@ final class ChatSession {
 
     func retry(_ assistant: Message) throws {
         if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+        guard AIPrivacy.shared.isAuthorized else { throw AIPrivacyError.required }
         if let cloud { return try cloud.retry(assistant) }
         guard task == nil else { throw AgentStoreError.busy }
         guard let runId = assistant.agentRunId else {
@@ -294,11 +297,13 @@ final class ChatSession {
         let runId = prepared.run.id
         currentRunId = runId
         task = Task { [self, store, conversation, scope, defaultTargetId] in
+            let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
+            defer { AIPrivacy.shared.unregister(permission) }
             var status: AgentRunStatus = .failed
             var errorText: String?
             do {
                 let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
-                let runtime = try HarnessSession(model: model, apiKey: apiKey, ports: { target, method, arguments in
+                let runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: { target, method, arguments in
                     if target == "location", method == "request" {
                         let location = await self.onLocationRequest?() ?? UserLocationContext(status: .unavailable)
                         return try JSONEncoder().encode(location)

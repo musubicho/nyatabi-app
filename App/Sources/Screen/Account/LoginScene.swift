@@ -94,7 +94,9 @@ enum LoginBackdrop: String, CaseIterable {
     case japan, shanghai, world
 
     static var current: LoginBackdrop {
+        #if DEBUG
         if let forced = UserDefaults.standard.string(forKey: DeveloperMode.loginBackdropKey).flatMap(LoginBackdrop.init) { return forced }
+        #endif
         return switch Locale.current.region?.identifier {
         case "JP": .japan
         case "CN": .shanghai

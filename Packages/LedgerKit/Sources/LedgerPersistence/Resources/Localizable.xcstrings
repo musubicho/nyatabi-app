@@ -183,6 +183,22 @@
         }
       }
     },
+    "Allow AI data sharing in Settings → Privacy before using AI. You can still record expenses manually.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIを利用するには、「設定 → プライバシー」でデータ共有に同意してください。手動での記帳は引き続き利用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 AI 前，请在「设置 → 隐私」中同意共享数据。你仍可手动记账。"
+          }
+        }
+      }
+    },
     "Amount %@": {
       "localizations": {
         "ja": {
@@ -1279,6 +1295,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI 额度已用完"
+          }
+        }
+      }
+    },
+    "The AI service changed. Review its data sharing details and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIサービスが変更されました。データ共有の内容を確認して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 服务已变更，请查看数据共享说明后重试。"
           }
         }
       }

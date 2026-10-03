@@ -4,6 +4,7 @@ import UIKit
 struct LocalAISettingsView: View {
     @State private var settings = AgentSettings.load()
     var onSave: () -> Void
+    var onOpenPrivacy: () -> Void = {}
 
     var body: some View {
         Form {
@@ -30,6 +31,9 @@ struct LocalAISettingsView: View {
                     }
                 }
             }
+            Section {
+                Button("Privacy", action: onOpenPrivacy)
+            }
             Section("API Key") {
                 SecureField("sk-…", text: $settings.apiKey)
                 Text("Stored only in this iPhone's Keychain; never included in ledgers or exports.")
@@ -53,7 +57,9 @@ final class LocalAISettingsViewController: UIHostingController<LocalAISettingsVi
     init() {
         super.init(rootView: LocalAISettingsView(onSave: {}))
         title = String(localized: "Local AI")
-        rootView = LocalAISettingsView { [weak self] in self?.navigationController?.popViewController(animated: true) }
+        rootView = LocalAISettingsView { [weak self] in self?.navigationController?.popViewController(animated: true) } onOpenPrivacy: { [weak self] in
+            self?.navigationController?.pushViewController(AIPrivacyViewController(), animated: true)
+        }
     }
 
     @available(*, unavailable)

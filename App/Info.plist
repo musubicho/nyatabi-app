@@ -45,7 +45,7 @@
 		<string>_musubicho-join._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Take photos of receipts so the assistant can read them and record expenses.</string>
+	<string>Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

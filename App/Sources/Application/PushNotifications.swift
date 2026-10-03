@@ -100,8 +100,10 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
             }
             pending = nil
             // Existing recovery checks the authoritative state and resumes the same run only if waiting.
-            await CloudExecution.resumeAll(store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
-                                           sync: AppServices.sync, token: token)
+            if await AIPrivacy.shared.allowsCloud() {
+                await CloudExecution.resumeAll(store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
+                                               sync: AppServices.sync, token: token)
+            }
         } catch {
             // Keep the target for the next foreground when offline; ordinary foreground recovery remains available.
             log.error("Could not open notification conversation; retrying on the next foreground")

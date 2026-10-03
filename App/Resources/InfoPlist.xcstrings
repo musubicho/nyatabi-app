@@ -33,19 +33,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Take photos of receipts so the assistant can read them and record expenses."
+            "value": "Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "レシートを撮影して、アシスタントに読み取って記録してもらいます。"
+            "value": "レシートを撮影して支出に添付できます。同意いただいた場合は、AIに送信して読み取ることもできます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拍摄小票，交给 Agent 识别记账。"
+            "value": "拍摄小票并附在消费记录中，也可在你同意后发送给 AI 识别。"
           }
         }
       }

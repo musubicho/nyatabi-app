@@ -200,16 +200,18 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     private func recognize() {
         guard !AISource.needsSignIn else { return askSignIn() }
         guard let status = snapshot.status, let session else { return }
-        do {
-            starting = true
-            try session.recognizeReceipt(status)
-            render()
-        } catch {
-            starting = false
-            let alert = UIAlertController(title: String(localized: "Receipt saved but can't be read right now"), message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "Try Later"), style: .cancel))
-            alert.addLocalAISettings(from: self)
-            present(alert, animated: true)
+        withAIConsent { [self] in
+            do {
+                starting = true
+                try session.recognizeReceipt(status)
+                render()
+            } catch {
+                starting = false
+                let alert = UIAlertController(title: String(localized: "Receipt saved but can't be read right now"), message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "Try Later"), style: .cancel))
+                alert.addLocalAISettings(from: self)
+                present(alert, animated: true)
+            }
         }
     }
 

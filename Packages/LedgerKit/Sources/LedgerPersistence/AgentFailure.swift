@@ -10,6 +10,8 @@ public enum AgentFailure {
 
     static func known(_ error: String?) -> String? {
         switch error {
+        case "aiConsentRequired": return String(localized: "Allow AI data sharing in Settings → Privacy before using AI. You can still record expenses manually.", bundle: .module)
+        case "aiConsentChanged": return String(localized: "The AI service changed. Review its data sharing details and try again.", bundle: .module)
         case "busy": return AgentStoreError.busy.errorDescription
         case "lobehubAuth": return String(localized: "Your LobeHub sign-in expired. Please sign in again.", bundle: .module)
         case "lobehubQuota": return String(localized: "Your LobeHub quota is used up", bundle: .module)

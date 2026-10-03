@@ -73,30 +73,32 @@ extension HomeViewController {
         composer.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
             if AISource.needsSignIn { return askSignIn(text) }
-            let origin = composer.sendOrigin()
-            composer.trailingAccessory = nil
-            do {
-                let chat = try target.map { try ChatViewController(ledger: $0.ledger, composer: composer) }
-                    ?? ChatViewController(scope: .home, composer: composer)
-                if let window = view.window {
-                    let frame = composer.convert(composer.bounds, to: window)
-                    window.addSubview(composer)
-                    composer.translatesAutoresizingMaskIntoConstraints = true
-                    composer.frame = frame
+            withAIConsent { [self] in
+                let origin = composer.sendOrigin()
+                composer.trailingAccessory = nil
+                do {
+                    let chat = try target.map { try ChatViewController(ledger: $0.ledger, composer: composer) }
+                        ?? ChatViewController(scope: .home, composer: composer)
+                    if let window = view.window {
+                        let frame = composer.convert(composer.bounds, to: window)
+                        window.addSubview(composer)
+                        composer.translatesAutoresizingMaskIntoConstraints = true
+                        composer.frame = frame
+                    }
+                    let images = composer.agentImages
+                    try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images,
+                                          origin: images.isEmpty ? origin : nil)
+                    composer.clear()
+                    if !targetChosenExplicitly || targetChoice == .newTrip {
+                        targetChoice = nil
+                        targetChosenExplicitly = false
+                    }
+                    navigationController.pushViewController(chat, animated: false)
+                } catch {
+                    reclaimComposer()
+                    composer.trailingAccessory = recentChats.accessory
+                    showError(error, offersAISettings: true)
                 }
-                let images = composer.agentImages
-                try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images,
-                                      origin: images.isEmpty ? origin : nil)
-                composer.clear()
-                if !targetChosenExplicitly || targetChoice == .newTrip {
-                    targetChoice = nil
-                    targetChosenExplicitly = false
-                }
-                navigationController.pushViewController(chat, animated: false)
-            } catch {
-                reclaimComposer()
-                composer.trailingAccessory = recentChats.accessory
-                showError(error, offersAISettings: true)
             }
         }
     }

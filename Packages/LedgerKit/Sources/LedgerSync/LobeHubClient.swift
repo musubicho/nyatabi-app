@@ -13,6 +13,7 @@ public enum LobeHubPoll: Sendable, Equatable {
 }
 
 public struct LobeHubAccountInfo: Sendable, Equatable {
+    public let id: String?
     public let name: String?
     public let email: String?
 }
@@ -103,9 +104,9 @@ public actor LobeHubClient {
 
     public func account() async throws -> LobeHubAccountInfo {
         let discovery = try await get("/oidc/.well-known/openid-configuration", authorized: false)
-        guard let endpoint = (discovery["userinfo_endpoint"] as? String).flatMap(URL.init(string:)) else { return LobeHubAccountInfo(name: nil, email: nil) }
+        guard let endpoint = (discovery["userinfo_endpoint"] as? String).flatMap(URL.init(string:)) else { return LobeHubAccountInfo(id: nil, name: nil, email: nil) }
         let info = try await get(endpoint, authorized: true, bearer: true)
-        return LobeHubAccountInfo(name: info["name"] as? String, email: info["email"] as? String)
+        return LobeHubAccountInfo(id: info["sub"] as? String, name: info["name"] as? String, email: info["email"] as? String)
     }
 
     public func models() async throws -> [LobeHubModel] {

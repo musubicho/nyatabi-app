@@ -17,11 +17,12 @@ final class CloudImporter {
     }
 
     func start(force: Bool = false) {
-        guard task == nil, force || !attempted, AISource.isCloud, let token = AISource.sessionToken else { return }
+        guard task == nil, force || !attempted, AISource.isCloud, AIPrivacy.shared.isAuthorized, let token = AISource.sessionToken else { return }
         attempted = true
         task = Task { [log] in
             defer { task = nil }
             do {
+                try await AIPrivacy.shared.require()
                 guard let account = try await AppServices.relay.account() else { return }
                 let key = "cloud.imported.\(account.userId)"
                 guard !UserDefaults.standard.bool(forKey: key) else { return }

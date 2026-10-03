@@ -1,0 +1,21 @@
+{
+  "purpose": "Fictional manual setup specification for App Review; this is not an App import format.",
+  "trip": {
+    "name": "Review Trip",
+    "currency": "JPY",
+    "settlementCurrency": "JPY",
+    "startsOn": "2026-11-01",
+    "endsOn": "2026-11-03",
+    "timeZone": "Asia/Tokyo",
+    "members": ["Reviewer", "Sam"]
+  },
+  "expenses": [
+    { "merchant": "DEMO Hotel", "category": "lodging", "amountMinor": 12000, "currency": "JPY", "payer": "Reviewer", "consumers": ["Reviewer", "Sam"], "note": "Fictional review example; no real booking" },
+    { "merchant": "DEMO Train", "category": "transit", "amountMinor": 2400, "currency": "JPY", "payer": "Sam", "consumers": ["Reviewer", "Sam"] }
+  ],
+  "plans": [
+    { "kind": "sight", "title": "Demo Park", "startDate": "2026-11-02", "note": "Fictional itinerary example" }
+  ],
+  "receipt": { "file": "receipt.png", "merchant": "DEMO MARKET", "amountMinor": 1650, "currency": "JPY", "payer": "Reviewer", "consumers": ["Reviewer", "Sam"] },
+  "aiMessages": ["Suggest an itinerary for this demo trip.", "Record this receipt and split it equally between Reviewer and Sam."]
+}

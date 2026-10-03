@@ -52,7 +52,7 @@ targets:
         CFBundleName: Musubicho
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSCameraUsageDescription: Take photos of receipts so the assistant can read them and record expenses.
+        NSCameraUsageDescription: Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition.
         NSLocationWhenInUseUsageDescription: When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.
         UILaunchScreen: {}
         UIApplicationSceneManifest:

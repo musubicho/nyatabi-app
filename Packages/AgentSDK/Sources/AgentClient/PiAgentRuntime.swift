@@ -7,7 +7,7 @@ final class PiAgentRuntime: Sendable {
     typealias Handler = @Sendable (_ operation: String, _ payloadJSON: String) async throws -> String
     private let worker: PiRuntimeWorker
 
-    init(configurationJSON: String, scriptURL: URL? = nil, handler: @escaping Handler) throws {
+    init(configurationJSON: String, scriptURL: URL? = nil, authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil, handler: @escaping Handler) throws {
         #if SWIFT_PACKAGE
         let bundledScript = Bundle.module.url(forResource: "agent", withExtension: "js")
         #else
@@ -16,7 +16,7 @@ final class PiAgentRuntime: Sendable {
         guard let scriptURL = scriptURL ?? bundledScript else {
             throw PiRuntimeError.message("Agent runtime package resource is missing")
         }
-        worker = try PiRuntimeWorker(configurationJSON: configurationJSON, scriptURL: scriptURL, handler: handler)
+        worker = try PiRuntimeWorker(configurationJSON: configurationJSON, scriptURL: scriptURL, authorizeHTTPRequest: authorizeHTTPRequest, handler: handler)
     }
 
     /// nil input continues a restored transcript. A new input contains { id, message: { role, content, timestamp } }.
@@ -62,6 +62,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.innei.musubicho.pi-jsc", qos: .userInitiated)
     private let handler: PiAgentRuntime.Handler
     private let allowedOrigin: String
+    private let authorizeHTTPRequest: (@Sendable () async throws -> Void)?
     private let session: URLSession
     private var context: JSContext?
     private var runtime: JSValue?
@@ -74,8 +75,9 @@ private final class PiRuntimeWorker: @unchecked Sendable {
     private var suspended: [Int: URLSessionDataTask] = [:]
     private var timers: [Int: DispatchWorkItem] = [:]
 
-    init(configurationJSON: String, scriptURL: URL, handler: @escaping PiAgentRuntime.Handler) throws {
+    init(configurationJSON: String, scriptURL: URL, authorizeHTTPRequest: (@Sendable () async throws -> Void)?, handler: @escaping PiAgentRuntime.Handler) throws {
         self.handler = handler
+        self.authorizeHTTPRequest = authorizeHTTPRequest
         #if DEBUG
         // Physical-device development uses the configured LAN relay. Provider URLs still require HTTPS.
         let debugRelay = (try? JSONSerialization.jsonObject(with: Data(configurationJSON.utf8)) as? [String: Any])?["relay"] != nil
@@ -227,8 +229,10 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                 request.setValue(value, forHTTPHeaderField: name)
             }
             let requestToSend = request
-            requests[id] = Task { [weak self, session] in
+            requests[id] = Task { [weak self, session, authorizeHTTPRequest] in
                 do {
+                    try await authorizeHTTPRequest?()
+                    try Task.checkCancellation()
                     let (bytes, response) = try await session.bytes(for: requestToSend)
                     guard let http = response as? HTTPURLResponse else { throw PiRuntimeError.message("Invalid HTTP response") }
                     let headers = http.allHeaderFields.reduce(into: [String: String]()) { result, entry in

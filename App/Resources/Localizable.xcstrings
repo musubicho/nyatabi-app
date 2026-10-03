@@ -639,6 +639,22 @@
         }
       }
     },
+    "%lld calls": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 回の呼び出し"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次调用"
+          }
+        }
+      }
+    },
     "%lld companions": {
       "localizations": {
         "en": {
@@ -1478,6 +1494,22 @@
         }
       }
     },
+    "AI Data Sharing": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIへのデータ共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 数据共享"
+          }
+        }
+      }
+    },
     "AI Source": {
       "localizations": {
         "ja": {
@@ -1510,6 +1542,38 @@
         }
       }
     },
+    "AI is blocked on this device. Cloud withdrawal could not be confirmed; retry when connected to stop AI on your other devices too.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末からのAIへの送信は停止しました。Cloud側での同意撤回を確認できませんでした。ほかの端末のAIリクエストも停止するには、接続後にもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机已停止 AI 外发，但尚未确认云端撤回。请联网后重试，才能同时停止其他设备上的 AI 请求。"
+          }
+        }
+      }
+    },
+    "AI is optional. You can keep recording expenses manually. Withdraw permission in Settings → Privacy to stop future AI requests; data already sent is not recalled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIの利用は任意です。引き続き手動で記帳できます。「設定 → プライバシー」で同意を撤回すると、その後のAIリクエストが停止します。送信済みのデータは取り戻せません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 为可选功能，你仍可手动记账。在「设置 → 隐私」中撤回同意即可停止后续 AI 请求；已发送的数据不会因此收回。"
+          }
+        }
+      }
+    },
     "AI is temporarily unavailable": {
       "localizations": {
         "ja": {
@@ -1538,6 +1602,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本期 AI 额度已用完，%@续订后重置"
+          }
+        }
+      }
+    },
+    "AI receives your messages, attached photos, relevant chat history, and ledger details such as amounts, people and itinerary. If you enable location or allow it once, it also receives your location and nearby places.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIにはメッセージ、添付写真、関連する会話履歴、金額・参加者・旅程などの帳簿情報が送信されます。位置情報の共有を有効にするか、今回のみ許可すると、現在地と周辺の場所も送信されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 会接收你的消息、附件照片、相关聊天记录，以及金额、人员和行程等账本信息。如果你启用位置共享或允许单次使用，还会发送你的位置和附近地点。"
           }
         }
       }
@@ -2162,6 +2242,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "过敏"
+          }
+        }
+      }
+    },
+    "Allow AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIの利用に同意"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意使用 AI"
+          }
+        }
+      }
+    },
+    "Allow AI Data Sharing?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIへのデータ共有に同意しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意向 AI 共享数据？"
+          }
+        }
+      }
+    },
+    "Allow AI data sharing in Settings → Privacy before using AI. You can still record expenses manually.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIを利用するには、「設定 → プライバシー」でデータ共有に同意してください。手動での記帳は引き続き利用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 AI 前，请在「设置 → 隐私」中同意共享数据。你仍可手动记账。"
           }
         }
       }
@@ -2954,6 +3082,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "记一笔后自动计算"
+          }
+        }
+      }
+    },
+    "Calls": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呼び出し"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调用"
           }
         }
       }
@@ -3774,6 +3918,22 @@
         }
       }
     },
+    "Cloud AI may send relevant conversation text and saved preferences to its memory service in the background, including dietary restrictions and health or mobility information you share. You can review and delete saved memories in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud AIは、関連する会話のテキストや保存済みの好みを、バックグラウンドでメモリーサービスに送信することがあります。共有した食事制限、健康状態、移動上の制約などの情報も含まれます。保存されたメモリーは設定で確認・削除できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud AI 可能在后台将相关聊天文本和已保存的偏好发送给记忆服务，包括你提供的饮食限制、健康或行动能力信息。你可以在设置中查看和删除记忆。"
+          }
+        }
+      }
+    },
     "Cloud Chat Photos": {
       "localizations": {
         "ja": {
@@ -4346,6 +4506,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能改行程"
+          }
+        }
+      }
+    },
+    "Couldn't check AI permission": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIへの同意を確認できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认 AI 授权"
           }
         }
       }
@@ -11229,6 +11405,22 @@
         }
       }
     },
+    "Privacy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライバシー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私"
+          }
+        }
+      }
+    },
     "Profile": {
       "localizations": {
         "ja": {
@@ -12351,6 +12543,22 @@
         }
       }
     },
+    "Review and Allow AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容を確認してAIに同意"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看并同意使用 AI"
+          }
+        }
+      }
+    },
     "Revoke All Invite Links": {
       "localizations": {
         "ja": {
@@ -13011,6 +13219,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "服务器地址（留空为默认）"
+          }
+        }
+      }
+    },
+    "Server URL can't be changed while the sample dataset is on.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルデータセットの使用中はサーバー URL を変更できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用示例数据集时无法更改服务器地址。"
           }
         }
       }
@@ -14623,6 +14847,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "TestFlight 测试购买"
+          }
+        }
+      }
+    },
+    "The AI service changed. Review its data sharing details and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIサービスが変更されました。データ共有の内容を確認して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 服务已变更，请查看数据共享说明后重试。"
           }
         }
       }
@@ -16667,6 +16907,22 @@
         }
       }
     },
+    "Withdraw All AI Permissions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIへの同意をすべて撤回"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回所有 AI 授权"
+          }
+        }
+      }
+    },
     "YEARLY": {
       "shouldTranslate": false
     },
@@ -17319,6 +17575,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未选择"
+          }
+        }
+      }
+    },
+    "quota used %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "枠の使用 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用额度 %@"
           }
         }
       }
