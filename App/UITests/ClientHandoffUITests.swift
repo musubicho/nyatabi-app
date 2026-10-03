@@ -6,7 +6,7 @@ final class ClientHandoffUITests: XCTestCase {
 
     private func launch(_ route: String = "open-home-chat") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3001", "-debug-open", route]
+        app.launchArguments = ["-debug-seed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3001", "-debug-open", route]
         if let token = env["E2E_SESSION"] { app.launchArguments += ["-account-session", token] }
         if let receipt = env["E2E_RECEIPT_FILE"] { app.launchEnvironment["E2E_RECEIPT_FILE"] = receipt }
         app.launch()

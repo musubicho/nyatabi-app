@@ -114,7 +114,7 @@ final class HomeUITests: XCTestCase {
 
     private func launch(onboarded: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
+        app.launchArguments = ["-debug-fresh", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
             + (onboarded ? ["-onboarded", "YES"] : [])
         app.launch()
         return app

@@ -8,10 +8,18 @@ enum DeveloperPage {
 struct DeveloperView: View {
     var onOpen: (DeveloperPage) -> Void
     var onDisable: () -> Void
-    @AppStorage(AISource.debugKey) private var aiSource = AISource.cloud
+    @AppStorage(AISource.debugKey) private var storedSource = AISource.cloud
     @State private var server = DeveloperMode.serverOverride ?? ""
     @State private var restartPending = DeveloperMode.restartPending
+    @State private var sandbox = DeveloperMode.sandboxRequested
     @State private var enabled = true
+
+    private var aiSource: Binding<AISource> {
+        Binding(
+            get: { AISource.selectable.contains(storedSource) ? storedSource : AISource.selectable[0] },
+            set: { storedSource = $0 }
+        )
+    }
 
     var body: some View {
         Form {
@@ -42,16 +50,20 @@ struct DeveloperView: View {
             }
             .listRowBackground(Color.cardBackground)
             Section {
-                Picker(selection: $aiSource) {
+                Picker(selection: aiSource) {
                     ForEach(AISource.selectable) { Text($0.title).tag($0) }
                 } label: {
                     TileRow("AI Source", symbol: "sparkles", color: .accentColor)
                 }
                 .accessibilityIdentifier("ai-source")
-                .onChange(of: aiSource) { _, source in
+                .onChange(of: storedSource) { _, source in
                     if source == .cloud { CloudImporter.shared.start(force: true) }
                 }
                 page("Local AI", nil, "cpu", .localAI)
+                Toggle(isOn: $sandbox) {
+                    TileRow("Sample Dataset", symbol: "flask", color: .kin)
+                }
+                .accessibilityIdentifier("developer-sandbox")
                 TextField("Server URL (empty = default)", text: $server)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -66,9 +78,7 @@ struct DeveloperView: View {
             } header: {
                 Text("Environment")
             } footer: {
-                Text(restartPending
-                     ? "Restart the app to switch servers. Shared ledgers become local ledgers on this iPhone; share them again to upload."
-                     : "Server changes apply after restarting the app.")
+                Text(footer)
             }
             .listRowBackground(Color.cardBackground)
             Section {
@@ -80,8 +90,22 @@ struct DeveloperView: View {
             .listRowBackground(Color.cardBackground)
         }
         .settingsStyle()
+        .onChange(of: sandbox) { _, on in
+            DeveloperMode.sandboxRequested = on
+            restartPending = DeveloperMode.restartPending
+        }
         .onChange(of: enabled) { _, on in
             if !on { onDisable() }
+        }
+    }
+
+    private var footer: LocalizedStringKey {
+        if DeveloperMode.syncResetPending {
+            "Restart the app to switch servers. Shared ledgers become local ledgers on this iPhone; share them again to upload."
+        } else if restartPending {
+            "Restart the app to apply."
+        } else {
+            "Server and sample dataset changes apply after restarting the app."
         }
     }
 

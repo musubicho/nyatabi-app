@@ -99,7 +99,7 @@ final class ReceiptResultUITests: XCTestCase {
     private func scan(_ file: String, hook: String = "scan-receipt") -> XCUIApplication {
         let name = "QA小票\(Int.random(in: 1000...9999))"
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "seed-booking-trip:\(name)"] + session
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "seed-booking-trip:\(name)"] + session
         app.launch()
         XCTAssertTrue(app.buttons["添加小票"].firstMatch.waitForExistence(timeout: 20), "the trip was not created")
         app.terminate()
@@ -107,7 +107,7 @@ final class ReceiptResultUITests: XCTestCase {
         let path = file.hasPrefix("/") ? file
             : URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Packages/Harness/evals/fixtures/\(file)").standardized.path
         app.launchEnvironment["E2E_RECEIPT_FILE"] = path
-        app.launchArguments = ["-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "\(hook):\(name)"] + session
+        app.launchArguments = ["-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "\(hook):\(name)"] + session
         app.launch()
         XCTAssertTrue(app.navigationBars["小票"].waitForExistence(timeout: 20), "the receipt page did not open after the scan")
         return app

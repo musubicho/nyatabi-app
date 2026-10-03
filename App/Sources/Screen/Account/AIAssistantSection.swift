@@ -13,6 +13,8 @@ struct AIAssistantSection: View {
             LobeHubSourceSections(onShowMemory: onShowMemory)
         case .apple:
             BillingSection(showsHeader: true, onShowMemory: onShowMemory)
+        case nil where DeveloperMode.isSandbox:
+            EmptyView()
         case nil:
             Section("AI Assistant") {
                 Button(action: onLogin) {
@@ -66,7 +68,7 @@ private struct LobeHubSourceSections: View {
                 BillingSection(showsHeader: true, onShowMemory: onShowMemory)
                 Section {
                     Button { account.signInWithLobeHub() } label: {
-                        TileRow(title: "LobeHub", subtitle: String(localized: "Not connected · AI uses Musubicho Cloud for now"), chevron: true) {
+                        TileRow(title: "LobeHub", subtitle: DeveloperMode.isSandbox ? String(localized: "Not connected") : String(localized: "Not connected · AI uses Musubicho Cloud for now"), chevron: true) {
                             LobeHubIcon(size: 32)
                         } trailing: {
                             Text("Reconnect")

@@ -136,7 +136,7 @@ final class CreateFormsUITests: XCTestCase {
     func testFormAISendFliesTheTextIntoTheGlassPanelOverAnUndimmedForm() throws {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-debug-slow-motion", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000",
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-debug-slow-motion", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000",
                                "-account-session", session]
         app.launch()
         open(app, "home-new-trip")
@@ -185,7 +185,7 @@ final class CreateFormsUITests: XCTestCase {
     func testPlanFormAIHighlightsTheFieldsItFills() throws {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000", "-account-session", session]
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000", "-account-session", session]
         app.launch()
         createTrip(app, "大阪")
         let addPlan = app.descendants(matching: .any)["在这天添加行程"].firstMatch
@@ -237,7 +237,7 @@ final class CreateFormsUITests: XCTestCase {
 
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
         app.launch()
         return app
     }

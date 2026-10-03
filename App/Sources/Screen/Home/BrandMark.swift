@@ -12,17 +12,60 @@ final class BrandMark: UIView {
         addSubview(word)
         NSLayoutConstraint.activate([
             word.leadingAnchor.constraint(equalTo: leadingAnchor),
-            word.trailingAnchor.constraint(equalTo: trailingAnchor),
             word.topAnchor.constraint(equalTo: topAnchor),
             word.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
+        if DeveloperMode.isSandbox {
+            let chip = SampleChip()
+            chip.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(chip)
+            NSLayoutConstraint.activate([
+                chip.leadingAnchor.constraint(equalTo: word.trailingAnchor, constant: Spacing.s),
+                chip.trailingAnchor.constraint(equalTo: trailingAnchor),
+                chip.centerYAnchor.constraint(equalTo: word.centerYAnchor),
+            ])
+            accessibilityValue = String(localized: "Sample")
+        } else {
+            word.trailingAnchor.constraint(equalTo: trailingAnchor).isActive = true
+        }
         isAccessibilityElement = true
         accessibilityLabel = "Musubicho"
+        accessibilityIdentifier = "brand-mark"
         accessibilityTraits = .header
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+}
+
+private final class SampleChip: UIView {
+    init() {
+        super.init(frame: .zero)
+        let label = UILabel()
+        label.text = String(localized: "Sample")
+        label.font = .preferredFont(forTextStyle: .caption2).withWeight(.semibold)
+        label.textColor = UIColor(Color.matcha)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        backgroundColor = UIColor(Color.matcha).withAlphaComponent(0.14)
+        layer.cornerRadius = 6
+        layer.cornerCurve = .continuous
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Spacing.s),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Spacing.s),
+            label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+}
+
+private extension UIFont {
+    func withWeight(_ weight: UIFont.Weight) -> UIFont {
+        UIFont.systemFont(ofSize: pointSize, weight: weight)
+    }
 }
 
 extension UIButton {

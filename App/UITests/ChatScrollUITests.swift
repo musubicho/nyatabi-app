@@ -10,7 +10,7 @@ final class ChatScrollUITests: XCTestCase {
 
     @MainActor private func check(_ scenario: String) {
         let app = XCUIApplication(bundleIdentifier: "dev.innei.musubicho")
-        app.launchArguments = ["-debug-open", "open-chat-scroll:\(scenario)", "-debug-no-seed", "-onboarded", "YES"]
+        app.launchArguments = ["-debug-open", "open-chat-scroll:\(scenario)", "-onboarded", "YES"]
         app.launch()
         let probe = app.staticTexts["scroll-probe"]
         XCTAssertTrue(probe.waitForExistence(timeout: 15))

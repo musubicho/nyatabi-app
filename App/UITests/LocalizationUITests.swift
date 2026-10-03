@@ -25,7 +25,7 @@ final class LocalizationUITests: XCTestCase {
 
     private func launch(language: String?, locale: String?) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed"]
+        app.launchArguments = ["-debug-fresh"]
         if let language, let locale { app.launchArguments += ["-AppleLanguages", "(\(language))", "-AppleLocale", locale] }
         app.launch()
         return app

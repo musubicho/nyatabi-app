@@ -10,7 +10,7 @@ final class FirstLaunchUITests: XCTestCase {
     }
 
     func testDailyAsksForANameThenLandsOnHomeWithTheDailyLedger() {
-        let app = launch(["-debug-no-seed", "-account-signed-out"])
+        let app = launch(["-account-signed-out"])
         let daily = app.buttons["welcome-daily"]
         XCTAssertTrue(daily.waitForExistence(timeout: 20), "no welcome screen on a fresh install")
         XCTAssertTrue(app.staticTexts["出门旅行还是日常开销，钱都帮你记好、分好。"].exists)
@@ -49,7 +49,7 @@ final class FirstLaunchUITests: XCTestCase {
     }
 
     func testTripLeavesHomeEmpty() {
-        let app = launch(["-debug-no-seed", "-account-signed-out"])
+        let app = launch(["-account-signed-out"])
         let field = app.textFields["welcome-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 20), "no welcome screen on a fresh install")
         field.tap()
@@ -70,7 +70,7 @@ final class FirstLaunchUITests: XCTestCase {
     func testOfflineReinstallShowsRestoringThenOffersRetryAndStartingLocally() throws {
         let silent = try TestRelay(port: 3999, mode: .silent)
         defer { silent.stop() }
-        let app = launch(["-debug-no-seed", "-account-session", "offline-session", "-relayBaseURL", "http://127.0.0.1:3999"], relay: false)
+        let app = launch(["-account-session", "offline-session", "-relayBaseURL", "http://127.0.0.1:3999"], relay: false)
         let restoring = app.descendants(matching: .any)["home-restoring"]
         XCTAssertTrue(restoring.waitForExistence(timeout: 20), "no restoring state for a signed-in reinstall")
         XCTAssertTrue(restoring.label.hasPrefix("正在恢复你的旅行和账本…"), "restoring label is \(restoring.label)")
@@ -79,7 +79,7 @@ final class FirstLaunchUITests: XCTestCase {
         keep(app, "home-restoring")
         app.terminate()
 
-        app.launchArguments = ["-debug-no-seed", "-account-session", "offline-session", "-relayBaseURL", "http://127.0.0.1:9"]
+        app.launchArguments = ["-account-session", "offline-session", "-relayBaseURL", "http://127.0.0.1:9"]
         app.launch()
         let local = app.buttons["先在本机开始"]
         XCTAssertTrue(local.waitForExistence(timeout: 30), "no offline state")
@@ -102,7 +102,7 @@ final class FirstLaunchUITests: XCTestCase {
     func testOfflineReinstallComesBackWhenTheRelayReturns() throws {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
         try requireAppBinding()
-        let app = launch(["-onboarded", "YES", "-debug-no-seed", "-account-session", session])
+        let app = launch(["-onboarded", "YES", "-account-session", session])
         createLedger(app, "703 合租", trip: false)
         _ = inviteToken(app)
         app.terminate()
@@ -110,7 +110,7 @@ final class FirstLaunchUITests: XCTestCase {
         let relayPort = try XCTUnwrap(URL(string: relay)?.port.flatMap { NWEndpoint.Port(rawValue: UInt16($0)) })
         let proxy = try TestRelay(port: 3998, mode: .down, forwardingTo: relayPort)
         defer { proxy.stop() }
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-account-session", session, "-relayBaseURL", "http://127.0.0.1:3998"]
+        app.launchArguments = ["-debug-fresh", "-account-session", session, "-relayBaseURL", "http://127.0.0.1:3998"]
         app.launch()
         XCTAssertTrue(app.buttons["先在本机开始"].waitForExistence(timeout: 30), "no offline state while the relay is down")
 
@@ -128,7 +128,7 @@ final class FirstLaunchUITests: XCTestCase {
 
     func testSignedInWithoutLedgersSeesTheWelcomeScreen() throws {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
-        let app = launch(["-debug-no-seed", "-account-session", session])
+        let app = launch(["-account-session", session])
         XCTAssertTrue(app.buttons["welcome-trip"].waitForExistence(timeout: 30), "a signed-in account without ledgers got no welcome screen")
         keep(app, "signed-in-welcome")
     }
@@ -136,12 +136,12 @@ final class FirstLaunchUITests: XCTestCase {
     func testSignedInReinstallRestoresWithoutTheWelcomeScreen() throws {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
         try requireAppBinding()
-        let app = launch(["-onboarded", "YES", "-debug-no-seed", "-account-session", session])
+        let app = launch(["-onboarded", "YES", "-account-session", session])
         createLedger(app, "702 合租", trip: false)
         _ = inviteToken(app)
         app.terminate()
 
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-account-session", session, "-relayBaseURL", relay]
+        app.launchArguments = ["-debug-fresh", "-account-session", session, "-relayBaseURL", relay]
         app.launch()
         let restoring = app.descendants(matching: .any)["home-restoring"]
         let restored = app.staticTexts["702 合租"].firstMatch
@@ -162,12 +162,12 @@ final class FirstLaunchUITests: XCTestCase {
 
     func testInviteLinkSkipsTheWelcomeScreenAndNamesTheJoiner() throws {
         try requireAppBinding()
-        let app = launch(["-onboarded", "YES", "-debug-no-seed", "-account-signed-out"])
+        let app = launch(["-onboarded", "YES", "-account-signed-out"])
         createLedger(app, "冲绳", trip: true, members: ["小林"])
         let token = inviteToken(app)
         app.terminate()
 
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-account-signed-out", "-relayBaseURL", relay]
+        app.launchArguments = ["-debug-fresh", "-account-signed-out", "-relayBaseURL", relay]
         app.open(URL(string: "musubicho://join?token=\(token)")!)
         let claim = app.navigationBars["加入「冲绳」"]
         XCTAssertTrue(claim.waitForExistence(timeout: 30), "no claim sheet after opening the invite")

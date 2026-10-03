@@ -31,7 +31,7 @@ struct ProfileCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile, \(name)")
-            if !model.isSignedIn {
+            if !model.isSignedIn && !DeveloperMode.isSandbox {
                 Button(action: onLogin) {
                     Text("Sign In").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                 }
@@ -40,10 +40,10 @@ struct ProfileCard: View {
                 .accessibilityIdentifier("settings-login")
             }
         } footer: {
-            if model.message != nil || !model.isSignedIn {
+            if model.message != nil || (!model.isSignedIn && !DeveloperMode.isSandbox) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let message = model.message { Text(message).foregroundStyle(.red) }
-                    if !model.isSignedIn { Text("After you sign in, ledgers on this iPhone are uploaded to your account. Sign in on a new phone to restore them.") }
+                    if !model.isSignedIn && !DeveloperMode.isSandbox { Text("After you sign in, ledgers on this iPhone are uploaded to your account. Sign in on a new phone to restore them.") }
                 }
             }
         }

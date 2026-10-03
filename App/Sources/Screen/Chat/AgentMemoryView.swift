@@ -21,7 +21,11 @@ struct AgentMemoryView: View {
 
     var body: some View {
         List {
-            if !account.isSignedIn || AISource.sessionToken == nil {
+            if DeveloperMode.isSandbox {
+                Section {
+                    emptyState("Sample data doesn't save memories", detail: "Memories are saved only with Musubicho Cloud, which sample data doesn't use.")
+                }
+            } else if !account.isSignedIn || AISource.sessionToken == nil {
                 Section {
                     emptyState("Sign in and Musubi will remember you", detail: "Food restrictions, allergies, and travel habits you mention in chats are saved and taken into account in recommendations and plans.") {
                         Button("Sign In") { showsLogin = true }
@@ -32,11 +36,9 @@ struct AgentMemoryView: View {
             } else if !AISource.isCloud {
                 Section {
                     emptyState("This AI source doesn't save memories", detail: "Switch to Musubicho Cloud and preferences you mention in chats will be remembered.") {
-                        if !DeveloperMode.isSandbox {
-                            Button("Switch to Musubicho Cloud") { choice = AISource.cloud.rawValue }
-                                .buttonStyle(.borderedProminent)
-                                .buttonBorderShape(.capsule)
-                        }
+                        Button("Switch to Musubicho Cloud") { choice = AISource.cloud.rawValue }
+                            .buttonStyle(.borderedProminent)
+                            .buttonBorderShape(.capsule)
                     }
                 }
             } else {

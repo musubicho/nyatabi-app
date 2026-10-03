@@ -121,7 +121,7 @@ final class LoginUITests: XCTestCase {
 
     private func launch(_ arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", relay] + arguments
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-relayBaseURL", relay] + arguments
         app.launch()
         return app
     }

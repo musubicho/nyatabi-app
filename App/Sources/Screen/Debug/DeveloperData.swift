@@ -14,6 +14,8 @@ struct DeveloperDataView: View {
     }
 
     var onExport: () -> Void
+    var onResetSample: () -> Void
+    @State private var confirmingReset = false
     @State private var counts: [(String, Int)] = []
     @State private var ledgers: [SharedLedger] = []
     @State private var storage = StorageSnapshot()
@@ -35,6 +37,21 @@ struct DeveloperDataView: View {
                 Text("Export shares a copy of the SQLite file.")
             }
             .listRowBackground(Color.cardBackground)
+            if DeveloperMode.isSandbox {
+                Section {
+                    Button("Reset Sample Data…", role: .destructive) { confirmingReset = true }
+                        .confirmationDialog("Wipe the sample data and write the sample ledgers again?", isPresented: $confirmingReset, titleVisibility: .visible) {
+                            Button("Reset", role: .destructive) {
+                                onResetSample()
+                                readLocalState()
+                            }
+                        }
+                        .accessibilityIdentifier("sample-reset")
+                } footer: {
+                    Text("Your real ledgers are not affected.")
+                }
+                .listRowBackground(Color.cardBackground)
+            }
             Section("Sync") {
                 LabeledContent("Status", value: status)
                 LabeledContent("Token", value: AppServices.relay.hasToken ? "Registered" : "Not registered")
@@ -100,10 +117,14 @@ struct DeveloperDataView: View {
 
 final class DeveloperDataViewController: UIHostingController<DeveloperDataView> {
     init() {
-        super.init(rootView: DeveloperDataView(onExport: {}))
+        super.init(rootView: DeveloperDataView(onExport: {}, onResetSample: {}))
         title = "Data"
         navigationItem.largeTitleDisplayMode = .never
-        rootView = DeveloperDataView { [weak self] in self?.exportDatabase() }
+        rootView = DeveloperDataView { [weak self] in
+            self?.exportDatabase()
+        } onResetSample: {
+            try? DebugSeed.reset(AppServices.store)
+        }
     }
 
     @available(*, unavailable)

@@ -9,7 +9,7 @@ final class LedgerPageUITests: XCTestCase {
 
     func testLedgerKeepsItsNavigationIdentityWhileTheHeaderScrolls() {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-debug-open", "open-ledger"]
+        app.launchArguments = ["-debug-fresh", "-debug-seed", "-onboarded", "YES", "-account-signed-out", "-debug-open", "open-ledger"]
         app.launch()
         let navigation = app.navigationBars["日本旅行 2026.09"]
         XCTAssertTrue(navigation.waitForExistence(timeout: 20), "the faded title should still identify the screen for accessibility")
@@ -269,12 +269,12 @@ final class LedgerPageUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["旅行对话"].waitForExistence(timeout: 10), "the trip chat subtitle is not 旅行对话")
         app.terminate()
 
-        app.launchArguments = ["-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000", "-debug-open", "open-home-chat"] + (env["E2E_SESSION"].map { ["-account-session", $0] } ?? [])
+        app.launchArguments = ["-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000", "-debug-open", "open-home-chat"] + (env["E2E_SESSION"].map { ["-account-session", $0] } ?? [])
         app.launch()
         XCTAssertTrue(app.staticTexts["新旅行"].waitForExistence(timeout: 20), "the home chat subtitle is not 新旅行")
         app.terminate()
 
-        app.launchArguments = ["-onboarded", "YES", "-debug-no-seed", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
+        app.launchArguments = ["-onboarded", "YES", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
         app.launch()
         let add = app.buttons["home-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 20))
@@ -286,7 +286,7 @@ final class LedgerPageUITests: XCTestCase {
     private func launch(signedIn: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         let account = signedIn ? env["E2E_SESSION"].map { ["-account-session", $0] } ?? [] : ["-account-signed-out"]
-        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-debug-no-seed", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"] + account
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"] + account
         app.launch()
         return app
     }

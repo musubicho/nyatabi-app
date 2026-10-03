@@ -77,7 +77,7 @@ final class GuestUITests: XCTestCase {
 
     private func launch(_ route: String = "open-ledger") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", route]
+        app.launchArguments = ["-debug-fresh", "-debug-seed", "-onboarded", "YES", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", route]
         app.launch()
         return app
     }

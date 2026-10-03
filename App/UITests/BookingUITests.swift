@@ -45,14 +45,14 @@ final class BookingUITests: XCTestCase {
     private func sendScreenshot(_ file: String) -> XCUIApplication {
         let name = "QA预订\(Int.random(in: 1000...9999))"
         let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "seed-booking-trip:\(name)"] + session
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "seed-booking-trip:\(name)"] + session
         app.launch()
         XCTAssertTrue(journeyPlan(app, "那霸住宿").waitForExistence(timeout: 20), "the trip with 那霸住宿 was not created")
 
         app.terminate()
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Packages/Harness/evals/fixtures/\(file)").standardized
         app.launchEnvironment["E2E_RECEIPT_FILE"] = fixture.path
-        app.launchArguments = ["-debug-no-seed", "-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "scan-receipt:\(name)"] + session
+        app.launchArguments = ["-onboarded", "YES", "-relayBaseURL", relay, "-debug-open", "scan-receipt:\(name)"] + session
         app.launch()
         XCTAssertTrue(app.navigationBars["小票"].waitForExistence(timeout: 20), "the receipt page did not open")
         XCTAssertTrue(app.buttons["receipt-accept"].waitForExistence(timeout: 180), "no booking result for \(file)")
