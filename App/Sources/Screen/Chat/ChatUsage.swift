@@ -6,19 +6,21 @@ final class ChatUsage {
     private var replies: [String: UsageReply] = [:]
     private(set) var shown: [EntityID: UsageReply] = [:]
     private var wasStreaming = false
+    private var fetch: Task<Void, Never>?
     var onLoad: (() -> Void)?
 
     func load(_ session: ChatSession) {
         guard DeveloperMode.isEnabled else { return }
+        fetch?.cancel()
         guard session.cloud != nil else {
             set((try? session.store.usage(conversationId: session.conversation.id)) ?? [])
             return
         }
         guard let token = AISource.sessionToken else { return }
         let id = session.conversation.id
-        Task { [weak self, weak session] in
+        fetch = Task { [weak self, weak session] in
             guard let rows = try? await AppServices.relay.conversationUsage(sessionToken: token, conversationId: id.description),
-                  session?.conversation.id == id else { return }
+                  !Task.isCancelled, session?.conversation.id == id else { return }
             self?.set(rows)
         }
     }
