@@ -1924,6 +1924,22 @@
         }
       }
     },
+    "All Chats": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのチャット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部对话"
+          }
+        }
+      }
+    },
     "All Currencies": {
       "localizations": {
         "ja": {
@@ -3068,6 +3084,22 @@
         }
       }
     },
+    "Chats": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话"
+          }
+        }
+      }
+    },
     "Chats are saved on this iPhone; usage counts toward your LobeHub quota.": {
       "localizations": {
         "ja": {
@@ -3784,6 +3816,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "继续记账"
+          }
+        }
+      }
+    },
+    "Continue chat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットを続ける"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续对话"
+          }
+        }
+      }
+    },
+    "Continue the %@ chat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のチャットを続ける"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续 %@ 的对话"
           }
         }
       }
@@ -5124,6 +5188,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "每张图片算一次识别"
+          }
+        }
+      }
+    },
+    "Each trip and ledger keeps one chat.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行と帳簿ごとにチャットは1つです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个旅行和账本各有一个对话。"
           }
         }
       }
@@ -8468,6 +8548,22 @@
         }
       }
     },
+    "No chats yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだチャットはありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有对话"
+          }
+        }
+      }
+    },
     "No companion memories yet": {
       "localizations": {
         "ja": {
@@ -10579,6 +10675,22 @@
         }
       }
     },
+    "Recent chats": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近のチャット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近对话"
+          }
+        }
+      }
+    },
     "Reconnect": {
       "localizations": {
         "ja": {
@@ -11561,6 +11673,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "座位、订单号"
+          }
+        }
+      }
+    },
+    "See All": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
           }
         }
       }

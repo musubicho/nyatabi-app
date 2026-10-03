@@ -66,10 +66,12 @@ final class LedgerViewController: UIViewController {
     var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private(set) var isReadOnly = false
     private let bottomBar = ChatComposerView()
+    private lazy var recentChats = RecentChatsView(mode: .ledger(ledger.id))
     private lazy var syncChrome = LedgerSyncChrome(controller: self, ledger: ledger, onReadOnly: { [weak self] readOnly in
         guard let self else { return }
         isReadOnly = readOnly
         bottomBar.isHidden = readOnly
+        recentChats.isAvailable = !readOnly
         setNeedsUpdateProperties()
         configureNavigationMenu()
         settlementHost?.rootView = settlementView
@@ -196,6 +198,7 @@ final class LedgerViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if bottomBar.superview !== view { configureBottomBar() }
+        recentChats.observe()
         for indexPath in collectionView.indexPathsForSelectedItems ?? [] {
             collectionView.deselectItem(at: indexPath, animated: animated)
         }
@@ -300,6 +303,10 @@ final class LedgerViewController: UIViewController {
         present(host, animated: true)
     }
 
+    private func updateRecentChatsDraft() {
+        recentChats.composerEmpty = bottomBar.text.isEmpty && bottomBar.attachments.isEmpty
+    }
+
     @discardableResult
     func openChat() -> ChatViewController? {
         guard let chat = try? ChatViewController(ledger: ledger) else { return nil }
@@ -320,7 +327,8 @@ final class LedgerViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let inset = max(0, view.bounds.maxY - bottomBar.frame.minY - view.safeAreaInsets.bottom) + 8
+        let top = recentChats.isHidden ? bottomBar.frame.minY : min(bottomBar.frame.minY, recentChats.frame.minY)
+        let inset = max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom) + 8
         if collectionView.contentInset.bottom != inset {
             collectionView.contentInset.bottom = inset
             collectionView.verticalScrollIndicatorInsets.bottom = inset
@@ -349,14 +357,35 @@ final class LedgerViewController: UIViewController {
 
     private func configureBottomBar() {
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        if recentChats.superview !== view {
+            recentChats.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(recentChats)
+            let fallback = recentChats.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+            fallback.priority = .defaultLow
+            NSLayoutConstraint.activate([
+                recentChats.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                recentChats.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                fallback,
+            ])
+            recentChats.onOpen = { [weak self] _ in
+                self?.bottomBar.focusInput(false)
+                self?.openChat()
+            }
+        }
         if bottomBar.superview !== view {
             view.addSubview(bottomBar)
             NSLayoutConstraint.activate([
                 bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
                 bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
                 bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+                recentChats.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
             ])
         }
+        recentChats.composerFocused = false
+        recentChats.composerEmpty = bottomBar.text.isEmpty && bottomBar.attachments.isEmpty
+        bottomBar.onFocusChange = { [weak self] in self?.recentChats.composerFocused = $0 }
+        bottomBar.onTextChange = { [weak self] _ in self?.updateRecentChatsDraft() }
+        bottomBar.onAttachmentsChange = { [weak self] in self?.updateRecentChatsDraft() }
         bottomBar.attachScrollEdge(to: collectionView)
         bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
         bottomBar.modelTitle = ledger.name

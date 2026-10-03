@@ -22,6 +22,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private let chipRow = UIScrollView()
     private let chipStack = UIStackView()
     private let chipDivider = UIView()
+    private let trailingSlot = UIView()
     private var chipRowHeight: NSLayoutConstraint!
     private lazy var photoPicker = ComposerPhotoPicker(composer: self)
     private(set) var attachments: [ComposerAttachment] = []
@@ -68,6 +69,23 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             guard leadingChip !== oldValue else { return }
             if oldValue?.superview === chipStack { oldValue?.removeFromSuperview() }
             if let leadingChip { chipStack.insertArrangedSubview(leadingChip, at: 0) }
+            update()
+        }
+    }
+    var trailingAccessory: UIView? {
+        didSet {
+            guard trailingAccessory !== oldValue else { return }
+            if oldValue?.superview === trailingSlot { oldValue?.removeFromSuperview() }
+            if let trailingAccessory {
+                trailingAccessory.translatesAutoresizingMaskIntoConstraints = false
+                trailingSlot.addSubview(trailingAccessory)
+                NSLayoutConstraint.activate([
+                    trailingAccessory.topAnchor.constraint(equalTo: trailingSlot.topAnchor),
+                    trailingAccessory.leadingAnchor.constraint(equalTo: trailingSlot.leadingAnchor),
+                    trailingAccessory.trailingAnchor.constraint(equalTo: trailingSlot.trailingAnchor),
+                    trailingAccessory.bottomAnchor.constraint(equalTo: trailingSlot.bottomAnchor),
+                ])
+            }
             update()
         }
     }
@@ -193,6 +211,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
         addSubview(edgeFade)
         addSubview(chipRow)
+        addSubview(trailingSlot)
         addSubview(container)
         chipRow.showsHorizontalScrollIndicator = false
         chipRow.addSubview(chipStack)
@@ -207,7 +226,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         for view in [input, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
         accessoryBar.addSubview(modelButton)
         accessoryBar.addSubview(locationButton)
-        for view in [chipRow, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
+        for view in [chipRow, trailingSlot, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
 
@@ -220,6 +239,9 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         // While a send flies the composer in a fixed frame, the row collapses without dragging the input up.
         let chipRowTop = chipRow.topAnchor.constraint(equalTo: topAnchor)
         chipRowTop.priority = .defaultHigh
+        let emptySlot = [trailingSlot.widthAnchor.constraint(equalToConstant: 0), trailingSlot.heightAnchor.constraint(equalToConstant: 0)]
+        emptySlot.forEach { $0.priority = .fittingSizeLevel }
+        NSLayoutConstraint.activate(emptySlot)
         separateLayout = [
             attachSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             inputSurface.leadingAnchor.constraint(equalTo: attachSurface.trailingAnchor, constant: 8),
@@ -230,7 +252,9 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         ]
         NSLayoutConstraint.activate(separateLayout + [
             chipRow.leadingAnchor.constraint(equalTo: leadingAnchor),
-            chipRow.trailingAnchor.constraint(equalTo: trailingAnchor),
+            chipRow.trailingAnchor.constraint(equalTo: trailingSlot.leadingAnchor),
+            trailingSlot.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            trailingSlot.centerYAnchor.constraint(equalTo: chipRow.centerYAnchor),
             chipRowTop,
             chipRowHeight,
             chipStack.leadingAnchor.constraint(equalTo: chipRow.contentLayoutGuide.leadingAnchor, constant: 16),
@@ -399,6 +423,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
         let showsChips = leadingChip != nil || !attachments.isEmpty
         chipRow.isHidden = !showsChips
+        trailingSlot.isHidden = !showsChips
         chipRowHeight.constant = showsChips ? 44 : 0
         chipDivider.isHidden = leadingChip == nil || attachments.isEmpty
         noticeView.configure(text: notice, action: noticeAction)

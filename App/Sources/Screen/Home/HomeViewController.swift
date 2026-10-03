@@ -14,6 +14,7 @@ final class HomeViewController: UICollectionViewController {
     let composer = ChatComposerView()
     let targetButton = UIButton(type: .system)
     let bottomBar = UIStackView()
+    let recentChats = RecentChatsView(mode: .home)
     private let profileButton = UIButton(type: .custom)
     private var showsArchived = false
     private var brandTaps = 0
@@ -108,6 +109,7 @@ final class HomeViewController: UICollectionViewController {
         super.viewWillAppear(animated)
         navigationController?.navigationBar.prefersLargeTitles = true
         reclaimComposer()
+        recentChats.observe()
         refreshForClock()
     }
 

@@ -7,7 +7,17 @@ extension HomeViewController {
     func configureComposer() {
         bottomBar.axis = .vertical
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        bottomBar.addArrangedSubview(recentChats)
         bottomBar.addArrangedSubview(composer)
+        recentChats.onOpen = { [weak self] recent in
+            self?.composer.focusInput(false)
+            guard let chat = try? ChatViewController(scope: recent.scope) else { return }
+            self?.navigationController?.pushViewController(chat, animated: true)
+        }
+        recentChats.onShowAll = { [weak self] in
+            self?.composer.focusInput(false)
+            self?.navigationController?.pushViewController(ChatsViewController(), animated: true)
+        }
         var configuration = UIButton.Configuration.glass()
         configuration.buttonSize = .small
         configuration.imagePadding = 6
@@ -41,7 +51,10 @@ extension HomeViewController {
             self?.present(LoginViewController(), animated: true)
         }
         composer.onModelTap = nil
-        composer.onFocusChange = nil
+        composer.trailingAccessory = recentChats.accessory
+        composer.onFocusChange = { [weak self] in self?.recentChats.composerFocused = $0 }
+        recentChats.composerFocused = false
+        updateRecentChatsDraft()
         composer.leadingChip = targetButton
         composer.attachmentMenu = composer.photoMenu
         composer.attachmentLabel = String(localized: "Add Photo")
@@ -50,15 +63,18 @@ extension HomeViewController {
         composer.onLocationChange = { ChatLocationProvider.shared.isEnabled = $0 }
         composer.onAttachmentsChange = { [weak self] in
             if self?.composer.attachments.isEmpty == false { self?.holdTarget() }
+            self?.updateRecentChatsDraft()
         }
         composer.onTextChange = { [weak self] text in
             if !text.isEmpty { self?.holdTarget() }
+            self?.updateRecentChatsDraft()
         }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         composer.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
             if AISource.needsSignIn { return askSignIn(text) }
             let origin = composer.sendOrigin()
+            composer.trailingAccessory = nil
             do {
                 let chat = try target.map { try ChatViewController(ledger: $0.ledger, composer: composer) }
                     ?? ChatViewController(scope: .home, composer: composer)
@@ -79,6 +95,7 @@ extension HomeViewController {
                 navigationController.pushViewController(chat, animated: false)
             } catch {
                 reclaimComposer()
+                composer.trailingAccessory = recentChats.accessory
                 showError(error, offersAISettings: true)
             }
         }
@@ -143,6 +160,10 @@ extension HomeViewController {
         composer.modelTitle = ""
         composer.placeholder = (target.map { ChatScope.ledger($0.ledger) } ?? .home).placeholder
         composer.showsAttachments = true
+    }
+
+    func updateRecentChatsDraft() {
+        recentChats.composerEmpty = composer.text.isEmpty && composer.attachments.isEmpty
     }
 
     func holdTarget() {
