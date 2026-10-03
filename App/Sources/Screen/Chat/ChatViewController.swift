@@ -38,6 +38,7 @@ final class ChatViewController: UIViewController {
     private var acceptingProposal: EntityID?
     private var images: [EntityID: [BubblePhoto]] = [:]
     private var shownStatus: AgentStatus?
+    private let usage = ChatUsage()
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
         try self.init(scope: .ledger(ledger), composer: composer)
@@ -68,6 +69,8 @@ final class ChatViewController: UIViewController {
         configureDataSource()
         bindSession()
         observe()
+        usage.onLoad = { [weak self] in self?.refreshUsage() }
+        usage.load(session)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -266,11 +269,15 @@ final class ChatViewController: UIViewController {
                 UserBubbleView(text: message.text, photos: photos) { [weak self] in self?.retryPhotos(message.id) }
             }.margins(.vertical, 2)
         }
-        let assistant = UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { cell, _, item in
+        let assistant = UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { [unowned self] cell, _, item in
             let (message, index) = item
             let segments = message.segments
+            let reply = index == segments.count - 1 ? usage.shown[message.id] : nil
             cell.contentConfiguration = UIHostingConfiguration {
-                AssistantBubbleView(text: segments.indices.contains(index) ? segments[index] : "", isFirst: index == 0, isLast: index == segments.count - 1)
+                VStack(alignment: .leading, spacing: 0) {
+                    AssistantBubbleView(text: segments.indices.contains(index) ? segments[index] : "", isFirst: index == 0, isLast: index == segments.count - 1)
+                    if let reply { UsageStrip(reply: reply) { [weak self] in self?.presentReplyUsage(reply) } }
+                }
             }.margins(.vertical, 2)
         }
         let proposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
@@ -403,12 +410,14 @@ final class ChatViewController: UIViewController {
         session.onStreamingStateChange = { [weak self] in
             guard let self else { return }
             composer.isStreaming = session.isStreaming
+            usage.streamingChanged(session)
             setNeedsUpdateProperties()
             refreshStatus()
         }
         session.onConversationChange = { [weak self] in
             self?.observation = nil
             self?.observe()
+            if let self { usage.load(session) }
         }
         session.onRunError = { [weak self] message in
             let alert = UIAlertController(title: String(localized: "Couldn't save"), message: message, preferredStyle: .alert)
@@ -440,8 +449,9 @@ final class ChatViewController: UIViewController {
         let existing = Set(dataSource.snapshot().itemIdentifiers)
         var reload: [Item] = []
         var reconfigure: [Item] = []
+        let usageChanged = usage.refresh(messages, streaming: session.isStreaming)
         for message in list {
-            guard previous[message.id] != message else { continue }
+            guard previous[message.id] != message || usageChanged.contains(message.id) else { continue }
             let shown = items(message).filter(existing.contains)
             if previous[message.id].map(cellKind) != cellKind(message) { reload += shown } else { reconfigure += shown }
         }
@@ -451,6 +461,16 @@ final class ChatViewController: UIViewController {
             if followsReply { self?.scrollToBottomIfPinned() }
             self?.finishSendAnimation()
         }
+    }
+
+    private func refreshUsage() {
+        var snapshot = dataSource.snapshot()
+        let changed = usage.refresh(messages, streaming: session.isStreaming).compactMap { messages[$0] }
+            .flatMap(items).filter { snapshot.indexOfItem($0) != nil }
+        guard !changed.isEmpty else { return }
+        retainVisibleBottom()
+        snapshot.reconfigureItems(changed)
+        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in self?.scrollToBottomIfPinned() }
     }
 
     private var visibleStatus: AgentStatus? {
