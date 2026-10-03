@@ -168,6 +168,7 @@ public final class CloudExecution {
             let initial = try store.cloudLedgerRead(method: method, arguments: jsonData(args))
             try await record(initial.requirements, force: revision == 0)
             guard !yielded else { return }
+            if relay.isSandbox { throw RelayError.sandbox }
             let transport = HarnessRelay(url: relay.baseURL.appending(path: "api/agent/model"), token: token, runId: runId, actorId: actorId, epoch: epoch)
             let runtime = try HarnessSession(model: configuration.model, apiKey: "cloud", relay: transport, memoryEnabled: configuration.memoryEnabled,
                 ports: { [weak self] target, method, args in
