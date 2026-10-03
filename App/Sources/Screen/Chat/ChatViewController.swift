@@ -71,6 +71,18 @@ final class ChatViewController: UIViewController {
         observe()
         usage.onLoad = { [weak self] in self?.refreshUsage() }
         usage.load(session)
+        if DeveloperMode.isEnabled {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(
+                image: UIImage(systemName: "gauge.with.dots.needle.33percent"),
+                primaryAction: UIAction(title: String(localized: "Usage")) { [weak self] _ in self?.openUsage() }
+            )
+        }
+    }
+
+    private func openUsage() {
+        navigationController?.pushViewController(
+            ConversationUsageViewController(session: session, messages: Array(messages.values)), animated: true
+        )
     }
 
     override func viewWillAppear(_ animated: Bool) {

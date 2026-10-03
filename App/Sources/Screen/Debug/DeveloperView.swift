@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum DeveloperPage {
-    case catalog, data, checks, debug, localAI
+    case catalog, data, checks, usage, debug, localAI
 }
 
 struct DeveloperView: View {
@@ -44,6 +44,7 @@ struct DeveloperView: View {
                 page("UI Catalog", "Components, screens, chat QA", "square.grid.2x2", .catalog)
                 page("Data", "Database, sync, storage", "cylinder", .data)
                 page("Checks", "Integrity and sync verification", "checkmark.shield", .checks)
+                page("Usage", "Cloud spend, cache hit, speed", "chart.bar", .usage)
                 #if DEBUG
                 page("Debug Tools", "Seed data, fixture shortcuts", "ladybug", .debug, color: .kin)
                 #endif
@@ -151,6 +152,7 @@ final class DeveloperViewController: UIHostingController<DeveloperView> {
         case .catalog: DeveloperCatalogViewController()
         case .data: DeveloperDataViewController()
         case .checks: DeveloperChecksViewController()
+        case .usage: UsageSummaryViewController()
         case .localAI: LocalAISettingsViewController()
         case .debug: Self.debugTools()
         }
