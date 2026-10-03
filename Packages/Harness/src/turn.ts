@@ -19,7 +19,7 @@ import { compactionInstruction, compactionLimits } from './prompts/compaction.ts
 import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from './prompts/ledgerForm.ts';
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
-import { ledgerSchema, planSchema, type ToolDefinition, toolDefinitions } from './tools/definitions.ts';
+import { ledgerSchema, planSchema, type ToolDefinition, toolDefinitions } from './tools/definitions/index.ts';
 import { READ_TOOLS, readReference } from './tools/reference.ts';
 import { decodeLedgerProposal, decodePlanDraft, validateTool } from './tools/validate.ts';
 

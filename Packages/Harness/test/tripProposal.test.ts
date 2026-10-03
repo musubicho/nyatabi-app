@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { LedgerReader } from '../src/ports.ts';
-import { ledgerSchema, toolDefinitions } from '../src/tools/definitions.ts';
+import { ledgerSchema, toolDefinitions } from '../src/tools/definitions/index.ts';
 import { validateTool } from '../src/tools/validate.ts';
 
 const reader: LedgerReader = {

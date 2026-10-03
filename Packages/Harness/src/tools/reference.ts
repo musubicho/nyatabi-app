@@ -4,17 +4,6 @@ import type { LedgerReader, ToolOutcome } from '../ports.ts';
 
 export const READ_TOOLS = new Set(['read_reference_conversation', 'get_current_location']);
 
-export const referenceSchema = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    before: { type: 'string', description: 'Message id; returns messages older than it. Omit to start from the newest.' },
-    limit: { type: 'integer', minimum: 1, maximum: 20, description: 'How many messages, at most 20.' },
-  },
-};
-
-export const referenceInstructions = `Reads the home-screen chat this ledger was created from (<reference_conversation> in <overview>), newest first in pages. Call it only when the excerpt lacks something the user refers to, such as plans or preferences discussed there. Page back with before = the oldest id you got. Read-only; it never shows messages from after the ledger was created.`;
-
 const MAX_CHARS = 6000;
 
 export function messageLines(messages: { id?: string; role: string; text: string }[], budget: number, withIds: boolean): { lines: string[]; complete: boolean } {

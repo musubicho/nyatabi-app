@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
 import type { Contribution, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
 import { chatSystemPrompt } from '../src/prompts/chat.ts';
-import { expenseSchema, toolDefinitions } from '../src/tools/definitions.ts';
+import { expenseSchema, toolDefinitions } from '../src/tools/definitions/index.ts';
 import { validateTool } from '../src/tools/validate.ts';
 
 const ledger: Row = {

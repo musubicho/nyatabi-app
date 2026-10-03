@@ -1,5 +1,5 @@
 import { foundationJSON } from './foundation.ts';
-import type { ToolDefinition } from './tools/definitions.ts';
+import type { ToolDefinition } from './tools/definitions/index.ts';
 
 export interface ModelConfig {
   id: string;

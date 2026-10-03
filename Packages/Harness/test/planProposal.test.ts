@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { LedgerReader, Row } from '../src/ports.ts';
-import { toolDefinitions } from '../src/tools/definitions.ts';
+import { toolDefinitions } from '../src/tools/definitions/index.ts';
 import { validateTool } from '../src/tools/validate.ts';
 
 const ledger: Row = {

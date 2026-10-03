@@ -1,0 +1,51 @@
+import type { ToolDefinition } from './types.ts';
+import { text } from './schema.ts';
+import { KINDS } from './planSchema.ts';
+
+export const plansSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['plans'],
+  properties: {
+    plans: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 8,
+      description: 'Plans to add; a plan without a date is an idea.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['kind', 'title'],
+        properties: {
+          kind: { type: 'string', enum: KINDS, description: 'Plan type.' },
+          title: text('Sight, restaurant or hotel name, flight or train number.'),
+          place: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['name'],
+            description: 'Place, used to find it on the map.',
+            properties: {
+              name: text('Place name.'),
+              area: text('City or district, e.g. "本部", "那霸".'),
+            },
+          },
+          note: text('One line: reservation needed, last entry, closing days.'),
+          startDate: text('Date yyyy-MM-dd; omit for an idea.'),
+          startTime: text('Start time HH:mm, local time.'),
+          endDate: text('End date yyyy-MM-dd when it spans days.'),
+          endTime: text('End time HH:mm, local time.'),
+        },
+      },
+    },
+  },
+} as const;
+
+const plansInstructions = `When the user asks where to go, what to eat or what else is nearby, search the web first when you can, then give 3 to 6 options with this tool instead of only listing them in text. Do not repeat plans already in <plans>. Put reservation needs, last entry times and closing days in note, and say in the reply that they came from a search.`;
+
+export const proposePlansDefinition: ToolDefinition = {
+  name: 'propose_plans',
+  label: "行程卡片",
+  description: 'Put 1 to 8 plans on one pending card; the user picks which to add. A plan without a date is an idea.',
+  parameters: plansSchema,
+  instructions: plansInstructions,
+};

@@ -7,7 +7,7 @@ import { hasWebSearch } from '../src/agent/modelsRuntime.ts';
 import { chatSystemPrompt } from '../src/prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from '../src/prompts/compaction.ts';
 import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../src/prompts/ledgerForm.ts';
-import { ledgerSchema, toolDefinitions } from '../src/tools/definitions.ts';
+import { ledgerSchema, toolDefinitions } from '../src/tools/definitions/index.ts';
 import { replayReader, replayStore } from '../test/parity/replay.ts';
 import { parseKeepingNumbers, swiftJSON } from './swift-json.ts';
 

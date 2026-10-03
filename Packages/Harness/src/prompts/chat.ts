@@ -1,4 +1,4 @@
-import { type ToolDefinition, toolDefinitions, webSearchInstructions } from '../tools/definitions.ts';
+import { type ToolDefinition, toolDefinitions, webSearchInstructions } from '../tools/definitions/index.ts';
 
 const common = `You are Musubicho's assistant. You help the user plan trips and keep track of money spent together. Amounts, members and currencies must be exact.
 Always write in the language given in <response_language>, including short notes before tool calls.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LedgerFacts, LedgerReader, Row } from '../src/ports.ts';
-import { expenseSchema } from '../src/tools/definitions.ts';
+import { expenseSchema } from '../src/tools/definitions/index.ts';
 import { validateTool } from '../src/tools/validate.ts';
 
 const env = { actorId: 'A1', now: Date.parse('2026-10-02T12:00:00+09:00'), locale: 'zh-CN', timeZone: 'Asia/Tokyo' };

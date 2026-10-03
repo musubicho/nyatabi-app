@@ -2,7 +2,7 @@ import { currencyExponent } from '../format.ts';
 import { caseInsensitiveEqual, graphemeCount, trimSwift } from '../foundation.ts';
 import type { Env, LedgerFacts, LedgerReader, Row, ToolOutcome } from '../ports.ts';
 import { CATEGORY_IDS } from '../ledger/context.ts';
-import { PLAN_CHANGE_ACTIONS } from './definitions.ts';
+import { PLAN_CHANGE_ACTIONS } from './definitions/index.ts';
 import { isLedgerDay, parseExpenseDate } from './dates.ts';
 import { isGuest } from '../ledger/facts.ts';
 

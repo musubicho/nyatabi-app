@@ -3,7 +3,7 @@ import { configurationKey } from '../../src/configuration.ts';
 import { chatSystemPrompt } from '../../src/prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from '../../src/prompts/compaction.ts';
 import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../../src/prompts/ledgerForm.ts';
-import { ledgerSchema, toolDefinitions } from '../../src/tools/definitions.ts';
+import { ledgerSchema, toolDefinitions } from '../../src/tools/definitions/index.ts';
 import { type Fixture, Mismatch } from './support.ts';
 
 export function checkPrompts(fixture: Fixture): string[] {

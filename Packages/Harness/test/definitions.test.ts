@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ledgerSchema } from '../src/tools/definitions.ts';
+import { ledgerSchema } from '../src/tools/definitions/index.ts';
 import { COVERS } from '../src/tools/validate.ts';
 
 test('ledger cover enum matches the covers the validator keeps', () => {
