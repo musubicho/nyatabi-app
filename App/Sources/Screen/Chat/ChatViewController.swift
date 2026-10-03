@@ -31,6 +31,7 @@ final class ChatViewController: UIViewController {
     // Released by the next user turn, just like the space below its top anchor.
     private var minimumBottomOffset: CGFloat?
     var placeLookups: [EntityID: PlaceLookup] = [:]
+    var planRoutes: [EntityID: PlanRouteModel] = [:]
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     var cardErrors: [EntityID: String] = [:]

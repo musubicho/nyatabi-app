@@ -210,12 +210,15 @@ final class ChatSession {
         let items = try PlanProposal.decode(proposal.payload ?? "").plans
         let plans = try store.acceptPlans(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         cloud?.accepted(proposal, expenseId: nil, ledgerId: nil)
-        let places = Set(selected).sorted().filter(items.indices.contains).map { items[$0].place }
+        let indices = Set(selected).sorted().filter(items.indices.contains)
+        let resolved = PlanRouteLoader.places(for: (try? store.planRoute(messageId: proposal.id)) ?? PlanRoute())
         Task { [store] in
-            for (plan, place) in zip(plans, places) {
-                guard let place else { continue }
-                let found = await PlaceSearch.search(hint: PlaceHint(name: place.name, area: place.area), ledgerId: ledger.id, occurredAt: Date())
-                guard let match = PlaceMatching.confident(found),
+            for (plan, index) in zip(plans, indices) {
+                guard let place = items[index].place else { continue }
+                let match = if let hit = resolved[index] { hit } else {
+                    PlaceMatching.confident(await PlaceSearch.search(hint: PlaceHint(name: place.name, area: place.area), ledgerId: ledger.id, occurredAt: Date()))
+                }
+                guard let match,
                       let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
                       current.deletedAt == nil, current.placeId == nil else { continue }
                 _ = try? store.savePlan(id: plan.id, current.draft, place: match, endPlace: nil)

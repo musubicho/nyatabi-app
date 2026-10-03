@@ -242,6 +242,9 @@ enum Migrations {
         migrator.registerMigration("message-image-removed-v1") { db in
             try db.execute(sql: "ALTER TABLE messageImage ADD COLUMN removedAt DATETIME")
         }
+        migrator.registerMigration("plan-route-v1") { db in
+            try db.execute(sql: "CREATE TABLE planRoute (messageId INTEGER PRIMARY KEY NOT NULL REFERENCES message(id) ON DELETE CASCADE, json TEXT NOT NULL)")
+        }
         return migrator
     }
 

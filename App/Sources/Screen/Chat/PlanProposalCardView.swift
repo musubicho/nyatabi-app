@@ -9,6 +9,8 @@ struct PlanProposalCardView: View {
     var onAccept: ([Int]) -> Void
     var onDismiss: () -> Void
     var onOpen: () -> Void
+    var route: PlanRouteModel?
+    var onExpandMap: () -> Void = {}
 
     @State private var unselected: Set<Int> = []
 
@@ -17,6 +19,18 @@ struct PlanProposalCardView: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let route, route.showsMap { mapHeader(route) }
+            content.padding(16)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+        .chatCard()
+        .opacity(state == .dismissed ? 0.55 : 1)
+        .padding(.vertical, 4)
+        .task { route?.start() }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             switch proposal {
             case .success(let proposal):
@@ -36,10 +50,48 @@ struct PlanProposalCardView: View {
                     .foregroundStyle(.orange)
             }
         }
-        .padding(16)
-        .chatCard()
-        .opacity(state == .dismissed ? 0.55 : 1)
-        .padding(.vertical, 4)
+    }
+
+    private func mapHeader(_ route: PlanRouteModel) -> some View {
+        let ready = route.places.count >= 2
+        return ZStack {
+            if ready { PlanRouteMapView(model: route).safeAreaPadding(EdgeInsets(top: 52, leading: 28, bottom: 28, trailing: 28)) } else { Color.pageBackground.overlay(ProgressView()) }
+        }
+        .frame(height: 196)
+        .overlay(alignment: .topTrailing) {
+            if ready {
+                Button("Expand Map", systemImage: "arrow.up.left.and.arrow.down.right", action: onExpandMap)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .padding(Spacing.s)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if ready {
+                Text(Self.summary(route))
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.cardBackground.opacity(0.92), in: Capsule())
+                    .padding(10)
+            }
+        }
+    }
+
+    static func summary(_ route: PlanRouteModel) -> String {
+        let order = route.order
+        var parts: [String] = []
+        let days = Set(order.map { route.items[$0].startDate })
+        if days.count == 1, let day = days.first ?? nil, let date = LocalClock.instant(day, "12:00", "UTC") {
+            parts.append(date.formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).month(.abbreviated).day()))
+        }
+        parts.append(String(localized: "\(order.count) stops"))
+        let legs = route.route.legs
+        let times = legs.compactMap { leg in leg.mode.flatMap { leg.times[$0] } }
+        if !legs.isEmpty, times.count == legs.count {
+            parts.append(String(localized: "\(TravelModeStyle.duration(times.reduce(0, +))) on the road"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func visibleRows(_ proposal: PlanProposal) -> [Int] {
@@ -49,7 +101,7 @@ struct PlanProposalCardView: View {
 
     private func row(_ item: PlanProposal.Item, index: Int) -> some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            PlanTile(kind: item.kind)
+            if let number = route?.numbered.firstIndex(of: index) { StopNumberTile(number: number + 1) } else { PlanTile(kind: item.kind) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.body.weight(.semibold))
                 Text(detail(item)).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
