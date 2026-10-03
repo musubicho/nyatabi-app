@@ -6,70 +6,39 @@ import SwiftUI
 import UIKit
 
 struct DebugView: View {
-    var counts: [(String, Int)]
     var onOpen: (String) -> Void
     var onReset: () -> Void
     @State private var confirmingReset = false
-    @AppStorage(AISource.debugKey) private var aiSource = AISource.cloud
 
     var body: some View {
-        List {
-            Section("AI") {
-                Picker("AI 来源", selection: $aiSource) {
-                    ForEach(AISource.allCases) { Text($0.title).tag($0) }
-                }
-                .accessibilityIdentifier("ai-source")
-                .onChange(of: aiSource) { _, source in
-                    if source == .cloud { CloudImporter.shared.start(force: true) }
-                }
-                row("open-local-ai", "本地 AI", "cpu")
-            }
-            Section("组件") {
-                ForEach(DebugGallery.allCases) { row($0.id, $0.title, $0.symbol) }
-            }
-            Section("页面") {
-                row("open-login", "登录页（按地区）", "person.crop.circle")
-                ForEach(LoginBackdrop.allCases, id: \.self) { backdrop in
-                    row("open-login:\(backdrop.rawValue)", "登录页 · \(backdrop.rawValue)", "photo")
-                }
-                row("open-pro", "Pro 订阅", "sparkles")
-                row("open-credits", "加购识别额度", "viewfinder")
-                row("open-paywall-preview", "付费页预览（已登录，假价格）", "creditcard")
-                row("open-ledger", "账本页", "list.bullet")
-                row("open-map", "Map", "map")
-                row("open-detail", "最近一笔消费详情", "doc.text.magnifyingglass")
-                row("open-ledger-settings", "账本设置 / 汇率", "gearshape")
-                row("open-chat", "Agent Chat", "sparkles")
-                row("open-chat-regression", "聊天回归", "checklist")
-                ForEach(["short-reply", "long-reply", "streaming-reply", "card", "scrolled-card", "dismiss-card"], id: \.self) { scenario in
-                    row("open-chat-scroll:\(scenario)", "Scroll QA · \(scenario)", "arrow.up.and.down")
-                }
-                row("open-agent-settings", "应用设置", "gearshape.2")
-                row("open-sync", "同步", "arrow.triangle.2.circlepath")
-            }
-            Section("数据") {
-                ForEach(counts, id: \.0) { table, count in
-                    LabeledContent(table, value: "\(count)")
-                        .monospacedDigit()
-                }
-                Button("重置示例数据", role: .destructive) { confirmingReset = true }
+        Form {
+            Section {
+                Button("Reset Sample Data…", role: .destructive) { confirmingReset = true }
                     .accessibilityIdentifier("data-reset")
-                    .confirmationDialog("清空本地数据库并重新写入示例账本？", isPresented: $confirmingReset, titleVisibility: .visible) {
-                        Button("重置", role: .destructive, action: onReset)
+                    .confirmationDialog("Wipe the local database and write the sample ledgers again?", isPresented: $confirmingReset, titleVisibility: .visible) {
+                        Button("Reset", role: .destructive, action: onReset)
                     }
+            } header: {
+                Text("Seed Data")
+            } footer: {
+                Text("DEBUG builds only. Reads and writes the real local database.")
             }
+            .listRowBackground(Color.cardBackground)
+            Section("Fixture Shortcuts") {
+                row("open-ledger", "Ledger", "list.bullet")
+                row("open-map", "Map", "map")
+                row("open-detail", "Latest Expense Detail", "doc.text.magnifyingglass")
+                row("open-ledger-settings", "Ledger Settings / FX", "gearshape")
+                row("open-chat", "Agent Chat", "sparkles")
+            }
+            .listRowBackground(Color.cardBackground)
         }
+        .settingsStyle()
     }
 
     private func row(_ id: String, _ title: String, _ symbol: String) -> some View {
         Button { onOpen(id) } label: {
-            HStack {
-                Label(title, systemImage: symbol)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
+            TileRow(title, symbol: symbol, color: .kin, chevron: true)
         }
         .tint(.primary)
         .accessibilityIdentifier(id)
@@ -78,38 +47,21 @@ struct DebugView: View {
 
 final class DebugViewController: UIHostingController<DebugView> {
     init() {
-        super.init(rootView: DebugView(counts: [], onOpen: { _ in }, onReset: {}))
-        title = "Debug"
+        super.init(rootView: DebugView(onOpen: { _ in }, onReset: {}))
+        title = "Debug Tools"
         navigationItem.largeTitleDisplayMode = .never
+        rootView = DebugView { [weak self] in
+            self?.open($0)
+        } onReset: {
+            try? DebugSeed.reset(AppServices.store)
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        render()
-    }
-
-    private func render() {
-        rootView = DebugView(
-            counts: (try? DebugSeed.counts(AppServices.store)) ?? [],
-            onOpen: { [weak self] in self?.open($0) },
-            onReset: { [weak self] in
-                try? DebugSeed.reset(AppServices.store)
-                self?.render()
-            }
-        )
-    }
-
     func open(_ id: String) {
-        if id == "open-login" || id.hasPrefix("open-login:") {
-            UserDefaults.standard.set(id.split(separator: ":").dropFirst().first.map(String.init), forKey: "debug.loginBackdrop")
-            return present(LoginViewController(), animated: true)
-        }
-        if id == "open-pro" { return present(UIHostingController(rootView: ProStoreView()), animated: true) }
-        if id == "open-credits" { return present(UIHostingController(rootView: ProStoreView(purchase: .credits)), animated: true) }
-        if id == "open-paywall-preview" { return present(UIHostingController(rootView: DebugPaywallPreview()), animated: true) }
+        if DeveloperCatalog.open(id, from: self) { return }
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
         if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
@@ -158,15 +110,6 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     private func makeController(_ id: String) -> UIViewController? {
         let store = AppServices.store
-        if id.hasPrefix("open-chat-scroll:") {
-            return try? DebugChatScrollRegression(scenario: String(id.dropFirst("open-chat-scroll:".count)))
-        }
-        if let gallery = DebugGallery(rawValue: id) {
-            if gallery == .hero { return DebugHeroGalleryViewController() }
-            let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: store)))
-            controller.title = gallery.title
-            return controller
-        }
         if id == "open-home-chat" { return try? ChatViewController(scope: .home) }
         if id.hasPrefix("open-ledger-chat:") {
             let name = String(id.dropFirst("open-ledger-chat:".count))
@@ -199,16 +142,12 @@ final class DebugViewController: UIHostingController<DebugView> {
             return LedgerSettingsViewController(ledgerId: fixtures.ledger.id)
         case "open-chat":
             return try? ChatViewController(ledger: fixtures.ledger)
-        case "open-chat-regression":
-            return try? DebugChatRegression.makeController(store: store, fixtures: fixtures)
         case "open-agent-settings":
             return AgentSettingsViewController()
         case "open-local-ai":
             return LocalAISettingsViewController()
         case "open-sync":
-            let controller = UIHostingController(rootView: SyncDebugView())
-            controller.title = "同步"
-            return controller
+            return DeveloperDataViewController()
         default:
             return nil
         }

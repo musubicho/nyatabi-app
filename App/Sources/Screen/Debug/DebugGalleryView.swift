@@ -1,4 +1,3 @@
-#if DEBUG
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -17,13 +16,13 @@ enum DebugGallery: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .balance: "余额卡片"
-        case .expenseRow: "消费行"
-        case .proposal: "记账卡片"
-        case .chat: "聊天气泡"
-        case .markdown: "AI 消息 Markdown"
-        case .mapPreview: "地图预览卡片"
-        case .hero: "首页卡片"
+        case .balance: "Balance Card"
+        case .expenseRow: "Expense Row"
+        case .proposal: "Expense Proposal Card"
+        case .chat: "Chat Bubbles"
+        case .markdown: "AI Message Markdown"
+        case .mapPreview: "Map Preview Card"
+        case .hero: "Home Hero Card"
         }
     }
 
@@ -262,4 +261,3 @@ extension LedgerRow {
         return copy
     }
 }
-#endif

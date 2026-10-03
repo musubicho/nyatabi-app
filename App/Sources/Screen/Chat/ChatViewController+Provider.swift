@@ -70,10 +70,8 @@ extension ChatViewController {
         if AISource.current == .lobehub {
             navigationItem.subtitle = "LobeHub · \(LobeHub.storedModel?.name ?? "LobeHub")"
         }
-        #if DEBUG
         if AISource.current == .local {
             navigationItem.subtitle = String(localized: "Local AI · \(AgentSettings.load().model)")
         }
-        #endif
     }
 }

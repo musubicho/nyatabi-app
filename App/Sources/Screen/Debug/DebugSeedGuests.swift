@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -112,4 +111,3 @@ enum DebugSeedGuests {
         try add("喜茶", "drinks", date(zone, 9, 26, 22), payer: momo, 9000, regulars + [momo])
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if DEBUG
 import SwiftUI
 
 struct DebugPaywallPreview: View {
@@ -50,4 +49,3 @@ struct DebugPaywallPreview: View {
         .presentationDragIndicator(.visible)
     }
 }
-#endif

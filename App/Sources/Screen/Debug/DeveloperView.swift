@@ -1,0 +1,143 @@
+import SwiftUI
+import UIKit
+
+enum DeveloperPage {
+    case catalog, data, checks, debug, localAI
+}
+
+struct DeveloperView: View {
+    var onOpen: (DeveloperPage) -> Void
+    var onDisable: () -> Void
+    @AppStorage(AISource.debugKey) private var aiSource = AISource.cloud
+    @State private var server = DeveloperMode.serverOverride ?? ""
+    @State private var restartPending = DeveloperMode.restartPending
+    @State private var enabled = true
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(spacing: Spacing.s) {
+                        Text(Self.version).font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit()
+                        Text(Self.channel)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.matcha)
+                            .padding(.horizontal, Spacing.s)
+                            .padding(.vertical, 2)
+                            .background(Color.matcha.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+                    Text("actor \(AppServices.actorId.description)").font(.footnote.monospaced()).foregroundStyle(.secondary)
+                    Text(AppServices.relayBaseURL.absoluteString).font(.footnote.monospaced()).foregroundStyle(.secondary)
+                }
+                .textSelection(.enabled)
+            }
+            .listRowBackground(Color.cardBackground)
+            Section("Pages") {
+                page("UI Catalog", "Components, screens, chat QA", "square.grid.2x2", .catalog)
+                page("Data", "Database, sync, storage", "cylinder", .data)
+                page("Checks", "Integrity and sync verification", "checkmark.shield", .checks)
+                #if DEBUG
+                page("Debug Tools", "Seed data, fixture shortcuts", "ladybug", .debug, color: .kin)
+                #endif
+            }
+            .listRowBackground(Color.cardBackground)
+            Section {
+                Picker(selection: $aiSource) {
+                    ForEach(AISource.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    TileRow("AI Source", symbol: "sparkles", color: .accentColor)
+                }
+                .accessibilityIdentifier("ai-source")
+                .onChange(of: aiSource) { _, source in
+                    if source == .cloud { CloudImporter.shared.start(force: true) }
+                }
+                page("Local AI", nil, "cpu", .localAI)
+                TextField("Server URL (empty = default)", text: $server)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .font(.body.monospaced())
+                    .onSubmit {
+                        DeveloperMode.setServer(server)
+                        server = DeveloperMode.serverOverride ?? ""
+                        restartPending = DeveloperMode.restartPending
+                    }
+                    .accessibilityIdentifier("developer-server")
+            } header: {
+                Text("Environment")
+            } footer: {
+                Text(restartPending
+                     ? "Restart the app to switch servers. Shared ledgers become local ledgers on this iPhone; share them again to upload."
+                     : "Server changes apply after restarting the app.")
+            }
+            .listRowBackground(Color.cardBackground)
+            Section {
+                Toggle("Developer Mode", isOn: $enabled)
+                    .accessibilityIdentifier("developer-mode")
+            } footer: {
+                Text("Turning it off resets AI source, server and login backdrop, then hides this page. Tap the Home wordmark 5 times to turn it on again.")
+            }
+            .listRowBackground(Color.cardBackground)
+        }
+        .settingsStyle()
+        .onChange(of: enabled) { _, on in
+            if !on { onDisable() }
+        }
+    }
+
+    private func page(_ title: String, _ subtitle: String?, _ symbol: String, _ page: DeveloperPage, color: Color = .accentColor) -> some View {
+        Button { onOpen(page) } label: {
+            TileRow(title, subtitle: subtitle, symbol: symbol, color: color, chevron: true)
+        }
+        .tint(.primary)
+    }
+
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+    }()
+
+    private static var channel: String {
+        #if DEBUG
+        "Debug"
+        #else
+        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" ? "TestFlight" : "App Store"
+        #endif
+    }
+}
+
+final class DeveloperViewController: UIHostingController<DeveloperView> {
+    init() {
+        super.init(rootView: DeveloperView(onOpen: { _ in }, onDisable: {}))
+        title = "Developer"
+        navigationItem.largeTitleDisplayMode = .never
+        rootView = DeveloperView { [weak self] in
+            self?.open($0)
+        } onDisable: { [weak self] in
+            DeveloperMode.disable()
+            self?.navigationController?.popToRootViewController(animated: true)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    private func open(_ page: DeveloperPage) {
+        let controller: UIViewController = switch page {
+        case .catalog: DeveloperCatalogViewController()
+        case .data: DeveloperDataViewController()
+        case .checks: DeveloperChecksViewController()
+        case .localAI: LocalAISettingsViewController()
+        case .debug: Self.debugTools()
+        }
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private static func debugTools() -> UIViewController {
+        #if DEBUG
+        DebugViewController()
+        #else
+        UIViewController()
+        #endif
+    }
+}

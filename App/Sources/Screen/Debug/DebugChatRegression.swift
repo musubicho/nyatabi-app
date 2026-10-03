@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import GRDB
 import LedgerDomain
@@ -12,7 +11,7 @@ enum DebugChatRegression {
     static func makeController(store: LedgerStore, fixtures: DebugFixtures) throws -> ChatViewController {
         let conversation = try store.openConversation(scope: .ledger(fixtures.ledger.id))
         try seed(store: store, conversationId: conversation.id, names: fixtures.names)
-        let session = ChatSession(fakeConversation: conversation, scope: .ledger(fixtures.ledger), reply: fakeReply)
+        let session = ChatSession(fakeConversation: conversation, scope: .ledger(fixtures.ledger), reply: fakeReply, store: store)
         let controller = ChatViewController(session: session)
         controller.title = "聊天回归"
         controller.navigationItem.subtitle = "发一条消息看等待动画"
@@ -49,4 +48,3 @@ enum DebugChatRegression {
         }
     }
 }
-#endif

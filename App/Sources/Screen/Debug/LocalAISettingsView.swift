@@ -1,4 +1,3 @@
-#if DEBUG
 import SwiftUI
 import UIKit
 
@@ -60,4 +59,3 @@ final class LocalAISettingsViewController: UIHostingController<LocalAISettingsVi
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 }
-#endif

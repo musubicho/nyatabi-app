@@ -9,7 +9,9 @@ struct AgentSettingsView: View {
     var onOpenMemory: () -> Void
     var onLogin: () -> Void
     var onOpenStorage: () -> Void
+    var onOpenDeveloper: () -> Void
     @State private var storageBytes: Int64?
+    @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
 
     var body: some View {
         Form {
@@ -41,6 +43,15 @@ struct AgentSettingsView: View {
                 TileRow(String(localized: "Version"), symbol: "info.circle", color: .secondary) { Text(Self.version) }
             }
             .listRowBackground(Color.cardBackground)
+            if developerMode {
+                Section {
+                    Button(action: onOpenDeveloper) {
+                        TileRow(String(localized: "Developer"), symbol: "hammer", color: .secondary, chevron: true)
+                    }
+                    .accessibilityIdentifier("settings-developer")
+                }
+                .listRowBackground(Color.cardBackground)
+            }
         }
         .settingsStyle()
         .onAppear { Task { storageBytes = await StorageSnapshot.load().total } }
@@ -64,7 +75,7 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenDeveloper: {}))
         title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
@@ -74,6 +85,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.present(LoginViewController(), animated: true)
         } onOpenStorage: { [weak self] in
             self?.navigationController?.pushViewController(StorageViewController(), animated: true)
+        } onOpenDeveloper: { [weak self] in
+            self?.navigationController?.pushViewController(DeveloperViewController(), animated: true)
         }
     }
 

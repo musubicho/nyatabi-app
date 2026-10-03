@@ -33,9 +33,7 @@ final class ChatSession {
     private(set) var fakeReply: String?
 
     var isStreaming: Bool {
-        #if DEBUG
         if mockReply != nil { return mockStreaming }
-        #endif
         return cloud?.isRunning ?? (task != nil)
     }
     var status: AgentStatus? {
@@ -54,7 +52,6 @@ final class ChatSession {
         bindCloud()
     }
 
-    #if DEBUG
     var mockReply: ((EntityID) -> Void)?
     private var mockStreaming = false
 
@@ -69,7 +66,6 @@ final class ChatSession {
         self.conversation = conversation
         fakeReply = reply
     }
-    #endif
 
     private static func open(scope: ChatScope, defaultTargetId: EntityID?) throws -> (CloudChat?, Conversation) {
         let store = AppServices.store
@@ -344,14 +340,12 @@ final class ChatSession {
     private func fakeSend(_ text: String, reply: String) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy }
         let turn = try store.appendUserTurn(conversationId: conversation.id, text: text)
-        #if DEBUG
         if let mockReply {
             mockStreaming = true
             onStreamingStateChange?()
             mockReply(turn.assistant.id)
             return turn.user.id
         }
-        #endif
         task = Task { [self, store] in
             try? await Task.sleep(for: .seconds(2))
             try? store.updateAssistantTurn(messageId: turn.assistant.id, text: reply, status: .complete)

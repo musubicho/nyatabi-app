@@ -2068,22 +2068,6 @@
         }
       }
     },
-    "App Settings": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アプリの設定"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用设置"
-          }
-        }
-      }
-    },
     "Apple": {
       "shouldTranslate": false
     },
@@ -4878,6 +4862,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消全选"
+          }
+        }
+      }
+    },
+    "Developer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開発者"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者"
+          }
+        }
+      }
+    },
+    "Developer mode on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開発者モードをオンにしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启开发者模式"
           }
         }
       }

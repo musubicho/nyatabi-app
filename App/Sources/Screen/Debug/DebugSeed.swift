@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import GRDB
 import LedgerDomain
@@ -125,4 +124,3 @@ enum DebugSeed {
         try DebugSeedGuests.seed(store)
     }
 }
-#endif

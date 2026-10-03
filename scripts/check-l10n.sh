@@ -31,7 +31,7 @@ const catalogs = [
   ...['LedgerDomain', 'LedgerPersistence', 'LedgerSync'].map((t) => `Packages/LedgerKit/Sources/${t}/Resources/Localizable.xcstrings`),
 ];
 const scanned = ['App/Sources', 'Packages/LedgerKit/Sources'];
-const skipped = ['App/Sources/Screen/Debug/Debug', 'App/Sources/Shared/KanjiNumber.swift', 'App/Sources/Screen/Debug/SyncDebugView.swift', 'Packages/LedgerKit/Sources/LedgerDomain/CategoryPresets.swift', 'Packages/LedgerKit/Sources/LedgerDomain/LedgerCovers.swift'];
+const skipped = ['App/Sources/Screen/Debug/Debug', 'App/Sources/Shared/KanjiNumber.swift', 'Packages/LedgerKit/Sources/LedgerDomain/CategoryPresets.swift', 'Packages/LedgerKit/Sources/LedgerDomain/LedgerCovers.swift'];
 const cjk = /"(?:[^"\\\n]|\\.)*[぀-ヿ㐀-鿿！-｠]/;
 const problems = [];
 

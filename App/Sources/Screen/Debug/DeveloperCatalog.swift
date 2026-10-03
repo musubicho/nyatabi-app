@@ -1,0 +1,118 @@
+import LedgerPersistence
+import SwiftUI
+import UIKit
+
+@MainActor
+enum DeveloperCatalog {
+    static let scrollScenarios = ["short-reply", "long-reply", "streaming-reply", "card", "scrolled-card", "dismiss-card"]
+
+    // Release builds have no seed ledger, and the catalog must never read or write the user's database.
+    static let sampleStore: LedgerStore = {
+        let store = try! LedgerStore.inMemory()
+        try? DebugSeed.seedIfEmpty(store)
+        return store
+    }()
+
+    static func open(_ id: String, from controller: UIViewController) -> Bool {
+        if id == "open-login" || id.hasPrefix("open-login:") {
+            UserDefaults.standard.set(id.split(separator: ":").dropFirst().first.map(String.init), forKey: DeveloperMode.loginBackdropKey)
+            controller.present(LoginViewController(), animated: true)
+            return true
+        }
+        let modal: AnyView? = switch id {
+        case "open-pro": AnyView(ProStoreView())
+        case "open-credits": AnyView(ProStoreView(purchase: .credits))
+        case "open-paywall-preview": AnyView(DebugPaywallPreview())
+        default: nil
+        }
+        if let modal {
+            controller.present(UIHostingController(rootView: modal), animated: true)
+            return true
+        }
+        guard let pushed = pushed(id) else { return false }
+        controller.navigationController?.pushViewController(pushed, animated: true)
+        return true
+    }
+
+    private static func pushed(_ id: String) -> UIViewController? {
+        if id.hasPrefix("open-chat-scroll:") {
+            return try? DebugChatScrollRegression(scenario: String(id.dropFirst("open-chat-scroll:".count)))
+        }
+        if id == "open-chat-regression" {
+            return DebugFixtures.load(store: sampleStore).flatMap { try? DebugChatRegression.makeController(store: sampleStore, fixtures: $0) }
+        }
+        guard let gallery = DebugGallery(rawValue: id) else { return nil }
+        if gallery == .hero { return DebugHeroGalleryViewController() }
+        let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: sampleStore)))
+        controller.title = gallery.title
+        return controller
+    }
+}
+
+struct DeveloperCatalogView: View {
+    var onOpen: (String) -> Void
+
+    var body: some View {
+        Form {
+            Section("Components") {
+                ForEach(DebugGallery.allCases) { row($0.id, $0.title, $0.symbol) }
+            }
+            .listRowBackground(Color.cardBackground)
+            Section("Screens") {
+                Menu {
+                    Button("By Region") { onOpen("open-login") }
+                    ForEach(LoginBackdrop.allCases, id: \.self) { backdrop in
+                        Button(backdrop.rawValue.capitalized) { onOpen("open-login:\(backdrop.rawValue)") }
+                    }
+                } label: {
+                    TileRow("Login", symbol: "person.crop.circle", color: .accentColor) { Text("Backdrop") }
+                }
+                .tint(.primary)
+                row("open-pro", "Pro Subscription", "sparkles")
+                row("open-credits", "Recognition Credits", "viewfinder")
+                row("open-paywall-preview", "Paywall Preview", "creditcard", subtitle: "Signed in, fake prices")
+            }
+            .listRowBackground(Color.cardBackground)
+            Section {
+                row("open-chat-regression", "Chat Regression", "checklist")
+                Menu {
+                    ForEach(DeveloperCatalog.scrollScenarios, id: \.self) { scenario in
+                        Button(scenario) { onOpen("open-chat-scroll:\(scenario)") }
+                    }
+                } label: {
+                    TileRow("Scroll QA", symbol: "arrow.up.and.down", color: .accentColor) { Text("\(DeveloperCatalog.scrollScenarios.count) scenarios") }
+                }
+                .tint(.primary)
+            } header: {
+                Text("Chat QA")
+            } footer: {
+                Text("Everything here renders from an in-memory sample ledger, never your data.")
+            }
+            .listRowBackground(Color.cardBackground)
+        }
+        .settingsStyle()
+    }
+
+    private func row(_ id: String, _ title: String, _ symbol: String, subtitle: String? = nil) -> some View {
+        Button { onOpen(id) } label: {
+            TileRow(title, subtitle: subtitle, symbol: symbol, color: .accentColor, chevron: true)
+        }
+        .tint(.primary)
+        .accessibilityIdentifier(id)
+    }
+}
+
+final class DeveloperCatalogViewController: UIHostingController<DeveloperCatalogView> {
+    init() {
+        super.init(rootView: DeveloperCatalogView(onOpen: { _ in }))
+        title = "UI Catalog"
+        navigationItem.largeTitleDisplayMode = .never
+        rootView = DeveloperCatalogView { [weak self] id in
+            guard let self else { return }
+            _ = DeveloperCatalog.open(id, from: self)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+}

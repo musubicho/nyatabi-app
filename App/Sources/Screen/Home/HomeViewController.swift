@@ -16,6 +16,8 @@ final class HomeViewController: UICollectionViewController {
     let bottomBar = UIStackView()
     private let profileButton = UIButton(type: .custom)
     private var showsArchived = false
+    private var brandTaps = 0
+    private var lastBrandTap = Date.distantPast
     var emptyMode = HomeEmptyView.Mode.start {
         didSet {
             bottomBar.isHidden = emptyMode != .start
@@ -57,7 +59,9 @@ final class HomeViewController: UICollectionViewController {
         title = String(localized: "Ledgers")
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.titleView = UIView()
-        let brand = UIBarButtonItem(customView: BrandMark())
+        let mark = BrandMark()
+        mark.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(brandTapped)))
+        let brand = UIBarButtonItem(customView: mark)
         brand.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = brand
         let newTrip = UIAction(title: String(localized: "New Trip"), image: MusubiIcon.uiImage(for: "airplane")) { [weak self] _ in self?.create(.trip) }
@@ -73,16 +77,7 @@ final class HomeViewController: UICollectionViewController {
         add.accessibilityIdentifier = "home-add"
         profileButton.accessibilityLabel = String(localized: "Profile")
         profileButton.addAction(UIAction { [weak self] _ in self?.presentSettings() }, for: .primaryActionTriggered)
-        #if DEBUG
-        profileButton.menu = UIMenu(children: [
-            UIAction(title: String(localized: "App Settings"), image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.presentSettings() },
-            UIAction(title: "Debug", image: UIImage(systemName: "ladybug")) { [weak self] _ in
-                self?.navigationController?.pushViewController(DebugViewController(), animated: true)
-            },
-        ])
-        profileButton.showsMenuAsPrimaryAction = true
-        profileButton.accessibilityIdentifier = "debug-open"
-        #endif
+        profileButton.accessibilityIdentifier = "home-profile"
         let profile = UIBarButtonItem(customView: profileButton)
         navigationItem.rightBarButtonItems = [profile, .fixedSpace(0), add]
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
@@ -204,6 +199,19 @@ final class HomeViewController: UICollectionViewController {
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         if offersAISettings { alert.addLocalAISettings(from: self) }
         present(alert, animated: true)
+    }
+
+    @objc private func brandTapped() {
+        let now = Date()
+        brandTaps = now.timeIntervalSince(lastBrandTap) < 1 ? brandTaps + 1 : 1
+        lastBrandTap = now
+        guard brandTaps == 5 else { return }
+        brandTaps = 0
+        if !DeveloperMode.isEnabled {
+            DeveloperMode.enable()
+            Toast.show(String(localized: "Developer mode on"), style: .success)
+        }
+        navigationController?.pushViewController(DeveloperViewController(), animated: true)
     }
 
     private func presentSettings() {

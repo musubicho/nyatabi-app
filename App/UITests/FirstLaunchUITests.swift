@@ -233,7 +233,7 @@ final class FirstLaunchUITests: XCTestCase {
     }
 
     private func expectAvatar(_ app: XCUIApplication, _ name: String) {
-        let named = expectation(for: NSPredicate(format: "value == %@", name), evaluatedWith: app.buttons["debug-open"])
+        let named = expectation(for: NSPredicate(format: "value == %@", name), evaluatedWith: app.buttons["home-profile"])
         XCTAssertEqual(XCTWaiter.wait(for: [named], timeout: 10), .completed, "the home avatar is not \(name)")
     }
 

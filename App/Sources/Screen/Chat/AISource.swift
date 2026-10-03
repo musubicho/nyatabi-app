@@ -21,9 +21,7 @@ enum AISource: String, CaseIterable, Identifiable {
     }
 
     @MainActor static var current: AISource {
-        #if DEBUG
         if let forced = AISource(rawValue: UserDefaults.standard.string(forKey: debugKey) ?? "") { return forced }
-        #endif
         guard AccountModel.shared.provider == .lobehub, LobeHubAccount.shared.isSignedIn else { return .cloud }
         return UserDefaults.standard.string(forKey: choiceKey) == AISource.lobehub.rawValue ? .lobehub : .cloud
     }
@@ -47,9 +45,7 @@ enum AISource: String, CaseIterable, Identifiable {
     }
 
     @MainActor static func settingsController() -> UIViewController {
-        #if DEBUG
         if current == .local { return LocalAISettingsViewController() }
-        #endif
         return AgentSettingsViewController()
     }
 

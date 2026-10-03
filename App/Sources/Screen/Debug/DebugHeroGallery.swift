@@ -1,4 +1,3 @@
-#if DEBUG
 import LedgerDomain
 import UIKit
 
@@ -265,4 +264,3 @@ private final class FittingHost: UIView {
         invalidateIntrinsicContentSize()
     }
 }
-#endif

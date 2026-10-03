@@ -1,4 +1,3 @@
-#if DEBUG
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -144,4 +143,3 @@ final class DebugChatScrollRegression: UIViewController {
         geometry.append([frame.minY, bounds.minY, cell.frame.minY, collection.contentOffset.y, frame.height, collection.contentInset.bottom, collection.contentSize.height])
     }
 }
-#endif

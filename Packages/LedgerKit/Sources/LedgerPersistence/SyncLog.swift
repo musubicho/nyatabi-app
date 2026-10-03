@@ -110,7 +110,7 @@ public enum SyncLog {
             """, arguments: [clock.physicalMs, clock.counter])
     }
 
-    private static func snapshot(_ db: Database, _ entity: SyncEntity, _ id: EntityID) throws -> Tables {
+    static func snapshot(_ db: Database, _ entity: SyncEntity, _ id: EntityID) throws -> Tables {
         let key = id.description
         func rows(_ sql: String) throws -> [[String: DatabaseValue]] {
             try Row.fetchAll(db, sql: sql, arguments: [key]).map { row in
@@ -145,7 +145,7 @@ public enum SyncLog {
         }
     }
 
-    private static func encode(_ tables: Tables) throws -> String {
+    static func encode(_ tables: Tables) throws -> String {
         let object = try tables.mapValues { rows in
             try rows.map { row in
                 try row.mapValues { value -> Any in
