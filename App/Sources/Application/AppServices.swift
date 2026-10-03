@@ -16,7 +16,7 @@ enum AppServices {
     static let store: LedgerStore = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         if DeveloperMode.isSandbox {
-            let store = try! LedgerStore.onDisk(at: dir.appending(path: "sandbox.sqlite"), actorId: actorId)
+            let store = try! LedgerStore.onDisk(at: dir.appending(path: "Sandbox/sandbox.sqlite"), actorId: actorId)
             try? DebugSeed.seedIfEmpty(store)
             try? store.setBillingAccess(proExpiresAt: .distantFuture)
             return store

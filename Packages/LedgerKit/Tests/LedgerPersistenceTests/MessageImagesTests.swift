@@ -59,3 +59,16 @@ func cloudPhotoMessage(id: EntityID, imageId: EntityID, bytes: Data) throws -> C
     try store.mirrorCloudMessages(conversationId: conversation.id, [emptied], activeRunId: nil)
     #expect(try store.messagePhotos(messageId: messageId).map(\.removed) == [true])
 }
+
+@Test func aSandboxStoreInItsOwnFolderKeepsTheRealStoresPhotos() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let real = try LedgerStore.onDisk(at: dir.appendingPathComponent("ledger.sqlite"), actorId: EntityID())
+    let cloud = try real.openCloudConversation(scope: .home)
+    let sent = try real.appendCloudUserMessage(conversationId: cloud.id, text: "", images: [AgentImage(mimeType: "image/jpeg", data: Data([1, 2, 3]))])
+    let id = try #require(try real.messagePhotos(messageId: sent.id).first?.id)
+    let file = real.attachmentDirectory.appendingPathComponent(id.description)
+    let sandbox = try LedgerStore.onDisk(at: dir.appendingPathComponent("Sandbox/sandbox.sqlite"), actorId: EntityID())
+    #expect(sandbox.attachmentDirectory != real.attachmentDirectory)
+    #expect(FileManager.default.fileExists(atPath: file.path))
+}
