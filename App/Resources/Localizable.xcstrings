@@ -1382,34 +1382,34 @@
     "2026.10": {
       "shouldTranslate": false
     },
-    "300 cloud recognitions a month": {
+    "300 cloud recognitions every 30 days": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "毎月 300 枚のクラウド読み取り"
+            "value": "30 日ごとに 300 枚のクラウド読み取り"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每月 300 张云端识别"
+            "value": "每 30 天 300 张云端识别"
           }
         }
       }
     },
-    "300 recognitions a month": {
+    "300 recognitions every 30 days": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "毎月 300 枚の読み取り"
+            "value": "30 日ごとに 300 枚の読み取り"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每月 300 张识别"
+            "value": "每 30 天 300 张识别"
           }
         }
       }

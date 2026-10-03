@@ -138,7 +138,7 @@ struct ProTicketView: View {
             Benefit(symbol: "gift", title: String(localized: "Free or subscription quota is used first"), detail: String(localized: "Purchased balance is used after that")),
         ] : [
             Benefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
-            Benefit(symbol: "viewfinder", title: String(localized: "300 cloud recognitions a month"), short: String(localized: "300 recognitions a month"), detail: String(localized: "Receipts, payments, and booking screenshots")),
+            Benefit(symbol: "viewfinder", title: String(localized: "300 cloud recognitions every 30 days"), short: String(localized: "300 recognitions every 30 days"), detail: String(localized: "Receipts, payments, and booking screenshots")),
             Benefit(symbol: "sparkles", title: String(localized: "50× cloud AI quota"), short: String(localized: "50× AI quota"), detail: String(localized: "Musubi can help you a bit more")),
             Benefit(symbol: "tablecells", title: String(localized: "Excel export"), short: String(localized: "Excel export"), detail: String(localized: "Keep every trip safe when it ends")),
         ]
