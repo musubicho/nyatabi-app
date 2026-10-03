@@ -161,6 +161,7 @@ function commonPrefix(a: string, b: string): number {
 
 const live = process.argv.includes('--live');
 const apiKey = live ? requireKey() : undefined;
+const output = process.argv.slice(2).find(arg => arg !== '--live');
 
 const store = new MemoryStore('C1');
 const accepted = new Set<string>();
@@ -218,6 +219,8 @@ for (const [index, turn] of TURNS.entries()) {
   const env = { now, locale: 'zh-CN', timeZone: 'Asia/Tokyo', actorId: 'A1' };
   const running = runTurn(host, { runId, conversationId: 'C1', scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, model, apiKey: apiKey ?? 'offline', env, recover: false });
   const result = await running.result;
+  if (output) save(output, { model: model.id, date: new Date().toISOString(), live, rows,
+    completedTurns: index + (result.status === 'complete' ? 1 : 0), result, transcript: store.transcript });
   if (result.status !== 'complete') throw new Error(`turn ${index + 1}: ${JSON.stringify(result)}`);
   store.runs.get(runId)!.status = 'complete';
   now += (TURNS[index + 1]?.later ?? 20) * 60_000;
@@ -252,5 +255,5 @@ if (live) {
   console.log(`median per call: ${pct(rates[Math.floor((rates.length - 1) / 2)] + rates[Math.ceil((rates.length - 1) / 2)], 2)}`);
   console.log(`web search: ${records.filter(r => r.searches).length} calls, ${records.reduce((sum, r) => sum + r.searches, 0)} searches, +${extra} tokens`);
 }
-const output = process.argv.slice(2).find(arg => arg !== '--live');
-if (output) save(output, { model: model.id, date: new Date().toISOString(), live, rows });
+if (output) save(output, { model: model.id, date: new Date().toISOString(), live, rows,
+  completedTurns: TURNS.length, result: { status: 'complete' }, transcript: store.transcript });

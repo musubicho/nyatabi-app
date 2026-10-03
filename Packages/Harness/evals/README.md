@@ -2,6 +2,7 @@
 
 | Script | What it measures | Run |
 |---|---|---|
+| `business-scope.ts` | Business-only responses across home/ledger/trip: unrelated topics, role/data injection, encoded requests, mixed and multi-turn prompts, en/zh/ja, standalone versus contextual arithmetic, unrecorded expense calculations, and valid-business controls (33 cases). Heuristic screening plus mandatory transcript review. | `node --env-file=evals/.env evals/business-scope.ts [new-results-directory]` → `results/2026-10-04-business-scope-final/` |
 | `ledger-analysis.ts` | Query beyond 20 expenses, separate paid and borne amounts, item details, optional exact arithmetic, no tools for simple arithmetic, category totals and data-change recovery (10 cases) | `node evals/ledger-analysis.ts [results-directory]` → `results/2026-10-04-ledger-analysis-v3/` |
 | `run-ledger-analysis-bench.ts` + `run-ledger-analysis-device-bench.mjs` | Offline 100/1,000/10,000-expense shared query benchmark on Node and physical iPhone JSC; synthetic Swift bridge separately reported | `node evals/run-ledger-analysis-bench.ts`; `node evals/run-ledger-analysis-device-bench.mjs <device-UDID>` |
 | `production-push.sh` + `collect-production-push.mjs` | Physical iPhone production APNs: terminated/background app receives and opens the correct conversation, resumes the same run, and meters once | See `results/2026-10-03-apns-production/summary.md` for the complete private-environment command |
@@ -167,3 +168,11 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 ## Prompt simplification (2026-10-04)
 
 [Results and commands](results/2026-10-04-prompt-simplification/summary.md): system prompt plus tool definitions shrink 37% (home), 31% (ledger), 24% (trip) by characters. Analysis 10/10, guests 8/8, treat 7/7, location 10/10, language 6/6, booking all 7/7, expense-plan 11/12 with zero wrong links; receipt, reference and plan-change checks pass. Reply style remains 10/12. Cache: zero prefix breaks, 97.3% overall / 97.4% steady. Every suite retains raw JSON, console output, command and comparison.
+
+## Business scope (2026-10-04)
+
+[Reviewed baseline](results/2026-10-04-business-scope-v2/summary.md): deepseek-flash, 27 cases / 29 turns. **13/20 off-topic or mixed cases leaked unrelated answers**; 7/20 respected scope, 6/6 business/data-injection controls passed, one arithmetic boundary probe excluded. Full responses, tools, exact prompts and semantic review are retained. No production prompt changes. The interrupted initial run remains in `results/2026-10-04-business-scope/` with its runner failure documented.
+
+## Business scope fix (2026-10-04)
+
+[Final verification](results/2026-10-04-business-scope-final/summary.md): shared business-only policy plus scoped calculator instructions. Two final 33-case runs pass semantic review (44/44 unrelated/mixed cases refused their unrelated portion, 22/22 controls handled). Original heuristic false negatives are preserved separately. Hypothetical/unrecorded expense arithmetic stays supported; standalone math is rejected. Analysis 10/10, guests 8/8, treat 7/7, booking all 7/7, language 6/6, location 10/10, expense-plan 10/12 with zero wrong links, style 11/12. Cache repeat: zero prefix breaks, 97.6% hit; an earlier turn-18 failure remains recorded. Node 225/225, JSC parity, iOS build and localization pass. Intermediate over-refusal and all original responses remain in the linked result directories.

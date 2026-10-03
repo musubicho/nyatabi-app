@@ -227,7 +227,7 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
   assert.deepEqual(flat.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'query_expenses', 'get_expense', 'calculate']);
   const home = await system(false, 'home');
-  assert.doesNotMatch(home.prompt, /receipt|propose_expense/);
+  assert.doesNotMatch(home.prompt, /<tool name="propose_expense">/);
   assert.deepEqual(home.tools, ['get_current_location', 'propose_ledger', 'calculate']);
 });
 

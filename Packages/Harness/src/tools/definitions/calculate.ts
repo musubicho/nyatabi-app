@@ -11,5 +11,5 @@ export const calculateDefinition: ToolDefinition = {
       decimal_places: { type: 'integer', minimum: 0, maximum: 12, description: 'Final decimal places; default 6. Use currency precision for money.' },
     },
   },
-  instructions: 'Answer simple arithmetic directly. Use calculate for complex decimal calculations, precise rounding or explicit tool verification. Combine the calculation into one expression. Use recorded totals and shares as given. Rounding is half away from zero.',
+  instructions: 'For calculations supporting a trip or shared-expense task, answer simple arithmetic directly. Use calculate for complex decimal calculations, precise rounding or explicit tool verification within that scope. Combine the calculation into one expression. Use recorded totals and shares as given. Rounding is half away from zero.',
 };
