@@ -2,6 +2,7 @@
 
 | Script | What it measures | Run |
 |---|---|---|
+| `production-push.sh` + `collect-production-push.mjs` | Physical iPhone production APNs: terminated/background app receives and opens the correct conversation, resumes the same run, and meters once | See `results/2026-10-03-apns-production/summary.md` for the complete private-environment command |
 | `production-handoff.ts` | Live deployed HTTPS/WebSocket/model relay: client local 200 vs replica 100, waiting, sync and same-run recovery; creates isolated QA credentials and revokes them | `QA_RELAY_URL=… QA_DATABASE_URL=… EVAL_MODEL=… EVAL_BASE_URL=… node evals/production-handoff.ts [results-directory]` |
 | `device-handoff.sh` | Real iPhone Cloud lifecycle against a local relay and live model: client proposal, background takeover, process restart, missing-action wait and resume | `bash evals/device-handoff.sh <device-UDID>`; setup in `verification/client-handoff/README.md` |
 | `handoff.ts` | Interrupt after a committed expense tool, resume the same run with updated ledger facts, verify one card and the refreshed meeting place | `node evals/handoff.ts evals/results/2026-10-03-handoff/raw.json` |
@@ -150,3 +151,7 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 ## Production handoff (2026-10-03)
 
 `results/2026-10-03-production-handoff/`: all 4 checks passed against Railway production on `1a1df2c`. Three runs, one real DeepSeek request and usage each; the exact stale-replica case waits before sync and resumes the same run. See the result summary for endpoint, command, deployment, and the production APNs limitation.
+
+## Production APNs (2026-10-03)
+
+`results/2026-10-03-apns-production/`: 1 XCTest covering 2 lifecycle cases passed on a physical iPhone with production signing, Railway, real Apple production APNs and DeepSeek. Both notices accepted once; same run resumed; one request and usage per run. QA credentials revoked and original app data preserved.
