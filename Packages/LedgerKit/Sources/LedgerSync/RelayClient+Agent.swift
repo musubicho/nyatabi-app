@@ -130,7 +130,8 @@ extension RelayClient {
         return try await request("POST", "agent/import", body: body, token: sessionToken, as: CloudImportResult.self).value
     }
 
-    public func agentSocketRequest(sessionToken: String) -> URLRequest {
+    public func agentSocketRequest(sessionToken: String) throws -> URLRequest {
+        if isSandbox { throw RelayError.sandbox }
         var components = URLComponents(url: baseURL.appending(path: "api/agent/ws"), resolvingAgainstBaseURL: false)!
         components.scheme = components.scheme == "https" ? "wss" : "ws"
         var request = URLRequest(url: components.url!)

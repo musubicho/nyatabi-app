@@ -68,7 +68,7 @@ extension UIAlertController {
 extension AppServices {
     static let agentSocket = AgentSocket {
         guard let token = AISource.sessionToken else { throw AgentSocketError.closed(4401) }
-        return URLSessionAgentConnection(request: relay.agentSocketRequest(sessionToken: token))
+        return URLSessionAgentConnection(request: try relay.agentSocketRequest(sessionToken: token))
     }
 }
 
