@@ -43,7 +43,7 @@ struct DeveloperView: View {
             .listRowBackground(Color.cardBackground)
             Section {
                 Picker(selection: $aiSource) {
-                    ForEach(AISource.allCases) { Text($0.title).tag($0) }
+                    ForEach(AISource.selectable) { Text($0.title).tag($0) }
                 } label: {
                     TileRow("AI Source", symbol: "sparkles", color: .accentColor)
                 }

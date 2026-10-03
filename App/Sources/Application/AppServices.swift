@@ -15,10 +15,16 @@ enum AppServices {
 
     static let store: LedgerStore = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        if DeveloperMode.isSandbox {
+            let store = try! LedgerStore.onDisk(at: dir.appending(path: "sandbox.sqlite"), actorId: actorId)
+            try? DebugSeed.seedIfEmpty(store)
+            try? store.setBillingAccess(proExpiresAt: .distantFuture)
+            return store
+        }
         let store = try! LedgerStore.onDisk(at: dir.appending(path: "ledger.sqlite"), actorId: actorId)
         DeveloperMode.resetSyncIfPending(store)
         #if DEBUG
-        if !ProcessInfo.processInfo.arguments.contains("-debug-no-seed") { try! DebugSeed.seedIfEmpty(store) }
+        if ProcessInfo.processInfo.arguments.contains("-debug-seed") { try! DebugSeed.seedIfEmpty(store) }
         #endif
         return store
     }()

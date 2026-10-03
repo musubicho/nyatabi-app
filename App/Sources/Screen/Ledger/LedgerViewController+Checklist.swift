@@ -25,7 +25,7 @@ extension LedgerViewController {
         guard !filter.isActive, !isReadOnly, ledger.isTrip else { return nil }
         let unclaimed = participants.filter { !claimedParticipantIds.contains($0.id) }
         let list = TripChecklist(ledger: ledger, plans: Array(plans.values), unclaimed: unclaimed, othersJoined: othersJoined,
-                                 dismissed: dismissedChecklist, now: .now)
+                                 dismissed: dismissedChecklist.union(DeveloperMode.isSandbox ? [.invite] : []), now: .now)
         return list.items.isEmpty ? nil : list
     }
 

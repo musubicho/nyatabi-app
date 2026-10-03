@@ -5,6 +5,7 @@ import LedgerSync
 enum DeveloperMode {
     static let enabledKey = "developer.enabled"
     static let loginBackdropKey = "debug.loginBackdrop"
+    static let sandboxKey = "developer.sandbox"
     private static let syncResetKey = "developer.syncResetPending"
 
     static var isEnabled: Bool {
@@ -24,6 +25,7 @@ enum DeveloperMode {
         setServer(nil)
         defaults.removeObject(forKey: AISource.debugKey)
         defaults.removeObject(forKey: loginBackdropKey)
+        defaults.removeObject(forKey: sandboxKey)
         defaults.set(false, forKey: enabledKey)
     }
 
@@ -41,12 +43,24 @@ enum DeveloperMode {
         UserDefaults.standard.set(true, forKey: syncResetKey)
     }
 
+    // The store is chosen once at launch; this stays the launch-time value after the switch flips.
+    static let isSandbox = UserDefaults.standard.bool(forKey: sandboxKey)
+
+    static var sandboxRequested: Bool {
+        get { UserDefaults.standard.bool(forKey: sandboxKey) }
+        set { UserDefaults.standard.set(newValue, forKey: sandboxKey) }
+    }
+
+    static var syncResetPending: Bool {
+        !isSandbox && UserDefaults.standard.bool(forKey: syncResetKey)
+    }
+
     static var restartPending: Bool {
-        UserDefaults.standard.bool(forKey: syncResetKey)
+        sandboxRequested != isSandbox || syncResetPending
     }
 
     static func resetSyncIfPending(_ store: LedgerStore) {
-        guard restartPending else { return }
+        guard syncResetPending else { return }
         try? store.detachAccount(soloLedgerIds: (try? store.syncLedgers().map(\.ledgerId)) ?? [])
         UserDefaults.standard.removeObject(forKey: RelayClient.tokenKey)
         UserDefaults.standard.removeObject(forKey: syncResetKey)

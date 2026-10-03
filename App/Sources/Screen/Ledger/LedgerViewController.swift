@@ -95,13 +95,14 @@ final class LedgerViewController: UIViewController {
 
     private func configureNavigationMenu() {
         let ledger = self.ledger
+        let invite = UIAction(title: String(localized: "Invite"), image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
+        }
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
             UIAction(title: String(localized: "Export Excel Spreadsheet"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
             UIAction(title: String(localized: "Save As…"), image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: String(localized: "Stats"), image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
-            UIAction(title: String(localized: "Invite"), image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
-                self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
-            },
+        ] + (DeveloperMode.isSandbox ? [] : [invite]) + [
             UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },

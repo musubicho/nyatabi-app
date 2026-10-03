@@ -36,25 +36,27 @@ private struct LobeHubSourceSections: View {
     var body: some View {
         Group {
             if lobehub.isSignedIn {
-                Section("AI Assistant") {
-                    Menu {
-                        Picker("AI Source", selection: $choice) {
-                            Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
-                            Text("LobeHub").tag(AISource.lobehub.rawValue)
-                        }
-                    } label: {
-                        TileRow(String(localized: "AI Source"), symbol: "sparkles", color: .accentColor) {
-                            HStack(spacing: 4) {
-                                Text(choice == AISource.lobehub.rawValue ? "LobeHub" : "Musubicho Cloud")
-                                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+                if !DeveloperMode.isSandbox {
+                    Section("AI Assistant") {
+                        Menu {
+                            Picker("AI Source", selection: $choice) {
+                                Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
+                                Text("LobeHub").tag(AISource.lobehub.rawValue)
                             }
-                            .foregroundStyle(.secondary)
+                        } label: {
+                            TileRow(String(localized: "AI Source"), symbol: "sparkles", color: .accentColor) {
+                                HStack(spacing: 4) {
+                                    Text(choice == AISource.lobehub.rawValue ? "LobeHub" : "Musubicho Cloud")
+                                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+                                }
+                                .foregroundStyle(.secondary)
+                            }
                         }
+                        .accessibilityIdentifier("ai-source")
                     }
-                    .accessibilityIdentifier("ai-source")
+                    .listRowBackground(Color.cardBackground)
                 }
-                .listRowBackground(Color.cardBackground)
-                if choice == AISource.lobehub.rawValue {
+                if DeveloperMode.isSandbox || choice == AISource.lobehub.rawValue {
                     LobeHubSection()
                     BillingSection(showsHeader: true, showsCloudUsage: false, onShowMemory: onShowMemory)
                 } else {

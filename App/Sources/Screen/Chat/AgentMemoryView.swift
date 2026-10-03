@@ -32,9 +32,11 @@ struct AgentMemoryView: View {
             } else if !AISource.isCloud {
                 Section {
                     emptyState("This AI source doesn't save memories", detail: "Switch to Musubicho Cloud and preferences you mention in chats will be remembered.") {
-                        Button("Switch to Musubicho Cloud") { choice = AISource.cloud.rawValue }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
+                        if !DeveloperMode.isSandbox {
+                            Button("Switch to Musubicho Cloud") { choice = AISource.cloud.rawValue }
+                                .buttonStyle(.borderedProminent)
+                                .buttonBorderShape(.capsule)
+                        }
                     }
                 }
             } else {

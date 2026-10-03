@@ -15,7 +15,7 @@ final class BillingModel {
     var message: String?
     private var updates: Task<Void, Never>?
 
-    var isPro: Bool { session != nil && ((try? AppServices.store.hasProAccess()) ?? false) }
+    var isPro: Bool { (DeveloperMode.isSandbox || session != nil) && ((try? AppServices.store.hasProAccess()) ?? false) }
 
     private func remember(_ status: BillingStatus) throws {
         try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt)
@@ -25,7 +25,7 @@ final class BillingModel {
     }
 
     func signedOut() throws {
-        try AppServices.store.setBillingAccess(proExpiresAt: nil)
+        if !DeveloperMode.isSandbox { try AppServices.store.setBillingAccess(proExpiresAt: nil) }
         status = nil
         UserDefaults.standard.removeObject(forKey: Self.cacheKey)
     }
@@ -42,6 +42,7 @@ final class BillingModel {
     }
 
     func refresh() async {
+        guard !DeveloperMode.isSandbox else { return }
         guard let session else { return status = nil }
         do {
             let current = try await AppServices.relay.billingStatus(sessionToken: session)
@@ -53,7 +54,7 @@ final class BillingModel {
 
     @discardableResult
     func record(_ result: VerificationResult<Transaction>) async -> BillingTransactionResult? {
-        guard let session else { return nil }
+        guard !DeveloperMode.isSandbox, let session else { return nil }
         do {
             let current = try await AppServices.relay.recordTransaction(sessionToken: session, signedTransaction: result.jwsRepresentation)
             guard self.session == session else { return nil }

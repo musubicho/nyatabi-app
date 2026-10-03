@@ -21,14 +21,18 @@ enum AISource: String, CaseIterable, Identifiable {
     }
 
     @MainActor static var current: AISource {
-        if let forced = AISource(rawValue: UserDefaults.standard.string(forKey: debugKey) ?? "") { return forced }
+        let forced = AISource(rawValue: UserDefaults.standard.string(forKey: debugKey) ?? "")
+        if DeveloperMode.isSandbox, forced ?? .cloud == .cloud { return LobeHubAccount.shared.isSignedIn ? .lobehub : .local }
+        if let forced { return forced }
         guard AccountModel.shared.provider == .lobehub, LobeHubAccount.shared.isSignedIn else { return .cloud }
         return UserDefaults.standard.string(forKey: choiceKey) == AISource.lobehub.rawValue ? .lobehub : .cloud
     }
 
+    static var selectable: [AISource] { DeveloperMode.isSandbox ? [.local, .lobehub] : allCases }
+
     @MainActor static var isCloud: Bool { current == .cloud }
 
-    @MainActor static var needsSignIn: Bool { current != .local && !AccountModel.shared.isSignedIn }
+    @MainActor static var needsSignIn: Bool { current != .local && !DeveloperMode.isSandbox && !AccountModel.shared.isSignedIn }
 
     static var signInNotice: String { String(localized: "Sign in to use AI · free quota every month") }
 

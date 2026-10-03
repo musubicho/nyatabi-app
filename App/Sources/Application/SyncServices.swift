@@ -16,13 +16,13 @@ extension AppServices {
         #endif
     }()
 
-    static let relay = RelayClient(baseURL: relayBaseURL, actorId: actorId)
+    static let relay = RelayClient(baseURL: relayBaseURL, actorId: actorId, isSandbox: DeveloperMode.isSandbox)
     static let sync = SyncEngine(store: store, client: relay)
 
     @MainActor private static var syncStarted = false
 
     @MainActor static func startSyncIfNeeded() {
-        guard !syncStarted, !((try? store.syncLedgers()) ?? []).isEmpty else { return }
+        guard !DeveloperMode.isSandbox, !syncStarted, !((try? store.syncLedgers()) ?? []).isEmpty else { return }
         syncStarted = true
         Task.detached { await sync.run() }
     }
@@ -45,6 +45,7 @@ extension AppServices {
         case .offline: String(localized: "No network connection. Connect and try again.")
         case .identityLost: String(localized: "This device's sync identity is no longer valid.")
         case .forbidden: String(localized: "You're no longer a member.")
+        case .sandbox: String(localized: "Not available with sample data.")
         default: error.localizedDescription
         }
     }

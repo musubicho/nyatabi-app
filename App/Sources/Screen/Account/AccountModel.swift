@@ -157,6 +157,7 @@ final class AccountModel {
     }
 
     private nonisolated static func syncAccount(_ account: RelayAccount) async throws {
+        guard !DeveloperMode.isSandbox else { return }
         try AppServices.store.setBillingActors(account.deviceIds)
         try await AppServices.sync.shareLocalLedgers()
         try await AppServices.sync.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)

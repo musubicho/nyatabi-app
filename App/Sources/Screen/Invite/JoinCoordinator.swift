@@ -7,7 +7,7 @@ import UIKit
 enum JoinCoordinator {
     @discardableResult
     static func open(_ url: URL, in navigation: UINavigationController?) -> Bool {
-        guard let token = AppServices.joinToken(from: url), let navigation else { return false }
+        guard !DeveloperMode.isSandbox, let token = AppServices.joinToken(from: url), let navigation else { return false }
         join(token: token, in: navigation)
         return true
     }
