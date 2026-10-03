@@ -15,3 +15,5 @@ export { dimensionOf, FEATURES, feature } from './memory/catalog.ts';
 export { type JevConfig, JevError } from './memory/jev.ts';
 export type { MemoryUse } from './memory/inject.ts';
 export { assistLedgerForm, processMemoryJobs, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';
+export { READ_TOOLS } from './tools/reference.ts';
+export { queryExpenses, getExpense } from './tools/expenses.ts';

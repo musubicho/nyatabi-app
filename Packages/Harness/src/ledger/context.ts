@@ -38,6 +38,7 @@ function overviewFields(facts: LedgerFacts, env: Env, reference: string | null):
   fields.push(field('members', participants.filter(p => !isGuest(p)).map(p => p.name).join(', ')));
   const guests = participants.filter(isGuest);
   if (guests.length) fields.push(field('guests', guests.map(p => p.name).join(', ')));
+  fields.push(field('participant_refs', JSON.stringify(participants.map(p => ({ id: String(p.id), name: p.name, current_user: p.id === me })))));
   fields.push(field('exchange_rates', facts.exchangeRates.length
     ? facts.exchangeRates.map(r => `1 ${r.currency} = ${r.rate} ${target}`).join('; ') : 'none set'));
   fields.push(field('categories', [...used, ...presets.filter(id => !used.includes(id))].join(', ')));
@@ -87,7 +88,7 @@ function expensesText(facts: LedgerFacts, env: Env): string | null {
   if (!rows.length) return null;
   return element('expenses', rows.map(row => {
     const when = formatMonthDayTime(parseStoredDate(row.occurredAt), row.timeZone ?? env.timeZone, env.timeZone);
-    let line = `- ${when} ${row.merchant} ${formatDecimal(row.totalMinor, row.currency)} ${row.currency}, paid by ${row.payerNames}, split by ${row.consumerCount}`;
+    let line = `- ${row.kind} ${row.id}: ${when} ${row.merchant} ${formatDecimal(row.totalMinor, row.currency)} ${row.currency}, paid by ${row.payerNames}, split by ${row.consumerCount}`;
     if (row.planTitle != null) line += `, for ${row.planTitle}`;
     if (row.placeName != null) {
       line += `, at ${[row.placeName, row.placeBranch].filter(v => v != null).join(' ')}` + (row.placeAddress != null ? ` · ${row.placeAddress}` : '');

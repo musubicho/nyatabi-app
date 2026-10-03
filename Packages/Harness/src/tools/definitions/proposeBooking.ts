@@ -15,10 +15,8 @@ export const bookingSchema = {
   },
 };
 
-const bookingInstructions = `When the user shares a booking confirmation (hotel, flight, train, tour, ticket) as a screenshot or text, use this tool, not propose_expense or propose_plan_changes.
-Set plan to the title in <plans> of the plan it books (an unbooked stay for those nights, a flight or an idea) so that plan is updated; omit plan only when nothing matches, and a new plan is added.
-booking holds what the confirmation says: the booked name as title, dates and local times, confirmation number, address in place.
-Add payment only when the confirmation shows an amount already charged; "pay at the property" or unpaid means no payment. payment.occurred_at is when it was paid, not the stay or travel date. Payer: the current user unless the confirmation or the user says otherwise.`;
+const bookingInstructions = `Use for booking confirmations in images or text. Link the matching plan in <plans>, including an idea; omit plan to add a new one. booking holds the confirmed title, dates, local times, confirmation number and address.
+Include payment only for an amount already charged. Use the payment date, and the current user as payer unless specified otherwise.`;
 
 export const proposeBookingDefinition: ToolDefinition = {
   name: 'propose_booking',

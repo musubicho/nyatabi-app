@@ -33,7 +33,7 @@ export const planChangesSchema = {
   },
 } as const;
 
-const planChangesInstructions = `When the user wants to reschedule, cancel, restore, relocate or change the note of existing plans, put all the changes on one pending card with this tool; never say a change is made before the user confirms it. Name each plan by its title in <plans>, adding date only when two plans share a title. For reschedule give only the fields that change; a multi-day plan keeps its length when only the start date moves.`;
+const planChangesInstructions = `Combine requested changes into one card. Copy each plan title from <plans>, adding date for duplicate titles. For rescheduling, supply changed fields only; moving just the start date preserves a multi-day plan's length.`;
 
 export const proposePlanChangesDefinition: ToolDefinition = {
   name: 'propose_plan_changes',

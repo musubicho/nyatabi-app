@@ -8,6 +8,8 @@ import { proposePlanChangesDefinition } from './proposePlanChanges.ts';
 import { proposePlansDefinition } from './proposePlans.ts';
 import { proposeRepaymentDefinition } from './proposeRepayment.ts';
 import { readReferenceConversationDefinition } from './readReferenceConversation.ts';
+import { calculateDefinition } from './calculate.ts';
+import { queryExpensesDefinition, getExpenseDefinition } from './queryExpenses.ts';
 
 export type { ToolDefinition } from './types.ts';
 export { getCurrentLocationDefinition } from './getCurrentLocation.ts';
@@ -22,12 +24,15 @@ export { readReferenceConversationDefinition } from './readReferenceConversation
 export { webSearchInstructions } from './webSearch.ts';
 
 const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
-  home: [getCurrentLocationDefinition, proposeLedgerDefinition],
+  home: [getCurrentLocationDefinition, proposeLedgerDefinition, calculateDefinition],
   ledger: [
     getCurrentLocationDefinition,
     proposeExpenseDefinition(),
     proposeRepaymentDefinition,
     readReferenceConversationDefinition,
+    queryExpensesDefinition,
+    getExpenseDefinition,
+    calculateDefinition,
   ],
   trip: [
     getCurrentLocationDefinition,
@@ -37,6 +42,9 @@ const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
     proposePlansDefinition,
     proposePlanChangesDefinition,
     proposeBookingDefinition,
+    queryExpensesDefinition,
+    getExpenseDefinition,
+    calculateDefinition,
   ],
 };
 

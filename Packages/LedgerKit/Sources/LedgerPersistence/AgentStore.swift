@@ -312,7 +312,7 @@ extension LedgerStore {
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
-    public static let readTools: Set<String> = ["read_reference_conversation", "get_current_location"]
+    public static let readTools: Set<String> = ["read_reference_conversation", "get_current_location", "query_expenses", "get_expense", "calculate"]
 
     enum ProposalOutcome {
         case accepted(MessageKind, targetLedgerId: EntityID?)

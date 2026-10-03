@@ -113,7 +113,10 @@ export class MemoryStore implements HarnessStore {
     this.run(commit.runId);
     const key = `${commit.assistantMessageId}|${commit.toolCallId}`;
     const stored = this.executions.get(key);
-    if (stored) return stored;
+    if (stored) {
+      if (commit.recoveredRunId) this.append(`recovered:${commit.assistantMessageId}:${commit.toolCallId}`, commit.recoveredRunId, commit.assistantMessageId, JSON.parse(stored.resultJSON));
+      return stored;
+    }
     const error = 'error' in commit.outcome ? commit.outcome.error : null;
     const text = error ?? ('text' in commit.outcome ? commit.outcome.text : JSON.stringify({ proposalId: String(this.nextProposal++), status: 'pending_confirmation' }));
     const result = { role: 'toolResult', toolCallId: commit.toolCallId, toolName: commit.name, content: [{ type: 'text', text }],
@@ -133,7 +136,10 @@ export class MemoryStore implements HarnessStore {
           .map(b => ({ assistantMessageId: entry.id, id: b.id, name: b.name, arguments: JSON.stringify(b.arguments) }));
       }
     }
-    return pending;
+    return pending.map(call => {
+      const saved = this.executions.get(`${call.assistantMessageId}|${call.id}`);
+      return { ...call, ...(saved ? { committedResultJSON: saved.resultJSON } : {}) };
+    });
   }
 
   async memories(ledgerId: string | null): Promise<Memory[]> {

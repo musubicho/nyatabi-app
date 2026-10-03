@@ -171,6 +171,8 @@ export interface ToolCommit {
 }
 
 export interface PendingCall {
+  /** Already durable, but missing its transcript checkpoint. Recovery must not execute it again. */
+  committedResultJSON?: string;
   assistantMessageId: string;
   id: string;
   name: string;

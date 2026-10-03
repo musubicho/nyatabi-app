@@ -136,7 +136,7 @@ test('after the first send, the expense list and plans only carry what changed',
   };
 
   const first = await turn('R1', true);
-  assert.match(first['ledger-state:expenses'], /^<expenses note="Newest first, at most 20.">\n- 1\/9 12:00 首里城门票/);
+  assert.match(first['ledger-state:expenses'], /^<expenses note="Newest first, at most 20.">\n- expense E4: 1\/9 12:00 首里城门票/);
 
   facts.expenses.push(spend('E2', '一兰拉面', 2980, '2027-01-10 00:00:00.000'));
   facts.plans.push({ id: 'PL1', ledgerId: 'L1', kind: 'sight', title: '古宇利岛', placeId: null, endPlaceId: null, startDate: null, startTime: null,
@@ -144,14 +144,14 @@ test('after the first send, the expense list and plans only carry what changed',
   const second = await turn('R2');
   assert.equal(second['ledger-state:expenses'], [
     '<expenses update="changes">',
-    '<added>', '- 1/10 09:00 一兰拉面 2980 JPY, paid by 小明, split by 1', '</added>', '</expenses>'].join('\n'));
+    '<added>', '- expense E2: 1/10 09:00 一兰拉面 2980 JPY, paid by 小明, split by 1', '</added>', '</expenses>'].join('\n'));
   assert.equal(second['ledger-state:balances'], undefined);
 
   facts.expenses = facts.expenses.filter(e => e.expense.id !== 'E1');
   const third = await turn('R3');
   assert.equal(third['ledger-state:expenses'], [
     '<expenses update="changes">',
-    '<removed>', '- 1/8 10:00 租车 18000 JPY, paid by 小明, split by 1', '</removed>', '</expenses>'].join('\n'));
+    '<removed>', '- expense E1: 1/8 10:00 租车 18000 JPY, paid by 小明, split by 1', '</removed>', '</expenses>'].join('\n'));
 
   assert.deepEqual(await turn('R4'), {});
 });
@@ -196,11 +196,6 @@ test('a list section is sent whole again once 16K characters have piled up since
   assert.match(text(far.find(c => c.source === 'ledger-state:expenses')!), /^<expenses note=/);
 });
 
-test('the system prompt says a section missing from the latest context has not changed', async () => {
-  const { chatSystemPrompt } = await import('../src/prompts/chat.ts');
-  assert.match(chatSystemPrompt('trip'), /A section missing from the latest <context> has not changed/);
-});
-
 test('a trip ledger does not offer rent, utilities or subscriptions as categories', async () => {
   const sections = await ledgerMiddleware(reader(), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
   const overview = text(sections.find(c => c.source === 'ledger-state:overview')!);
@@ -232,6 +227,7 @@ test('the overview is sent once per session; later changes only send the changed
   assert.equal(text((await turn('R3'))!), [
     '<overview_update>',
     '<members>小明, 小周</members>',
+    '<participant_refs>[{"id":"U1","name":"小明","current_user":true},{"id":"U2","name":"小周","current_user":false}]</participant_refs>',
     '<description cleared="true"/>',
     '</overview_update>',
   ].join('\n'));

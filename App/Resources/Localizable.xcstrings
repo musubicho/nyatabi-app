@@ -3086,6 +3086,22 @@
         }
       }
     },
+    "Calculating…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計算中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在计算…"
+          }
+        }
+      }
+    },
     "Calls": {
       "localizations": {
         "ja": {
@@ -11645,6 +11661,22 @@
         }
       }
     },
+    "Reading expense details…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出の詳細を読み込み中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取费用明细…"
+          }
+        }
+      }
+    },
     "Reading the home chat…": {
       "localizations": {
         "ja": {
@@ -12995,6 +13027,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索商户、地点、成员"
+          }
+        }
+      }
+    },
+    "Searching expenses…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を検索中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查询费用…"
           }
         }
       }

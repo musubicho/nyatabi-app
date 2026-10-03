@@ -80,8 +80,7 @@ test('only trips get propose_booking, with the plan schema, the expense schema a
   assert.deepEqual(tool('trip')!.parameters, bookingSchema);
   assert.deepEqual(bookingSchema.properties.booking, { ...planSchema, required: ['kind', 'title', 'startDate'], description: 'What the confirmation says.' });
   assert.deepEqual(bookingSchema.properties.payment, { ...expenseSchema, description: 'Amount already charged; omit when unpaid or paid at the property.' });
-  assert.match(chatSystemPrompt('trip'), /<tool name="propose_booking">\n<instructions>\nWhen the user shares a booking confirmation/);
-  assert.match(chatSystemPrompt('trip'), /never add a plan just for an expense\.\nBooking confirmations go to propose_booking\./);
+  assert.ok(chatSystemPrompt('trip').includes(tool('trip')!.instructions!));
   assert.doesNotMatch(chatSystemPrompt('ledger'), /propose_booking/);
 });
 

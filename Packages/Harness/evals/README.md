@@ -2,6 +2,8 @@
 
 | Script | What it measures | Run |
 |---|---|---|
+| `ledger-analysis.ts` | Query beyond 20 expenses, separate paid and borne amounts, item details, optional exact arithmetic, no tools for simple arithmetic, category totals and data-change recovery (10 cases) | `node evals/ledger-analysis.ts [results-directory]` → `results/2026-10-04-ledger-analysis-v3/` |
+| `run-ledger-analysis-bench.ts` + `run-ledger-analysis-device-bench.mjs` | Offline 100/1,000/10,000-expense shared query benchmark on Node and physical iPhone JSC; synthetic Swift bridge separately reported | `node evals/run-ledger-analysis-bench.ts`; `node evals/run-ledger-analysis-device-bench.mjs <device-UDID>` |
 | `production-push.sh` + `collect-production-push.mjs` | Physical iPhone production APNs: terminated/background app receives and opens the correct conversation, resumes the same run, and meters once | See `results/2026-10-03-apns-production/summary.md` for the complete private-environment command |
 | `production-handoff.ts` | Live deployed HTTPS/WebSocket/model relay: client local 200 vs replica 100, waiting, sync and same-run recovery; creates isolated QA credentials and revokes them | `QA_RELAY_URL=… QA_DATABASE_URL=… EVAL_MODEL=… EVAL_BASE_URL=… node evals/production-handoff.ts [results-directory]` |
 | `device-handoff.sh` | Real iPhone Cloud lifecycle against a local relay and live model: client proposal, background takeover, process restart, missing-action wait and resume | `bash evals/device-handoff.sh <device-UDID>`; setup in `verification/client-handoff/README.md` |
@@ -155,3 +157,13 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 ## Production APNs (2026-10-03)
 
 `results/2026-10-03-apns-production/`: 1 XCTest covering 2 lifecycle cases passed on a physical iPhone with production signing, Railway, real Apple production APNs and DeepSeek. Both notices accepted once; same run resumed; one request and usage per run. QA credentials revoked and original app data preserved.
+
+## Ledger analysis (2026-10-04)
+
+- `results/2026-10-04-ledger-analysis-v3/`: 10/10; previous seven-case runs retained in `ledger-analysis` and `ledger-analysis-v2`.
+- `results/2026-10-04-analysis-regression/` and `analysis-regression-repeat/`: financial, language, cache and handoff regressions; reply-style remains below target.
+- `results/2026-10-04-ledger-analysis-performance/`: initial baseline; `ledger-analysis-profile/` diagnoses hashing; `ledger-analysis-native/` verifies 84 ms totals / 214 ms borne summaries at 10,000 rows on iPhone 17; `ledger-analysis-native-cooperative/` records the final Node timer improvement. Intermediate `ledger-analysis-performance-optimized/` is retained. Measurement limits are stated in each summary.
+
+## Prompt simplification (2026-10-04)
+
+[Results and commands](results/2026-10-04-prompt-simplification/summary.md): system prompt plus tool definitions shrink 37% (home), 31% (ledger), 24% (trip) by characters. Analysis 10/10, guests 8/8, treat 7/7, location 10/10, language 6/6, booking all 7/7, expense-plan 11/12 with zero wrong links; receipt, reference and plan-change checks pass. Reply style remains 10/12. Cache: zero prefix breaks, 97.3% overall / 97.4% steady. Every suite retains raw JSON, console output, command and comparison.

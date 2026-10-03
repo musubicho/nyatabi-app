@@ -76,8 +76,9 @@ test('only trips get the plan fields and the plan instructions', () => {
       plan_date: { type: 'string', description: 'Start date yyyy-MM-dd of that plan; only when two plans share the title.' },
     },
   });
-  assert.match(chatSystemPrompt('trip'), /In a trip, set plan to the plan in <plans>/);
-  assert.doesNotMatch(chatSystemPrompt('ledger'), /set plan to/);
+  const tripInstructions = toolDefinitions('trip').find(tool => tool.name === 'propose_expense')!.instructions!;
+  assert.ok(chatSystemPrompt('trip').includes(tripInstructions));
+  assert.ok(!chatSystemPrompt('ledger').includes(tripInstructions));
 });
 
 test('recorded expenses say which plan they are for, and pending expense cards where they will go', async () => {
@@ -96,6 +97,6 @@ test('recorded expenses say which plan they are for, and pending expense cards w
   });
   const text = (source: string) => (sections.find((c: Contribution) => c.source === source)!.content[0] as { text: string }).text;
   assert.equal(text('ledger-state:expenses'),
-    '<expenses note="Newest first, at most 20.">\n- 1/10 13:10 水族馆门票 2180 JPY, paid by 小明, split by 1, for 美ら海水族館\n</expenses>');
+    '<expenses note="Newest first, at most 20.">\n- expense E1: 1/10 13:10 水族馆门票 2180 JPY, paid by 小明, split by 1, for 美ら海水族館\n</expenses>');
   assert.equal(text('ledger-state:cards'), '<cards>\n- card K1 (expense, pending): 水族馆门票 2180 JPY → 美ら海水族館\n</cards>');
 });

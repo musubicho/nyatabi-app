@@ -3,6 +3,8 @@ import { computeBalances } from '../journal.ts';
 import type { LedgerFacts, Row } from '../ports.ts';
 
 export interface ActivityRow {
+  id: string;
+  kind: 'expense' | 'transfer';
   merchant: string;
   occurredAt: string;
   timeZone: string | null;
@@ -44,6 +46,7 @@ export function activity(facts: LedgerFacts): ActivityRow[] {
       .filter(c => lineIds.has(text(c, 'lineId')) && (BigInt(text(c, 'weight')) > 0n || (c.exactMinor != null && BigInt(text(c, 'exactMinor')) > 0n)))
       .map(c => text(c, 'participantId')));
     return {
+      id: text(expense, 'id'), kind: 'expense',
       merchant: text(expense, 'merchant'), occurredAt: text(expense, 'occurredAt'), timeZone: text(expense, 'timeZone'),
       currency: text(expense, 'currency'),
       totalMinor: lines.reduce((sum, line) => sum + BigInt(text(line, 'amountMinor')), 0n),
@@ -58,6 +61,7 @@ export function activity(facts: LedgerFacts): ActivityRow[] {
     const to = name.get(text(transfer, 'toParticipantId'));
     if (from === undefined || to === undefined) continue;
     rows.push({
+      id: text(transfer, 'id'), kind: 'transfer',
       merchant: `${from} → ${to}`, occurredAt: text(transfer, 'occurredAt'), timeZone: null, currency: text(transfer, 'currency'),
       totalMinor: BigInt(text(transfer, 'amountMinor')), payerNames: from, consumerCount: 0,
       placeName: null, placeBranch: null, placeAddress: null, planTitle: null,

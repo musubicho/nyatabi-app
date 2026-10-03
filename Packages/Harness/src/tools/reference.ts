@@ -2,7 +2,7 @@ import { esc } from '../context/tags.ts';
 import { graphemeCount } from '../foundation.ts';
 import type { LedgerReader, ToolOutcome } from '../ports.ts';
 
-export const READ_TOOLS = new Set(['read_reference_conversation', 'get_current_location']);
+export const READ_TOOLS = new Set(['read_reference_conversation', 'get_current_location', 'query_expenses', 'get_expense', 'calculate']);
 
 const MAX_CHARS = 6000;
 

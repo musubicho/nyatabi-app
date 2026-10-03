@@ -5,6 +5,7 @@ import type { ModelConfig } from '../src/configuration.ts';
 import type { LedgerReader } from '../src/ports.ts';
 import { assistLedgerForm, type HarnessHost, runTurn } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
+import { analysisContext } from './support/analysisFacts.ts';
 
 const model: ModelConfig = {
   id: 'fixture', name: 'fixture', provider: 'openai', api: 'openai-completions', baseUrl: 'https://fixture.invalid/v1',
@@ -46,6 +47,47 @@ function host(store: MemoryStore, replies: Response[], requests: any[] = [], eve
 }
 
 const scope = { kind: 'ledger' as const, ledgerId: 'L1', defaultTargetId: null };
+
+test('analysis tools execute through the shared turn and persist read results without cards', async () => {
+  const store = new MemoryStore('2');
+  store.begin('analysis', 'Check the expense, its split, and my remaining daily budget.');
+  const context = analysisContext();
+  const requests: any[] = [];
+  const base = host(store, [
+    toolCall('query_expenses', { view: 'summary' }),
+    toolCall('get_expense', { expense_id: '100' }),
+    toolCall('calculate', { expression: '(10000-6328.50)/3', decimal_places: 2 }),
+    say('The remaining daily budget is 1223.83 CNY.'),
+  ], requests);
+  const result = await runTurn({ ...base, reader: context.reader }, {
+    runId: 'analysis', conversationId: '2', scope: { ...scope, ledgerId: '1' }, model, apiKey: 'k', env: context.env, recover: false,
+  }).result;
+  assert.deepEqual(result, { status: 'complete' });
+  const results = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message);
+  assert.deepEqual(results.map(r => [r.toolName, r.isError]), [['query_expenses', false], ['get_expense', false], ['calculate', false]]);
+  assert.equal(JSON.parse(results[0].content[0].text).matched_count, 3);
+  assert.equal(JSON.parse(results[1].content[0].text).expense.payments[0].money.amount, '30.00');
+  assert.equal(JSON.parse(results[2].content[0].text).value, '1223.83');
+  assert.ok(!JSON.stringify(results).includes('pending_confirmation'));
+  assert.equal(requests.length, 4);
+});
+
+test('a pending arithmetic call is recovered and a calculation error is recoverable', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', 'Verify a calculation.', 'U1');
+  await store.checkpoint('C1', 'R1', 'R1:1', JSON.stringify({ role: 'assistant', stopReason: 'toolUse', api: 'openai-completions', provider: 'openai', model: 'fixture', timestamp: 1,
+    content: [{ type: 'toolCall', id: 'calculate-1', name: 'calculate', arguments: { expression: '1/0' } }] }));
+  store.runs.get('R1')!.status = 'failed';
+  store.runs.set('R2', { id: 'R2', userMessageId: 'U1', status: 'running', createdAt: 1 });
+  const result = await runTurn(host(store, [toolCall('calculate', { expression: '1/3', decimal_places: 2 }), say('0.33')]),
+    { runId: 'R2', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: true }).result;
+  assert.deepEqual(result, { status: 'complete' });
+  const results = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message);
+  assert.equal(JSON.parse(results[0].content[0].text).code, 'division_by_zero');
+  assert.equal(results[0].isError, true);
+  assert.equal(JSON.parse(results[1].content[0].text).value, '0.33');
+  assert.equal(results[1].isError, false);
+});
 
 test('runTurn seals context, validates and commits a proposal, then prepares the next turn', async () => {
   const store = new MemoryStore('C1');
@@ -175,18 +217,18 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   const trip = await system(true, 'ledger');
   assert.match(trip.prompt, /This ledger is a trip/);
   assert.match(trip.prompt, /<tool name="propose_plans">/);
-  assert.deepEqual(trip.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking']);
+  assert.deepEqual(trip.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
   assert.doesNotMatch(trip.prompt, /read_reference_conversation/);
   const fromHome = await system(true, 'ledger', true);
-  assert.deepEqual(fromHome.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'read_reference_conversation', 'propose_plans', 'propose_plan_changes', 'propose_booking']);
+  assert.deepEqual(fromHome.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'read_reference_conversation', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
   assert.match(fromHome.prompt, /<tool name="read_reference_conversation">/);
   const flat = await system(false, 'ledger');
   assert.doesNotMatch(flat.prompt, /This ledger is a trip|propose_plans/);
   assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
-  assert.deepEqual(flat.tools, ['get_current_location', 'propose_expense', 'propose_repayment']);
+  assert.deepEqual(flat.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'query_expenses', 'get_expense', 'calculate']);
   const home = await system(false, 'home');
   assert.doesNotMatch(home.prompt, /receipt|propose_expense/);
-  assert.deepEqual(home.tools, ['get_current_location', 'propose_ledger']);
+  assert.deepEqual(home.tools, ['get_current_location', 'propose_ledger', 'calculate']);
 });
 
 test('the model can read further back in the home chat the ledger came from', async () => {
@@ -279,4 +321,24 @@ test('compaction appends an instruction to the session as it stands, so the pref
   assert.match(text, /^<compaction_request>\nThis conversation is being compacted\. Write a summary that replaces every message before the user message stamped <sent_at>2026-09-2\d \w{3} \d\d:\d\d \+09:00<\/sent_at>/);
   assert.match(text, /Never say whether a card is pending, confirmed or dismissed/);
   assert.match(JSON.stringify(after.messages), /<history_summary through=\\"\d+\\"[^>]*>\\n五轮闲聊，没有待办。\\n<\/history_summary>/);
+});
+
+test('recovery reuses a committed query even when its original ledger is no longer accessible', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', 'Read the totals.', 'U1');
+  const argumentsJSON = JSON.stringify({ view: 'summary' });
+  await store.checkpoint('C1', 'R1', 'R1:1', JSON.stringify({ role: 'assistant', stopReason: 'toolUse', timestamp: 1,
+    content: [{ type: 'toolCall', id: 'query-1', name: 'query_expenses', arguments: JSON.parse(argumentsJSON) }] }));
+  const saved = await store.commitToolExecution({ conversationId: 'C1', runId: 'R1', assistantMessageId: 'R1:1', toolCallId: 'query-1',
+    name: 'query_expenses', arguments: argumentsJSON, outcome: { text: '{"snapshot_id":"original","matched_count":31}' } });
+  store.runs.get('R1')!.status = 'failed';
+  store.runs.set('R2', { id: 'R2', userMessageId: 'U1', status: 'running', createdAt: 1 });
+  let conversationReads = 0;
+  const unavailable = { ...reader, conversation: async () => { conversationReads++; throw new Error('ledger unavailable'); } };
+  const result = await runTurn({ ...host(store, [say('31 expenses.')]), reader: unavailable },
+    { runId: 'R2', conversationId: 'C1', scope: { kind: 'home', ledgerId: null, defaultTargetId: null }, model, apiKey: 'k', env, recover: true }).result;
+  assert.deepEqual(result, { status: 'complete' });
+  assert.equal(conversationReads, 0);
+  const recovered = store.transcript.find(e => e.id === 'recovered:R1:1:query-1')!;
+  assert.deepEqual(recovered.message, JSON.parse(saved.resultJSON));
 });

@@ -44,7 +44,7 @@ export const proposeLedgerSchema = {
   },
 };
 
-const ledgerInstructions = `Use for a new trip or gathering. It creates a pending card; after the card appears, never say the ledger is created. members lists companions only, never the user. When <home> says the user's name is unknown, ask how to address them first and put the answer in myName. For a trip, set timeZone from the destination. Fill stays only when the user said which nights they stay where; never invent stays.`;
+const ledgerInstructions = `Use for a new trip or gathering. When <home> says the user's name is unknown, ask how to address them and set myName. For trips, infer timeZone from the destination and include stays only when the user supplied nights and areas.`;
 
 export const proposeLedgerDefinition: ToolDefinition = {
   name: 'propose_ledger',

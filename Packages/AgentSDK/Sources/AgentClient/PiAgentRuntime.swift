@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import JavaScriptCore
 
 /// One runtime per conversation. The handler returns JSON and must commit checkpoints/tools before returning.
@@ -137,6 +138,9 @@ private final class PiRuntimeWorker: @unchecked Sendable {
         }
         let clearTimer: @convention(block) (Int) -> Void = { [weak self] id in self?.timers.removeValue(forKey: id)?.cancel() }
         let encode: @convention(block) (String) -> [NSNumber] = { $0.utf8.map { NSNumber(value: $0) } }
+        let sha256: @convention(block) (String) -> String = { text in
+            SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+        }
         let decode: @convention(block) ([NSNumber], Bool) -> String? = { numbers, fatal in
             let bytes = numbers.map(\.uint8Value)
             return fatal ? String(bytes: bytes, encoding: .utf8) : String(decoding: bytes, as: UTF8.self)
@@ -151,7 +155,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
             ("nativeCall", call as Any), ("nativeCancelCall", cancelCall as Any),
             ("nativeFetch", fetch as Any), ("nativeCancelHTTP", cancelHTTP as Any), ("nativeResumeHTTP", resumeHTTP as Any),
             ("nativeTimer", timer as Any), ("nativeClearTimer", clearTimer as Any),
-            ("nativeEncode", encode as Any), ("nativeDecode", decode as Any), ("nativeFinish", finish as Any),
+            ("nativeSHA256", sha256 as Any), ("nativeEncode", encode as Any), ("nativeDecode", decode as Any), ("nativeFinish", finish as Any),
         ] { js.setObject(block, forKeyedSubscript: name as NSString) }
         js.evaluateScript(script, withSourceURL: source)
         if let exception = js.exception { throw PiRuntimeError.message(exception.toString() ?? "JS bootstrap failed") }

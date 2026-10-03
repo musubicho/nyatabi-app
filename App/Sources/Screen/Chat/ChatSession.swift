@@ -137,6 +137,9 @@ final class ChatSession {
         case "propose_booking": String(localized: "Preparing the booking…")
         case "read_reference_conversation": String(localized: "Reading the home chat…")
         case "get_current_location": String(localized: "Finding nearby places…")
+        case "query_expenses": String(localized: "Searching expenses…")
+        case "get_expense": String(localized: "Reading expense details…")
+        case "calculate": String(localized: "Calculating…")
         default: String(localized: "Preparing the expense…")
         }
     }

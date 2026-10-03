@@ -17,6 +17,7 @@ export const native = globalThis as typeof globalThis & {
   nativeTimer(id: number, milliseconds: number): void;
   nativeClearTimer(id: number): void;
   nativeEncode(text: string): number[];
+  nativeSHA256(text: string): string;
   nativeDecode(bytes: number[], fatal: boolean): string | null;
   nativeFinish(runId: string, json: string): void;
 };

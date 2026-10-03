@@ -4,6 +4,7 @@ import { checkPipeline } from '../parity/pipeline.ts';
 import { checkPrompts } from '../parity/prompts.ts';
 import type { Fixture } from '../parity/support.ts';
 import { checkTools } from '../parity/tools.ts';
+import { checkAnalysis } from '../parity/analysis.ts';
 
 declare const read: (path: string) => string;
 declare const print: (...values: unknown[]) => void;
@@ -28,6 +29,9 @@ const checks: [string, (fixture: Fixture) => string[] | Promise<string[]>][] = [
 (async () => {
   const [root] = (globalThis as unknown as { arguments: string[] }).arguments;
   let failed = 0;
+  const analysisFailures = await checkAnalysis();
+  failed += analysisFailures.length;
+  print(`${analysisFailures.length ? '✖' : '✔'} ledger analysis${analysisFailures.length ? '\n' + analysisFailures.join('\n') : ''}`);
   for (const locale of ['en-US', 'en-CN', 'en-JP']) {
     for (const [file, check] of checks) {
       const failures = await check(JSON.parse(read(`${root}/${locale}/${file}.json`)));

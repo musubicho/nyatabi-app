@@ -20,10 +20,15 @@ import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
 import { ledgerSchema, planSchema, type ToolDefinition, toolDefinitions } from './tools/definitions/index.ts';
-import { READ_TOOLS, readReference } from './tools/reference.ts';
+import { readReference } from './tools/reference.ts';
+import { calculate } from './tools/calculate.ts';
+import { queryExpenses, getExpense } from './tools/expenses.ts';
+import { readResult } from './tools/readResult.ts';
 import { decodeLedgerProposal, decodePlanDraft, validateTool } from './tools/validate.ts';
 
 export interface HarnessHost {
+  /** UTF-8 SHA-256 as lowercase hex; hosts may accelerate snapshot hashing. */
+  sha256?(text: string): string;
   store: HarnessStore;
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
@@ -172,7 +177,12 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const context = { reader, env, conversationId };
   let locationRequest: Promise<UserLocation> | undefined;
   const resolve = async (name: string, args: unknown, toolCallId: string) => {
-    if (name !== 'get_current_location') return READ_TOOLS.has(name) ? readReference(args, reader, conversationId) : validateTool(name, args, context);
+    const queryContext = { ...context, ledgerId: scope.kind === 'ledger' ? scope.ledgerId : null, signal: controller.signal, sha256: host.sha256 };
+    if (name === 'calculate') return readResult(() => calculate(args));
+    if (name === 'query_expenses') return readResult(() => queryExpenses(args, queryContext));
+    if (name === 'get_expense') return readResult(() => getExpense(args, queryContext));
+    if (name === 'read_reference_conversation') return readReference(args, reader, conversationId);
+    if (name !== 'get_current_location') return validateTool(name, args, context);
     if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length) return { error: '定位工具不接受参数' };
     locationRequest ??= host.requestLocation?.(toolCallId, controller.signal) ?? Promise.resolve({ status: 'unavailable' });
     return { text: locationText(parseUserLocation(await locationRequest), Date.now(), true) };
@@ -181,7 +191,10 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     try {
       if (request.recover) {
         for (const pending of await store.pendingCalls(conversationId)) {
-          const outcome = await resolve(pending.name, JSON.parse(pending.arguments), pending.id);
+          const saved = pending.committedResultJSON ? JSON.parse(pending.committedResultJSON) : null;
+          const savedText = saved?.content.filter((block: { type: string }) => block.type === 'text').map((block: { text: string }) => block.text).join('\n');
+          const outcome = saved ? (saved.isError ? { error: savedText } : { text: savedText })
+            : await resolve(pending.name, JSON.parse(pending.arguments), pending.id);
           await store.commitToolExecution({ conversationId, runId, assistantMessageId: pending.assistantMessageId, toolCallId: pending.id,
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }

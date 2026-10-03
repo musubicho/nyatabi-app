@@ -294,7 +294,11 @@ extension LedgerStore {
     public func harnessPendingCalls(conversationId: String) throws -> [[String: Any]] {
         try writer.read { db in
             try Self.pendingCalls(Self.contextEntries(Self.transcript(db, EntityID(conversationId) ?? EntityID(rawValue: 0)))).map { source, call in
-                ["assistantMessageId": source.id, "id": call.id, "name": call.name, "arguments": call.arguments]
+                var pending: [String: Any] = ["assistantMessageId": source.id, "id": call.id, "name": call.name, "arguments": call.arguments]
+                if let execution = try Self.execution(db, EntityID(conversationId) ?? EntityID(rawValue: 0), source.id, call.id) {
+                    pending["committedResultJSON"] = execution.resultJSON
+                }
+                return pending
             }
         }
     }
