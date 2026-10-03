@@ -48,7 +48,7 @@ struct DebugGalleryView: View {
             List { content(fixtures) }
                 .listStyle(.insetGrouped)
         } else {
-            ContentUnavailableView("没有账本数据", systemImage: "tray", description: Text("先在调试页「重置示例数据」"))
+            ContentUnavailableView("No ledger data", systemImage: "tray", description: Text("Reset the sample data on the Debug page first."))
         }
     }
 
@@ -56,22 +56,22 @@ struct DebugGalleryView: View {
     private func content(_ f: DebugFixtures) -> some View {
         switch gallery {
         case .balance:
-            Section("正常") { BalanceCardView(settlement: f.settlement, myParticipantId: f.me) }
-            Section("缺少汇率") { BalanceCardView(settlement: f.settlement.with { $0.missingRates = ["USD", "HKD"] }, myParticipantId: f.me) }
-            Section("我应收") { BalanceCardView(settlement: f.settlement, myParticipantId: f.settlement.rows.max { $0.net.minor < $1.net.minor }?.participantId) }
-            Section("全部结清") {
+            Section("Normal") { BalanceCardView(settlement: f.settlement, myParticipantId: f.me) }
+            Section("Exchange rate missing") { BalanceCardView(settlement: f.settlement.with { $0.missingRates = ["USD", "HKD"] }, myParticipantId: f.me) }
+            Section("You're owed") { BalanceCardView(settlement: f.settlement, myParticipantId: f.settlement.rows.max { $0.net.minor < $1.net.minor }?.participantId) }
+            Section("Everyone's settled up") {
                 BalanceCardView(settlement: f.settlement.with { s in s.rows = s.rows.map { row in var row = row; row.net.minor = 0; return row } }, myParticipantId: f.me)
             }
-            Section("空账本") { BalanceCardView(settlement: Settlement(currency: "CNY", rows: [], missingRates: []), myParticipantId: nil) }
+            Section("Empty ledger") { BalanceCardView(settlement: Settlement(currency: "CNY", rows: [], missingRates: []), myParticipantId: nil) }
         case .expenseRow:
-            Section("多人 / 个人 / 外币") {
+            Section("Group / personal / foreign currency") {
                 ForEach(f.rows, id: \.id) { ExpenseRowView(row: $0) }
             }
             if let first = f.rows.first {
-                Section("超长商户名") {
+                Section("Very long merchant name") {
                     ExpenseRowView(row: first.with { $0.merchant = "ごちそう焼むすび おにまる 京都四条河原町店 特別限定セット 期間限定" })
                 }
-                Section("0 人承担") {
+                Section("Split among 0 people") {
                     ExpenseRowView(row: first.with { $0.consumerCount = 0 })
                 }
             }
@@ -88,16 +88,16 @@ struct DebugGalleryView: View {
                 }
             }
         case .chat:
-            Section("用户") {
+            Section("User") {
                 UserBubbleView(text: "晚饭 9700 日元，百合付的，四人分")
                 UserBubbleView(text: "短")
             }
-            Section("新旅行卡片") {
+            Section("New trip card") {
                 LedgerProposalCardView(state: .pending, proposal: try? JSONDecoder().decode(LedgerProposal.self, from: Data("""
                     {"name":"冲绳 5 日","members":["阿猫","小林"],"currency":"JPY","settlementCurrency":"CNY","startsOn":"2026-10-12","endsOn":"2026-10-16","cover":"beach"}
                     """.utf8)), onAccept: {}, onRevise: {}, onOpen: {})
             }
-            Section("助手") {
+            Section("Assistant") {
                 VStack(spacing: 4) {
                     AssistantBubbleView(text: "这周一共 **38,200 円**", isLast: false)
                     AssistantBubbleView(text: "大头是周二的温泉旅馆，占了一半多", isFirst: false, isLast: false)
@@ -105,18 +105,18 @@ struct DebugGalleryView: View {
                 }
                 AssistantBubbleView(text: "按类别：\n- 住宿 24000\n- 餐饮 6400")
             }
-            Section("失败") {
+            Section("Failed") {
                 FailedMessageView(segments: [], error: "HTTP 401: invalid api key", onRetry: {})
                 FailedMessageView(segments: ["已经输出的一部分内容……"], error: "已停止", onRetry: {})
                 FailedMessageView(segments: [], error: "compactionInvalid", onRetry: {})
             }
-            Section("状态") {
+            Section("Status") {
                 AgentStatusView(status: .thinking)
                 AgentStatusView(status: .compacting)
                 AgentStatusView(status: .working("正在生成记账卡片…"))
                 CompactionDividerView()
             }
-            Section("记忆") {
+            Section("Memories") {
                 UserBubbleView(text: "我不吃牛肉，Alice 也是。还有别排太早的行程")
                 MemoryWrittenView(items: [
                     MemoryNotice(id: "a", op: "add", text: "不吃牛肉", feature: "diet.avoid", dimension: "diet", lifetime: "long", source: "stated"),
@@ -151,14 +151,14 @@ struct DebugGalleryView: View {
             EmptyView()
         case .mapPreview:
             if let single = f.mapPins.first(where: { $0.expenses.count == 1 }) {
-                Section("单笔") {
+                Section("Single expense") {
                     MapPreviewCard(pin: single, settlementCurrency: f.ledger.settlementCurrency, rates: f.rates, onSelectExpense: { _ in })
                         .listRowInsets(EdgeInsets(top: Spacing.s, leading: 0, bottom: 0, trailing: 0))
                         .listRowBackground(Color.clear)
                 }
             }
             if let multi = f.mapPins.first(where: { $0.expenses.count > 1 }) {
-                Section("多笔") {
+                Section("Multiple expenses") {
                     MapPreviewCard(pin: multi, settlementCurrency: f.ledger.settlementCurrency, rates: f.rates, onSelectExpense: { _ in })
                         .listRowInsets(EdgeInsets(top: Spacing.s, leading: 0, bottom: 0, trailing: 0))
                         .listRowBackground(Color.clear)

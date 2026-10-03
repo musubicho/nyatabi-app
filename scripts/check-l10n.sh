@@ -5,7 +5,7 @@ cd "$ROOT"
 
 if [ "$1" = "--sync" ]; then
   BUILD="${DERIVED_DATA:-$ROOT/DerivedData}/Build/Intermediates.noindex"
-  debug=$(cd App/Sources/Screen/Debug && ls *.swift | grep -v LocalAISettingsView | sed 's/\.swift$/.stringsdata/')
+  debug=DebugViewController.stringsdata
   sync() {
     files=$(find "$BUILD/$2" -name '*.stringsdata' ! -name 'ExtractedAppShortcutsMetadata.stringsdata' 2>/dev/null | grep -v -F "$debug")
     [ -n "$files" ] || { echo "no .stringsdata under $2; build first" >&2; exit 1; }

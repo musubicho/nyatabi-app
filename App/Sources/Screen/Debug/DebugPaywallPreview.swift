@@ -27,17 +27,17 @@ struct DebugPaywallPreview: View {
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: Spacing.s) {
                     Button {} label: {
-                        Text(credits ? "购买 100 张 · ¥6.00" : yearly ? "订阅年付" : "订阅月付").frame(maxWidth: .infinity)
+                        Text(credits ? "Buy 100 · \("¥6.00")" : yearly ? "Yearly" : "Monthly").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glass(.regular.tint(Color.accentColor))).controlSize(.large).foregroundStyle(.white).fontWeight(.semibold)
-                    Text(credits ? "恢复购买" : "到期自动续费，可随时在系统设置中取消").font(.footnote).foregroundStyle(.secondary)
+                    Text(credits ? "Restore Purchases" : "Renews monthly; cancel anytime").font(.footnote).foregroundStyle(.secondary)
                     CrossSellLink(toCredits: !credits) { credits.toggle() }
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.top, Spacing.m)
             }
             .background(Color.pageBackground)
-            .navigationTitle("预览 · 已登录")
+            .navigationTitle("Preview · Signed In")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

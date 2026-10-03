@@ -360,6 +360,18 @@
             "state": "new",
             "value": "%1$@ · cursor %2$lld · pending %3$lld"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · カーソル %2$lld · 未送信 %3$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 游标 %2$lld · 待上传 %3$lld"
+          }
         }
       }
     },
@@ -1055,7 +1067,22 @@
         }
       }
     },
-    "%lld scenarios": {},
+    "%lld scenarios": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件のシナリオ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个场景"
+          }
+        }
+      }
+    },
     "%lld selected · %@": {
       "localizations": {
         "en": {
@@ -1263,7 +1290,6 @@
     "0": {
       "shouldTranslate": false
     },
-    "0 人承担": {},
     "1 %@ =": {
       "shouldTranslate": false
     },
@@ -1414,7 +1440,22 @@
         }
       }
     },
-    "AI context": {},
+    "AI context": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI コンテキスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 上下文"
+          }
+        }
+      }
+    },
     "AI is temporarily unavailable": {
       "localizations": {
         "ja": {
@@ -2330,6 +2371,22 @@
         }
       }
     },
+    "Assistant": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手"
+          }
+        }
+      }
+    },
     "Auto-Clean": {
       "localizations": {
         "ja": {
@@ -2362,7 +2419,22 @@
         }
       }
     },
-    "Backdrop": {},
+    "Backdrop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景"
+          }
+        }
+      }
+    },
     "Balance": {
       "localizations": {
         "ja": {
@@ -2717,7 +2789,22 @@
         }
       }
     },
-    "By Region": {},
+    "By Region": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域別"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按地区"
+          }
+        }
+      }
+    },
     "By Share": {
       "localizations": {
         "ja": {
@@ -3169,7 +3256,22 @@
         }
       }
     },
-    "Chat QA": {},
+    "Chat QA": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット QA"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话测试"
+          }
+        }
+      }
+    },
     "Chats": {
       "localizations": {
         "ja": {
@@ -3618,7 +3720,22 @@
         }
       }
     },
-    "Cloud photos": {},
+    "Cloud photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドの写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端照片"
+          }
+        }
+      }
+    },
     "Cloud photos download again when you open the chat, which needs a connection. Photos and receipts only on this iPhone aren't affected.": {
       "localizations": {
         "ja": {
@@ -3795,7 +3912,22 @@
         }
       }
     },
-    "Components": {},
+    "Components": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンポーネント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "组件"
+          }
+        }
+      }
+    },
     "Confirm": {
       "localizations": {
         "ja": {
@@ -3972,7 +4104,22 @@
         }
       }
     },
-    "Copy Report": {},
+    "Copy Report": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートをコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制报告"
+          }
+        }
+      }
+    },
     "Couldn't add the plans": {
       "localizations": {
         "ja": {
@@ -4629,7 +4776,22 @@
         }
       }
     },
-    "Database": {},
+    "Database": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データベース"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据库"
+          }
+        }
+      }
+    },
     "Date": {
       "localizations": {
         "ja": {
@@ -5068,7 +5230,22 @@
         }
       }
     },
-    "Developer Mode": {},
+    "Developer Mode": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開発者モード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者模式"
+          }
+        }
+      }
+    },
     "Developer mode on": {
       "localizations": {
         "ja": {
@@ -5395,6 +5572,22 @@
         }
       }
     },
+    "Empty ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空の帳簿"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空账本"
+          }
+        }
+      }
+    },
     "End": {
       "localizations": {
         "ja": {
@@ -5443,7 +5636,22 @@
         }
       }
     },
-    "Environment": {},
+    "Environment": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "環境"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环境"
+          }
+        }
+      }
+    },
     "European Central Bank · %@": {
       "localizations": {
         "ja": {
@@ -5540,7 +5748,22 @@
         }
       }
     },
-    "Everything here renders from an in-memory sample ledger, never your data.": {},
+    "Everything here renders from an in-memory sample ledger, never your data.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここはすべてメモリ上のサンプル帳簿から表示され、あなたのデータは使いません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里的内容都来自内存里的示例账本，不会用到你的数据。"
+          }
+        }
+      }
+    },
     "Excel export": {
       "localizations": {
         "ja": {
@@ -5749,7 +5972,22 @@
         }
       }
     },
-    "Export Database…": {},
+    "Export Database…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データベースを書き出す…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出数据库…"
+          }
+        }
+      }
+    },
     "Export Excel Spreadsheet": {
       "localizations": {
         "ja": {
@@ -5798,7 +6036,22 @@
         }
       }
     },
-    "Export shares a copy of the SQLite file.": {},
+    "Export shares a copy of the SQLite file.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出すと SQLite ファイルのコピーを共有します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出会分享一份 SQLite 文件副本。"
+          }
+        }
+      }
+    },
     "Exported": {
       "localizations": {
         "ja": {
@@ -5831,7 +6084,22 @@
         }
       }
     },
-    "File size": {},
+    "File size": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサイズ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件大小"
+          }
+        }
+      }
+    },
     "Fill It In Myself": {
       "localizations": {
         "ja": {
@@ -6264,6 +6532,22 @@
         }
       }
     },
+    "Group / personal / foreign currency": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数人 / 個人 / 外貨"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多人 / 个人 / 外币"
+          }
+        }
+      }
+    },
     "Guest": {
       "localizations": {
         "ja": {
@@ -6328,7 +6612,22 @@
         }
       }
     },
-    "HLC": {},
+    "HLC": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HLC"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HLC"
+          }
+        }
+      }
+    },
     "Hamster": {
       "localizations": {
         "ja": {
@@ -8326,6 +8625,22 @@
         }
       }
     },
+    "Multiple expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多笔"
+          }
+        }
+      }
+    },
     "Musubi can help you a bit more": {
       "localizations": {
         "ja": {
@@ -8591,6 +8906,22 @@
         }
       }
     },
+    "New trip card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい旅行カード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新旅行卡片"
+          }
+        }
+      }
+    },
     "New trips and ledgers add you as a member with this name; ones you've already joined keep the old name. Your avatar updates everywhere.": {
       "localizations": {
         "ja": {
@@ -8789,6 +9120,22 @@
         }
       }
     },
+    "No ledger data": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿データがありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有账本数据"
+          }
+        }
+      }
+    },
     "No lodging added yet": {
       "localizations": {
         "ja": {
@@ -8977,6 +9324,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
           }
         }
       }
@@ -9734,7 +10097,22 @@
         }
       }
     },
-    "Pages": {},
+    "Pages": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面"
+          }
+        }
+      }
+    },
     "Paid By": {
       "localizations": {
         "ja": {
@@ -10093,7 +10471,22 @@
         }
       }
     },
-    "Photos on this iPhone": {},
+    "Photos on this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone の写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机照片"
+          }
+        }
+      }
+    },
     "Pick on Map": {
       "localizations": {
         "ja": {
@@ -10462,6 +10855,22 @@
         }
       }
     },
+    "Preview · Signed In": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレビュー · サインイン済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览 · 已登录"
+          }
+        }
+      }
+    },
     "Previous Guests": {
       "localizations": {
         "ja": {
@@ -10686,7 +11095,22 @@
         }
       }
     },
-    "Read-only. Clearing stays in Settings › Storage.": {},
+    "Read-only. Clearing stays in Settings › Storage.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り専用です。削除は「設定 › ストレージ」で行います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读。清理仍在「设置 › 存储空间」。"
+          }
+        }
+      }
+    },
     "Reading the home chat…": {
       "localizations": {
         "ja": {
@@ -10767,7 +11191,22 @@
         }
       }
     },
-    "Receipt originals": {},
+    "Receipt originals": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートの原本"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小票原图"
+          }
+        }
+      }
+    },
     "Receipt photos don't sync; the expense and split already have.": {
       "localizations": {
         "ja": {
@@ -11090,7 +11529,22 @@
         }
       }
     },
-    "Rejected actions": {},
+    "Rejected actions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒否された action"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被拒收的 action"
+          }
+        }
+      }
+    },
     "Reload": {
       "localizations": {
         "ja": {
@@ -11315,6 +11769,22 @@
         }
       }
     },
+    "Reset the sample data on the Debug page first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先にデバッグページでサンプルデータをリセットしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在调试页重置示例数据。"
+          }
+        }
+      }
+    },
     "Resets %@": {
       "localizations": {
         "ja": {
@@ -11347,7 +11817,22 @@
         }
       }
     },
-    "Restart the app to switch servers. Shared ledgers become local ledgers on this iPhone; share them again to upload.": {},
+    "Restart the app to switch servers. Shared ledgers become local ledgers on this iPhone; share them again to upload.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App を再起動するとサーバーが切り替わります。共有帳簿はこの iPhone のローカル帳簿になり、もう一度共有するとアップロードされます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启 App 后切换服务器。共享账本会变成本机的本地账本，重新共享即可上传。"
+          }
+        }
+      }
+    },
     "Restore": {
       "localizations": {
         "ja": {
@@ -11572,7 +12057,22 @@
         }
       }
     },
-    "Run All": {},
+    "Run All": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて実行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部运行"
+          }
+        }
+      }
+    },
     "Sailor Uniform": {
       "localizations": {
         "ja": {
@@ -11805,7 +12305,22 @@
         }
       }
     },
-    "Screens": {},
+    "Screens": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "界面"
+          }
+        }
+      }
+    },
     "Search for Place Again": {
       "localizations": {
         "ja": {
@@ -12062,8 +12577,38 @@
         }
       }
     },
-    "Server URL (empty = default)": {},
-    "Server changes apply after restarting the app.": {},
+    "Server URL (empty = default)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー URL（空欄でデフォルト）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器地址（留空为默认）"
+          }
+        }
+      }
+    },
+    "Server changes apply after restarting the app.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーの変更は App の再起動後に反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改服务器后重启 App 生效。"
+          }
+        }
+      }
+    },
     "Service": {
       "localizations": {
         "ja": {
@@ -12246,7 +12791,22 @@
         }
       }
     },
-    "Shared Ledgers": {},
+    "Shared Ledgers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有帳簿"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享账本"
+          }
+        }
+      }
+    },
     "Shared by %@": {
       "localizations": {
         "ja": {
@@ -12733,6 +13293,22 @@
         }
       }
     },
+    "Single expense": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单笔"
+          }
+        }
+      }
+    },
     "Solo": {
       "localizations": {
         "ja": {
@@ -12933,6 +13509,22 @@
         }
       }
     },
+    "Split among 0 people": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0人で負担"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 人承担"
+          }
+        }
+      }
+    },
     "Split by amount": {
       "localizations": {
         "ja": {
@@ -13099,7 +13691,22 @@
         }
       }
     },
-    "Status": {},
+    "Status": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状態"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态"
+          }
+        }
+      }
+    },
     "Stay %lld nights": {
       "localizations": {
         "en": {
@@ -13278,9 +13885,54 @@
         }
       }
     },
-    "Sync": {},
-    "Sync Now": {},
-    "Sync log compares each entity's latest action with its rows. Discarded ledgers are skipped.": {},
+    "Sync": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同期"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步"
+          }
+        }
+      }
+    },
+    "Sync Now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ同期"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即同步"
+          }
+        }
+      }
+    },
+    "Sync log compares each entity's latest action with its rows. Discarded ledgers are skipped.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同期ログは各エンティティの最新 action と行を照合します。破棄された帳簿はスキップします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步日志会把每个实体最新的 action 和数据行对比，已丢弃的账本会跳过。"
+          }
+        }
+      }
+    },
     "System Cache": {
       "localizations": {
         "ja": {
@@ -14167,7 +14819,22 @@
         }
       }
     },
-    "Token": {},
+    "Token": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
     "Total": {
       "localizations": {
         "ja": {
@@ -14552,7 +15219,22 @@
         }
       }
     },
-    "Turning it off resets AI source, server and login backdrop, then hides this page. Tap the Home wordmark 5 times to turn it on again.": {},
+    "Turning it off resets AI source, server and login backdrop, then hides this page. Tap the Home wordmark 5 times to turn it on again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると AI ソース、サーバー、ログイン画面の背景をリセットし、このページを隠します。ホームのロゴを 5 回タップすると再びオンになります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭后会重置 AI 来源、服务器和登录页背景，并隐藏此页面。在首页连点标志 5 次可重新打开。"
+          }
+        }
+      }
+    },
     "Typing": {
       "localizations": {
         "ja": {
@@ -14875,6 +15557,22 @@
         }
       }
     },
+    "User": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ユーザー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户"
+          }
+        }
+      }
+    },
     "Valid for 7 days; anyone in the group chat can join": {
       "localizations": {
         "ja": {
@@ -14903,6 +15601,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本"
+          }
+        }
+      }
+    },
+    "Very long merchant name": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "とても長い店名"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超长商户名"
           }
         }
       }
@@ -15828,7 +16542,22 @@
         }
       }
     },
-    "actor %@": {},
+    "actor %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actor %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actor %@"
+          }
+        }
+      }
+    },
     "another member": {
       "localizations": {
         "ja": {
@@ -16221,30 +16950,7 @@
     },
     "≈ %@": {
       "shouldTranslate": false
-    },
-    "先在调试页「重置示例数据」": {},
-    "全部结清": {},
-    "到期自动续费，可随时在系统设置中取消": {},
-    "助手": {},
-    "单笔": {},
-    "多人 / 个人 / 外币": {},
-    "多笔": {},
-    "失败": {},
-    "恢复购买": {},
-    "我应收": {},
-    "新旅行卡片": {},
-    "正常": {},
-    "没有账本数据": {},
-    "状态": {},
-    "用户": {},
-    "空账本": {},
-    "缺少汇率": {},
-    "订阅年付": {},
-    "订阅月付": {},
-    "记忆": {},
-    "购买 100 张 · ¥6.00": {},
-    "超长商户名": {},
-    "预览 · 已登录": {}
+    }
   },
   "version": "1.0"
 }
