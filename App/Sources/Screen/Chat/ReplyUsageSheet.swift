@@ -33,7 +33,7 @@ struct ReplyUsageSheet: View {
                         }
                     }
                     .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-                    if reply.cold, let first = reply.rows.first {
+                    if reply.cold, let first = reply.requests.first {
                         Text("Cold: the first request wrote \(first.requestCacheWrite) tokens to cache.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)

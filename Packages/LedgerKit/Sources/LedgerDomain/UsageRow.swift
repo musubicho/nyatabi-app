@@ -41,6 +41,7 @@ public struct UsageRow: Hashable, Sendable, Codable {
     public var hitRate: Double? { UsageMath.ratio(requestCacheRead, requestTokens) }
     public var startedAt: Date { createdAt.addingTimeInterval(-Double(durationMs ?? 0) / 1000) }
     public var outputSpeed: Double? { UsageMath.speed([self]) }
+    public var isModelRequest: Bool { kind != "jev" && kind != "memory" }
 }
 
 public struct UsageReply: Hashable, Sendable {
@@ -49,16 +50,17 @@ public struct UsageReply: Hashable, Sendable {
     public init(rows: [UsageRow]) { self.rows = rows }
 
     public var runId: String? { rows.first?.runId }
-    public var startedAt: Date { rows.map(\.startedAt).min() ?? .distantPast }
-    public var endedAt: Date { rows.map(\.createdAt).max() ?? .distantPast }
-    public var elapsed: TimeInterval? { rows.contains { $0.durationMs != nil } ? endedAt.timeIntervalSince(startedAt) : nil }
-    public var ttftMs: Int? { rows.first?.ttftMs }
-    public var cold: Bool { rows.first?.cold ?? false }
-    public var output: Int { rows.reduce(0) { $0 + $1.output } }
-    public var requestTokens: Int { rows.reduce(0) { $0 + $1.requestTokens } }
+    public var requests: [UsageRow] { rows.filter(\.isModelRequest) }
+    public var startedAt: Date { requests.map(\.startedAt).min() ?? .distantPast }
+    public var endedAt: Date { requests.map(\.createdAt).max() ?? .distantPast }
+    public var elapsed: TimeInterval? { requests.contains { $0.durationMs != nil } ? endedAt.timeIntervalSince(startedAt) : nil }
+    public var ttftMs: Int? { requests.first?.ttftMs }
+    public var cold: Bool { requests.first?.cold ?? false }
+    public var output: Int { requests.reduce(0) { $0 + $1.output } }
+    public var requestTokens: Int { requests.reduce(0) { $0 + $1.requestTokens } }
     public var costMicros: Int? { UsageMath.cost(rows) }
-    public var hitRate: Double? { UsageMath.ratio(rows.reduce(0) { $0 + $1.requestCacheRead }, requestTokens) }
-    public var outputSpeed: Double? { UsageMath.speed(rows) }
+    public var hitRate: Double? { UsageMath.hitRate(requests) }
+    public var outputSpeed: Double? { UsageMath.speed(requests) }
 
     public static func group(_ rows: [UsageRow]) -> [UsageReply] {
         var order: [String] = []
@@ -85,9 +87,9 @@ public struct UsageStats: Sendable, Equatable {
     public init(rows: [UsageRow]) {
         let replies = UsageReply.group(rows)
         costMicros = UsageMath.cost(rows)
-        hitRate = UsageMath.ratio(rows.reduce(0) { $0 + $1.requestCacheRead }, rows.reduce(0) { $0 + $1.requestTokens })
-        let steady = rows.filter { !$0.cold }
-        steadyHitRate = UsageMath.ratio(steady.reduce(0) { $0 + $1.requestCacheRead }, steady.reduce(0) { $0 + $1.requestTokens })
+        let requests = rows.filter(\.isModelRequest)
+        hitRate = UsageMath.hitRate(requests)
+        steadyHitRate = UsageMath.hitRate(requests.filter { !$0.cold })
         coldCount = replies.filter(\.cold).count
         let speeds = replies.compactMap(\.outputSpeed)
         let ttfts = replies.compactMap { $0.ttftMs.map(Double.init) }
@@ -101,6 +103,10 @@ public struct UsageStats: Sendable, Equatable {
 public enum UsageMath {
     static func ratio(_ part: Int, _ whole: Int) -> Double? {
         whole > 0 ? Double(part) / Double(whole) : nil
+    }
+
+    static func hitRate(_ rows: [UsageRow]) -> Double? {
+        ratio(rows.reduce(0) { $0 + $1.requestCacheRead }, rows.reduce(0) { $0 + $1.requestTokens })
     }
 
     static func cost(_ rows: [UsageRow]) -> Int? {

@@ -84,7 +84,7 @@ struct ConversationUsageView: View {
 
     private var segments: [Segment] {
         replies.enumerated().flatMap { index, reply -> [Segment] in
-            let row = reply.rows.last { $0.kind != "compaction" } ?? reply.rows[reply.rows.count - 1]
+            guard let row = reply.rows.last(where: { $0.kind == "turn" }) ?? reply.requests.last else { return [] }
             return [
                 Segment(turn: index + 1, part: "Cache read", tokens: row.requestCacheRead),
                 Segment(turn: index + 1, part: "Cache write", tokens: row.requestCacheWrite),
@@ -102,7 +102,7 @@ struct ConversationUsageView: View {
                         .foregroundStyle(by: .value("Part", segment.part))
                 }
                 ForEach(Array(replies.enumerated()).filter { $0.element.rows.contains { $0.kind == "compaction" } }, id: \.offset) { index, reply in
-                    PointMark(x: .value("Turn", index + 1), y: .value("Tokens", reply.rows.map(\.requestTokens).max() ?? 0))
+                    PointMark(x: .value("Turn", index + 1), y: .value("Tokens", reply.requests.map(\.requestTokens).max() ?? 0))
                         .opacity(0)
                         .annotation(position: .top, spacing: 2) {
                             Text("compact").font(.caption2).foregroundStyle(Color.kin)

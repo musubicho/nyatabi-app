@@ -39,9 +39,9 @@ private func record(_ store: LedgerStore, _ runId: EntityID, cold: Bool = false,
     #expect(try store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM usage") } == 0)
 }
 
-private func row(_ run: String?, input: Int = 100, cacheRead: Int = 900, output: Int = 100, cold: Bool = false, cost: Int? = 1000,
-                 ttft: Int? = 200, duration: Int? = 1200, at: TimeInterval = 100) -> UsageRow {
-    UsageRow(runId: run, kind: "chat", input: input, cacheRead: cacheRead, cacheWrite: 0, output: output, requestInput: input,
+private func row(_ run: String?, kind: String = "chat", input: Int = 100, cacheRead: Int = 900, output: Int = 100, cold: Bool = false,
+                 cost: Int? = 1000, ttft: Int? = 200, duration: Int? = 1200, at: TimeInterval = 100) -> UsageRow {
+    UsageRow(runId: run, kind: kind, input: input, cacheRead: cacheRead, cacheWrite: 0, output: output, requestInput: input,
              requestCacheRead: cacheRead, requestCacheWrite: 0, searches: 0, cold: cold, costMicros: cost, ttftMs: ttft,
              durationMs: duration, createdAt: Date(timeIntervalSince1970: at))
 }
@@ -75,4 +75,19 @@ private func row(_ run: String?, input: Int = 100, cacheRead: Int = 900, output:
     #expect(stats.ttftP50 == 200)
     #expect(UsageMath.percentile([1, 2, 3, 4], 0.9) == 3.7)
     #expect(UsageMath.percentile([], 0.5) == nil)
+}
+
+@Test func aCloudReplyIgnoresMemoryRowsExceptForCost() throws {
+    let rows = [row("a", kind: "jev", input: 3000, cacheRead: 0, output: 0, cost: nil, ttft: nil, duration: nil, at: 100),
+                row("a", kind: "turn", input: 1000, cacheRead: 0, cold: true, cost: 2000, ttft: 400, duration: 2400, at: 103),
+                row("a", kind: "turn", input: 100, cacheRead: 900, output: 300, cost: 1000, ttft: 100, duration: 1100, at: 105),
+                row("a", kind: "memory", input: 5000, cacheRead: 0, output: 50, cost: 500, ttft: 300, duration: 900, at: 160)]
+    let reply = UsageReply(rows: rows)
+    #expect(reply.cold && reply.ttftMs == 400)
+    #expect(abs((reply.elapsed ?? 0) - 4.4) < 1e-3)
+    #expect(reply.hitRate == 900.0 / 2000.0)
+    #expect(abs((reply.outputSpeed ?? 0) - 400.0 / 3.0) < 1e-6)
+    #expect(reply.costMicros == 3500)
+    let stats = UsageStats(rows: rows)
+    #expect(stats.hitRate == 900.0 / 2000.0 && stats.steadyHitRate == 0.9 && stats.coldCount == 1 && stats.costMicros == 3500)
 }
