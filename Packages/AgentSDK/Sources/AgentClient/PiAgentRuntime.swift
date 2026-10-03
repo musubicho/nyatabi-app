@@ -76,12 +76,18 @@ private final class PiRuntimeWorker: @unchecked Sendable {
 
     init(configurationJSON: String, scriptURL: URL, handler: @escaping PiAgentRuntime.Handler) throws {
         self.handler = handler
+        #if DEBUG
+        // Physical-device development uses the configured LAN relay. Provider URLs still require HTTPS.
+        let debugRelay = (try? JSONSerialization.jsonObject(with: Data(configurationJSON.utf8)) as? [String: Any])?["relay"] != nil
+        #else
+        let debugRelay = false
+        #endif
         guard let data = configurationJSON.data(using: .utf8),
               let config = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let model = config["model"] as? [String: Any], let base = model["baseUrl"] as? String,
+              let model = config["model"] as? [String: Any], let base = (config["relay"] as? [String: Any])?["url"] as? String ?? model["baseUrl"] as? String,
               let url = URL(string: base), let host = url.host,
               url.user == nil, url.password == nil,
-              url.scheme == "https" || (url.scheme == "http" && ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host)) else {
+              url.scheme == "https" || (url.scheme == "http" && (debugRelay || ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host))) else {
             throw PiRuntimeError.message("Provider requires HTTPS (HTTP is allowed only for loopback tests)")
         }
         allowedOrigin = origin(url)

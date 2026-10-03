@@ -1,4 +1,4 @@
-import type { AgentMessage, AgentTool, AgentToolResult, AgentContext, ToolExecutionMode, BeforeToolCallResult, ThinkingLevel } from '@earendil-works/pi-agent-core';
+import type { AgentMessage, AgentTool, AgentToolResult, AgentContext, ToolExecutionMode, BeforeToolCallResult, ThinkingLevel, StreamFn } from '@earendil-works/pi-agent-core';
 import type { TSchema, UserMessage } from '@earendil-works/pi-ai';
 import { createAgentSession as createTurnSession } from './agentSession.ts';
 import { LOBEHUB_API } from './lobehub.ts';
@@ -38,6 +38,7 @@ export class FatalHostError extends Error {}
 
 export interface SessionHost {
   fetch: typeof globalThis.fetch;
+  stream?: StreamFn;
   hook?(request: HookRequest, signal?: AbortSignal): Promise<unknown>;
   /** Resolve only after a durable, idempotent upsert by conversationId + entry.id. */
   checkpoint(identity: RunIdentity, entry: StoredMessage): Promise<void>;
@@ -58,6 +59,7 @@ export interface SessionConfig {
   timeoutMs?: number;
   hooks?: HookName[];
   toolExecution?: ToolExecutionMode;
+  messageOffset?: number;
 }
 
 /** One conversation, one active run. Swift supplies Web API globals before loading this bundle. */
@@ -158,7 +160,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       tools, messages: history.map(entry => entry.message),
       ...(config.model.thinkingLevel ? { thinkingLevel: config.model.thinkingLevel } : {}),
     },
-    streamFn: createRuntimeStreamFn(config.apiKey, host.fetch),
+    streamFn: host.stream ?? createRuntimeStreamFn(config.apiKey, host.fetch),
   });
   const { agent } = turnSession;
   let segments = new SegmentBuffer();
@@ -217,7 +219,9 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     if (!runId || (input && (!input.id || ids.has(input.id)))) throw new Error('Invalid run or input ID');
     // Each run is rehydrated from durable messages, including after a failed checkpoint.
     agent.state.messages = structuredClone(history.map(entry => entry.message));
-    active = { identity: { conversationId: config.conversationId, runId }, aborted: false, counter: 0 };
+    const prior = history.map(entry => entry.id.startsWith(`${runId}:`) ? Number(entry.id.slice(runId.length + 1)) : 0)
+      .filter(value => Number.isSafeInteger(value) && value >= 0);
+    active = { identity: { conversationId: config.conversationId, runId }, aborted: false, counter: Math.max(config.messageOffset ?? 0, ...prior) };
     inputId = input?.id;
     let result: RunResult;
     try {

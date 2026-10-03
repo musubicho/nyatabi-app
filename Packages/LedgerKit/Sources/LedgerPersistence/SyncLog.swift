@@ -138,6 +138,17 @@ public enum SyncLog {
         }
     }
 
+    /// A dependency must describe the rows actually read, not a deferred remote action.
+    static func matchesMaterialized(_ db: Database, _ action: SyncAction) throws -> Bool {
+        func canonical(_ text: String) throws -> [String: [String]] {
+            guard let tables = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: [[String: Any]]] else {
+                throw SyncError.invalidAction(action.id)
+            }
+            return try tables.mapValues { try $0.map { try HarnessJSON.encode($0) }.sorted() }
+        }
+        return try canonical(encode(snapshot(db, action.entity, action.entityId))) == canonical(action.payload)
+    }
+
     private static func ledgerId(of entity: SyncEntity, _ id: EntityID, _ tables: Tables) -> EntityID? {
         switch entity {
         case .ledger: tables["ledger"]?.isEmpty == false ? id : nil

@@ -83,7 +83,6 @@ function lodgingText(facts: LedgerFacts, env: Env): string | null {
 }
 
 function expensesText(facts: LedgerFacts, env: Env): string | null {
-  if (tripPhase(facts.ledger, env.now, env.timeZone)?.kind === 'before') return null;
   const rows = activity(facts).slice(0, 20);
   if (!rows.length) return null;
   return element('expenses', rows.map(row => {

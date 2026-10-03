@@ -2,7 +2,7 @@ import { liveParticipants, myParticipantId } from '../ledger/facts.ts';
 import type { ChatScope } from '../context/middlewares.ts';
 import type { Env, HarnessStore, LedgerReader, MemoryJobInput } from '../ports.ts';
 import type { MemoryView } from './inject.ts';
-import { type JevCall, JEV_LIMITS, route } from './jev.ts';
+import { type JevCall, type JevMessage, type Routing, JEV_LIMITS, route } from './jev.ts';
 
 const textOf = (message: Record<string, unknown> | undefined): string => {
   const content = message?.content;
@@ -26,7 +26,8 @@ async function currentMessage(store: HarnessStore, runId: string): Promise<Omit<
 }
 
 export async function prepareMemory(store: HarnessStore, reader: LedgerReader, request: { runId: string; scope: ChatScope; env: Env; recover: boolean },
-  call: JevCall, onError: (error: unknown) => void, onQueued: () => void): Promise<MemoryView> {
+  call: JevCall | undefined, onError: (error: unknown) => void, onQueued: () => void,
+  routeOverride?: (message: JevMessage, signal: AbortSignal) => Promise<Routing>): Promise<MemoryView> {
   const { env, scope } = request;
   const ledgerId = scope.kind === 'ledger' ? scope.ledgerId : null;
   const facts = ledgerId ? await reader.ledgerFacts(ledgerId) : null;
@@ -37,7 +38,9 @@ export async function prepareMemory(store: HarnessStore, reader: LedgerReader, r
   const message = await currentMessage(store, request.runId);
   if (!message?.text.trim()) return view;
   try {
-    const routing = await route(call, { ...message, participants }, AbortSignal.timeout(JEV_LIMITS.routeTimeoutMs));
+    const input = { ...message, participants };
+    const signal = AbortSignal.timeout(JEV_LIMITS.routeTimeoutMs);
+    const routing = routeOverride ? await routeOverride(input, signal) : await route(call!, input, signal);
     view.touched = routing.touched;
     if (routing.subjects.length) {
       await store.queueMemoryJob(request.runId, { ...message, participants, subjects: routing.subjects });

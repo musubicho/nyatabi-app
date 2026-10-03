@@ -32,31 +32,33 @@ public enum HarnessJSON {
 
 extension LedgerStore {
     public func harnessLedgerFacts(ledgerId: String) throws -> [String: Any]? {
-        try writer.read { db in
-            guard let ledger = try HarnessJSON.row(db, "SELECT * FROM ledger WHERE id = ?", [ledgerId]) else { return nil }
-            let expenses = try HarnessJSON.rows(db, "SELECT * FROM expense WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId])
-            return [
-                "ledger": ledger,
-                "exchangeRates": try HarnessJSON.rows(db, "SELECT * FROM exchangeRate WHERE ledgerId = ? ORDER BY currency", [ledgerId]),
-                "participants": try HarnessJSON.rows(db, "SELECT * FROM participant WHERE ledgerId = ? ORDER BY createdAt, rowid", [ledgerId]),
-                "members": try HarnessJSON.rows(db, "SELECT * FROM member WHERE ledgerId = ? ORDER BY createdAt, rowid", [ledgerId]),
-                "places": try HarnessJSON.rows(db, "SELECT * FROM place WHERE ledgerId = ? ORDER BY rowid", [ledgerId]),
-                "expenses": try expenses.map { expense in
-                    let id = expense["id"] as! String
-                    return [
-                        "expense": expense,
-                        "lines": try HarnessJSON.rows(db, "SELECT * FROM expenseLine WHERE expenseId = ? ORDER BY sortOrder, id", [id]),
-                        "consumers": try HarnessJSON.rows(db, """
-                            SELECT c.* FROM lineConsumer c JOIN expenseLine l ON l.id = c.lineId
-                            WHERE l.expenseId = ? ORDER BY c.lineId, c.participantId
-                            """, [id]),
-                        "payments": try HarnessJSON.rows(db, "SELECT * FROM expensePayment WHERE expenseId = ? ORDER BY rowid", [id]),
-                    ] as [String: Any]
-                },
-                "transfers": try HarnessJSON.rows(db, "SELECT * FROM transfer WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId]),
-                "plans": try HarnessJSON.rows(db, "SELECT * FROM plan WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY startDate, startTime, rowid", [ledgerId]),
-            ]
-        }
+        try writer.read { try Self.harnessLedgerFacts($0, ledgerId: ledgerId) }
+    }
+
+    static func harnessLedgerFacts(_ db: Database, ledgerId: String) throws -> [String: Any]? {
+        guard let ledger = try HarnessJSON.row(db, "SELECT * FROM ledger WHERE id = ?", [ledgerId]) else { return nil }
+        let expenses = try HarnessJSON.rows(db, "SELECT * FROM expense WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId])
+        return [
+            "ledger": ledger,
+            "exchangeRates": try HarnessJSON.rows(db, "SELECT * FROM exchangeRate WHERE ledgerId = ? ORDER BY currency", [ledgerId]),
+            "participants": try HarnessJSON.rows(db, "SELECT * FROM participant WHERE ledgerId = ? ORDER BY createdAt, rowid", [ledgerId]),
+            "members": try HarnessJSON.rows(db, "SELECT * FROM member WHERE ledgerId = ? ORDER BY createdAt, rowid", [ledgerId]),
+            "places": try HarnessJSON.rows(db, "SELECT * FROM place WHERE ledgerId = ? ORDER BY rowid", [ledgerId]),
+            "expenses": try expenses.map { expense in
+                let id = expense["id"] as! String
+                return [
+                    "expense": expense,
+                    "lines": try HarnessJSON.rows(db, "SELECT * FROM expenseLine WHERE expenseId = ? ORDER BY sortOrder, id", [id]),
+                    "consumers": try HarnessJSON.rows(db, """
+                        SELECT c.* FROM lineConsumer c JOIN expenseLine l ON l.id = c.lineId
+                        WHERE l.expenseId = ? ORDER BY c.lineId, c.participantId
+                        """, [id]),
+                    "payments": try HarnessJSON.rows(db, "SELECT * FROM expensePayment WHERE expenseId = ? ORDER BY rowid", [id]),
+                ] as [String: Any]
+            },
+            "transfers": try HarnessJSON.rows(db, "SELECT * FROM transfer WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId]),
+            "plans": try HarnessJSON.rows(db, "SELECT * FROM plan WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY startDate, startTime, rowid", [ledgerId]),
+        ]
     }
 
     public func harnessActiveLedgers() throws -> [[String: Any]] {

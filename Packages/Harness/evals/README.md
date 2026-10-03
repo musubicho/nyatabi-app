@@ -2,6 +2,8 @@
 
 | Script | What it measures | Run |
 |---|---|---|
+| `device-handoff.sh` | Real iPhone Cloud lifecycle against a local relay and live model: client proposal, background takeover, process restart, missing-action wait and resume | `bash evals/device-handoff.sh <device-UDID>`; setup in `verification/client-handoff/README.md` |
+| `handoff.ts` | Interrupt after a committed expense tool, resume the same run with updated ledger facts, verify one card and the refreshed meeting place | `node evals/handoff.ts evals/results/2026-10-03-handoff/raw.json` |
 | `guests.ts` | Guest expenses: explicit outsiders, payer-only guests, reuse, exclusion from later defaults, unknown participation status, item splits and trip headcount (8 cases) | `node evals/guests.ts [results-directory]` → `results/<date>-guests/` |
 | `treat.ts` | Treat expenses: whole-bill treat, treater who did not pay, treat on one item, covering one person, treating some of five, "I'll pay" without treat, personal purchase (7 cases) | `node evals/treat.ts [results-directory]` → `results/<date>-treat/` |
 | `jev-memory.ts` | Jev (TypeSafe System One) accuracy on Chinese memory extraction: 22-trait catalog, then source/lifetime per hit, over 36 samples | `JEV_API_KEY=… [JEV_MODEL=jev-latest] node evals/jev-memory.ts` → `results/2026-10-01-jev-memory/<model>/` |
@@ -129,3 +131,17 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 | `results/2026-10-03-guests-treat/` | `guests.ts` | 8/8, 0 validation errors; same as guests-location |
 | `results/2026-10-03-expense-plan-treat/` | `expense-plan.ts` | 11/12, 0 wrong links; the miss is a malformed tool call, same shape as expense-plan-i18n |
 | `results/2026-10-03-booking-treat/` | `booking.ts` | Tool, plan, payment, date and confirmation all 7/7 (pass) |
+
+## Client-first execution handoff
+
+`results/2026-10-03-handoff/`: deepseek-flash, 5/5 checks passed. Same-run recovery retained the tool result, did not duplicate the card, and answered with the newly synchronized meeting place.
+
+`results/2026-10-03-cache-handoff/`: 20 turns / 32 calls, zero prefix rewrites, 97.4% overall and 97.5% steady cache hit; location baseline was 96.4% / 97.7% with zero prefix rewrites.
+
+`results/2026-10-03-device-handoff/`: iPhone 12 + local relay + live DeepSeek; 3/3 XCUITests passed, four runs / five upstream calls / five usage rows. Foreground ownership, background takeover, relaunch, exact missing-action wait and same-run resume verified; diagnostic fallback runs retained.
+
+`results/2026-10-03-stale-replica/`: physical iPhone stale-value regression, server CNY 100 / local CNY 200. Initial real-model failure retained; fixed missing pre-trip expense details, then 1/1 XCUITest passed with five backend snapshots and same-run resume.
+
+`results/2026-10-03-cache-stale-replica/`: 20 turns / 33 calls after the context fix; zero prefix rewrites, 97.5% overall / 97.6% steady cache hit (previous 97.4% / 97.5%).
+
+`results/2026-10-03-apns-sandbox/`: `device-push.sh`, physical iPhone + real Apple Sandbox + live DeepSeek. Cold and background notification taps both resumed the same run; each had one APNs attempt, one user message and one model/usage record.

@@ -1,7 +1,7 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
 import { createAgentSession, FatalHostError, type SessionConfig } from '@musubicho/harness/agent';
-import { assistLedgerForm, runTurn, usageLine, type HarnessHost, type ModelConfig, type Running } from '@musubicho/harness';
+import { assistLedgerForm, createRelayStream, runTurn, usageLine, type HarnessHost, type ModelConfig, type Running, type RelayTransport } from '@musubicho/harness';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
 export { receiveHTTP } from './nativeFetch.ts';
@@ -9,7 +9,7 @@ export { receiveHTTP } from './nativeFetch.ts';
 let nextId = 0;
 let closed = false;
 let session: ReturnType<typeof createAgentSession> | undefined;
-let harness: { model: ModelConfig; apiKey: string } | undefined;
+let harness: { model: ModelConfig; apiKey: string; relay?: RelayTransport; memoryEnabled?: boolean } | undefined;
 let running: Running<unknown> | undefined;
 const calls = new Map<number, { resolve(value: unknown): void; reject(error: Error): void; cleanup(): void }>();
 
@@ -38,7 +38,7 @@ export function configure(json: string) {
   if (session || harness || closed) throw new Error('Runtime already configured or closed');
   const parsed = JSON.parse(json);
   if (parsed.harness) {
-    harness = { model: parsed.model, apiKey: parsed.apiKey };
+    harness = { model: parsed.model, apiKey: parsed.apiKey, relay: parsed.relay, memoryEnabled: parsed.memoryEnabled };
     return;
   }
   const config: SessionConfig = parsed;
@@ -63,6 +63,12 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
   const host: HarnessHost = { store: port('store'), reader: port('reader'), fetch: nativeFetch,
     emit: event => call('event', event), usage: record => call('usage', usageLine(record)),
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal) };
+  if (harness?.relay) {
+    const relay = harness.relay;
+    host.stream = kind => createRelayStream(relay, nativeFetch, kind);
+    host.usage = undefined;
+    if (harness.memoryEnabled) host.routeMemory = (message, signal) => call('port', { target: 'memory', method: 'route', args: [message] }, signal);
+  }
   const credentials = { model: harness!.model, apiKey: harness!.apiKey, env: input.request.env };
   const finish = (value: unknown) => native.nativeFinish(runId, JSON.stringify(value));
   const fail = (error: unknown) => finish({ status: 'failed', error: error instanceof Error ? error.message : String(error) });

@@ -90,6 +90,7 @@ final class ChatViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if session.cloud != nil { Task { await PushNotifications.shared.refresh(requestPermission: true) } }
         UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded(); scrollToBottomIfPinned() }
         if let id = revisingCard, let index = dataSource.indexPath(for: Item(id: id)) {
             revisingCard = nil

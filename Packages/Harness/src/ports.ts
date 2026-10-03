@@ -76,7 +76,7 @@ export interface ContextSession {
 }
 
 export interface ContextState {
-  run: { id: string; conversationId: string; userMessageId: string; createdAt: number };
+  run: { id: string; conversationId: string; userMessageId: string; createdAt: number; messageCounter?: number };
   entries: { id: string; sequence: number }[];
   session: ContextSession | null;
   latest: { id: number; entries: SnapshotEntry[]; contributions: Contribution[] } | null;

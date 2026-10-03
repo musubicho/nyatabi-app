@@ -27,6 +27,18 @@ public enum HarnessEvent: Sendable {
     case compaction(started: Bool)
 }
 
+public struct HarnessRelay: Codable, Sendable {
+    public var url: String
+    public var token: String
+    public var runId: String
+    public var actorId: String
+    public var epoch: Int
+
+    public init(url: URL, token: String, runId: String, actorId: String, epoch: Int) {
+        self.url = url.absoluteString; self.token = token; self.runId = runId; self.actorId = actorId; self.epoch = epoch
+    }
+}
+
 /// Runs the TypeScript harness in JavaScriptCore. Storage and ledger reads stay on the Swift side behind `ports`.
 public actor HarnessSession {
     public typealias Ports = @Sendable (_ target: String, _ method: String, _ arguments: Data) async throws -> Data
@@ -34,10 +46,14 @@ public actor HarnessSession {
     private let apiKey: String
     private let ports: Ports
     private let onEvent: @Sendable (HarnessEvent) async throws -> Void
+    private let relay: HarnessRelay?
+    private let memoryEnabled: Bool
+    private let onRawEvent: (@Sendable (Data) async throws -> Void)?
     private var runtime: PiAgentRuntime?
     private var activeRun: String?
 
-    public init(model: AgentModel, apiKey: String, ports: @escaping Ports,
+    public init(model: AgentModel, apiKey: String, relay: HarnessRelay? = nil, memoryEnabled: Bool = false, ports: @escaping Ports,
+                onRawEvent: (@Sendable (Data) async throws -> Void)? = nil,
                 onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void = { _ in }) throws {
         let url = model.baseURL
         guard !apiKey.isEmpty, !model.id.isEmpty, let host = url.host, url.user == nil, url.password == nil,
@@ -45,6 +61,7 @@ public actor HarnessSession {
             throw AgentError.invalidConfiguration("Invalid agent configuration or provider URL")
         }
         self.model = model; self.apiKey = apiKey; self.ports = ports; self.onEvent = onEvent
+        self.relay = relay; self.memoryEnabled = memoryEnabled; self.onRawEvent = onRawEvent
     }
 
     public func runTurn(runID: String, conversationID: String, scope: HarnessScope, recover: Bool,
@@ -84,7 +101,9 @@ public actor HarnessSession {
         defer { activeRun = nil }
         if runtime == nil {
             let configuration = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(model))
-            let json = try JSONSerialization.data(withJSONObject: ["harness": true, "model": configuration, "apiKey": apiKey])
+            var config: [String: Any] = ["harness": true, "model": configuration, "apiKey": apiKey, "memoryEnabled": memoryEnabled]
+            if let relay { config["relay"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(relay)) }
+            let json = try JSONSerialization.data(withJSONObject: config)
             runtime = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self)) { [weak self] operation, payload in
                 guard let self else { throw CancellationError() }
                 return try await self.handle(operation, payload)
@@ -110,6 +129,7 @@ public actor HarnessSession {
             let arguments = try JSONSerialization.data(withJSONObject: object["args"] ?? [], options: [.fragmentsAllowed])
             return String(decoding: try await ports(target, method, arguments), as: UTF8.self)
         case "event":
+            if let onRawEvent { try await onRawEvent(Data(payload.utf8)); return "null" }
             let object = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any]
             if let type = object?["type"] as? String, type == "ledger_draft" || type == "plan_draft" {
                 let draft = try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])

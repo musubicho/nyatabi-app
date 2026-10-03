@@ -99,8 +99,8 @@ export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScop
       const add = (name: string, text: string | null) => {
         if (text == null) return;
         result.push({
-          id: `${runId}:${name}`, kind: context.isNewSession ? 'sessionContext' : 'systemReminder',
-          placement: context.isNewSession ? 'sessionStart' : 'beforeCurrentUserMessage',
+          id: `${runId}:${name}${context.isAfterTools ? `:${context.boundary}` : ""}`, kind: context.isNewSession ? 'sessionContext' : 'systemReminder',
+          placement: context.isAfterTools ? 'afterToolResults' : context.isNewSession ? 'sessionStart' : 'beforeCurrentUserMessage',
           content: [{ type: 'text', text }], source: `ledger-state:${name}`,
         });
       };

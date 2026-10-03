@@ -21,9 +21,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             Keychain.write("", account: LobeHub.refreshAccount)
         }
         #endif
+        PushNotifications.shared.start()
         BillingModel.shared.start()
         StorageSettings.autoClean()
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PushNotifications.shared.registered(deviceToken)
     }
 
     func application(

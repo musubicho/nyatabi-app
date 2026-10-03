@@ -37,6 +37,16 @@ public actor SyncEngine {
         try await sync(ledgerId: ledgerId)
     }
 
+    public func registerForCloud(ledgerId: EntityID) async throws {
+        if let existing = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }) {
+            guard existing.state == .active else { throw RelayError.forbidden }
+            return
+        }
+        try await client.ensureLedger(ledgerId)
+        try store.markShared(ledgerId: ledgerId)
+        schedule(ledgerId)
+    }
+
     @discardableResult
     public func join(token: String) async throws -> EntityID {
         let ledgerId = try await client.redeem(token: token)
@@ -82,6 +92,19 @@ public actor SyncEngine {
         for ledger in (try? store.syncLedgers()) ?? [] where ledger.state == .active {
             schedule(ledger.ledgerId)
         }
+    }
+
+    /// Unlike syncAll, this returns only after the required actions were accepted.
+    public func synchronize(_ requirements: [LedgerRequirement]) async throws {
+        for requirement in requirements {
+            guard let id = EntityID(requirement.ledgerId) else { throw RelayError.forbidden }
+            if try !store.syncLedgers().contains(where: { $0.ledgerId == id }) {
+                try await share(ledgerId: id)
+            } else {
+                try await sync(ledgerId: id)
+            }
+        }
+        guard try store.checkUploaded(requirements) else { throw SyncError.invalidAction("Required changes have not been accepted") }
     }
 
     public func schedule(_ ledgerId: EntityID) {

@@ -1,8 +1,9 @@
 import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
+import type { StreamFn } from '@earendil-works/pi-agent-core';
 import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
 import { configurationKey, type ModelConfig } from './configuration.ts';
 import { type CompactionPlan, compactionPlan, CONTEXT_TOKEN_CAP } from './context/compaction.ts';
-import { type ChatScope, chatMiddleware } from './context/middlewares.ts';
+import { type ChatScope, chatMiddleware, ledgerMiddleware } from './context/middlewares.ts';
 import { locationMiddleware, locationText, parseUserLocation, type UserLocation } from './context/location.ts';
 import { compactionHistory, prepareContext } from './context/pipeline.ts';
 import { localTime, userContext, withSentAt } from './context/tags.ts';
@@ -10,7 +11,7 @@ import { graphemeCount, trimSwift } from './foundation.ts';
 import { newEntityId } from './ids.ts';
 import { prepareMemory } from './memory/context.ts';
 import { aboutUser, type MemoryUse, memoryUsage, type MemoryView } from './memory/inject.ts';
-import { classify, type JevCall, type JevConfig, JevError, JEV_LIMITS } from './memory/jev.ts';
+import { classify, type JevCall, type JevConfig, type JevMessage, type Routing, JevError, JEV_LIMITS } from './memory/jev.ts';
 import { operatorInput, parseOps, relatedMemories } from './memory/operator.ts';
 import type { Env, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
 import { chatSystemPrompt } from './prompts/chat.ts';
@@ -26,6 +27,8 @@ export interface HarnessHost {
   store: HarnessStore;
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
+  stream?(kind: 'turn' | 'compaction'): StreamFn;
+  routeMemory?(message: JevMessage, signal: AbortSignal): Promise<Routing>;
   emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }
     | { type: 'memory_used'; memories: MemoryUse[] }): void | Promise<void>;
   usage?(record: UsageRecord): void | Promise<void>;
@@ -105,6 +108,7 @@ async function promptOnce(host: HarnessHost, credentials: Credentials, options: 
     model: { ...credentials.model, maxTokens: options.maxTokens } as AiModel, apiKey: credentials.apiKey, tools: [], timeoutMs: options.timeoutMs,
   }, {
     fetch: host.fetch,
+    stream: host.stream?.('compaction'),
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools'); },
     onEvent: event => reportUsage(host, options.usage.kind, options.usage.runId, event),
@@ -131,6 +135,7 @@ async function compress(host: HarnessHost, request: TurnRequest, plan: Compactio
     model: { ...request.model, maxTokens: compactionLimits.maxTokens } as AiModel, apiKey: request.apiKey, timeoutMs: compactionLimits.timeoutMs,
   }, {
     fetch: host.fetch,
+    stream: host.stream?.('compaction'),
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools while compacting'); },
     onEvent: event => reportUsage(host, 'compaction', request.runId, event),
@@ -176,8 +181,9 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }
       }
-      const memory: MemoryView | null = request.memory
-        ? await prepareMemory(store, reader, request, jevCall(host, runId, request.memory.jev), error => host.memoryError?.(error), () => host.memoryQueued?.())
+      const memory: MemoryView | null = request.memory || host.routeMemory
+        ? await prepareMemory(store, reader, request, request.memory ? jevCall(host, runId, request.memory.jev) : undefined,
+          error => host.memoryError?.(error), () => host.memoryQueued?.(), host.routeMemory)
           .catch(() => null)
         : null;
       const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
@@ -196,9 +202,13 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         compaction = { plan, summary: await compress(host, request, plan, prefix, tools, controller.signal), evaluatedAt: env.now };
       }
       if (controller.signal.aborted) return { status: 'aborted' };
+      const resumedContext = request.recover ? await store.loadContext(runId, false) : null;
+      const tail = resumedContext?.entries.at(-1);
+      const afterTools = !!(tail && (await store.messages(conversationId, [tail.id]))[0]?.message.role === 'toolResult');
       const prepared = await prepareContext(store, {
-        runId, afterTools: false, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone, compaction,
-        middleware: [...chatMiddleware(reader, env, scope, runId, memory), locationMiddleware(request.location, env.now, runId)], newId: () => newEntityId(env.now),
+        runId, afterTools, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone, compaction,
+        middleware: afterTools ? [ledgerMiddleware(reader, env, scope, runId, memory)]
+          : [...chatMiddleware(reader, env, scope, runId, memory), locationMiddleware(request.location, env.now, runId)], newId: () => newEntityId(env.now),
       });
       if (compaction) await host.emit({ type: 'compaction_end' });
       const used = memory ? memoryUsage(memory, prepared.sessionId) : [];
@@ -207,8 +217,10 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
         history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn'],
+        messageOffset: prepared.messageCounter,
       }, {
         fetch: host.fetch,
+        stream: host.stream?.('turn'),
         checkpoint: (identity, entry) => store.checkpoint(identity.conversationId, identity.runId, entry.id, JSON.stringify(entry.message)),
         executeTool: async call => {
           let committed;

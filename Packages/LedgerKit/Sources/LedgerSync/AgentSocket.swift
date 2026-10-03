@@ -113,6 +113,7 @@ public actor AgentSocket {
     private enum Waiter {
         case run(CheckedContinuation<(ServerFrame, AsyncStream<ServerFrame>), Error>)
         case stream(AsyncThrowingStream<ServerFrame, Error>.Continuation)
+        case reply(CheckedContinuation<ServerFrame, Error>)
     }
 
     private struct Request {
@@ -138,6 +139,26 @@ public actor AgentSocket {
     }
 
     public var isConnected: Bool { connection != nil }
+
+    public func rpc(runId: String, actorId: String, operation: String, epoch: Int? = nil, seq: Int? = nil,
+                    input: Data? = nil, resendable: Bool = true) async throws -> Data {
+        let requestId = UUID().uuidString
+        var frame: [String: Any] = ["type": "run.rpc", "requestId": requestId, "runId": runId, "actorId": actorId, "operation": operation]
+        if let epoch { frame["epoch"] = epoch }
+        if let seq { frame["seq"] = seq }
+        if let input { frame["input"] = try JSONSerialization.jsonObject(with: input, options: [.fragmentsAllowed]) }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: frame), as: UTF8.self)
+        let response: ServerFrame = try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation { continuation in
+                register(requestId, Request(json: json, resendable: resendable, waiter: .reply(continuation)))
+            }
+        } onCancel: {
+            Task { await self.abandon(requestId: requestId) }
+        }
+        let object = try JSONSerialization.jsonObject(with: response.raw) as? [String: Any]
+        return try JSONSerialization.data(withJSONObject: object?["value"] ?? NSNull(), options: [.fragmentsAllowed, .sortedKeys])
+    }
 
     public func connectionStates() -> AsyncStream<Bool> {
         let (stream, continuation) = AsyncStream.makeStream(of: Bool.self, bufferingPolicy: .bufferingNewest(1))
@@ -308,6 +329,7 @@ public actor AgentSocket {
         switch waiter {
         case .run(let continuation): continuation.resume(throwing: error)
         case .stream(let continuation): continuation.finish(throwing: error)
+        case .reply(let continuation): continuation.resume(throwing: error)
         }
     }
 
@@ -332,6 +354,8 @@ public actor AgentSocket {
         if frame.type == "run.settled" {
             watch.continuation.yield(frame)
             unwatch(runId: runId)
+        } else if frame.type == "run.state" {
+            watch.continuation.yield(frame)
         } else if frame.type == "run.event", let seq = frame.seq, seq > watch.lastSeq || frame.event?.type == "location_request" {
             watch.lastSeq = max(watch.lastSeq, seq)
             runs[runId] = watch
@@ -343,6 +367,10 @@ public actor AgentSocket {
         let error = frame.type == "error"
             ? AgentSocketError.server(code: frame.code ?? "internal", message: frame.message ?? "", plan: frame.plan, resetsAt: frame.resetsAt) : nil
         switch request.waiter {
+        case .reply(let continuation):
+            requests[requestId] = nil
+            if let error { continuation.resume(throwing: error) }
+            else { continuation.resume(returning: frame) }
         case .run(let continuation):
             requests[requestId] = nil
             if let error { return continuation.resume(throwing: error) }

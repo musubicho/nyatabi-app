@@ -126,3 +126,29 @@ private func collect(_ frames: AsyncStream<ServerFrame>) async -> [String] {
     pending.cancel()
     #expect(!(await seen.value).contains(true))
 }
+
+@Test func cloudRPCResendsTheSameCommandAfterALostAcknowledgment() async throws {
+    let server = FakeAgentServer()
+    server.script = { frame, connection in
+        guard frame["type"] as? String == "run.rpc" else { return }
+        if server.connections.count == 1 { return connection.drop() }
+        connection.push(["type": "run.reply", "requestId": frame["requestId"]!, "runId": runId, "value": ["checkpointSeq": 4]])
+    }
+    let socket = server.socket()
+    let result = try await socket.rpc(runId: runId, actorId: "1", operation: "commit", epoch: 1, seq: 4, input: Data("{}".utf8))
+    #expect((try JSONSerialization.jsonObject(with: result) as? [String: Int])?["checkpointSeq"] == 4)
+    let sent = server.connections.compactMap { $0.sent.first }
+    #expect(sent.count == 2)
+    #expect(sent[0]["requestId"] as? String == sent[1]["requestId"] as? String)
+    #expect(sent[0]["seq"] as? Int == 4 && sent[1]["seq"] as? Int == 4)
+}
+
+@Test func cancellingACloudRPCUnblocksItsCaller() async throws {
+    let server = FakeAgentServer()
+    server.script = { _, _ in }
+    let socket = server.socket()
+    let pending = Task { try await socket.rpc(runId: runId, actorId: "1", operation: "renew", epoch: 1) }
+    try await waitUntil { server.connections.first?.sent.count == 1 }
+    pending.cancel()
+    await #expect(throws: (any Error).self) { _ = try await pending.value }
+}

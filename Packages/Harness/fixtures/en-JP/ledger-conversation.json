@@ -71,6 +71,18 @@
           {
             "content" : [
               {
+                "text" : "<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>",
+                "type" : "text"
+              }
+            ],
+            "id" : "ledger:499150384865948:expenses",
+            "kind" : "sessionContext",
+            "placement" : "sessionStart",
+            "source" : "ledger-state:expenses"
+          },
+          {
+            "content" : [
+              {
                 "text" : "<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
@@ -112,7 +124,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -3961,6 +3973,18 @@
           {
             "content" : [
               {
+                "text" : "<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>",
+                "type" : "text"
+              }
+            ],
+            "id" : "ledger:499150544963197:expenses",
+            "kind" : "systemReminder",
+            "placement" : "beforeCurrentUserMessage",
+            "source" : "ledger-state:expenses"
+          },
+          {
+            "content" : [
+              {
                 "text" : "<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
@@ -4157,7 +4181,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -6374,6 +6398,18 @@
           {
             "content" : [
               {
+                "text" : "<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>",
+                "type" : "text"
+              }
+            ],
+            "id" : "ledger:499150611550045:expenses",
+            "kind" : "sessionContext",
+            "placement" : "sessionStart",
+            "source" : "ledger-state:expenses"
+          },
+          {
+            "content" : [
+              {
                 "text" : "<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
@@ -6427,7 +6463,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -8145,6 +8181,18 @@
           {
             "content" : [
               {
+                "text" : "<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>",
+                "type" : "text"
+              }
+            ],
+            "id" : "ledger:499150661888261:expenses",
+            "kind" : "systemReminder",
+            "placement" : "beforeCurrentUserMessage",
+            "source" : "ledger-state:expenses"
+          },
+          {
+            "content" : [
+              {
                 "text" : "<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
@@ -8453,7 +8501,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -10147,6 +10195,18 @@
           {
             "content" : [
               {
+                "text" : "<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>",
+                "type" : "text"
+              }
+            ],
+            "id" : "ledger:499150709386451:expenses",
+            "kind" : "systemReminder",
+            "placement" : "beforeCurrentUserMessage",
+            "source" : "ledger-state:expenses"
+          },
+          {
+            "content" : [
+              {
                 "text" : "<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>",
                 "type" : "text"
               }
@@ -10511,7 +10571,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n499150355085073\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- 10/3 21:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Tokyo\">\nNo plans yet.\n</plans>\n<cards>\n- card 499150487389123 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],

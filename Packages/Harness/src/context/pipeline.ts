@@ -8,6 +8,7 @@ export interface ContextAssembly {
   sessionId: string;
   isNewSession: boolean;
   isAfterTools: boolean;
+  boundary?: string;
   conversationId: string;
   userMessageId: string;
   previousContributions: Contribution[];
@@ -36,6 +37,7 @@ export interface PreparedContext {
   isNewSession: boolean;
   systemPrompt: string;
   entries: SnapshotEntry[];
+  messageCounter?: number;
 }
 
 const canonical = (item: Contribution) =>
@@ -73,12 +75,12 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
   }
   const sessionId = session?.id ?? options.newId();
   const fixedSystem = session?.systemPrompt ?? systemPrompt;
-  if (existing) return { sessionId, isNewSession: false, systemPrompt: fixedSystem, entries: existing.entries };
+  if (existing) return { sessionId, isNewSession: false, systemPrompt: fixedSystem, entries: existing.entries, messageCounter: run.messageCounter };
 
   const previous = latest?.entries ?? [];
   const contributions = [...(latest?.contributions ?? [])];
   const assembly: ContextAssembly = {
-    sessionId, isNewSession: session === null, isAfterTools: afterTools,
+    sessionId, isNewSession: session === null, isAfterTools: afterTools, boundary,
     conversationId: run.conversationId, userMessageId: run.userMessageId, previousContributions: [...contributions], history: previous,
   };
   if (new Set(options.middleware.map(m => m.id)).size !== options.middleware.length) throw new StoreError('identityConflict');
@@ -160,7 +162,7 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
     newSession: session === null ? { configurationKey, systemPrompt: fixedSystem, coveredSequence: covered, summary } : null,
     expectedLatestRequestId: latest?.id ?? null, originalSessionId, originalRequestId, entries: result, contributions,
   });
-  return { sessionId, isNewSession: session === null, systemPrompt: fixedSystem, entries: result };
+  return { sessionId, isNewSession: session === null, systemPrompt: fixedSystem, entries: result, messageCounter: run.messageCounter };
 }
 
 export async function compactionHistory(store: HarnessStore, runId: string, options: { systemPrompt: string; userContext: string; timeZone: string }):

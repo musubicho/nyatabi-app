@@ -8,6 +8,7 @@ public struct CloudConversation: Decodable, Sendable {
     public var ledgerId: EntityID?
     public var referenceConversationId: EntityID?
     public var referenceUntil: Double?
+    public var activeRunId: EntityID?
     public var createdAt: Double
     public var updatedAt: Double
 }

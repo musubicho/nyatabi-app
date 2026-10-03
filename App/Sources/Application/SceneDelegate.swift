@@ -1,4 +1,5 @@
 import UIKit
+import LedgerSync
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -12,6 +13,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
         self.window = window
         AppServices.startSyncIfNeeded()
+        if let response = connectionOptions.notificationResponse { PushNotifications.shared.receive(response) }
         let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL
         let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? false
         #if DEBUG
@@ -39,11 +41,26 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        Task {
+            await PushNotifications.shared.refresh()
+            await PushNotifications.shared.openPending()
+        }
+    }
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         Task {
             await AppServices.sync.syncAll()
             await AccountModel.resume()
+            if let token = AISource.sessionToken {
+                await CloudExecution.resumeAll(store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
+                                               sync: AppServices.sync, token: token)
+            }
         }
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        CloudExecution.enteredBackground()
     }
 }
 

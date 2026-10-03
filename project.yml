@@ -20,6 +20,10 @@ settings:
 targets:
   Musubicho:
     type: application
+    attributes:
+      SystemCapabilities:
+        com.apple.Push:
+          enabled: 1
     platform: iOS
     sources:
       - App/Sources
@@ -43,6 +47,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
+        APNsEnvironment: $(APNS_ENVIRONMENT)
         CFBundleDisplayName: Musubicho
         CFBundleName: Musubicho
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -82,8 +87,10 @@ targets:
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
       configs:
         Debug:
+          APNS_ENVIRONMENT: sandbox
           CODE_SIGN_ENTITLEMENTS: App/Musubicho.Debug.entitlements
         Release:
+          APNS_ENVIRONMENT: production
           CODE_SIGN_ENTITLEMENTS: App/Musubicho.entitlements
   MusubichoUITests:
     type: bundle.ui-testing

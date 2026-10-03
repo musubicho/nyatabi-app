@@ -40,6 +40,11 @@ public final class CloudChat {
     public var prepare: (() async -> Void)?
     public var prepareLocation: (() async -> UserLocationContext)?
     public var requestLocation: (() async -> UserLocationContext)?
+    public var onClientRun: ((Data) throws -> Void)?
+    public var prepareResume: ((EntityID) async throws -> Void)?
+    public var registerScope: (() async throws -> Void)?
+    public private(set) var executionState: CloudExecutionState?
+    public private(set) var synchronizationFailed = false
 
     private static let pendingCardsKey = "cloud.pendingCards"
     private let store: LedgerStore
@@ -62,6 +67,7 @@ public final class CloudChat {
     private var starting: Task<Void, Never>?
     private var locationTasks: [String: Task<Void, Never>] = [:]
     private var locationResults: [String: UserLocationContext] = [:]
+    private var pendingClientConfiguration: Data?
 
     public init(store: LedgerStore, relay: RelayClient, socket: AgentSocket, scope: ConversationScope, defaults: UserDefaults = .standard,
                 sessionToken: @escaping () -> String?, context: @escaping () -> CloudTurnContext) throws {
@@ -132,7 +138,14 @@ public final class CloudChat {
 
     public func stop() {
         if let runId {
-            Task { await socket.cancel(runId: runId) }
+            CloudExecution.cancelLocal(runId: runId.description)
+            try? store.setCloudCancelPending(runId: runId.description, pending: true)
+            Task {
+                do {
+                    _ = try await socket.rpc(runId: runId.description, actorId: store.actorId.description, operation: "cancel")
+                    try store.setCloudCancelPending(runId: runId.description, pending: false)
+                } catch {}
+            }
         } else if let pendingRequest {
             Task { await socket.abandon(requestId: pendingRequest) }
         } else {
@@ -145,13 +158,21 @@ public final class CloudChat {
     }
 
     public func resume() async {
-        guard !isRunning, sessionToken() != nil else { return }
+        guard sessionToken() != nil else { return }
+        if let runId {
+            do { try await prepareResume?(runId); synchronizationFailed = false }
+            catch { synchronizationFailed = true }
+            onChange?()
+        }
+        guard !isRunning else { return }
         do {
             try await ensureOpen()
             cursor = nil
             let active = try await refresh()
             await flushPendingCards()
             guard let active, !isRunning else { return }
+            do { try await prepareResume?(active); synchronizationFailed = false }
+            catch { synchronizationFailed = true }
             isRunning = true
             onChange?()
             await follow(await socket.subscribe(runId: active, after: 0), runId: active)
@@ -204,6 +225,7 @@ public final class CloudChat {
 
     private func startTurn(_ user: Message, images: [AgentImage], receiptId: EntityID?) async throws -> (EntityID, EntityID?, AsyncStream<ServerFrame>) {
         try await ensureOpen()
+        await flushPendingCards()
         var frame = frame()
         frame["type"] = "turn.start"
         frame["conversationId"] = conversation.id.description
@@ -221,7 +243,9 @@ public final class CloudChat {
         let requestId = UUID().uuidString
         pendingRequest = requestId
         defer { pendingRequest = nil }
-        return try await socket.startRun(frame, requestId: requestId, resendable: resendable)
+        let response = try await socket.startRun(frame, requestId: requestId, resendable: resendable)
+        pendingClientConfiguration = response.started.raw
+        return response
     }
 
     private func frame() -> [String: any Sendable] {
@@ -245,6 +269,11 @@ public final class CloudChat {
             do {
                 let (runId, userMessageId, frames) = try await start()
                 if let userMessageId { try? store.startCloudRun(conversationId: conversation.id, userMessageId: userMessageId, runId: runId) }
+                self.runId = runId
+                if let config = pendingClientConfiguration {
+                    pendingClientConfiguration = nil
+                    try onClientRun?(config)
+                }
                 await follow(frames, runId: runId)
             } catch {
                 _ = try? store.failCloudTurn(conversationId: conversation.id, error: describe(error))
@@ -282,6 +311,7 @@ public final class CloudChat {
     private func ensureOpen() async throws {
         await prepare?()
         guard !opened else { return }
+        try await registerScope?()
         guard let token = sessionToken() else { throw RelayError.unauthorized }
         let server = try await relay.openConversation(sessionToken: token, scope: scope, id: conversation.id)
         guard let mirrored = try store.mirrorCloudConversation(server) else { throw ProposalError.ledgerUnavailable }
@@ -307,7 +337,18 @@ public final class CloudChat {
             self.runId = runId
             var successor: EntityID?
             for await frame in frames {
-                if frame.type == "run.settled" { successor = frame.supersededBy }
+                if frame.type == "run.settled" {
+                    successor = frame.supersededBy
+                    try? store.acknowledgeCloudCommands(runId: runId.description, through: Int.max)
+                }
+                else if frame.type == "run.state" {
+                    struct StateFrame: Decodable { var state: CloudExecutionState }
+                    if let state = try? JSONDecoder().decode(StateFrame.self, from: frame.raw).state {
+                        executionState = state
+                        CloudExecution.received(state)
+                        onChange?()
+                    }
+                }
                 else if let event = frame.event { await handle(event, runId: runId) }
             }
             var next = successor
@@ -394,6 +435,8 @@ public final class CloudChat {
         locationTasks.removeAll()
         locationResults.removeAll()
         isRunning = false
+        executionState = nil
+        synchronizationFailed = false
         runId = nil
         toolName = nil
         isCompacting = false

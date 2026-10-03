@@ -1,10 +1,15 @@
 export * from './journal.ts';
 export * from './ports.ts';
+export * from './handoff.ts';
+export { createRelayStream, relayEvent, relaySnapshot, type RelayTransport } from './agent/relay.ts';
+export { createRuntimeStreamFn } from './agent/modelsRuntime.ts';
+export { route as routeMemory, type JevMessage, type Routing } from './memory/jev.ts';
 export { parseUserLocation, type UserLocation, type NearbyPlace } from './context/location.ts';
 export { StoreError, type StoreErrorCode } from './errors.ts';
 export { foundationJSON, graphemeCount, trimSwift } from './foundation.ts';
 export { advanceIds, newEntityId } from './ids.ts';
 export type { ModelConfig } from './configuration.ts';
+export { toolDefinitions as chatToolDefinitions } from './tools/definitions.ts';
 export type { ChatScope } from './context/middlewares.ts';
 export { dimensionOf, FEATURES, feature } from './memory/catalog.ts';
 export { type JevConfig, JevError } from './memory/jev.ts';

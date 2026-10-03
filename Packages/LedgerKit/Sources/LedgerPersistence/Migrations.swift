@@ -242,6 +242,16 @@ enum Migrations {
         migrator.registerMigration("message-image-removed-v1") { db in
             try db.execute(sql: "ALTER TABLE messageImage ADD COLUMN removedAt DATETIME")
         }
+        migrator.registerMigration("cloud-execution-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE cloudExecutionOutbox (
+                  runId TEXT NOT NULL, seq INTEGER NOT NULL, epoch INTEGER NOT NULL,
+                  payload TEXT NOT NULL,
+                  PRIMARY KEY (runId, seq)
+                );
+                CREATE TABLE cloudPendingCancel (runId TEXT PRIMARY KEY NOT NULL);
+                """)
+        }
         migrator.registerMigration("plan-route-v1") { db in
             try db.execute(sql: "CREATE TABLE planRoute (messageId INTEGER PRIMARY KEY NOT NULL REFERENCES message(id) ON DELETE CASCADE, json TEXT NOT NULL)")
         }

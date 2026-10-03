@@ -60,6 +60,7 @@ final class AccountModel {
         Keychain.write(provider.rawValue, account: Self.providerKey)
         self.provider = provider
         try await Self.syncAccount(account)
+        await PushNotifications.shared.refresh()
     }
 
     func signOut() {

@@ -9,6 +9,7 @@ extension AppServices {
     static let relayBaseURL: URL = {
         if let raw = UserDefaults.standard.string(forKey: relayURLKey), let url = URL(string: raw) { return url }
         #if DEBUG
+        if let raw = Bundle.main.object(forInfoDictionaryKey: "QARelayBaseURL") as? String, let url = URL(string: raw) { return url }
         return URL(string: "http://localhost:3000")!
         #else
         return URL(string: "https://\(inviteHost)")!

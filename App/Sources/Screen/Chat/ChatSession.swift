@@ -38,6 +38,9 @@ final class ChatSession {
     }
     var status: AgentStatus? {
         guard isStreaming else { return nil }
+        if cloud?.synchronizationFailed == true { return .working(String(localized: "Couldn't sync. Try again when connected.")) }
+        if cloud?.executionState?.phase == "waitingForSync" { return .working(String(localized: "Waiting for this device to sync…")) }
+        if cloud?.executionState?.phase == "handoffPending" { return .working(String(localized: "Continuing in Cloud…")) }
         if cloud?.isCompacting ?? localCompacting { return .compacting }
         if let name = cloud?.toolName ?? localToolName { return .working(Self.toolStatus(name)) }
         if cloud?.isConnected == false { return .working(String(localized: "Connecting…")) }
@@ -74,10 +77,21 @@ final class ChatSession {
                                   sessionToken: { AISource.sessionToken }, context: AISource.cloudContext)
         cloud.defaultTargetId = defaultTargetId
         cloud.prepare = { await CloudImporter.shared.prepare() }
+        cloud.registerScope = {
+            if case .ledger(let ledger) = scope { try await AppServices.sync.registerForCloud(ledgerId: ledger.id) }
+        }
         return (cloud, cloud.conversation)
     }
 
     private func bindCloud() {
+        cloud?.onClientRun = { [weak self] data in
+            guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
+            try CloudExecution.start(data, store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket, token: token,
+                requestLocation: { [weak self] in await self?.onLocationRequest?() ?? UserLocationContext(status: .unavailable) })
+        }
+        cloud?.prepareResume = { id in
+            try await CloudExecution.resume(runId: id.description, store: AppServices.store, socket: AppServices.agentSocket, sync: AppServices.sync)
+        }
         cloud?.prepareLocation = { await ChatLocationProvider.shared.automatic() }
         cloud?.requestLocation = { [weak self] in
             await self?.onLocationRequest?() ?? UserLocationContext(status: .unavailable)
