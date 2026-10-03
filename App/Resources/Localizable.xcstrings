@@ -353,6 +353,28 @@
         }
       }
     },
+    "%@ · %lld turns · %lld requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$lld turns · %3$lld requests"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld ターン · %lld リクエスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld 轮 · %lld 次请求"
+          }
+        }
+      }
+    },
     "%@ · cursor %lld · pending %lld": {
       "localizations": {
         "en": {
@@ -1063,6 +1085,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "还有 %lld 张小票没处理"
+          }
+        }
+      }
+    },
+    "%lld req": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld リクエスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次请求"
+          }
+        }
+      }
+    },
+    "%lld requests": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld リクエスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次请求"
           }
         }
       }
@@ -2840,6 +2894,54 @@
         }
       }
     },
+    "Cache hit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュヒット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存命中"
+          }
+        }
+      }
+    },
+    "Cache read": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュ読み取り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存读取"
+          }
+        }
+      }
+    },
+    "Cache write": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュ書き込み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存写入"
+          }
+        }
+      }
+    },
     "Calculated after the first expense": {
       "localizations": {
         "ja": {
@@ -3704,6 +3806,22 @@
         }
       }
     },
+    "Cloud calls only. Local AI and LobeHub run on this iPhone and are listed per conversation.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウド呼び出しのみ。ローカル AI と LobeHub はこの iPhone で動作し、会話ごとに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅统计云端调用。本地 AI 和 LobeHub 在这台 iPhone 上运行，按对话分别列出。"
+          }
+        }
+      }
+    },
     "Cloud chats and your account will be deleted; ledgers on this iPhone are kept. Cancel subscriptions in Settings.": {
       "localizations": {
         "ja": {
@@ -3780,6 +3898,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "代码或名称"
+          }
+        }
+      }
+    },
+    "Cold: the first request wrote %lld tokens to cache.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コールド：最初のリクエストでキャッシュに %lld トークンを書き込みました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冷启动：首次请求向缓存写入了 %lld 个 token。"
           }
         }
       }
@@ -4104,6 +4238,22 @@
         }
       }
     },
+    "Copied usage as JSON": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量を JSON でコピーしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将用量复制为 JSON"
+          }
+        }
+      }
+    },
     "Copy Report": {
       "localizations": {
         "ja": {
@@ -4116,6 +4266,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制报告"
+          }
+        }
+      }
+    },
+    "Copy as JSON": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON としてコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制为 JSON"
+          }
+        }
+      }
+    },
+    "Cost": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "费用"
           }
         }
       }
@@ -6660,6 +6842,38 @@
         }
       }
     },
+    "Hit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヒット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命中"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首页"
+          }
+        }
+      }
+    },
     "Home Chat": {
       "localizations": {
         "ja": {
@@ -7326,6 +7540,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "云端有一份，打开时重新下载"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "種類"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型"
           }
         }
       }
@@ -8349,6 +8579,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "记忆"
+          }
+        }
+      }
+    },
+    "Memories are saved only with Musubicho Cloud, which sample data doesn't use.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリは Musubicho Cloud でのみ保存されますが、サンプルデータではクラウドを使用しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记忆仅在 Musubicho Cloud 下保存，示例数据不使用云端。"
           }
         }
       }
@@ -9408,6 +9654,22 @@
         }
       }
     },
+    "Not available with sample data.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルデータでは利用できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例数据下不可用。"
+          }
+        }
+      }
+    },
     "Not booked yet: %@": {
       "localizations": {
         "ja": {
@@ -9420,6 +9682,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@还没订"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未接続"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接"
           }
         }
       }
@@ -10030,6 +10308,38 @@
         }
       }
     },
+    "Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输出"
+          }
+        }
+      }
+    },
+    "Output speed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力速度"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输出速度"
+          }
+        }
+      }
+    },
     "Owed %@": {
       "localizations": {
         "ja": {
@@ -10227,6 +10537,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "唐伞"
+          }
+        }
+      }
+    },
+    "Part": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区分"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分"
           }
         }
       }
@@ -10947,6 +11273,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "个人资料，%@"
+          }
+        }
+      }
+    },
+    "Prompt per turn": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターンごとのプロンプト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每轮提示词"
           }
         }
       }
@@ -11769,6 +12111,38 @@
         }
       }
     },
+    "Reset": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置"
+          }
+        }
+      }
+    },
+    "Reset Sample Data…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルデータをリセット…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置示例数据…"
+          }
+        }
+      }
+    },
     "Reset the sample data on the Debug page first.": {
       "localizations": {
         "ja": {
@@ -11813,6 +12187,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@重置"
+          }
+        }
+      }
+    },
+    "Restart the app to apply.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用するにはアプリを再起動してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启 App 后生效。"
           }
         }
       }
@@ -12085,6 +12475,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "水手服"
+          }
+        }
+      }
+    },
+    "Sample": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例"
+          }
+        }
+      }
+    },
+    "Sample data doesn't save memories": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルデータではメモリを保存しません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例数据不保存记忆"
           }
         }
       }
@@ -12593,18 +13015,18 @@
         }
       }
     },
-    "Server changes apply after restarting the app.": {
+    "Server and sample dataset changes apply after restarting the app.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サーバーの変更は App の再起動後に反映されます。"
+            "value": "サーバーとサンプルデータセットの変更は、アプリを再起動すると反映されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "修改服务器后重启 App 生效。"
+            "value": "服务器和示例数据集的更改需重启 App 后生效。"
           }
         }
       }
@@ -13445,6 +13867,22 @@
         }
       }
     },
+    "Spent · this account": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出 · このアカウント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出 · 此账号"
+          }
+        }
+      }
+    },
     "Split": {
       "localizations": {
         "ja": {
@@ -13757,6 +14195,22 @@
         }
       }
     },
+    "Steady hit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安定ヒット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稳定命中"
+          }
+        }
+      }
+    },
     "Stop": {
       "localizations": {
         "ja": {
@@ -13945,6 +14399,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统缓存"
+          }
+        }
+      }
+    },
+    "TTFT": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TTFT"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首 token 耗时"
+          }
+        }
+      }
+    },
+    "TTFT p50": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TTFT p50"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首 token 耗时 p50"
           }
         }
       }
@@ -14609,6 +15095,22 @@
         }
       }
     },
+    "This reply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次回复"
+          }
+        }
+      }
+    },
     "This trip": {
       "localizations": {
         "ja": {
@@ -14703,6 +15205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "时区"
+          }
+        }
+      }
+    },
+    "Time to first token": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初のトークンまでの時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首 token 耗时"
           }
         }
       }
@@ -14820,6 +15338,22 @@
       }
     },
     "Token": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
+    "Tokens": {
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -15219,6 +15753,22 @@
         }
       }
     },
+    "Turn": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮次"
+          }
+        }
+      }
+    },
     "Turning it off resets AI source, server and login backdrop, then hides this page. Tap the Home wordmark 5 times to turn it on again.": {
       "localizations": {
         "ja": {
@@ -15247,6 +15797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在输入"
+          }
+        }
+      }
+    },
+    "Uncached": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュなし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未缓存"
           }
         }
       }
@@ -15423,6 +15989,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "升级 Pro"
+          }
+        }
+      }
+    },
+    "Usage": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量"
+          }
+        }
+      }
+    },
+    "Usage for this reply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信の使用量"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次回复的用量"
+          }
+        }
+      }
+    },
+    "Usage is unavailable here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここでは使用量を取得できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此处无法获取用量。"
           }
         }
       }
@@ -16005,6 +16619,38 @@
         }
       }
     },
+    "Window": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间范围"
+          }
+        }
+      }
+    },
+    "Wipe the sample data and write the sample ledgers again?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルデータを消去して、サンプル帳簿を書き直しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除示例数据并重新写入示例账本？"
+          }
+        }
+      }
+    },
     "With dates, Home and the ledger show plans day by day.": {
       "localizations": {
         "ja": {
@@ -16462,6 +17108,22 @@
         }
       }
     },
+    "Your real ledgers are not affected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実際の帳簿には影響しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的真实账本不受影响。"
+          }
+        }
+      }
+    },
     "Your trips and ledgers are still in the cloud.\nThey'll be restored once you're online.": {
       "localizations": {
         "ja": {
@@ -16574,6 +17236,54 @@
         }
       }
     },
+    "cold": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コールド"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冷启动"
+          }
+        }
+      }
+    },
+    "compact": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圧縮"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩"
+          }
+        }
+      }
+    },
+    "hit %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヒット %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命中 %@"
+          }
+        }
+      }
+    },
     "list.separator": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -16648,6 +17358,28 @@
     },
     "sk-…": {
       "shouldTranslate": false
+    },
+    "steady %@ · %lld cold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "steady %1$@ · %2$lld cold"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安定 %@ · コールド %lld 回"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稳定 %@ · %lld 次冷启动"
+          }
+        }
+      }
     },
     "this expense": {
       "localizations": {
@@ -16821,6 +17553,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "聊价格和预算时"
+          }
+        }
+      }
+    },
+    "write %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入 %@"
           }
         }
       }

@@ -44,12 +44,12 @@ struct ConversationUsageView: View {
     private func content(_ rows: [UsageRow]) -> some View {
         let stats = UsageStats(rows: rows)
         return VStack(alignment: .leading, spacing: Spacing.l) {
-            Text(verbatim: "\(subtitle) · \(replies.count) turns · \(rows.count) requests")
+            Text(verbatim: String(localized: "\(subtitle) · \(replies.count) turns · \(rows.count) requests"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s), GridItem(.flexible())], spacing: Spacing.s) {
-                tile("Cost", UsageFormat.cost(stats.costMicros), "\(rows.count) requests")
-                tile("Cache hit", UsageFormat.percent(stats.hitRate), "steady \(UsageFormat.percent(stats.steadyHitRate)) · \(stats.coldCount) cold")
+                tile("Cost", UsageFormat.cost(stats.costMicros), String(localized: "\(rows.count) requests"))
+                tile("Cache hit", UsageFormat.percent(stats.hitRate), String(localized: "steady \(UsageFormat.percent(stats.steadyHitRate)) · \(stats.coldCount) cold"))
                 tile("Output speed", UsageFormat.speed(stats.speedP50), "p90 \(UsageFormat.speed(stats.speedP90))")
                 tile("Time to first token", UsageFormat.seconds(stats.ttftP50.map { $0 / 1000 }), "p90 \(UsageFormat.seconds(stats.ttftP90.map { $0 / 1000 }))")
             }
@@ -164,8 +164,8 @@ struct ConversationUsageView: View {
     }
 
     private func caption(_ reply: UsageReply) -> String {
-        let hit = reply.cold ? "cold" : "hit " + UsageFormat.percent(reply.hitRate)
-        return "\(reply.rows.count) req · \(hit) · " + UsageFormat.speed(reply.outputSpeed).replacingOccurrences(of: "/s", with: " tok/s")
+        let hit = reply.cold ? String(localized: "cold") : String(localized: "hit \(UsageFormat.percent(reply.hitRate))")
+        return String(localized: "\(reply.rows.count) req") + " · \(hit) · " + UsageFormat.speed(reply.outputSpeed).replacingOccurrences(of: "/s", with: " tok/s")
     }
 
     private func copy() {
@@ -180,7 +180,7 @@ struct ConversationUsageView: View {
 
 final class ConversationUsageViewController: UIHostingController<ConversationUsageView> {
     init(session: ChatSession, messages: [Message]) {
-        let source = session.cloud != nil ? "Cloud" : (AISource.current == .lobehub ? "LobeHub" : "Local")
+        let source = session.cloud != nil ? AISource.cloud.title : AISource.current == .lobehub ? AISource.lobehub.title : AISource.local.title
         let prompts = Dictionary(
             messages.filter { $0.role == .user }.compactMap { message in message.agentRunId.map { ($0.description, message.text) } },
             uniquingKeysWith: { $1 }

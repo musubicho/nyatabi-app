@@ -129,7 +129,7 @@ struct RequestUsageRow: View {
         if let duration = row.durationMs { parts.append(UsageFormat.millis(duration)) }
         if let speed = row.outputSpeed { parts.append(String(format: "%.0f tok/s", speed)) }
         parts.append("in " + UsageFormat.tokens(row.requestTokens))
-        parts.append(row.cold ? "write " + UsageFormat.tokens(row.requestCacheWrite) : "hit " + UsageFormat.percent(row.hitRate))
+        parts.append(row.cold ? String(localized: "write \(UsageFormat.tokens(row.requestCacheWrite))") : String(localized: "hit \(UsageFormat.percent(row.hitRate))"))
         parts.append("out \(row.output)")
         return parts.joined(separator: " · ")
     }
