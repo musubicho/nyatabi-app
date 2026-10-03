@@ -59,7 +59,7 @@ struct UsageSummaryView: View {
                 Text(verbatim: UsageFormat.cost(all?.costMicros ?? 0))
                     .font(.system(.largeTitle, design: .rounded, weight: .semibold))
                     .monospacedDigit()
-                Text(verbatim: "\(all?.calls ?? 0) calls" + quota(summary.quota))
+                Text(verbatim: String(localized: "\(all?.calls ?? 0) calls") + quota(summary.quota))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -77,7 +77,7 @@ struct UsageSummaryView: View {
 
     private func quota(_ quota: UsageSummary.Quota) -> String {
         guard quota.budgetMicros > 0 else { return "" }
-        return " · quota used " + UsageFormat.percent(Double(quota.spentMicros) / Double(quota.budgetMicros))
+        return " · " + String(localized: "quota used \(UsageFormat.percent(Double(quota.spentMicros) / Double(quota.budgetMicros)))")
     }
 
     private func tile(_ title: LocalizedStringKey, _ value: String) -> some View {
@@ -97,12 +97,12 @@ struct UsageSummaryView: View {
 
     private func table(_ kinds: [(key: String, value: UsageSummary.Bucket)]) -> some View {
         VStack(spacing: 0) {
-            row("Kind", "Calls", "Hit", "tok/s", "Cost").font(.caption).foregroundStyle(.secondary)
+            row(String(localized: "Kind"), String(localized: "Calls"), String(localized: "Hit"), "tok/s", String(localized: "Cost")).font(.caption).foregroundStyle(.secondary)
             ForEach(kinds, id: \.key) { kind, bucket in
                 Divider()
                 let idle = bucket.costMicros == 0
                 row(
-                    LocalizedStringKey(kind), "\(bucket.calls)",
+                    kind, "\(bucket.calls)",
                     idle ? "—" : UsageFormat.percent(bucket.hitRate),
                     idle ? "—" : bucket.speedP50.map { String(format: "%.0f", $0) } ?? "—",
                     idle ? "—" : UsageFormat.cost(bucket.costMicros)
@@ -114,9 +114,9 @@ struct UsageSummaryView: View {
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
     }
 
-    private func row(_ kind: LocalizedStringKey, _ calls: String, _ hit: String, _ speed: String, _ cost: String) -> some View {
+    private func row(_ kind: String, _ calls: String, _ hit: String, _ speed: String, _ cost: String) -> some View {
         HStack {
-            Text(kind).frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: kind).frame(maxWidth: .infinity, alignment: .leading)
             Group {
                 Text(verbatim: calls).frame(width: 44, alignment: .trailing)
                 Text(verbatim: hit).frame(width: 48, alignment: .trailing)
