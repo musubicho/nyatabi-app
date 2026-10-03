@@ -185,8 +185,12 @@ public actor HarnessSession {
             }
             return "null"
         case "usage":
-            let record = try JSONDecoder().decode(HarnessUsage.self, from: Data(payload.utf8))
-            Logger(subsystem: "dev.innei.musubicho", category: "usage").info("\(record.logLine, privacy: .public)")
+            let logger = Logger(subsystem: "dev.innei.musubicho", category: "usage")
+            guard let record = try? JSONDecoder().decode(HarnessUsage.self, from: Data(payload.utf8)) else {
+                logger.error("Undecodable usage record: \(payload, privacy: .public)")
+                return "null"
+            }
+            logger.info("\(record.logLine, privacy: .public)")
             await onUsage?(record)
             return "null"
         default:
