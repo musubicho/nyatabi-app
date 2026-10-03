@@ -123,7 +123,12 @@ final class DeveloperDataViewController: UIHostingController<DeveloperDataView> 
         rootView = DeveloperDataView { [weak self] in
             self?.exportDatabase()
         } onResetSample: {
-            try? DebugSeed.reset(AppServices.store)
+            guard DeveloperMode.isSandbox else { return }
+            do {
+                try DebugSeed.reset(AppServices.store)
+            } catch {
+                Toast.show(error.localizedDescription, style: .failure)
+            }
         }
     }
 

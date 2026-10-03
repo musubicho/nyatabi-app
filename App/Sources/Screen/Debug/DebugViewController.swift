@@ -13,9 +13,9 @@ struct DebugView: View {
     var body: some View {
         Form {
             Section {
-                Button("Reset Sample Data…", role: .destructive) { confirmingReset = true }
+                Button("Reset Real Database…", role: .destructive) { confirmingReset = true }
                     .accessibilityIdentifier("data-reset")
-                    .confirmationDialog("Wipe the local database and write the sample ledgers again?", isPresented: $confirmingReset, titleVisibility: .visible) {
+                    .confirmationDialog("Erase the real local database and write the fixture ledgers?", isPresented: $confirmingReset, titleVisibility: .visible) {
                         Button("Reset", role: .destructive, action: onReset)
                     }
             } header: {
