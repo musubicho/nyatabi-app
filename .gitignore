@@ -23,6 +23,7 @@ output/
 
 verification/**/*.log
 verification/**/*.png
+verification/**/*.mp4
 verification/**/*.json
 verification/**/*.jsonl
 verification/**/*.txt
