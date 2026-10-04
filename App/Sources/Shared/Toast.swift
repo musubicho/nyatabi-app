@@ -7,9 +7,16 @@ enum Toast {
         case plain, success, failure
     }
 
-    static func show(_ message: String, detail: String? = nil, style: Style = .plain, undo: (() throws -> Void)? = nil) {
+    struct Merge {
+        let key: String
+        let message: @Sendable (Int) -> String
+
+        static let deletedExpenses = Merge(key: "deletedExpenses") { String(localized: "Deleted \($0) expenses") }
+    }
+
+    static func show(_ message: String, detail: String? = nil, style: Style = .plain, merge: Merge? = nil, undo: (() throws -> Void)? = nil) {
         let action = undo.map { handler in ToastModel.Action(title: String(localized: "Undo")) { try? handler() } }
-        center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action))
+        center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action, merge: merge))
     }
 
     private static let center = ToastCenter()
@@ -24,10 +31,16 @@ final class ToastModel {
 
     struct Item: Identifiable {
         let id = UUID()
-        let message: String
+        var message: String
         let detail: String?
         let style: Toast.Style
-        let action: Action?
+        var action: Action?
+        let merge: Toast.Merge?
+        var count = 1
+        var size = CGSize.zero
+        var revealed = false
+        var ink: Double = 1
+        var contentVisible = false
 
         var duration: Duration {
             if action != nil { return .seconds(8) }
@@ -35,31 +48,53 @@ final class ToastModel {
         }
     }
 
-    var item: Item?
+    static let depthLimit = 3
+    static let peek: CGFloat = 10
+
+    var items: [Item] = []
+    var dropping: UUID?
+    var listOpen = false
     var island: CGRect?
     var anchor = CGPoint.zero
     var maxWidth: CGFloat = 320
-    var contentSize = CGSize.zero
     var dropProgress: CGFloat = 0
     var dropOpacity: Double = 0
-    var bodyVisible = false
-    var expanded = false
-    var ink: Double = 1
-    var contentVisible = false
 
     var collapsedSize: CGSize { island?.size ?? CGSize(width: 126, height: 37) }
 
-    var center: CGPoint { CGPoint(x: anchor.x, y: anchor.y + contentSize.height / 2) }
-
-    var bodyCenter: CGPoint {
-        guard let island else { return center }
-        return CGPoint(x: center.x, y: island.midY + (center.y - island.midY) * dropProgress)
-    }
+    var dropTargetY: CGFloat { anchor.y + (items.first.map { fitted($0.size).height } ?? 0) / 2 }
 
     var hitFrame: CGRect {
-        guard item != nil, expanded else { return .null }
-        let width = min(contentSize.width, maxWidth)
-        return CGRect(x: anchor.x - width / 2, y: anchor.y, width: width, height: contentSize.height)
+        if listOpen { return .infinite }
+        guard let front = items.first, front.revealed else { return .null }
+        let size = fitted(front.size)
+        return CGRect(x: anchor.x - size.width / 2, y: anchor.y, width: size.width, height: size.height + CGFloat(items.count - 1) * Self.peek)
+    }
+
+    func update(_ id: UUID, _ change: (inout Item) -> Void) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        change(&items[index])
+    }
+
+    func size(of item: Item, at index: Int) -> CGSize {
+        item.revealed ? slot(of: item, at: index) : collapsedSize
+    }
+
+    func center(of item: Item, at index: Int) -> CGPoint {
+        let top = listOpen
+            ? anchor.y + items.prefix(index).reduce(CGFloat(0)) { $0 + fitted($1.size).height + 8 }
+            : anchor.y + CGFloat(index) * Self.peek
+        let y = top + slot(of: item, at: index).height / 2
+        guard let island, item.id == dropping else { return CGPoint(x: anchor.x, y: y) }
+        return CGPoint(x: anchor.x, y: island.midY + (y - island.midY) * dropProgress)
+    }
+
+    private func slot(of item: Item, at index: Int) -> CGSize {
+        fitted(listOpen || index == 0 ? item.size : items[0].size)
+    }
+
+    private func fitted(_ size: CGSize) -> CGSize {
+        CGSize(width: min(size.width, maxWidth), height: size.height)
     }
 }
 
@@ -67,39 +102,72 @@ final class ToastModel {
 final class ToastCenter {
     private let model = ToastModel()
     private var window: PassthroughWindow?
-    private var task: Task<Void, Never>?
+    private var timers: [UUID: Task<Void, Never>] = [:]
 
     func present(_ item: ToastModel.Item) {
-        task?.cancel()
-        task = Task {
-            if model.item != nil { await hide() }
-            guard !Task.isCancelled, layout() else { return }
-            model.item = item
-            model.bodyVisible = false
-            model.expanded = false
-            model.ink = 1
-            model.contentVisible = false
+        guard layout() else { return }
+        if let merge = item.merge, var front = model.items.first, front.merge?.key == merge.key,
+           let previous = front.action, let latest = item.action {
+            front.count += 1
+            front.message = merge.message(front.count)
+            front.action = ToastModel.Action(title: latest.title) {
+                latest.run()
+                previous.run()
+            }
+            withAnimation(.snappy) { model.items[0] = front }
+            announce(front)
+            schedule(front.id)
+            return
+        }
+        window?.isHidden = false
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
             model.dropProgress = 0
             model.dropOpacity = 0
-            window?.isHidden = false
-            render()
-            announce(item)
-            await reveal()
-            try? await Task.sleep(for: item.duration)
-            guard !Task.isCancelled else { return }
-            await dismissNow()
+            model.dropping = item.id
+            model.items.insert(item, at: 0)
+            while model.items.count > ToastModel.depthLimit {
+                timers.removeValue(forKey: model.items.removeLast().id)?.cancel()
+            }
+        }
+        render()
+        announce(item)
+        Task {
+            await reveal(item.id)
+            schedule(item.id)
         }
     }
 
-    func dismiss() {
-        task?.cancel()
-        task = Task { await dismissNow() }
+    func dismiss(_ id: UUID) {
+        timers.removeValue(forKey: id)?.cancel()
+        Task {
+            await animate(.smooth(duration: 0.3)) {
+                model.items.removeAll { $0.id == id }
+                if model.items.isEmpty { model.listOpen = false }
+            }
+            if model.items.isEmpty { window?.isHidden = true }
+        }
     }
 
-    private func dismissNow() async {
-        await hide()
-        model.item = nil
-        window?.isHidden = true
+    func setList(open: Bool) {
+        guard open != model.listOpen, !open || model.items.count > 1 else { return }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { model.listOpen = open }
+        if open {
+            timers.values.forEach { $0.cancel() }
+            timers.removeAll()
+        } else {
+            // ponytail: collapsing restarts each toast's full duration; track remaining time if that feels too long.
+            model.items.forEach { schedule($0.id) }
+        }
+    }
+
+    private func schedule(_ id: UUID) {
+        timers.removeValue(forKey: id)?.cancel()
+        guard !model.listOpen, let item = model.items.first(where: { $0.id == id }) else { return }
+        timers[id] = Task { [weak self] in
+            try? await Task.sleep(for: item.duration)
+            guard !Task.isCancelled else { return }
+            self?.dismiss(id)
+        }
     }
 
     private func layout() -> Bool {
@@ -110,7 +178,13 @@ final class ToastCenter {
             window.windowLevel = .alert + 1
             window.backgroundColor = .clear
             window.model = model
-            let controller = UIHostingController(rootView: ToastOverlay(model: model, onAction: { [weak self] in self?.runAction() }, onDismiss: { [weak self] in self?.dismiss() }))
+            let overlay = ToastOverlay(
+                model: model,
+                onAction: { [weak self] id in self?.runAction(id) },
+                onDismiss: { [weak self] id in self?.dismiss(id) },
+                onList: { [weak self] open in self?.setList(open: open) }
+            )
+            let controller = UIHostingController(rootView: overlay)
             controller.view.backgroundColor = .clear
             window.rootViewController = controller
             self.window = window
@@ -118,7 +192,7 @@ final class ToastCenter {
         let bounds = host.bounds
         let top = host.safeAreaInsets.top
         model.maxWidth = bounds.width - 32
-        // No public API reports the Dynamic Island width, and it shrinks each generation (126 pt on 14–17 Pro, 95 pt on 18 Pro). Only its height and center are stable, so the toast drops from and merges into a 37 pt disc at the center; the cutout hides that disc on every island width.
+        // No public API reports the Dynamic Island width, and it shrinks each generation (126 pt on 14–17 Pro, 95 pt on 18 Pro). Only its height and center are stable, so the toast drops from a 37 pt disc at the center; the cutout hides that disc on every island width.
         if UIDevice.current.userInterfaceIdiom == .phone, bounds.height > bounds.width, top >= 59 {
             let island = CGRect(x: bounds.midX - 18.5, y: top - 48, width: 37, height: 37)
             model.island = island
@@ -130,50 +204,26 @@ final class ToastCenter {
         return true
     }
 
-    private func reveal() async {
+    private func reveal(_ id: UUID) async {
         if UIAccessibility.isReduceMotionEnabled || model.island == nil {
-            model.bodyVisible = true
-            render()
             await animate(.easeOut(duration: 0.22)) {
-                model.expanded = true
-                model.ink = 0
-                model.contentVisible = true
+                model.update(id) {
+                    $0.revealed = true
+                    $0.ink = 0
+                    $0.contentVisible = true
+                }
             }
             return
         }
-        model.bodyVisible = true
         model.dropOpacity = 1
         render()
         withAnimation(.timingCurve(0.3, 0.8, 0.4, 1, duration: 0.3)) { model.dropProgress = 1 }
         withAnimation(.easeOut(duration: 0.26).delay(0.08)) {
-            model.ink = 0
+            model.update(id) { $0.ink = 0 }
             model.dropOpacity = 0
         }
-        withAnimation(.smooth(duration: 0.24).delay(0.2)) { model.contentVisible = true }
-        await animate(.spring(response: 0.42, dampingFraction: 0.78).delay(0.06)) { model.expanded = true }
-    }
-
-    private func hide() async {
-        guard model.bodyVisible else { return }
-        if UIAccessibility.isReduceMotionEnabled || model.island == nil {
-            await animate(.easeIn(duration: 0.2)) {
-                model.expanded = false
-                model.ink = 1
-                model.contentVisible = false
-            }
-            model.bodyVisible = false
-            return
-        }
-        // Mirrors reveal() played backwards over its 0.48 s: each step runs at 0.48 - end ..< 0.48 - start with its curve reversed.
-        withAnimation(.smooth(duration: 0.24).delay(0.04)) { model.contentVisible = false }
-        withAnimation(.timingCurve(0.7, 0, 0.8, 0.1, duration: 0.42)) { model.expanded = false }
-        withAnimation(.easeIn(duration: 0.26).delay(0.14)) {
-            model.ink = 1
-            model.dropOpacity = 1
-        }
-        await animate(.timingCurve(0.6, 0, 0.7, 0.2, duration: 0.3).delay(0.18)) { model.dropProgress = 0 }
-        model.bodyVisible = false
-        model.dropOpacity = 0
+        withAnimation(.smooth(duration: 0.24).delay(0.2)) { model.update(id) { $0.contentVisible = true } }
+        await animate(.spring(response: 0.42, dampingFraction: 0.78).delay(0.06)) { model.update(id) { $0.revealed = true } }
     }
 
     // SwiftUI only animates from a state it has drawn; draw the start state before animating away from it.
@@ -183,9 +233,9 @@ final class ToastCenter {
         view.layoutIfNeeded()
     }
 
-    private func runAction() {
-        model.item?.action?.run()
-        dismiss()
+    private func runAction(_ id: UUID) {
+        model.items.first(where: { $0.id == id })?.action?.run()
+        dismiss(id)
     }
 
     private func announce(_ item: ToastModel.Item) {
@@ -215,21 +265,31 @@ final class PassthroughWindow: UIWindow {
 
 private struct ToastOverlay: View {
     let model: ToastModel
-    let onAction: () -> Void
-    let onDismiss: () -> Void
+    let onAction: (UUID) -> Void
+    let onDismiss: (UUID) -> Void
+    let onList: (Bool) -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            if model.listOpen {
+                Color.black.opacity(colorScheme == .dark ? 0.3 : 0.12)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onList(false) }
+                    .transition(.opacity)
+            }
             if let island = model.island {
-                IslandDrop(island: island, targetY: model.center.y, progress: model.dropProgress)
+                IslandDrop(island: island, targetY: model.dropTargetY, progress: model.dropProgress)
                     .opacity(model.dropOpacity)
             }
-            if let item = model.item {
-                ToastBody(item: item, model: model, onAction: onAction)
-                    .position(model.bodyCenter)
-                    .opacity(model.bodyVisible ? 1 : 0)
+            ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
+                ToastBody(item: item, index: index, model: model) { onAction(item.id) }
+                    .position(model.center(of: item, at: index))
+                    .zIndex(Double(ToastModel.depthLimit - index))
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                    .onTapGesture { onList(true) }
                     .gesture(DragGesture(minimumDistance: 8).onEnded { value in
-                        if value.translation.height < -12 { onDismiss() }
+                        if value.translation.height < -12 { onDismiss(item.id) }
                     })
             }
         }
@@ -240,30 +300,38 @@ private struct ToastOverlay: View {
 
 private struct ToastBody: View {
     let item: ToastModel.Item
+    let index: Int
     let model: ToastModel
     let onAction: () -> Void
 
     var body: some View {
-        let size = model.expanded ? CGSize(width: min(model.contentSize.width, model.maxWidth), height: model.contentSize.height) : model.collapsedSize
+        let size = model.size(of: item, at: index)
         let shape = RoundedRectangle(cornerRadius: min(size.height / 2, 26), style: .continuous)
+        let front = index == 0 || model.listOpen
+        let showsContent = item.contentVisible && front
         ZStack {
-            shape.fill(.black.opacity(model.ink))
+            shape.fill(.black.opacity(item.ink))
             content
-                .opacity(model.contentVisible ? 1 : 0)
-                .blur(radius: model.contentVisible ? 0 : 6)
-                .scaleEffect(model.contentVisible ? 1 : 0.96)
+                .opacity(showsContent ? 1 : 0)
+                .blur(radius: showsContent ? 0 : 6)
+                .scaleEffect(showsContent ? 1 : 0.96)
+                .allowsHitTesting(showsContent)
         }
         .frame(width: size.width, height: size.height)
         .clipShape(shape)
         .glassEffect(.regular, in: shape)
-        .opacity(model.island == nil && !model.expanded ? 0 : 1)
+        .scaleEffect(front ? 1 : 1 - 0.06 * CGFloat(index))
+        .opacity(model.island == nil && !item.revealed ? 0 : 1)
         .background {
             content.fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { model.contentSize = $0 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                    withAnimation(.snappy) { model.update(item.id) { $0.size = size } }
+                }
                 .frame(width: model.maxWidth)
                 .hidden()
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHidden(!front)
     }
 
     private var content: some View {
@@ -277,7 +345,7 @@ private struct ToastBody: View {
                 EmptyView()
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.message).font(.subheadline.weight(.semibold))
+                Text(item.message).font(.subheadline.weight(.semibold)).contentTransition(.numericText())
                 if let detail = item.detail {
                     Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }

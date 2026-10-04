@@ -5428,6 +5428,22 @@
         }
       }
     },
+    "Deleted %lld expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の支出を削除しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除 %lld 笔"
+          }
+        }
+      }
+    },
     "Deleted ledger": {
       "localizations": {
         "ja": {
