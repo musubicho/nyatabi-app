@@ -273,7 +273,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
                 return
             }
             if isSheetRoot { dismiss(animated: true) } else { navigationController?.popViewController(animated: true) }
-            Toast.show(String(localized: "Deleted “\(merchant)”"), merge: .deletedExpenses) {
+            Toast.show(String(localized: "Deleted “\(merchant)”"), merge: .deletedExpense(merchant)) {
                 try AppServices.store.restoreExpense(id: id)
             }
         })

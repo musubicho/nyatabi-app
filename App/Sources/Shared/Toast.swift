@@ -9,14 +9,17 @@ enum Toast {
 
     struct Merge {
         let key: String
+        let label: String
         let message: @Sendable (Int) -> String
 
-        static let deletedExpenses = Merge(key: "deletedExpenses") { String(localized: "Deleted \($0) expenses") }
+        static func deletedExpense(_ merchant: String) -> Merge {
+            Merge(key: "deletedExpenses", label: merchant) { String(localized: "Deleted \($0) expenses") }
+        }
     }
 
     static func show(_ message: String, detail: String? = nil, style: Style = .plain, merge: Merge? = nil, undo: (() throws -> Void)? = nil) {
         let action = undo.map { handler in ToastModel.Action(title: String(localized: "Undo")) { try? handler() } }
-        center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action, merge: merge))
+        center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action, merge: merge, labels: merge.map { [$0.label] } ?? []))
     }
 
     private static let center = ToastCenter()
@@ -32,11 +35,11 @@ final class ToastModel {
     struct Item: Identifiable {
         let id = UUID()
         var message: String
-        let detail: String?
+        var detail: String?
         let style: Toast.Style
         var action: Action?
         let merge: Toast.Merge?
-        var count = 1
+        var labels: [String] = []
         var size = CGSize.zero
         var revealed = false
         var ink: Double = 1
@@ -108,8 +111,9 @@ final class ToastCenter {
         guard layout() else { return }
         if let merge = item.merge, var front = model.items.first, front.merge?.key == merge.key,
            let previous = front.action, let latest = item.action {
-            front.count += 1
-            front.message = merge.message(front.count)
+            front.labels.append(merge.label)
+            front.message = merge.message(front.labels.count)
+            front.detail = front.labels.formatted(.list(type: .and))
             front.action = ToastModel.Action(title: latest.title) {
                 latest.run()
                 previous.run()

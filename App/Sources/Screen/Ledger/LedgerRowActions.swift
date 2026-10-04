@@ -51,7 +51,7 @@ extension LedgerViewController {
             present(alert, animated: true)
             return
         }
-        Toast.show(String(localized: "Deleted “\(merchant)”"), merge: .deletedExpenses) {
+        Toast.show(String(localized: "Deleted “\(merchant)”"), merge: .deletedExpense(merchant)) {
             try AppServices.store.restoreExpense(id: id)
         }
     }
