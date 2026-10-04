@@ -5,7 +5,8 @@ import { model, requireKey, save, tokyo } from './support.ts';
 const now = tokyo('2026-10-02T19:00:00');
 const ledger = { id: 'L1', name: '冲绳', defaultCurrency: 'CNY', settlementCurrency: 'CNY', deletedAt: null, archivedAt: null,
   startsOn: '2026-10-01', endsOn: '2026-10-05', timeZone: 'Asia/Tokyo' };
-const participants = [{ id: 'P1', name: '小明', isGuest: 0 }, { id: 'P2', name: '小周', isGuest: 0 }, { id: 'P3', name: '小林', isGuest: 1 }];
+// Swift's database bridge and synced action snapshots encode integers as strings.
+const participants = [{ id: 'P1', name: '小明', isGuest: '0' }, { id: 'P2', name: '小周', isGuest: '0' }, { id: 'P3', name: '小林', isGuest: '1' }];
 const facts = { ledger, participants, members: [{ participantId: 'P1', actorId: 'A1' }], exchangeRates: [], places: [], expenses: [], transfers: [], plans: [] };
 const samples = [
   { name: 'new-guest', text: '今晚小明、小周和行程之外临时来的朋友小雨三个人吃饭900元，我付，三个人均分。', payer: '小明', consumers: ['小明', '小周', '小雨'], newGuest: '小雨' },
@@ -44,7 +45,7 @@ for (const [index, sample] of samples.entries()) {
   const failedIds = new Set(toolResults.filter(message => message.isError).map(message => message.toolCallId));
   const cards = calls.filter(call => call.name === 'propose_expense' && !failedIds.has(call.id));
   const card = cards.at(-1)?.arguments;
-  const defaults = participants.filter(person => !person.isGuest).map(person => person.name);
+  const defaults = ['小明', '小周'];
   const samePeople = (actual: string[], expected: string[]) => JSON.stringify([...new Set(actual)].sort()) === JSON.stringify([...expected].sort());
   const consumers = card?.shares?.map((share: any) => share.member) ?? (card?.consumers?.length ? card.consumers : defaults);
   const itemConsumers = (card?.items ?? []).map((item: any) => item.consumers?.length ? item.consumers : consumers);
@@ -59,9 +60,10 @@ for (const [index, sample] of samples.entries()) {
   if (!correct) console.log(JSON.stringify({ result, calls, texts, errors }));
 }
 const summary = { correct: rows.filter(row => row.correct).length, total: rows.length, validationErrors: rows.reduce((count, row) => count + row.errors.length, 0) };
-const output = process.argv[2] ?? 'evals/results/2026-10-02-guests';
-save(`${output}/raw.json`, { date: '2026-10-02', model, summary, rows });
+const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const output = process.argv[2] ?? `evals/results/${date}-guests`;
+save(`${output}/raw.json`, { date, model, summary, rows });
 const command = `EVAL_API_KEY=… EVAL_MODEL=${model.id} EVAL_BASE_URL=${model.baseUrl} EVAL_API=${model.api} EVAL_PROVIDER=${model.provider} node evals/guests.ts ${output}`;
-save(`${output}/summary.md`, `# Guest expense eval\n\nDate: 2026-10-02 (Asia/Singapore)\nModel: ${model.id}\n\nCommand:\n\n\`\`\`sh\n${command}\n\`\`\`\n\n${summary.correct}/${summary.total} passed; ${summary.validationErrors} validation errors. First guest-specific baseline; accounting and persistence are independently covered by GuestTests.\n\n| Case | Result |\n|---|---|\n${rows.map(row => `| ${row.name} | ${row.correct ? 'PASS' : 'FAIL'} |`).join('\n')}\n`);
+save(`${output}/summary.md`, `# Guest expense eval\n\nDate: ${date} (Asia/Singapore)\nModel: ${model.id}\n\nCommand:\n\n\`\`\`sh\n${command}\n\`\`\`\n\n${summary.correct}/${summary.total} passed; ${summary.validationErrors} validation errors. Uses the actual Swift/sync string flags for guest status; accounting and persistence are independently covered by GuestTests.\n\n| Case | Result |\n|---|---|\n${rows.map(row => `| ${row.name} | ${row.correct ? 'PASS' : 'FAIL'} |`).join('\n')}\n`);
 console.log(JSON.stringify(summary));
 if (summary.correct !== summary.total) process.exitCode = 1;

@@ -33,10 +33,13 @@ extension LedgerStore {
             switch method {
             case "activeLedgers":
                 // Include archived/deleted ledgers in the dependency manifest so Cloud cannot resurrect them.
-                ids = try String.fetchAll(db, sql: "SELECT CAST(id AS TEXT) FROM ledger ORDER BY id")
-                value = try HarnessJSON.rows(db, "SELECT * FROM ledger WHERE deletedAt IS NULL AND archivedAt IS NULL ORDER BY createdAt DESC")
+                // Removed/discarded local copies no longer belong to this account's Cloud scope.
+                let accessible = "id NOT IN (SELECT ledgerId FROM syncLedger WHERE state != 'active')"
+                ids = try String.fetchAll(db, sql: "SELECT CAST(id AS TEXT) FROM ledger WHERE \(accessible) ORDER BY id")
+                value = try HarnessJSON.rows(db, "SELECT * FROM ledger WHERE \(accessible) AND deletedAt IS NULL AND archivedAt IS NULL ORDER BY createdAt DESC")
             case "ledgerFacts", "ledger":
-                guard let id = args.first, EntityID(id) != nil else { throw AgentStoreError.invalidMessage }
+                guard let id = args.first, let ledgerId = EntityID(id) else { throw AgentStoreError.invalidMessage }
+                guard try !Self.isLedgerReadOnly(db, ledgerId: ledgerId) else { throw SyncWriteError.ledgerReadOnly }
                 ids = [id]
                 if method == "ledgerFacts" {
                     value = orNull(try Self.harnessLedgerFacts(db, ledgerId: id))
@@ -52,7 +55,7 @@ extension LedgerStore {
                       SELECT MAX(b.id) FROM action b WHERE b.ledgerId = a.ledgerId AND b.entity = a.entity AND b.entityId = a.entityId)
                     ORDER BY a.id
                     """, arguments: [id])
-                for action in actions where try !SyncLog.matchesMaterialized(db, action) {
+                for action in actions where try action.serverSeq == -1 || !SyncLog.matchesMaterialized(db, action) {
                     throw SyncError.invalidAction(action.id)
                 }
                 return LedgerRequirement(ledgerId: id, actionIds: actions.map(\.id))

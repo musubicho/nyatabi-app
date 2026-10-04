@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import LedgerDomain
 import LedgerPersistence
+import OSLog
 
 public struct CloudExecutionState: Codable, Sendable {
     public var runId: String
@@ -87,7 +88,7 @@ private actor CloudExecutionJournal {
 @MainActor
 public final class CloudExecution {
     private static var active: [String: CloudExecution] = [:]
-    private static var recovering = Set<String>()
+    private static var recovering: [String: Task<Void, Error>] = [:]
 
     private let configuration: CloudExecutionConfiguration
     private let store: LedgerStore
@@ -102,6 +103,7 @@ public final class CloudExecution {
     private var task: Task<Void, Never>?
     private var renewal: Task<Void, Never>?
     private var yielded = false
+    private var localReadFailure: String?
 
     private init(configuration: CloudExecutionConfiguration, store: LedgerStore, relay: RelayClient, socket: AgentSocket, token: String,
                  requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext) {
@@ -169,7 +171,7 @@ public final class CloudExecution {
             if try !store.pendingCloudCommands(runId: runId).isEmpty { yieldToServer(); return }
             let method = configuration.scope.kind == "ledger" ? "ledger" : "activeLedgers"
             let args = configuration.scope.ledgerId.map { [$0] } ?? []
-            let initial = try store.cloudLedgerRead(method: method, arguments: jsonData(args))
+            let initial = try readLedger(method: method, arguments: jsonData(args))
             try await record(initial.requirements, force: revision == 0)
             guard !yielded else { return }
             if relay.isSandbox { throw RelayError.sandbox }
@@ -189,13 +191,19 @@ public final class CloudExecution {
                 let outcome: [String: String] = switch result {
                 case .complete: ["status": "complete"]
                 case .aborted: ["status": "aborted"]
-                case .failed(let error): ["status": "failed", "error": error]
+                case .failed(let error): ["status": "failed", "error": localReadFailure ?? error]
                 }
                 _ = try await rpc("finish", input: jsonData(outcome))
             }
         } catch {
-            // Transport/storage failure cannot turn a recoverable server run into a terminal local error.
-            if !yielded { yieldToServer() }
+            if !yielded, let localReadFailure {
+                // A deterministic local read failure cannot be recovered by waiting for an empty manifest.
+                do { _ = try await rpc("finish", input: jsonData(["status": "failed", "error": localReadFailure])) }
+                catch { if !yielded { yieldToServer() } }
+            } else if !yielded {
+                // A transport failure may still be recoverable by the server.
+                yieldToServer()
+            }
         }
         renewal?.cancel()
         await runtime?.close()
@@ -209,7 +217,7 @@ public final class CloudExecution {
             return try JSONEncoder().encode(await requestLocation())
         }
         if target == "reader", ["ledgerFacts", "ledger", "activeLedgers"].contains(method) {
-            let read = try store.cloudLedgerRead(method: method, arguments: arguments)
+            let read = try readLedger(method: method, arguments: arguments)
             try await record(read.requirements)
             return read.value
         }
@@ -220,6 +228,16 @@ public final class CloudExecution {
             return try await journal.submit(jsonData(["kind": "store", "method": method, "args": args]))
         }
         return try await rpc("read", input: jsonData(["target": target, "method": method, "args": args]))
+    }
+
+    private func readLedger(method: String, arguments: Data) throws -> CloudLedgerRead {
+        do { return try store.cloudLedgerRead(method: method, arguments: arguments) }
+        catch {
+            localReadFailure = error is SyncWriteError ? "ledgerReadOnly" : "localDataUnavailable"
+            Logger(subsystem: "dev.innei.musubicho", category: "cloud-execution")
+                .error("Local ledger read failed for run \(self.runId, privacy: .public): \(String(describing: type(of: error)), privacy: .public)")
+            throw error
+        }
     }
 
     private func event(_ data: Data) async throws {
@@ -294,9 +312,24 @@ public final class CloudExecution {
     }
 
     public static func resume(runId: String, store: LedgerStore, socket: AgentSocket, sync: SyncEngine) async throws {
-        guard active[runId] == nil, !recovering.contains(runId) else { return }
-        recovering.insert(runId)
-        defer { recovering.remove(runId) }
+        if let execution = active[runId] {
+            guard execution.yielded else { return }
+            // run.state arrives before the cancelled foreground executor has necessarily unwound.
+            await execution.task?.value
+        }
+        let recovery: Task<Void, Error>
+        if let existing = recovering[runId] { recovery = existing }
+        else {
+            recovery = Task {
+                defer { recovering[runId] = nil }
+                try await recover(runId: runId, store: store, socket: socket, sync: sync)
+            }
+            recovering[runId] = recovery
+        }
+        try await withTaskCancellationHandler { try await recovery.value } onCancel: { recovery.cancel() }
+    }
+
+    private static func recover(runId: String, store: LedgerStore, socket: AgentSocket, sync: SyncEngine) async throws {
         let data = try await socket.rpc(runId: runId, actorId: store.actorId.description, operation: "state")
         var config = try JSONDecoder().decode(CloudExecutionConfiguration.self, from: data)
         if config.state.owner == "client" {

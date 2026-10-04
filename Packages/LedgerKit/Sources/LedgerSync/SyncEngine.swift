@@ -98,11 +98,14 @@ public actor SyncEngine {
     public func synchronize(_ requirements: [LedgerRequirement]) async throws {
         for requirement in requirements {
             guard let id = EntityID(requirement.ledgerId) else { throw RelayError.forbidden }
-            if try !store.syncLedgers().contains(where: { $0.ledgerId == id }) {
-                try await share(ledgerId: id)
-            } else {
+            if let existing = try store.syncLedgers().first(where: { $0.ledgerId == id }) {
+                guard existing.state == .active else { throw RelayError.forbidden }
                 try await sync(ledgerId: id)
+            } else {
+                try await share(ledgerId: id)
             }
+            // sync() records revoked membership without throwing; uploaded actions alone do not grant access.
+            guard try store.syncLedgers().first(where: { $0.ledgerId == id })?.state == .active else { throw RelayError.forbidden }
         }
         guard try store.checkUploaded(requirements) else { throw SyncError.invalidAction("Required changes have not been accepted") }
     }

@@ -25,7 +25,7 @@ export function liveParticipants(facts: LedgerFacts): Row[] {
   return facts.participants.filter(row => row.deletedAt == null);
 }
 
-export const isGuest = (row: Row): boolean => row.isGuest === true || row.isGuest === 1;
+export const isGuest = (row: Row): boolean => row.isGuest === true || row.isGuest === 1 || row.isGuest === '1';
 
 export function myParticipantId(facts: LedgerFacts, actorId: string): string | null {
   return (facts.members.find(row => row.actorId === actorId)?.participantId as string | undefined) ?? null;

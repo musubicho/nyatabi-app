@@ -236,8 +236,11 @@ enum Migrations {
             try db.execute(sql: """
                 DROP TABLE messageImageBlob;
                 CREATE INDEX messageImage_on_messageId ON messageImage(messageId);
-                DELETE FROM contextSession WHERE id IN (SELECT sessionId FROM contextRequest WHERE snapshot LIKE '%"type":"image"%' OR contributions LIKE '%"type":"image"%');
                 """)
+            let imageSessions = try Int64.fetchAll(db, sql: "SELECT DISTINCT sessionId FROM contextRequest WHERE snapshot LIKE '%\"type\":\"image\"%' OR contributions LIKE '%\"type\":\"image\"%'")
+            // Migrations defer foreign-key checks with enforcement disabled, so ON DELETE CASCADE does not run.
+            try Table("contextRequest").filter(imageSessions.contains(Column("sessionId"))).deleteAll(db)
+            try Table("contextSession").filter(imageSessions.contains(Column("id"))).deleteAll(db)
         }
         migrator.registerMigration("message-image-removed-v1") { db in
             try db.execute(sql: "ALTER TABLE messageImage ADD COLUMN removedAt DATETIME")

@@ -13,6 +13,8 @@ public enum AgentFailure {
         case "aiConsentRequired": return String(localized: "Allow AI data sharing in Settings → Privacy before using AI. You can still record expenses manually.", bundle: .module)
         case "aiConsentChanged": return String(localized: "The AI service changed. Review its data sharing details and try again.", bundle: .module)
         case "busy": return AgentStoreError.busy.errorDescription
+        case "localDataUnavailable": return String(localized: "Couldn't read the data on this device. Please reopen the app and try again.", bundle: .module)
+        case "ledgerReadOnly": return SyncWriteError.ledgerReadOnly.errorDescription
         case "lobehubAuth": return String(localized: "Your LobeHub sign-in expired. Please sign in again.", bundle: .module)
         case "lobehubQuota": return String(localized: "Your LobeHub quota is used up", bundle: .module)
         case "lobehubModel": return String(localized: "This LobeHub model isn't available", bundle: .module)

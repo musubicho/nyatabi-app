@@ -44,7 +44,8 @@ public final class CloudChat {
     public var prepareResume: ((EntityID) async throws -> Void)?
     public var registerScope: (() async throws -> Void)?
     public private(set) var executionState: CloudExecutionState?
-    public private(set) var synchronizationFailed = false
+    public private(set) var synchronizationError: String?
+    public var synchronizationFailed: Bool { synchronizationError != nil }
 
     private static let pendingCardsKey = "cloud.pendingCards"
     private let store: LedgerStore
@@ -65,6 +66,8 @@ public final class CloudChat {
     private var observing: Task<Void, Never>?
     private var watchingChanges: Task<Void, Never>?
     private var starting: Task<Void, Never>?
+    private var recovery: (runId: EntityID, task: Task<Void, Never>)?
+    private var stopping = false
     private var locationTasks: [String: Task<Void, Never>] = [:]
     private var locationResults: [String: UserLocationContext] = [:]
     private var pendingClientConfiguration: Data?
@@ -82,8 +85,12 @@ public final class CloudChat {
         observing = Task { [weak self, socket] in
             for await connected in await socket.connectionStates() {
                 guard let self else { return }
+                let reconnected = connected && !isConnected
                 isConnected = connected
                 onChange?()
+                if reconnected, executionState?.phase == "waitingForSync", let runId {
+                    scheduleRecovery(runId)
+                }
             }
         }
         watchingChanges = Task { [weak self, socket] in
@@ -98,6 +105,7 @@ public final class CloudChat {
         observing?.cancel()
         watchingChanges?.cancel()
         starting?.cancel()
+        recovery?.task.cancel()
         locationTasks.values.forEach { $0.cancel() }
     }
 
@@ -137,6 +145,9 @@ public final class CloudChat {
     }
 
     public func stop() {
+        stopping = true
+        recovery?.task.cancel()
+        recovery = nil
         if let runId {
             CloudExecution.cancelLocal(runId: runId.description)
             try? store.setCloudCancelPending(runId: runId.description, pending: true)
@@ -160,9 +171,7 @@ public final class CloudChat {
     public func resume() async {
         guard sessionToken() != nil else { return }
         if let runId {
-            do { try await prepareResume?(runId); synchronizationFailed = false }
-            catch { synchronizationFailed = true }
-            onChange?()
+            await recover(runId)
         }
         guard !isRunning else { return }
         do {
@@ -171,13 +180,44 @@ public final class CloudChat {
             let active = try await refresh()
             await flushPendingCards()
             guard let active, !isRunning else { return }
-            do { try await prepareResume?(active); synchronizationFailed = false }
-            catch { synchronizationFailed = true }
+            await recover(active)
             isRunning = true
             onChange?()
             await follow(await socket.subscribe(runId: active, after: 0), runId: active)
             finish()
         } catch {}
+    }
+
+    private func recover(_ id: EntityID) async {
+        guard !stopping else { return }
+        if let recovery, recovery.runId == id { await recovery.task.value; return }
+        recovery?.task.cancel()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await prepareResume?(id)
+                guard !Task.isCancelled else { return }
+                synchronizationError = nil
+            } catch {
+                guard !Task.isCancelled else { return }
+                synchronizationError = switch error {
+                case is SyncError: AgentFailure.text("localDataUnavailable")
+                case is SyncWriteError, RelayError.forbidden: AgentFailure.text("ledgerReadOnly")
+                default: AgentFailure.text(describe(error))
+                }
+            }
+            onChange?()
+        }
+        recovery = (id, task)
+        await task.value
+        if recovery?.runId == id { recovery = nil }
+    }
+
+    private func scheduleRecovery(_ id: EntityID) {
+        Task {
+            guard runId == id, isRunning, executionState?.phase == "waitingForSync" else { return }
+            await recover(id)
+        }
     }
 
     public func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID? = nil) {
@@ -262,6 +302,7 @@ public final class CloudChat {
     }
 
     private func begin(_ start: @escaping () async throws -> (EntityID, EntityID?, AsyncStream<ServerFrame>)) {
+        stopping = false
         isRunning = true
         quota = nil
         onChange?()
@@ -344,9 +385,12 @@ public final class CloudChat {
                 else if frame.type == "run.state" {
                     struct StateFrame: Decodable { var state: CloudExecutionState }
                     if let state = try? JSONDecoder().decode(StateFrame.self, from: frame.raw).state {
+                        let beganWaiting = state.phase == "waitingForSync"
+                            && (executionState?.phase != "waitingForSync" || executionState?.runId != state.runId)
                         executionState = state
                         CloudExecution.received(state)
                         onChange?()
+                        if beganWaiting { scheduleRecovery(runId) }
                     }
                 }
                 else if let event = frame.event { await handle(event, runId: runId) }
@@ -431,12 +475,15 @@ public final class CloudChat {
 
     private func finish() {
         starting = nil
+        stopping = false
+        recovery?.task.cancel()
+        recovery = nil
         locationTasks.values.forEach { $0.cancel() }
         locationTasks.removeAll()
         locationResults.removeAll()
         isRunning = false
         executionState = nil
-        synchronizationFailed = false
+        synchronizationError = nil
         runId = nil
         toolName = nil
         isCompacting = false

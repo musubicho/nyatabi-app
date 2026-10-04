@@ -359,6 +359,23 @@
         }
       }
     },
+    "Couldn't read the data on this device. Please reopen the app and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスのデータを読み込めませんでした。アプリを開き直して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取此设备上的数据，请重新打开 App 后重试。"
+          }
+        }
+      }
+    },
     "Currency rounding difference": {
       "localizations": {
         "ja": {

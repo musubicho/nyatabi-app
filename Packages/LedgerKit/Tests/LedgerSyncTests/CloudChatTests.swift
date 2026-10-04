@@ -40,6 +40,88 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     return message
 }
 
+@MainActor @Test func waitingForSyncRecoversWithoutReopeningTheChat() async throws {
+    let harness = try await Harness()
+    let chat = try harness.chat()
+    let runId = EntityID().description
+    var recoveries = 0
+    harness.server.script = { frame, connection in
+        guard frame["type"] as? String == "turn.start" else { return }
+        connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId])
+        for _ in 0..<2 { connection.push(["type": "run.state", "runId": runId, "state": executionState(runId: runId)]) }
+    }
+    chat.prepareResume = { id in
+        #expect(id.description == runId)
+        recoveries += 1
+        try await Task.sleep(for: .milliseconds(20))
+        harness.server.connections.first?.push(settled(runId, 1))
+    }
+    try chat.send("Plan a new trip")
+    try await waitUntil { !chat.isRunning }
+    #expect(recoveries == 1)
+}
+
+@MainActor @Test(arguments: [false, true]) func failedWaitingRecoveryRetriesAfterSocketReconnection(localDataFailure: Bool) async throws {
+    let harness = try await Harness()
+    let chat = try harness.chat()
+    let runId = EntityID().description
+    var recoveries = 0
+    harness.server.script = { frame, connection in
+        if frame["type"] as? String == "turn.start" {
+            connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId])
+        }
+        if ["turn.start", "run.subscribe"].contains(frame["type"] as? String ?? "") {
+            connection.push(["type": "run.state", "runId": runId, "state": executionState(runId: runId)])
+        }
+    }
+    chat.prepareResume = { _ in
+        recoveries += 1
+        if recoveries == 1 {
+            if localDataFailure { throw SyncError.invalidAction("test-action") }
+            throw RelayError.offline
+        }
+        harness.server.connections.last?.push(settled(runId, 1))
+    }
+    try chat.send("Plan a new trip")
+    try await waitUntil { chat.synchronizationFailed }
+    #expect(chat.isRunning)
+    #expect(chat.synchronizationError == AgentFailure.text(localDataFailure ? "localDataUnavailable" : "offline"))
+    harness.server.connections.first?.drop()
+    try await waitUntil { !chat.isRunning }
+    #expect(recoveries == 2)
+    #expect(!chat.synchronizationFailed)
+}
+
+@MainActor @Test func stoppingAWaitingRunCancelsRecoveryAndDoesNotResumeItOnReconnect() async throws {
+    let harness = try await Harness()
+    let chat = try harness.chat()
+    let runId = EntityID().description
+    var recoveries = 0
+    var cancelled = false
+    harness.server.script = { frame, connection in
+        if frame["type"] as? String == "turn.start" {
+            connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId])
+            connection.push(["type": "run.state", "runId": runId, "state": executionState(runId: runId)])
+        } else if frame["operation"] as? String == "cancel", harness.server.connections.count > 1 {
+            connection.push(["type": "run.reply", "requestId": frame["requestId"]!, "runId": runId, "value": [:]])
+            connection.push(settled(runId, 1))
+        }
+    }
+    chat.prepareResume = { _ in
+        recoveries += 1
+        do { try await Task.sleep(for: .seconds(20)) }
+        catch { cancelled = true; throw error }
+    }
+    try chat.send("Plan a new trip")
+    try await waitUntil { recoveries == 1 }
+    chat.stop()
+    try await waitUntil { cancelled }
+    harness.server.connections.first?.drop()
+    try await waitUntil { !chat.isRunning }
+    #expect(recoveries == 1)
+    #expect(!chat.synchronizationFailed)
+}
+
 @MainActor @Test func aTurnStreamsTextMirrorsTheCardAndReportsTheAcceptance() async throws {
     let harness = try await Harness()
     let runId = EntityID().description

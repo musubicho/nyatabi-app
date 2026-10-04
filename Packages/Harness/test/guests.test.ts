@@ -21,6 +21,16 @@ const companion = { id: 'P1', name: '我', isGuest: 0 };
 const guest = { id: 'P2', name: '小林', isGuest: 1 };
 const bill = { merchant: '晚饭', amount: '3000', currency: 'JPY', payer: '我' };
 
+test('Swift and sync string flags keep past guests out of travel headcounts and default splits', async () => {
+  const people = [{ ...companion, isGuest: '0' }, { ...guest, isGuest: '1' }];
+  const context = fixture(people);
+  const sections = await ledgerSections(context.reader, env, 'L1', 'C1');
+  assert.ok(sections.overview.includes('<members>我</members>'));
+  assert.ok(sections.overview.includes('<guests>小林</guests>'));
+  const onlyGuest = fixture([people[1]!]);
+  assert.deepEqual(await validateTool('propose_expense', { ...bill, payer: '小林' }, onlyGuest), { error: '账单项目不能为空' });
+});
+
 test('a named outsider needs an explicit guest declaration, and cards do not mutate the roster', async () => {
   const people = [companion];
   const context = fixture(people);

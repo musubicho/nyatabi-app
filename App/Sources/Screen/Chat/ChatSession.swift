@@ -38,7 +38,7 @@ final class ChatSession {
     }
     var status: AgentStatus? {
         guard isStreaming else { return nil }
-        if cloud?.synchronizationFailed == true { return .working(String(localized: "Couldn't sync. Try again when connected.")) }
+        if let error = cloud?.synchronizationError { return .working(error) }
         if cloud?.executionState?.phase == "waitingForSync" { return .working(String(localized: "Waiting for this device to sync…")) }
         if cloud?.executionState?.phase == "handoffPending" { return .working(String(localized: "Continuing in Cloud…")) }
         if cloud?.isCompacting ?? localCompacting { return .compacting }

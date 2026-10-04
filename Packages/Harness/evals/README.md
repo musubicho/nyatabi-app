@@ -81,6 +81,8 @@ v1–v3 ran an earlier version of `reply-style.ts` that swapped the prompt into 
 
 ## Guest participation
 
+2026-10-04 sync-path regression: [guests-sync-flags](results/2026-10-04-guests-sync-flags/summary.md) passes **8/8**, 0 validation errors, using the actual Swift/sync string flags (`"0"` / `"1"`). Compared with `2026-10-02-guests-v6` (8/8 with numeric fixture flags); the new offline regression fails before the parser fix.
+
 All runs below use `deepseek-flash`; each directory retains `summary.md` and unmodified `raw.json`.
 
 | Directory | Script | Result |

@@ -140,13 +140,27 @@ public enum SyncLog {
 
     /// A dependency must describe the rows actually read, not a deferred remote action.
     static func matchesMaterialized(_ db: Database, _ action: SyncAction) throws -> Bool {
-        func canonical(_ text: String) throws -> [String: [String]] {
-            guard let tables = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: [[String: Any]]] else {
-                throw SyncError.invalidAction(action.id)
-            }
-            return try tables.mapValues { try $0.map { try HarnessJSON.encode($0) }.sorted() }
+        func canonical(_ tables: Tables) throws -> [String: [String]] {
+            try Dictionary(uniqueKeysWithValues: tables.map { table, rows in
+                (table, try rows.map { try encode([table: [completeRow(db, table, $0)]]) }.sorted())
+            })
         }
-        return try canonical(encode(snapshot(db, action.entity, action.entityId))) == canonical(action.payload)
+        return try canonical(snapshot(db, action.entity, action.entityId)) == canonical(decode(action.payload))
+    }
+
+    /// Actions are full snapshots. An omitted column has its schema default (or NULL),
+    /// both when replaying history and when comparing it with rows after a migration.
+    private static func completeRow(_ db: Database, _ table: String, _ row: [String: DatabaseValue]) throws -> [String: DatabaseValue] {
+        var result = row
+        for column in try db.columns(in: table) where result[column.name] == nil {
+            if let expression = column.defaultValueSQL {
+                let value = column.type.isEmpty ? expression : "CAST(\(expression) AS \(column.type))"
+                result[column.name] = try DatabaseValue.fetchOne(db, sql: "SELECT \(value)") ?? .null
+            } else {
+                result[column.name] = .null
+            }
+        }
+        return result
     }
 
     private static func ledgerId(of entity: SyncEntity, _ id: EntityID, _ tables: Tables) -> EntityID? {
@@ -246,6 +260,7 @@ public enum SyncLog {
     }
 
     private static func upsert(_ db: Database, _ table: String, _ row: [String: DatabaseValue]) throws {
+        let row = try completeRow(db, table, row)
         let known = Set(try db.columns(in: table).map(\.name))
         let primaryKey = try db.primaryKey(table).columns
         let columns = row.keys.filter(known.contains).sorted()
