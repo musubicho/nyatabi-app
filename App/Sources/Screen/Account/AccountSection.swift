@@ -60,7 +60,8 @@ struct ProfileCard: View {
 struct AccountSections: View {
     @State private var model = AccountModel.shared
     @State private var confirmsDeletion = false
-    @State private var showsLogin = false
+    var onLogin: () -> Void
+    var onEmailDeletion: () -> Void
 
     var body: some View {
         if model.isSignedIn {
@@ -91,14 +92,21 @@ struct AccountSections: View {
             .listRowBackground(Color.cardBackground)
             .disabled(model.isBusy)
             .alert("Delete Account?", isPresented: $confirmsDeletion) {
-                Button("Delete", role: .destructive) { model.deleteAccount() }
+                Button("Delete", role: .destructive) {
+                    if model.provider == .email {
+                        model.message = nil
+                        onEmailDeletion()
+                    } else {
+                        model.deleteAccount()
+                    }
+                }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Cloud chats and your account will be deleted; ledgers on this iPhone are kept. Cancel subscriptions in Settings.")
             }
         } else {
             Section {
-                Button { showsLogin = true } label: {
+                Button(action: onLogin) {
                     Text("Sign In").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent)
@@ -114,13 +122,18 @@ struct AccountSections: View {
             }
             .listRowBackground(Color.cardBackground)
             .disabled(model.isBusy)
-            .sheet(isPresented: $showsLogin) { LoginView { showsLogin = false } }
         }
     }
 }
 
 extension AccountModel {
-    var providerTitle: String { provider == .lobehub ? String(localized: "Signed in with LobeHub") : String(localized: "Signed in with Apple") }
+    var providerTitle: String {
+        switch provider {
+        case .lobehub: String(localized: "Signed in with LobeHub")
+        case .email: String(localized: "Signed in with email")
+        case .apple, nil: String(localized: "Signed in with Apple")
+        }
+    }
 }
 
 private struct DotLabelStyle: LabelStyle {

@@ -259,6 +259,17 @@ public final class RelayClient: Sendable {
         return sessionToken
     }
 
+    public func signIn(email: String, password: String) async throws -> (token: String, userId: String) {
+        struct SignedIn: Decodable {
+            struct User: Decodable { var id: String }
+            var user: User
+        }
+        let body = try JSONEncoder().encode(["email": email, "password": password])
+        let (data, response) = try await load("POST", "auth/sign-in/email", body: body, token: nil)
+        guard let sessionToken = response.value(forHTTPHeaderField: "set-auth-token"), !sessionToken.isEmpty else { throw RelayError.unauthorized }
+        return (sessionToken, try JSONDecoder().decode(SignedIn.self, from: data).user.id)
+    }
+
     public func bindDevice(sessionToken: String) async throws -> RelayAccount {
         let body = try JSONEncoder().encode(["deviceToken": try await token()])
         return try await request("POST", "account/devices", body: body, token: sessionToken, as: RelayAccount.self).value

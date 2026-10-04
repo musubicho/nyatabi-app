@@ -77,6 +77,7 @@ struct LoginButtons: View {
     @State private var account = AccountModel.shared
     @State private var lobehub = LobeHubAccount.shared
     @State private var pending: AccountModel.Provider?
+    @State private var showsEmail = false
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: compact ? Spacing.s : Spacing.m))
@@ -103,6 +104,17 @@ struct LoginButtons: View {
             }
             .font(compact ? .subheadline.weight(.semibold) : .headline)
             .buttonStyle(ProviderButtonStyle(height: height, fill: fill))
+            Button {
+                account.message = nil
+                showsEmail = true
+            } label: {
+                Text("Email sign-in")
+                    .font(.footnote)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("sign-in-email")
             #if DEBUG
             if let session = Self.debugSession {
                 Button("Debug Sign In") { account.signIn(debugSession: session) }.font(.footnote).accessibilityIdentifier("signin-debug")
@@ -110,7 +122,8 @@ struct LoginButtons: View {
             #endif
         }
         .disabled(account.isBusy)
-        .onChange(of: account.message) { _, message in if let message { Toast.show(message, style: .failure) } }
+        .sheet(isPresented: $showsEmail) { EmailSignInView() }
+        .onChange(of: account.message) { _, message in if let message, !showsEmail { Toast.show(message, style: .failure) } }
         .onChange(of: lobehub.message) { _, message in if let message { Toast.show(message, style: .failure) } }
     }
 

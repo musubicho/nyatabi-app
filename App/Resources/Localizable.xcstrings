@@ -4974,22 +4974,6 @@
         }
       }
     },
-    "Couldn't sync. Try again when connected.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同期できませんでした。接続後にもう一度お試しください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同步失败，请联网后重试。"
-          }
-        }
-      }
-    },
     "Couldn't update the place": {
       "localizations": {
         "ja": {
@@ -6010,6 +5994,38 @@
         }
       }
     },
+    "Email": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールアドレス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邮箱"
+          }
+        }
+      }
+    },
+    "Email sign-in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールでサインイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邮箱登录"
+          }
+        }
+      }
+    },
     "Empty ledger": {
       "localizations": {
         "ja": {
@@ -6070,6 +6086,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "至少给一位分摊的人填金额"
+          }
+        }
+      }
+    },
+    "Enter your account's email and password to confirm deletion.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除を確認するため、現在のアカウントのメールアドレスとパスワードを入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入当前账号的邮箱和密码，以确认删除。"
           }
         }
       }
@@ -10444,6 +10476,22 @@
         }
       }
     },
+    "Only pre-created accounts can sign in with email. Registration is not available.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "事前に作成されたアカウントのみ利用できます。新規登録はできません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限已开通的账号使用邮箱登录，暂不提供注册。"
+          }
+        }
+      }
+    },
     "Only you can see your own memories. Manage them in AI Assistant › Saved Memories.": {
       "localizations": {
         "ja": {
@@ -10841,6 +10889,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "部分"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスワード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码"
           }
         }
       }
@@ -14099,6 +14163,22 @@
         }
       }
     },
+    "Signed in with email": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールでサインイン済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已使用邮箱登录"
+          }
+        }
+      }
+    },
     "Single expense": {
       "localizations": {
         "ja": {
@@ -15119,6 +15199,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "对话都还在，点重试再来一次"
+          }
+        }
+      }
+    },
+    "The email or password is incorrect.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールアドレスまたはパスワードが正しくありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邮箱或密码不正确。"
           }
         }
       }
@@ -16565,6 +16661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用当前登录的 LobeHub 账号"
+          }
+        }
+      }
+    },
+    "Use the email account you're signed in with": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在サインインしているメールアカウントを使用してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用当前已登录的邮箱账号"
           }
         }
       }

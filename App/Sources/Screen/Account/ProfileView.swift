@@ -6,6 +6,8 @@ struct ProfileView: View {
     @State private var avatar = try? AppServices.store.profile()?.avatar
     @State private var nameError: String?
     @State private var picksAvatar = false
+    @State private var showsLogin = false
+    @State private var showsEmailDeletion = false
     @FocusState private var editsName: Bool
 
     var body: some View {
@@ -38,9 +40,14 @@ struct ProfileView: View {
                 }
             }
             .listRowBackground(Color.cardBackground)
-            AccountSections()
+            AccountSections(onLogin: { showsLogin = true }, onEmailDeletion: { showsEmailDeletion = true })
         }
         .settingsStyle()
+        .sheet(isPresented: $showsLogin) {
+            LoginView { showsLogin = false }
+                .presentationDetents([.large])
+        }
+        .sheet(isPresented: $showsEmailDeletion) { EmailSignInView(isDeletingAccount: true) }
         .onChange(of: editsName) { _, editing in if !editing { saveName() } }
         .onDisappear(perform: saveName)
         .sheet(isPresented: $picksAvatar) {

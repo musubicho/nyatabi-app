@@ -54,7 +54,7 @@ struct LoginView: View {
     private var postcard: some View {
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
-                LoginScene(horizon: geo.size.height + geo.safeAreaInsets.top - cardHeight, shown: shown, hop: hop)
+                LoginScene(horizon: max(0, geo.size.height + geo.safeAreaInsets.top - cardHeight), shown: shown, hop: hop)
                 card
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
                     .offset(y: shown.contains(.card) || reduceMotion ? 0 : cardHeight + 40)

@@ -31,9 +31,9 @@ struct HomeEmptyView: View {
                 }
                 .padding(Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-                HStack(spacing: Spacing.xs) {
-                    Text("Track everyday spending too?").foregroundStyle(.secondary)
-                    Button("Add an Everyday Ledger", action: onDaily).accessibilityIdentifier("home-empty-daily")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.xs) { dailyPrompt }
+                    VStack(alignment: .leading, spacing: 2) { dailyPrompt }
                 }
                 .font(.subheadline)
                 .padding(.horizontal, Spacing.xs)
@@ -55,8 +55,13 @@ struct HomeEmptyView: View {
     }
 
     @ViewBuilder private var startButtons: some View {
-        Button("Tell Me Where", action: onAsk).buttonStyle(.borderedProminent).accessibilityIdentifier("home-empty-ask")
-        Button("Fill It In Myself", action: onManual).buttonStyle(.bordered).accessibilityIdentifier("home-empty-manual")
+        Button("Tell Me Where", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-empty-ask")
+        Button("Fill It In Myself", action: onManual).buttonStyle(.glass).accessibilityIdentifier("home-empty-manual")
+    }
+
+    @ViewBuilder private var dailyPrompt: some View {
+        Text("Track everyday spending too?").foregroundStyle(.secondary).fixedSize()
+        Button("Add an Everyday Ledger", action: onDaily).fixedSize().accessibilityIdentifier("home-empty-daily")
     }
 
     private func status(title: LocalizedStringKey, detail: LocalizedStringKey, @ViewBuilder icon: () -> some View) -> some View {

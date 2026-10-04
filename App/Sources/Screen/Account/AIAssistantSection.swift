@@ -11,7 +11,7 @@ struct AIAssistantSection: View {
         switch account.provider {
         case .lobehub:
             LobeHubSourceSections(onShowMemory: onShowMemory)
-        case .apple:
+        case .apple, .email:
             BillingSection(showsHeader: true, onShowMemory: onShowMemory)
         case nil where DeveloperMode.isSandbox:
             EmptyView()

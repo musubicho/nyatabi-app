@@ -8,7 +8,7 @@ import UIKit
 
 @MainActor @Observable
 final class AccountModel {
-    enum Provider: String { case apple, lobehub }
+    enum Provider: String { case apple, lobehub, email }
 
     static let shared = AccountModel()
     nonisolated static let sessionKey = "account.session"
@@ -47,6 +47,20 @@ final class AccountModel {
         }
     }
 
+    func signInWithEmail(email: String, password: String) {
+        run {
+            try await self.complete(session: try await Self.emailSession(email: email, password: password).token, as: .email)
+        }
+    }
+
+    private static func emailSession(email: String, password: String) async throws -> (token: String, userId: String) {
+        do {
+            return try await AppServices.relay.signIn(email: email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), password: password)
+        } catch RelayError.unauthorized {
+            throw AccountError.emailRejected
+        }
+    }
+
     #if DEBUG
     func signIn(debugSession session: String) {
         let arguments = ProcessInfo.processInfo.arguments
@@ -73,10 +87,24 @@ final class AccountModel {
         }
     }
 
-    func deleteAccount() {
+    func deleteAccount(email: String? = nil, password: String? = nil) {
         run {
             let soloLedgerIds: [EntityID]
-            if self.provider == .lobehub {
+            if self.provider == .email {
+                guard let email, let password else { throw AccountError.emailRejected }
+                let authenticated = try await Self.emailSession(email: email, password: password)
+                guard authenticated.userId == Keychain.read(account: Self.userIdKey) else {
+                    await AppServices.relay.endSession(authenticated.token)
+                    throw AccountError.otherEmail
+                }
+                let session = authenticated.token
+                do {
+                    soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session)
+                } catch {
+                    await AppServices.relay.endSession(session)
+                    throw error
+                }
+            } else if self.provider == .lobehub {
                 let session = try await Self.lobehubSession()
                 _ = try await Self.bind(session, conflict: AccountError.otherLobeHub)
                 soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, lobehubRefreshToken: Keychain.read(account: LobeHub.refreshAccount))
@@ -206,6 +234,8 @@ final class AccountModel {
         case .otherAppleID: return String(localized: "Use the Apple ID you're signed in with")
         case .otherLobeHub: return String(localized: "Use the LobeHub account you're signed in with")
         case .lobehubRejected: return String(localized: "LobeHub sign-in failed. Please try again.")
+        case .emailRejected: return String(localized: "The email or password is incorrect.")
+        case .otherEmail: return String(localized: "Use the email account you're signed in with")
         case nil: break
         }
         switch error as? RelayError {
@@ -219,7 +249,7 @@ final class AccountModel {
 }
 
 private enum AccountError: Error {
-    case otherAppleID, otherLobeHub, lobehubRejected
+    case otherAppleID, otherLobeHub, lobehubRejected, emailRejected, otherEmail
 }
 
 @MainActor
