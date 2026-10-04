@@ -26,14 +26,14 @@ export const planChangesSchema = {
           endDate: text('New end date yyyy-MM-dd (reschedule).'),
           endTime: text('New end time HH:mm, local time (reschedule).'),
           note: text('New note; an empty string clears it (edit_note).'),
-          location: text('New place name (relocate).'),
+          location: text('Place name and city, e.g. "Nijo Castle, Kyoto" (relocate).'),
         },
       },
     },
   },
 } as const;
 
-const planChangesInstructions = `Combine requested changes into one card. Copy each plan title from <plans>, adding date for duplicate titles. For rescheduling, supply changed fields only; moving just the start date preserves a multi-day plan's length.`;
+const planChangesInstructions = `Combine requested changes into one card. relocate is the only way to set or fix a plan's place; never use edit_note for it. Copy each plan title from <plans>, adding date for duplicate titles. For rescheduling, supply changed fields only; moving just the start date preserves a multi-day plan's length.`;
 
 export const proposePlanChangesDefinition: ToolDefinition = {
   name: 'propose_plan_changes',

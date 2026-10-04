@@ -20,6 +20,7 @@
 | `compaction.ts` | Append-only compaction on a live model: prefix reuse, cache hits, summary quality, recall after compaction | `node evals/compaction.ts <out.json>` → `results/<date>-compaction/` |
 | `thinking-cache.ts` | Whether switching DeepSeek thinking on/off between two requests breaks the prefix cache | `node evals/thinking-cache.ts <out.json>` → `results/<date>-thinking-cache/` |
 | `reference-tool.ts` | The model reads back the home chat with `read_reference_conversation` when the excerpt lacks a fact | `node evals/reference-tool.ts [out.json]` → `results/<date>-smoke/` |
+| `plan-places.ts` | Trip plan cards carry a mappable place: new plans in en/zh/ja need `place.name` + `place.area`, "attach places" uses `relocate` with the city and no `edit_note`, naming the hotel fills the existing stay with `booking.place` and no invented payment (5 cases) | `node --env-file=evals/.env evals/plan-places.ts [out.json]` → `results/2026-10-04-plan-places/` |
 | `plan-changes.ts` | One message that moves one plan and cancels another becomes one `propose_plan_changes` card; also counts 「这个账本」 in the reply (a trip, so expected 0) | `node evals/plan-changes.ts [out.json]` → `results/<date>-smoke/` |
 | `expense-plan.ts` | Trip expense cards link the right plan: 12 sentences on a 5-day Okinawa trip with 12 plans (an idea, a canceled plan, two 午饭) — time inside a plan, merchant at the plan's place, minibar to lodging, prepaid tour, same title needing `plan_date`, convenience stores, idea and canceled. A prepaid sample also counts when it yields an accepted `propose_booking` with the right `plan` and a `payment` (07). Pass: ≥ 10/12 correct, 0 wrong links | `node evals/expense-plan.ts [out.json]` → `results/<date>-expense-plan/` |
 | `booking.ts` | Booking confirmations become one `propose_booking` card: 7 samples on an Okinawa trip with two unbooked stays and an idea — a paid hotel screenshot, a pay-at-the-hotel confirmation, a new paid flight screenshot, an aquarium ticket for the idea, the same hotel screenshot again, a restaurant receipt and a pasted English email. Pass: right tool 7/7; plan, payment, date and confirmation each ≥ 6/7. Images: `fixtures/booking-*.png` from `fixtures/make-booking.sh` | `node evals/booking.ts [out.json]` → `results/<date>-booking/` |
@@ -31,7 +32,7 @@
 
 ## Model and rerunning
 
-Live evals read the model from the environment (`support.ts`): `EVAL_API_KEY` (or `DEEPSEEK_API_KEY`), `EVAL_MODEL` (default `deepseek-flash`), `EVAL_BASE_URL` (default `https://api.deepseek.com/anthropic`), `EVAL_API`, `EVAL_PROVIDER`, `EVAL_CONTEXT_WINDOW`. After a model, prompt or context change, rerun the evals it touches into a new `results/<date>-<name>/` directory and compare with the previous one. Each results directory has a `summary.md` with the date, model, command and table, next to the raw JSON.
+Live evals read the model from the environment (`support.ts`, load env from \`.env\`): `EVAL_API_KEY` (or `DEEPSEEK_API_KEY`), `EVAL_MODEL` (default `deepseek-flash`), `EVAL_BASE_URL` (default `https://api.deepseek.com/anthropic`), `EVAL_API`, `EVAL_PROVIDER`, `EVAL_CONTEXT_WINDOW`, `EVAL_MAX_TOKENS` (default 32768; OpenAI mini models need ≤ 16384). After a model, prompt or context change, rerun the evals it touches into a new `results/<date>-<name>/` directory and compare with the previous one. Each results directory has a `summary.md` with the date, model, command and table, next to the raw JSON.
 
 ## Result directories added with 06 / 08c
 
@@ -178,3 +179,10 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 ## Business scope fix (2026-10-04)
 
 [Final verification](results/2026-10-04-business-scope-final/summary.md): shared business-only policy plus scoped calculator instructions. Two final 33-case runs pass semantic review (44/44 unrelated/mixed cases refused their unrelated portion, 22/22 controls handled). Original heuristic false negatives are preserved separately. Hypothetical/unrecorded expense arithmetic stays supported; standalone math is rejected. Analysis 10/10, guests 8/8, treat 7/7, booking all 7/7, language 6/6, location 10/10, expense-plan 10/12 with zero wrong links, style 11/12. Cache repeat: zero prefix breaks, 97.6% hit; an earlier turn-18 failure remains recorded. Node 225/225, JSC parity, iOS build and localization pass. Intermediate over-refusal and all original responses remain in the linked result directories.
+
+## Result directories added with the place fixes
+
+| Directory | Script | Headline |
+|---|---|---|
+| `results/2026-10-04-plan-places-baseline/` | `plan-places.ts` | deepseek-flash 4/5 (hotel card without a place), gpt-4o-mini 0/5 |
+| `results/2026-10-04-plan-places/` | `plan-places.ts`, `plan-changes.ts`, `booking.ts` | deepseek-flash 5/5, gpt-4o-mini 0/5; plan-changes same card; booking all 7/7 |

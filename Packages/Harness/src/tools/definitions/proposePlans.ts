@@ -22,11 +22,11 @@ export const plansSchema = {
           place: {
             type: 'object',
             additionalProperties: false,
-            required: ['name'],
-            description: 'Place, used to find it on the map.',
+            required: ['name', 'area'],
+            description: 'Where it is, for the map. Fill it for every sight, restaurant, hotel or station.',
             properties: {
               name: text('Place name.'),
-              area: text('City or district, e.g. "本部", "那霸".'),
+              area: text('City or district, e.g. "本部", "那霸", "Kyoto".'),
             },
           },
           note: text('One line: reservation needed, last entry, closing days.'),

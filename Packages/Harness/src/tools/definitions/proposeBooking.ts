@@ -15,8 +15,8 @@ export const bookingSchema = {
   },
 };
 
-const bookingInstructions = `Use for booking confirmations in images or text. Link the matching plan in <plans>, including an idea; omit plan to add a new one. booking holds the confirmed title, dates, local times, confirmation number and address.
-Include payment only for an amount already charged. Use the payment date, and the current user as payer unless specified otherwise.`;
+const bookingInstructions = `Use for booking confirmations in images or text. Link the matching plan in <plans>, including an idea; omit plan to add a new one. booking holds the confirmed title, dates, local times, confirmation number, and place with the hotel or venue name and city.
+Include payment only for an amount the user says was already charged; never invent one. Use the payment date, and the current user as payer unless specified otherwise.`;
 
 export const proposeBookingDefinition: ToolDefinition = {
   name: 'propose_booking',

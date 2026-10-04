@@ -13,7 +13,7 @@ export const model: ModelConfig = {
   reasoning: false,
   input: ['text', 'image'],
   contextWindow: Number(process.env.EVAL_CONTEXT_WINDOW ?? 1_000_000),
-  maxTokens: 32_768,
+  maxTokens: Number(process.env.EVAL_MAX_TOKENS ?? 32_768),
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 };
 

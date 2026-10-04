@@ -11,7 +11,7 @@ const planPlaceSchema = (description: string) => ({
     name: text('Place name: hotel, restaurant, airport terminal.'),
     branch: text('Branch name, only as written in the input.'),
     address: text('Address, only as written in the input.'),
-    area: text('City or district.'),
+    area: text('City or district, always filled, e.g. "Kyoto".'),
   },
 });
 
@@ -30,7 +30,7 @@ export const planSchema = {
     endTimeZone: text('IANA time zone of the end; omit when it equals the start.'),
     confirmation: text('Flight number, seat, booking number.'),
     note: text('Other details to keep.'),
-    place: planPlaceSchema('Place; departure for transport.'),
+    place: planPlaceSchema('Where it is, for the map: the sight, restaurant, hotel or station; departure for transport.'),
     endPlace: planPlaceSchema('Arrival, for transport only.'),
   },
 } as const;
