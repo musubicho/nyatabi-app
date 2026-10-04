@@ -273,6 +273,15 @@ enum Migrations {
                 CREATE INDEX usage_on_runId ON usage(runId);
                 """)
         }
+        migrator.registerMigration("journey-map-v1") { db in
+            try db.execute(sql: "CREATE TABLE journeyMapCache (ledgerId INTEGER PRIMARY KEY NOT NULL REFERENCES ledger(id) ON DELETE CASCADE, json TEXT NOT NULL)")
+            try db.execute(sql: """
+                CREATE TRIGGER journeyMapCache_on_deleted_ledger AFTER UPDATE OF deletedAt ON ledger
+                WHEN NEW.deletedAt IS NOT NULL BEGIN
+                    DELETE FROM journeyMapCache WHERE ledgerId = NEW.id;
+                END
+                """)
+        }
         return migrator
     }
 

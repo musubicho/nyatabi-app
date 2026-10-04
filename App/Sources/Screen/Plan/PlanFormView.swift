@@ -128,6 +128,7 @@ struct PlanFormView: View {
             }
             .sheet(item: $picking) { target in
                 PlaceResultsSheet(initialHint: PlaceHint(name: target == .start ? title : ""), initialCoordinate: nil,
+                                  startRegion: { await PlaceSearch.destinationRegion(ledgerId: base.ledgerId, date: start) },
                                   search: { hint in await PlaceSearch.search(hint: hint, ledgerId: base.ledgerId, occurredAt: start) }) { candidate in
                     if target == .start { place = candidate } else { endPlace = candidate }
                     picking = nil

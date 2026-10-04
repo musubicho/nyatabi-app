@@ -16,7 +16,7 @@ struct PlanTile: View {
 }
 
 struct PlanRowView: View {
-    enum Variant: Hashable { case start, checkout, night(index: Int, count: Int), idea }
+    enum Variant: Hashable { case start, checkout, arrival, night(index: Int, count: Int), idea }
 
     var plan: Plan
     var variant: Variant
@@ -49,7 +49,7 @@ struct PlanRowView: View {
     private var time: String {
         switch variant {
         case .start: plan.startTime ?? ""
-        case .checkout: plan.endTime ?? ""
+        case .checkout, .arrival: plan.endTime ?? ""
         case .night, .idea: ""
         }
     }
@@ -58,6 +58,7 @@ struct PlanRowView: View {
         switch variant {
         case .start where plan.kind == .lodging: String(localized: "Check in at \(plan.title)")
         case .checkout: String(localized: "Check out of \(plan.title)")
+        case .arrival: String(localized: "Arrival · \(plan.title)")
         default: plan.title
         }
     }
@@ -74,6 +75,8 @@ struct PlanRowView: View {
             return [([String(localized: "Night \(index) of \(count)"), place].compactMap { $0 }).joined(separator: " · ")]
         case .checkout:
             return [([String(localized: "Check-out"), place].compactMap { $0 }).joined(separator: " · ")]
+        case .arrival:
+            return [plan.endPlaceId.flatMap { places[$0] }.map(Self.name), arrival].compactMap { $0 }
         case .start where plan.kind == .lodging:
             return [([nights.map { String(localized: "Stay \($0) nights") }, place, plan.confirmation.map { String(localized: "Confirmation \($0)") }].compactMap { $0 }).joined(separator: " · ")]
         case .start where plan.kind.isTransport:
@@ -149,6 +152,7 @@ struct JourneyDayHeaderView: View {
     var tripDay: Int?
     var totals: [Money]
     var onAdd: (() -> Void)?
+    var onMap: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.s) {
@@ -158,6 +162,11 @@ struct JourneyDayHeaderView: View {
             }
             Spacer(minLength: 0)
             Text(totals.map(\.formatted).joined(separator: " · ")).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            if let onMap {
+                Button(action: onMap) { Image(systemName: "map").frame(width: 32, height: 32) }
+                    .foregroundStyle(.secondary).accessibilityLabel("Open day map")
+                    .accessibilityIdentifier("journey-day-map-\(date)")
+            }
             if let onAdd {
                 Button(action: onAdd) {
                     Image(systemName: "plus").font(.footnote.weight(.bold)).frame(width: 28, height: 28)

@@ -44,10 +44,14 @@ enum DeveloperCatalog {
     }
 
     private static func pushed(_ id: String) -> UIViewController? {
+        if id == "open-droplet-menu" { return DebugDropletTuner() }
+        if id == "open-journey-map" { return try? DebugJourneyMap.make() }
+        if id == "open-journey-map-cache" { return try? DebugJourneyMap.make(cachedEstimates: true) }
+        if id == "open-daily-map-qa" { return try? DebugJourneyMap.makeDailyMap() }
+        if id == "open-proposal-map-qa" { return try? DebugJourneyMap.makeProposalMap() }
         if id.hasPrefix("open-chat-scroll:") {
             return try? DebugChatScrollRegression(scenario: String(id.dropFirst("open-chat-scroll:".count)))
         }
-        if id == "open-droplet-menu" { return DebugDropletTuner() }
         if id == "open-chat-regression" {
             return DebugFixtures.load(store: sampleStore).flatMap { try? DebugChatRegression.makeController(store: sampleStore, fixtures: $0) }
         }

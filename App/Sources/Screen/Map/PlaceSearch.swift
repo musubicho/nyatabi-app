@@ -8,8 +8,12 @@ import os
 enum PlaceSearch {
     private static let logger = Logger(subsystem: "dev.innei.musubicho", category: "PlaceSearch")
 
-    static func search(hint: PlaceHint, ledgerId: EntityID, occurredAt: Date, receiptRunId: EntityID? = nil, expenseId: EntityID? = nil) async -> [Candidate] {
-        var query = hint.address?.isEmpty == false ? hint.address! : [hint.name, hint.branch, hint.area].compactMap { $0 }.joined(separator: " ")
+    static func search(hint given: PlaceHint, ledgerId: EntityID, occurredAt: Date, receiptRunId: EntityID? = nil, expenseId: EntityID? = nil) async -> [Candidate] {
+        let trip = tripContext(ledgerId: ledgerId, occurredAt: occurredAt)
+        var hint = given
+        if hint.area?.isEmpty != false { hint.area = trip.area }
+        let tripArea = given.area?.isEmpty != false && trip.area != nil
+        var query = given.address?.isEmpty == false ? given.address! : [given.name, given.branch, given.area].compactMap { $0 }.joined(separator: " ")
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
 
         let capture = captureLocation(runId: receiptRunId, expenseId: expenseId, occurredAt: occurredAt)
@@ -23,8 +27,12 @@ enum PlaceSearch {
         if captured == nil, anchor == nil, hint.address?.isEmpty == false { return await openStreetMap(hint) }
         var region = captured ?? anchor.map(Self.region(around:)) ?? biasRegion(ledgerId: ledgerId, occurredAt: occurredAt)
         if region == nil, let item = await geocode(hint.area) {
-            anchor = item
-            region = Self.region(around: item)
+            if tripArea {
+                region = MKCoordinateRegion(center: item.location.coordinate, latitudinalMeters: 30_000, longitudinalMeters: 30_000)
+            } else {
+                anchor = item
+                region = Self.region(around: item)
+            }
         }
         if anchor != nil { query = [hint.name, hint.branch].compactMap { $0 }.joined(separator: " ") }
 
@@ -39,7 +47,12 @@ enum PlaceSearch {
 
         do {
             let response = try await MKLocalSearch(request: request).start()
-            let candidates = response.mapItems.compactMap(makeCandidate)
+            // A trip abroad never matches a same-named shop in another time zone (usually the phone's home city).
+            let local = response.mapItems.filter { item in
+                guard let zone = trip.timeZone, let itemZone = item.timeZone else { return true }
+                return itemZone.secondsFromGMT(for: occurredAt) == zone.secondsFromGMT(for: occurredAt)
+            }
+            let candidates = local.compactMap(makeCandidate)
             let center = region.map { (latitude: $0.center.latitude, longitude: $0.center.longitude) }
             let ranked = PlaceMatching.rank(candidates: candidates, hint: hint, center: center)
             logger.debug("search query=\(query, privacy: .public) mapItems=\(response.mapItems.count) ranked=\(ranked.count)")
@@ -52,6 +65,29 @@ enum PlaceSearch {
         }
         if let anchor { return [addressCandidate(anchor, hint: hint)] }
         return captured == nil ? await openStreetMap(hint) : []
+    }
+
+    static func destinationRegion(ledgerId: EntityID, date: Date) async -> MKCoordinateRegion? {
+        if let region = biasRegion(ledgerId: ledgerId, occurredAt: date) { return region }
+        guard let area = tripContext(ledgerId: ledgerId, occurredAt: date).area else { return nil }
+        if let item = await geocode(area) {
+            return MKCoordinateRegion(center: item.location.coordinate, latitudinalMeters: 20_000, longitudinalMeters: 20_000)
+        }
+        guard let place = await openStreetMap(PlaceHint(name: area, area: area)).first else { return nil }
+        return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude),
+                                  latitudinalMeters: 20_000, longitudinalMeters: 20_000)
+    }
+
+    private static func tripContext(ledgerId: EntityID, occurredAt: Date) -> (area: String?, timeZone: TimeZone?) {
+        (try? AppServices.store.writer.read { db -> (String?, TimeZone?) in
+            guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description), ledger.isTrip else { return (nil, nil) }
+            let zone = ledger.timeZone.flatMap(TimeZone.init(identifier:))
+            let day = LocalClock.string(occurredAt, in: zone ?? .current)
+            let stays = try LedgerStore.fetchPlans(db, ledgerId: ledgerId)
+                .filter { $0.kind == .lodging && $0.deletedAt == nil && $0.canceledAt == nil }
+            let stay = stays.first { ($0.startDate ?? "") <= day && day <= ($0.endDate ?? $0.startDate ?? "") } ?? stays.first
+            return (stay?.title, zone)
+        }) ?? (nil, nil)
     }
 
     private static func openStreetMap(_ hint: PlaceHint) async -> [Candidate] {
@@ -103,7 +139,7 @@ enum PlaceSearch {
             .compactMap { ReceiptPhotoMetadata.location(in: $0, occurredAt: occurredAt) }.first
     }
 
-    private static func biasRegion(ledgerId: EntityID, occurredAt: Date) -> MKCoordinateRegion? {
+    static func biasRegion(ledgerId: EntityID, occurredAt: Date) -> MKCoordinateRegion? {
         try? AppServices.store.writer.read { db -> MKCoordinateRegion? in
             let dayStart = Calendar.current.startOfDay(for: occurredAt)
             let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? occurredAt
@@ -137,7 +173,7 @@ enum PlaceSearch {
         return MKCoordinateRegion(center: center, span: span)
     }
 
-    private static func makeCandidate(_ item: MKMapItem) -> Candidate? {
+    static func makeCandidate(_ item: MKMapItem) -> Candidate? {
         guard let name = item.name, !name.isEmpty else { return nil }
         let coordinate = item.location.coordinate
         return Candidate(

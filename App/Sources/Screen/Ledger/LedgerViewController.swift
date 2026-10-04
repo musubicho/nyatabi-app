@@ -28,7 +28,9 @@ final class LedgerViewController: UIViewController {
         case linked(EntityID)
         case night(EntityID, Int)
         case checkout(EntityID)
+        case arrival(EntityID)
         case emptyDay(String)
+        case journeyMap(String)
         case blankRun(String)
         case checklist(TripChecklistItem)
         case idea(EntityID)
@@ -45,6 +47,14 @@ final class LedgerViewController: UIViewController {
     var journey: Journey?
     var didPositionJourney = false
     var journeyTarget: String?
+    var journeyScrollAnchor: (Item, CGFloat)?
+    var journeyRevealTarget: (String, EntityID?)?
+    lazy var journeyMapModel: JourneyMapModel = {
+        let model = JourneyMapModel(ledger: ledger)
+        model.onDaysChange = { [weak self] in self?.applyFilter(animated: false) }
+        return model
+    }()
+    var showsDailyMaps: Bool { UserDefaults.standard.object(forKey: "journey.showDailyMaps") as? Bool ?? true }
     var expandedBlankRuns: Set<String> = []
     var claimedParticipantIds: Set<EntityID> = []
     var othersJoined = false
@@ -103,7 +113,13 @@ final class LedgerViewController: UIViewController {
             UIAction(title: String(localized: "Export Excel Spreadsheet"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
             UIAction(title: String(localized: "Save As…"), image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: String(localized: "Stats"), image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
-        ] + (DeveloperMode.isSandbox ? [] : [invite]) + [
+        ] + (ledger.isTrip ? [UIAction(title: String(localized: "Show Daily Maps"), image: UIImage(systemName: "map"), state: showsDailyMaps ? .on : .off) { [weak self] _ in
+            guard let self else { return }
+            captureJourneyAnchor()
+            UserDefaults.standard.set(!showsDailyMaps, forKey: "journey.showDailyMaps")
+            configureNavigationMenu()
+            applyFilter(animated: false)
+        }] : []) + (DeveloperMode.isSandbox ? [] : [invite]) + [
             UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
@@ -275,7 +291,8 @@ final class LedgerViewController: UIViewController {
         controller.start(from: self, ledger: ledger, destination: destination) { [weak self] in self?.exportController = nil }
     }
 
-    func openMap(placeId: EntityID? = nil) {
+    func openMap(placeId: EntityID? = nil, expenseId: EntityID? = nil) {
+        if ledger.isTrip { openJourneyMap(placeId: placeId, expenseId: expenseId); return }
         navigationController?.pushViewController(LedgerMapViewController(ledgerId: ledger.id, initialPlaceId: placeId), animated: true)
     }
 
@@ -588,6 +605,7 @@ final class LedgerViewController: UIViewController {
     }
 
     private func applySnapshot(_ rows: [LedgerRow], animated: Bool = true) {
+        if journey != nil, journeyScrollAnchor == nil, journeyRevealTarget == nil { captureJourneyAnchor() }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.summary])
         snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
@@ -611,7 +629,10 @@ final class LedgerViewController: UIViewController {
         snapshot.reloadSections(snapshot.sectionIdentifiers.filter { ![.summary, .receipts, .status].contains($0) && previous.sectionIdentifiers.contains($0) })
         let reconfigurable = ([Item.filterResult, .empty] + receipts.map { .receipt($0.receipt.id) }).filter { previous.indexOfItem($0) != nil && snapshot.indexOfItem($0) != nil }
         if !reconfigurable.isEmpty { snapshot.reconfigureItems(reconfigurable) }
-        dataSource.apply(snapshot, animatingDifferences: animated && view.window != nil) { [weak self] in self?.positionFilterBar() }
+        dataSource.apply(snapshot, animatingDifferences: animated && view.window != nil) { [weak self] in
+            self?.restoreJourneyAnchor()
+            self?.positionFilterBar()
+        }
     }
 
     private func confirmSettle(_ transfer: PlannedTransfer) {

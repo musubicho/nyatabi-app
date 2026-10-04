@@ -233,16 +233,18 @@ final class ChatSession {
         let indices = Set(selected).sorted().filter(items.indices.contains)
         let resolved = PlanRouteLoader.places(for: (try? store.planRoute(messageId: proposal.id)) ?? PlanRoute())
         Task { [store] in
+            var missed = 0
             for (plan, index) in zip(plans, indices) {
                 guard let place = items[index].place else { continue }
                 let match = if let hit = resolved[index] { hit } else {
                     PlaceMatching.confident(await PlaceSearch.search(hint: PlaceHint(name: place.name, area: place.area), ledgerId: ledger.id, occurredAt: Date()))
                 }
-                guard let match,
-                      let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
+                guard let match else { missed += 1; continue }
+                guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
                       current.deletedAt == nil, current.placeId == nil else { continue }
                 _ = try? store.savePlan(id: plan.id, current.draft, place: match, endPlace: nil)
             }
+            Self.reportMissedPlaces(missed)
         }
     }
 
@@ -251,14 +253,21 @@ final class ChatSession {
         let relocations = try store.acceptPlanChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         cloud?.accepted(proposal, expenseId: nil, ledgerId: nil)
         Task { [store] in
+            var missed = 0
             for relocation in relocations {
                 let found = await PlaceSearch.search(hint: PlaceHint(name: relocation.location), ledgerId: ledger.id, occurredAt: Date())
-                guard let match = PlaceMatching.confident(found),
-                      let current = try? await store.writer.read({ try Plan.fetchOne($0, key: relocation.planId.description) }),
+                guard let match = PlaceMatching.confident(found) else { missed += 1; continue }
+                guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: relocation.planId.description) }),
                       current.deletedAt == nil else { continue }
                 _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
             }
+            Self.reportMissedPlaces(missed)
         }
+    }
+
+    private static func reportMissedPlaces(_ count: Int) {
+        guard count > 0 else { return }
+        Toast.show(String(localized: "Couldn't find \(count) places"), detail: String(localized: "Add them from the trip map."))
     }
 
     func acceptBooking(_ proposal: Message) throws {
@@ -269,8 +278,8 @@ final class ChatSession {
         guard let hint else { return }
         Task { [store] in
             let found = await PlaceSearch.search(hint: hint, ledgerId: ledger.id, occurredAt: Date())
-            guard let match = PlaceMatching.confident(found),
-                  let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
+            guard let match = PlaceMatching.confident(found) else { return Self.reportMissedPlaces(1) }
+            guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
                   current.deletedAt == nil else { return }
             _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
         }

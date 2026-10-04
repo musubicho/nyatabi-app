@@ -4,7 +4,7 @@ import LedgerPersistence
 import MapKit
 
 enum PlanRouteLoader {
-    private enum Outcome: Sendable {
+    enum Outcome: Sendable {
         case time(TimeInterval)
         case noRoute
         case failed
@@ -68,7 +68,8 @@ enum PlanRouteLoader {
         }
     }
 
-    private static func eta(_ mode: TravelMode, from: CLLocation, to: CLLocation, arrival: Date?) async -> Outcome {
+    @MainActor static func eta(_ mode: TravelMode, from: CLLocation, to: CLLocation, arrival: Date?) async -> Outcome {
+        guard !Task.isCancelled else { return .failed }
         let request = MKDirections.Request()
         request.source = MKMapItem(location: from, address: nil)
         request.destination = MKMapItem(location: to, address: nil)
@@ -78,12 +79,34 @@ enum PlanRouteLoader {
         case .car: .automobile
         }
         if let arrival { request.arrivalDate = arrival }
+        let pending = ETARequest(request: request)
         do {
-            return .time(try await MKDirections(request: request).calculateETA().expectedTravelTime)
+            return .time(try await withTaskCancellationHandler {
+                try await pending.time()
+            } onCancel: {
+                Task { @MainActor in pending.cancel() }
+            })
         } catch let error as MKError where error.code == .directionsNotFound || error.code == .placemarkNotFound {
             return .noRoute
         } catch {
             return .failed
+        }
+    }
+}
+
+/// MapKit requests are not Sendable. Keep their creation, execution and
+/// cancellation on the main actor, including cancellation from a task group.
+@MainActor private final class ETARequest {
+    private let directions: MKDirections
+    init(request: MKDirections.Request) { directions = MKDirections(request: request) }
+    func cancel() { directions.cancel() }
+    func time() async throws -> TimeInterval {
+        try Task.checkCancellation()
+        return try await withCheckedThrowingContinuation { continuation in
+            directions.calculateETA { response, error in
+                if let response { continuation.resume(returning: response.expectedTravelTime) }
+                else { continuation.resume(throwing: error ?? URLError(.unknown)) }
+            }
         }
     }
 }

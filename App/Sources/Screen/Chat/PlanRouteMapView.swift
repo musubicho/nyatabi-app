@@ -88,14 +88,21 @@ struct PlanRouteMapView: View {
 
 struct StopPin: View {
     var number: Int
+    var selected = false
+    var unresolved = false
 
     var body: some View {
+        let side: CGFloat = selected ? 32 : 26
         Text("\(number)")
             .font(.footnote.weight(.bold))
-            .foregroundStyle(.white)
-            .frame(width: 26, height: 26)
-            .background(Color.accentColor, in: Circle())
-            .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+            .monospacedDigit()
+            .foregroundStyle(selected || unresolved ? Color.accentColor : .white)
+            .frame(width: side, height: side)
+            .background(selected || unresolved ? Color.white : .accentColor, in: Circle())
+            .overlay {
+                if unresolved, !selected { Circle().strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [3, 2])) }
+                else { Circle().strokeBorder(selected ? Color.accentColor : .white, lineWidth: 2) }
+            }
             .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
     }
 }

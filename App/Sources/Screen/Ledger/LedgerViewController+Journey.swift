@@ -48,11 +48,13 @@ extension LedgerViewController {
             }
             snapshot.appendSections([.journeyDay(day.date)])
             var items: [Item] = []
+            if showsDailyMaps, journeyMapModel.day(day.date)?.located.isEmpty == false { items.append(.journeyMap(day.date)) }
             for entry in day.items {
                 switch entry {
                 case .plan(let id, let linked): items.append(.plan(id)); items += linked.map { .linked($0) }
                 case .expense(let id): items.append(rows[id]?.kind == .transfer ? .transfer(id) : .expense(id))
                 case .checkout(let id): items.append(.checkout(id))
+                case .arrival(let id): items.append(.arrival(id))
                 case .night(let id, let index, _): items.append(.night(id, index))
                 }
             }
@@ -71,7 +73,7 @@ extension LedgerViewController {
         switch section {
         case .journeyDay(let date):
             guard let day = journey?.days.first(where: { $0.date == date }) else { return nil }
-            return UIHostingConfiguration { AnyView(JourneyDayHeaderView(date: date, tripDay: day.tripDay, totals: day.totals, onAdd: onAdd(date))) }
+            return UIHostingConfiguration { AnyView(JourneyDayHeaderView(date: date, tripDay: day.tripDay, totals: day.totals, onAdd: onAdd(date), onMap: { [weak self] in self?.openJourneyMap(date: date) })) }
         case .checklist:
             return UIHostingConfiguration {
                 AnyView(Text("Up Next").foregroundStyle(Color(uiColor: .label)).frame(maxWidth: .infinity, alignment: .leading).font(.footnote.weight(.medium)))
@@ -107,8 +109,13 @@ extension LedgerViewController {
                 .margins(.vertical, 10).margins(.leading, Spacing.m)
         }
         switch item {
+        case .journeyMap(let date):
+            cell.contentConfiguration = JourneyMiniMapConfiguration(model: journeyMapModel, date: date) { [weak self] in
+                self?.openJourneyMap(date: date)
+            }
         case .plan(let id): planRow(id, .start)
         case .checkout(let id): planRow(id, .checkout)
+        case .arrival(let id): planRow(id, .arrival)
         case .idea(let id): planRow(id, .idea)
         case .night(let id, let index):
             let count = plans[id].flatMap { plan in plan.startDate.flatMap { start in plan.endDate.flatMap { LocalClock.days(from: start, to: $0) } } } ?? index
@@ -140,7 +147,7 @@ extension LedgerViewController {
         switch item {
         case .linked(let id):
             present(UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId)), animated: true)
-        case .plan(let id), .idea(let id), .checkout(let id), .night(let id, _):
+        case .plan(let id), .idea(let id), .checkout(let id), .arrival(let id), .night(let id, _):
             openPlan(id)
         case .emptyDay(let date):
             addPlan(on: date)
@@ -167,5 +174,56 @@ extension LedgerViewController {
         let header = collectionView.layoutAttributesForSupplementaryElement(ofKind: UICollectionView.elementKindSectionHeader, at: IndexPath(item: 0, section: section))
         let top = (header?.frame.minY ?? collectionView.contentOffset.y + collectionView.adjustedContentInset.top) - collectionView.adjustedContentInset.top - ExpenseFilterBar.height
         collectionView.setContentOffset(CGPoint(x: 0, y: max(-collectionView.adjustedContentInset.top, top)), animated: false)
+    }
+
+    func openJourneyMap(date: String? = nil, placeId: EntityID? = nil, expenseId: EntityID? = nil) {
+        captureJourneyAnchor()
+        let controller = JourneyMapController.make(model: journeyMapModel, date: date, placeId: placeId, expenseId: expenseId) { [weak self] date, planId in
+            guard let self else { return }
+            journeyScrollAnchor = nil
+            journeyRevealTarget = (date, planId)
+            expandedBlankRuns.insert(date)
+            applyFilter(animated: false)
+        }
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    func captureJourneyAnchor() {
+        guard collectionView != nil, dataSource != nil else { return }
+        let visible = collectionView.indexPathsForVisibleItems.sorted()
+        for index in visible {
+            guard let item = dataSource.itemIdentifier(for: index),
+                  let frame = collectionView.layoutAttributesForItem(at: index)?.frame else { continue }
+            if case .journeyMap = item { continue }
+            journeyScrollAnchor = (item, frame.minY - collectionView.contentOffset.y)
+            return
+        }
+    }
+
+    func restoreJourneyAnchor() {
+        defer { journeyScrollAnchor = nil }
+        if let (date, planId) = journeyRevealTarget {
+            journeyRevealTarget = nil
+            let snapshot = dataSource.snapshot()
+            guard let section = snapshot.indexOfSection(.journeyDay(date)) else { return }
+            let items = snapshot.itemIdentifiers(inSection: .journeyDay(date))
+            let row = planId.flatMap { id in items.firstIndex { item in
+                switch item {
+                case .plan(let candidate), .arrival(let candidate), .checkout(let candidate), .night(let candidate, _): candidate == id
+                default: false
+                }
+            } } ?? 0
+            guard !items.isEmpty else { return }
+            collectionView.layoutIfNeeded()
+            collectionView.scrollToItem(at: IndexPath(item: row, section: section), at: .top, animated: false)
+            return
+        }
+        guard let (item, offset) = journeyScrollAnchor, !collectionView.isDragging, !collectionView.isDecelerating,
+              let index = dataSource.indexPath(for: item) else { return }
+        collectionView.layoutIfNeeded()
+        guard let frame = collectionView.layoutAttributesForItem(at: index)?.frame else { return }
+        let lower = -collectionView.adjustedContentInset.top
+        let upper = max(lower, collectionView.contentSize.height - collectionView.bounds.height + collectionView.adjustedContentInset.bottom)
+        collectionView.setContentOffset(CGPoint(x: 0, y: min(upper, max(lower, frame.minY - offset))), animated: false)
     }
 }

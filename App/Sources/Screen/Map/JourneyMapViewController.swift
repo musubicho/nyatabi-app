@@ -1,0 +1,405 @@
+import LedgerDomain
+import LedgerPersistence
+import MapKit
+import UIKit
+
+@MainActor enum JourneyMapController {
+    static func make(model: JourneyMapModel, date: String? = nil, placeId: EntityID? = nil, expenseId: EntityID? = nil,
+                     onReveal: @escaping (String, EntityID?) -> Void) -> UIViewController {
+        JourneyMapViewController(model: model, date: date, placeId: placeId, expenseId: expenseId, onReveal: onReveal)
+    }
+}
+
+final class JourneyMapViewController: UIViewController {
+    private let model: JourneyMapModel
+    private let initialDate: String?
+    private let initialPlaceId: EntityID?
+    private let initialExpenseId: EntityID?
+    private let onReveal: (String, EntityID?) -> Void
+    private lazy var map = JourneyMapView(model: model, interactive: true)
+    private lazy var panel = JourneyMapPanelController(model: model)
+    private let dateScroll = UIScrollView()
+    private let dateStack = UIStackView()
+    private let fitButton = UIButton(configuration: .glass())
+    private var date: String?
+    private var selection: JourneyMapSelection?
+    private var selectedEvent: JourneyMapDay.Event?
+    private var movedEvent: JourneyMapDay.Event?
+    private var alternatives: [JourneyMapSelection] = []
+    private var notice: String?
+    private var showsIdeas = false
+    private var showsExpenses = false
+    private var started = false
+    private var closing = false
+    private var pendingFit: [Place]?
+    private var collapsedHeight: CGFloat = 96
+    private var coveredHeight: CGFloat = 0
+    private var shownDays: [String] = []
+    private var shownEvents: [String] = []
+    private static let collapsed = UISheetPresentationController.Detent.Identifier("collapsed")
+    private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+
+    init(model: JourneyMapModel, date: String?, placeId: EntityID?, expenseId: EntityID?, onReveal: @escaping (String, EntityID?) -> Void) {
+        self.model = model
+        initialDate = date
+        initialPlaceId = placeId
+        initialExpenseId = expenseId
+        self.onReveal = onReveal
+        super.init(nibName: nil, bundle: nil)
+        title = model.ledger.name
+        navigationItem.largeTitleDisplayMode = .never
+        navigationItem.backAction = UIAction { [weak self] _ in self?.close(revealing: nil, planId: nil) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .pageBackground
+        map.translatesAutoresizingMaskIntoConstraints = false
+        map.onPick = { [weak self] in self?.pick($0) }
+        view.addSubview(map)
+
+        dateScroll.showsHorizontalScrollIndicator = false
+        dateScroll.translatesAutoresizingMaskIntoConstraints = false
+        dateStack.axis = .horizontal
+        dateStack.spacing = Spacing.s
+        dateStack.translatesAutoresizingMaskIntoConstraints = false
+        dateScroll.addSubview(dateStack)
+        view.addSubview(dateScroll)
+
+        fitButton.configuration?.image = UIImage(systemName: "arrow.up.left.and.arrow.down.right")
+        fitButton.configuration?.cornerStyle = .capsule
+        fitButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
+        fitButton.accessibilityLabel = String(localized: "Show All Day Places")
+        fitButton.accessibilityIdentifier = "journey-map-fit"
+        fitButton.translatesAutoresizingMaskIntoConstraints = false
+        fitButton.addAction(UIAction { [weak self] _ in self?.fitDay(animated: true) }, for: .primaryActionTriggered)
+        view.addSubview(fitButton)
+
+        NSLayoutConstraint.activate([
+            map.topAnchor.constraint(equalTo: view.topAnchor),
+            map.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            map.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            map.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            dateScroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            dateScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            dateScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            dateScroll.heightAnchor.constraint(equalTo: dateStack.heightAnchor, constant: Spacing.l),
+            dateStack.topAnchor.constraint(equalTo: dateScroll.contentLayoutGuide.topAnchor, constant: Spacing.s),
+            dateStack.leadingAnchor.constraint(equalTo: dateScroll.contentLayoutGuide.leadingAnchor, constant: Spacing.l),
+            dateStack.trailingAnchor.constraint(equalTo: dateScroll.contentLayoutGuide.trailingAnchor, constant: -Spacing.l),
+            dateStack.bottomAnchor.constraint(equalTo: dateScroll.contentLayoutGuide.bottomAnchor, constant: -Spacing.s),
+            fitButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.l),
+            fitButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Spacing.m),
+        ])
+        configureLayers()
+        configurePanel()
+        start()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        navigationController?.interactivePopGestureRecognizer?.isEnabled = false
+        if presentedViewController == nil, !closing { presentPanel(animated: animated) }
+        if let date { model.acquire(date) }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if let date { model.release(date) }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        map.chromeInsets = UIEdgeInsets(top: dateScroll.frame.maxY + Spacing.m, left: Spacing.xl,
+                                        bottom: coveredHeight + Spacing.xl, right: Spacing.xl)
+        if let places = pendingFit, map.bounds.width > 0 {
+            pendingFit = nil
+            if places.isEmpty { showDestination() } else { map.fit(places, animated: false) }
+        }
+    }
+
+    override func updateProperties() {
+        super.updateProperties()
+        let days = model.days.map(\.date)
+        let events = model.days.flatMap(\.events).map(\.id)
+        if days != shownDays { shownDays = days; rebuildDateBar() }
+        guard events != shownEvents else { return }
+        shownEvents = events
+        if case .event(let id) = selection, !events.contains(id) {
+            movedEvent = selectedEvent.flatMap { old in
+                model.days.flatMap(\.events).first { $0.plan.id == old.plan.id && $0.role == old.role && $0.date != old.date }
+            }
+            selection = nil; selectedEvent = nil; alternatives = []
+            notice = movedEvent == nil ? String(localized: "This plan changed. Choose it again from the list.") : nil
+            sync()
+        }
+        if let date, model.day(date) == nil { setDate(model.initialDate()) }
+    }
+
+    private func start() {
+        let defaults = UserDefaults.standard
+        showsIdeas = defaults.bool(forKey: model.preferencePrefix + ".ideas")
+        showsExpenses = defaults.bool(forKey: model.preferencePrefix + ".expenses")
+        var initial = model.initialDate(explicit: initialDate)
+        if let placeId = initialPlaceId,
+           let row = model.expenses.first(where: { row in initialExpenseId.map { $0 == row.id } ?? (row.placeId == placeId) }) {
+            initial = model.expenseDate(row)
+            showsExpenses = true
+            selection = .expense(row.id)
+        }
+        date = initial
+        model.remember(initial)
+        map.date = initial
+        if let placeId = initialPlaceId, let place = model.places[placeId] { pendingFit = [place] }
+        else { pendingFit = model.markers(date: initial).map(\.place) }
+        rebuildDateBar()
+        sync()
+    }
+
+    private func configureLayers() {
+        let menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+            guard let self else { return completion([]) }
+            var items: [UIMenuElement] = [
+                UIAction(title: String(localized: "Want to Go"), state: showsIdeas ? .on : .off) { [weak self] _ in self?.toggleIdeas() },
+                UIAction(title: String(localized: "Expenses"), state: showsExpenses ? .on : .off) { [weak self] _ in self?.toggleExpenses() },
+            ]
+            if let date {
+                items.append(UIAction(title: String(localized: "Refresh Estimates"), image: UIImage(systemName: "arrow.clockwise")) { [weak self] _ in
+                    self?.model.refresh(date)
+                })
+            }
+            completion(items)
+        }])
+        let item = UIBarButtonItem(title: String(localized: "Map Layers"), image: UIImage(systemName: "square.3.layers.3d"), menu: menu)
+        item.accessibilityIdentifier = "journey-map-layers"
+        navigationItem.rightBarButtonItem = item
+    }
+
+    private func toggleIdeas() {
+        showsIdeas.toggle()
+        UserDefaults.standard.set(showsIdeas, forKey: model.preferencePrefix + ".ideas")
+        sync()
+    }
+
+    private func toggleExpenses() {
+        showsExpenses.toggle()
+        UserDefaults.standard.set(showsExpenses, forKey: model.preferencePrefix + ".expenses")
+        sync()
+    }
+
+    private func rebuildDateBar() {
+        dateStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        dateStack.addArrangedSubview(dateButton(nil, title: String(localized: "Overview"), detail: String(localized: "\(model.days.count) days")))
+        for day in model.days {
+            let short = LocalClock.day(day.date).flatMap(Calendar.current.date(from:))?
+                .formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated)) ?? day.date
+            if let index = model.tripDay(day.date) { dateStack.addArrangedSubview(dateButton(day.date, title: TripDayText.day(index), detail: short)) }
+            else { dateStack.addArrangedSubview(dateButton(day.date, title: short, detail: nil)) }
+        }
+        view.layoutIfNeeded()
+        revealSelectedDate(animated: false)
+    }
+
+    private func dateButton(_ value: String?, title: String, detail: String?) -> UIButton {
+        let selected = value == date
+        var configuration: UIButton.Configuration = selected ? .prominentGlass() : .glass()
+        configuration.title = title
+        configuration.subtitle = detail
+        configuration.titleAlignment = .leading
+        configuration.titlePadding = 0
+        configuration.baseForegroundColor = selected ? .white : .label
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: Spacing.s, leading: 14, bottom: Spacing.s, trailing: 14)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 22)
+            return attributes
+        }
+        configuration.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11), maximumPointSize: 17)
+            attributes.foregroundColor = selected ? UIColor.white.withAlphaComponent(0.85) : .secondaryLabel
+            return attributes
+        }
+        let button = UIButton(configuration: configuration)
+        if selected { button.tintColor = .accent }
+        button.accessibilityTraits = selected ? [.button, .selected] : .button
+        button.accessibilityIdentifier = "journey-map-date-\(value ?? "overview")"
+        button.addAction(UIAction { [weak self] _ in self?.changeDate(value) }, for: .primaryActionTriggered)
+        return button
+    }
+
+    private func revealSelectedDate(animated: Bool) {
+        let id = "journey-map-date-\(date ?? "overview")"
+        guard let button = dateStack.arrangedSubviews.first(where: { $0.accessibilityIdentifier == id }) else { return }
+        let frame = button.convert(button.bounds, to: dateScroll)
+        let x = min(max(0, frame.midX - dateScroll.bounds.width / 2), max(0, dateScroll.contentSize.width - dateScroll.bounds.width))
+        dateScroll.setContentOffset(CGPoint(x: x, y: 0), animated: animated)
+    }
+
+    private func configurePanel() {
+        panel.onSelect = { [weak self] in self?.select($0) }
+        panel.onDate = { [weak self] in self?.changeDate($0) }
+        panel.onEdit = { [weak self] plan in
+            guard let self else { return }
+            PlanForm.present(from: presentedViewController ?? self, ledger: model.ledger, plan: plan, date: nil)
+        }
+        panel.onExpense = { [weak self] row in
+            guard let self else { return }
+            (presentedViewController ?? self).present(UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: row.id, myParticipantId: nil)), animated: true)
+        }
+        panel.onReveal = { [weak self] plan in
+            guard let self, let date else { return }
+            close(revealing: date, planId: plan?.id)
+        }
+        panel.onClose = { [weak self] in self?.close(revealing: nil, planId: nil) }
+        panel.onHeaderHeight = { [weak self] height in
+            guard let self else { return }
+            collapsedHeight = height.rounded(.up)
+            panel.sheetPresentationController?.invalidateDetents()
+        }
+        panel.onLayout = { [weak self] in self?.updateCoveredHeight() }
+        panel.isModalInPresentation = true
+    }
+
+    private func presentPanel(animated: Bool) {
+        if let sheet = panel.sheetPresentationController {
+            sheet.detents = [.custom(identifier: Self.collapsed) { [weak self] _ in self?.collapsedHeight ?? 96 }, .medium(), .large()]
+            sheet.largestUndimmedDetentIdentifier = .medium
+            sheet.prefersGrabberVisible = true
+            let accessible = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+            sheet.selectedDetentIdentifier = accessible ? .large : selection == nil ? Self.collapsed : .medium
+            sheet.delegate = self
+            updatePanelBackground()
+        }
+        present(panel, animated: animated)
+    }
+
+    private func updateCoveredHeight() {
+        guard panel.view.window != nil else { return }
+        let top = panel.view.convert(panel.view.bounds, to: view).minY
+        let covered = min(max(0, view.bounds.height - top), view.bounds.height * 0.55)
+        guard abs(covered - coveredHeight) > 0.5 else { return }
+        coveredHeight = covered
+        let system = view.safeAreaInsets.bottom - additionalSafeAreaInsets.bottom
+        additionalSafeAreaInsets.bottom = max(0, covered - system)
+        view.setNeedsLayout()
+    }
+
+    private func setDetent(_ identifier: UISheetPresentationController.Detent.Identifier) {
+        guard let sheet = panel.sheetPresentationController, sheet.selectedDetentIdentifier != identifier else { return }
+        sheet.animateChanges { sheet.selectedDetentIdentifier = identifier }
+        updatePanelBackground()
+    }
+
+    private func updatePanelBackground() {
+        let full = panel.sheetPresentationController?.selectedDetentIdentifier == .large
+        panel.view.backgroundColor = full ? .pageBackground : .clear
+        panel.glass = !full
+    }
+
+    private func close(revealing date: String?, planId: EntityID?) {
+        closing = true
+        let finish = { [weak self] in
+            self?.navigationController?.popViewController(animated: true)
+            if let date { self?.onReveal(date, planId) }
+        }
+        if presentedViewController != nil { dismiss(animated: true, completion: finish) } else { finish() }
+    }
+
+    private func changeDate(_ value: String?) {
+        selection = nil; selectedEvent = nil; alternatives = []
+        setDate(value)
+    }
+
+    private func setDate(_ value: String?) {
+        guard value != date else { sync(); return }
+        if let date { model.release(date) }
+        if let value { model.acquire(value) }
+        date = value
+        model.remember(value)
+        notice = nil; movedEvent = nil
+        map.date = value
+        rebuildDateBar()
+        revealSelectedDate(animated: true)
+        sync()
+        if let selection { focus(selection) } else { fitDay(animated: !reduceMotion) }
+    }
+
+    private func fitDay(animated: Bool) {
+        fit(model.markers(date: date).map(\.place), animated: animated)
+    }
+
+    private func showDestination() {
+        let zone = model.ledger.timeZone ?? TimeZone.current.identifier
+        let day = date.flatMap { LocalClock.instant($0, "12:00", zone) } ?? Date()
+        Task { [weak self, model] in
+            guard let region = await PlaceSearch.destinationRegion(ledgerId: model.ledger.id, date: day) else { return }
+            self?.map.mapView.setRegion(region, animated: false)
+        }
+    }
+
+    private func fit(_ places: [Place], animated: Bool) {
+        guard !places.isEmpty else { return showDestination() }
+        let covered: CGFloat = switch panel.sheetPresentationController?.selectedDetentIdentifier {
+        case Self.collapsed?: collapsedHeight + Spacing.s
+        case UISheetPresentationController.Detent.Identifier.medium?: view.bounds.height * 0.5
+        default: coveredHeight
+        }
+        map.chromeInsets.bottom = min(covered, view.bounds.height * 0.55) + Spacing.xl
+        map.fit(places, animated: animated)
+    }
+
+    private func pick(_ choices: [JourneyMapSelection]) {
+        alternatives = choices.count > 1 ? choices : []
+        if choices.isEmpty { selection = nil; selectedEvent = nil; sync(); return }
+        if choices.count > 1 {
+            selection = nil
+            setDetent(.medium)
+            sync()
+            fit(map.markers.filter { marker in marker.selections.contains { choices.contains($0) } }.map(\.place), animated: !reduceMotion)
+        }
+        else if let first = choices.first { select(first) }
+    }
+
+    private func select(_ value: JourneyMapSelection) {
+        selection = value; notice = nil; movedEvent = nil
+        if case .event(let id) = value {
+            selectedEvent = model.days.flatMap(\.events).first { $0.id == id }
+            if let selectedEvent, date != selectedEvent.date { setDate(selectedEvent.date) }
+        } else { selectedEvent = nil }
+        if panel.sheetPresentationController?.selectedDetentIdentifier == Self.collapsed { setDetent(.medium) }
+        sync()
+        focus(value)
+    }
+
+    private func focus(_ value: JourneyMapSelection) {
+        let place: Place? = switch value {
+        case .event(let id): model.days.flatMap(\.events).first { $0.id == id }?.place
+        case .idea(let id): model.ideas.first { $0.id == id }?.placeId.flatMap { model.places[$0] }
+        case .expense(let id): model.expenses.first { $0.id == id }?.placeId.flatMap { model.places[$0] }
+        }
+        if let place { fit([place], animated: !reduceMotion) }
+    }
+
+    private func sync() {
+        map.selection = selection
+        map.showsIdeas = showsIdeas
+        map.showsExpenses = showsExpenses
+        panel.state = .init(date: date, selection: selection, alternatives: alternatives, showsIdeas: showsIdeas,
+                            showsExpenses: showsExpenses, notice: notice, movedEvent: movedEvent)
+    }
+}
+
+extension JourneyMapViewController: UISheetPresentationControllerDelegate {
+    func sheetPresentationControllerDidChangeSelectedDetentIdentifier(_ sheetPresentationController: UISheetPresentationController) {
+        updatePanelBackground()
+    }
+}

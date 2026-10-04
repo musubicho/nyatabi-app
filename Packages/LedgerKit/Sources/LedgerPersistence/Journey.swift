@@ -6,6 +6,7 @@ public struct Journey: Hashable, Sendable {
         case plan(EntityID, linked: [EntityID])
         case expense(EntityID)
         case checkout(EntityID)
+        case arrival(EntityID)
         case night(EntityID, index: Int, count: Int)
     }
 
@@ -49,6 +50,10 @@ public struct Journey: Hashable, Sendable {
             let start = draft.startInstant(defaultTimeZone: zone)
             entries[plan.startDate!, default: []].append((Order(rank: start == nil ? 0 : 1, instant: start ?? plan.createdAt, created: plan.createdAt),
                                                           .plan(plan.id, linked: rows.map(\.id)), rows))
+            if plan.kind.isTransport, let endDate = plan.endDate, endDate != plan.startDate {
+                let arrival = draft.endInstant(defaultTimeZone: zone)
+                entries[endDate, default: []].append((Order(rank: arrival == nil ? 0 : 1, instant: arrival ?? plan.createdAt, created: plan.createdAt), .arrival(plan.id), []))
+            }
             guard plan.kind == .lodging, let startDate = plan.startDate, let endDate = plan.endDate,
                   let nights = LocalClock.days(from: startDate, to: endDate), nights > 0 else { continue }
             for offset in 1..<nights {

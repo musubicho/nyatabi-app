@@ -283,6 +283,16 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
 
     private func openMap(placeId: EntityID) {
         guard let ledgerId = rootView.detail?.expense.ledgerId else { return }
+        if let ledger = try? AppServices.store.writer.read({ try Ledger.fetchOne($0, key: ledgerId) }), ledger.isTrip {
+            let model = JourneyMapModel(ledger: ledger)
+            let map = JourneyMapController.make(model: model, placeId: placeId, expenseId: rootView.detail?.expense.id) { [weak self] date, _ in
+                let journey = LedgerViewController(ledger: model.ledger)
+                journey.journeyTarget = date
+                self?.navigationController?.pushViewController(journey, animated: true)
+            }
+            navigationController?.pushViewController(map, animated: true)
+            return
+        }
         navigationController?.pushViewController(LedgerMapViewController(ledgerId: ledgerId, initialPlaceId: placeId), animated: true)
     }
 }
