@@ -42,3 +42,34 @@ private func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)!
     }
     #expect(try LedgerMonth.span(rows(), now: now, in: tokyo) == LedgerMonth(year: 2026, month: 7)...LedgerMonth(year: 2026, month: 12))
 }
+
+@Test func completedLedgerOpensAtLastRecordAndStopsThere() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "Finished", type: "notebook", currency: "CNY", myName: "Me")
+    for date in ["2026-07-20T03:00:00Z", "2026-08-31T15:30:00Z"] {
+        try store.createExpense(ExpenseDraft(ledgerId: ledger.id, merchant: "Meal", occurredAt: at(date), timeZone: "Asia/Tokyo", currency: "CNY",
+                                             lines: [LineDraft(name: "Meal", amountMinor: 100, consumers: [ConsumerDraft(me.id)])],
+                                             payments: [PaymentDraft(me.id, amountMinor: 100)]))
+    }
+    let rows = try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) }
+    let archivedAt = at("2026-09-15T03:00:00Z")
+    let now = at("2027-01-14T03:00:00Z")
+    #expect(LedgerMonth.initial(rows, archivedAt: archivedAt, now: now, in: tokyo) == LedgerMonth(year: 2026, month: 9))
+    #expect(LedgerMonth.span(rows, archivedAt: archivedAt, now: now, in: tokyo) == LedgerMonth(year: 2026, month: 7)...LedgerMonth(year: 2026, month: 9))
+    #expect(LedgerMonth.initial(rows, archivedAt: archivedAt, now: now, in: shanghai) == LedgerMonth(year: 2026, month: 8))
+    #expect(LedgerMonth.span(rows, archivedAt: archivedAt, now: now, in: shanghai).upperBound == LedgerMonth(year: 2026, month: 8))
+
+    // Being settled does not finish a ledger; reopening restores the current month.
+    #expect(LedgerMonth.initial(rows, archivedAt: nil, now: now, in: tokyo) == LedgerMonth(year: 2027, month: 1))
+    #expect(LedgerMonth.span(rows, now: now, in: tokyo).upperBound == LedgerMonth(year: 2027, month: 1))
+}
+
+@Test func emptyCompletedLedgerUsesCompletionMonthInItsTimeZone() {
+    let archivedAt = at("2026-08-31T15:30:00Z")
+    let now = at("2027-01-14T03:00:00Z")
+    for (zone, expected) in [(tokyo, LedgerMonth(year: 2026, month: 9)), (shanghai, LedgerMonth(year: 2026, month: 8))] {
+        #expect(LedgerMonth.initial([], archivedAt: archivedAt, now: now, in: zone) == expected)
+        #expect(LedgerMonth.span([], archivedAt: archivedAt, now: now, in: zone) == expected...expected)
+    }
+    #expect(LedgerMonth.initial([], archivedAt: nil, now: now, in: tokyo) == LedgerMonth(year: 2027, month: 1))
+}

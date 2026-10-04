@@ -49,6 +49,7 @@ final class LedgerViewController: UIViewController {
     var claimedParticipantIds: Set<EntityID> = []
     var othersJoined = false
     var selectedMonth: LedgerMonth
+    var didSelectInitialMonth = false
     var statsObservation: AnyDatabaseCancellable?
     var total = Money(minor: 0, currency: "CNY")
     var missingRates: [String] = []
@@ -86,7 +87,7 @@ final class LedgerViewController: UIViewController {
         self.receiptSource = receiptSource
         self.opensSettlement = opensSettlement
         self.ledger = ledger
-        selectedMonth = LedgerMonth(Date(), in: HomePicker.zone(of: ledger))
+        selectedMonth = LedgerMonth.initial([], archivedAt: ledger.archivedAt, now: Date(), in: HomePicker.zone(of: ledger))
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.backButtonTitle = ledger.name
@@ -545,9 +546,15 @@ final class LedgerViewController: UIViewController {
         })
         observeStats()
         observations.append(store.observeLedgerRows(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] rows in
-            self?.allRows = rows
-            self?.applyFilter()
-            self?.reloadBalance()
+            guard let self else { return }
+            allRows = rows
+            if !didSelectInitialMonth {
+                didSelectInitialMonth = true
+                selectedMonth = LedgerMonth.initial(rows, archivedAt: ledger.archivedAt, now: Date(), in: HomePicker.zone(of: ledger))
+                observeStats()
+            }
+            applyFilter()
+            reloadBalance()
         })
         observeJourney()
         observeChecklistPeople()

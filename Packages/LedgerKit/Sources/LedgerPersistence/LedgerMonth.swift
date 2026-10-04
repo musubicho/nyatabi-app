@@ -34,9 +34,18 @@ public struct LedgerMonth: Hashable, Comparable, Sendable {
         return calendar.component(.day, from: now)
     }
 
-    public static func span(_ rows: [LedgerRow], now: Date, in zone: TimeZone) -> ClosedRange<LedgerMonth> {
+    public static func initial(_ rows: [LedgerRow], archivedAt: Date?, now: Date, in zone: TimeZone) -> LedgerMonth {
+        guard let archivedAt else { return LedgerMonth(now, in: zone) }
+        return LedgerMonth(rows.map(\.occurredAt).max() ?? archivedAt, in: zone)
+    }
+
+    public static func span(_ rows: [LedgerRow], archivedAt: Date? = nil, now: Date, in zone: TimeZone) -> ClosedRange<LedgerMonth> {
         let current = LedgerMonth(now, in: zone)
         let months = rows.map { LedgerMonth($0.occurredAt, in: zone) }
+        if let archivedAt {
+            let fallback = LedgerMonth(archivedAt, in: zone)
+            return (months.min() ?? fallback)...(months.max() ?? fallback)
+        }
         return min(months.min() ?? current, current)...max(months.max() ?? current, current)
     }
 

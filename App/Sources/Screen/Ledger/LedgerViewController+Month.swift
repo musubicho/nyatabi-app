@@ -25,7 +25,7 @@ extension LedgerViewController {
     var monthStat: LedgerMonthStat? {
         guard !ledger.isTrip else { return nil }
         let now = Date()
-        let span = LedgerMonth.span(allRows, now: now, in: monthZone)
+        let span = LedgerMonth.span(allRows, archivedAt: ledger.archivedAt, now: now, in: monthZone)
         let days = selectedMonth.elapsedDays(now: now, in: monthZone)
         let average = days > 0 ? (total.decimal / Decimal(days)).formatted(.currency(code: total.currency).precision(.fractionLength(0))) : nil
         return LedgerMonthStat(label: monthLabel(now: now), count: rowsInSelectedMonth(allRows).count { $0.kind == .expense }, average: average,
@@ -33,6 +33,7 @@ extension LedgerViewController {
     }
 
     func moveMonth(by delta: Int) {
+        didSelectInitialMonth = true
         selectedMonth = selectedMonth.adding(delta)
         observeStats()
         applyFilter(animated: false)
