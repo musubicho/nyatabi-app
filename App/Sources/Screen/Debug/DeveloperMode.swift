@@ -8,18 +8,26 @@ enum DeveloperMode {
     static let sandboxKey = "developer.sandbox"
     private static let syncResetKey = "developer.syncResetPending"
 
-    static var isEnabled: Bool {
+    static var isAvailable: Bool {
         #if DEBUG
-        UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
+        true
         #else
-        false
+        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
+
+    static var isEnabled: Bool {
+        guard isAvailable else { return false }
+        #if DEBUG
+        return UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
+        #else
+        return UserDefaults.standard.bool(forKey: enabledKey)
         #endif
     }
 
     static func enable() {
-        #if DEBUG
+        guard isAvailable else { return }
         UserDefaults.standard.set(true, forKey: enabledKey)
-        #endif
     }
 
     static func disable() {
@@ -32,56 +40,38 @@ enum DeveloperMode {
     }
 
     static var serverOverride: String? {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: AppServices.relayURLKey)
-        #else
-        nil
-        #endif
+        guard isAvailable else { return nil }
+        return UserDefaults.standard.string(forKey: AppServices.relayURLKey)
     }
 
     // The relay URL is read once at launch, so the cursors and token of the old server are dropped on the next launch, before sync starts.
     static func setServer(_ raw: String?) {
-        #if DEBUG
-        guard !isSandbox else { return }
+        guard isAvailable, !isSandbox else { return }
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = trimmed?.isEmpty == false ? trimmed : nil
         guard value != serverOverride else { return }
         if let value, URL(string: value)?.host == nil { return }
         UserDefaults.standard.set(value, forKey: AppServices.relayURLKey)
         UserDefaults.standard.set(true, forKey: syncResetKey)
-        #endif
     }
 
     // The store is chosen once at launch; this stays the launch-time value after the switch flips.
     static let isSandbox: Bool = {
-        #if DEBUG
-        UserDefaults.standard.bool(forKey: sandboxKey)
-        #else
-        false
-        #endif
+        isAvailable && UserDefaults.standard.bool(forKey: sandboxKey)
     }()
 
     static var sandboxRequested: Bool {
         get {
-            #if DEBUG
-            UserDefaults.standard.bool(forKey: sandboxKey)
-            #else
-            false
-            #endif
+            isAvailable && UserDefaults.standard.bool(forKey: sandboxKey)
         }
         set {
-            #if DEBUG
+            guard isAvailable else { return }
             UserDefaults.standard.set(newValue, forKey: sandboxKey)
-            #endif
         }
     }
 
     static var syncResetPending: Bool {
-        #if DEBUG
-        !isSandbox && UserDefaults.standard.bool(forKey: syncResetKey)
-        #else
-        false
-        #endif
+        isAvailable && !isSandbox && UserDefaults.standard.bool(forKey: syncResetKey)
     }
 
     static var restartPending: Bool {

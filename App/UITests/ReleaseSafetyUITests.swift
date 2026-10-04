@@ -13,6 +13,10 @@ final class ReleaseSafetyUITests: XCTestCase {
         app.launch()
         let profile = app.buttons["home-profile"]
         XCTAssertTrue(profile.waitForExistence(timeout: 15))
+        let brand = app.descendants(matching: .any)["brand-mark"].firstMatch
+        for _ in 0..<5 { brand.tap() }
+        XCTAssertFalse(app.switches["developer-mode"].waitForExistence(timeout: 2))
+        XCTAssertTrue(profile.exists, "five taps must not leave Home in a non-TestFlight Release build")
         profile.tap()
         XCTAssertTrue(app.buttons["settings-privacy"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["settings-developer"].exists)

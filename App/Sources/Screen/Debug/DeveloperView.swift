@@ -129,7 +129,7 @@ struct DeveloperView: View {
         #if DEBUG
         "Debug"
         #else
-        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" ? "TestFlight" : "App Store"
+        DeveloperMode.isAvailable ? "TestFlight" : "App Store"
         #endif
     }
 }

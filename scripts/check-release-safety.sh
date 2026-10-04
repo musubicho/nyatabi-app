@@ -1,5 +1,5 @@
 #!/bin/bash
-# Executes the real preference-selection code without DEBUG, with old development preferences present.
+# Executes the real preference-selection code for App Store, TestFlight and Debug builds.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/musubicho-release-proof.XXXXXX)
@@ -10,11 +10,22 @@ import sys
 root, work = map(Path, sys.argv[1:])
 developer = (root / 'App/Sources/Screen/Debug/DeveloperMode.swift').read_text()
 developer = developer.replace('import LedgerPersistence\n', '').replace('import LedgerSync\n', '')
+# Substitute only the system receipt URL; keep the channel decision and preference behavior intact.
+developer = developer.replace('Bundle.main.appStoreReceiptURL', 'ProofEnvironment.receiptURL')
 source = (root / 'App/Sources/Screen/Chat/AISource.swift').read_text()
 source = source[source.index('enum AISource:'):source.index('    @MainActor static var isCloud')] + '}\n'
 sync = (root / 'App/Sources/Application/SyncServices.swift').read_text()
 relay = sync[sync.index('    static let relayBaseURL:'):sync.index('    static let relay =')]
 stubs = '''
+enum ProofEnvironment {
+    static var receiptURL: URL? {
+        switch CommandLine.arguments[1] {
+        case "testflight", "sandbox": URL(fileURLWithPath: "/StoreKit/sandboxReceipt")
+        case "store": URL(fileURLWithPath: "/StoreKit/receipt")
+        default: nil
+        }
+    }
+}
 enum RelayClient { static let tokenKey = "proof.relayToken" }
 struct LedgerLink { var ledgerId: String }
 final class LedgerStore {
@@ -43,6 +54,51 @@ probe = '''
         let defaults = UserDefaults.standard
         let keys = [DeveloperMode.enabledKey, DeveloperMode.sandboxKey, "developer.syncResetPending", AppServices.relayURLKey, AISource.debugKey, AISource.choiceKey]
         defer { for key in keys { defaults.removeObject(forKey: key) } }
+        for key in keys { defaults.removeObject(forKey: key) }
+        if ["testflight", "sandbox", "debug"].contains(CommandLine.arguments[1]) {
+            precondition(DeveloperMode.isAvailable)
+            #if DEBUG
+            precondition(DeveloperMode.isEnabled)
+            #else
+            precondition(!DeveloperMode.isEnabled, "TestFlight must require opting in")
+            #endif
+            DeveloperMode.enable()
+            precondition(DeveloperMode.isEnabled)
+            if CommandLine.arguments[1] == "sandbox" {
+                DeveloperMode.sandboxRequested = true
+                precondition(DeveloperMode.isSandbox && DeveloperMode.sandboxRequested)
+                precondition(!AISource.selectable.contains(.cloud))
+                LobeHubAccount.shared.isSignedIn = false
+                precondition(AISource.current == .local)
+                DeveloperMode.setServer("https://override.example.invalid")
+                precondition(DeveloperMode.serverOverride == nil && !DeveloperMode.syncResetPending)
+                DeveloperMode.disable()
+                precondition(!DeveloperMode.isEnabled && !DeveloperMode.sandboxRequested && DeveloperMode.restartPending)
+            } else {
+                precondition(!DeveloperMode.isSandbox)
+                defaults.set("local", forKey: AISource.debugKey)
+                precondition(AISource.current == .local && AISource.selectable.contains(.local))
+                DeveloperMode.setServer("  https://override.example.invalid  ")
+                precondition(AppServices.relayBaseURL.host == "override.example.invalid")
+                precondition(DeveloperMode.syncResetPending && DeveloperMode.restartPending)
+                let store = LedgerStore()
+                defaults.set("old-token", forKey: RelayClient.tokenKey)
+                DeveloperMode.resetSyncIfPending(store)
+                precondition(store.detached && defaults.string(forKey: RelayClient.tokenKey) == nil)
+                precondition(!DeveloperMode.syncResetPending)
+                DeveloperMode.sandboxRequested = true
+                precondition(DeveloperMode.sandboxRequested && DeveloperMode.restartPending)
+                DeveloperMode.disable()
+                precondition(!DeveloperMode.isEnabled && !DeveloperMode.sandboxRequested)
+                precondition(DeveloperMode.serverOverride == nil && AISource.current == .cloud)
+                precondition(DeveloperMode.syncResetPending)
+                DeveloperMode.enable()
+                precondition(DeveloperMode.isEnabled)
+            }
+            print("Developer channel ok: \\(CommandLine.arguments[1])")
+            return
+        }
+        precondition(!DeveloperMode.isAvailable)
         defaults.set(true, forKey: DeveloperMode.enabledKey)
         defaults.set(true, forKey: DeveloperMode.sandboxKey)
         defaults.set(true, forKey: "developer.syncResetPending")
@@ -68,4 +124,9 @@ probe = '''
 (work / 'proof.swift').write_text(developer + source + stubs + probe)
 PY
 xcrun swiftc -parse-as-library "$WORK/proof.swift" -o "$WORK/musubicho-release-proof"
-"$WORK/musubicho-release-proof"
+"$WORK/musubicho-release-proof" store
+"$WORK/musubicho-release-proof" missing
+"$WORK/musubicho-release-proof" testflight
+"$WORK/musubicho-release-proof" sandbox
+xcrun swiftc -D DEBUG -parse-as-library "$WORK/proof.swift" -o "$WORK/musubicho-debug-proof"
+"$WORK/musubicho-debug-proof" debug
