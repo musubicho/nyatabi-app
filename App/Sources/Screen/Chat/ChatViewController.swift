@@ -488,7 +488,8 @@ final class ChatViewController: UIViewController {
         guard !changed.isEmpty else { return }
         retainVisibleBottom()
         snapshot.reconfigureItems(changed)
-        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in self?.scrollToBottomIfPinned() }
+        // Usage is metadata, not new reply content. Keep the reading position when it arrives.
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     private var visibleStatus: AgentStatus? {
@@ -671,9 +672,12 @@ final class ChatViewController: UIViewController {
 
     private func retainVisibleBottom() {
         guard view.window != nil, !dataSource.snapshot().itemIdentifiers.isEmpty else { return }
-        minimumBottomOffset = max(minimumBottomOffset ?? collectionView.contentOffset.y, collectionView.contentOffset.y)
+        // Consecutive snapshots can arrive before layout restores the offset. Reuse the
+        // original reading position instead of capturing UIKit's intermediate adjustment.
+        let offset = collectionView.preservedOffset ?? collectionView.contentOffset
+        minimumBottomOffset = max(minimumBottomOffset ?? offset.y, offset.y)
         if !collectionView.isDragging, !collectionView.isDecelerating {
-            collectionView.preservedOffset = collectionView.contentOffset
+            collectionView.preservedOffset = offset
         }
     }
 }

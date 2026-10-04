@@ -54,6 +54,20 @@ final class DebugChatScrollRegression: UIViewController {
         do {
             try chat.startMessage("Keep this message in place")
             guard let assistantId else { return }
+            if scenario == "long-reply-usage" {
+                let runId = EntityID()
+                try session.store.writer.write { db in
+                    let user = try Message.filter(Column("conversationId") == session.conversation.id.description)
+                        .filter(Column("role") == "user").fetchOne(db)!
+                    try db.execute(sql: "INSERT INTO agentRun (id, conversationId, userMessageId, status, createdAt, updatedAt) VALUES (?, ?, ?, 'complete', ?, ?)",
+                                   arguments: [runId.description, session.conversation.id.description, user.id.description, Date(), Date()])
+                    try db.execute(sql: "UPDATE message SET agentRunId = ? WHERE conversationId = ?",
+                                   arguments: [runId.description, session.conversation.id.description])
+                }
+                try session.store.recordUsage(runId: runId, kind: "chat", input: 100, cacheRead: 0, cacheWrite: 0, output: 150,
+                                              requestInput: 100, requestCacheRead: 0, requestCacheWrite: 0, searches: 0, cold: false,
+                                              costUSD: 0.01, ttftMs: 200, durationMs: 1200)
+            }
             if scenario.contains("card") {
                 let payload = #"{"merchant":"Scroll QA Cafe","amount":"88","currency":"CNY","payer":"Tester","category":"food","note":"A mock expense with enough detail to reproduce the confirmation card shrinking."}"#
                 try session.store.writer.write { db in
@@ -67,8 +81,8 @@ final class DebugChatScrollRegression: UIViewController {
                     }
                 }
             } else {
-                reply = scenario == "long-reply" ? (1...16).map { "Paragraph \($0). A streaming reply fills the viewport while we keep reading the latest response." }.joined(separator: "<next/>") : "A short reply with space underneath."
-                try session.store.updateAssistantTurn(messageId: assistantId, text: reply, status: .streaming)
+                reply = scenario.hasPrefix("long-reply") ? (1...16).map { "Paragraph \($0). A streaming reply fills the viewport while we keep reading the latest response." }.joined(separator: "<next/>") : "A short reply with space underneath."
+                try session.store.updateAssistantTurn(messageId: assistantId, text: reply, status: scenario == "long-reply-usage" ? .complete : .streaming)
             }
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(700))
@@ -90,7 +104,7 @@ final class DebugChatScrollRegression: UIViewController {
         geometry = []
         if scenario.contains("card") {
             anchor = IndexPath(item: 1, section: 0)
-        } else if scenario == "long-reply" {
+        } else if scenario.hasPrefix("long-reply") {
             anchor = collection.indexPathsForVisibleItems.sorted().last { $0.item < collection.numberOfItems(inSection: 0) - 1 }
         } else { anchor = IndexPath(item: 0, section: 0) }
         result.accessibilityValue = "measuring"

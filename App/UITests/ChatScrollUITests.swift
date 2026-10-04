@@ -3,6 +3,7 @@ import XCTest
 final class ChatScrollUITests: XCTestCase {
     @MainActor func testShortReplyCompletion() { check("short-reply") }
     @MainActor func testLongReplyCompletion() { check("long-reply") }
+    @MainActor func testLongReplyCompletionWithUsage() { check("long-reply-usage") }
     @MainActor func testStreamingKeepsUserAtTop() { check("streaming-reply") }
     @MainActor func testCardDismissal() { check("dismiss-card") }
     @MainActor func testCardConfirmation() { check("card") }
@@ -38,6 +39,7 @@ final class ChatScrollUITests: XCTestCase {
             XCTAssertFalse(card.exists, "The real confirmation must complete")
             XCTAssertGreaterThan(Int(parts[3]) ?? 0, 1, "Card height must pass through intermediate frames")
         }
+        if scenario == "long-reply-usage" { XCTAssertTrue(app.buttons["usage-strip"].exists) }
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = scenario
         screenshot.lifetime = .keepAlways
