@@ -400,11 +400,11 @@ final class LedgerViewController: UIViewController {
             self?.present(LoginViewController(), animated: true)
         }
         bottomBar.attachmentLabel = String(localized: "Add Receipt")
-        bottomBar.attachmentMenu = UIMenu(children: [
-            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera")) { [weak self] _ in self?.scanReceipt(source: .camera) },
-            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.scanReceipt(source: .library) },
-            UIAction(title: String(localized: "Chat History"), image: UIImage(systemName: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
-        ])
+        bottomBar.attachmentActions = { [weak self] in [
+            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera")) { _ in self?.scanReceipt(source: .camera) },
+            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle")) { _ in self?.scanReceipt(source: .library) },
+            UIAction(title: String(localized: "Chat History"), image: UIImage(systemName: "bubble.left.and.bubble.right")) { _ in self?.openChat() },
+        ] }
         bottomBar.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
             if AISource.needsSignIn { return askSignIn(text) }

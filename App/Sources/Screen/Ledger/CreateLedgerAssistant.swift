@@ -204,7 +204,7 @@ struct LedgerFormComposer: UIViewRepresentable {
     var onSend: (String, CGRect?) -> Void
     var onStop: () -> Void
     var placeholder: String
-    var attachmentMenu: UIMenu?
+    var attachmentActions: [UIAction]?
 
     final class Coordinator {
         var wasShowingConversation = false
@@ -214,8 +214,8 @@ struct LedgerFormComposer: UIViewRepresentable {
     func makeUIView(context: Context) -> ChatComposerView { ChatComposerView() }
 
     func updateUIView(_ view: ChatComposerView, context: Context) {
-        view.showsAttachments = attachmentMenu != nil
-        view.attachmentMenu = attachmentMenu
+        view.showsAttachments = attachmentActions != nil
+        view.attachmentActions = attachmentActions.map { actions in { actions } }
         view.placeholder = placeholder
         view.showsEdgeFade = showsEdgeFade
         view.placeholderFadeDuration = 0.25 * FormAssistantMotion.scale

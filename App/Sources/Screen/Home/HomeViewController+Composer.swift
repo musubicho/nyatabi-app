@@ -56,7 +56,7 @@ extension HomeViewController {
         recentChats.composerFocused = false
         updateRecentChatsDraft()
         composer.leadingChip = targetButton
-        composer.attachmentMenu = composer.photoMenu
+        composer.attachmentActions = composer.photoActions
         composer.attachmentLabel = String(localized: "Add Photo")
         composer.showsLocation = true
         composer.sharesLocation = ChatLocationProvider.shared.isEnabled

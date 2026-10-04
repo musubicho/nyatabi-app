@@ -1,0 +1,264 @@
+import UIKit
+
+final class DropletMenu: UIView {
+    enum Anchor { case bottom, top }
+
+    struct Tuning: Equatable {
+        var gap: CGFloat = 24
+        var flightDuration: TimeInterval = 0.45
+        var flightBounce: CGFloat = 0.5
+        var startScale: CGFloat = 0.4
+        var sizeDuration: TimeInterval = 0.5
+        var sizeBounce: CGFloat = 0.2
+        var iconDelay: TimeInterval = 0.12
+        var stretch = true
+        var pressSquash = true
+        var baseShrink: CGFloat = 0.08
+        var flightSpacing: CGFloat = 36
+        var spacingHold: TimeInterval = 0.25
+        var spacingRelax: TimeInterval = 0.35
+        var restingSpacing: CGFloat = 8
+        var labelOffset: TimeInterval = -0.1
+        var labelShift: CGFloat = 12
+        var labelDuration: TimeInterval = 0.28
+        var scrimAlpha: CGFloat = 0.85
+
+        var settleTime: TimeInterval {
+            let zeta = 1 - flightBounce
+            let omega = 2 * .pi / flightDuration
+            guard zeta < 1 else { return 6.64 / omega }
+            return -log(0.01 * (1 - zeta * zeta).squareRoot()) / (zeta * omega)
+        }
+    }
+
+    private struct Droplet {
+        let glass: UIVisualEffectView
+        let icon: UIImageView
+        let label: UILabel
+        let target: CGRect
+    }
+
+    static var tuning = Tuning()
+
+    private static let labelGap: CGFloat = 12
+
+    private let tuning: Tuning
+    private let container: UIVisualEffectView
+    private let base = UIVisualEffectView(effect: DropletMenu.glass())
+    private let closeButton = UIButton(type: .system)
+    private let source: UIView
+    private let start: CGRect
+    private let shift: CGFloat
+    private var droplets: [Droplet] = []
+    private var rows: [UIButton] = []
+    private var isClosing = false
+
+    @discardableResult
+    static func present(_ actions: [UIAction], from source: UIView, glyph: UIImage?, anchor: Anchor = .bottom) -> DropletMenu? {
+        guard let window = source.window, !actions.isEmpty else { return nil }
+        let menu = DropletMenu(actions: actions, source: source, glyph: glyph, anchor: anchor, window: window)
+        menu.open()
+        return menu
+    }
+
+    private init(actions: [UIAction], source: UIView, glyph: UIImage?, anchor: Anchor, window: UIWindow) {
+        let tuning = Self.tuning
+        self.tuning = tuning
+        self.source = source
+        container = UIVisualEffectView(effect: Self.containerEffect(spacing: tuning.flightSpacing))
+        let origin = source.convert(source.bounds, to: window)
+        let side = origin.height
+        let startSide = side * min(tuning.startScale, (side - 4) / side)
+        start = CGRect(x: origin.midX - startSide / 2, y: origin.midY - startSide / 2, width: startSide, height: startSide)
+        shift = anchor == .bottom ? -tuning.labelShift : tuning.labelShift
+        super.init(frame: window.bounds)
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        backgroundColor = .clear
+        accessibilityViewIsModal = true
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(dismissFromOutside)))
+
+        container.frame = bounds
+        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(container)
+
+        base.frame = origin
+        base.cornerConfiguration = .capsule()
+        closeButton.setImage(glyph, for: .normal)
+        closeButton.tintColor = .label
+        closeButton.accessibilityLabel = String(localized: "Close")
+        closeButton.frame = base.bounds
+        closeButton.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        closeButton.addAction(UIAction { [weak self] _ in self?.close() }, for: .primaryActionTriggered)
+        base.contentView.addSubview(closeButton)
+
+        let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 17, weight: .medium))
+        for (index, action) in actions.enumerated() {
+            let step = CGFloat(index) * (side + tuning.gap)
+            let y = anchor == .bottom ? origin.minY - tuning.gap - side - step : origin.maxY + tuning.gap + step
+            let target = CGRect(x: origin.midX - side / 2, y: y, width: side, height: side)
+            let enabled = !action.attributes.contains(.disabled)
+            let tint: UIColor = !enabled ? .tertiaryLabel : action.attributes.contains(.destructive) ? .systemRed : .label
+
+            let glass = UIVisualEffectView(effect: Self.glass())
+            glass.frame = start
+            glass.cornerConfiguration = .capsule()
+            let icon = UIImageView(image: action.image)
+            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
+            icon.tintColor = tint
+            icon.contentMode = .center
+            icon.frame = glass.bounds
+            icon.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            icon.alpha = 0
+            glass.contentView.addSubview(icon)
+            container.contentView.addSubview(glass)
+
+            let label = UILabel()
+            label.text = action.title
+            label.font = font
+            label.adjustsFontForContentSizeCategory = true
+            label.textColor = tint
+            let room = anchor == .bottom ? bounds.width - 16 - target.maxX - Self.labelGap : target.minX - Self.labelGap - 16
+            let width = min(label.intrinsicContentSize.width, max(room, 0))
+            let labelX = anchor == .bottom ? target.maxX + Self.labelGap : target.minX - Self.labelGap - width
+            label.frame = CGRect(x: labelX, y: target.minY, width: width, height: side)
+            label.alpha = 0
+            label.transform = CGAffineTransform(translationX: shift, y: 0)
+            addSubview(label)
+
+            let row = UIButton(type: .custom)
+            row.frame = target.union(label.frame)
+            row.accessibilityLabel = action.title
+            row.isEnabled = enabled
+            row.addAction(UIAction { [weak self, weak row] _ in self?.close { action.performWithSender(row, target: nil) } }, for: .primaryActionTriggered)
+            addSubview(row)
+            rows.append(row)
+            droplets.append(Droplet(glass: glass, icon: icon, label: label, target: target))
+        }
+        container.contentView.addSubview(base)
+        window.addSubview(self)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func accessibilityPerformEscape() -> Bool {
+        close()
+        return true
+    }
+
+    private static func glass() -> UIGlassEffect {
+        let glass = UIGlassEffect(style: .regular)
+        glass.isInteractive = true
+        return glass
+    }
+
+    private static func containerEffect(spacing: CGFloat) -> UIGlassContainerEffect {
+        let effect = UIGlassContainerEffect()
+        effect.spacing = spacing
+        return effect
+    }
+
+    private func open() {
+        let tuning = tuning
+        source.alpha = 0
+        UIView.animate(withDuration: 0.24) { self.backgroundColor = UIColor.pageBackground.withAlphaComponent(tuning.scrimAlpha) }
+        UIView.animate(springDuration: 0.42, bounce: 0.3) { self.closeButton.transform = CGAffineTransform(rotationAngle: .pi / 4) }
+        defer { UIAccessibility.post(notification: .screenChanged, argument: rows.first) }
+
+        if UIAccessibility.isReduceMotionEnabled {
+            container.effect = Self.containerEffect(spacing: tuning.restingSpacing)
+            for droplet in droplets {
+                droplet.glass.frame = droplet.target
+                droplet.glass.effect = nil
+                droplet.label.transform = .identity
+            }
+            UIView.animate(withDuration: 0.2) {
+                for droplet in self.droplets {
+                    droplet.glass.effect = Self.glass()
+                    droplet.icon.alpha = 1
+                    droplet.label.alpha = 1
+                }
+            }
+            return
+        }
+
+        if tuning.pressSquash || tuning.baseShrink > 0 {
+            let squash = tuning.pressSquash ? (1.12, 0.86, 0.95, 1.06) : (1, 1, 1, 1)
+            let shrink = 1 - tuning.baseShrink
+            let recover = 1 - tuning.baseShrink / 2
+            UIView.animateKeyframes(withDuration: 0.42, delay: 0) {
+                UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.25) {
+                    self.base.transform = CGAffineTransform(scaleX: squash.0 * shrink, y: squash.1 * shrink)
+                }
+                UIView.addKeyframe(withRelativeStartTime: 0.25, relativeDuration: 0.35) {
+                    self.base.transform = CGAffineTransform(scaleX: squash.2 * recover, y: squash.3 * recover)
+                }
+                UIView.addKeyframe(withRelativeStartTime: 0.6, relativeDuration: 0.4) { self.base.transform = .identity }
+            }
+        }
+        UIView.animate(withDuration: tuning.spacingRelax, delay: tuning.spacingHold, options: .curveEaseIn) {
+            self.container.effect = Self.containerEffect(spacing: tuning.restingSpacing)
+        }
+        for droplet in droplets {
+            let glass = droplet.glass, target = droplet.target
+            UIView.animate(springDuration: tuning.flightDuration, bounce: tuning.flightBounce) { glass.center = CGPoint(x: target.midX, y: target.midY) }
+            UIView.animate(springDuration: tuning.sizeDuration, bounce: tuning.sizeBounce) { glass.bounds.size = target.size }
+            if tuning.stretch {
+                UIView.animateKeyframes(withDuration: tuning.flightDuration, delay: 0) {
+                    UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.3) { glass.transform = CGAffineTransform(scaleX: 0.84, y: 1.2) }
+                    UIView.addKeyframe(withRelativeStartTime: 0.3, relativeDuration: 0.35) { glass.transform = CGAffineTransform(scaleX: 1.08, y: 0.94) }
+                    UIView.addKeyframe(withRelativeStartTime: 0.65, relativeDuration: 0.35) { glass.transform = .identity }
+                }
+            }
+            UIView.animate(withDuration: 0.16, delay: tuning.iconDelay) { droplet.icon.alpha = 1 }
+            UIView.animate(withDuration: tuning.labelDuration, delay: max(0, tuning.settleTime + tuning.labelOffset), options: .curveEaseOut) {
+                droplet.label.alpha = 1
+                droplet.label.transform = .identity
+            }
+        }
+    }
+
+    @objc private func dismissFromOutside() { close() }
+
+    private func close(then completion: (() -> Void)? = nil) {
+        guard !isClosing else { return }
+        isClosing = true
+        isUserInteractionEnabled = false
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        UIView.animate(withDuration: 0.09) {
+            for droplet in self.droplets {
+                droplet.label.alpha = 0
+                droplet.label.transform = CGAffineTransform(translationX: self.shift, y: 0)
+                droplet.icon.alpha = 0
+            }
+        }
+        UIView.animate(springDuration: 0.36, bounce: 0.2) { self.closeButton.transform = .identity }
+        UIView.animate(withDuration: 0.24, delay: reduceMotion ? 0 : 0.14) { self.backgroundColor = .clear }
+        let finish = {
+            self.source.alpha = 1
+            self.removeFromSuperview()
+            completion?()
+        }
+        if reduceMotion {
+            UIView.animate(withDuration: 0.2) { self.droplets.forEach { $0.glass.effect = nil } } completion: { _ in finish() }
+            return
+        }
+        UIView.animate(withDuration: 0.2) { self.container.effect = Self.containerEffect(spacing: self.tuning.flightSpacing) }
+        let scale = start.width / (droplets.first?.target.width ?? start.width)
+        UIView.animate(withDuration: 0.3, delay: 0.08, options: .curveEaseIn) {
+            for droplet in self.droplets {
+                droplet.glass.center = CGPoint(x: self.start.midX, y: self.start.midY)
+                droplet.glass.transform = CGAffineTransform(scaleX: scale, y: scale)
+            }
+        } completion: { _ in
+            UIView.animate(withDuration: 0.1, delay: 0, options: .curveEaseOut) {
+                self.droplets.forEach { $0.glass.transform = CGAffineTransform(scaleX: 0.01, y: 0.01) }
+                self.base.transform = CGAffineTransform(scaleX: 1.06, y: 1.06)
+            } completion: { _ in
+                UIView.animate(withDuration: 0.1, delay: 0, options: .curveEaseOut) {
+                    self.base.transform = .identity
+                } completion: { _ in finish() }
+            }
+        }
+    }
+}

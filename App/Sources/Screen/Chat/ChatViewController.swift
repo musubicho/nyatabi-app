@@ -192,7 +192,7 @@ final class ChatViewController: UIViewController {
         composer.leadingChip = nil
         composer.onAttachmentsChange = { [weak self] in self?.setNeedsUpdateProperties() }
         composer.showsAttachments = true
-        composer.attachmentMenu = composer.photoMenu
+        composer.attachmentActions = composer.photoActions
         composer.attachmentLabel = String(localized: "Add Photo")
         composer.showsLocation = true
         composer.sharesLocation = ChatLocationProvider.shared.isEnabled

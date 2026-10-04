@@ -25,15 +25,15 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
         self.composer = composer
     }
 
-    lazy var menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
-        let full = (self?.composer?.attachments.count ?? 0) >= ChatComposerView.attachmentLimit
-        completion([
-            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera"), attributes: full ? .disabled : []) { _ in self?.pick(.camera) },
-            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle"), attributes: full ? .disabled : []) { _ in
+    var actions: [UIAction] {
+        let full = (composer?.attachments.count ?? 0) >= ChatComposerView.attachmentLimit
+        return [
+            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick(.camera) },
+            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in
                 self?.pick(.library)
             },
-        ])
-    }])
+        ]
+    }
 
     private var presenter: UIViewController? {
         sequence(first: composer as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? UIViewController }.first

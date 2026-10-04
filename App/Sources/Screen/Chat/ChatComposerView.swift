@@ -50,15 +50,12 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         get { hint.text ?? "" }
         set { hint.text = newValue; input.accessibilityLabel = newValue }
     }
-    var attachmentMenu: UIMenu? {
-        get { attach.menu }
-        set { attach.menu = newValue }
-    }
+    var attachmentActions: (() -> [UIAction])?
     var attachmentLabel: String? {
         get { attach.accessibilityLabel }
         set { attach.accessibilityLabel = newValue }
     }
-    var photoMenu: UIMenu { photoPicker.menu }
+    var photoActions: () -> [UIAction] { { [weak self] in self?.photoPicker.actions ?? [] } }
     var agentImages: [AgentImage] { attachments.map { AgentImage(mimeType: "image/jpeg", data: $0.jpeg) } }
     var onAttachmentsChange: (() -> Void)?
     var onLocationChange: ((Bool) -> Void)?
@@ -173,11 +170,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         attach.accessibilityLabel = String(localized: "Add Receipt")
         send.accessibilityLabel = String(localized: "Send to Musubi")
         attach.tintColor = .label
-        attach.showsMenuAsPrimaryAction = true
-        attach.menu = UIMenu(children: [
-            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera"), attributes: .disabled) { _ in },
-            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle.angled"), attributes: .disabled) { _ in },
-        ])
+        attach.addAction(UIAction { [weak self] _ in self?.showAttachmentMenu() }, for: .primaryActionTriggered)
         attachGlyph.image = Self.plusImage(pointSize: 17)
         attachGlyph.tintColor = .label
         attachGlyph.contentMode = .center
@@ -378,6 +371,11 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             attach.heightAnchor.constraint(equalToConstant: 44),
         ]
         NSLayoutConstraint.activate(attachPlacement)
+    }
+
+    private func showAttachmentMenu() {
+        guard let actions = attachmentActions?() else { return }
+        DropletMenu.present(actions, from: expanded ? attach : attachSurface, glyph: attachGlyph.image)
     }
 
     private func submit() {

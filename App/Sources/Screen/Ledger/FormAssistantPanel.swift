@@ -20,7 +20,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
     var placeholder: String
     var available: CGFloat
     var compactSignIn = false
-    var attachmentMenu: UIMenu?
+    var attachmentActions: [UIAction]?
     @Binding var text: String
     var send: (String) -> Void
     var onManual: () -> Void = {}
@@ -80,7 +80,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
             LedgerFormComposer(text: $text, height: $composerHeight, isRunning: assistant.isRunning,
                                showsConversation: expanded, showsEdgeFade: !showsHeader,
                                hidesPlaceholder: flight?.landed == false, onFocus: {}, onSend: submit,
-                               onStop: assistant.stop, placeholder: placeholder, attachmentMenu: attachmentMenu)
+                               onStop: assistant.stop, placeholder: placeholder, attachmentActions: attachmentActions)
                 .frame(height: composerHeight)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { composerFrame = $0 }
         }

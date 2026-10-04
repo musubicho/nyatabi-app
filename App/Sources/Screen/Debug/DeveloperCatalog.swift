@@ -38,6 +38,7 @@ enum DeveloperCatalog {
         if id.hasPrefix("open-chat-scroll:") {
             return try? DebugChatScrollRegression(scenario: String(id.dropFirst("open-chat-scroll:".count)))
         }
+        if id == "open-droplet-menu" { return DebugDropletTuner() }
         if id == "open-chat-regression" {
             return DebugFixtures.load(store: sampleStore).flatMap { try? DebugChatRegression.makeController(store: sampleStore, fixtures: $0) }
         }
@@ -71,6 +72,7 @@ struct DeveloperCatalogView: View {
                 row("open-pro", "Pro Subscription", "sparkles")
                 row("open-credits", "Recognition Credits", "viewfinder")
                 row("open-paywall-preview", "Paywall Preview", "creditcard", subtitle: "Signed in, fake prices")
+                row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
             }
             .listRowBackground(Color.cardBackground)
             Section {

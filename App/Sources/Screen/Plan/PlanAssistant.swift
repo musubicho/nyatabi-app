@@ -18,7 +18,7 @@ struct PlanAssistantBar: View {
 
     var body: some View {
         FormAssistantPanel(assistant: assistant, title: String(localized: "Let Musubi fill it in"), placeholder: placeholder, available: available,
-                           compactSignIn: true, attachmentMenu: menu, text: $text,
+                           compactSignIn: true, attachmentActions: actions, text: $text,
                            send: { value in _ = send(value, images: []) },
                            onManual: {
                                text = assistant.pendingSignIn?.text ?? text
@@ -39,8 +39,8 @@ struct PlanAssistantBar: View {
             }
     }
 
-    private var menu: UIMenu {
-        UIMenu(children: [UIAction(title: String(localized: "Choose a Screenshot"), image: UIImage(systemName: "photo.on.rectangle")) { _ in pickingPhoto = true }])
+    private var actions: [UIAction] {
+        [UIAction(title: String(localized: "Choose a Screenshot"), image: UIImage(systemName: "photo.on.rectangle")) { _ in pickingPhoto = true }]
     }
 
     private func send(_ value: String, images: [AgentImage]) -> Bool {
