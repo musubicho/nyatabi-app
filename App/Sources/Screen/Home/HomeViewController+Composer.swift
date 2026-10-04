@@ -7,7 +7,6 @@ extension HomeViewController {
     func configureComposer() {
         bottomBar.axis = .vertical
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
-        bottomBar.addArrangedSubview(recentChats)
         bottomBar.addArrangedSubview(composer)
         recentChats.onOpen = { [weak self] recent in
             self?.composer.focusInput(false)

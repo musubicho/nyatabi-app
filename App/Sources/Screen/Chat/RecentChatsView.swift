@@ -21,8 +21,6 @@ final class RecentChatsView: UIView {
     private let capsuleRow = UIStackView()
     private let capsule = UIButton(type: .system)
     private let allButton = UIButton(type: .system)
-    private let card = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
-    private let cardRows = UIStackView()
     private var observation: AnyDatabaseCancellable?
     private var observedSource: ConversationSource?
     private var recents: [RecentConversation] = []
@@ -41,8 +39,6 @@ final class RecentChatsView: UIView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.xs),
         ])
         configureCapsules()
-        configureCard()
-        stack.addArrangedSubview(card)
         if mode != .home { stack.addArrangedSubview(capsuleRow) }
         refresh()
     }
@@ -55,7 +51,7 @@ final class RecentChatsView: UIView {
         guard source != observedSource else { return }
         observedSource = source
         let ledgerId: EntityID? = if case .ledger(let id) = mode { id } else { nil }
-        observation = AppServices.store.observeRecentConversations(source: source, ledgerId: ledgerId, limit: 3).start(
+        observation = AppServices.store.observeRecentConversations(source: source, ledgerId: ledgerId, limit: 1).start(
             in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] in
                 self?.recents = $0
                 self?.refresh()
@@ -99,49 +95,12 @@ final class RecentChatsView: UIView {
         }
     }
 
-    private func configureCard() {
-        card.cornerConfiguration = .capsule(maximumRadius: 24)
-        card.accessibilityIdentifier = "recent-chats-card"
-        let title = UILabel()
-        title.text = String(localized: "Recent chats")
-        title.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .semibold)
-        title.textColor = .secondaryLabel
-        let seeAll = UIButton(type: .system)
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = String(localized: "See All")
-        configuration.contentInsets = .zero
-        seeAll.configuration = configuration
-        seeAll.accessibilityIdentifier = "recent-chats-see-all"
-        seeAll.addAction(UIAction { [weak self] _ in self?.onShowAll?() }, for: .primaryActionTriggered)
-        title.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        seeAll.setContentHuggingPriority(.required, for: .horizontal)
-        let header = UIStackView(arrangedSubviews: [title, seeAll])
-        header.isLayoutMarginsRelativeArrangement = true
-        header.directionalLayoutMargins = NSDirectionalEdgeInsets(top: Spacing.m, leading: Spacing.l, bottom: Spacing.xs, trailing: Spacing.l)
-        cardRows.axis = .vertical
-        let content = UIStackView(arrangedSubviews: [header, cardRows])
-        content.axis = .vertical
-        content.isLayoutMarginsRelativeArrangement = true
-        content.directionalLayoutMargins.bottom = Spacing.s
-        content.translatesAutoresizingMaskIntoConstraints = false
-        card.contentView.addSubview(content)
-        NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: card.contentView.topAnchor),
-            content.leadingAnchor.constraint(equalTo: card.contentView.leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: card.contentView.trailingAnchor),
-            content.bottomAnchor.constraint(equalTo: card.contentView.bottomAnchor),
-        ])
-    }
-
     private func refresh() {
         let latestIsFresh = recents.first.map { Date().timeIntervalSince($0.lastMessage.createdAt) < 24 * 60 * 60 } ?? false
-        let showsCard = isAvailable && mode == .home && composerFocused && composerEmpty && !recents.isEmpty
         let showsCapsule = isAvailable && !composerFocused && composerEmpty && (mode == .home ? latestIsFresh : !recents.isEmpty)
         if showsCapsule, let latest = recents.first { updateCapsule(latest) }
-        if showsCard { updateRows() }
-        card.isHidden = !showsCard
         capsuleRow.isHidden = !showsCapsule
-        isHidden = !showsCard && (mode == .home || !showsCapsule)
+        isHidden = mode == .home || !showsCapsule
     }
 
     private func updateCapsule(_ latest: RecentConversation) {
@@ -161,77 +120,6 @@ final class RecentChatsView: UIView {
         capsule.accessibilityLabel = String(localized: "Continue the \(latest.name) chat")
     }
 
-    private func updateRows() {
-        cardRows.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for recent in recents {
-            let row = RecentChatRow(recent)
-            row.addAction(UIAction { [weak self] _ in self?.onOpen?(recent) }, for: .primaryActionTriggered)
-            cardRows.addArrangedSubview(row)
-        }
-    }
-}
-
-private final class RecentChatRow: UIControl {
-    init(_ recent: RecentConversation) {
-        super.init(frame: .zero)
-        let icon = RecentChatIcon(recent, side: 28)
-        let name = UILabel()
-        name.text = recent.name
-        name.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .medium)
-        let preview = UILabel()
-        preview.text = recent.preview
-        preview.font = .preferredFont(forTextStyle: .footnote)
-        preview.textColor = .secondaryLabel
-        let time = UILabel()
-        time.text = recent.time
-        time.font = .preferredFont(forTextStyle: .caption1)
-        time.textColor = .secondaryLabel
-        time.setContentCompressionResistancePriority(.required, for: .horizontal)
-        time.setContentHuggingPriority(.required, for: .horizontal)
-        let labels = UIStackView(arrangedSubviews: [name, preview])
-        labels.axis = .vertical
-        labels.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [icon, labels, time])
-        row.spacing = Spacing.m
-        row.alignment = .center
-        row.isUserInteractionEnabled = false
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.s),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Spacing.l),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Spacing.l),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.s),
-            heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-        ])
-        isAccessibilityElement = true
-        accessibilityTraits = .button
-        accessibilityLabel = "\(recent.name), \(recent.preview), \(recent.time)"
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
-
-    override var isHighlighted: Bool {
-        didSet { backgroundColor = isHighlighted ? .systemFill : .clear }
-    }
-}
-
-final class RecentChatIcon: UIImageView {
-    init(_ recent: RecentConversation, side: CGFloat) {
-        super.init(image: recent.icon(side: side))
-        contentMode = .center
-        if recent.ledger == nil {
-            tintColor = .tintColor
-            backgroundColor = .tintColor.withAlphaComponent(0.16)
-            layer.cornerRadius = side / 4
-            layer.cornerCurve = .continuous
-        }
-        NSLayoutConstraint.activate([widthAnchor.constraint(equalToConstant: side), heightAnchor.constraint(equalToConstant: side)])
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
 }
 
 extension RecentConversation {
