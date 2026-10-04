@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HomeEmptyView: View {
-    enum Mode { case start, restoring, offline }
+    enum Mode { case start, restoring, restored, offline }
 
     var mode: Mode = .start
     var hasArchived = false
@@ -38,13 +38,8 @@ struct HomeEmptyView: View {
                 .font(.subheadline)
                 .padding(.horizontal, Spacing.xs)
             }
-        case .restoring:
-            status(title: "Restoring your trips and ledgers…", detail: "You signed in before, so your ledgers are in the cloud.\nThis will only take a moment.") {
-                RestoringRing()
-            }
-            .statusCard()
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("home-restoring")
+        case .restoring, .restored:
+            EmptyView()
         case .offline:
             VStack(spacing: 14) {
                 status(title: "Can't reach the server", detail: "Your trips and ledgers are still in the cloud.\nThey'll be restored once you're online.") {
@@ -71,23 +66,6 @@ struct HomeEmptyView: View {
             Text(detail).font(.system(size: 14)).foregroundStyle(.secondary).lineSpacing(4)
         }
         .multilineTextAlignment(.center)
-    }
-}
-
-private struct RestoringRing: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var turning = false
-
-    var body: some View {
-        Circle()
-            .trim(from: 0, to: 0.75)
-            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            .frame(width: 27, height: 27)
-            .rotationEffect(.degrees(turning && !reduceMotion ? 360 : 0))
-            .animation(reduceMotion ? nil : .linear(duration: 1).repeatForever(autoreverses: false), value: turning)
-            .frame(width: 36, height: 36)
-            .onAppear { turning = true }
-            .accessibilityHidden(true)
     }
 }
 

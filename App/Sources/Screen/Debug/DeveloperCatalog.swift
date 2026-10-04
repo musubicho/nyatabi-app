@@ -19,10 +19,19 @@ enum DeveloperCatalog {
             controller.present(LoginViewController(), animated: true)
             return true
         }
+        if id == "open-onboarding" {
+            let onboarding = UIHostingController(rootView: OnboardingView(name: "", onChoose: { _, _ in }, onFinished: {
+                controller.presentedViewController?.dismiss(animated: false)
+            }))
+            onboarding.modalPresentationStyle = .fullScreen
+            controller.present(onboarding, animated: true)
+            return true
+        }
         let modal: AnyView? = switch id {
         case "open-pro": AnyView(ProStoreView())
         case "open-credits": AnyView(ProStoreView(purchase: .credits))
         case "open-paywall-preview": AnyView(DebugPaywallPreview())
+        case "open-restoring": AnyView(DebugRestoringPreview())
         default: nil
         }
         if let modal {
@@ -69,6 +78,8 @@ struct DeveloperCatalogView: View {
                     TileRow("Login", symbol: "person.crop.circle", color: .accentColor) { Text("Backdrop") }
                 }
                 .tint(.primary)
+                row("open-onboarding", "Onboarding", "figure.walk", subtitle: "Choosing an option just closes it")
+                row("open-restoring", "Restoring", "icloud.and.arrow.down", subtitle: "Loops restoring and restored")
                 row("open-pro", "Pro Subscription", "sparkles")
                 row("open-credits", "Recognition Credits", "viewfinder")
                 row("open-paywall-preview", "Paywall Preview", "creditcard", subtitle: "Signed in, fake prices")
@@ -101,6 +112,20 @@ struct DeveloperCatalogView: View {
         }
         .tint(.primary)
         .accessibilityIdentifier(id)
+    }
+}
+
+private struct DebugRestoringPreview: View {
+    @State private var model = RestoringModel()
+
+    var body: some View {
+        RestoringScreen(model: model)
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(3))
+                    model.done.toggle()
+                }
+            }
     }
 }
 

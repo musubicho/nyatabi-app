@@ -11,9 +11,10 @@ final class FirstLaunchUITests: XCTestCase {
 
     func testDailyAsksForANameThenLandsOnHomeWithTheDailyLedger() {
         let app = launch(["-account-signed-out"])
+        skipStory(app)
         let daily = app.buttons["welcome-daily"]
         XCTAssertTrue(daily.waitForExistence(timeout: 20), "no welcome screen on a fresh install")
-        XCTAssertTrue(app.staticTexts["出门旅行还是日常开销，钱都帮你记好、分好。"].exists)
+        XCTAssertTrue(app.staticTexts["出门旅行还是日常消费，钱都帮你记好、分好。"].exists)
         XCTAssertTrue(app.staticTexts["两样都能用，以后随时加"].exists)
         keep(app, "welcome")
 
@@ -48,8 +49,40 @@ final class FirstLaunchUITests: XCTestCase {
         keep(app, "daily-expense")
     }
 
+    func testSwipingThroughTheStoryReachesTheChoices() {
+        let app = launch(["-account-signed-out"])
+        XCTAssertTrue(app.buttons["onboarding-skip"].waitForExistence(timeout: 20), "no onboarding story on a fresh install")
+        let trip = app.buttons["welcome-trip"]
+        XCTAssertFalse(trip.exists && trip.isHittable, "the choices show before the story")
+        XCTAssertFalse(app.buttons["home-empty-ask"].exists, "home is reachable behind the onboarding")
+        keep(app, "onboarding-1")
+        for page in 2...4 {
+            app.swipeLeft()
+            keep(app, "onboarding-\(page)")
+        }
+        XCTAssertTrue(trip.waitForExistence(timeout: 5) && trip.isHittable, "three swipes did not reach the choices")
+        XCTAssertFalse(app.buttons["onboarding-skip"].isHittable, "skip stays on the choices page")
+    }
+
+    func testDoubleTapOnEverydayCreatesOneLedger() {
+        let app = launch(["-account-signed-out"])
+        skipStory(app)
+        let field = app.textFields["welcome-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("小林\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up")
+        app.buttons["welcome-daily"].doubleTap()
+        XCTAssertTrue(app.buttons["welcome-daily"].waitForNonExistence(timeout: 10), "the welcome screen stayed open")
+        XCTAssertTrue(app.staticTexts["日常"].firstMatch.waitForExistence(timeout: 10), "home does not show 日常")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == '日常'")).count, 1, "a double tap created two 日常 ledgers")
+        keep(app, "home-daily-once")
+    }
+
     func testTripLeavesHomeEmpty() {
         let app = launch(["-account-signed-out"])
+        skipStory(app)
         let field = app.textFields["welcome-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 20), "no welcome screen on a fresh install")
         field.tap()
@@ -84,7 +117,7 @@ final class FirstLaunchUITests: XCTestCase {
         let local = app.buttons["先在本机开始"]
         XCTAssertTrue(local.waitForExistence(timeout: 30), "no offline state")
         XCTAssertTrue(app.staticTexts["连不上服务器"].exists)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '连上网就能拉回来。'")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '连上网就能恢复。'")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["账本"].exists, "a section header sits above the offline card")
         XCTAssertFalse(app.staticTexts["第一趟旅行，从一句话开始"].exists, "the old empty state shows with the offline card")
         XCTAssertTrue(app.buttons["重试"].exists)
@@ -96,6 +129,7 @@ final class FirstLaunchUITests: XCTestCase {
         app.buttons["重试"].tap()
         XCTAssertTrue(local.waitForExistence(timeout: 30), "retry did not fall back to the offline state")
         local.tap()
+        skipStory(app)
         XCTAssertTrue(app.buttons["welcome-trip"].waitForExistence(timeout: 10), "先在本机开始 did not open the welcome screen")
     }
 
@@ -129,7 +163,7 @@ final class FirstLaunchUITests: XCTestCase {
     func testSignedInWithoutLedgersSeesTheWelcomeScreen() throws {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/sim-e2e.sh")
         let app = launch(["-account-session", session])
-        XCTAssertTrue(app.buttons["welcome-trip"].waitForExistence(timeout: 30), "a signed-in account without ledgers got no welcome screen")
+        XCTAssertTrue(app.buttons["onboarding-skip"].waitForExistence(timeout: 30), "a signed-in account without ledgers got no onboarding")
         keep(app, "signed-in-welcome")
     }
 
@@ -144,11 +178,16 @@ final class FirstLaunchUITests: XCTestCase {
         app.launchArguments = ["-debug-fresh", "-account-session", session, "-relayBaseURL", relay]
         app.launch()
         let restoring = app.descendants(matching: .any)["home-restoring"]
+        let beat = app.descendants(matching: .any)["home-restored"]
         let restored = app.staticTexts["702 合租"].firstMatch
-        XCTAssertTrue(restoring.exists || restored.exists, "neither 正在恢复 nor the restored ledger right after launch")
+        XCTAssertTrue(restoring.exists || beat.exists || restored.exists, "neither 正在恢复 nor the restored ledger right after launch")
         if restoring.exists {
             XCTAssertTrue(restoring.label.hasPrefix("正在恢复你的旅行和账本…"), "restoring label is \(restoring.label)")
             keep(app, "home-restoring")
+        }
+        if !restored.exists {
+            XCTAssertTrue(appears(beat, within: 30), "no restored beat before the ledgers")
+            keep(app, "home-restored-beat")
         }
         XCTAssertTrue(restored.waitForExistence(timeout: 30), "the ledger was not restored")
         XCTAssertFalse(app.buttons["welcome-trip"].exists, "the welcome screen opened for a signed-in reinstall")
@@ -184,6 +223,21 @@ final class FirstLaunchUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["日本旅行 2026.09"].exists, "the joiner launched with seeded data")
         keep(app, "invite-home")
         expectAvatar(app, "小林")
+    }
+
+    private func appears(_ element: XCUIElement, within seconds: TimeInterval) -> Bool {
+        let deadline = Date.now.addingTimeInterval(seconds)
+        while Date.now < deadline {
+            if element.exists { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return false
+    }
+
+    private func skipStory(_ app: XCUIApplication) {
+        let skip = app.buttons["onboarding-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 20), "no onboarding story")
+        skip.tap()
     }
 
     private func launch(_ arguments: [String], relay useRelay: Bool = true) -> XCUIApplication {

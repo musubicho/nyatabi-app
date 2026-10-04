@@ -1,0 +1,153 @@
+import SwiftUI
+
+struct OnboardingView: View {
+    var name: String
+    var onChoose: (WelcomeView.Choice, String) throws -> Void
+    var targetFrame: (WelcomeView.Choice) -> CGRect? = { _ in nil }
+    var onFinished: () -> Void = {}
+
+    @State private var page: Int? = 0
+    @State private var offset: CGFloat = 0
+    @State private var walking = false
+    @State private var facingLeft = false
+    @State private var entered = false
+    @State private var beat: Int?
+    @State private var animatedBeat = false
+    @State private var played: Set<Int> = [0]
+    @State private var handoff: OnboardingHandoff?
+    @State private var leaving = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let story: [(title: LocalizedStringKey, detail: LocalizedStringKey)] = [
+        ("Travel, and leave the money to me", "Plan, record and split — one ledger for the whole trip."),
+        ("Snap it, and it's recorded", "Snap the receipt; amount, merchant and category fill themselves in."),
+        ("No math when you're back", "Who paid what and who owes whom, every entry adds up."),
+    ]
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let progress = width > 0 ? offset / width : 0
+            let tilt = min(max(progress - 2, 0), 1)
+            let captionTop = (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.56 - geo.safeAreaInsets.top + 96 * width / 390
+            ZStack(alignment: .bottom) {
+                OnboardingScene(progress: progress, walking: walking, facingLeft: facingLeft, entered: entered, beat: beat, animatedBeat: animatedBeat)
+                    .ignoresSafeArea()
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(story.indices, id: \.self) { index in
+                            caption(index, distance: abs(progress - CGFloat(index)), top: captionTop)
+                                .frame(width: width)
+                                .id(index)
+                        }
+                        WelcomeView(name: name, top: geo.size.height * 0.42, onChoose: handOff)
+                            .frame(width: width)
+                            .offset(x: -(1 - tilt) * width, y: (1 - tilt) * geo.size.height)
+                            .opacity(tilt > 0 ? 1 : 0)
+                            .id(story.count)
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $page)
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x } action: { old, new in
+                    offset = new
+                    if abs(new - old) > 0.5 { facingLeft = new < old }
+                }
+                .onScrollPhaseChange { _, phase in
+                    walking = phase.isScrolling
+                    if phase == .idle { settle(on: Int(progress.rounded())) } else { beat = nil }
+                }
+                if tilt < 0.25 {
+                    controls(current: Int(progress.rounded()))
+                        .opacity(1 - tilt * 4)
+                }
+            }
+            .opacity(leaving ? 0 : 1)
+        }
+        .ignoresSafeArea(.keyboard)
+        .background(Color.pageBackground.opacity(leaving ? 0 : 1))
+        .overlay {
+            if let handoff { OnboardingHandoffCard(handoff: handoff).ignoresSafeArea() }
+        }
+        .sensoryFeedback(.selection, trigger: page)
+        .onAppear { entered = true }
+    }
+
+    private func handOff(_ choice: WelcomeView.Choice, _ name: String, from: CGRect) throws {
+        try onChoose(choice, name)
+        Task {
+            try? await Task.sleep(for: .milliseconds(240))
+            let lifted = from.insetBy(dx: -from.width * 0.015, dy: -from.height * 0.015)
+            handoff = OnboardingHandoff(choice: choice, from: lifted, to: reduceMotion ? nil : targetFrame(choice))
+            withAnimation(.easeOut(duration: 0.3)) { leaving = true }
+            try? await Task.sleep(for: .milliseconds(20))
+            withAnimation(.spring(duration: 0.62, bounce: 0)) { handoff?.morphed = true }
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(.easeOut(duration: 0.25)) { handoff?.gone = true }
+            try? await Task.sleep(for: .milliseconds(250))
+            onFinished()
+        }
+    }
+
+    private func settle(on index: Int) {
+        guard index < story.count else { return }
+        animatedBeat = !played.contains(index)
+        played.insert(index)
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            if !walking { beat = index }
+        }
+    }
+
+    private func caption(_ index: Int, distance: CGFloat, top: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Text(story[index].title)
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+            Text(story[index].detail)
+                .foregroundStyle(.secondary)
+                .lineSpacing(4)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, Spacing.xl + Spacing.s)
+        .padding(.top, top)
+        .opacity(1 - min(distance / 0.35, 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func controls(current: Int) -> some View {
+        VStack(spacing: Spacing.xl) {
+            HStack(spacing: 6) {
+                ForEach(story.indices, id: \.self) { index in
+                    Capsule()
+                        .fill(index == current ? Color.accentColor : Color.secondary.opacity(0.3))
+                        .frame(width: index == current ? 22 : 7, height: 7)
+                }
+            }
+            .animation(.spring(duration: 0.42, bounce: 0.35), value: current)
+            .accessibilityHidden(true)
+            Button { go(to: min(current + 1, story.count)) } label: {
+                Text("Next").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .accessibilityIdentifier("onboarding-next")
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.bottom, Spacing.l)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .overlay(alignment: .topTrailing) {
+            Button("Skip") { go(to: story.count) }
+                .buttonStyle(.glass)
+                .padding(Spacing.l)
+                .accessibilityIdentifier("onboarding-skip")
+        }
+    }
+
+    private func go(to target: Int) {
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.1)) { page = target }
+    }
+}

@@ -114,6 +114,22 @@
         }
       }
     },
+    "%@ each": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1人 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每人 %@"
+          }
+        }
+      }
+    },
     "%@ invited you to join": {
       "localizations": {
         "ja": {
@@ -2226,6 +2242,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已分完"
+          }
+        }
+      }
+    },
+    "All back": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて戻りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都回来了"
           }
         }
       }
@@ -5702,6 +5734,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "饮食禁忌"
+          }
+        }
+      }
+    },
+    "Dinner · Izakaya": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夕食 · 居酒屋"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晚饭 · 居酒屋"
           }
         }
       }
@@ -9392,6 +9440,22 @@
         }
       }
     },
+    "Next": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次へ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
     "Next Month": {
       "localizations": {
         "ja": {
@@ -9618,6 +9682,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有符合条件的消费"
+          }
+        }
+      }
+    },
+    "No math when you're back": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帰ったら、計算いらず"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回来不用算"
           }
         }
       }
@@ -11209,6 +11289,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "行程 · %@"
+          }
+        }
+      }
+    },
+    "Plan, record and split — one ledger for the whole trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計画も記録も割り勘も、旅のあいだずっと一冊の帳簿で。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规划、记账、分账，一本账本跟着你走完整趟旅行。"
           }
         }
       }
@@ -14019,6 +14115,54 @@
         }
       }
     },
+    "Skip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过"
+          }
+        }
+      }
+    },
+    "Snap it, and it's recorded": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撮るだけで、記録完了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍一下，就记好了"
+          }
+        }
+      }
+    },
+    "Snap the receipt; amount, merchant and category fill themselves in.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを撮れば、金額・お店・カテゴリが自動で入ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小票拍下来，金额、商户、分类自动填好。"
+          }
+        }
+      }
+    },
     "Solo": {
       "localizations": {
         "ja": {
@@ -15673,6 +15817,22 @@
         }
       }
     },
+    "Tokyo, 5 days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "東京 5日間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "东京 5 日"
+          }
+        }
+      }
+    },
     "Total": {
       "localizations": {
         "ja": {
@@ -15877,6 +16037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一起旅行"
+          }
+        }
+      }
+    },
+    "Travel, and leave the money to me": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅に出よう、お金はまかせて"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出门旅行，钱交给我"
           }
         }
       }
@@ -16923,6 +17099,22 @@
         }
       }
     },
+    "Who paid what and who owes whom, every entry adds up.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "誰がいくら払って、誰が誰に返すか、一つひとつきっちり合います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谁付了多少、谁该还谁，一笔一笔都对得上。"
+          }
+        }
+      }
+    },
     "Window": {
       "localizations": {
         "ja": {
@@ -17440,6 +17632,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的真实账本不受影响。"
+          }
+        }
+      }
+    },
+    "Your trips and ledgers are on this iPhone again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅と帳簿がこの iPhone に戻りました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的旅行和账本已经回到这台 iPhone。"
           }
         }
       }

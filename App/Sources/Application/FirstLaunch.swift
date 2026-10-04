@@ -13,6 +13,8 @@ enum FirstLaunch {
 
     private static weak var welcome: UIViewController?
     private static var observation: AnyDatabaseCancellable?
+    private static var handingOff = false
+    private static weak var covered: UIView?
 
     static func begin(in navigation: UINavigationController) {
         guard !done, let hasLedger = try? AppServices.store.hasLiveLedger() else { return }
@@ -35,7 +37,7 @@ enum FirstLaunch {
                 guard !done else { return }
                 if (try? AppServices.store.hasLiveLedger()) == true {
                     done = true
-                    home.emptyMode = .start
+                    home.leaveRestoring()
                 } else if resumed {
                     startLocally(home)
                 } else {
@@ -50,34 +52,47 @@ enum FirstLaunch {
 
     static func startLocally(_ home: HomeViewController) {
         guard !done else { return }
-        home.emptyMode = .start
-        presentWelcome(over: home.navigationController ?? home)
+        home.hideRestoring {
+            home.emptyMode = .start
+            presentWelcome(over: home.navigationController ?? home)
+        }
     }
 
-    static func finish(then completion: @escaping () -> Void = {}) {
+    static func finish(animated: Bool = true, then completion: @escaping () -> Void = {}) {
         done = true
         observation = nil
+        handingOff = false
+        covered?.accessibilityElementsHidden = false
         guard let controller = welcome else { return completion() }
         welcome = nil
-        controller.dismiss(animated: true, completion: completion)
+        controller.dismiss(animated: animated, completion: completion)
     }
 
     static func presentWelcome(over presenter: UIViewController) {
         guard welcome == nil else { return }
         let name = (try? AppServices.store.profile()?.displayName) ?? ""
-        let controller = UIHostingController(rootView: WelcomeView(name: name) { choice, name in
-            try AppServices.store.setProfileName(name)
-            if choice == .daily { _ = try AppServices.store.createDaily(myName: name) }
-            finish()
-        })
-        controller.modalPresentationStyle = .fullScreen
+        let home = ((presenter as? UINavigationController)?.viewControllers.first ?? presenter) as? HomeViewController
+        let controller = UIHostingController(rootView: OnboardingView(name: name, onChoose: { choice, name in
+            handingOff = true
+            do {
+                try AppServices.store.setProfileName(name)
+                if choice == .daily { _ = try AppServices.store.createDaily(myName: name) }
+            } catch {
+                handingOff = false
+                throw error
+            }
+        }, targetFrame: { _ in home?.leadingCardFrame() }, onFinished: { finish(animated: false) }))
+        controller.modalPresentationStyle = .overFullScreen
+        controller.view.backgroundColor = .clear
         controller.isModalInPresentation = true
         welcome = controller
         observation = ValueObservation.tracking { try Ledger.filter(Column("deletedAt") == nil && Column("archivedAt") == nil).fetchCount($0) }
             .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { count in
-                if count > 0 { finish() }
+                if count > 0, !handingOff { finish() }
             }
         guard welcome != nil else { return }
-        presenter.present(controller, animated: false)
+        covered = presenter.view
+        presenter.view.accessibilityElementsHidden = true
+        presenter.afterTransition { presenter.present(controller, animated: false) }
     }
 }

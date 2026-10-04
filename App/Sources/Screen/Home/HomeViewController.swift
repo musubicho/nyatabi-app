@@ -19,8 +19,17 @@ final class HomeViewController: UICollectionViewController {
     private var showsArchived = false
     private var brandTaps = 0
     private var lastBrandTap = Date.distantPast
+    var restoringSince = Date.distantPast
+    var restoring = RestoringModel()
+    var restoringScreen: UIViewController?
     var emptyMode = HomeEmptyView.Mode.start {
         didSet {
+            switch emptyMode {
+            case .restoring where oldValue != .restoring: showRestoring(animated: oldValue == .offline)
+            case .restored: restoring.done = true
+            case .start, .offline: hideRestoring()
+            default: break
+            }
             bottomBar.isHidden = emptyMode != .start
             navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "home-add" }?.isHidden = emptyMode != .start
             reload()
@@ -233,7 +242,7 @@ final class HomeViewController: UICollectionViewController {
         self.rows = rows
         if !rows.isEmpty {
             FirstLaunch.done = true
-            if emptyMode != .start { emptyMode = .start }
+            leaveRestoring()
         }
         refreshForClock()
     }
@@ -398,6 +407,12 @@ final class HomeViewController: UICollectionViewController {
     private func reload() {
         guard isViewLoaded else { return }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
+        if emptyMode == .restored {
+            snapshot.appendSections([.empty])
+            snapshot.appendItems([.empty])
+            snapshot.reconfigureItems(dataSource.snapshot().itemIdentifiers.filter { $0 == .empty })
+            return dataSource.apply(snapshot, animatingDifferences: false)
+        }
         let hero = hero
         let now = Date()
         let trips = HomePicker.otherTrips(active.map(\.ledger), featured: hero?.ledger, now: now)
