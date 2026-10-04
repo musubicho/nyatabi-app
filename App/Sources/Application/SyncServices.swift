@@ -22,7 +22,8 @@ extension AppServices {
     @MainActor private static var syncStarted = false
 
     @MainActor static func startSyncIfNeeded() {
-        guard !DeveloperMode.isSandbox, !syncStarted, !((try? store.syncLedgers()) ?? []).isEmpty else { return }
+        guard !DeveloperMode.isSandbox, !syncStarted, !((try? store.syncLedgers()) ?? []).isEmpty,
+              !ProcessInfo.processInfo.arguments.contains("-debug-hold-sync") else { return }
         syncStarted = true
         Task.detached { await sync.run() }
     }

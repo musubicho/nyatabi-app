@@ -60,7 +60,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
-        CloudExecution.enteredBackground()
+        let background = BackgroundTask(name: "cloud-handoff")
+        Task {
+            await CloudExecution.enteredBackground()
+            background.end()
+        }
     }
 }
 
@@ -81,5 +85,22 @@ final class NavigationController: UINavigationController {
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {
         topViewController?.navigationItem.backButtonDisplayMode = .minimal
         super.pushViewController(viewController, animated: animated)
+    }
+}
+
+@MainActor
+private final class BackgroundTask {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

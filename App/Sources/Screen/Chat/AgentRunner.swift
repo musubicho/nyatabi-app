@@ -1,0 +1,104 @@
+import AgentClient
+import Foundation
+import LedgerDomain
+import LedgerPersistence
+
+enum AgentStatus: Equatable {
+    case thinking, compacting
+    case working(String)
+
+    static func tool(_ name: String) -> AgentStatus {
+        let text = switch name {
+        case "propose_ledger": String(localized: "Preparing the new trip…")
+        case "propose_repayment": String(localized: "Preparing the repayment…")
+        case "propose_plans": String(localized: "Planning the itinerary…")
+        case "propose_plan_changes": String(localized: "Updating the plans…")
+        case "propose_booking": String(localized: "Preparing the booking…")
+        case "read_reference_conversation": String(localized: "Reading the home chat…")
+        case "get_current_location": String(localized: "Finding nearby places…")
+        case "query_expenses": String(localized: "Searching expenses…")
+        case "get_expense": String(localized: "Reading expense details…")
+        case "calculate": String(localized: "Calculating…")
+        default: String(localized: "Preparing the expense…")
+        }
+        return .working(text)
+    }
+}
+
+@MainActor
+protocol AgentRunner: AnyObject {
+    var conversation: Conversation { get }
+    var isRunning: Bool { get }
+    var status: AgentStatus? { get }
+    var defaultTargetId: EntityID? { get set }
+    var onChange: (() -> Void)? { get set }
+    var onConversationChange: (() -> Void)? { get set }
+
+    func send(_ text: String, images: [AgentImage]) throws -> EntityID
+    func recognizeReceipt(_ receipt: ReceiptStatus) throws
+    func retry(_ assistant: Message) throws
+    func stop()
+    func resume()
+    func syncCards() async
+    func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID?)
+    func dismissed(_ card: Message)
+    func receiptRecorded(_ receiptId: EntityID, expenseId: EntityID)
+}
+
+extension AgentRunner {
+    func resume() {}
+    func syncCards() async {}
+    func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID?) {}
+    func dismissed(_ card: Message) {}
+    func receiptRecorded(_ receiptId: EntityID, expenseId: EntityID) {}
+}
+
+@MainActor
+final class FakeRunner: AgentRunner {
+    let conversation: Conversation
+    let reply: String
+    var defaultTargetId: EntityID?
+    var onChange: (() -> Void)?
+    var onConversationChange: (() -> Void)?
+    var mockReply: ((EntityID) -> Void)?
+    private let store: LedgerStore
+    private var mockStreaming = false
+    private var task: Task<Void, Never>?
+
+    init(conversation: Conversation, reply: String, store: LedgerStore) {
+        self.conversation = conversation
+        self.reply = reply
+        self.store = store
+    }
+
+    var isRunning: Bool { mockReply != nil ? mockStreaming : task != nil }
+    var status: AgentStatus? { isRunning ? .thinking : nil }
+
+    func finishMockReply() {
+        mockStreaming = false
+        onChange?()
+    }
+
+    func send(_ text: String, images: [AgentImage]) throws -> EntityID {
+        guard task == nil else { throw AgentStoreError.busy }
+        let turn = try store.appendUserTurn(conversationId: conversation.id, text: text)
+        if let mockReply {
+            mockStreaming = true
+            onChange?()
+            mockReply(turn.assistant.id)
+            return turn.user.id
+        }
+        task = Task { [self, store, reply] in
+            try? await Task.sleep(for: .seconds(2))
+            try? store.updateAssistantTurn(messageId: turn.assistant.id, text: reply, status: .complete)
+            task = nil
+            onChange?()
+        }
+        onChange?()
+        return turn.user.id
+    }
+
+    func recognizeReceipt(_ receipt: ReceiptStatus) throws {}
+    func retry(_ assistant: Message) throws {}
+    func stop() { task?.cancel() }
+}

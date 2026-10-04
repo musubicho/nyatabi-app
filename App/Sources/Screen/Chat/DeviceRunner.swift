@@ -1,0 +1,171 @@
+import AgentClient
+import Foundation
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+
+@MainActor
+final class DeviceRunner: AgentRunner {
+    let conversation: Conversation
+    var defaultTargetId: EntityID?
+    var onChange: (() -> Void)?
+    var onConversationChange: (() -> Void)?
+    private let scope: ChatScope
+    private let store: LedgerStore
+    private let requestLocation: @MainActor @Sendable () async -> UserLocationContext
+    private let report: (String) -> Void
+    private var task: Task<Void, Never>?
+    private var runtime: HarnessSession?
+    private var currentRunId: EntityID?
+    private var activeTextId: String?
+    private var activeText = ""
+    private var toolName: String?
+    private var compacting = false
+
+    init(scope: ChatScope, defaultTargetId: EntityID?, store: LedgerStore,
+         requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext, report: @escaping (String) -> Void) throws {
+        self.scope = scope
+        self.defaultTargetId = defaultTargetId
+        self.store = store
+        self.requestLocation = requestLocation
+        self.report = report
+        conversation = try store.openConversation(scope: scope.conversationScope)
+    }
+
+    var isRunning: Bool { task != nil }
+
+    var status: AgentStatus? {
+        guard isRunning else { return nil }
+        if compacting { return .compacting }
+        if let toolName { return .tool(toolName) }
+        return .thinking
+    }
+
+    func send(_ text: String, images: [AgentImage]) throws -> EntityID {
+        guard task == nil else { throw AgentStoreError.busy }
+        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images)
+        run(prepared)
+        return prepared.run.userMessageId
+    }
+
+    func recognizeReceipt(_ receipt: ReceiptStatus) throws {
+        guard task == nil else { throw AgentStoreError.busy }
+        if let runId = receipt.runId, ["failed", "aborted", "interrupted"].contains(receipt.runStatus ?? "") {
+            do {
+                if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true); return }
+            } catch AgentStoreError.cannotResume { }
+        }
+        run(try store.beginAgentRun(conversationId: conversation.id, text: String(localized: "Record this receipt"), receiptId: receipt.receipt.id))
+    }
+
+    func retry(_ assistant: Message) throws {
+        guard task == nil else { throw AgentStoreError.busy }
+        guard let runId = assistant.agentRunId else {
+            let user = try store.writer.read { [conversation] db in
+                try Message.filter(Column("conversationId") == conversation.id.description && Column("role") == "user" && Column("createdAt") < assistant.createdAt)
+                    .order(Column("createdAt").desc).fetchOne(db)
+            }
+            guard let user else { throw AgentStoreError.cannotResume }
+            _ = try send(user.text, images: [])
+            _ = try? store.writer.write { try assistant.delete($0) }
+            return
+        }
+        if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true) }
+    }
+
+    func stop() { task?.cancel() }
+
+    private func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
+        let runId = prepared.run.id
+        currentRunId = runId
+        task = Task { [self, store, conversation, scope, defaultTargetId, requestLocation] in
+            let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
+            defer { AIPrivacy.shared.unregister(permission) }
+            var status: AgentRunStatus = .failed
+            var errorText: String?
+            do {
+                let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
+                let runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: { target, method, arguments in
+                    if target == "location", method == "request" {
+                        return try JSONEncoder().encode(await requestLocation())
+                    }
+                    return try store.harnessCall(target: target, method: method, arguments: arguments)
+                }, onUsage: { record in
+                    try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
+                                           cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
+                                           requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
+                                           requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
+                                           costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs)
+                }, onEvent: { [weak self] event in
+                    guard let self else { throw CancellationError() }
+                    switch event {
+                    case .agent(let agentEvent): try await self.handleEvent(agentEvent)
+                    case .compaction(let started): await self.setCompacting(started)
+                    case .ledgerDraft, .planDraft: break
+                    }
+                })
+                self.runtime = runtime
+                let harnessScope: HarnessScope = switch scope {
+                case .ledger(let ledger): .ledger(id: ledger.id.description)
+                case .home: .home(defaultTargetId: defaultTargetId?.description)
+                }
+                let location = recover ? nil : await ChatLocationProvider.shared.automatic()
+                try Task.checkCancellation()
+                let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
+                                                       scope: harnessScope, recover: recover,
+                                                       environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
+                                                       location: try location.map { try JSONEncoder().encode($0) })
+                switch result {
+                case .complete: status = .complete
+                case .aborted: status = .aborted
+                case .failed(let message): errorText = message
+                }
+            } catch is CancellationError {
+                status = .aborted
+            } catch {
+                errorText = error.localizedDescription
+            }
+            await runtime?.close()
+            runtime = nil
+            LocalAgent.recover(from: errorText)
+            do {
+                try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
+            } catch {
+                try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
+                                          error: error.localizedDescription)
+                report(String(localized: "Couldn't save this reply: \(error.localizedDescription)"))
+            }
+            currentRunId = nil
+            task = nil
+            activeTextId = nil
+            activeText = ""
+            toolName = nil
+            compacting = false
+            onChange?()
+        }
+        onChange?()
+    }
+
+    private func setCompacting(_ started: Bool) {
+        compacting = started
+        onChange?()
+    }
+
+    private func handleEvent(_ event: AgentEvent) throws {
+        guard event.run.conversationID == conversation.id.description,
+              let runId = EntityID(event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
+        switch event.kind {
+        case .segment(let id, _, let segment):
+            activeText = activeTextId == id ? activeText + "\n<next/>\n" + segment : segment
+            activeTextId = id
+            try store.updateAgentText(conversationId: conversation.id, runId: runId, messageId: id, text: activeText)
+        case .toolStarted(let call):
+            toolName = call.name
+            onChange?()
+        case .toolEnded:
+            toolName = nil
+            onChange?()
+        case .messageStarted, .messageEnded, .settled: break
+        }
+    }
+}

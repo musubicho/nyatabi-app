@@ -4,6 +4,7 @@ import Foundation
 import LedgerDomain
 import LedgerPersistence
 import OSLog
+import Synchronization
 
 public struct CloudExecutionState: Codable, Sendable {
     public var runId: String
@@ -84,6 +85,15 @@ private actor CloudExecutionJournal {
     func stop() { tail?.cancel() }
 }
 
+struct CloudExecutionTiming: Sendable {
+    var renewInterval: Duration
+    var leaseBudget: Duration
+    var flushTimeout: Duration
+    var handoffWait: Duration
+
+    static let standard = CloudExecutionTiming(renewInterval: .seconds(10), leaseBudget: .seconds(35), flushTimeout: .seconds(5), handoffWait: .seconds(8))
+}
+
 /// Cloud's foreground executor. Ledger reads remain local; the server acknowledges every state transition.
 @MainActor
 public final class CloudExecution {
@@ -94,10 +104,13 @@ public final class CloudExecution {
     private let store: LedgerStore
     private let relay: RelayClient
     private let socket: AgentSocket
+    private let sync: SyncEngine
+    private let timing: CloudExecutionTiming
     private let token: String
     private let requestLocation: @MainActor @Sendable () async -> UserLocationContext
     private let journal: CloudExecutionJournal
     private var requirements: [String: Set<String>] = [:]
+    private var observed: [String: Set<String>] = [:]
     private var revision: Int
     private var runtime: HarnessSession?
     private var task: Task<Void, Never>?
@@ -105,27 +118,54 @@ public final class CloudExecution {
     private var yielded = false
     private var localReadFailure: String?
 
-    private init(configuration: CloudExecutionConfiguration, store: LedgerStore, relay: RelayClient, socket: AgentSocket, token: String,
-                 requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext) {
-        self.configuration = configuration; self.store = store; self.relay = relay; self.socket = socket; self.token = token
+    private init(configuration: CloudExecutionConfiguration, store: LedgerStore, relay: RelayClient, socket: AgentSocket, sync: SyncEngine,
+                 timing: CloudExecutionTiming, token: String, requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext) {
+        self.configuration = configuration; self.store = store; self.relay = relay; self.socket = socket; self.sync = sync; self.timing = timing
+        self.token = token
         self.requestLocation = requestLocation
         revision = configuration.state.requirementRevision
         journal = CloudExecutionJournal(state: configuration.state, store: store, socket: socket)
     }
 
-    public static func start(_ data: Data, store: LedgerStore, relay: RelayClient, socket: AgentSocket, token: String,
+    public static func start(_ data: Data, store: LedgerStore, relay: RelayClient, socket: AgentSocket, sync: SyncEngine, token: String,
                              requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext) throws {
+        try start(data, store: store, relay: relay, socket: socket, sync: sync, token: token, requestLocation: requestLocation, timing: .standard)
+    }
+
+    static func start(_ data: Data, store: LedgerStore, relay: RelayClient, socket: AgentSocket, sync: SyncEngine, token: String,
+                      requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext, timing: CloudExecutionTiming) throws {
         let configuration = try JSONDecoder().decode(CloudExecutionConfiguration.self, from: data)
         let state = configuration.state
         guard state.owner == "client", state.phase == "clientRunning", state.actorId == store.actorId.description, active[state.runId] == nil else { return }
-        let execution = CloudExecution(configuration: configuration, store: store, relay: relay, socket: socket, token: token, requestLocation: requestLocation)
+        let execution = CloudExecution(configuration: configuration, store: store, relay: relay, socket: socket, sync: sync, timing: timing,
+                                       token: token, requestLocation: requestLocation)
         active[state.runId] = execution
         execution.task = Task { await execution.run() }
     }
 
-    public static func enteredBackground() {
-        for execution in active.values { execution.yieldToServer() }
+    public static func enteredBackground() async {
+        let handoffs = active.values.compactMap { $0.yieldToServer() }
+        guard let limit = active.values.map(\.timing.handoffWait).max() else { return }
+        // Waits without cancelling: an undelivered handoff stays queued on the socket for the next connection.
+        await within(limit) { for handoff in handoffs { await handoff.value } }
     }
+
+    private static func within(_ limit: Duration, _ work: @escaping @Sendable () async -> Void) async {
+        // A task group would still wait for `work`; awaiting Task.value ignores cancellation, so race two tasks and resume once.
+        let resumed = Mutex(false)
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let finish: @Sendable () -> Void = {
+                if resumed.withLock({ done in defer { done = true }; return !done }) { continuation.resume() }
+            }
+            let worker = Task { await work(); finish() }
+            Task { try? await Task.sleep(for: limit); worker.cancel(); finish() }
+        }
+    }
+
+    private static let finalServerErrors: Set<String> = [
+        "quotaExceeded", "imageQuotaExceeded", "storageQuotaExceeded", "forbidden", "invalid", "unauthorized",
+        "agentDisabled", "aiConsentRequired", "aiConsentChanged",
+    ]
 
     public static func received(_ state: CloudExecutionState) {
         guard state.owner != "client" || state.phase != "clientRunning" else { return }
@@ -153,16 +193,23 @@ public final class CloudExecution {
             renewal?.cancel()
             if Self.active[runId] === self { Self.active[runId] = nil }
         }
-        renewal = Task { [weak self] in
+        renewal = Task { [weak self, timing] in
+            var renewedAt = ContinuousClock.now
             while !Task.isCancelled {
                 do {
-                    try await Task.sleep(for: .seconds(10))
+                    try await Task.sleep(for: timing.renewInterval)
                     guard let self, !yielded else { return }
                     _ = try await rpc("renew", resendable: false)
+                    renewedAt = .now
+                } catch let AgentSocketError.server(code, _, _, _) where code == "staleExecution" {
+                    self?.stopLocal()
+                    return
                 } catch {
                     guard !Task.isCancelled else { return }
-                    self?.yieldToServer()
-                    return
+                    if ContinuousClock.now - renewedAt >= timing.leaseBudget {
+                        self?.yieldToServer()
+                        return
+                    }
                 }
             }
         }
@@ -200,8 +247,15 @@ public final class CloudExecution {
                 // A deterministic local read failure cannot be recovered by waiting for an empty manifest.
                 do { _ = try await rpc("finish", input: jsonData(["status": "failed", "error": localReadFailure])) }
                 catch { if !yielded { yieldToServer() } }
+            } else if !yielded, case let AgentSocketError.server(code, _, _, _) = error,
+                      code == "staleExecution" || Self.finalServerErrors.contains(code) {
+                if code == "staleExecution" { stopLocal() }
+                else {
+                    do { _ = try await rpc("finish", input: jsonData(["status": "failed", "error": code])) }
+                    catch { if !yielded { yieldToServer() } }
+                }
             } else if !yielded {
-                // A transport failure may still be recoverable by the server.
+                // The JS stack is gone after a transport failure; the server can still resume from the last ACK.
                 yieldToServer()
             }
         }
@@ -246,6 +300,7 @@ public final class CloudExecution {
     }
 
     private func record(_ added: [LedgerRequirement], force: Bool = false) async throws {
+        for item in added { observed[item.ledgerId, default: []].formUnion(item.actionIds) }
         var delta: [LedgerRequirement] = []
         for item in added {
             let known = requirements[item.ledgerId]
@@ -290,10 +345,16 @@ public final class CloudExecution {
         Task { await journal.stop(); await runtime?.cancel() }
     }
 
-    private func yieldToServer() {
-        guard !yielded else { return }
+    @discardableResult
+    private func yieldToServer() -> Task<Void, Never>? {
+        guard !yielded else { return nil }
         stopLocal()
-        Task { _ = try? await rpc("handoff") }
+        let declared = observed.map { LedgerRequirement(ledgerId: $0.key, actionIds: $0.value.sorted()) }
+        let sync = sync, limit = timing.flushTimeout
+        return Task {
+            if !declared.isEmpty { await Self.within(limit) { for item in declared { try? await sync.synchronize([item]) } } }
+            _ = try? await rpc("handoff")
+        }
     }
 
     /// Foreground recovery also runs when the original chat screen is no longer visible.
@@ -347,9 +408,17 @@ public final class CloudExecution {
         }
         // Preserve the original missing identities even if the local entity has since changed.
         try await sync.synchronize(requirements + config.state.missing)
-        for batch in try batches(requirements, revision: config.state.requirementRevision + 1) {
-            _ = try await socket.rpc(runId: runId, actorId: store.actorId.description, operation: "supply", input: batch)
+        do {
+            for batch in try batches(requirements, revision: config.state.requirementRevision + 1) {
+                _ = try await socket.rpc(runId: runId, actorId: store.actorId.description, operation: "supply", input: batch)
+            }
+            _ = try await socket.rpc(runId: runId, actorId: store.actorId.description, operation: "resume")
+        } catch let AgentSocketError.server(code, _, _, _) where code == "staleExecution" {
+            // The server resumes a waiting run itself once the synced actions land, which can beat this supply.
+            let latest = try await socket.rpc(runId: runId, actorId: store.actorId.description, operation: "state")
+            guard try JSONDecoder().decode(CloudExecutionConfiguration.self, from: latest).state.phase != "waitingForSync" else {
+                throw AgentSocketError.server(code: code, message: "", plan: nil, resetsAt: nil)
+            }
         }
-        _ = try await socket.rpc(runId: runId, actorId: store.actorId.description, operation: "resume")
     }
 }

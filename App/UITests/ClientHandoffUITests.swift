@@ -4,9 +4,10 @@ final class ClientHandoffUITests: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(_ route: String = "open-home-chat") -> XCUIApplication {
+    private func launch(_ route: String = "open-home-chat", holdSync: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-seed", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3001", "-debug-open", route]
+        if holdSync { app.launchArguments.append("-debug-hold-sync") }
         if let token = env["E2E_SESSION"] { app.launchArguments += ["-account-session", token] }
         if let receipt = env["E2E_RECEIPT_FILE"] { app.launchEnvironment["E2E_RECEIPT_FILE"] = receipt }
         app.launch()
@@ -59,6 +60,23 @@ final class ClientHandoffUITests: XCTestCase {
         XCTAssertTrue(accept.waitForExistence(timeout: 150))
         accept.tap()
         XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 20))
+    }
+    func testAnUnsyncedLocalChangeIsUploadedBeforeTheCloudTakesOver() {
+        let app = launch("open-ledger-chat:日本旅行 2026.09", holdSync: true)
+        send(app, "Record a new lunch at Upload Cafe, 1800 JPY, paid by innei, split equally among everyone.", requireStreaming: false)
+        let accept = app.buttons["proposal-accept"].firstMatch
+        XCTAssertTrue(accept.waitForExistence(timeout: 120))
+        XCTAssertTrue(app.buttons["Stop"].waitForNonExistence(timeout: 120))
+        accept.tap()
+        XCTAssertTrue(accept.waitForNonExistence(timeout: 15))
+        send(app, "Look up the Upload Cafe lunch, then write a detailed 15-item budget review of this trip with one practical tip per item.")
+        sleep(1)
+        XCUIDevice.shared.press(.home)
+        sleep(45)
+        app.activate()
+        XCTAssertFalse(app.staticTexts["Waiting for this device to sync…"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Stop"].exists)
+        XCTAssertFalse(app.buttons["Retry"].exists)
     }
 
 }
