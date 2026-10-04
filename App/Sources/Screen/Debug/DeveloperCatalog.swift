@@ -72,7 +72,7 @@ struct DeveloperCatalogView: View {
                 Menu {
                     Button("By Region") { onOpen("open-login") }
                     ForEach(LoginBackdrop.allCases, id: \.self) { backdrop in
-                        Button(backdrop.rawValue.capitalized) { onOpen("open-login:\(backdrop.rawValue)") }
+                        Button(backdrop.rawValue.replacingOccurrences(of: "-", with: " ").capitalized) { onOpen("open-login:\(backdrop.rawValue)") }
                     }
                 } label: {
                     TileRow("Login", symbol: "person.crop.circle", color: .accentColor) { Text("Backdrop") }

@@ -91,7 +91,7 @@ struct LoginScene: View {
 }
 
 enum LoginBackdrop: String, CaseIterable {
-    case japan, shanghai, world
+    case japan, shanghai, world, newYork = "new-york", paris, london, sydney
 
     static var current: LoginBackdrop {
         if DeveloperMode.isAvailable,
@@ -99,6 +99,10 @@ enum LoginBackdrop: String, CaseIterable {
         return switch Locale.current.region?.identifier {
         case "JP": .japan
         case "CN": .shanghai
+        case "US": .newYork
+        case "FR": .paris
+        case "GB": .london
+        case "AU": .sydney
         default: .world
         }
     }
@@ -111,6 +115,10 @@ enum LoginBackdrop: String, CaseIterable {
         case .japan: "login-fuji"
         case .shanghai: "login-shanghai-far"
         case .world: "login-world-far"
+        case .newYork: "login-new-york-far"
+        case .paris: "login-paris-far"
+        case .london: "login-london-far"
+        case .sydney: "login-sydney-far"
         }
     }
 
@@ -119,6 +127,7 @@ enum LoginBackdrop: String, CaseIterable {
         case .japan: "login-town"
         case .shanghai: "login-shanghai-near"
         case .world: "login-world-near"
+        case .newYork, .paris, .london, .sydney: "login-promenade-near"
         }
     }
 }
