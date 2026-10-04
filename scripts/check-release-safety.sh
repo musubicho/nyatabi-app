@@ -16,6 +16,8 @@ source = (root / 'App/Sources/Screen/Chat/AISource.swift').read_text()
 source = source[source.index('enum AISource:'):source.index('    @MainActor static var isCloud')] + '}\n'
 sync = (root / 'App/Sources/Application/SyncServices.swift').read_text()
 relay = sync[sync.index('    static let relayBaseURL:'):sync.index('    static let relay =')]
+scene = (root / 'App/Sources/Screen/Account/LoginScene.swift').read_text()
+backdrop = scene[scene.index('enum LoginBackdrop:'):scene.index('@MainActor @Observable')]
 stubs = '''
 enum ProofEnvironment {
     static var receiptURL: URL? {
@@ -52,9 +54,10 @@ probe = '''
 @main struct ReleaseSafetyProof {
     @MainActor static func main() {
         let defaults = UserDefaults.standard
-        let keys = [DeveloperMode.enabledKey, DeveloperMode.sandboxKey, "developer.syncResetPending", AppServices.relayURLKey, AISource.debugKey, AISource.choiceKey]
+        let keys = [DeveloperMode.enabledKey, DeveloperMode.sandboxKey, DeveloperMode.loginBackdropKey, "developer.syncResetPending", AppServices.relayURLKey, AISource.debugKey, AISource.choiceKey]
         defer { for key in keys { defaults.removeObject(forKey: key) } }
         for key in keys { defaults.removeObject(forKey: key) }
+        let regionalBackdrop = LoginBackdrop.current
         if ["testflight", "sandbox", "debug"].contains(CommandLine.arguments[1]) {
             precondition(DeveloperMode.isAvailable)
             #if DEBUG
@@ -64,6 +67,15 @@ probe = '''
             #endif
             DeveloperMode.enable()
             precondition(DeveloperMode.isEnabled)
+            for selected in LoginBackdrop.allCases {
+                defaults.set(selected.rawValue, forKey: DeveloperMode.loginBackdropKey)
+                precondition(LoginBackdrop.current == selected, "Catalog selection must apply in developer channels")
+            }
+            defaults.removeObject(forKey: DeveloperMode.loginBackdropKey)
+            precondition(LoginBackdrop.current == regionalBackdrop, "By Region must clear the catalog override")
+            defaults.set("invalid-backdrop", forKey: DeveloperMode.loginBackdropKey)
+            precondition(LoginBackdrop.current == regionalBackdrop)
+            defaults.set(LoginBackdrop.japan.rawValue, forKey: DeveloperMode.loginBackdropKey)
             if CommandLine.arguments[1] == "sandbox" {
                 DeveloperMode.sandboxRequested = true
                 precondition(DeveloperMode.isSandbox && DeveloperMode.sandboxRequested)
@@ -73,6 +85,7 @@ probe = '''
                 DeveloperMode.setServer("https://override.example.invalid")
                 precondition(DeveloperMode.serverOverride == nil && !DeveloperMode.syncResetPending)
                 DeveloperMode.disable()
+                precondition(LoginBackdrop.current == regionalBackdrop)
                 precondition(!DeveloperMode.isEnabled && !DeveloperMode.sandboxRequested && DeveloperMode.restartPending)
             } else {
                 precondition(!DeveloperMode.isSandbox)
@@ -89,6 +102,7 @@ probe = '''
                 DeveloperMode.sandboxRequested = true
                 precondition(DeveloperMode.sandboxRequested && DeveloperMode.restartPending)
                 DeveloperMode.disable()
+                precondition(LoginBackdrop.current == regionalBackdrop)
                 precondition(!DeveloperMode.isEnabled && !DeveloperMode.sandboxRequested)
                 precondition(DeveloperMode.serverOverride == nil && AISource.current == .cloud)
                 precondition(DeveloperMode.syncResetPending)
@@ -99,6 +113,10 @@ probe = '''
             return
         }
         precondition(!DeveloperMode.isAvailable)
+        for selected in LoginBackdrop.allCases {
+            defaults.set(selected.rawValue, forKey: DeveloperMode.loginBackdropKey)
+            precondition(LoginBackdrop.current == regionalBackdrop, "App Store must ignore stale catalog overrides")
+        }
         defaults.set(true, forKey: DeveloperMode.enabledKey)
         defaults.set(true, forKey: DeveloperMode.sandboxKey)
         defaults.set(true, forKey: "developer.syncResetPending")
@@ -121,7 +139,7 @@ probe = '''
     }
 }
 '''
-(work / 'proof.swift').write_text(developer + source + stubs + probe)
+(work / 'proof.swift').write_text(developer + source + backdrop + stubs + probe)
 PY
 xcrun swiftc -parse-as-library "$WORK/proof.swift" -o "$WORK/musubicho-release-proof"
 "$WORK/musubicho-release-proof" store
