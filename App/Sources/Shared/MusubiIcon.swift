@@ -64,6 +64,12 @@ struct MusubiIcon: View {
         case "building.columns.fill": "musubi-sight"
         case "creditcard.fill": "musubi-topup"
         case "arrow.left.arrow.right": "musubi-transfer"
+        case "bookmark": "musubi-memory"
+        case "cpu": "musubi-model"
+        case "hand.raised": "musubi-privacy"
+        case "globe": "musubi-language"
+        case "info.circle": "musubi-info"
+        case "hammer": "musubi-developer"
         default: nil
         }
     }
