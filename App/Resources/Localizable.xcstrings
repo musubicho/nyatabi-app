@@ -2481,6 +2481,22 @@
         }
       }
     },
+    "Amap": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高徳地図"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高德地图"
+          }
+        }
+      }
+    },
     "Amount": {
       "localizations": {
         "ja": {
@@ -2515,6 +2531,22 @@
     },
     "Apple": {
       "shouldTranslate": false
+    },
+    "Apple Maps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple マップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 地图"
+          }
+        }
+      }
     },
     "Apple can't finish deleting the account right now. Please try again later.": {
       "localizations": {
@@ -2597,6 +2629,7 @@
       }
     },
     "Arrives %@": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -7287,6 +7320,22 @@
         }
       }
     },
+    "Google Maps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google マップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google 地图"
+          }
+        }
+      }
+    },
     "Group / personal / foreign currency": {
       "localizations": {
         "ja": {
@@ -9642,6 +9691,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地图选点名称"
+          }
+        }
+      }
+    },
+    "Navigate This Leg": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この区間をナビ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导航这一段"
           }
         }
       }
