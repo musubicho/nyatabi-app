@@ -45,7 +45,7 @@ struct MusubiIcon: View {
         case "tablecells": "musubi-sheet"
         case "clock": "musubi-clock"
         case "wineglass.fill": "musubi-sake"
-        case "birthday.cake.fill": "musubi-taiyaki"
+        case "birthday.cake.fill": "musubi-pudding"
         case "takeoutbag.and.cup.and.straw.fill": "musubi-takeout"
         case "basket.fill": "musubi-groceries"
         case "bubbles.and.sparkles.fill": "musubi-tissue"

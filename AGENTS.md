@@ -16,3 +16,7 @@
 - 每个 AI eval（调真实模型的实测、缓存命中测试、准确率对照）都要进 repo：脚本放 `Packages/Harness/evals/`，结果（summary.md + 原始 JSON）放 `Packages/Harness/evals/results/<日期>-<名字>/`，并在 `evals/README.md` 登记。不要只留在临时目录，跑完也不要删。
 - 脚本从环境变量读模型（`EVAL_MODEL`、`EVAL_BASE_URL`、`EVAL_API_KEY`，见 `evals/support.ts`），不要写死；summary 里写明日期、模型和完整命令。
 - 换模型、改 prompt 或改上下文拼装后，按 `evals/README.md` 复测相关的 eval，新结果另起一个目录，和旧结果对比后再下结论。
+
+## 图标
+
+- `App/Resources/MusubiIcons.xcassets` 由 icon-workshop 仓库导出，不在这里手改或新画。改图标先在 icon-workshop 改源文件，遵守它的 `docs/icon-guidelines.md`，再同步过来。
