@@ -5,8 +5,8 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
 
     struct Tuning: Equatable {
         var gap: CGFloat = 24
-        var flightDuration: TimeInterval = 0.45
-        var flightBounce: CGFloat = 0.5
+        var flightDuration: TimeInterval = 0.55
+        var flightBounce: CGFloat = 0.3
         var startScale: CGFloat = 0.4
         var sizeDuration: TimeInterval = 0.5
         var sizeBounce: CGFloat = 0.2
@@ -50,6 +50,7 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
     private var droplets: [Droplet] = []
     private var rows: [UIButton] = []
     private var isClosing = false
+    private var reopenedByPress = false
     private var transition = 0
 
     @discardableResult
@@ -90,6 +91,9 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         closeButton.frame = base.bounds
         closeButton.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         closeButton.addAction(UIAction { [weak self] _ in self?.toggle() }, for: .primaryActionTriggered)
+        // Reopen on touch-down while closing: the menu removes itself before a normal tap's touch-up arrives.
+        closeButton.addAction(UIAction { [weak self] _ in self?.reopenOnPress() }, for: .touchDown)
+        closeButton.addAction(UIAction { [weak self] _ in self?.reopenedByPress = false }, for: [.touchUpOutside, .touchCancel])
         base.contentView.addSubview(closeButton)
 
         let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 17, weight: .medium))
@@ -186,7 +190,17 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
 
     private func toggle() {
         guard isUserInteractionEnabled else { return }
+        if reopenedByPress {
+            reopenedByPress = false
+            return
+        }
         if isClosing { open() } else { close() }
+    }
+
+    private func reopenOnPress() {
+        guard isClosing, isUserInteractionEnabled else { return }
+        reopenedByPress = true
+        open()
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -312,12 +326,7 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
             guard remaining == 0 else { return }
             self.animate(0.1, curve: .easeOut) {
                 self.droplets.forEach { $0.glass.transform = CGAffineTransform(scaleX: 0.01, y: 0.01) }
-                self.base.transform = CGAffineTransform(scaleX: 1.06, y: 1.06)
-            } completion: {
-                self.animate(0.1, curve: .easeOut) {
-                    self.base.transform = .identity
-                } completion: { finish() }
-            }
+            } completion: { finish() }
         }
         for (index, droplet) in droplets.enumerated() {
             droplets[index].flight = animate(0.3, bounce: 0, retargeting: droplet.flight) {
