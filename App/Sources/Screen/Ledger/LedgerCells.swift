@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ExpenseRowView: View {
     var row: LedgerRow
+    var leadsWithTime = false
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
@@ -18,7 +19,7 @@ struct ExpenseRowView: View {
                     Spacer(minLength: Spacing.xs)
                     Text(row.total.formatted).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit().fixedSize(horizontal: true, vertical: false)
                 }
-                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                subtitle.font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 if row.placeId != nil {
                     Label { Text(placeLabel) } icon: {
                         MusubiIcon(symbol: "mappin.and.ellipse", size: 14, monochrome: true)
@@ -46,18 +47,23 @@ struct ExpenseRowView: View {
         return row.placeAddress.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Location recorded")
     }
 
-    private var subtitle: String {
-        let base = switch (row.kind, row.consumerCount) {
+    private var subtitle: Text {
+        let zone = TimeZone(identifier: row.timeZone) ?? .current
+        let time = ExpenseDates.time(row.occurredAt, timeZone: zone)
+        let span = row.endsAt.map { ExpenseDates.label(row.occurredAt, $0, timeZone: zone) }
+        guard leadsWithTime else { return Text(verbatim: "\(payers) · \(span ?? time)") }
+        let rest = [payers, span].compactMap { $0 }.joined(separator: " · ")
+        return Text(time).fontWeight(.semibold).monospacedDigit().foregroundStyle(.primary) + Text(verbatim: " · \(rest)")
+    }
+
+    private var payers: String {
+        switch (row.kind, row.consumerCount) {
         case (.transfer, _): String(localized: "Repayment")
         case _ where row.treaterName != nil: TreatText.whole(row.treaterName ?? "", count: row.presentCount)
         case (_, 0): row.payerNames
         case (_, 1): String(localized: "Paid by \(row.payerNames) · personal")
         default: String(localized: "Paid by \(row.payerNames) · shared by \(row.presentCount)")
         }
-        guard let endsAt = row.endsAt else {
-            return "\(base) · \(ExpenseDates.time(row.occurredAt, timeZone: TimeZone(identifier: row.timeZone) ?? .current))"
-        }
-        return "\(base) · \(ExpenseDates.label(row.occurredAt, endsAt, timeZone: TimeZone(identifier: row.timeZone) ?? .current))"
     }
 }
 

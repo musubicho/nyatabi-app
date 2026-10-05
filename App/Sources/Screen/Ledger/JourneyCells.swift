@@ -3,8 +3,10 @@ import LedgerPersistence
 import SwiftUI
 
 struct PlanTile: View {
+    static let width: CGFloat = 32
+
     var kind: PlanKind
-    var size: CGFloat = 32
+    var size: CGFloat = width
 
     var body: some View {
         MusubiIcon(symbol: PlanStyle.symbol(for: kind), size: size * 0.75)
@@ -27,10 +29,6 @@ struct PlanRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            if variant != .idea {
-                Text(time).font(.footnote).monospacedDigit().foregroundStyle(.secondary)
-                    .strikethrough(canceled).frame(width: 40, alignment: .leading).padding(.top, 7)
-            }
             PlanTile(kind: plan.kind)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
@@ -38,7 +36,9 @@ struct PlanRowView: View {
                     Spacer(minLength: Spacing.xs)
                     if canceled { Text("Canceled").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
                 }
-                ForEach(details, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                ForEach(Array(detailLines.enumerated()), id: \.offset) { _, line in
+                    line.font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
         .opacity(canceled ? 0.5 : 1)
@@ -46,11 +46,30 @@ struct PlanRowView: View {
         .accessibilityIdentifier("journey-plan")
     }
 
-    private var time: String {
+    private var detailLines: [Text] {
+        var lines = details.map { Text($0) }
+        guard let time else { return lines }
+        let token = Text(time).fontWeight(.semibold).monospacedDigit().foregroundStyle(.primary).strikethrough(canceled)
+        guard let first = lines.first else { return [token] }
+        lines[0] = token + Text(verbatim: " · ") + first
+        return lines
+    }
+
+    private var time: String? {
         switch variant {
-        case .start: plan.startTime ?? ""
-        case .checkout, .arrival: plan.endTime ?? ""
-        case .night, .idea: ""
+        case .start where plan.kind == .lodging:
+            return plan.startTime
+        case .start:
+            let end = plan.kind.isTransport || plan.endDate == plan.startDate ? arrival : nil
+            switch (plan.startTime, end) {
+            case let (start?, end?): return "\(start) – \(end)"
+            case let (start?, nil): return start
+            case let (nil, end?) where plan.kind.isTransport: return "→ \(end)"
+            default: return nil
+            }
+        case .checkout: return plan.endTime
+        case .arrival: return arrival
+        case .night, .idea: return nil
         }
     }
 
@@ -76,14 +95,13 @@ struct PlanRowView: View {
         case .checkout:
             return [([String(localized: "Check-out"), place].compactMap { $0 }).joined(separator: " · ")]
         case .arrival:
-            return [plan.endPlaceId.flatMap { places[$0] }.map(Self.name), arrival].compactMap { $0 }
+            return [[plan.endPlaceId.flatMap { places[$0] }.map(Self.name), plan.confirmation].compactMap { $0 }.joined(separator: " · ")].filter { !$0.isEmpty }
         case .start where plan.kind == .lodging:
             return [([nights.map { String(localized: "Stay \($0) nights") }, place, plan.confirmation.map { String(localized: "Confirmation \($0)") }].compactMap { $0 }).joined(separator: " · ")]
         case .start where plan.kind.isTransport:
             let destination = plan.endPlaceId.flatMap { places[$0] }.map(Self.name)
-            var lines = [[place, destination].compactMap { $0 }.joined(separator: " → ")].filter { !$0.isEmpty }
-            if let arrival { lines.append(arrival) }
-            if let note = plan.note { lines.append(note) }
+            let lines = [[place, destination].compactMap { $0 }.joined(separator: " → "),
+                         [plan.confirmation, plan.note].compactMap { $0 }.joined(separator: " · ")].filter { !$0.isEmpty }
             return lines.isEmpty ? [PlanStyle.label(for: plan.kind)] : lines
         default:
             return [([PlanStyle.label(for: plan.kind), place, plan.note].compactMap { $0 }).joined(separator: " · ")]
@@ -92,13 +110,12 @@ struct PlanRowView: View {
 
     private var arrival: String? {
         guard let endTime = plan.endTime else { return nil }
-        var text = String(localized: "Arrives \(endTime)")
+        var text = endTime
         let zone = plan.endTimeZone ?? plan.timeZone
         if let zone, zone != ledgerTimeZone, let name = TimeZone(identifier: zone)?.localizedName(for: .shortGeneric, locale: .current) {
             text += " (\(name))"
         }
         if let start = plan.startDate, let end = plan.endDate, let days = LocalClock.days(from: start, to: end), days > 0 { text += " " + String(localized: "+\(days) days") }
-        if let seat = plan.confirmation { text += " · \(seat)" }
         return text
     }
 
@@ -121,7 +138,8 @@ struct LinkedExpenseRowView: View {
             Spacer(minLength: Spacing.xs)
             Text(row.total.formatted).font(.system(.subheadline, design: .rounded, weight: .medium)).monospacedDigit()
         }
-        .padding(.leading, 96)
+        .padding(.leading, PlanTile.width + Spacing.m)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in PlanTile.width + Spacing.m }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("journey-linked-expense")
     }
@@ -132,18 +150,6 @@ struct LinkedExpenseRowView: View {
         var parts = [row.merchant, split]
         if LocalClock.string(row.occurredAt, in: zone) != planDate { parts.append(ExpenseDates.day(row.occurredAt, timeZone: zone)) }
         return parts.joined(separator: " · ")
-    }
-}
-
-struct JourneyExpenseRowView: View {
-    var row: LedgerRow
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            Text(ExpenseDates.time(row.occurredAt, timeZone: TimeZone(identifier: row.timeZone) ?? .current))
-                .font(.footnote).monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .leading).padding(.top, 7)
-            ExpenseRowView(row: row)
-        }
     }
 }
 

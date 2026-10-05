@@ -519,7 +519,7 @@ final class LedgerViewController: UIViewController {
             case .expense(let id), .transfer(let id):
                 guard let row = rows[id] else { return }
                 if journey != nil, !filter.isActive {
-                    cell.contentConfiguration = UIHostingConfiguration { JourneyExpenseRowView(row: row) }.margins(.vertical, 10).margins(.leading, Spacing.m)
+                    cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row, leadsWithTime: true) }.margins(.vertical, 10).margins(.leading, Spacing.m)
                 } else {
                     cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }.margins(.vertical, 10).margins(.leading, Spacing.m)
                 }
