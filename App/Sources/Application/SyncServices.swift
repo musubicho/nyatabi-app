@@ -4,7 +4,7 @@ import LedgerSync
 
 extension AppServices {
     static let relayURLKey = "relayBaseURL"
-    static let inviteHost = "musubicho.innei.dev"
+    static let inviteHost = "api.nyatabi.app"
 
     static let relayBaseURL: URL = {
         if let raw = DeveloperMode.serverOverride, let url = URL(string: raw) { return url }

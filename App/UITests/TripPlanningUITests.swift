@@ -2,7 +2,7 @@ import XCTest
 
 final class TripPlanningUITests: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
-    private var relay: String { env["E2E_RELAY"] ?? "https://musubicho.innei.dev" }
+    private var relay: String { env["E2E_RELAY"] ?? "https://api.nyatabi.app" }
 
     private var session: [String] { env["E2E_SESSION"].map { ["-account-session", $0] } ?? [] }
 

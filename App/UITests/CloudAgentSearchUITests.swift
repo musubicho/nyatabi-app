@@ -56,7 +56,7 @@ final class CloudAgentSearchUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         ensureLedger()
         let app = XCUIApplication()
-        app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "https://musubicho.innei.dev", "-debug-open", "open-ledger-chat:\(ledger)"]
+        app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "https://api.nyatabi.app", "-debug-open", "open-ledger-chat:\(ledger)"]
         if let session = env["E2E_SESSION"] { app.launchArguments += ["-account-session", session] }
         app.launch()
         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20), "chat did not open")
@@ -65,7 +65,7 @@ final class CloudAgentSearchUITests: XCTestCase {
 
     private func ensureLedger() {
         let app = XCUIApplication()
-        app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "https://musubicho.innei.dev"]
+        app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "https://api.nyatabi.app"]
         app.launch()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ledger)).firstMatch
         let hero = app.staticTexts[ledger]
