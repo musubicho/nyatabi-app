@@ -1,108 +1,131 @@
-# Nyatabi
+<div align="center">
+  <img src="App/Resources/LedgerCat.icon/Assets/musubi-cat.png" alt="Nyatabi" width="128">
+  <h1>Nyatabi</h1>
+  <p><strong>An AI travel companion for iPhone.</strong><br>Plan the trip, log every expense with a sentence or a photo, and settle up with the people who were there.</p>
+  <p>
+    <img alt="iOS 26+" src="https://img.shields.io/badge/iOS-26%2B-black?logo=apple">
+    <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
+    <img alt="Local first" src="https://img.shields.io/badge/local--first-SQLite-3B82F6">
+    <img alt="Languages" src="https://img.shields.io/badge/i18n-en%20%C2%B7%20ja%20%C2%B7%20zh--Hans-6B7280">
+    <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  </p>
+</div>
 
-AI 协同记账 App：日常 AA 与多人旅行共用一本账。本地优先——账本以设备上的 SQLite 为准，分摊与余额在本地算；多人协作通过 Relay 中转 action 日志（HLC 排序 + LWW 合并）。Agent 可以用一句对话或一张小票记账、把行程单填进账本、按行程排卡片。
+> [!NOTE]
+> Nyatabi (にゃ旅 / 喵旅) is in active development and not on the App Store yet. Data formats and the sync protocol still change without migration.
 
-当前 0.1.0，仍在本地开发，未上线。开发期不考虑旧版 App 兼容，详见 [AGENTS.md](AGENTS.md)。
+## Features
 
-## 已确认的技术决策
+- **A trip is a journey.** Each day runs from the first morning to the last night. Flights, stays, meals and places sit on the day they happen and on a map, and every expense hangs under the plan it belongs to.
+- **Say it or snap it.** Tell the assistant what happened, or show it a receipt or a booking, and it drafts the expense or plan for you to confirm. Every screen has its own AI entry, not just a chat tab.
+- **Fair splits in any currency.** Split equally, by amount, by item, or treat someone. Balances and settlement are computed on the device.
+- **Together, offline.** The ledger lives in SQLite on your iPhone. Friends join with a link or by touching iPhones, and changes sync through a lightweight relay.
+- **Daily ledgers too.** Housemates and family can keep a monthly shared ledger without any travel features.
+- **Pro.** More ledgers, photo recognition, Excel export and iCloud backups.
 
-| 项 | 决策 |
-|---|---|
-| UI | UIKit 负责 App 入口、Scene 与导航；单个页面用 SwiftUI 声明，`UIHostingController` 承载，遵循 Apple HIG |
-| 平台 | iOS 26.0+、iPhone only、竖屏、Swift 6（strict concurrency complete） |
-| 工程 | XcodeGen：`project.yml` 生成 `Nyatabi.xcodeproj`，`.xcodeproj` 不入库 |
-| 本地数据 | GRDB / SQLite；分类只存 `CategoryPresets` 的 id，显示走 `CategoryPresets.displayName(for:)` |
-| 同步 | 追加式 action log，HLC + LWW；服务端从每个实体的最新 action 读当前账本，不另存实体副本 |
-| 版本兼容 | 开发期直接改同步协议、表结构与 action 格式，不写兼容分支、不做强制升级；上线后取消这条 |
-| i18n | 源码文案写英文（String Catalog 源语言 en），zh-Hans 与 ja 是翻译 |
+## How it works
 
-## AI 运行模式
+```mermaid
+flowchart LR
+  subgraph iPhone
+    UI[UIKit + SwiftUI] --> Store[(SQLite / GRDB)]
+    Store --> Log[Action log<br>HLC + LWW]
+    Agent[On-device agent<br>JavaScriptCore]
+  end
+  Log <--> Relay[Relay server<br>Tsuki + Postgres]
+  Relay <--> Peers[Other members' iPhones]
+  Relay --- Cloud[Cloud agent]
+```
 
-| 模式 | Agent 运行位置 | 账号与额度 |
+- **Local first.** The device database is the source of truth. Every write appends an action to a log ordered by a hybrid logical clock; members merge with last-writer-wins. The relay only forwards actions and keeps a read-only replica for the cloud agent.
+- **One agent harness, two places to run it.** `Packages/Harness` is a TypeScript agent (tools, context pipeline, memory, compaction). The server runs it for Nyatabi Cloud; the app runs the same bundle in JavaScriptCore when the user connects LobeHub.
+
+| AI source | Runs on | Account and quota |
 |---|---|---|
-| Nyatabi Cloud（默认） | 服务端（`Server/` + `Packages/Harness`） | Sign in with Apple 账号；云端图片识别张数与 AI 额度按免费 / Pro 分档 |
-| LobeHub | 设备端（JavaScriptCore 上的同一份 Harness） | LobeHub 账号额度，不扣 Nyatabi 云端额度 |
-| 本地 API key | 设备端 | 自己的 key；仅 Debug 构建可用，发布版不提供入口 |
+| Nyatabi Cloud (default) | Server | Sign in with Apple; free and Pro tiers |
+| LobeHub | Device | The user's LobeHub quota |
+| Own API key | Device | Debug builds only |
 
-免费与 Pro 的差别是自建账本数量、云端图片张数与云端 AI 额度，明细见 [Pro 权益 spec](docs/superpowers/specs/2026-10-02-pro-entitlements.md)。
+## Repository layout
 
-## 仓库结构
-
-```
-App/                  App target（dev.innei.musubicho）
-  Sources/Application/  入口、Scene、共享服务
-  Sources/Screen/       按功能分页：Home、Ledger、Expense、Plan、Chat、Receipt、Map、Invite、Account、Debug
-  Sources/Shared/       跨页面共用的样式与 UI 工具
-  Resources/            字符串目录与 xcassets
-  UITests/              NyatabiUITests
-Packages/LedgerKit/   本地 Swift Package
-  LedgerDomain          实体、金额、分类预设、Plan
-  LedgerPersistence     GRDB 存储、统计、导出、小票
-  LedgerSync            Relay、云端对话与 LobeHub 客户端
-Packages/AgentSDK/    设备端 Agent SDK（公开模块 AgentClient，Runtime/ 是 JavaScriptCore 宿主的 TypeScript）
-Packages/Harness/     设备与服务端共用的 TypeScript Agent harness（工具、上下文管道、记忆、压缩）+ evals
-Server/               Relay 与 Cloud 服务端（Tsuki + Postgres）
-scripts/              构建后校验与端到端脚本
-verification/         每个特性的验证证据（截图、UI summary、服务端输出）
-docs/                 产品、技术、调研与 spec
+```text
+App/                 iOS app: Application (entry, scenes, services), Screen/<feature>, Shared, Resources, Tests, UITests
+Packages/LedgerKit/  Swift package: LedgerDomain (models, money, categories), LedgerPersistence (GRDB, stats, export, backup), LedgerSync (relay, cloud chat)
+Packages/AgentSDK/   Swift client for the on-device agent; Runtime/ is the JavaScriptCore host in TypeScript
+Packages/Harness/    TypeScript agent harness shared by device and server, plus evals
+Server/              Relay and cloud server (Tsuki + Postgres)
+scripts/             Localization checks and end-to-end runners
+docs/                Product, technical and design specs
 ```
 
-`App/Resources/MusubiIcons.xcassets` 是从独立的 `icon-workshop` 导入的圆润 SVG 图标，覆盖全部 24 个消费分类和 7 个行程类型，附带深浅色资源。`App/Sources/Shared/MusubiIcon.swift` 统一处理 SwiftUI 和 UIKit 的图标替换；打磨原稿后从工坊按同名导出即可更新。
+## Getting started
 
-## 构建
+### Prerequisites
+
+- Xcode 27 with the iOS 26 SDK
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
+- Node.js 24 with Corepack (`corepack enable`); the workspace uses pnpm 12
+
+### Build the app
 
 ```bash
-brew install xcodegen
+git clone git@github.com:nyatabi/Nyatabi.git
+cd Nyatabi
+git config core.hooksPath .githooks
 xcodegen generate
 open Nyatabi.xcodeproj
 ```
 
-构建还需要 Xcode 27、Node 24 与 Corepack。Xcode 在编译 Swift Package 之前跑 `Packages/AgentSDK/Runtime/build-for-xcode.sh`：按根 `package.json` 的 pnpm 12 与 `pnpm-lock.yaml` 安装 workspace（`Packages/AgentSDK/Runtime`、`Packages/Harness`、`Server`）依赖，把 Harness 的 TypeScript 打成 `agent.js` 写进 AgentSDK 资源。设备端运行时是 JavaScriptCore，不包含 Node；单独验证运行时见 [Runtime](Packages/AgentSDK/Runtime/README.md)。
+Before building, Xcode runs `Packages/AgentSDK/Runtime/build-for-xcode.sh`, which installs the pnpm workspace and bundles the harness into `agent.js` for the app.
 
-工程配置改 `project.yml`，重新 `xcodegen generate`，不要手改 `Nyatabi.xcodeproj`。
+> [!IMPORTANT]
+> The app uses iCloud and Keychain entitlements, so it must be signed. To build under your own Apple account, set `DEVELOPMENT_TEAM`, the bundle identifiers and the iCloud container in `project.yml`, then run `xcodegen generate` again. Do not hand-edit `Nyatabi.xcodeproj`.
 
-日常安装、调试和 UI 验证统一使用 **iPhone 18 Pro / iOS 27.0**（UDID `2A11521C-A47C-4442-81A6-7C86F87B1E99`）。本机有同名模拟器，用 UDID 避免选错设备。
+### Run the server locally
 
-```bash
-DEST='platform=iOS Simulator,id=2A11521C-A47C-4442-81A6-7C86F87B1E99'
-xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi -destination "$DEST" build
-xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi -destination "$DEST" test
-```
-
-`Nyatabi` scheme 的 test action 只跑 `LedgerKit/LedgerDomainTests`、`LedgerPersistenceTests`、`LedgerSyncTests`；根目录 `pnpm test` / `pnpm check` 跑 TypeScript 侧（Harness、Runtime、Server）。
-
-## i18n
-
-源码文案写英文。SwiftUI 的 `Text("…")` 自动提取；其它位置用 `String(localized:)`，LedgerKit 里加 `bundle: .module`；传给 `String` 参数的字面量要自己包。发给模型的文字用英文，术语与助手名按语言放在 `Packages/Harness/src/prompts/glossary/<language-script>.json`。
-
-新增或改动文案后先构建，再同步并检查，直到输出 `l10n ok`：
+Debug builds talk to `http://localhost:3000`. Start Postgres, the local S3 store and the relay as described in [Server/README.md](Server/README.md):
 
 ```bash
-scripts/check-l10n.sh --sync   # 从 DerivedData 的 .stringsdata 同步进各个 Localizable.xcstrings（未构建会报错）
-scripts/check-l10n.sh          # 报缺 zh-Hans / ja 翻译的 key 和源码里残留的 CJK 字面量
+pnpm install
+cd Server
+docker compose up -d --wait
+cp .env.example .env   # then fill in every variable; the server refuses placeholders
+MIGRATIONS_DIR=drizzle pnpm exec vite-node src/migrate.ts
+pnpm dev
 ```
 
-提交时 `.githooks/pre-commit` 会把暂存的 `.xcstrings` 改回规范格式（按码位排序、`": "` 分隔），挡住 Xcode 重存造成的整文件 diff。新 clone 先运行一次 `git config core.hooksPath .githooks`。
+## Development
 
-## 测试与验证
+### Tests
 
-- **Swift 单测**：`Nyatabi` scheme（见上）。
-- **模拟器 UI 闭环**：`scripts/sim-e2e.sh <NyatabiUITests/…>` 在 iPhone 18 Pro 模拟器池上跑 `NyatabiUITests`，配本机服务端、全新安装与空钥匙串；`CloudE2E` scheme 只跑 UI 测试。
-- **真机端到端**：`scripts/cloud-e2e.sh`（Cloud 续接）、`scripts/lobehub-e2e.sh`（设备端 Agent）、`scripts/memory-e2e.sh`（记忆 v2），需要真机、本机服务端与 `Server/.env.local`，前置条件写在各自脚本开头。
-- **AI eval**：脚本放 `Packages/Harness/evals/`，结果（`summary.md` + 原始 JSON）放 `evals/results/<日期>-<名字>/` 并登记到 [evals/README.md](Packages/Harness/evals/README.md)；换模型、改 prompt 或上下文拼装后按需复测。
-- **验证证据**：每个特性在 `verification/<主题>/` 留截图、UI summary、服务端输出。
+```bash
+xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test   # LedgerKit unit tests
+pnpm test && pnpm check                                          # Harness, Runtime and Server
+scripts/sim-e2e.sh NyatabiUITests/FirstLaunchUITests             # UI tests against a local server
+```
 
-## 发布
+AI evals live in `Packages/Harness/evals/`; every run keeps its script and results in the repository. See the [evals README](Packages/Harness/evals/README.md).
 
-push 到 `main` 后 `.github/workflows/testflight.yml` 在 self-hosted runner 上 archive 并上传 TestFlight。服务端部署、环境变量与迁移见 [Server](Server/README.md)，生产地址 `https://musubicho.innei.dev`。
+### Localization
 
-## 文档
+English is the source language; Japanese and Simplified Chinese are translations in String Catalogs. Write English in code, then after a build run:
 
-- [Roadmap：从账本演进到 AI Travel OS](ROADMAP.md)
-- [产品 Spec v0.2](docs/product/product-spec-v0.2.md)
-- [技术 Spec v0.1 讨论稿](docs/technical/technical-spec-v0.1.md)
-- 设计 spec 目录：[docs/superpowers/specs/](docs/superpowers/specs/)，含 [Cloud 总体架构](docs/superpowers/specs/2026-09-29-cloud-architecture.md)、[本地数据模型](docs/superpowers/specs/2026-09-23-local-schema-design.md)、[多人协同总体架构](docs/superpowers/specs/2026-09-28-collaboration-architecture.md)
-- [Swift Agent SDK 接口](docs/technical/swift-agent-sdk.md)、[小票凭证数据模型建议](docs/technical/receipt-data-model.md)、[分阶段 todo](docs/technical/todo.md)
-- 调研：[Local First 选型](docs/research/local-first-ios.md)、[开源 Expense 项目与表结构](docs/research/expense-schema-comparison.md)
+```bash
+scripts/check-l10n.sh --sync   # pull new keys into each Localizable.xcstrings
+scripts/check-l10n.sh          # report missing ja / zh-Hans translations and stray CJK literals
+```
 
-标为讨论稿或研究的文档只记录当时的建议，不代表已确认的技术决策；已确认的以本文的决策表、`AGENTS.md` 和 spec 为准。
+Repeat until it prints `l10n ok`. The pre-commit hook in `.githooks` normalizes staged `.xcstrings` files so Xcode re-saves don't produce whole-file diffs.
+
+## Documentation
+
+> [!TIP]
+> Most design documents are written in Chinese.
+
+- [Roadmap](ROADMAP.md): from a shared ledger toward a full travel OS
+- [Product spec](docs/product/product-spec-v0.2.md) and [technical spec](docs/technical/technical-spec-v0.1.md)
+- Architecture: [cloud](docs/superpowers/specs/2026-09-29-cloud-architecture.md), [collaboration](docs/superpowers/specs/2026-09-28-collaboration-architecture.md), [local schema](docs/superpowers/specs/2026-09-23-local-schema-design.md)
+- [Swift Agent SDK](docs/technical/swift-agent-sdk.md)
+- All design specs: [docs/superpowers/specs](docs/superpowers/specs/)
+- Agent and contributor rules: [AGENTS.md](AGENTS.md)
