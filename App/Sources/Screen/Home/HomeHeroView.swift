@@ -14,7 +14,7 @@ final class HomeHeroView: UIView, UIContentView {
         var onOpen: () -> Void
         var onSettle: () -> Void
         var onFinish: () -> Void
-        var onNavigate: (Plan) -> Void
+        var directions: (Plan) -> MapsDirections?
 
         func makeContentView() -> UIView & UIContentView { HomeHeroView(self) }
         func updated(for state: UIConfigurationState) -> Configuration { self }
@@ -64,8 +64,6 @@ final class HomeHeroView: UIView, UIContentView {
     private var onScan: (ReceiptSource) -> Void = { _ in }
     private var onWrite: () -> Void = {}
     private var onPrimary: () -> Void = {}
-    private var onNavigate: (Plan) -> Void = { _ in }
-    private var navigatePlan: Plan?
 
     init(_ configuration: Configuration) {
         self.configuration = configuration
@@ -222,10 +220,6 @@ final class HomeHeroView: UIView, UIContentView {
         ])
         scan.showsMenuAsPrimaryAction = false
         primary.addAction(UIAction { [weak self] _ in self?.onPrimary() }, for: .primaryActionTriggered)
-        upNext.onDirections = { [weak self] in
-            guard let plan = self?.navigatePlan else { return }
-            self?.onNavigate(plan)
-        }
 
         cover.contentMode = .scaleAspectFit
         cover.isAccessibilityElement = false
@@ -257,8 +251,7 @@ final class HomeHeroView: UIView, UIContentView {
         let row = model.row
         onScan = model.onScan
         onWrite = model.onWrite
-        onNavigate = model.onNavigate
-        navigatePlan = model.next
+        upNext.directions = { model.next.flatMap(model.directions) }
 
         applyFonts()
         caption.text = Self.caption(row, stage: model.stage, returned: model.returned, day: model.day)
@@ -693,11 +686,13 @@ private final class KnotCordView: UIView {
 }
 
 private final class UpNextRow: UIView {
-    var onDirections: () -> Void = {}
+    var directions: () -> MapsDirections? = { nil } {
+        didSet { directionsButton.showDirections(directions) }
+    }
     private let tile = UIImageView()
     private let when = UILabel()
     private let title = UILabel()
-    private let directions = UIButton(type: .system)
+    private let directionsButton = UIButton(type: .system)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -718,14 +713,13 @@ private final class UpNextRow: UIView {
         let text = UIStackView(arrangedSubviews: [when, title])
         text.axis = .vertical
         text.spacing = 2
-        directions.setImage(MusubiIcon.uiImage(for: "arrow.triangle.turn.up.right.diamond.fill"), for: .normal)
-        directions.tintColor = .accent
-        directions.backgroundColor = .tertiarySystemFill
-        directions.layer.cornerRadius = 22
-        directions.clipsToBounds = true
-        directions.translatesAutoresizingMaskIntoConstraints = false
-        directions.addAction(UIAction { [weak self] _ in self?.onDirections() }, for: .primaryActionTriggered)
-        let row = UIStackView(arrangedSubviews: [plate, text, directions])
+        directionsButton.setImage(MusubiIcon.uiImage(for: "arrow.triangle.turn.up.right.diamond.fill"), for: .normal)
+        directionsButton.tintColor = .accent
+        directionsButton.backgroundColor = .tertiarySystemFill
+        directionsButton.layer.cornerRadius = 22
+        directionsButton.clipsToBounds = true
+        directionsButton.translatesAutoresizingMaskIntoConstraints = false
+        let row = UIStackView(arrangedSubviews: [plate, text, directionsButton])
         row.alignment = .center
         row.spacing = Spacing.m
         row.isLayoutMarginsRelativeArrangement = true
@@ -739,8 +733,8 @@ private final class UpNextRow: UIView {
             tile.centerYAnchor.constraint(equalTo: plate.centerYAnchor),
             tile.widthAnchor.constraint(equalToConstant: 24),
             tile.heightAnchor.constraint(equalToConstant: 24),
-            directions.widthAnchor.constraint(equalToConstant: 44),
-            directions.heightAnchor.constraint(equalToConstant: 44),
+            directionsButton.widthAnchor.constraint(equalToConstant: 44),
+            directionsButton.heightAnchor.constraint(equalToConstant: 44),
             row.topAnchor.constraint(equalTo: topAnchor),
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -756,8 +750,8 @@ private final class UpNextRow: UIView {
         when.text = String(localized: "Up next · \(plan.startTime ?? "")")
         title.text = plan.title
         tile.image = MusubiIcon.uiImage(for: PlanStyle.symbol(for: plan.kind))
-        directions.isHidden = plan.placeId == nil
-        directions.accessibilityLabel = String(localized: "Directions to \(plan.title)")
+        directionsButton.isHidden = plan.placeId == nil
+        directionsButton.accessibilityLabel = String(localized: "Directions to \(plan.title)")
     }
 }
 

@@ -153,7 +153,7 @@ final class DebugHeroGalleryViewController: UIViewController {
     private static func hero(_ row: HomeRow, day: TripDay? = nil, stage: TripStage? = nil, returned: Bool = false, next: Plan? = nil) -> HomeHeroView.Configuration {
         HomeHeroView.Configuration(
             row: row, day: day, stage: stage, returned: returned, next: next,
-            onScan: { _ in }, onWrite: {}, onOpen: {}, onSettle: {}, onFinish: {}, onNavigate: { _ in })
+            onScan: { _ in }, onWrite: {}, onOpen: {}, onSettle: {}, onFinish: {}, directions: { _ in nil })
     }
 
     private static func book(name: String, cover: String, currency: String = "CNY", settlement: String = "CNY", start: String? = nil, end: String? = nil) -> Ledger {

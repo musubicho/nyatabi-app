@@ -78,17 +78,6 @@ extension Place {
         let first = MKMapPoint(mapCoordinate), second = MKMapPoint(other.mapCoordinate)
         return MKMapPoint(x: (first.x + second.x) / 2, y: (first.y + second.y) / 2).coordinate
     }
-    func openDirections(mode: TravelMode? = nil) {
-        let item = MKMapItem(location: CLLocation(latitude: latitude, longitude: longitude), address: nil)
-        item.name = name
-        let mode = switch mode {
-        case .walk: MKLaunchOptionsDirectionsModeWalking
-        case .transit: MKLaunchOptionsDirectionsModeTransit
-        case .car: MKLaunchOptionsDirectionsModeDriving
-        case nil: MKLaunchOptionsDirectionsModeDefault
-        }
-        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: mode])
-    }
 }
 
 enum JourneyMapCamera {

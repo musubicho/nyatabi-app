@@ -21,7 +21,7 @@ struct ExpensePlaceSection: View {
                     HStack(spacing: Spacing.s) {
                         PlaceSummary(place: place)
                         Spacer(minLength: 0)
-                        Button { navigate(to: place) } label: {
+                        DirectionsMenu(directions: MapsDirections(destination: place)) {
                             MusubiIcon(symbol: "arrow.triangle.turn.up.right.diamond.fill", size: 22)
                                 .frame(width: 36, height: 36)
                                 .background(Color(uiColor: .tertiarySystemFill), in: Circle())
@@ -62,12 +62,6 @@ struct ExpensePlaceSection: View {
     private var decodedHint: PlaceHint? {
         guard let placeQuery, let data = placeQuery.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(PlaceHint.self, from: data)
-    }
-
-    private func navigate(to place: Place) {
-        let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
-        item.name = place.name
-        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
     }
 }
 

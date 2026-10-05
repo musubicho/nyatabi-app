@@ -311,7 +311,7 @@ final class HomeViewController: UICollectionViewController {
                     onOpen: { [weak self] in self?.openLedger(row.ledger) },
                     onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
                     onFinish: { [weak self] in self?.confirmArchive(row) },
-                    onNavigate: { [weak self] plan in self?.navigate(to: plan) })
+                    directions: { [weak self] plan in self?.directions(to: plan) })
                 cell.backgroundConfiguration = .clear()
                 return
             case .tripPrompt:

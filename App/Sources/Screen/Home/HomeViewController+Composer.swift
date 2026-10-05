@@ -1,6 +1,5 @@
 import LedgerDomain
 import LedgerPersistence
-import MapKit
 import UIKit
 
 extension HomeViewController {
@@ -193,11 +192,9 @@ extension HomeViewController {
         navigationController?.pushViewController(LedgerViewController(ledger: ledger, receiptSource: source), animated: true)
     }
 
-    func navigate(to plan: Plan) {
+    func directions(to plan: Plan) -> MapsDirections? {
         guard let placeId = plan.placeId,
-              let place = try? AppServices.store.writer.read({ try Place.fetchOne($0, key: placeId.description) }) else { return }
-        let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
-        item.name = place.name
-        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+              let place = try? AppServices.store.writer.read({ try Place.fetchOne($0, key: placeId.description) }) else { return nil }
+        return MapsDirections(destination: place)
     }
 }

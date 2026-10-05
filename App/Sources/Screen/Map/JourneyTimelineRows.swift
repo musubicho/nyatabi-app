@@ -192,12 +192,16 @@ struct JourneyPlanDetails: View {
     @ViewBuilder private var actions: some View {
         if let schedule { primary(schedule.title, symbol: "calendar.badge.plus", action: schedule.action) }
         if let place {
-            let open = {
-                let leg = day?.legs.first { $0.to.plan.id == plan.id && $0.to.place?.id == place.id && $0.transport == nil }
-                place.openDirections(mode: leg.flatMap(model.mode))
+            let leg = day?.legs.first { $0.to.plan.id == plan.id && $0.to.place?.id == place.id && $0.transport == nil }
+            let directions = MapsDirections(destination: place, mode: leg.flatMap(model.mode))
+            if schedule == nil {
+                DirectionsMenu(directions: directions) { primaryLabel(String(localized: "Directions"), symbol: "arrow.triangle.turn.up.right.diamond") }
+                    .buttonStyle(.glassProminent)
+            } else {
+                DirectionsMenu(directions: directions) { roundLabel("arrow.triangle.turn.up.right.diamond") }
+                    .buttonStyle(.glass).buttonBorderShape(.circle)
+                    .accessibilityLabel("Directions")
             }
-            if schedule == nil { primary(String(localized: "Directions"), symbol: "arrow.triangle.turn.up.right.diamond", action: open) }
-            else { round("Directions", symbol: "arrow.triangle.turn.up.right.diamond", action: open) }
         }
         if !model.readOnly { round("Edit", symbol: "pencil") { onEdit(plan) } }
         if plan.startDate != nil, schedule == nil {
@@ -212,19 +216,25 @@ struct JourneyPlanDetails: View {
     }
 
     private func primary(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                MusubiIcon(symbol: symbol, size: 18, monochrome: true)
-                Text(title)
-            }
-            .foregroundStyle(.white)
-        }
-        .buttonStyle(.glassProminent)
+        Button(action: action) { primaryLabel(title, symbol: symbol) }
+            .buttonStyle(.glassProminent)
     }
 
     private func round(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { MusubiIcon(symbol: symbol, size: 22).frame(width: 22, height: 22) }
+        Button(action: action) { roundLabel(symbol) }
             .buttonStyle(.glass).buttonBorderShape(.circle)
             .accessibilityLabel(title)
+    }
+
+    private func primaryLabel(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 6) {
+            MusubiIcon(symbol: symbol, size: 18, monochrome: true)
+            Text(title)
+        }
+        .foregroundStyle(.white)
+    }
+
+    private func roundLabel(_ symbol: String) -> some View {
+        MusubiIcon(symbol: symbol, size: 22).frame(width: 22, height: 22)
     }
 }

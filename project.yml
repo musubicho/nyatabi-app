@@ -68,6 +68,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: dev.innei.musubicho.join
             CFBundleURLSchemes: [musubicho]
+        LSApplicationQueriesSchemes: [comgooglemaps, iosamap]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap.
