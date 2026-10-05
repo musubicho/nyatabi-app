@@ -49,7 +49,9 @@ struct WelcomeView: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             Group {
-                Text("Nyatabi").font(.custom("HiraMinProN-W6", size: 34)).accessibilityAddTraits(.isHeader)
+                Image("Wordmark", label: Text(verbatim: "Nyatabi"))
+                    .resizable().scaledToFit().frame(height: 31)
+                    .accessibilityAddTraits(.isHeader)
                 Text("Whether you're traveling or just living, your spending gets recorded and split.").foregroundStyle(.secondary)
             }
             .opacity(picked == nil ? 1 : 0)

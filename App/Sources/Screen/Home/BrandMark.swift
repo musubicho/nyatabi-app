@@ -4,16 +4,17 @@ import UIKit
 final class BrandMark: UIView {
     init() {
         super.init(frame: .zero)
-        let word = UILabel()
-        word.text = "Nyatabi"
-        word.font = UIFont(name: "HiraMinProN-W6", size: 22)
-        word.textColor = .label
+        let word = UIImageView(image: UIImage(named: "Wordmark"))
+        word.tintColor = .label
+        word.contentMode = .scaleAspectFit
         word.translatesAutoresizingMaskIntoConstraints = false
         addSubview(word)
         NSLayoutConstraint.activate([
             word.leadingAnchor.constraint(equalTo: leadingAnchor),
             word.topAnchor.constraint(equalTo: topAnchor),
             word.bottomAnchor.constraint(equalTo: bottomAnchor),
+            word.heightAnchor.constraint(equalToConstant: 20),
+            word.widthAnchor.constraint(equalTo: word.heightAnchor, multiplier: 3.64),
         ])
         if DeveloperMode.isSandbox {
             let chip = SampleChip()
