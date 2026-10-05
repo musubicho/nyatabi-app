@@ -149,7 +149,6 @@ final class LedgerViewController: UIViewController {
         configureNavigationMenu()
         if bottomBar.superview === view {
             bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
-            bottomBar.modelTitle = ledger.name
         }
         setNeedsUpdateProperties()
         observeStats()
@@ -414,12 +413,10 @@ final class LedgerViewController: UIViewController {
         bottomBar.onAttachmentsChange = { [weak self] in self?.updateRecentChatsDraft() }
         bottomBar.attachScrollEdge(to: collectionView)
         bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
-        bottomBar.modelTitle = ledger.name
         setNeedsUpdateProperties()
         bottomBar.isEnabled = true
         bottomBar.isStreaming = false
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
-        bottomBar.onModelTap = { [weak self] in self?.openChat() }
         bottomBar.onNoticeTap = { [weak self] in
             self?.bottomBar.focusInput(false)
             self?.present(LoginViewController(), animated: true)
