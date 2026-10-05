@@ -1,3 +1,5 @@
+import GRDB
+import LedgerDomain
 import LedgerPersistence
 import LedgerSync
 import SwiftUI
@@ -16,7 +18,7 @@ extension ChatViewController {
         navigationController?.pushViewController(AISource.settingsController(), animated: true)
     }
 
-    private var isReadOnlyLedger: Bool {
+    var isReadOnlyLedger: Bool {
         guard let ledger = session.scope.ledger else { return false }
         return (try? session.store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) ?? false
     }
@@ -49,11 +51,19 @@ extension ChatViewController {
 
     override func updateProperties() {
         super.updateProperties()
+        let currentLedger = session.scope.ledger.flatMap { ledger in
+            try? session.store.writer.read { try Ledger.fetchOne($0, key: ledger.id) }
+        }
+        let completed = currentLedger?.archivedAt != nil
+        composer.showsAttachments = !isReadOnlyLedger
+        composer.showsLocation = !isReadOnlyLedger
+        composer.placeholder = currentLedger.map { ChatScope.ledger($0).placeholder } ?? session.scope.placeholder
         composer.canSend = !quotaExceeded
         if session.fakeReply != nil {
             composer.notice = nil
             composer.isEnabled = true
-        } else if isReadOnlyLedger {
+        } else if let ledger = session.scope.ledger,
+                  (try? session.store.writer.read { try LedgerStore.isLedgerMembershipReadOnly($0, ledgerId: ledger.id) }) != false {
             composer.notice = SyncWriteError.ledgerReadOnly.localizedDescription
             composer.noticeAction = nil
             composer.isEnabled = false
@@ -63,7 +73,7 @@ extension ChatViewController {
             composer.isEnabled = true
         } else {
             let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? String(localized: "AI is temporarily unavailable") : nil)
-            composer.notice = unavailable ?? quotaNotice
+            composer.notice = unavailable ?? quotaNotice ?? (completed ? String(localized: "Completed · Read-only analysis") : nil)
             composer.noticeAction = nil
             composer.isEnabled = unavailable == nil
         }

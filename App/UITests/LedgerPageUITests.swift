@@ -7,6 +7,76 @@ final class LedgerPageUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor func testComposerKeepsItsHeightAfterReturningFromChat() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-debug-seed", "-onboarded", "YES", "-account-signed-out", "-developer.sandbox", "YES", "-ai.source", "local", "-debug-open", "open-ledger:春节聚餐", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let input = app.textViews["Ask about expenses and balances…"]
+        XCTAssertTrue(input.waitForExistence(timeout: 20), app.debugDescription)
+        let collapsedHeight = input.frame.height
+        input.tap()
+        let chat = app.buttons["春节聚餐"]
+        XCTAssertTrue(chat.waitForExistence(timeout: 5), app.debugDescription)
+        let expandedHeight = input.frame.height
+        XCTAssertGreaterThan(expandedHeight, collapsedHeight)
+        keep(app, "composer-before-chat")
+        chat.tap()
+        XCTAssertTrue(app.staticTexts["Local AI isn't set up. Tap to set it up."].waitForExistence(timeout: 5), app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Completed · Read-only analysis"].waitForExistence(timeout: 5))
+        keep(app, "composer-returned")
+        XCTAssertEqual(input.frame.height, collapsedHeight, accuracy: 1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        XCTAssertEqual(input.frame.height, collapsedHeight, accuracy: 1)
+        keep(app, "composer-returned-collapsed")
+        input.tap()
+        XCTAssertTrue(chat.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(input.frame.height, expandedHeight, accuracy: 1)
+        keep(app, "composer-returned-focused")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        XCTAssertEqual(input.frame.height, collapsedHeight, accuracy: 1)
+    }
+
+    @MainActor func testCompletedTripKeepsAnalysisAndRestoresEditingWhenReopened() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-debug-seed", "-onboarded", "YES", "-account-signed-out", "-developer.sandbox", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let trip = app.staticTexts["日本旅行 2026.09"].firstMatch
+        XCTAssertTrue(trip.waitForExistence(timeout: 20), app.debugDescription)
+        trip.press(forDuration: 1)
+        let finish = app.buttons["Mark as Done"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5), app.debugDescription)
+        finish.tap()
+        if app.alerts.firstMatch.waitForExistence(timeout: 2) { app.alerts.buttons["Mark as Done"].tap() }
+        let done = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Done")).firstMatch
+        for _ in 0..<5 where !done.isHittable { app.swipeUp() }
+        XCTAssertTrue(done.waitForExistence(timeout: 5), app.debugDescription)
+        done.tap()
+        XCTAssertTrue(trip.waitForExistence(timeout: 5))
+        trip.tap()
+        let analysis = app.textViews["Ask about expenses and balances…"]
+        XCTAssertTrue(analysis.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(analysis.isEnabled)
+        XCTAssertFalse(app.buttons["Add Expense"].exists)
+        XCTAssertFalse(app.buttons["Add Receipt"].isHittable)
+        if app.buttons["Add Receipt"].exists { XCTAssertFalse(app.buttons["Add Receipt"].isEnabled) }
+        app.buttons["More"].tap()
+        XCTAssertFalse(app.buttons["Trip Settings"].isEnabled)
+        XCTAssertTrue(app.buttons["Stats"].isEnabled)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        keep(app, "completed-readonly-trip")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(trip.waitForExistence(timeout: 5))
+        trip.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Reopen"].waitForExistence(timeout: 5))
+        app.buttons["Reopen"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(trip.waitForExistence(timeout: 5))
+        trip.tap()
+        XCTAssertTrue(app.buttons["Add Expense"].waitForExistence(timeout: 5), app.debugDescription)
+        keep(app, "reopened-editable-trip")
+    }
+
     func testLedgerKeepsItsNavigationIdentityWhileTheHeaderScrolls() {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-debug-seed", "-onboarded", "YES", "-account-signed-out", "-debug-open", "open-ledger"]

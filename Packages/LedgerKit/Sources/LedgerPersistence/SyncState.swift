@@ -28,7 +28,13 @@ public struct OverwrittenExpense: Hashable, Sendable {
 
 extension LedgerStore {
     public static func isLedgerReadOnly(_ db: Database, ledgerId: EntityID) throws -> Bool {
-        guard let state = try SyncLedger.fetchOne(db, key: ledgerId.description)?.state else { return false }
+        let completed = try Ledger.fetchOne(db, key: ledgerId)?.archivedAt != nil
+        let membershipReadOnly = try isLedgerMembershipReadOnly(db, ledgerId: ledgerId)
+        return completed || membershipReadOnly
+    }
+
+    public static func isLedgerMembershipReadOnly(_ db: Database, ledgerId: EntityID) throws -> Bool {
+        guard let state = try SyncLedger.fetchOne(db, key: ledgerId)?.state else { return false }
         return state != .active
     }
 
@@ -145,6 +151,7 @@ extension LedgerStore {
 
     public func autoClaim(ledgerId: EntityID, deviceIds: [EntityID]) throws {
         try syncWrite { db in
+            guard try !Self.isLedgerReadOnly(db, ledgerId: ledgerId) else { return }
             let live = Member.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
             guard try live.filter(Column("actorId") == actorId.description).fetchCount(db) == 0,
                   let sibling = try live.filter(deviceIds.map(\.description).contains(Column("actorId"))).order(Column("createdAt")).fetchOne(db) else { return }

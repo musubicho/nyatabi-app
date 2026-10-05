@@ -374,7 +374,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     }
 
     private func showAttachmentMenu() {
-        guard let actions = attachmentActions?() else { return }
+        guard showsAttachments, isEnabled, let actions = attachmentActions?() else { return }
         DropletMenu.present(actions, from: expanded ? attach : attachSurface, glyph: attachGlyph.image)
     }
 
@@ -403,6 +403,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         NSLayoutConstraint.activate(expanded || !showsAttachments ? focusedLayout : separateLayout)
         attachSurface.isHidden = !showsAttachments
         attach.isHidden = !showsAttachments
+        attach.isAccessibilityElement = showsAttachments
+        attach.isEnabled = showsAttachments && isEnabled
         locationButton.isHidden = !expanded || !showsLocation
         locationButton.isEnabled = isEnabled
         locationButton.accessibilityValue = sharesLocation ? String(localized: "On") : String(localized: "Off")

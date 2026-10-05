@@ -4,6 +4,7 @@ import UIKit
 
 struct RepaymentCardConfiguration: UIContentConfiguration {
     var id: EntityID
+    var readOnly = false
     var state: ProposalState
     var repayment: Result<RepaymentProposal.Resolved, Error>
     var names: [EntityID: String]
@@ -92,11 +93,13 @@ final class RepaymentCardContentView: ChatCardContentView<RepaymentCardConfigura
 
     private func renderFooter() {
         let resolvable = (try? current.repayment.get()) != nil
-        let key = "\(current.state)-\(resolvable)-\(current.accepting)"
+        let key = "\(current.readOnly)-\(current.state)-\(resolvable)-\(current.accepting)"
         guard key != footerKey else { return }
         footerKey = key
         footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let footer: UIView = switch current.state {
+        case .pending where current.readOnly, .drafting where current.readOnly:
+            ChatCardParts.note(String(localized: "Read-only"))
         case .pending, .drafting:
             ChatCardParts.trailing(
                 [ChatCardParts.button(String(localized: "Not Now")) { [weak self] in self?.current.onDismiss() }]

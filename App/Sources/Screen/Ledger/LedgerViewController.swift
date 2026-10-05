@@ -81,8 +81,12 @@ final class LedgerViewController: UIViewController {
     private lazy var syncChrome = LedgerSyncChrome(controller: self, ledger: ledger, onReadOnly: { [weak self] readOnly in
         guard let self else { return }
         isReadOnly = readOnly
-        bottomBar.isHidden = readOnly
-        recentChats.isAvailable = !readOnly
+        let membershipReadOnly = (try? AppServices.store.writer.read { try LedgerStore.isLedgerMembershipReadOnly($0, ledgerId: ledger.id) }) ?? true
+        bottomBar.isHidden = membershipReadOnly
+        bottomBar.showsAttachments = !readOnly
+        recentChats.isAvailable = !membershipReadOnly
+        if let fresh = try? AppServices.store.writer.read({ try Ledger.fetchOne($0, key: ledger.id) }) { ledgerDidChange(to: fresh) }
+        applyFilter(animated: false)
         setNeedsUpdateProperties()
         configureNavigationMenu()
         settlementHost?.rootView = settlementView
@@ -97,6 +101,7 @@ final class LedgerViewController: UIViewController {
         self.receiptSource = receiptSource
         self.opensSettlement = opensSettlement
         self.ledger = ledger
+        isReadOnly = ledger.archivedAt != nil
         selectedMonth = LedgerMonth.initial([], archivedAt: ledger.archivedAt, now: Date(), in: HomePicker.zone(of: ledger))
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
@@ -130,8 +135,10 @@ final class LedgerViewController: UIViewController {
     override func updateProperties() {
         super.updateProperties()
         guard bottomBar.superview === view else { return }
-        let needsSignIn = AISource.needsSignIn && !isReadOnly
-        bottomBar.notice = needsSignIn ? AISource.signInNotice : nil
+        let needsSignIn = AISource.needsSignIn
+        bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
+        bottomBar.showsAttachments = !isReadOnly
+        bottomBar.notice = needsSignIn ? AISource.signInNotice : ledger.archivedAt != nil ? String(localized: "Completed · Read-only analysis") : nil
         bottomBar.noticeAction = needsSignIn ? String(localized: "Sign In") : nil
     }
 
@@ -329,6 +336,7 @@ final class LedgerViewController: UIViewController {
     @discardableResult
     func openChat() -> ChatViewController? {
         guard let chat = try? ChatViewController(ledger: ledger) else { return nil }
+        bottomBar.focusInput(false)
         navigationController?.pushViewController(chat, animated: true)
         return chat
     }
@@ -387,7 +395,6 @@ final class LedgerViewController: UIViewController {
                 fallback,
             ])
             recentChats.onOpen = { [weak self] _ in
-                self?.bottomBar.focusInput(false)
                 self?.openChat()
             }
         }

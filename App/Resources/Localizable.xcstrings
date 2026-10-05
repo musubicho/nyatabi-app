@@ -2622,6 +2622,22 @@
         }
       }
     },
+    "Ask about expenses and balances…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出や残高について聞く…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊聊费用和余额…"
+          }
+        }
+      }
+    },
     "Ask them to open Invite and tap your name under Nearby iPhones.": {
       "localizations": {
         "ja": {
@@ -4399,6 +4415,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在聊天里提到同行人的忌口、过敏或身体状况，会记在这里，成员都能看到，任何成员都能删掉。"
+          }
+        }
+      }
+    },
+    "Completed · Read-only analysis": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了済み · 読み取り専用の分析"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 · 只读分析"
           }
         }
       }
@@ -6481,18 +6513,18 @@
         }
       }
     },
-    "Existing records can still be viewed, edited, and settled. To add expenses or plans, reopen it.": {
+    "Existing records stay available for viewing and analysis. Reopen it to add or change anything.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "既存の記録は引き続き閲覧・編集・精算できます。支出や予定を追加するには再開してください。"
+            "value": "既存の記録は引き続き閲覧・分析できます。追加や変更をするには再開してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已有记录仍可查看、修改和结算，新增消费和行程需要重新打开。"
+            "value": "已有记录仍可查看和分析。重新打开后才能新增或修改。"
           }
         }
       }
@@ -7807,18 +7839,18 @@
         }
       }
     },
-    "Its records stay and can still be edited and settled. Reopen it to add new expenses.": {
+    "Its records stay available for viewing and analysis. Reopen it to make changes.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "記録は残り、編集や精算もできます。新しい支出を追加するには再開してください。"
+            "value": "記録の閲覧や分析は引き続きできます。変更するには再開してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "记录会留下，仍可修改和结算。重新打开后再添加新消费。"
+            "value": "记录仍可查看和分析。重新打开后才能修改。"
           }
         }
       }
@@ -12209,6 +12241,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新识别"
+          }
+        }
+      }
+    },
+    "Read-only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り専用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读"
           }
         }
       }

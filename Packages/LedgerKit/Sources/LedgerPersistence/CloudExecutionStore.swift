@@ -39,7 +39,7 @@ extension LedgerStore {
                 value = try HarnessJSON.rows(db, "SELECT * FROM ledger WHERE \(accessible) AND deletedAt IS NULL AND archivedAt IS NULL ORDER BY createdAt DESC")
             case "ledgerFacts", "ledger":
                 guard let id = args.first, let ledgerId = EntityID(id) else { throw AgentStoreError.invalidMessage }
-                guard try !Self.isLedgerReadOnly(db, ledgerId: ledgerId) else { throw SyncWriteError.ledgerReadOnly }
+                guard try !Self.isLedgerMembershipReadOnly(db, ledgerId: ledgerId) else { throw SyncWriteError.ledgerReadOnly }
                 ids = [id]
                 if method == "ledgerFacts" {
                     value = orNull(try Self.harnessLedgerFacts(db, ledgerId: id))

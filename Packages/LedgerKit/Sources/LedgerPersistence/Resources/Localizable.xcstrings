@@ -1540,18 +1540,18 @@
         }
       }
     },
-    "This ledger is done. Reopen it to add expenses and plans; existing records can still be edited and settled.": {
+    "This ledger is done and read-only. Reopen it to make changes.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この帳簿は完了しています。再開すると支出や予定を追加できます。既存の記録は引き続き編集・精算できます。"
+            "value": "この帳簿は完了済みで読み取り専用です。変更するには再開してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这本账本已完成。重新打开后可以新增消费和行程，已有记录仍可修改和结算。"
+            "value": "这个账本已完成，目前为只读。重新打开后才能修改。"
           }
         }
       }

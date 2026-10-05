@@ -19,7 +19,7 @@ extension ChatViewController {
             }
             let myName = ledger.flatMap { store.myName(in: $0.id) }
             cell.contentConfiguration = BookingCardConfiguration(
-                id: message.id, state: message.proposalState ?? .dismissed, proposal: proposal, payment: payment, myName: myName,
+                id: message.id, readOnly: isReadOnlyLedger, state: message.proposalState ?? .dismissed, proposal: proposal, payment: payment, myName: myName,
                 error: cardErrors[message.id],
                 onAccept: { [weak self] in self?.acceptBooking(message) },
                 onRevise: { [weak self] in self?.revise() },

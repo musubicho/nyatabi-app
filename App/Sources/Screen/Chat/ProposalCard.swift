@@ -4,6 +4,7 @@ import UIKit
 
 struct ProposalCardConfiguration: UIContentConfiguration {
     var id: EntityID
+    var readOnly = false
     var state: ProposalState
     var preview: Result<ProposalPreview, Error>
     var placeRow: ProposalPlaceRow?
@@ -144,11 +145,13 @@ final class ProposalCardContentView: ChatCardContentView<ProposalCardConfigurati
 
     private func renderFooter() {
         let success = (try? current.preview.get()) != nil
-        let key = "\(current.state)-\(success)-\(current.accepting)"
+        let key = "\(current.readOnly)-\(current.state)-\(success)-\(current.accepting)"
         guard key != footerKey else { return }
         footerKey = key
         footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let footer: UIView = switch current.state {
+        case .pending where current.readOnly, .drafting where current.readOnly:
+            ChatCardParts.note(String(localized: "Read-only"))
         case .pending, .drafting:
             ChatCardParts.trailing([
                 ChatCardParts.button(String(localized: "Not Now"), identifier: "proposal-dismiss") { [weak self] in self?.current.onDismiss() },

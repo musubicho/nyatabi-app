@@ -255,7 +255,7 @@ final class HomeViewController: UICollectionViewController {
         var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
         configuration.backgroundColor = .clear
         configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isReadOnly else { return nil }
+            guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isMembershipReadOnly else { return nil }
             let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
                 self?.confirmDeleteLedger(row)
                 done(false)
@@ -417,7 +417,7 @@ final class HomeViewController: UICollectionViewController {
     }
 
     override func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isReadOnly else { return nil }
+        guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isMembershipReadOnly else { return nil }
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             guard let self else { return nil }
             var actions: [UIMenuElement] = [

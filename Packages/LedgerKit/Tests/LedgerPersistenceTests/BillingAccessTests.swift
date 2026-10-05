@@ -46,16 +46,36 @@ import Testing
     #expect(try store.ownedActiveLedgers().count == 4)
 }
 
-@Test func completionBlocksNewExpensesAndPlansButAllowsCorrections() throws {
+@Test func completionMakesRecordsReadOnlyUntilReopened() throws {
     let store = try LedgerStore.inMemory()
     let (ledger, me) = try store.createLedger(name: "旅行", currency: "CNY", myName: "我")
     var draft = ExpenseDraft(ledgerId: ledger.id, merchant: "午饭", occurredAt: Date(), currency: "CNY",
         lines: [LineDraft(name: "合计", amountMinor: 1200, consumers: [ConsumerDraft(me.id)])], payments: [PaymentDraft(me.id, amountMinor: 1200)])
     let expense = try store.createExpense(draft)
+    let other = try store.addParticipant(ledgerId: ledger.id, name: "Other")
+    let plan = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .sight, title: "Park"))
     try store.archiveLedger(id: ledger.id)
+    let actions = try store.writer.read { try SyncAction.fetchCount($0) }
+    #expect(try store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) })
     #expect(throws: BillingAccessError.ledgerCompleted) { try store.createExpense(draft) }
     #expect(throws: BillingAccessError.ledgerCompleted) { try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .sight, title: "公园")) }
     draft.merchant = "午饭修正"
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.updateExpense(id: expense.id, draft, expectedVersion: expense.version) }
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.deleteExpense(id: expense.id) }
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.setPlanCanceled(id: plan.id, true) }
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.addParticipant(ledgerId: ledger.id, name: "New") }
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.setLedgerDates(id: ledger.id, startsOn: "2026-10-01", endsOn: "2026-10-05") }
+    #expect(throws: BillingAccessError.ledgerCompleted) { try store.recordTransfer(ledgerId: ledger.id, from: me.id, to: other.id, amount: Money(minor: 100, currency: "CNY")) }
+    #expect(try store.editableExpense(id: expense.id).draft.merchant == "午饭")
+    #expect(try store.writer.read { try SyncAction.fetchCount($0) } == actions)
+    // Cloud analysis must still be able to read the completed ledger.
+    let read = try store.cloudLedgerRead(method: "ledgerFacts", arguments: JSONEncoder().encode([ledger.id.description]))
+    #expect(read.requirements.map(\.ledgerId) == [ledger.id.description])
+    // Global profile changes must not mutate historical participant records or fail.
+    try store.setProfileAvatar("new-avatar")
+    #expect(try store.writer.read { try Participant.fetchOne($0, key: me.id)?.avatar } == me.avatar)
+    try store.unarchiveLedger(id: ledger.id)
+    #expect(try store.writer.read { try !LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) })
     _ = try store.updateExpense(id: expense.id, draft, expectedVersion: expense.version)
     #expect(try store.editableExpense(id: expense.id).draft.merchant == "午饭修正")
 }

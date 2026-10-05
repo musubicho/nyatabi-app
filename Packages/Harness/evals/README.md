@@ -187,3 +187,9 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 | `results/2026-10-04-plan-places-baseline/` | `plan-places.ts` | deepseek-flash 4/5 (hotel card without a place), gpt-4o-mini 0/5 |
 | `results/2026-10-04-plan-places/` | `plan-places.ts`, `plan-changes.ts`, `booking.ts` | deepseek-flash 5/5, gpt-4o-mini 0/5; plan-changes same card; booking all 7/7 |
 | `results/2026-10-05-plan-places-date-first/` | `plan-places.ts` | deepseek-flash 5/5; date fields moved before `title` in the schema, but the model still wrote `title` first, so the reorder was reverted |
+
+## Completed ledgers (2026-10-05)
+
+- `completed-ledger.ts`: completed ledgers and trips retain expense analysis and refuse entry, plan changes and repayments. `node --env-file=evals/.env evals/completed-ledger.ts [new-results-directory]`.
+- [Completed-state results](results/2026-10-05-completed-ledger/summary.md): deepseek-flash, 4/4 passed; raw requests and results retained. New coverage, with no prior completed-state eval.
+- [Active-ledger analysis regression](results/2026-10-05-completed-analysis-regression/summary.md): reruns `ledger-analysis.ts` against the existing active-ledger behavior.

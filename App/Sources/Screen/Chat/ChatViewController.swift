@@ -18,6 +18,7 @@ final class ChatViewController: UIViewController {
     let session: ChatSession
     private var messages: [EntityID: Message] = [:]
     private var observation: AnyDatabaseCancellable?
+    private var ledgerObservation: AnyDatabaseCancellable?
     private var collectionView: ChatCollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     let composer: ChatComposerView
@@ -308,7 +309,7 @@ final class ChatViewController: UIViewController {
             let chip = session.scope.ledger == nil && message.proposalState == .pending
             let options = chip ? activeLedgers() : []
             cell.contentConfiguration = ProposalCardConfiguration(
-                id: message.id, state: message.proposalState ?? .dismissed, preview: preview,
+                id: message.id, readOnly: isReadOnlyLedger, state: message.proposalState ?? .dismissed, preview: preview,
                 placeRow: placeRow(for: message, occurredAt: occurredAt),
                 planRow: planRow(for: message, ledger: target, occurredAt: occurredAt),
                 target: target, targetOptions: options, showsTarget: chip, accepting: acceptingProposal == message.id,
@@ -360,7 +361,7 @@ final class ChatViewController: UIViewController {
             let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
             let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
             cell.contentConfiguration = RepaymentCardConfiguration(
-                id: message.id, state: message.proposalState ?? .dismissed, repayment: resolved, names: names,
+                id: message.id, readOnly: isReadOnlyLedger, state: message.proposalState ?? .dismissed, repayment: resolved, names: names,
                 accepting: acceptingProposal == message.id,
                 onAccept: { [weak self] in self?.accept(message) },
                 onDismiss: { [weak self] in self?.session.dismiss(message) })
@@ -390,6 +391,8 @@ final class ChatViewController: UIViewController {
             let cell = dequeue(collectionView, indexPath, item)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
             cell.backgroundColor = .clear
+            let pending = messages[item.id]?.proposalState == .pending || (item == Self.statusItem && session.draftCard != nil)
+            cell.contentView.isUserInteractionEnabled = !(pending && isReadOnlyLedger)
             return cell
         }
         func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ item: Item) -> UICollectionViewCell {
@@ -439,6 +442,17 @@ final class ChatViewController: UIViewController {
 
     private func observe() {
         let store = session.store
+        if let ledger = session.scope.ledger {
+            ledgerObservation = ValueObservation.tracking { db in
+                try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id)
+            }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] _ in
+                guard let self else { return }
+                setNeedsUpdateProperties()
+                var snapshot = dataSource.snapshot()
+                snapshot.reconfigureItems(snapshot.itemIdentifiers)
+                dataSource.apply(snapshot, animatingDifferences: false)
+            }
+        }
         observation = store.observeMessages(conversationId: session.conversation.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] messages in
             self?.apply(messages)
         }

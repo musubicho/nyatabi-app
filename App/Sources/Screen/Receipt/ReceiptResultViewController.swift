@@ -10,13 +10,14 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         var status: ReceiptStatus?
         var card: Message?
         var reply: String?
+        var readOnly = false
     }
 
     private let ledger: Ledger
     private let receiptId: EntityID
     private let store = AppServices.store
     private var recognizeOnAppear: Bool
-    private let readOnly: Bool
+    private var readOnly: Bool
     private lazy var session: ChatSession? = {
         let session = try? ChatSession(scope: .ledger(ledger))
         session?.onStreamingStateChange = { [weak self] in
@@ -60,8 +61,9 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
                     ORDER BY createdAt DESC LIMIT 1
                     """, arguments: [runId])
             }
-            return Snapshot(status: status, card: try LedgerStore.receiptProposal(db, receiptId: receiptId), reply: reply)
+            return Snapshot(status: status, card: try LedgerStore.receiptProposal(db, receiptId: receiptId), reply: reply, readOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id))
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] snapshot in
+            self?.readOnly = snapshot.readOnly
             self?.snapshot = snapshot
             self?.render()
         }
@@ -198,6 +200,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     }
 
     private func recognize() {
+        guard !readOnly else { return }
         guard !AISource.needsSignIn else { return askSignIn() }
         guard let status = snapshot.status, let session else { return }
         withAIConsent { [self] in

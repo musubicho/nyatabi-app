@@ -35,7 +35,7 @@ function toolsBlock(tools: (Pick<ToolDefinition, 'name' | 'instructions'>)[]): s
   return entries.length ? `<tools>\n${entries.join('\n')}\n</tools>` : '';
 }
 
-export function chatSystemPrompt(kind: ChatKind, webSearch = false, reference = true): string {
-  const tools = [...toolDefinitions(kind, reference), ...(webSearch ? [{ name: 'web_search', instructions: webSearchInstructions }] : [])];
-  return [common, businessScope, replyStyle, scopes[kind], toolsBlock(tools)].filter(Boolean).join('\n\n');
+export function chatSystemPrompt(kind: ChatKind, webSearch = false, reference = true, readOnly = false): string {
+  const tools = [...toolDefinitions(kind, reference, readOnly), ...(webSearch ? [{ name: 'web_search', instructions: webSearchInstructions }] : [])];
+  return [common, businessScope, replyStyle, scopes[kind], readOnly ? `This ${kind === 'trip' ? 'trip' : 'ledger'} is completed and read-only. Only analyze and explain existing records, expenses, splits, balances and trip history. Do not offer data entry, changes, bookings, new plans or recording repayments; do not create proposal cards or claim any data was changed. If asked to change records, explain that the user must reopen it in the app first. Historical pending proposal cards are not actionable while it is completed.` : '', toolsBlock(tools)].filter(Boolean).join('\n\n');
 }

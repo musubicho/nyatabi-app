@@ -48,6 +48,7 @@ const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
   ],
 };
 
-export function toolDefinitions(kind: ChatKind, reference = true): ToolDefinition[] {
-  return definitionsByKind[kind].filter(tool => reference || tool.name !== readReferenceConversationDefinition.name);
+export function toolDefinitions(kind: ChatKind, reference = true, readOnly = false): ToolDefinition[] {
+  return definitionsByKind[kind].filter(tool => (!readOnly || ['query_expenses', 'get_expense', 'calculate', 'read_reference_conversation'].includes(tool.name))
+    && (reference || tool.name !== readReferenceConversationDefinition.name));
 }

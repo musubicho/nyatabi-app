@@ -112,6 +112,7 @@ interface Context {
 
 async function validateExpense(args: Json, ledgerId: string, context: Context): Promise<void> {
   const facts = await context.reader.ledgerFacts(ledgerId);
+  if (facts?.ledger.archivedAt != null) fail('This ledger is completed and read-only. Reopen it in the app before making changes.');
   const participants = (facts?.participants ?? []).filter(p => p.deletedAt == null);
   const proposal = object(args);
   string(proposal, 'merchant');
@@ -456,6 +457,9 @@ export async function validateTool(name: string, args: unknown, context: Context
   const ledgerId = (conversation.ledgerId as string | null) ?? null;
   try {
     if (!CARD_TOOLS.has(name)) malformed();
+    if (ledgerId && (await context.reader.ledger(ledgerId))?.archivedAt != null) {
+      fail('This ledger is completed and read-only. Reopen it in the app before making changes.');
+    }
     if (scope === 'home' && name === 'propose_ledger') {
       decodeLedgerProposal(args);
       return { kind: 'ledgerProposal', targetLedgerId: null };

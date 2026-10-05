@@ -27,7 +27,7 @@ enum ChatScope {
     var placeholder: String {
         switch self {
         case .home: String(localized: "Where to, how many days, with whom…")
-        case .ledger(let ledger): ledger.isTrip ? String(localized: "Add an expense, or ask about the trip…") : String(localized: "Add an expense, like “lunch 35”")
+        case .ledger(let ledger): ledger.archivedAt != nil ? String(localized: "Ask about expenses and balances…") : ledger.isTrip ? String(localized: "Add an expense, or ask about the trip…") : String(localized: "Add an expense, like “lunch 35”")
         }
     }
 

@@ -4,6 +4,7 @@ import UIKit
 
 struct BookingCardConfiguration: UIContentConfiguration {
     var id: EntityID
+    var readOnly = false
     var state: ProposalState
     var proposal: Result<BookingProposal, Error>
     var payment: Result<ProposalPreview, Error>?
@@ -116,11 +117,13 @@ final class BookingCardContentView: ChatCardContentView<BookingCardConfiguration
     private func renderFooter() {
         let recorded = (try? current.payment?.get()).map { String(localized: "Recorded \($0.total.formatted)") }
         let accepted = [String(localized: "Plan updated"), recorded].compactMap { $0 }.joined(separator: " · ")
-        fill(footerSlot, key: "\(current.state)-\(accepted)") { footer(accepted) }
+        fill(footerSlot, key: "\(current.readOnly)-\(current.state)-\(accepted)") { footer(accepted) }
     }
 
     private func footer(_ accepted: String) -> UIView {
         switch current.state {
+        case .pending where current.readOnly, .drafting where current.readOnly:
+            return ChatCardParts.note(String(localized: "Read-only"))
         case .pending, .drafting:
             let row = ChatCardParts.trailing([
                 ChatCardParts.button(String(localized: "Change"), identifier: "booking-revise") { [weak self] in self?.current.onRevise() },

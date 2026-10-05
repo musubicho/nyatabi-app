@@ -11,7 +11,7 @@ extension ChatViewController {
             let plans = ledger.flatMap { ledger in try? session.store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) } } ?? []
             let route = ledger.flatMap { planRouteModel(message, ledger: $0) }
             cell.contentConfiguration = PlanProposalCardConfiguration(
-                id: message.id, state: message.proposalState ?? .dismissed,
+                id: message.id, readOnly: isReadOnlyLedger, state: message.proposalState ?? .dismissed,
                 proposal: Result { try PlanProposal.decode(message.payload ?? "") },
                 addedTitles: Set(plans.map { PlanProposalCardConfiguration.key($0.title) }),
                 route: route,
@@ -27,7 +27,7 @@ extension ChatViewController {
             let ledger = session.targetLedger(for: message)
             let plans = ledger.flatMap { ledger in try? session.store.writer.read { try Plan.filter(Column("ledgerId") == ledger.id.description).fetchAll($0) } } ?? []
             cell.contentConfiguration = PlanChangesCardConfiguration(
-                id: message.id, state: message.proposalState ?? .dismissed,
+                id: message.id, readOnly: isReadOnlyLedger, state: message.proposalState ?? .dismissed,
                 proposal: Result { try PlanChangeProposal.decode(message.payload ?? "") },
                 plans: plans,
                 onAccept: { [weak self] selected in self?.acceptPlanChanges(message, selected: selected) },

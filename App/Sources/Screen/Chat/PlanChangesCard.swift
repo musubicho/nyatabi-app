@@ -4,6 +4,7 @@ import UIKit
 
 struct PlanChangesCardConfiguration: UIContentConfiguration {
     var id: EntityID
+    var readOnly = false
     var state: ProposalState
     var proposal: Result<PlanChangeProposal, Error>
     var plans: [Plan]
@@ -86,17 +87,19 @@ final class PlanChangesCardContentView: ChatCardContentView<PlanChangesCardConfi
             let kind = plan?.kind ?? current.plans.first { Self.key($0.title) == key }?.kind
             rows[index].streams = current.state == .drafting
             rows[index].show(change, index: index, kind: kind ?? .other, detail: Self.detail(change, plan: plan),
-                             selectable: current.state == .pending || current.state == .drafting, selected: !unselected.contains(index))
+                             selectable: !current.readOnly && (current.state == .pending || current.state == .drafting), selected: !unselected.contains(index))
         }
         renderFooter(count: changes.count - unselected.count)
     }
 
     private func renderFooter(count: Int) {
-        let key = "\(current.state)-\(count)"
+        let key = "\(current.readOnly)-\(current.state)-\(count)"
         guard key != footerKey else { return }
         footerKey = key
         footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let footer: UIView = switch current.state {
+        case .pending where current.readOnly, .drafting where current.readOnly:
+            ChatCardParts.note(String(localized: "Read-only"))
         case .pending, .drafting:
             ChatCardParts.trailing([
                 ChatCardParts.button(String(localized: "Not Now")) { [weak self] in self?.current.onDismiss() },

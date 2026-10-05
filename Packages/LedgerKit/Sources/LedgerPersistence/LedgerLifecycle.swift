@@ -14,15 +14,15 @@ extension LedgerStore {
     }
 
     public func archiveLedger(id: EntityID) throws {
-        try updateLedger(id: id, deleted: false) { $0.archivedAt = Date() }
+        try updateLedger(id: id, deleted: false, lifecycle: true) { $0.archivedAt = Date() }
     }
 
     public func unarchiveLedger(id: EntityID) throws {
-        try updateLedger(id: id, deleted: false) { $0.archivedAt = nil }
+        try updateLedger(id: id, deleted: false, lifecycle: true) { $0.archivedAt = nil }
     }
 
     public func deleteLedger(id: EntityID) throws {
-        try updateLedger(id: id, deleted: false) { $0.deletedAt = Date() }
+        try updateLedger(id: id, deleted: false, lifecycle: true) { $0.deletedAt = Date() }
     }
 
     public func setLedgerDates(id: EntityID, startsOn: String?, endsOn: String?) throws {
@@ -40,11 +40,11 @@ extension LedgerStore {
     }
 
     public func restoreLedger(id: EntityID) throws {
-        try updateLedger(id: id, deleted: true) { $0.deletedAt = nil }
+        try updateLedger(id: id, deleted: true, lifecycle: true) { $0.deletedAt = nil }
     }
 
-    private func updateLedger(id: EntityID, deleted: Bool, _ change: (inout Ledger) -> Void) throws {
-        try syncWrite { db in
+    private func updateLedger(id: EntityID, deleted: Bool, lifecycle: Bool = false, _ change: (inout Ledger) -> Void) throws {
+        try syncWrite(allowCompletedLedgerChange: lifecycle) { db in
             guard var ledger = try Ledger.fetchOne(db, key: id.description), (ledger.deletedAt != nil) == deleted else {
                 throw LedgerLifecycleError.notFound
             }

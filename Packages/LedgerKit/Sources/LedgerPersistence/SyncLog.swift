@@ -44,7 +44,7 @@ public enum SyncLog {
         try db.execute(sql: "INSERT OR IGNORE INTO syncPending (entity, entityId) VALUES (?, ?)", arguments: [entity.rawValue, id.description])
     }
 
-    static func flush(_ db: Database, actorId: EntityID, now: Date, enforceReadOnly: Bool = true) throws {
+    static func flush(_ db: Database, actorId: EntityID, now: Date, enforceReadOnly: Bool = true, allowCompletedLedgerChange: Bool = false) throws {
         try createPending(db)
         let pending = try Row.fetchAll(db, sql: "SELECT entity, entityId FROM syncPending ORDER BY rowid")
             .compactMap { row in SyncEntity(rawValue: row["entity"]).flatMap { entity in EntityID(row["entityId"]).map { (entity, $0) } } }
@@ -56,6 +56,10 @@ public enum SyncLog {
             guard let ledgerId = ledgerId(of: entity, id, tables) else { throw SyncError.invalidAction("\(entity.rawValue) \(id) has no row") }
             if enforceReadOnly, let state = try SyncLedger.fetchOne(db, key: ledgerId.description)?.state, state != .active {
                 throw SyncWriteError.ledgerReadOnly
+            }
+            if enforceReadOnly, !(entity == .ledger && allowCompletedLedgerChange),
+               try Ledger.fetchOne(db, key: ledgerId.description)?.archivedAt != nil {
+                throw BillingAccessError.ledgerCompleted
             }
             try SyncAction(id: clock.tick(now: now, device: actorId).id, ledgerId: ledgerId, entity: entity, entityId: id,
                            payload: try encode(tables), actorId: actorId, serverSeq: nil).insert(db)
@@ -279,18 +283,18 @@ public enum SyncLog {
 }
 
 extension LedgerStore {
-    public func syncWrite<T>(_ body: (Database) throws -> T) throws -> T {
+    public func syncWrite<T>(allowCompletedLedgerChange: Bool = false, _ body: (Database) throws -> T) throws -> T {
         try writer.write { db in
             let result = try body(db)
-            try SyncLog.flush(db, actorId: actorId, now: clock())
+            try SyncLog.flush(db, actorId: actorId, now: clock(), allowCompletedLedgerChange: allowCompletedLedgerChange)
             return result
         }
     }
 
-    public func syncWrite<T: Sendable>(_ body: @escaping @Sendable (Database) throws -> T) async throws -> T {
+    public func syncWrite<T: Sendable>(allowCompletedLedgerChange: Bool = false, _ body: @escaping @Sendable (Database) throws -> T) async throws -> T {
         try await writer.write { [actorId, clock] db in
             let result = try body(db)
-            try SyncLog.flush(db, actorId: actorId, now: clock())
+            try SyncLog.flush(db, actorId: actorId, now: clock(), allowCompletedLedgerChange: allowCompletedLedgerChange)
             return result
         }
     }

@@ -22,7 +22,7 @@ final class DoneLedgersViewController: UICollectionViewController {
         var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
         configuration.backgroundColor = .clear
         configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, let row = row(at: indexPath), !row.isReadOnly else { return nil }
+            guard let self, let row = row(at: indexPath), !row.isMembershipReadOnly else { return nil }
             let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
                 self?.confirmDeleteLedger(row)
                 done(false)
@@ -96,7 +96,7 @@ final class DoneLedgersViewController: UICollectionViewController {
     }
 
     override func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isReadOnly else { return nil }
+        guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isMembershipReadOnly else { return nil }
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             UIMenu(children: [
                 UIAction(title: String(localized: "Reopen"), image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.reopen(row) },

@@ -8,7 +8,7 @@ public enum BillingAccessError: Error, Equatable, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .ledgerLimit: String(localized: "The free plan supports 2 active ledgers you created. Mark one as done, or upgrade to Pro to continue.", bundle: .module)
-        case .ledgerCompleted: String(localized: "This ledger is done. Reopen it to add expenses and plans; existing records can still be edited and settled.", bundle: .module)
+        case .ledgerCompleted: String(localized: "This ledger is done and read-only. Reopen it to make changes.", bundle: .module)
         }
     }
 }

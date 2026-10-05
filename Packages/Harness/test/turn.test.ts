@@ -342,3 +342,28 @@ test('recovery reuses a committed query even when its original ledger is no long
   const recovered = store.transcript.find(e => e.id === 'recovered:R1:1:query-1')!;
   assert.deepEqual(recovered.message, JSON.parse(saved.resultJSON));
 });
+
+test('completed ledger retains analysis, rejects stale proposals, and regains tools when reopened', async () => {
+  const context = analysisContext();
+  const facts = (await context.reader.ledgerFacts('1'))!;
+  facts.ledger.archivedAt = '2026-10-05 00:00:00.000';
+  const store = new MemoryStore('2');
+  store.begin('completed', 'Query my completed ledger.');
+  const requests: any[] = [];
+  const base = host(store, [toolCall('query_expenses', { view: 'summary' }), say('Analysis complete.')], requests);
+  const request = { runId: 'completed', conversationId: '2', scope: { ...scope, ledgerId: '1' }, model, apiKey: 'k', env: context.env, recover: false };
+  assert.deepEqual(await runTurn({ ...base, reader: context.reader }, request).result, { status: 'complete' });
+  assert.ok(requests[0].tools.every((t: any) => !t.function.name.startsWith('propose_')));
+  assert.ok(store.transcript.some(e => e.message.role === 'toolResult' && !e.message.isError));
+  const { validateTool } = await import('../src/tools/validate.ts');
+  for (const name of ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking']) {
+    const result = await validateTool(name, {}, { ...context, conversationId: '2' });
+    assert.ok('error' in result && result.error.includes('read-only'));
+  }
+  facts.ledger.archivedAt = null;
+  store.runs.get('completed')!.status = 'complete';
+  store.begin('reopened', 'What can I do now?');
+  const resumed = host(store, [say('You can add expenses.')], requests);
+  assert.deepEqual(await runTurn({ ...resumed, reader: context.reader }, { ...request, runId: 'reopened' }).result, { status: 'complete' });
+  assert.ok(requests.at(-1).tools.some((t: any) => t.function.name === 'propose_expense'));
+});

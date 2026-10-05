@@ -208,8 +208,9 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       const kind = scope.kind === 'home' ? 'home' : ledger?.startsOn != null ? 'trip' : 'ledger';
       const conversation = kind === 'home' ? null : await reader.conversation(conversationId);
       const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
-      const systemPrompt = chatSystemPrompt(kind, hasWebSearch(request.model), reference);
-      const tools = toolDefinitions(kind, reference);
+      const readOnly = ledger?.archivedAt != null;
+      const systemPrompt = chatSystemPrompt(kind, hasWebSearch(request.model), reference, readOnly);
+      const tools = toolDefinitions(kind, reference, readOnly);
       const user = (sessionId: string) => userContext(env, memory ? aboutUser(memory, sessionId) : []);
       const key = configurationKey(request.model, systemPrompt, tools);
       const plan = await compactionPlan(store, runId, env.now, Math.min(CONTEXT_TOKEN_CAP, request.model.contextWindow));

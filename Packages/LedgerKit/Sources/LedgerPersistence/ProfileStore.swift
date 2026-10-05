@@ -34,6 +34,7 @@ extension LedgerStore {
             try profile.save(db)
             let mine = try EntityID.fetchAll(db, sql: """
                 SELECT p.id FROM participant p
+                JOIN ledger l ON l.id = p.ledgerId AND l.archivedAt IS NULL AND l.deletedAt IS NULL
                 JOIN member m ON m.participantId = p.id AND m.actorId = ? AND m.deletedAt IS NULL
                 LEFT JOIN syncLedger s ON s.ledgerId = p.ledgerId
                 WHERE p.deletedAt IS NULL AND (s.state IS NULL OR s.state = 'active') AND p.avatar IS NOT ?

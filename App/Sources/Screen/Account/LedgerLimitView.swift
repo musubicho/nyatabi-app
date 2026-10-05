@@ -18,7 +18,7 @@ struct LedgerLimitView: View {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text("Or mark a ledger as done").font(.subheadline.weight(.semibold))
-                        Text("Its records stay and can still be edited and settled. Reopen it to add new expenses.")
+                        Text("Its records stay available for viewing and analysis. Reopen it to make changes.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, Spacing.xs)
@@ -55,7 +55,7 @@ struct LedgerLimitView: View {
                 catch { self.error = error.localizedDescription }
             }
         } message: { _ in
-            Text("Existing records can still be viewed, edited, and settled. To add expenses or plans, reopen it.")
+            Text("Existing records stay available for viewing and analysis. Reopen it to add or change anything.")
         }
         .sheet(isPresented: $showsStore) {
             ProStoreView { showsStore = false; dismiss() }

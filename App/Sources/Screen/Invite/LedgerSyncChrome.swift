@@ -22,13 +22,19 @@ final class LedgerSyncChrome {
     }
 
     func attach() {
-        observation = AppServices.store.observeSyncLedger(ledgerId: ledger.id).start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] in
-            self?.render($0?.state)
+        observation = ValueObservation.tracking { [ledger] db in
+            (try SyncLedger.fetchOne(db, key: ledger.id)?.state,
+             try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id))
+        }.start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] state, readOnly in
+            self?.onReadOnly(readOnly)
+            self?.render(state)
         }
     }
 
     func claimIfNeeded() {
-        guard state == .active, let controller, controller.presentedViewController == nil,
+        guard state == .active,
+              (try? AppServices.store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) == false,
+              let controller, controller.presentedViewController == nil,
               (try? AppServices.store.hasClaimed(ledgerId: ledger.id)) == false else { return }
         let sheet = UIHostingController(rootView: ClaimParticipantView(ledgerId: ledger.id, ledgerName: ledger.name) { [weak self, weak controller] name in
             controller?.dismiss(animated: true)
@@ -40,7 +46,6 @@ final class LedgerSyncChrome {
 
     private func render(_ state: SyncLedgerState?) {
         self.state = state
-        onReadOnly(state == .removed)
         guard let controller else { return }
         if state == .removed, banner == nil {
             let host = UIHostingController(rootView: ReadOnlyBanner { [weak self] in self?.discard() })
