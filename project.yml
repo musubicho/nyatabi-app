@@ -48,6 +48,7 @@ targets:
       path: App/Info.plist
       properties:
         APNsEnvironment: $(APNS_ENVIRONMENT)
+        CADisableMinimumFrameDurationOnPhone: true
         CFBundleDisplayName: Musubicho
         CFBundleName: Musubicho
         CFBundleShortVersionString: $(MARKETING_VERSION)

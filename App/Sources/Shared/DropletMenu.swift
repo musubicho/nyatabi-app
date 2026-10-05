@@ -1,4 +1,3 @@
-import SwiftUI
 import UIKit
 
 final class DropletMenu: UIView, UIGestureRecognizerDelegate {
@@ -24,12 +23,7 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         var labelDuration: TimeInterval = 0.28
         var scrimAlpha: CGFloat = 0.85
 
-        var settleTime: TimeInterval {
-            let zeta = 1 - flightBounce
-            let omega = 2 * .pi / flightDuration
-            guard zeta < 1 else { return 6.64 / omega }
-            return -log(0.01 * (1 - zeta * zeta).squareRoot()) / (zeta * omega)
-        }
+        var settleTime: TimeInterval { flightDuration }
     }
 
     private struct Droplet {
@@ -37,6 +31,8 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         let icon: UIImageView
         let label: UILabel
         let target: CGRect
+        var flight: UIViewPropertyAnimator?
+        var size: UIViewPropertyAnimator?
     }
 
     static var tuning = Tuning()
@@ -163,14 +159,29 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         return effect
     }
 
-    // Retarget live SwiftUI animations without stopping them, preserving spring velocity.
-    // Completions can still arrive for an older transition; they must not advance its phases.
-    private func animate(_ animation: Animation, changes: () -> Void, completion: (() -> Void)? = nil) {
+    // Add a new target to the running spring instead of restarting it at zero velocity.
+    // Old transition completions must not advance a superseded close/open sequence.
+    @discardableResult
+    private func animate(_ duration: TimeInterval, bounce: CGFloat? = nil,
+                         curve: UIView.AnimationCurve = .easeInOut, delay: TimeInterval = 0,
+                         retargeting current: UIViewPropertyAnimator? = nil,
+                         changes: @escaping () -> Void, completion: (() -> Void)? = nil) -> UIViewPropertyAnimator {
         let transition = transition
-        UIView.animate(animation.speed(Self.animationSpeed), changes: changes) { [weak self] in
-            guard self?.transition == transition else { return }
+        let animator: UIViewPropertyAnimator
+        if let current, current.state == .active {
+            animator = current
+        } else if let bounce {
+            animator = UIViewPropertyAnimator(duration: duration / Self.animationSpeed, dampingRatio: 1 - bounce)
+        } else {
+            animator = UIViewPropertyAnimator(duration: duration / Self.animationSpeed, curve: curve)
+        }
+        animator.addAnimations(changes)
+        animator.addCompletion { [weak self] position in
+            guard position == .end, self?.transition == transition else { return }
             completion?()
         }
+        if animator.state == .inactive { animator.startAnimation(afterDelay: delay / Self.animationSpeed) }
+        return animator
     }
 
     private func toggle() {
@@ -194,8 +205,8 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         rows.forEach { $0.isUserInteractionEnabled = true }
         let tuning = tuning
         source.alpha = 0
-        animate(.easeInOut(duration: 0.24)) { self.backgroundColor = UIColor.pageBackground.withAlphaComponent(tuning.scrimAlpha) }
-        animate(.spring(duration: 0.42, bounce: 0.3)) { self.closeButton.transform = CGAffineTransform(rotationAngle: .pi / 4) }
+        animate(0.24) { self.backgroundColor = UIColor.pageBackground.withAlphaComponent(tuning.scrimAlpha) }
+        animate(0.42, bounce: 0.3) { self.closeButton.transform = CGAffineTransform(rotationAngle: .pi / 4) }
         defer { UIAccessibility.post(notification: .screenChanged, argument: rows.first) }
 
         if UIAccessibility.isReduceMotionEnabled {
@@ -206,7 +217,7 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
                 droplet.glass.effect = nil
                 droplet.label.transform = .identity
             }
-            animate(.easeInOut(duration: 0.2)) {
+            animate(0.2) {
                 for droplet in self.droplets {
                     droplet.glass.effect = Self.glass()
                     droplet.icon.alpha = 1
@@ -217,43 +228,47 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         }
 
         if reopening {
-            animate(.easeInOut(duration: 0.2)) { self.base.transform = .identity }
+            animate(0.2) { self.base.transform = .identity }
         } else if tuning.pressSquash || tuning.baseShrink > 0 {
             let squash = tuning.pressSquash ? (1.12, 0.86, 0.95, 1.06) : (1, 1, 1, 1)
             let shrink = 1 - tuning.baseShrink
             let recover = 1 - tuning.baseShrink / 2
-            animate(.easeInOut(duration: 0.42 * 0.25)) {
+            animate(0.42 * 0.25) {
                 self.base.transform = CGAffineTransform(scaleX: squash.0 * shrink, y: squash.1 * shrink)
             } completion: {
-                self.animate(.easeInOut(duration: 0.42 * 0.35)) {
+                self.animate(0.42 * 0.35) {
                     self.base.transform = CGAffineTransform(scaleX: squash.2 * recover, y: squash.3 * recover)
                 } completion: {
-                    self.animate(.easeInOut(duration: 0.42 * 0.4)) { self.base.transform = .identity }
+                    self.animate(0.42 * 0.4) { self.base.transform = .identity }
                 }
             }
         }
-        animate(.easeIn(duration: tuning.spacingRelax).delay(reopening ? 0 : tuning.spacingHold)) {
+        animate(tuning.spacingRelax, curve: .easeIn, delay: reopening ? 0 : tuning.spacingHold) {
             self.container.effect = Self.containerEffect(spacing: tuning.restingSpacing)
         }
-        for droplet in droplets {
+        for (index, droplet) in droplets.enumerated() {
             let glass = droplet.glass, target = droplet.target
-            animate(.spring(duration: tuning.flightDuration, bounce: Double(tuning.flightBounce))) { glass.center = CGPoint(x: target.midX, y: target.midY) }
-            animate(.spring(duration: tuning.sizeDuration, bounce: Double(tuning.sizeBounce))) { glass.bounds.size = target.size }
+            droplets[index].flight = animate(tuning.flightDuration, bounce: tuning.flightBounce, retargeting: droplet.flight) { glass.center = CGPoint(x: target.midX, y: target.midY) }
+            droplets[index].size = animate(tuning.sizeDuration, bounce: tuning.sizeBounce, retargeting: droplet.size) {
+                glass.bounds.size = target.size
+                // Keep capsule geometry in the same transaction as its bounds animation.
+                glass.layoutIfNeeded()
+            }
             if reopening {
-                animate(.spring(duration: tuning.sizeDuration, bounce: Double(tuning.sizeBounce))) { glass.transform = .identity }
+                animate(tuning.sizeDuration, bounce: tuning.sizeBounce) { glass.transform = .identity }
             } else if tuning.stretch {
-                animate(.easeInOut(duration: tuning.flightDuration * 0.3)) {
+                animate(tuning.flightDuration * 0.3) {
                     glass.transform = CGAffineTransform(scaleX: 0.84, y: 1.2)
                 } completion: {
-                    self.animate(.easeInOut(duration: tuning.flightDuration * 0.35)) {
+                    self.animate(tuning.flightDuration * 0.35) {
                         glass.transform = CGAffineTransform(scaleX: 1.08, y: 0.94)
                     } completion: {
-                        self.animate(.easeInOut(duration: tuning.flightDuration * 0.35)) { glass.transform = .identity }
+                        self.animate(tuning.flightDuration * 0.35) { glass.transform = .identity }
                     }
                 }
             }
-            animate(.easeInOut(duration: 0.16).delay(reopening ? 0 : tuning.iconDelay)) { droplet.icon.alpha = 1 }
-            animate(.easeOut(duration: tuning.labelDuration).delay(reopening ? 0 : max(0, tuning.settleTime + tuning.labelOffset))) {
+            animate(0.16, delay: reopening ? 0 : tuning.iconDelay) { droplet.icon.alpha = 1 }
+            animate(tuning.labelDuration, curve: .easeOut, delay: reopening ? 0 : max(0, tuning.settleTime + tuning.labelOffset)) {
                 droplet.label.alpha = 1
                 droplet.label.transform = .identity
             }
@@ -270,16 +285,16 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         isUserInteractionEnabled = completion == nil
         rows.forEach { $0.isUserInteractionEnabled = false }
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        animate(.easeInOut(duration: 0.09)) {
+        animate(0.09) {
             for droplet in self.droplets {
                 droplet.label.alpha = 0
                 droplet.label.transform = CGAffineTransform(translationX: self.shift, y: 0)
                 droplet.icon.alpha = 0
             }
         }
-        animate(.spring(duration: 0.36, bounce: 0.2)) { self.closeButton.transform = .identity }
-        animate(.easeInOut(duration: 0.2)) { self.base.transform = .identity }
-        animate(.easeInOut(duration: 0.24).delay(reduceMotion ? 0 : 0.14)) { self.backgroundColor = .clear }
+        animate(0.36, bounce: 0.2) { self.closeButton.transform = .identity }
+        animate(0.2) { self.base.transform = .identity }
+        animate(0.24, delay: reduceMotion ? 0 : 0.14) { self.backgroundColor = .clear }
         let finish = {
             self.transition += 1
             self.source.alpha = 1
@@ -287,25 +302,32 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
             completion?()
         }
         if reduceMotion {
-            animate(.easeInOut(duration: 0.2)) { self.droplets.forEach { $0.glass.effect = nil } } completion: { finish() }
+            animate(0.2) { self.droplets.forEach { $0.glass.effect = nil } } completion: { finish() }
             return
         }
-        animate(.easeInOut(duration: 0.2)) { self.container.effect = Self.containerEffect(spacing: self.tuning.flightSpacing) }
-        animate(.spring(duration: 0.3, bounce: 0)) {
-            for droplet in self.droplets {
-                droplet.glass.center = CGPoint(x: self.start.midX, y: self.start.midY)
-                droplet.glass.bounds.size = self.start.size
-                droplet.glass.transform = .identity
-            }
-        } completion: {
-            self.animate(.easeOut(duration: 0.1)) {
+        animate(0.2) { self.container.effect = Self.containerEffect(spacing: self.tuning.flightSpacing) }
+        var remaining = droplets.count * 2
+        let arrived = {
+            remaining -= 1
+            guard remaining == 0 else { return }
+            self.animate(0.1, curve: .easeOut) {
                 self.droplets.forEach { $0.glass.transform = CGAffineTransform(scaleX: 0.01, y: 0.01) }
                 self.base.transform = CGAffineTransform(scaleX: 1.06, y: 1.06)
             } completion: {
-                self.animate(.easeOut(duration: 0.1)) {
+                self.animate(0.1, curve: .easeOut) {
                     self.base.transform = .identity
                 } completion: { finish() }
             }
+        }
+        for (index, droplet) in droplets.enumerated() {
+            droplets[index].flight = animate(0.3, bounce: 0, retargeting: droplet.flight) {
+                droplet.glass.center = CGPoint(x: self.start.midX, y: self.start.midY)
+            } completion: { arrived() }
+            droplets[index].size = animate(0.3, bounce: 0, retargeting: droplet.size) {
+                droplet.glass.bounds.size = self.start.size
+                droplet.glass.transform = .identity
+                droplet.glass.layoutIfNeeded()
+            } completion: { arrived() }
         }
     }
 }
