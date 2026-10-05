@@ -11045,9 +11045,6 @@
         }
       }
     },
-    "Nyatabi": {
-      "shouldTranslate": false
-    },
     "Nyatabi Cloud": {
       "localizations": {
         "ja": {
