@@ -65,10 +65,10 @@ enum DebugSeed {
 
         let shared: [Row] = [
             Row(date: date(9, 15, 15), endsAt: date(9, 18, 10), merchant: "Airbnb 东京·墨田区 3晚", payer: willow, amount: 34697, currency: "USD", consumers: four, note: "确认码 HMDEMO0001", category: "lodging", place: seedPlace("airbnb-tokyo", "Airbnb 东京·墨田区", 35.6885, 139.8088, category: "lodging")),
-            Row(date: date(9, 18), endsAt: date(9, 21), merchant: "TOYOTA 租车 热海站店 3天", payer: willow, amount: 37950, currency: "JPY", consumers: four, note: "予約番号 12345678900", category: "transit", place: seedPlace("toyota-atami", "TOYOTA レンタカー 熱海駅前店", 35.1036, 139.0775, category: "transit")),
+            Row(date: date(9, 18), endsAt: date(9, 21), merchant: "TOYOTA 租车 热海站店 3天", payer: willow, amount: 37950, currency: "JPY", consumers: four, note: "予約番号 12345678900", category: "driving", place: seedPlace("toyota-atami", "TOYOTA レンタカー 熱海駅前店", 35.1036, 139.0775, category: "driving")),
             Row(date: date(9, 21, 15), endsAt: date(9, 24, 10), merchant: "Airbnb 京都·下京区 3晚", payer: willow, amount: 71046, currency: "USD", consumers: four, note: "确认码 HMDEMO0002", category: "lodging", place: seedPlace("airbnb-kyoto", "Airbnb 京都·下京区", 35.0023, 135.7666, category: "lodging")),
-            Row(date: date(9, 15, 8), merchant: "机票 去程", payer: innei, amount: 269800, currency: "CNY", consumers: two, note: "仅 innei+百合 2 人分", category: "transit"),
-            Row(date: date(9, 25, 14, 59), merchant: "机票 回程", payer: innei, amount: 187600, currency: "CNY", consumers: two, note: "仅 innei+百合 2 人分", category: "transit"),
+            Row(date: date(9, 15, 8), merchant: "机票 去程", payer: innei, amount: 269800, currency: "CNY", consumers: two, note: "仅 innei+百合 2 人分", category: "flights"),
+            Row(date: date(9, 25, 14, 59), merchant: "机票 回程", payer: innei, amount: 187600, currency: "CNY", consumers: two, note: "仅 innei+百合 2 人分", category: "flights"),
             Row(date: date(9, 18, 15), endsAt: date(9, 20, 10), merchant: "Airbnb 伊东设计师公寓 301 2晚", payer: willow, amount: 52523, currency: "USD", consumers: four, note: "确认码 HMDEMO0003", category: "lodging", place: seedPlace("airbnb-ito", "Airbnb 伊东设计师公寓 301", 34.9692, 139.1014, category: "lodging")),
             Row(date: date(9, 20, 15), endsAt: date(9, 21, 10), merchant: "石花海別邸 海うさぎ 1晚", payer: willow, amount: 86603, currency: "USD", consumers: four, note: "1 间双床房", category: "lodging", place: seedPlace("sekkaiso", "石花海別邸 海うさぎ", 34.7668, 139.0380, category: "lodging")),
             Row(date: date(9, 19, 19), merchant: "晚餐 吃鱼", payer: innei, amount: 5460, currency: "JPY", consumers: two, note: "仅 innei+百合 2 人分", category: "food"),

@@ -99,7 +99,7 @@ struct JourneyExpenseRow: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             Button { onSelect(.expense(row.id)) } label: {
                 TileRow(row.merchant, subtitle: row.placeId.flatMap { model.places[$0]?.name },
-                        symbol: CategoryStyle.symbol(for: row.category), color: Color(uiColor: CategoryStyle.color(for: row.category))) {
+                        symbol: CategoryStyle.symbol(for: row.category, merchant: row.merchant), color: Color(uiColor: CategoryStyle.color(for: row.category))) {
                     Text(row.total.formatted).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(.primary)
                 }

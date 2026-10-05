@@ -62,6 +62,8 @@ struct MusubiIcon: View {
         case "tag.fill": "musubi-other"
         case "bus.fill": "musubi-bus"
         case "building.columns.fill": "musubi-sight"
+        case "creditcard.fill": "musubi-topup"
+        case "arrow.left.arrow.right": "musubi-transfer"
         default: nil
         }
     }

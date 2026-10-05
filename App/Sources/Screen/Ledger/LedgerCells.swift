@@ -8,11 +8,8 @@ struct ExpenseRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            Image(decorative: row.kind == .transfer ? "musubi-transfer" : CategoryStyle.illustration(for: row.category))
-                .resizable()
-                .scaledToFit()
-                .frame(width: 32, height: 32)
-                .accessibilityHidden(true)
+            IconTile(symbol: row.kind == .transfer ? "arrow.left.arrow.right" : CategoryStyle.symbol(for: row.category, merchant: row.merchant),
+                     color: Color(uiColor: CategoryStyle.color(for: row.category)))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                     Text(row.merchant).font(.body.weight(.medium)).lineLimit(1)

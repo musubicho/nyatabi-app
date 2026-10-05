@@ -130,7 +130,7 @@ struct LinkedExpenseRowView: View {
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            MusubiIcon(symbol: CategoryStyle.symbol(for: row.category), size: 18)
+            MusubiIcon(symbol: CategoryStyle.symbol(for: row.category, merchant: row.merchant), size: 18)
                 .frame(width: 20, height: 20)
                 .background(MusubiIcon.tileBackground, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .accessibilityHidden(true)

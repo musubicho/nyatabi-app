@@ -2,8 +2,14 @@ import LedgerDomain
 import UIKit
 
 enum CategoryStyle {
-    static func symbol(for category: String?) -> String {
-        CategoryPresets.preset(for: category)?.symbol ?? "tag.fill"
+    private static let topUpWords = ["充值", "储值", "チャージ", "top up", "top-up", "topup", "recharge"]
+
+    static func symbol(for category: String?, merchant: String? = nil) -> String {
+        let preset = CategoryPresets.preset(for: category)
+        if preset?.id == "transit", let merchant, topUpWords.contains(where: { merchant.localizedCaseInsensitiveContains($0) }) {
+            return "creditcard.fill"
+        }
+        return preset?.symbol ?? "tag.fill"
     }
 
     static func illustration(for category: String?) -> String {

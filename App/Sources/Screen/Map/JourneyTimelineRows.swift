@@ -171,7 +171,7 @@ struct JourneyPlanDetails: View {
             ForEach(model.linkedExpenses(plan.id)) { row in
                 Button { onExpense(row) } label: {
                     HStack(spacing: Spacing.s) {
-                        IconTile(symbol: CategoryStyle.symbol(for: row.category), color: Color(uiColor: CategoryStyle.color(for: row.category)))
+                        IconTile(symbol: CategoryStyle.symbol(for: row.category, merchant: row.merchant), color: Color(uiColor: CategoryStyle.color(for: row.category)))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.merchant).font(.subheadline)
                             if let own = row.placeId.flatMap({ model.places[$0] }), own.id != place?.id {
