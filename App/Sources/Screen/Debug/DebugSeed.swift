@@ -18,7 +18,7 @@ enum DebugSeed {
 
     static func reset(_ store: LedgerStore) throws {
         try store.writer.write { db in
-            for table in ["action", "message", "conversation", "exchangeRate", "journalEntry", "journalTx", "lineConsumer", "expensePayment", "expenseLine", "expense", "place", "transfer", "member", "participant", "ledger"] {
+            for table in ["action", "message", "conversation", "exchangeRate", "journalEntry", "journalTx", "lineConsumer", "expensePayment", "expenseLine", "expense", "plan", "place", "transfer", "member", "participant", "ledger"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
         }
@@ -39,7 +39,8 @@ enum DebugSeed {
         let proExpiresAt = try store.writer.read { try Date.fetchOne($0, sql: "SELECT proExpiresAt FROM billingAccess WHERE id = 1") }
         try store.setBillingAccess(proExpiresAt: .distantFuture)
         defer { try? store.setBillingAccess(proExpiresAt: proExpiresAt) }
-        let (ledger, innei) = try store.createLedger(name: "日本旅行 2026.09", currency: "JPY", settlementCurrency: "CNY", myName: "innei")
+        let (ledger, innei) = try store.createLedger(name: "日本旅行 2026.09", currency: "JPY", settlementCurrency: "CNY", startsOn: "2026-09-15", endsOn: "2026-09-25", myName: "innei")
+        try store.setLedgerTimeZone(id: ledger.id, timeZone: tokyo.identifier)
         let willow = try store.addParticipant(ledgerId: ledger.id, name: "willow")
         let nuka = try store.addParticipant(ledgerId: ledger.id, name: "nuka")
         let razumi = try store.addParticipant(ledgerId: ledger.id, name: "razumi")
@@ -63,25 +64,25 @@ enum DebugSeed {
         }
 
         let shared: [Row] = [
-            Row(date: date(9, 15, 15), endsAt: date(9, 18, 10), merchant: "Airbnb 东京·墨田区 3晚", payer: willow, amount: 34697, currency: "USD", consumers: four, note: "确认码 HMDEMO0001", category: "lodging", place: seedPlace("airbnb-tokyo", "Airbnb 东京·墨田区", 35.7101, 139.8107, category: "lodging")),
+            Row(date: date(9, 15, 15), endsAt: date(9, 18, 10), merchant: "Airbnb 东京·墨田区 3晚", payer: willow, amount: 34697, currency: "USD", consumers: four, note: "确认码 HMDEMO0001", category: "lodging", place: seedPlace("airbnb-tokyo", "Airbnb 东京·墨田区", 35.6885, 139.8088, category: "lodging")),
             Row(date: date(9, 18), endsAt: date(9, 21), merchant: "TOYOTA 租车 热海站店 3天", payer: willow, amount: 37950, currency: "JPY", consumers: four, note: "予約番号 12345678900", category: "transit", place: seedPlace("toyota-atami", "TOYOTA レンタカー 熱海駅前店", 35.1036, 139.0775, category: "transit")),
-            Row(date: date(9, 21, 15), endsAt: date(9, 24, 10), merchant: "Airbnb 京都·下京区 3晚", payer: willow, amount: 71046, currency: "USD", consumers: four, note: "确认码 HMDEMO0002", category: "lodging", place: seedPlace("airbnb-kyoto", "Airbnb 京都·下京区", 34.9968, 135.7590, category: "lodging")),
+            Row(date: date(9, 21, 15), endsAt: date(9, 24, 10), merchant: "Airbnb 京都·下京区 3晚", payer: willow, amount: 71046, currency: "USD", consumers: four, note: "确认码 HMDEMO0002", category: "lodging", place: seedPlace("airbnb-kyoto", "Airbnb 京都·下京区", 35.0023, 135.7666, category: "lodging")),
             Row(date: date(9, 15, 8), merchant: "机票 去程", payer: innei, amount: 269800, currency: "CNY", consumers: two, note: "仅 innei+百合 2 人分", category: "transit"),
-            Row(date: date(9, 24, 18), merchant: "机票 回程", payer: innei, amount: 187600, currency: "CNY", consumers: two, note: "仅 innei+百合 2 人分", category: "transit"),
-            Row(date: date(9, 18, 15), endsAt: date(9, 20, 10), merchant: "Airbnb 伊东设计师公寓 301 2晚", payer: willow, amount: 52523, currency: "USD", consumers: four, note: "确认码 HMDEMO0003", category: "lodging", place: seedPlace("airbnb-ito", "Airbnb 伊东设计师公寓 301", 34.9659, 139.1019, category: "lodging")),
-            Row(date: date(9, 20, 15), endsAt: date(9, 21, 10), merchant: "石花海別邸 海うさぎ 1晚", payer: willow, amount: 86603, currency: "USD", consumers: four, note: "1 间双床房", category: "lodging", place: seedPlace("sekkaiso", "石花海別邸 海うさぎ", 34.9143, 139.1340, category: "lodging")),
+            Row(date: date(9, 25, 14, 59), merchant: "机票 回程", payer: innei, amount: 187600, currency: "CNY", consumers: two, note: "仅 innei+百合 2 人分", category: "transit"),
+            Row(date: date(9, 18, 15), endsAt: date(9, 20, 10), merchant: "Airbnb 伊东设计师公寓 301 2晚", payer: willow, amount: 52523, currency: "USD", consumers: four, note: "确认码 HMDEMO0003", category: "lodging", place: seedPlace("airbnb-ito", "Airbnb 伊东设计师公寓 301", 34.9692, 139.1014, category: "lodging")),
+            Row(date: date(9, 20, 15), endsAt: date(9, 21, 10), merchant: "石花海別邸 海うさぎ 1晚", payer: willow, amount: 86603, currency: "USD", consumers: four, note: "1 间双床房", category: "lodging", place: seedPlace("sekkaiso", "石花海別邸 海うさぎ", 34.7668, 139.0380, category: "lodging")),
             Row(date: date(9, 19, 19), merchant: "晚餐 吃鱼", payer: innei, amount: 5460, currency: "JPY", consumers: two, note: "仅 innei+百合 2 人分", category: "food"),
-            Row(date: date(9, 20, 14), merchant: "伊豆高原 猫咪博物馆", payer: innei, amount: 5600, currency: "JPY", consumers: four, note: "4人门票", category: "tickets", place: seedPlace("izu-cat-museum", "伊豆高原 猫の博物館", 34.8980, 139.1287, category: "tickets")),
+            Row(date: date(9, 20, 14), merchant: "伊豆高原 猫咪博物馆", payer: innei, amount: 5600, currency: "JPY", consumers: four, note: "4人门票", category: "tickets", place: seedPlace("izu-cat-museum", "伊豆高原 猫の博物館", 34.8975, 139.1074, category: "tickets")),
             Row(date: date(9, 20, 19), merchant: "晚餐 拉面居酒屋", payer: nuka, amount: 5200, currency: "JPY", consumers: four, category: "food"),
             Row(date: date(9, 21, 10), merchant: "热海布丁", payer: innei, amount: 1800, currency: "JPY", consumers: four, note: "特制焦糖布丁 4个，现金支付找零¥500", method: "cash", category: "food", place: seedPlace("atami-purin", "熱海プリン", 35.1025, 139.0758, category: "food")),
             Row(date: date(9, 18, 20, 4), merchant: "五味八珍 ラスカ热海店", payer: willow, amount: 3135, currency: "JPY", consumers: two, note: "热海站前 ラスカ热海，百合垫付", category: "food", place: seedPlace("gomihachichin", "五味八珍 ラスカ熱海店", 35.1040, 139.0776, category: "food")),
             Row(date: date(9, 21, 19), merchant: "麺屋 猪一", payer: willow, amount: 9700, currency: "JPY", consumers: four, note: "京都・四条", category: "food", place: seedPlace("menya-inoichi", "麺屋 猪一", 35.0036, 135.7663, category: "food")),
-            Row(date: date(9, 22, 12), merchant: "新潟カツ丼タレカツ 京都本店", payer: innei, amount: 1950, currency: "JPY", consumers: two, note: "猪排饭，与百合 2人分", category: "food", place: seedPlace("tarekatsu", "新潟カツ丼 タレカツ 京都本店", 35.0065, 135.7678, category: "food")),
+            Row(date: date(9, 22, 18, 59), merchant: "新潟カツ丼タレカツ 京都本店", payer: innei, amount: 1950, currency: "JPY", consumers: two, note: "猪排饭，与百合 2人分", category: "food", place: seedPlace("tarekatsu", "新潟カツ丼 タレカツ 京都本店", 35.0065, 135.7678, category: "food")),
             Row(date: date(9, 21, 12, 43), merchant: "新干线 热海→京都", payer: nuka, amount: 49960, currency: "JPY", consumers: four, note: "こだま823 熱海12:43発 + のぞみ259 名古屋14:41発", category: "transit", place: seedPlace("atami-station", "新幹線 熱海駅", 35.1037, 139.0778, category: "transit")),
             Row(date: date(9, 17, 15), merchant: "teamLab Planets TOKYO", payer: nuka, amount: 18400, currency: "JPY", consumers: four, note: "nuka 信用卡垫付", method: "card", category: "tickets", place: seedPlace("teamlab-planets", "teamLab Planets TOKYO", 35.6491, 139.7898, category: "tickets")),
             Row(date: date(9, 23, 12), merchant: "北極星 四条河原町店", payer: innei, amount: 4190, currency: "JPY", consumers: two, note: "カレーオムライス+ビーフオムライス+エビフライセット+フルーツミックスアイス；现金¥10,200 找零¥6,010", method: "cash", category: "food"),
             Row(date: date(9, 23, 10), merchant: "白狐守", payer: innei, amount: 2000, currency: "JPY", consumers: two, note: "御守 2 个，各 ¥1,000", category: "shopping"),
-            Row(date: date(9, 23, 11), merchant: "伏見稲荷 参道茶屋", payer: innei, amount: 2620, currency: "JPY", consumers: [], note: "手写小票；innei 现金垫付", method: "cash", category: "food",
+            Row(date: date(9, 23, 15, 59), merchant: "伏見稲荷 参道茶屋", payer: innei, amount: 2620, currency: "JPY", consumers: [], note: "手写小票；innei 现金垫付", method: "cash", category: "food",
                 lines: [LineDraft(name: "そば", amountMinor: 1600, consumers: [ConsumerDraft(willow.id)]),
                         LineDraft(name: "抹茶ミルク金時", amountMinor: 1020, consumers: [ConsumerDraft(innei.id)])]),
             Row(date: date(9, 23, 19), merchant: "麵屋優光", payer: innei, amount: 2580, currency: "JPY", consumers: [], note: "晚上吃面；innei 垫付整单", category: "food",
@@ -109,6 +110,7 @@ enum DebugSeed {
             Row(date: date(9, 22, 18, 30), merchant: "Sanrio Gallery 京都店", payer: innei, amount: 1100, currency: "JPY", consumers: mine, note: "サンリオ グッズ，含税10%", category: "shopping", place: seedPlace("sanrio-kyoto", "Sanrio Gallery 京都店", 35.0033, 135.7672, phone: "075-229-6955", category: "shopping")),
         ]
 
+        var linked: [String: DebugSeedTrip.Linked] = [:]
         for row in shared + personal {
             let expense = try store.createExpense(ExpenseDraft(
                 ledgerId: ledger.id, merchant: row.merchant, note: row.note, category: row.category,
@@ -116,11 +118,13 @@ enum DebugSeed {
                 lines: row.lines ?? [LineDraft(name: row.merchant, amountMinor: row.amount, consumers: row.consumers)],
                 payments: [PaymentDraft(row.payer.id, amountMinor: row.amount, method: row.method)]
             ))
+            linked[row.merchant] = (expense.id, row.place)
             if let place = row.place {
                 try store.setExpensePlace(expenseId: expense.id, candidate: place)
             }
         }
         try store.setRates(ledgerId: ledger.id, ["USD": Decimal(string: "6.71")!, "JPY": Decimal(string: "0.043")!], source: .manual)
+        try DebugSeedTrip.seed(store, ledgerId: ledger.id, expenses: linked)
         try DebugSeedGuests.seed(store)
     }
 }

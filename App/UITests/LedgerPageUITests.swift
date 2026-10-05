@@ -83,10 +83,7 @@ final class LedgerPageUITests: XCTestCase {
         app.launch()
         let navigation = app.navigationBars["日本旅行 2026.09"]
         XCTAssertTrue(navigation.waitForExistence(timeout: 20), "the faded title should still identify the screen for accessibility")
-        // The fixture's expenses are in September; keep this check independent of the current month.
-        let previous = app.buttons["month-previous"]
-        for _ in 0..<24 where !app.staticTexts["机票 回程"].exists && previous.isEnabled { previous.tap() }
-        XCTAssertTrue(app.staticTexts["机票 回程"].exists)
+        XCTAssertTrue(any(app, "label CONTAINS %@", "去程航班").waitForExistence(timeout: 10), "the trip journey should open on day 1")
         keep(app, "navigation-header-visible")
         app.swipeUp()
         XCTAssertTrue(navigation.exists, "scrolling must not replace the navigation title")
