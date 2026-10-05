@@ -58,7 +58,7 @@ final class HomeHeroView: UIView, UIContentView {
     private let endSpacer = UIView()
     private let write = UIButton(configuration: .glass())
     private let scan = UIButton(configuration: .glass())
-    private let primary = UIButton(configuration: .borderedProminent())
+    private let primary = UIButton(configuration: .prominentGlass())
     private let actions = UIStackView()
 
     private var onScan: (ReceiptSource) -> Void = { _ in }
@@ -327,7 +327,7 @@ final class HomeHeroView: UIView, UIContentView {
         actions.isHidden = faces.isHidden && write.isHidden && primary.isHidden
         Self.style(write, title: String(localized: "Add Expense"), kind: .glass)
         Self.style(scan, title: String(localized: "Scan Receipt"), kind: mode == .ledger || mode == .live ? .prominent : .glass, image: Self.receipt)
-        Self.style(primary, title: primaryTitle ?? "", kind: .filled)
+        Self.style(primary, title: primaryTitle ?? "", kind: .prominent)
     }
 
     private func renderLedger(_ row: HomeRow) {
@@ -463,14 +463,13 @@ final class HomeHeroView: UIView, UIContentView {
         return UIFont(descriptor: descriptor, size: size)
     }
 
-    private enum Kind { case glass, prominent, filled }
+    private enum Kind { case glass, prominent }
     private static let receipt = MusubiIcon.uiImage(for: "camera.fill")?.preparingThumbnail(of: CGSize(width: 18, height: 18))?.withRenderingMode(.alwaysTemplate)
 
     private static func style(_ button: UIButton, title: String, kind: Kind, image: UIImage? = nil) {
         var config: UIButton.Configuration = switch kind {
         case .glass: .glass()
         case .prominent: .prominentGlass()
-        case .filled: .borderedProminent()
         }
         config.cornerStyle = .capsule
         config.buttonSize = .small
