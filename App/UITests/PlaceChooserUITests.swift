@@ -3,6 +3,41 @@ import XCTest
 final class PlaceChooserUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
+    @MainActor func testExpenseSheetKeepsFirstPlaceChooserOpen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-debug-seed", "-debug-open", "open-ledger:周末聚餐",
+                               "-developer.sandbox", "YES", "-onboarded", "YES", "-account-signed-out",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let search = app.textFields["Search merchants, places, members"]
+        XCTAssertTrue(search.waitForExistence(timeout: 20), app.debugDescription)
+        search.tap()
+        search.typeText("喜茶\n")
+        let expense = app.cells.containing(NSPredicate(format: "label CONTAINS %@", "喜茶")).firstMatch
+        XCTAssertTrue(expense.waitForExistence(timeout: 20))
+        expense.tap()
+        XCTAssertTrue(app.navigationBars["Expense Details"].waitForExistence(timeout: 10))
+        let addPlace = app.buttons["Add Place"]
+        for _ in 0..<5 where !addPlace.isHittable { app.swipeUp() }
+        XCTAssertTrue(addPlace.isHittable)
+        addPlace.tap()
+
+        let chooser = app.navigationBars["Choose Place"]
+        XCTAssertTrue(chooser.waitForExistence(timeout: 10))
+        XCTAssertFalse(chooser.waitForNonExistence(timeout: 3), "The first place chooser dismissed itself")
+        chooser.buttons["Close"].tap()
+        XCTAssertTrue(addPlace.waitForExistence(timeout: 5))
+        addPlace.tap()
+        let name = app.textFields["place-pin-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        let current = (name.value as? String) ?? ""
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + "Expense Test Spot")
+        app.buttons["place-use"].tap()
+        XCTAssertTrue(app.staticTexts["Expense Test Spot"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Expense Details"].exists)
+    }
+
     @MainActor func testPinModeHandsTheNamedSpotBackToThePlanForm() {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-open", "open-journey-map", "-developer.sandbox", "YES",

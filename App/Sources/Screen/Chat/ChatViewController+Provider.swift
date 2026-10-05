@@ -72,9 +72,10 @@ extension ChatViewController {
             composer.noticeAction = String(localized: "Sign In")
             composer.isEnabled = true
         } else {
-            let unavailable = AISource.unavailableReason ?? (session.cloud?.isUnavailable == true ? String(localized: "AI is temporarily unavailable") : nil)
+            let setupReason = AISource.unavailableReason
+            let unavailable = setupReason ?? (session.cloud?.isUnavailable == true ? String(localized: "AI is temporarily unavailable") : nil)
             composer.notice = unavailable ?? quotaNotice ?? (completed ? String(localized: "Completed · Read-only analysis") : nil)
-            composer.noticeAction = nil
+            composer.noticeAction = setupReason != nil ? String(localized: "Settings") : nil
             composer.isEnabled = unavailable == nil
         }
         if AISource.current == .lobehub {

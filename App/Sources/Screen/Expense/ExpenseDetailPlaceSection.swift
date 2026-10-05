@@ -4,16 +4,12 @@ import MapKit
 import SwiftUI
 
 struct ExpensePlaceSection: View {
-    var expenseId: EntityID
-    var ledgerId: EntityID
-    var occurredAt: Date
     var place: Place?
     var placeQuery: String?
     var isReadOnly: Bool
     var onOpenMap: (EntityID) -> Void
-
-    @State private var errorMessage: String?
-    @State private var searchRequest: PlaceSearchRequest?
+    var onSearch: (PlaceSearchRequest) -> Void
+    var onRemove: () -> Void
 
     var body: some View {
         Section("Place") {
@@ -34,9 +30,9 @@ struct ExpensePlaceSection: View {
                         .accessibilityLabel("Directions Here")
                         Menu {
                             Button("Change Place", systemImage: "arrow.2.squarepath") {
-                                searchRequest = .name(place.name)
+                                onSearch(.name(place.name))
                             }
-                            Button("Remove Place", systemImage: "trash", role: .destructive) { removePlace() }
+                            Button("Remove Place", systemImage: "trash", role: .destructive, action: onRemove)
                         } label: {
                             Image(systemName: "ellipsis")
                                 .foregroundStyle(.primary)
@@ -50,11 +46,11 @@ struct ExpensePlaceSection: View {
                 }
                 .padding(.vertical, Spacing.xs)
             } else if let hint = decodedHint {
-                Button("Search for Place Again", systemImage: "magnifyingglass") { searchRequest = .hint(hint) }
+                Button("Search for Place Again", systemImage: "magnifyingglass") { onSearch(.hint(hint)) }
                     .disabled(isReadOnly)
             } else {
                 Button {
-                    searchRequest = .name("")
+                    onSearch(.name(""))
                 } label: {
                     Label { Text("Add Place") } icon: {
                         MusubiIcon(symbol: "mappin.and.ellipse", size: 20)
@@ -62,22 +58,6 @@ struct ExpensePlaceSection: View {
                 }
                 .disabled(isReadOnly)
             }
-        }
-        .alert("Couldn't update the place", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("OK", role: .cancel) { errorMessage = nil }
-        } message: { Text(errorMessage ?? "") }
-        .sheet(item: $searchRequest) { request in
-            PlaceResultsSheet(
-                initialHint: request.hint,
-                initialCoordinate: place.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) },
-                startRegion: { await PlaceSearch.destinationRegion(ledgerId: ledgerId, date: occurredAt) },
-                search: { hint in await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: occurredAt, expenseId: expenseId) },
-                onSelect: { candidate in
-                    // Clear the request before the store refreshes the hosting view.
-                    searchRequest = nil
-                    setPlace(candidate)
-                }
-            )
         }
     }
 
@@ -91,19 +71,9 @@ struct ExpensePlaceSection: View {
         item.name = place.name
         item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
     }
-
-    private func setPlace(_ candidate: Candidate) {
-        do { try AppServices.store.setExpensePlace(expenseId: expenseId, candidate: candidate) }
-        catch { errorMessage = error.localizedDescription }
-    }
-
-    private func removePlace() {
-        do { try AppServices.store.setExpensePlace(expenseId: expenseId, candidate: nil) }
-        catch { errorMessage = error.localizedDescription }
-    }
 }
 
-private enum PlaceSearchRequest: Identifiable {
+enum PlaceSearchRequest: Identifiable {
     case hint(PlaceHint)
     case name(String)
 

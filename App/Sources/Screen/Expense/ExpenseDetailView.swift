@@ -1,6 +1,7 @@
 import GRDB
 import LedgerDomain
 import LedgerPersistence
+import MapKit
 import SwiftUI
 import UIKit
 
@@ -9,12 +10,41 @@ struct ExpenseDetailView: View {
     var myParticipantId: EntityID?
     var onOpenMap: (EntityID) -> Void = { _ in }
 
+    @State private var searchRequest: PlaceSearchRequest?
+    @State private var placeError: String?
+
     var body: some View {
-        if let detail {
-            content(detail)
-        } else {
-            ContentUnavailableView("This expense was deleted", systemImage: "trash")
+        Group {
+            if let detail {
+                content(detail)
+            } else {
+                ContentUnavailableView("This expense was deleted", systemImage: "trash")
+            }
         }
+        // Present from the stable detail root; List sections can be recycled as the sheet opens.
+        .sheet(item: $searchRequest) { request in
+            if let detail {
+                PlaceResultsSheet(
+                    initialHint: request.hint,
+                    initialCoordinate: detail.place.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) },
+                    startRegion: { await PlaceSearch.destinationRegion(ledgerId: detail.expense.ledgerId, date: detail.expense.occurredAt) },
+                    search: { hint in await PlaceSearch.search(hint: hint, ledgerId: detail.expense.ledgerId, occurredAt: detail.expense.occurredAt, expenseId: detail.expense.id) },
+                    onSelect: { candidate in
+                        searchRequest = nil
+                        setPlace(candidate)
+                    }
+                )
+            }
+        }
+        .alert("Couldn't update the place", isPresented: Binding(get: { placeError != nil }, set: { if !$0 { placeError = nil } })) {
+            Button("OK", role: .cancel) { placeError = nil }
+        } message: { Text(placeError ?? "") }
+    }
+
+    private func setPlace(_ candidate: Candidate?) {
+        guard let detail else { return }
+        do { try AppServices.store.setExpensePlace(expenseId: detail.expense.id, candidate: candidate) }
+        catch { placeError = error.localizedDescription }
     }
 
     private func content(_ detail: ExpenseDetail) -> some View {
@@ -85,13 +115,12 @@ struct ExpenseDetailView: View {
             }
             ExpenseReceiptSection(expenseId: detail.expense.id).id(detail.expense.id)
             ExpensePlaceSection(
-                expenseId: detail.expense.id,
-                ledgerId: detail.expense.ledgerId,
-                occurredAt: detail.expense.occurredAt,
                 place: detail.place,
                 placeQuery: detail.placeQuery,
                 isReadOnly: detail.isReadOnly,
-                onOpenMap: onOpenMap
+                onOpenMap: onOpenMap,
+                onSearch: { searchRequest = $0 },
+                onRemove: { setPlace(nil) }
             )
             if let note = detail.expense.note, !note.isEmpty {
                 Section {
