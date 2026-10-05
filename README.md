@@ -57,7 +57,7 @@ xcodegen generate
 open Musubicho.xcodeproj
 ```
 
-构建还需要 Xcode 26、Node 24 与 Corepack。Xcode 在编译 Swift Package 之前跑 `Packages/AgentSDK/Runtime/build-for-xcode.sh`：按根 `package.json` 的 pnpm 12 与 `pnpm-lock.yaml` 安装 workspace（`Packages/AgentSDK/Runtime`、`Packages/Harness`、`Server`）依赖，把 Harness 的 TypeScript 打成 `agent.js` 写进 AgentSDK 资源。设备端运行时是 JavaScriptCore，不包含 Node；单独验证运行时见 [Runtime](Packages/AgentSDK/Runtime/README.md)。
+构建还需要 Xcode 27、Node 24 与 Corepack。Xcode 在编译 Swift Package 之前跑 `Packages/AgentSDK/Runtime/build-for-xcode.sh`：按根 `package.json` 的 pnpm 12 与 `pnpm-lock.yaml` 安装 workspace（`Packages/AgentSDK/Runtime`、`Packages/Harness`、`Server`）依赖，把 Harness 的 TypeScript 打成 `agent.js` 写进 AgentSDK 资源。设备端运行时是 JavaScriptCore，不包含 Node；单独验证运行时见 [Runtime](Packages/AgentSDK/Runtime/README.md)。
 
 工程配置改 `project.yml`，重新 `xcodegen generate`，不要手改 `Musubicho.xcodeproj`。
 

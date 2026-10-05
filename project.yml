@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: dev.innei
   deploymentTarget:
     iOS: "26.0"
-  xcodeVersion: "26.0"
+  xcodeVersion: "27.0"
   createIntermediateGroups: true
   developmentLanguage: en
 packages:
