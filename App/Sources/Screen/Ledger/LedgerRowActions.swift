@@ -8,25 +8,25 @@ extension LedgerViewController {
             self?.deleteExpense(id: id)
             done(true)
         }
-        delete.image = UIImage(systemName: "trash")
+        delete.image = MusubiIcon.uiImage(for: "trash")?.withRenderingMode(.alwaysTemplate)
         let edit = UIContextualAction(style: .normal, title: String(localized: "Edit")) { [weak self] _, _, done in
             self?.editExpense(id: id)
             done(true)
         }
-        edit.image = UIImage(systemName: "pencil")
+        edit.image = MusubiIcon.uiImage(for: "pencil")?.withRenderingMode(.alwaysTemplate)
         edit.backgroundColor = .kin
         return UISwipeActionsConfiguration(actions: [delete, edit])
     }
 
     func expenseMenu(id: EntityID) -> UIMenu {
         var actions: [UIMenuElement] = [
-            UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in self?.editExpense(id: id) },
+            UIAction(title: String(localized: "Edit"), image: MusubiIcon.uiImage(for: "pencil"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in self?.editExpense(id: id) },
         ]
         if let placeId = rows[id]?.placeId {
-            actions.append(UIAction(title: String(localized: "Show on Map"), image: UIImage(systemName: "map")) { [weak self] _ in self?.openMap(placeId: placeId, expenseId: id) })
+            actions.append(UIAction(title: String(localized: "Show on Map"), image: MusubiIcon.uiImage(for: "map")) { [weak self] _ in self?.openMap(placeId: placeId, expenseId: id) })
         }
         actions.append(UIMenu(options: .displayInline, children: [
-            UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: isReadOnly ? [.destructive, .disabled] : .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
+            UIAction(title: String(localized: "Delete"), image: MusubiIcon.uiImage(for: "trash"), attributes: isReadOnly ? [.destructive, .disabled] : .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
         ]))
         return UIMenu(children: actions)
     }

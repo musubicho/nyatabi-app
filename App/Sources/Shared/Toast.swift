@@ -342,9 +342,9 @@ private struct ToastBody: View {
         HStack(spacing: 11) {
             switch item.style {
             case .success:
-                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color.matcha)
+                Image(decorative: "musubi-done").resizable().frame(width: 28, height: 28)
             case .failure:
-                Image(systemName: "exclamationmark.circle.fill").font(.title2).foregroundStyle(.red)
+                Image(decorative: "musubi-failed").resizable().frame(width: 28, height: 28)
             case .plain:
                 EmptyView()
             }
@@ -355,7 +355,7 @@ private struct ToastBody: View {
                 }
             }
             if let action = item.action {
-                Button(action.title, systemImage: "arrow.uturn.backward", action: onAction)
+                Button(action: onAction) { Label(action.title, musubi: "arrow.uturn.backward", size: 18) }
                     .labelStyle(.titleAndIcon)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)

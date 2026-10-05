@@ -169,7 +169,7 @@ struct JourneyDayHeaderView: View {
             Spacer(minLength: 0)
             Text(totals.map(\.formatted).joined(separator: " · ")).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
             if let onMap {
-                Button(action: onMap) { Image(systemName: "map").frame(width: 32, height: 32) }
+                Button(action: onMap) { MusubiIcon(symbol: "map", size: 22).frame(width: 32, height: 32) }
                     .foregroundStyle(.secondary).accessibilityLabel("Open day map")
                     .accessibilityIdentifier("journey-day-map-\(date)")
             }

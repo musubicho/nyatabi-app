@@ -97,7 +97,7 @@ final class PlanRouteMapUIView: UIView {
             completion(TravelLeg.modesToRequest(distance: chip.distance).map { mode in
                 let seconds = leg.times[mode]
                 return UIAction(title: TravelModeStyle.name(mode), subtitle: seconds.map(TravelModeStyle.duration) ?? String(localized: "No route"),
-                                image: UIImage(systemName: TravelModeStyle.symbol(mode)), attributes: seconds == nil ? .disabled : [],
+                                image: MusubiIcon.uiImage(for: TravelModeStyle.symbol(mode)), attributes: seconds == nil ? .disabled : [],
                                 state: mode == leg.mode ? .on : .off) { _ in model.choose(mode, leg: index) }
             })
         }])

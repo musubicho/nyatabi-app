@@ -32,7 +32,7 @@ struct UserBubbleView: View {
                             .accessibilityLabel("Loading photo")
                     case .unavailable:
                         Button(action: onRetryPhotos) {
-                            placeholder { Image(systemName: "arrow.clockwise").font(.title3).foregroundStyle(.secondary) }
+                            placeholder { MusubiIcon(symbol: "arrow.clockwise", size: 22, monochrome: true).foregroundStyle(.secondary) }
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Photo couldn't load. Retry")

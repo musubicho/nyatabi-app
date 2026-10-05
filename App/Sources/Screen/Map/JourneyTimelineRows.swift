@@ -202,7 +202,7 @@ struct JourneyPlanDetails: View {
         if !model.readOnly { round("Edit", symbol: "pencil") { onEdit(plan) } }
         if plan.startDate != nil, schedule == nil {
             Menu {
-                Button("View in Journey", systemImage: "list.bullet") { onReveal(plan) }
+                Button { onReveal(plan) } label: { Label("View in Journey", musubi: "list.bullet") }
             } label: {
                 Image(systemName: "ellipsis").frame(width: 22, height: 22)
             }
@@ -214,7 +214,7 @@ struct JourneyPlanDetails: View {
     private func primary(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: symbol)
+                MusubiIcon(symbol: symbol, size: 18, monochrome: true)
                 Text(title)
             }
             .foregroundStyle(.white)
@@ -223,7 +223,7 @@ struct JourneyPlanDetails: View {
     }
 
     private func round(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).frame(width: 22, height: 22) }
+        Button(action: action) { MusubiIcon(symbol: symbol, size: 22).frame(width: 22, height: 22) }
             .buttonStyle(.glass).buttonBorderShape(.circle)
             .accessibilityLabel(title)
     }

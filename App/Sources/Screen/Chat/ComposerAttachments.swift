@@ -28,8 +28,8 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
     var actions: [UIAction] {
         let full = (composer?.attachments.count ?? 0) >= ChatComposerView.attachmentLimit
         return [
-            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick(.camera) },
-            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in
+            UIAction(title: String(localized: "Take Photo"), image: MusubiIcon.uiImage(for: "camera"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick(.camera) },
+            UIAction(title: String(localized: "Photo Library"), image: MusubiIcon.uiImage(for: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in
                 self?.pick(.library)
             },
         ]

@@ -74,7 +74,7 @@ final class ChatViewController: UIViewController {
         usage.load(session)
         if DeveloperMode.isEnabled {
             navigationItem.rightBarButtonItem = UIBarButtonItem(
-                image: UIImage(systemName: "gauge.with.dots.needle.33percent"),
+                image: MusubiIcon.glyph(for: "gauge.with.dots.needle.33percent", side: 22),
                 primaryAction: UIAction(title: String(localized: "Usage")) { [weak self] _ in self?.openUsage() }
             )
         }
@@ -334,7 +334,7 @@ final class ChatViewController: UIViewController {
         let reference = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
             cell.contentConfiguration = UIHostingConfiguration {
-                Label("Quoting home chat\(day) ›", systemImage: "arrow.uturn.backward")
+                Label("Quoting home chat\(day) ›", musubi: "arrow.uturn.backward", size: 16, monochrome: true)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)

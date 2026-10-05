@@ -217,8 +217,8 @@ final class HomeHeroView: UIView, UIContentView {
         write.addAction(UIAction { [weak self] _ in self?.onWrite() }, for: .primaryActionTriggered)
         scan.addAction(UIAction { [weak self] _ in self?.onScan(.camera) }, for: .primaryActionTriggered)
         scan.menu = UIMenu(children: [
-            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera")) { [weak self] _ in self?.onScan(.camera) },
-            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.onScan(.library) },
+            UIAction(title: String(localized: "Take Photo"), image: MusubiIcon.uiImage(for: "camera")) { [weak self] _ in self?.onScan(.camera) },
+            UIAction(title: String(localized: "Photo Library"), image: MusubiIcon.uiImage(for: "photo.on.rectangle")) { [weak self] _ in self?.onScan(.library) },
         ])
         scan.showsMenuAsPrimaryAction = false
         primary.addAction(UIAction { [weak self] _ in self?.onPrimary() }, for: .primaryActionTriggered)
@@ -718,7 +718,7 @@ private final class UpNextRow: UIView {
         let text = UIStackView(arrangedSubviews: [when, title])
         text.axis = .vertical
         text.spacing = 2
-        directions.setImage(UIImage(systemName: "arrow.triangle.turn.up.right.diamond.fill"), for: .normal)
+        directions.setImage(MusubiIcon.uiImage(for: "arrow.triangle.turn.up.right.diamond.fill"), for: .normal)
         directions.tintColor = .accent
         directions.backgroundColor = .tertiarySystemFill
         directions.layer.cornerRadius = 22

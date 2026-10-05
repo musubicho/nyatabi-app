@@ -45,7 +45,7 @@ final class ChatsViewController: UICollectionViewController {
     override func updateContentUnavailableConfiguration(using state: UIContentUnavailableConfigurationState) {
         guard chats.isEmpty else { return contentUnavailableConfiguration = nil }
         var empty = UIContentUnavailableConfiguration.empty()
-        empty.image = UIImage(systemName: "bubble.left.and.text.bubble.right")
+        empty.image = MusubiIcon.uiImage(for: "bubble.left.and.text.bubble.right")
         empty.text = String(localized: "No chats yet")
         contentUnavailableConfiguration = empty
     }

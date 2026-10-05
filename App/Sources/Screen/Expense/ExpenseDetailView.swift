@@ -18,7 +18,7 @@ struct ExpenseDetailView: View {
             if let detail {
                 content(detail)
             } else {
-                ContentUnavailableView("This expense was deleted", systemImage: "trash")
+                ContentUnavailableView { Label("This expense was deleted", musubi: "trash", size: 56) }
             }
         }
         // Present from the stable detail root; List sections can be recycled as the sheet opens.
@@ -127,7 +127,7 @@ struct ExpenseDetailView: View {
                     Label {
                         Text(note).textSelection(.enabled)
                     } icon: {
-                        Image(systemName: "text.alignleft").foregroundStyle(.secondary)
+                        MusubiIcon(symbol: "text.alignleft", size: 20)
                     }
                     .font(.subheadline)
                 }
@@ -246,8 +246,8 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         navigationItem.largeTitleDisplayMode = .never
         title = String(localized: "Expense Details")
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil")) { [weak self] _ in self?.edit() },
-            UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete() },
+            UIAction(title: String(localized: "Edit"), image: MusubiIcon.uiImage(for: "pencil")) { [weak self] _ in self?.edit() },
+            UIAction(title: String(localized: "Delete"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete() },
         ]))
         rootView.onOpenMap = { [weak self] placeId in self?.openMap(placeId: placeId) }
         let store = AppServices.store

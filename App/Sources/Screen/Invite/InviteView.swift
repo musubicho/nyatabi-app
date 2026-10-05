@@ -110,11 +110,7 @@ struct InviteView: View {
 
     private func tileRow(_ symbol: String, _ title: String, detail: String) -> some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: symbol)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 32, height: 32)
-                .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
+            IconTile(symbol: symbol, color: .accentColor)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body.weight(.medium))
                 Text(detail).font(.footnote).foregroundStyle(.secondary)

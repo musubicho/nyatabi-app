@@ -106,7 +106,7 @@ struct JourneyExpenseRow: View {
             }
             .buttonStyle(.plain)
             if selected {
-                Button("Expense Details", systemImage: "receipt") { onExpense(row) }
+                Button { onExpense(row) } label: { Label("Expense Details", musubi: "receipt") }
                     .buttonStyle(.glass).tint(.accentColor)
                     .padding(.leading, 32 + Spacing.m)
             }
@@ -199,7 +199,7 @@ struct JourneyMessageRow: View {
 
     var body: some View {
         if let action {
-            Button(text, systemImage: "calendar", action: action)
+            Button(action: action) { Label(text, musubi: "calendar") }
                 .buttonStyle(.glass).tint(.accentColor)
         } else {
             Text(text).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)

@@ -30,6 +30,7 @@ struct MusubiIcon: View {
         case "person.2.wave.2": "musubi-nearby"
         case "person.badge.plus": "musubi-invite"
         case "sparkles": "musubi-sparkle"
+        case "pencil": "musubi-edit"
         case "yensign": "musubi-wallet"
         case "camera.fill", "doc.text.image": "musubi-receipt"
         case "internaldrive": "musubi-storage"
@@ -50,7 +51,6 @@ struct MusubiIcon: View {
         case "bubbles.and.sparkles.fill": "musubi-tissue"
         case "car.fill": "musubi-taxi"
         case "fuelpump.fill": "musubi-drive"
-        case "ticket.fill": "musubi-ticket"
         case "person.text.rectangle.fill": "musubi-passport"
         case "bag.fill": "musubi-shopping"
         case "gamecontroller.fill": "musubi-entertainment"
@@ -70,6 +70,51 @@ struct MusubiIcon: View {
         case "globe": "musubi-language"
         case "info.circle": "musubi-info"
         case "hammer": "musubi-developer"
+        case "square.and.arrow.up": "musubi-share"
+        case "folder": "musubi-folder"
+        case "chart.pie": "musubi-stats"
+        case "map": "musubi-map"
+        case "gearshape": "musubi-settings"
+        case "checkmark.seal": "musubi-seal"
+        case "trash": "musubi-trash"
+        case "arrow.uturn.backward": "musubi-undo"
+        case "camera": "musubi-camera"
+        case "bubble.left.and.bubble.right", "bubble.left.and.text.bubble.right", "bubble.left.fill": "musubi-chats"
+        case "line.3.horizontal.decrease.circle": "musubi-filter"
+        case "xmark.circle": "musubi-clear"
+        case "eye.slash": "musubi-hide"
+        case "text.alignleft": "musubi-note"
+        case "magnifyingglass": "musubi-search"
+        case "arrow.2.squarepath": "musubi-swap"
+        case "calendar": "musubi-calendar"
+        case "calendar.badge.clock": "musubi-reschedule"
+        case "calendar.badge.plus": "musubi-schedule"
+        case "clock.arrow.circlepath": "musubi-later"
+        case "star", "star.fill": "musubi-want"
+        case "arrow.triangle.turn.up.right.diamond", "arrow.triangle.turn.up.right.diamond.fill": "musubi-directions"
+        case "list.bullet": "musubi-list"
+        case "arrow.clockwise": "musubi-refresh"
+        case "square.3.layers.3d": "musubi-layers"
+        case "arrow.up.left.and.arrow.down.right": "musubi-fit"
+        case "figure.walk": "musubi-walk"
+        case "location", "location.fill": "musubi-locate"
+        case "gauge.with.dots.needle.33percent": "musubi-usage"
+        case "doc.on.doc": "musubi-copy"
+        case "bookmark.slash": "musubi-forget"
+        case "person.fill": "musubi-profile"
+        case "iphone": "musubi-device"
+        case "link": "musubi-link"
+        case "rectangle.portrait.and.arrow.right": "musubi-sign-out"
+        case "person.crop.circle.badge.xmark": "musubi-delete-account"
+        case "doc.viewfinder", "doc.text.viewfinder": "musubi-scan"
+        case "photo.on.rectangle": "musubi-photo"
+        case "mappin.circle.fill": "musubi-pin"
+        case "receipt": "musubi-receipt"
+        case "ticket", "ticket.fill": "musubi-ticket"
+        case "bookmark.fill": "musubi-memory"
+        case "square.and.pencil": "musubi-edit"
+        case "person.2.fill": "musubi-guest"
+        case "doc.text": "musubi-ledger"
         default: nil
         }
     }
@@ -77,5 +122,22 @@ struct MusubiIcon: View {
     static func uiImage(for symbol: String) -> UIImage? {
         guard let name = assetName(for: symbol) else { return UIImage(systemName: symbol) }
         return UIImage(named: name)?.withRenderingMode(.alwaysOriginal)
+    }
+
+    static func glyph(for symbol: String, side: CGFloat) -> UIImage? {
+        guard let name = assetName(for: symbol), let image = UIImage(named: name) else { return UIImage(systemName: symbol) }
+        let size = CGSize(width: side, height: side)
+        return UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+    }
+}
+
+extension Label where Title == Text, Icon == MusubiIcon {
+    init(_ title: LocalizedStringKey, musubi symbol: String, size: CGFloat = 20, monochrome: Bool = false) {
+        self.init { Text(title) } icon: { MusubiIcon(symbol: symbol, size: size, monochrome: monochrome) }
+    }
+
+    @_disfavoredOverload
+    init(_ title: some StringProtocol, musubi symbol: String, size: CGFloat = 20, monochrome: Bool = false) {
+        self.init { Text(title) } icon: { MusubiIcon(symbol: symbol, size: size, monochrome: monochrome) }
     }
 }

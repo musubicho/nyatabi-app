@@ -409,7 +409,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         locationButton.isEnabled = isEnabled
         locationButton.accessibilityValue = sharesLocation ? String(localized: "On") : String(localized: "Off")
         locationButton.accessibilityTraits = sharesLocation ? [.button, .selected] : [.button]
-        locationButton.configuration?.image = UIImage(systemName: sharesLocation ? "location.fill" : "location")
+        locationButton.configuration?.image = MusubiIcon.glyph(for: "location", side: 14)
         locationButton.configuration?.baseForegroundColor = sharesLocation ? .systemBlue : .label
         modelLeading.constant = showsLocation ? 98 : 54
         input.isEditable = isEnabled

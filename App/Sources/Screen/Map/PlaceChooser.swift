@@ -127,7 +127,7 @@ final class PlaceChooserViewController: UIViewController {
         pin.layer.shadowOffset = CGSize(width: 0, height: 1)
         pin.isAccessibilityElement = false
 
-        locateButton.configuration?.image = UIImage(systemName: "location.fill")
+        locateButton.configuration?.image = MusubiIcon.glyph(for: "location.fill", side: 20)
         locateButton.configuration?.cornerStyle = .capsule
         locateButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
         locateButton.tintColor = .accent

@@ -80,9 +80,11 @@ struct AgentMemoryDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Rewrite", systemImage: "square.and.pencil") {
+                    Button {
                         draft = memory.text
                         rewriting = true
+                    } label: {
+                        Label("Rewrite", musubi: "square.and.pencil", size: 22)
                     }
                 }
             }

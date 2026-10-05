@@ -451,7 +451,7 @@ final class CardHeaderView: UIStackView {
 
     func show(_ title: String?, symbol: String) {
         label.text = title
-        icon.image = UIImage(systemName: symbol)
+        icon.image = MusubiIcon.uiImage(for: symbol)
     }
 }
 

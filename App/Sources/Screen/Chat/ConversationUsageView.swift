@@ -32,7 +32,7 @@ struct ConversationUsageView: View {
         .background(Color.pageBackground)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Copy as JSON", systemImage: "doc.on.doc", action: copy)
+                Button(action: copy) { Label("Copy as JSON", musubi: "doc.on.doc") }
                     .disabled(rows?.isEmpty ?? true)
             }
         }

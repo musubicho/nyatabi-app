@@ -115,17 +115,17 @@ final class LedgerViewController: UIViewController {
             self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
         }
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: String(localized: "Export Excel Spreadsheet"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
-            UIAction(title: String(localized: "Save As…"), image: UIImage(systemName: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
-            UIAction(title: String(localized: "Stats"), image: UIImage(systemName: "chart.pie")) { [weak self] _ in self?.openStats() },
-        ] + (ledger.isTrip ? [UIAction(title: String(localized: "Show Daily Maps"), image: UIImage(systemName: "map"), state: showsDailyMaps ? .on : .off) { [weak self] _ in
+            UIAction(title: String(localized: "Export Excel Spreadsheet"), image: MusubiIcon.uiImage(for: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
+            UIAction(title: String(localized: "Save As…"), image: MusubiIcon.uiImage(for: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
+            UIAction(title: String(localized: "Stats"), image: MusubiIcon.uiImage(for: "chart.pie")) { [weak self] _ in self?.openStats() },
+        ] + (ledger.isTrip ? [UIAction(title: String(localized: "Show Daily Maps"), image: MusubiIcon.uiImage(for: "map"), state: showsDailyMaps ? .on : .off) { [weak self] _ in
             guard let self else { return }
             captureJourneyAnchor()
             UserDefaults.standard.set(!showsDailyMaps, forKey: "journey.showDailyMaps")
             configureNavigationMenu()
             applyFilter(animated: false)
         }] : []) + (DeveloperMode.isSandbox ? [] : [invite]) + [
-            UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: UIImage(systemName: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: MusubiIcon.uiImage(for: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
         ]))]
@@ -465,7 +465,7 @@ final class LedgerViewController: UIViewController {
                 var content = cell.defaultContentConfiguration()
                 content.text = String(localized: "Receipt · \(ExpenseDates.label(receipt.receipt.createdAt, nil))")
                 content.secondaryText = receipt.title
-                content.image = UIImage(systemName: "doc.text.viewfinder")
+                content.image = MusubiIcon.uiImage(for: "doc.text.viewfinder")
                 cell.contentConfiguration = content
                 cell.accessories = [.disclosureIndicator()]
             case .balance:
@@ -489,7 +489,7 @@ final class LedgerViewController: UIViewController {
             case .empty where filter.isActive:
                 cell.contentConfiguration = UIHostingConfiguration {
                     ContentUnavailableView {
-                        Label("No matching expenses", systemImage: "line.3.horizontal.decrease.circle")
+                        Label("No matching expenses", musubi: "line.3.horizontal.decrease.circle", size: 56)
                     } actions: {
                         Button("Clear Filters") { [weak self] in self?.filterBar.clear() }
                     }

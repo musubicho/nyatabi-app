@@ -55,9 +55,7 @@ struct MemoryWrittenView: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: Spacing.s) {
-                Image(systemName: "bookmark.fill")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Color.kin)
+                MusubiIcon(symbol: "bookmark.fill", size: 18)
                     .frame(width: 24, height: 24)
                     .background(Color.kin.opacity(0.16), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 Text("Saved \(saved.count) memories").font(.footnote.weight(.semibold))
@@ -95,7 +93,7 @@ struct MemoryWrittenView: View {
     private func forgotten(_ item: MemoryNotice) -> some View {
         let back = restored.contains(item.id)
         return HStack(spacing: 6) {
-            Image(systemName: back ? "bookmark" : "bookmark.slash").font(.caption)
+            MusubiIcon(symbol: back ? "bookmark" : "bookmark.slash", size: 14)
             Text(back ? "Restored: \(item.label)" : "Forgot: \(item.label)")
             if !back {
                 Button("Undo") {
@@ -137,7 +135,7 @@ struct MemoryUsedView: View {
                 withAnimation(.snappy) { expanded.toggle() }
             } label: {
                 HStack(spacing: Spacing.s) {
-                    Image(systemName: "bookmark.fill").foregroundStyle(Color.kin)
+                    MusubiIcon(symbol: "bookmark.fill", size: 18)
                     Text("Used \(items.count) memories")
                     Spacer()
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")

@@ -34,7 +34,7 @@ struct StoragePhotosView: View {
                 Text(note).font(.footnote).foregroundStyle(.secondary)
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                 if groups.isEmpty {
-                    ContentUnavailableView("Nothing Here", systemImage: "photo.on.rectangle", description: Text("Nothing is stored here yet."))
+                    ContentUnavailableView { Label("Nothing Here", musubi: "photo.on.rectangle", size: 56) } description: { Text("Nothing is stored here yet.") }
                 }
                 ForEach(groups) { group in section(group) }
             }
@@ -89,7 +89,7 @@ struct StoragePhotosView: View {
         HStack {
             Text("\(selected.count) selected · \(selectedBytes.byteText)").monospacedDigit()
             Spacer()
-            Button(role: .destructive) { confirmsDelete = true } label: { Label("Delete", systemImage: "trash") }
+            Button(role: .destructive) { confirmsDelete = true } label: { Label("Delete", musubi: "trash") }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .disabled(isDeleting)

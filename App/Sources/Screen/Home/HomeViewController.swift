@@ -421,12 +421,12 @@ final class HomeViewController: UICollectionViewController {
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             guard let self else { return nil }
             var actions: [UIMenuElement] = [
-                UIAction(title: String(localized: "Add Expense"), image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in self?.writeManually(in: row.ledger) },
-                UIAction(title: String(localized: "Mark as Done"), image: UIImage(systemName: "checkmark.seal")) { [weak self] _ in self?.confirmArchive(row) },
-                UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: UIImage(systemName: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) },
+                UIAction(title: String(localized: "Add Expense"), image: MusubiIcon.uiImage(for: "square.and.pencil")) { [weak self] _ in self?.writeManually(in: row.ledger) },
+                UIAction(title: String(localized: "Mark as Done"), image: MusubiIcon.uiImage(for: "checkmark.seal")) { [weak self] _ in self?.confirmArchive(row) },
+                UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: MusubiIcon.uiImage(for: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) },
             ]
             actions.append(UIMenu(options: .displayInline, children: [
-                UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
+                UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
             ]))
             return UIMenu(children: actions)
         })

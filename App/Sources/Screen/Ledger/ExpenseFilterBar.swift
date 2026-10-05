@@ -156,7 +156,7 @@ final class ExpenseFilterBar: UIView {
 
     private func menu(clearing clear: ((inout ExpenseFilter) -> Void)?, _ children: [UIMenuElement]) -> UIMenu {
         guard let clear else { return UIMenu(children: children) }
-        let reset = UIAction(title: String(localized: "Clear"), image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { [weak self] _ in self?.update(clear) }
+        let reset = UIAction(title: String(localized: "Clear"), image: MusubiIcon.uiImage(for: "xmark.circle"), attributes: .destructive) { [weak self] _ in self?.update(clear) }
         return UIMenu(children: [UIMenu(options: .displayInline, children: [reset])] + children)
     }
 

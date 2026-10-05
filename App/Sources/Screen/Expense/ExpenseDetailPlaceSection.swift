@@ -22,17 +22,15 @@ struct ExpensePlaceSection: View {
                         PlaceSummary(place: place)
                         Spacer(minLength: 0)
                         Button { navigate(to: place) } label: {
-                            Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
+                            MusubiIcon(symbol: "arrow.triangle.turn.up.right.diamond.fill", size: 22)
                                 .frame(width: 36, height: 36)
                                 .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Directions Here")
                         Menu {
-                            Button("Change Place", systemImage: "arrow.2.squarepath") {
-                                onSearch(.name(place.name))
-                            }
-                            Button("Remove Place", systemImage: "trash", role: .destructive, action: onRemove)
+                            Button { onSearch(.name(place.name)) } label: { Label("Change Place", musubi: "arrow.2.squarepath") }
+                            Button(role: .destructive, action: onRemove) { Label("Remove Place", musubi: "trash") }
                         } label: {
                             Image(systemName: "ellipsis")
                                 .foregroundStyle(.primary)
@@ -46,7 +44,7 @@ struct ExpensePlaceSection: View {
                 }
                 .padding(.vertical, Spacing.xs)
             } else if let hint = decodedHint {
-                Button("Search for Place Again", systemImage: "magnifyingglass") { onSearch(.hint(hint)) }
+                Button { onSearch(.hint(hint)) } label: { Label("Search for Place Again", musubi: "magnifyingglass") }
                     .disabled(isReadOnly)
             } else {
                 Button {
@@ -130,7 +128,7 @@ private struct PlaceSnapshotView: View {
                     .scaledToFill()
             } else {
                 Rectangle().fill(Color(.secondarySystemBackground))
-                if failed { Label("Map unavailable", systemImage: "map").font(.caption).foregroundStyle(.secondary) }
+                if failed { Label("Map unavailable", musubi: "map", size: 14, monochrome: true).font(.caption).foregroundStyle(.secondary) }
                 else { ProgressView() }
             }
         }
@@ -164,7 +162,7 @@ private struct PlaceSnapshotView: View {
         UIGraphicsImageRenderer(size: snapshot.image.size).image { _ in
             snapshot.image.draw(at: .zero)
             let point = snapshot.point(for: coordinate)
-            let pin = UIImage(systemName: "mappin.circle.fill")?.withTintColor(UIColor(resource: .accent), renderingMode: .alwaysOriginal)
+            let pin = MusubiIcon.uiImage(for: "mappin.circle.fill")
             pin?.draw(at: CGPoint(x: point.x - 12, y: point.y - 24))
         }
     }
