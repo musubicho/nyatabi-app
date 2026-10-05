@@ -6049,38 +6049,6 @@
         }
       }
     },
-    "Done %lld": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完了 %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已完成 %lld"
-          }
-        }
-      }
-    },
-    "Done · %lld": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完了 · %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已完成 · %lld"
-          }
-        }
-      }
-    },
     "Each person's share": {
       "localizations": {
         "ja": {
