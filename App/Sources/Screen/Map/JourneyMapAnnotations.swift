@@ -239,7 +239,8 @@ extension JourneyLegMenu {
             let refresh = UIAction(title: String(localized: "Refresh Estimates"), image: MusubiIcon.uiImage(for: "arrow.clockwise")) { _ in
                 model.refresh(leg.from.date)
             }
-            completion([UIMenu(options: .displayInline, children: modes), UIMenu(options: .displayInline, children: info), refresh])
+            let navigate = leg.directions(mode).map { [UIMenu(title: String(localized: "Navigate This Leg"), options: .displayInline, children: MapsApp.actions($0))] } ?? []
+            completion([UIMenu(options: .displayInline, children: modes)] + navigate + [UIMenu(options: .displayInline, children: info), refresh])
         }])
     }
 }

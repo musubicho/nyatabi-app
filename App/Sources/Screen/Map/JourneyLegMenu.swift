@@ -20,6 +20,13 @@ struct JourneyLegMenu: View {
                     Button {} label: { Label(TravelModeStyle.name(option), musubi: TravelModeStyle.symbol(option)); Text("No route") }.disabled(true)
                 }
             }
+            if let directions = leg.directions(mode) {
+                Section("Navigate This Leg") {
+                    ForEach(MapsApp.installed, id: \.self) { app in
+                        Button(app.name) { app.open(directions) }
+                    }
+                }
+            }
             if let estimate {
                 Text("Updated \(estimate.updatedAt.formatted(date: .abbreviated, time: .shortened))")
                 if !estimate.isFresh() { Text("Previous estimate — refresh when online") }
@@ -47,5 +54,12 @@ struct JourneyLegMenu: View {
         }
         .tint(.primary)
         .accessibilityIdentifier("journey-leg-\(leg.id)")
+    }
+}
+
+extension JourneyMapDay.Leg {
+    func directions(_ mode: TravelMode?) -> MapsDirections? {
+        guard let start = from.place, let end = to.place else { return nil }
+        return MapsDirections(origin: start, destination: end, mode: mode)
     }
 }

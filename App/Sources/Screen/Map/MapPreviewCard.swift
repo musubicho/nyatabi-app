@@ -11,6 +11,16 @@ struct MapPreviewCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: Spacing.m) {
+                Text(placeTitle)
+                    .font(.headline)
+                Spacer(minLength: 0)
+                DirectionsMenu(directions: MapsDirections(destination: pin.place)) {
+                    MusubiIcon(symbol: "arrow.triangle.turn.up.right.diamond", size: 20).frame(width: 22, height: 22)
+                }
+                .buttonStyle(.glass).buttonBorderShape(.circle)
+                .accessibilityLabel("Directions")
+            }
             if pin.expenses.count == 1, let expense = pin.expenses.first {
                 singleContent(expense)
             } else {
@@ -33,8 +43,6 @@ struct MapPreviewCard: View {
     private func singleContent(_ expense: LedgerPersistence.MapPin.ExpenseRef) -> some View {
         Button { onSelectExpense(expense.expenseId) } label: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(placeTitle)
-                    .font(.headline)
                 Text(timeLabel(expense))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -61,8 +69,6 @@ struct MapPreviewCard: View {
 
     private var multiContent: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(placeTitle)
-                .font(.headline)
             ForEach(pin.expenses, id: \.expenseId) { expense in
                 Button { onSelectExpense(expense.expenseId) } label: {
                     HStack(alignment: .firstTextBaseline) {
