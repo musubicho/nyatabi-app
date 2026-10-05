@@ -288,6 +288,9 @@ final class StreamingLabel: UILabel {
     override init(frame: CGRect) {
         host = UIHostingController(rootView: StreamingText(model: model))
         super.init(frame: frame)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitLegibilityWeight.self]) { (self: Self, _) in
+            self.model.font = self.font
+        }
         super.textColor = .clear
         host.sizingOptions = []
         host.view.backgroundColor = .clear
@@ -317,11 +320,6 @@ final class StreamingLabel: UILabel {
         model.color = color
         model.lines = lines == 0 ? nil : lines
         numberOfLines = lines
-    }
-
-    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
-        super.traitCollectionDidChange(previous)
-        model.font = font
     }
 
     func setText(_ value: String?) {

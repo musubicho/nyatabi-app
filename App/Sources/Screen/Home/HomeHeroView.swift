@@ -72,14 +72,12 @@ final class HomeHeroView: UIView, UIContentView {
         super.init(frame: .zero)
         build()
         render()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitLegibilityWeight.self, UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (self: Self, _) in
+            self.render()
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        render()
-    }
 
     private func build() {
         backgroundColor = .clear
@@ -456,8 +454,8 @@ final class HomeHeroView: UIView, UIContentView {
         var descriptor = UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor.withDesign(.rounded) ?? UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor
         if digits {
             descriptor = descriptor.addingAttributes([.featureSettings: [[
-                UIFontDescriptor.FeatureKey.featureIdentifier: kNumberSpacingType,
-                UIFontDescriptor.FeatureKey.typeIdentifier: kMonospacedNumbersSelector,
+                UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
+                UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
             ]]])
         }
         return UIFont(descriptor: descriptor, size: size)

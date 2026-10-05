@@ -121,6 +121,8 @@ final class HomeUITests: XCTestCase {
     }
 
     private func welcome(_ app: XCUIApplication, _ choice: String) {
+        let skip = app.buttons["onboarding-skip"]
+        if skip.waitForExistence(timeout: 5) { skip.tap() }
         let field = app.textFields["welcome-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 20), "no welcome screen")
         type(field, "小林")

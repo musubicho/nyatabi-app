@@ -1,18 +1,31 @@
 import Foundation
 import LedgerPersistence
 import LedgerSync
+import StoreKit
+import Synchronization
 
 enum DeveloperMode {
     static let enabledKey = "developer.enabled"
     static let loginBackdropKey = "debug.loginBackdrop"
     static let sandboxKey = "developer.sandbox"
     private static let syncResetKey = "developer.syncResetPending"
+    private static let testFlight = Mutex(false)
+    private static let preparation = Task {
+        #if !DEBUG
+        if case .verified(let transaction) = try? await AppTransaction.shared {
+            testFlight.withLock { $0 = transaction.environment == .sandbox }
+        }
+        #endif
+    }
+
+    // Resolve once before opening the launch-time store or honoring any developer preferences.
+    static func prepare() async { await preparation.value }
 
     static var isAvailable: Bool {
         #if DEBUG
         true
         #else
-        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        testFlight.withLock { $0 }
         #endif
     }
 

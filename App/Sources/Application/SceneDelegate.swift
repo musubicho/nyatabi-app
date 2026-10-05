@@ -3,15 +3,31 @@ import LedgerSync
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
+    private var connection: Task<Void, Never>?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
         window.backgroundColor = .pageBackground
-        let navigation = NavigationController(rootViewController: HomeViewController())
-        window.rootViewController = navigation
+        let loading = UIViewController()
+        loading.view.backgroundColor = .pageBackground
+        let spinner = UIActivityIndicatorView(style: .medium)
+        spinner.center = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
+        spinner.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin, .flexibleTopMargin, .flexibleBottomMargin]
+        loading.view.addSubview(spinner)
+        spinner.startAnimating()
+        window.rootViewController = loading
         window.makeKeyAndVisible()
         self.window = window
+        connection = Task {
+            await DeveloperMode.prepare()
+            connect(window, options: connectionOptions)
+        }
+    }
+
+    private func connect(_ window: UIWindow, options connectionOptions: UIScene.ConnectionOptions) {
+        let navigation = NavigationController(rootViewController: HomeViewController())
+        window.rootViewController = navigation
         AppServices.startSyncIfNeeded()
         if let response = connectionOptions.notificationResponse { PushNotifications.shared.receive(response) }
         let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL
@@ -33,16 +49,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         guard let url = URLContexts.first?.url else { return }
-        JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
+        Task {
+            await connection?.value
+            JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
+        }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         guard let url = userActivity.webpageURL else { return }
-        JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
+        Task {
+            await connection?.value
+            JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
+        }
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         Task {
+            await connection?.value
             await PushNotifications.shared.refresh()
             await PushNotifications.shared.openPending()
         }
@@ -50,6 +73,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         Task {
+            await connection?.value
             await AppServices.sync.syncAll()
             await AccountModel.resume()
             if let token = AISource.sessionToken, await AIPrivacy.shared.allowsCloud() {
@@ -62,6 +86,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidEnterBackground(_ scene: UIScene) {
         let background = BackgroundTask(name: "cloud-handoff")
         Task {
+            await connection?.value
             await CloudExecution.enteredBackground()
             background.end()
         }

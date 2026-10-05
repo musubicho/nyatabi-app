@@ -336,7 +336,7 @@ final class HomeViewController: UICollectionViewController {
                 }.margins(.vertical, 0).margins(.horizontal, Spacing.m)
             }
             cell.configurationUpdateHandler = { cell, state in
-                var background = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
+                var background = UIBackgroundConfiguration.listCell().updated(for: state)
                 if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
                 cell.backgroundConfiguration = background
             }

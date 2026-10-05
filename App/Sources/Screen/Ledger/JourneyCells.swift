@@ -51,7 +51,7 @@ struct PlanRowView: View {
         guard let time else { return lines }
         let token = Text(time).fontWeight(.semibold).monospacedDigit().foregroundStyle(.primary).strikethrough(canceled)
         guard let first = lines.first else { return [token] }
-        lines[0] = token + Text(verbatim: " · ") + first
+        lines[0] = Text("\(token) · \(first)")
         return lines
     }
 

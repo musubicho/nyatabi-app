@@ -55,6 +55,7 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private func upload(enabled: Bool) async {
+        await DeveloperMode.prepare()
         guard Keychain.read(account: AccountModel.sessionKey) != nil,
               let token = UserDefaults.standard.string(forKey: "push.apnsToken"),
               let configured = Bundle.main.object(forInfoDictionaryKey: "APNsEnvironment") as? String,

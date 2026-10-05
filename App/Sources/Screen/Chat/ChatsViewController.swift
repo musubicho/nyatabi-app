@@ -14,7 +14,7 @@ final class ChatsViewController: UICollectionViewController {
         cell.accessibilityIdentifier = "chats-row"
     }
     private let footer = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionFooter) { view, _, _ in
-        var content = UIListContentConfiguration.groupedFooter()
+        var content = UIListContentConfiguration.footer()
         content.text = String(localized: "Each trip and ledger keeps one chat.")
         view.contentConfiguration = content
     }

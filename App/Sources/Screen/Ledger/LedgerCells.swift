@@ -50,7 +50,8 @@ struct ExpenseRowView: View {
         let span = row.endsAt.map { ExpenseDates.label(row.occurredAt, $0, timeZone: zone) }
         guard leadsWithTime else { return Text(verbatim: "\(payers) · \(span ?? time)") }
         let rest = [payers, span].compactMap { $0 }.joined(separator: " · ")
-        return Text(time).fontWeight(.semibold).monospacedDigit().foregroundStyle(.primary) + Text(verbatim: " · \(rest)")
+        let token = Text(time).fontWeight(.semibold).monospacedDigit().foregroundStyle(.primary)
+        return Text("\(token) · \(rest)")
     }
 
     private var payers: String {

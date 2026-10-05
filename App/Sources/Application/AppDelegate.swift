@@ -22,8 +22,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         #endif
         PushNotifications.shared.start()
-        BillingModel.shared.start()
-        StorageSettings.autoClean()
+        Task {
+            await DeveloperMode.prepare()
+            BillingModel.shared.start()
+            StorageSettings.autoClean()
+        }
         return true
     }
 
