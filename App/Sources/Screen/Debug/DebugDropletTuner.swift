@@ -13,7 +13,7 @@ final class DebugDropletTuner: UIViewController {
 
         let panel = UIHostingController(rootView: DropletTunerPanel(
             onItemCount: { [weak self] in self?.itemCount = $0 },
-            onSpeed: { [weak self] in self?.view.window?.layer.speed = Float($0) }
+            onSpeed: { DropletMenu.animationSpeed = $0 }
         ))
         addChild(panel)
         panel.view.backgroundColor = .clear
@@ -44,7 +44,7 @@ final class DebugDropletTuner: UIViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        view.window?.layer.speed = 1
+        DropletMenu.animationSpeed = 1
     }
 }
 
