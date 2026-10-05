@@ -19,7 +19,7 @@ enum ChatScope {
 
     var title: String {
         switch self {
-        case .home: "Musubicho"
+        case .home: "Nyatabi"
         case .ledger(let ledger): ledger.name
         }
     }

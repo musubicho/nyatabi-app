@@ -277,7 +277,7 @@ final class LedgerViewController: UIViewController {
     private func exportLedger(to destination: LedgerExportController.Destination) {
         guard AISource.current != .local else { return startExport(to: destination) }
         guard AccountModel.shared.isSignedIn else {
-            let alert = UIAlertController(title: String(localized: "Export is a Musubicho Pro feature"), message: String(localized: "Sign in to Musubicho and subscribe to Pro to export Excel spreadsheets."), preferredStyle: .alert)
+            let alert = UIAlertController(title: String(localized: "Export is a Nyatabi Pro feature"), message: String(localized: "Sign in to Nyatabi and subscribe to Pro to export Excel spreadsheets."), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
             alert.addAction(UIAlertAction(title: String(localized: "Sign In"), style: .default) { [weak self] _ in
                 self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
@@ -422,11 +422,15 @@ final class LedgerViewController: UIViewController {
             self?.present(LoginViewController(), animated: true)
         }
         bottomBar.attachmentLabel = String(localized: "Add Receipt")
-        bottomBar.attachmentActions = { [weak self] in [
-            UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera")) { _ in self?.scanReceipt(source: .camera) },
-            UIAction(title: String(localized: "Photo Library"), image: UIImage(systemName: "photo.on.rectangle")) { _ in self?.scanReceipt(source: .library) },
-            UIAction(title: String(localized: "Chat History"), image: UIImage(systemName: "bubble.left.and.bubble.right")) { _ in self?.openChat() },
-        ] }
+        bottomBar.attachmentActions = { [weak self] in
+            guard let self else { return [] }
+            return [
+                UIAction(title: String(localized: "Scan Receipt"), image: MusubiIcon.uiImage(for: "doc.viewfinder")) { [weak self] _ in self?.scanReceipt(source: .camera) },
+                UIAction(title: String(localized: "Scan from Photos"), image: UIImage(systemName: "doc.text.image")) { [weak self] _ in self?.scanReceipt(source: .library) },
+            ] + bottomBar.photoActions() + [
+                UIAction(title: String(localized: "Chat History"), image: MusubiIcon.uiImage(for: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
+            ]
+        }
         bottomBar.onSend = { [weak self] text in
             guard let self, let navigationController else { return }
             if AISource.needsSignIn { return askSignIn(text) }

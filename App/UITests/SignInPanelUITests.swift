@@ -18,7 +18,7 @@ final class SignInPanelUITests: XCTestCase {
 
         let sentence = "下个月和小周去京都三天"
         send(app, sentence)
-        expectPanel(app, title: "登录后，AI 接着帮你", sentence: sentence)
+        expectPanel(app, title: "登录后，饭团接着帮你", sentence: sentence)
         XCTAssertFalse(app.buttons["停止生成"].exists, "the sentence was sent while signed out")
         keep(app, "home-panel")
 
@@ -36,7 +36,7 @@ final class SignInPanelUITests: XCTestCase {
 
         let sentence = "午饭 68 元"
         send(app, sentence)
-        expectPanel(app, title: "登录后，AI 接着帮你", sentence: sentence)
+        expectPanel(app, title: "登录后，饭团接着帮你", sentence: sentence)
         keep(app, "ledger-panel")
 
         app.buttons["sign-in-manual"].tap()
@@ -47,7 +47,7 @@ final class SignInPanelUITests: XCTestCase {
         let app = launchSignedOut()
         createLedger(app, "日常")
         app.buttons["添加小票"].firstMatch.tap()
-        app.buttons["照片图库"].firstMatch.tap()
+        app.buttons["从相册扫小票"].firstMatch.tap()
         let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 15), "the photo picker shows no photos")
         photo.tap()
@@ -91,7 +91,7 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(notice.isHittable, "the signed-out home has no sign-in notice")
         let sentence = "下个月和小周去京都三天，先帮我想想住哪"
         send(app, sentence)
-        expectPanel(app, title: "登录后，AI 接着帮你", sentence: sentence)
+        expectPanel(app, title: "登录后，饭团接着帮你", sentence: sentence)
 
         app.buttons["signin-debug"].tap()
         XCTAssertTrue(app.staticTexts["sign-in-title"].waitForNonExistence(timeout: 20), "the panel stayed open after sign-in")
@@ -137,7 +137,7 @@ final class SignInPanelUITests: XCTestCase {
             app.buttons["添加小票"].firstMatch.tap()
             app.buttons["聊天记录"].firstMatch.tap()
             XCTAssertTrue(notice.waitForExistence(timeout: 10))
-            XCTAssertEqual(notice.label, "登录后继续对话 · 每月有免费额度")
+            XCTAssertEqual(notice.label, "登录后用 AI · 每月有免费额度")
             keep(app, "notice-chat-\(style)")
             app.terminate()
         }
@@ -153,7 +153,7 @@ final class SignInPanelUITests: XCTestCase {
         send(app, "十月去冲绳玩 5 天", input: app.textViews["说说这趟旅行，帮你填…"])
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no inline sign-in card in the create form")
-        XCTAssertEqual(heading.label, "登录后，AI 帮你填")
+        XCTAssertEqual(heading.label, "登录后，饭团帮你填")
         XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这趟旅行")
         expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
@@ -174,7 +174,7 @@ final class SignInPanelUITests: XCTestCase {
         send(app, sentence, input: input)
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no compact sign-in card in the plan form")
-        XCTAssertEqual(heading.label, "登录后，AI 帮你填这一项")
+        XCTAssertEqual(heading.label, "登录后，饭团帮你填这一项")
         XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这一项")
         expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
@@ -242,7 +242,7 @@ final class SignInPanelUITests: XCTestCase {
         input.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { input.tap() }
         input.typeText(text)
-        app.buttons.matching(identifier: "发送给 AI").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
+        app.buttons.matching(identifier: "发送给饭团").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
     }
 
     private func expectPanel(_ app: XCUIApplication, title: String, sentence: String) {

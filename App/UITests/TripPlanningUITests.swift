@@ -70,7 +70,7 @@ final class TripPlanningUITests: XCTestCase {
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { input.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard never appeared")
         input.typeText(text)
-        app.buttons["发送给 AI"].tap()
+        app.buttons["发送给饭团"].tap()
         XCTAssertTrue(app.buttons["停止生成"].waitForExistence(timeout: 30), "the reply never started")
     }
 

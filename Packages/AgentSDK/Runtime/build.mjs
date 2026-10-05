@@ -11,7 +11,7 @@ await build({
   },
   output: {
     format: 'iife',
-    name: 'MusubichoAgent',
+    name: 'NyatabiAgent',
     file: 'dist/agent.js',
     minify: true,
     codeSplitting: false,

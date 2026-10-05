@@ -76,14 +76,14 @@ struct ProTicketView: View {
 
     private var brand: some View {
         HStack(spacing: Spacing.s) {
-            Text("MUSUBICHO").font(.system(size: 11, weight: .semibold, design: .monospaced)).tracking(2)
+            Text("NYATABI").font(.system(size: 11, weight: .semibold, design: .monospaced)).tracking(2)
             Text(credits ? "CREDIT" : "PRO").font(.system(size: 10, weight: .heavy, design: .rounded))
                 .padding(.horizontal, 7).padding(.vertical, Spacing.xs)
                 .background(Color.kin.opacity(0.14), in: Capsule())
         }
         .foregroundStyle(Color.kin)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(credits ? "Musubicho recognitions" : "Musubicho Pro")
+        .accessibilityLabel(credits ? "Nyatabi recognitions" : "Nyatabi Pro")
     }
 
     private var heading: some View {
@@ -140,6 +140,7 @@ struct ProTicketView: View {
             Benefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
             Benefit(symbol: "viewfinder", title: String(localized: "300 cloud recognitions every 30 days"), short: String(localized: "300 recognitions every 30 days"), detail: String(localized: "Receipts, payments, and booking screenshots")),
             Benefit(symbol: "sparkles", title: String(localized: "50× cloud AI quota"), short: String(localized: "50× AI quota"), detail: String(localized: "Musubi can help you a bit more")),
+            Benefit(symbol: "icloud.and.arrow.up", title: String(localized: "iCloud Backup"), detail: String(localized: "Back up this iPhone and restore on a new one")),
             Benefit(symbol: "tablecells", title: String(localized: "Excel export"), short: String(localized: "Excel export"), detail: String(localized: "Keep every trip safe when it ends")),
         ]
     }

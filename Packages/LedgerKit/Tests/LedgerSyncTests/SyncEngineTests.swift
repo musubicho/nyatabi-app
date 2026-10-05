@@ -257,3 +257,72 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
         #expect(try store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
     }
 }
+
+@Test func erasedServerRebuildsFromLocalHistoryIncludingOtherAuthors() async throws {
+    let relay = FakeRelay()
+    let (a, b, ledgerId, _) = try await sharedPair(relay, pageSize: 2)
+    let guest = try b.store.claimAsNew(ledgerId: ledgerId, name: "Guest")
+    try b.store.createExpense(draft(ledgerId, payer: guest.id, merchant: "Remote meal"))
+    try await b.engine.sync(ledgerId: ledgerId)
+    try await a.engine.sync(ledgerId: ledgerId)
+    let original = try await a.store.writer.read { try SyncAction.fetchAll($0).map { ($0.id, $0.actorId) } }
+    let generation = try #require(a.store.syncLedgers().first?.generation)
+
+    relay.eraseServer()
+    try a.store.createExpense(draft(ledgerId, payer: guest.id, merchant: "After reset"))
+    try await a.engine.sync(ledgerId: ledgerId)
+    #expect(try a.store.syncLedgers().first?.state == .active)
+    #expect(try a.store.syncLedgers().first?.generation != generation)
+    #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
+    #expect(try a.store.rejectedActionCount() == 0)
+    let requirements = try a.store.cloudLedgerRead(method: "ledger", arguments: JSONEncoder().encode([ledgerId.description])).requirements
+    #expect(try a.store.checkUploaded(requirements))
+
+    let fresh = try Device(relay, pageSize: 2)
+    try await fresh.engine.join(token: a.client.createInvite(ledgerId: ledgerId, kind: .link).token)
+    #expect(try merchants(fresh.store) == ["After reset", "Remote meal", "晚饭"])
+    let restored = try await fresh.store.writer.read { try SyncAction.fetchAll($0) }
+    for (id, author) in original { #expect(restored.contains { $0.id == id && $0.actorId == author }) }
+    let count = restored.count
+    try await a.engine.sync(ledgerId: ledgerId)
+    try await fresh.engine.sync(ledgerId: ledgerId)
+    #expect(try await fresh.store.writer.read { try SyncAction.fetchCount($0) } == count)
+}
+
+@Test func anOlderReplicaCannotOverwriteNewerChangesWhenAnotherDeviceRebuiltTheServer() async throws {
+    let relay = FakeRelay()
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
+    for device in [a, b] {
+        let session = try await device.client.signIn(appleIdToken: "same-user", nonce: "n")
+        _ = try await device.client.bindDevice(sessionToken: session)
+    }
+    let id = try #require(try await a.store.writer.read { try Expense.fetchOne($0)?.id })
+    try b.store.updateExpense(id: id, draft(ledgerId, payer: me.id, merchant: "Older offline edit"), expectedVersion: b.store.editableExpense(id: id).version)
+    try await Task.sleep(for: .milliseconds(2))
+    try a.store.updateExpense(id: id, draft(ledgerId, payer: me.id, merchant: "Newer edit"), expectedVersion: a.store.editableExpense(id: id).version)
+    let previousGeneration = try #require(b.store.syncLedgers().first?.generation)
+    relay.eraseReplica(ledgerId)
+    try await a.engine.sync(ledgerId: ledgerId)
+    // B did not create the replacement ledger. Its own old cursor/receipts still need resetting.
+    try await b.engine.sync(ledgerId: ledgerId)
+    try await a.engine.sync(ledgerId: ledgerId)
+    for store in [a.store, b.store] {
+        #expect(try merchants(store) == ["Newer edit"])
+        #expect(try store.syncLedgers().first?.generation != previousGeneration)
+        #expect(try store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
+        #expect(try store.rejectedActionCount() == 0)
+    }
+}
+
+@Test func aGenericForbiddenResponseDoesNotRevokeLocalWriteAccess() async throws {
+    let relay = FakeRelay()
+    let (a, _, ledgerId, me) = try await sharedPair(relay)
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "Pending"))
+    relay.withState { $0.forcedPushStatus = 403 }
+    await #expect(throws: RelayError.forbidden) { try await a.engine.sync(ledgerId: ledgerId) }
+    #expect(try a.store.syncLedgers().first?.state == .active)
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "Still editable"))
+    relay.withState { $0.forcedPushStatus = nil }
+    try await a.engine.sync(ledgerId: ledgerId)
+    #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
+}

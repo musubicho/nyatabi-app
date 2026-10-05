@@ -12,7 +12,7 @@ if [ "$1" = "--sync" ]; then
     set --  "$1" $(printf -- '--stringsdata %s ' $files)
     xcrun xcstringstool sync "$@"
   }
-  sync App/Resources/Localizable.xcstrings Musubicho.build/Debug-iphonesimulator/Musubicho.build
+  sync App/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/Nyatabi.build
   for target in LedgerDomain LedgerPersistence LedgerSync; do
     sync "Packages/LedgerKit/Sources/$target/Resources/Localizable.xcstrings" "LedgerKit.build/Debug-iphonesimulator/$target-t.build"
   done

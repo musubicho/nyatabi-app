@@ -7,6 +7,7 @@ public enum RelayError: Error, Equatable, Sendable {
     case unauthorized
     case identityLost
     case forbidden
+    case membershipRemoved
     case gone
     case tooLarge
     case rejected(Int, String)
@@ -201,8 +202,9 @@ public final class RelayClient: Sendable {
     public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
 
     @discardableResult
-    public func ensureLedger(_ ledgerId: EntityID) async throws -> Bool {
-        try await send("PUT", "ledgers/\(ledgerId.description)", as: Ignored.self).status == 201
+    public func ensureLedger(_ ledgerId: EntityID) async throws -> String {
+        struct Registered: Decodable { var generation: String }
+        return try await send("PUT", "ledgers/\(ledgerId.description)", as: Registered.self).value.generation
     }
 
     public func push(ledgerId: EntityID, actions: [SyncAction]) async throws -> [(id: String, seq: Int64)] {
@@ -213,7 +215,8 @@ public final class RelayClient: Sendable {
             return head.dropLast() + #","payload":"# + action.payload + "}"
         }
         let body = Data(#"{"actions":["#.utf8) + Data(items.joined(separator: ",").utf8) + Data("]}".utf8)
-        return try await send("POST", "ledgers/\(ledgerId.description)/actions", body: body, as: Accepted.self).value.accepted.map { ($0.id, $0.seq) }
+        let restoring = actions.contains { $0.actorId != actorId }
+        return try await send("POST", "ledgers/\(ledgerId.description)/actions\(restoring ? "/restore" : "")", body: body, as: Accepted.self).value.accepted.map { ($0.id, $0.seq) }
     }
 
     public func pull(ledgerId: EntityID, after: Int64, limit: Int) async throws -> PullPage {
@@ -396,7 +399,9 @@ public final class RelayClient: Sendable {
         switch http.statusCode {
         case 200..<300: return (data, http)
         case 401: throw RelayError.unauthorized
-        case 403: throw RelayError.forbidden
+        case 403:
+            let code = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code
+            throw code == "MEMBERSHIP_REMOVED" ? RelayError.membershipRemoved : RelayError.forbidden
         case 410: throw RelayError.gone
         case 413: throw RelayError.tooLarge
         case 400..<500: throw RelayError.rejected(http.statusCode, (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "")

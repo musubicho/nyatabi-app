@@ -102,7 +102,7 @@ test('runTurn seals context, validates and commits a proposal, then prepares the
   assert.deepEqual(store.transcript.map(e => e.message.role), ['user', 'assistant', 'toolResult', 'assistant']);
   assert.deepEqual([...store.executions.values()].map(e => e.isError), [false]);
   assert.match(JSON.stringify(requests[0].messages), /<ledger name=\\"京都\\"/);
-  assert.match(requests[0].messages[0].content, /You are Musubicho's assistant/);
+  assert.match(requests[0].messages[0].content, /You are Nyatabi's assistant/);
   assert.ok(events.some(e => e.type === 'tool_end'));
 });
 

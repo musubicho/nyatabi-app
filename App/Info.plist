@@ -9,7 +9,24 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Musubicho</string>
+	<string>Nyatabi</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Nyatabi Backup</string>
+			<key>CFBundleTypeRole</key>
+			<string>None</string>
+			<key>LSHandlerRank</key>
+			<string>None</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>dev.innei.musubicho.backup</string>
+			</array>
+			<key>LSTypeIsPackage</key>
+			<true/>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -17,7 +34,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Musubicho</string>
+	<string>Nyatabi</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -29,7 +46,7 @@
 			<string>dev.innei.musubicho.join</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>musubicho</string>
+				<string>nyatabi</string>
 			</array>
 		</dict>
 	</array>
@@ -49,16 +66,28 @@
 	</dict>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_musubicho-join._tcp</string>
+		<string>_nyatabi-join._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap.</string>
+	<string>Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.dev.innei.musubicho</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Nyatabi</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
 	<key>SKIncludeConsumableInAppPurchaseHistory</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -83,6 +112,26 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.apple.package</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Nyatabi Backup</string>
+			<key>UTTypeIdentifier</key>
+			<string>dev.innei.musubicho.backup</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>nyatabi-backup</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 </dict>
 </plist>

@@ -1,0 +1,52 @@
+import Foundation
+import LedgerPersistence
+
+/// All coordinated file access runs off the main actor; transfer polling stays outside coordination.
+enum BackupCloudFiles {
+    static func coordinated<T>(_ url: URL, deleting: Bool = false, body: (URL) throws -> T) throws -> T {
+        var coordinationError: NSError?
+        var result: Result<T, Error>?
+        let coordinator = NSFileCoordinator()
+        if deleting {
+            coordinator.coordinate(writingItemAt: url, options: .forDeleting, error: &coordinationError) { coordinatedURL in result = Result { try body(coordinatedURL) } }
+        } else {
+            coordinator.coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { coordinatedURL in result = Result { try body(coordinatedURL) } }
+        }
+        if let coordinationError { throw coordinationError }
+        guard let result else { throw BackupError.invalid }
+        return try result.get()
+    }
+
+    static func uploaded(_ package: URL, manifest: BackupManifest) throws -> Bool {
+        for path in ["manifest.json"] + manifest.files.map(\.path) {
+            let info = try package.appendingPathComponent(path).resourceValues(forKeys: [.ubiquitousItemIsUploadedKey, .ubiquitousItemUploadingErrorKey])
+            if let error = info.ubiquitousItemUploadingError { throw error }
+            if info.ubiquitousItemIsUploaded != true { return false }
+        }
+        return true
+    }
+
+    static func download(_ url: URL) async throws {
+        try FileManager.default.startDownloadingUbiquitousItem(at: url)
+        for _ in 0..<120 {
+            try Task.checkCancellation()
+            let info = try url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey, .ubiquitousItemDownloadingErrorKey])
+            if let error = info.ubiquitousItemDownloadingError { throw error }
+            if info.ubiquitousItemDownloadingStatus == .current { return }
+            try await Task.sleep(for: .seconds(1))
+        }
+        throw BackupCloudError.waiting
+    }
+}
+
+enum BackupCloudError: LocalizedError {
+    case unavailable, proRequired, waiting, accountChanged
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: String(localized: "iCloud Drive is unavailable. Sign in to iCloud and enable iCloud Drive in Settings.")
+        case .proRequired: String(localized: "An active Nyatabi Pro subscription is required to create or restore backups.")
+        case .waiting: String(localized: "Waiting for iCloud. Check your connection and iCloud storage, then try again.")
+        case .accountChanged: String(localized: "Your account changed. The operation stopped. Enable automatic backups again if you want to use this iCloud account.")
+        }
+    }
+}

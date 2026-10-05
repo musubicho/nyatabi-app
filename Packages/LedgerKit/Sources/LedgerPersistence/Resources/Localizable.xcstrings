@@ -119,6 +119,22 @@
         }
       }
     },
+    "A photo stored only on this device is missing or damaged. The backup could not be completed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末にのみ保存されている写真が見つからないか、破損しているため、バックアップを完了できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅存于本机的照片缺失或损坏，无法完成备份。"
+          }
+        }
+      }
+    },
     "A share of 0 means not included; exact amounts use the original currency; item-ratio rows follow the items. Editing the spreadsheet doesn't change the app.": {
       "localizations": {
         "ja": {
@@ -616,22 +632,6 @@
         }
       }
     },
-    "MUSUBICHO / Settlement Report": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MUSUBICHO / 精算レポート"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MUSUBICHO / 分账报告"
-          }
-        }
-      }
-    },
     "Member": {
       "localizations": {
         "ja": {
@@ -696,24 +696,18 @@
         }
       }
     },
-    "Musubicho · %@ · settled in %@": {
+    "NYATABI / Settlement Report": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Musubicho · %1$@ · settled in %2$@"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho · %1$@ · 精算通貨 %2$@"
+            "value": "NYATABI / 精算レポート"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho · %1$@ · 结算币种 %2$@"
+            "value": "NYATABI / 分账报告"
           }
         }
       }
@@ -778,6 +772,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "说明"
+          }
+        }
+      }
+    },
+    "Nyatabi · %@ · settled in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nyatabi · %1$@ · settled in %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅 · %1$@ · 精算通貨 %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅 · %1$@ · 结算币种 %2$@"
           }
         }
       }
@@ -1220,6 +1236,22 @@
         }
       }
     },
+    "Sign in to the Nyatabi account that created this backup before restoring it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元する前に、このバックアップを作成したにゃ旅アカウントにサインインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先登录创建此备份的喵旅账号，再进行恢复。"
+          }
+        }
+      }
+    },
     "Sign-in expired. Please sign in again.": {
       "localizations": {
         "ja": {
@@ -1328,6 +1360,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI 服务已变更，请查看数据共享说明后重试。"
+          }
+        }
+      }
+    },
+    "The data store is being restored. Please try again when it finishes.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データを復元しています。完了後に再試行してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在恢复数据，请完成后重试。"
           }
         }
       }
@@ -1492,6 +1540,22 @@
         }
       }
     },
+    "There isn't enough space on this device to safely prepare the backup.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末の空き容量が不足しているため、バックアップを安全に準備できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机储存空间不足，无法安全准备备份。"
+          }
+        }
+      }
+    },
     "This LobeHub model isn't available": {
       "localizations": {
         "ja": {
@@ -1504,6 +1568,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "LobeHub 模型不可用"
+          }
+        }
+      }
+    },
+    "This backup is incomplete or damaged. Your current data has not been replaced.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバックアップは不完全か破損しています。現在のデータは置き換えられていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此备份不完整或已损坏，当前数据未被替换。"
+          }
+        }
+      }
+    },
+    "This backup uses a different data format. Update Nyatabi and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバックアップのデータ形式には対応していません。にゃ旅を更新してから再試行してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此备份的数据格式不受支持。请更新喵旅后重试。"
           }
         }
       }

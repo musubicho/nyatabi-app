@@ -12,6 +12,7 @@ public struct SyncLedger: Hashable, Sendable, Codable, FetchableRecord, Persista
     public var cursor: Int64
     public var state: SyncLedgerState
     public var sharedAt: Date
+    public var generation: String?
 
 }
 
@@ -62,6 +63,17 @@ extension LedgerStore {
 
     public func setSyncState(ledgerId: EntityID, _ state: SyncLedgerState) throws {
         try writer.write { try $0.execute(sql: "UPDATE syncLedger SET state = ? WHERE ledgerId = ?", arguments: [state.rawValue, ledgerId.description]) }
+    }
+
+    /// Only reset replica bookkeeping. The local rows and original action ordering remain authoritative.
+    public func prepareSync(ledgerId: EntityID, generation: String) throws {
+        try writer.write { db in
+            guard let ledger = try SyncLedger.fetchOne(db, key: ledgerId.description), ledger.generation != generation else { return }
+            try db.execute(sql: "UPDATE syncLedger SET generation = ?, cursor = 0 WHERE ledgerId = ?",
+                           arguments: [generation, ledgerId.description])
+            try db.execute(sql: "UPDATE action SET serverSeq = NULL WHERE ledgerId = ? AND serverSeq > 0",
+                           arguments: [ledgerId.description])
+        }
     }
 
     public func advanceCursor(ledgerId: EntityID, to seq: Int64) throws {

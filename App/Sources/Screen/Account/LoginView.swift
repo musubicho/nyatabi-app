@@ -88,7 +88,7 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             HStack(alignment: .center, spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Sign In to Musubicho").font(.system(.title2, design: .rounded, weight: .heavy)).accessibilityIdentifier("login-title")
+                    Text("Sign In to Nyatabi").font(.system(.title2, design: .rounded, weight: .heavy)).accessibilityIdentifier("login-title")
                     Text("One account for all your trips and ledgers").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)

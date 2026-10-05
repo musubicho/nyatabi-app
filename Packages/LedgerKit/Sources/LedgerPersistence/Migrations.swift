@@ -282,6 +282,25 @@ enum Migrations {
                 END
                 """)
         }
+        migrator.registerMigration("sync-generation-v1") { db in
+            try db.execute(sql: "ALTER TABLE syncLedger ADD COLUMN generation TEXT")
+        }
+        migrator.registerMigration("backup-v1") { db in
+            try db.execute(sql: "CREATE TABLE backupRevision (id INTEGER PRIMARY KEY CHECK (id = 1), revision INTEGER NOT NULL); INSERT INTO backupRevision VALUES (1, 0)")
+            try db.execute(sql: "CREATE TABLE backupRecovery (id INTEGER PRIMARY KEY CHECK (id = 1), accountId TEXT, actorId TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0)")
+            try db.execute(sql: "CREATE TABLE receiptFile (receiptId INTEGER PRIMARY KEY NOT NULL REFERENCES receipt(id) ON DELETE CASCADE)")
+            let tables = ["ledger", "participant", "member", "place", "plan", "expense", "expenseLine", "lineConsumer", "expensePayment",
+                          "transfer", "receipt", "receiptInput", "conversation", "message", "messageImage", "profile", "exchangeRate", "agentTranscript", "agentToolExecution", "planRoute"]
+            for table in tables {
+                let changed = try db.columns(in: table).map { "OLD.\($0.name) IS NOT NEW.\($0.name)" }.joined(separator: " OR ")
+                for event in ["INSERT", "UPDATE", "DELETE"] {
+                    let condition = event == "UPDATE" ? " WHEN \(changed)" : ""
+                    try db.execute(sql: "CREATE TRIGGER backup_\(table)_\(event) AFTER \(event) ON \(table)\(condition) BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+                }
+            }
+            try db.execute(sql: "CREATE TRIGGER backup_sync_state AFTER UPDATE OF state ON syncLedger WHEN OLD.state != NEW.state BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+            try db.execute(sql: "CREATE TRIGGER backup_action_INSERT AFTER INSERT ON action BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+        }
         return migrator
     }
 

@@ -3,7 +3,7 @@ import AgentClient
 import LedgerDomain
 import LedgerPersistence
 import GRDB
-@testable import Musubicho
+@testable import Nyatabi
 
 final class DeviceTests: XCTestCase {
     @MainActor func testSwiftSDKOnDevice() async throws {

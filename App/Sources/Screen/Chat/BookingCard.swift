@@ -153,7 +153,7 @@ final class BookingCardContentView: ChatCardContentView<BookingCardConfiguration
     }
 }
 
-private final class BookingPlanRowView: UIView {
+final class BookingPlanRowView: UIView {
     var streams = false {
         didSet { title.streams = streams; detail.streams = streams }
     }
@@ -180,7 +180,7 @@ private final class BookingPlanRowView: UIView {
     }
 }
 
-private final class BookingPaymentRowView: UIView {
+final class BookingPaymentRowView: UIView {
     var streams = false {
         didSet { title.streams = streams; detail.streams = streams }
     }

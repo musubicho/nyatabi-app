@@ -23,7 +23,7 @@ struct AgentMemoryView: View {
         List {
             if DeveloperMode.isSandbox {
                 Section {
-                    emptyState("Sample data doesn't save memories", detail: "Memories are saved only with Musubicho Cloud, which sample data doesn't use.")
+                    emptyState("Sample data doesn't save memories", detail: "Memories are saved only with Nyatabi Cloud, which sample data doesn't use.")
                 }
             } else if !account.isSignedIn || AISource.sessionToken == nil {
                 Section {
@@ -35,8 +35,8 @@ struct AgentMemoryView: View {
                 }
             } else if !AISource.isCloud {
                 Section {
-                    emptyState("This AI source doesn't save memories", detail: "Switch to Musubicho Cloud and preferences you mention in chats will be remembered.") {
-                        Button("Switch to Musubicho Cloud") { choice = AISource.cloud.rawValue }
+                    emptyState("This AI source doesn't save memories", detail: "Switch to Nyatabi Cloud and preferences you mention in chats will be remembered.") {
+                        Button("Switch to Nyatabi Cloud") { choice = AISource.cloud.rawValue }
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
                     }

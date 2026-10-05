@@ -78,6 +78,19 @@ public final class CloudChat {
     private var locationTasks: [String: Task<Void, Never>] = [:]
     private var locationResults: [String: UserLocationContext] = [:]
     private var pendingClientConfiguration: Data?
+    private var closed = false
+
+    public func shutdown() async {
+        closed = true
+        stopping = true
+        let tasks = [observing, watchingChanges, starting, recovery?.task].compactMap { $0 }
+        tasks.forEach { $0.cancel() }
+        locationTasks.values.forEach { $0.cancel() }
+        for task in tasks { await task.value }
+        onChange = nil
+        onFinish = nil
+        onConversationChange = nil
+    }
 
     public init(store: LedgerStore, relay: RelayClient, socket: AgentSocket, scope: ConversationScope, defaults: UserDefaults = .standard,
                 sessionToken: @escaping () -> String?, context: @escaping () -> CloudTurnContext) throws {
@@ -118,6 +131,7 @@ public final class CloudChat {
 
     @discardableResult
     public func send(_ text: String, images: [AgentImage] = [], receiptId: EntityID? = nil) throws -> EntityID {
+        guard !closed else { throw CancellationError() }
         guard !isRunning else { throw AgentStoreError.busy }
         let images = images.map { AgentImage(mimeType: $0.mimeType, data: $0.data, id: $0.id ?? EntityID()) }
         let user = try store.appendCloudUserMessage(conversationId: conversation.id, text: text, images: images, receiptId: receiptId)
@@ -176,6 +190,7 @@ public final class CloudChat {
     }
 
     public func resume() async {
+        guard !closed else { return }
         guard sessionToken() != nil else { return }
         if let runId {
             await recover(runId)
@@ -209,7 +224,7 @@ public final class CloudChat {
                 guard !Task.isCancelled else { return }
                 synchronizationError = switch error {
                 case is SyncError: AgentFailure.text("localDataUnavailable")
-                case is SyncWriteError, RelayError.forbidden: AgentFailure.text("ledgerReadOnly")
+                case is SyncWriteError, RelayError.membershipRemoved: AgentFailure.text("ledgerReadOnly")
                 default: AgentFailure.text(describe(error))
                 }
             }
@@ -348,7 +363,7 @@ public final class CloudChat {
             default: return message.isEmpty ? code : message
             }
         case AgentSocketError.closed(4401), RelayError.unauthorized: return "unauthorized"
-        case AgentSocketError.closed, RelayError.forbidden:
+        case AgentSocketError.closed, RelayError.forbidden, RelayError.membershipRemoved:
             isUnavailable = true
             return "unavailable"
         case AgentSocketError.offline, RelayError.offline: return "offline"
@@ -357,11 +372,14 @@ public final class CloudChat {
     }
 
     private func ensureOpen() async throws {
+        guard !closed else { throw CancellationError() }
         try await prepare?()
+        guard !closed else { throw CancellationError() }
         guard !opened else { return }
         try await registerScope?()
         guard let token = sessionToken() else { throw RelayError.unauthorized }
         let server = try await relay.openConversation(sessionToken: token, scope: scope, id: conversation.id)
+        guard !closed else { throw CancellationError() }
         guard let mirrored = try store.mirrorCloudConversation(server) else { throw ProposalError.ledgerUnavailable }
         opened = true
         let moved = mirrored.id != conversation.id
@@ -371,14 +389,17 @@ public final class CloudChat {
 
     @discardableResult
     private func refresh() async throws -> EntityID? {
+        guard !closed else { throw CancellationError() }
         guard let token = sessionToken() else { return nil }
         let page = try await relay.messages(sessionToken: token, conversationId: conversation.id, after: cursor.map { $0 - 5_000 })
+        guard !closed else { throw CancellationError() }
         try store.mirrorCloudMessages(conversationId: conversation.id, page.messages, activeRunId: page.activeRunId)
         if let next = page.cursor { cursor = max(cursor ?? next, next) }
         return page.activeRunId
     }
 
     private func follow(_ frames: AsyncStream<ServerFrame>, runId: EntityID) async {
+        guard !closed else { return }
         var frames = frames
         var runId = runId
         while true {

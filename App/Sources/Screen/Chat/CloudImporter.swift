@@ -10,6 +10,12 @@ final class CloudImporter {
     private var attempted = false
     private let log = Logger(subsystem: "dev.innei.musubicho", category: "import")
 
+    func shutdown() async {
+        task?.cancel()
+        await task?.value
+        attempted = false
+    }
+
     // A cloud send before the import would give the server scope messages, and the import would then skip that scope for good.
     func prepare() async {
         start()
@@ -17,6 +23,7 @@ final class CloudImporter {
     }
 
     func start(force: Bool = false) {
+        guard !AppServices.isRestoring, (try? AppServices.store.backupRecoveryPending()) == false else { return }
         guard task == nil, force || !attempted, AISource.isCloud, AIPrivacy.shared.isAuthorized, let token = AISource.sessionToken else { return }
         attempted = true
         task = Task { [log] in

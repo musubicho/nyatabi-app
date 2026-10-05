@@ -1,6 +1,6 @@
 ---
 name: verify-app
-description: Use when asked to run, launch, screenshot, or visually verify the Musubicho iOS app in the Simulator, or to reset its seeded database.
+description: Use when asked to run, launch, screenshot, or visually verify the Nyatabi iOS app in the Simulator, or to reset its seeded database.
 ---
 
 # Verify App in Simulator
@@ -12,18 +12,18 @@ Build → terminate → reinstall → launch → check screen with `sim-use desc
 ```bash
 cd ~/git/innei-repo/accounting-ios
 S=<session scratchpad dir>                          # set this; screenshots go here
-xcodegen generate                                   # Musubicho.xcodeproj is gitignored
-mkdir -p Musubicho.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp Package.resolved Musubicho.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/   # pinned package versions; add -onlyUsePackageVersionsFromResolvedFile to the xcodebuild calls below
+xcodegen generate                                   # Nyatabi.xcodeproj is gitignored
+mkdir -p Nyatabi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp Package.resolved Nyatabi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/   # pinned package versions; add -onlyUsePackageVersionsFromResolvedFile to the xcodebuild calls below
 UDID=2A11521C-A47C-4442-81A6-7C86F87B1E99             # iPhone 18 Pro / iOS 27.0; two sims share the name, so use the UDID
 DEST="platform=iOS Simulator,id=$UDID"
-xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" -derivedDataPath DerivedData build 2>&1 | grep -E "error:|BUILD"
+xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi -destination "$DEST" -derivedDataPath DerivedData build 2>&1 | grep -E "error:|BUILD"
 # optional, package tests only:
-xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" -derivedDataPath DerivedData test 2>&1 | grep -E "error:|✘|✔ Test run|TEST"
+xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi -destination "$DEST" -derivedDataPath DerivedData test 2>&1 | grep -E "error:|✘|✔ Test run|TEST"
 
 xcrun simctl boot $UDID 2>/dev/null; xcrun simctl bootstatus $UDID -b
 xcrun simctl terminate $UDID dev.innei.musubicho 2>/dev/null
 xcrun simctl uninstall $UDID dev.innei.musubicho  # only when you need a fresh DB
-xcrun simctl install $UDID DerivedData/Build/Products/Debug-iphonesimulator/Musubicho.app
+xcrun simctl install $UDID DerivedData/Build/Products/Debug-iphonesimulator/Nyatabi.app
 xcrun simctl launch $UDID dev.innei.musubicho -debug-seed   # Debug seeds the real ledger.sqlite only with -debug-seed, and only when it has no ledger
 # or launch the sample dataset (also works on Release): -developer.sandbox YES opens Application Support/Sandbox/sandbox.sqlite, seeded and on Pro; the Home wordmark shows a Sample chip
 xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES
@@ -33,7 +33,7 @@ SIMCTL_CHILD_AGENT_PROVIDER=openai SIMCTL_CHILD_AGENT_BASE_URL="$OPENAI_PROXY_UR
 sim-use describe-ui --device $UDID                    # confirm you are on the ledger list; gives @N aliases
 sim-use tap --device $UDID --label "日本旅行 2026.09, JPY"   # list rows are "name, currency"
 sim-use tap --device $UDID --label "Ask Agent…"       # open chat / focus composer
-sim-use paste --device $UDID "我们一共花了多少？"; sim-use tap --device $UDID --label "发送给 AI"
+sim-use paste --device $UDID "我们一共花了多少？"; sim-use tap --device $UDID --label "发送给饭团"
 sim-use swipe --device $UDID --from 200,700 --to 200,150
 xcrun simctl io $UDID screenshot "$S/activity.png" 2>/dev/null   # then Read the PNG
 ```
@@ -48,11 +48,11 @@ sim-use tap --device $UDID --id debug-open; sim-use tap --device $UDID --label D
 
 Row ids (also the accessibility identifiers): `gallery-balance`, `gallery-expense-row`, `gallery-proposal`, `gallery-chat`, `gallery-map-preview`, `open-local-ai`, `open-login` (full-screen sign-in page, scene by device region; `open-login:japan|shanghai|world` forces a scene; add `-account-signed-out` to see the signed-out state), `open-ledger`, `open-map`, `open-detail`, `open-ledger-settings`, `open-chat`, `open-agent-settings`, `open-sync`, `data-reset`. Picker `ai-source` switches the AI source between 云端 / 本地 / LobeHub (stored as `debug.aiSource`); cloud needs a signed-in account and a reachable server, local needs the env vars above or 本地 AI settings. There is no offline mock provider. `data-reset` wipes the real database and reseeds without reinstalling. In the sample dataset, Developer > Data has a `sample-reset` row that reseeds the sandbox only (Pro stays on).
 
-Composer: the text field's label is the hint (`Ask Agent…`), the send button is `发送给 AI`, the attachment button `添加小票` (拍照、照片图库); manual entry is `记一笔` in the ledger header and on the home trip card.
+Composer: the text field's label is the hint (`Ask Agent…`), the send button is `发送给饭团`, the attachment button `添加小票` (拍照、照片图库); manual entry is `记一笔` in the ledger header and on the home trip card.
 
 ## Simulator closed loop
 
-`scripts/sim-e2e.sh <only-testing spec>...` runs XCUITests on a pool of three iPhone 18 Pro simulators (R21: main `2A11521C…`, `6E7B0C95…` "Musubicho E2E 2", `29637FE6…` "Musubicho E2E 3") against a fresh local relay with a signed-in test user. A run claims the first simulator whose lock `/tmp/musubicho-sim-e2e.<udid>.lock` is free (`SIM_E2E_UDID` forces one); if all are busy it waits and prints the holders every 30s, so up to three runs go in parallel. Simulator index N gets relay port 300N and database `relay_sim_e2e_N`; the old `/tmp/musubicho-sim-e2e.lock` still marks the main simulator busy. Each spec gets a fresh install and an empty keychain; tests read `E2E_RELAY` / `E2E_SESSION` and pass `-account-session` to sign in. DEBUG launch args: the real database starts empty unless you pass `-debug-seed` (UI tests that open fixture ledgers such as 日本旅行 2026.09 need it), `-developer.sandbox YES` opens the sample dataset, `-account-signed-out` deletes the Keychain session and LobeHub token at launch. Logs and `.xcresult` land in `.superpowers/sim-e2e/` (`server.N.log`); the build runs before the claim and shares Swift packages and the compilation cache under `~/Library/Caches/musubicho/` across worktrees. `SIM_E2E_SKIP_BUILD=1` skips the build, `SIM_E2E_BUILD_ONLY=1` stops after it, `SIM_E2E_KEEP_SERVER=1` keeps the server.
+`scripts/sim-e2e.sh <only-testing spec>...` runs XCUITests on a pool of three iPhone 18 Pro simulators (R21: main `2A11521C…`, `CDCD4BB6…` "Nyatabi E2E 2", `073FE645…` "Nyatabi E2E 3") against a fresh local relay with a signed-in test user. A run claims the first simulator whose lock `/tmp/musubicho-sim-e2e.<udid>.lock` is free (`SIM_E2E_UDID` forces one); if all are busy it waits and prints the holders every 30s, so up to three runs go in parallel. Simulator index N gets relay port 300N and database `relay_sim_e2e_N`; the old `/tmp/musubicho-sim-e2e.lock` still marks the main simulator busy. Each spec gets a fresh install and an empty keychain; tests read `E2E_RELAY` / `E2E_SESSION` and pass `-account-session` to sign in. DEBUG launch args: the real database starts empty unless you pass `-debug-seed` (UI tests that open fixture ledgers such as 日本旅行 2026.09 need it), `-developer.sandbox YES` opens the sample dataset, `-account-signed-out` deletes the Keychain session and LobeHub token at launch. Logs and `.xcresult` land in `.superpowers/sim-e2e/` (`server.N.log`); the build runs before the claim and shares Swift packages and the compilation cache under `~/Library/Caches/musubicho/` across worktrees. `SIM_E2E_SKIP_BUILD=1` skips the build, `SIM_E2E_BUILD_ONLY=1` stops after it, `SIM_E2E_KEEP_SERVER=1` keeps the server.
 
 ## Gotchas
 
@@ -65,7 +65,7 @@ Composer: the text field's label is the hint (`Ask Agent…`), the send button i
 | `osascript` / System Events clicks | Don't. They don't reach the Simulator; `sim-use` does. |
 | `No display specified` on screenshot | Harmless stderr noise. |
 | Chinese text input | Use `sim-use paste`; it goes through the pasteboard and bypasses the IME. |
-| App crashed | `ls -t ~/Library/Logs/DiagnosticReports/Musubicho-*.ips \| head -1`, read `faultingThread` frames from the JSON body. |
+| App crashed | `ls -t ~/Library/Logs/DiagnosticReports/Nyatabi-*.ips \| head -1`, read `faultingThread` frames from the JSON body. |
 | Build says `'v26' is unavailable` | Package platforms use `.iOS("26.0")`, not `.v26`. |
 
 Seed data lives in `App/Sources/Screen/Debug/DebugSeed.swift`; bundle id `dev.innei.musubicho`; DB at the app's Application Support `ledger.sqlite` (sample dataset: `Sandbox/sandbox.sqlite`).

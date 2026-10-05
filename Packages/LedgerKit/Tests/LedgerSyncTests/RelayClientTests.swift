@@ -12,8 +12,9 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     let relay = FakeRelay()
     let client = makeClient(relay)
     let ledger = EntityID()
-    #expect(try await client.ensureLedger(ledger))
-    #expect(try await client.ensureLedger(ledger) == false)
+    let generation = try await client.ensureLedger(ledger)
+    #expect(!generation.isEmpty)
+    #expect(try await client.ensureLedger(ledger) == generation)
     #expect(relay.withState { $0.requests.filter { $0 == "POST /api/devices" }.count } == 1)
 }
 
@@ -41,7 +42,7 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     _ = try await client.ensureLedger(EntityID())
     relay.revokeAllTokens()
     let other = EntityID()
-    #expect(try await client.ensureLedger(other))
+    #expect(try await !client.ensureLedger(other).isEmpty)
 }
 
 @Test func mapsServerErrors() async throws {
@@ -67,7 +68,7 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     #expect(try await friend.redeem(token: invite.token) == ledger)
     #expect(try await owner.members(ledgerId: ledger).map(\.deviceId).contains(friendId))
     try await owner.removeMember(ledgerId: ledger, deviceId: friendId)
-    await #expect(throws: RelayError.forbidden) { try await friend.pull(ledgerId: ledger, after: 0, limit: 10) }
+    await #expect(throws: RelayError.membershipRemoved) { try await friend.pull(ledgerId: ledger, after: 0, limit: 10) }
 }
 
 @Test func downloadsAndDeletesCloudPhotos() async throws {

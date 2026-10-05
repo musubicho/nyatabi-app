@@ -15,7 +15,14 @@ final class BillingModel {
     var message: String?
     private var updates: Task<Void, Never>?
 
-    var isPro: Bool { (DeveloperMode.isSandbox || session != nil) && ((try? AppServices.store.hasProAccess()) ?? false) }
+    var isPro: Bool {
+        if DeveloperMode.isSandbox { return true }
+        return session != nil && (status?.proExpiresAt ?? .distantPast) > Date() && ((try? AppServices.store.hasProAccess()) ?? false)
+    }
+
+    func reapplyAccess() throws {
+        try AppServices.store.setBillingAccess(proExpiresAt: session == nil ? nil : status?.proExpiresAt)
+    }
 
     private func remember(_ status: BillingStatus) throws {
         try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt)
@@ -36,6 +43,7 @@ final class BillingModel {
 
     func start() {
         guard updates == nil else { return }
+        if !DeveloperMode.isSandbox { try? reapplyAccess() }
         updates = Task { [weak self] in
             for await result in Transaction.updates { await self?.record(result) }
         }
@@ -62,7 +70,7 @@ final class BillingModel {
             if case .verified(let transaction) = result { await transaction.finish() }
             return current
         } catch RelayError.rejected(409, _) {
-            message = String(localized: "This purchase already belongs to another Musubicho account.")
+            message = String(localized: "This purchase already belongs to another Nyatabi account.")
         } catch {
             message = error.localizedDescription
         }

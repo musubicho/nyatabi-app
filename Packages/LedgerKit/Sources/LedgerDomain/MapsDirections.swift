@@ -28,7 +28,7 @@ public struct MapsDirections: Hashable, Sendable {
 
     // ponytail: dev=0 passes coordinates as stored; mainland-China places from OSM or photo GPS (WGS-84) land a few hundred metres off until we pick dev per provider.
     public var amapURL: URL {
-        var items = [URLQueryItem(name: "sourceApplication", value: "Musubicho")]
+        var items = [URLQueryItem(name: "sourceApplication", value: "Nyatabi")]
         if let origin {
             items += [URLQueryItem(name: "slat", value: "\(origin.latitude)"), URLQueryItem(name: "slon", value: "\(origin.longitude)"),
                       URLQueryItem(name: "sname", value: origin.name)]

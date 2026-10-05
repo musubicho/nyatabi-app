@@ -2,7 +2,7 @@ import XCTest
 
 final class BillingUITests: XCTestCase {
     @MainActor func testSwitchingBetweenSubscriptionAndCredits() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Musubicho Billing QA") == true)
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-pro"]
@@ -32,7 +32,7 @@ final class BillingUITests: XCTestCase {
     }
 
     @MainActor func testProSheetWithAccessibilityText() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Musubicho Billing QA") == true)
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9",
@@ -58,7 +58,7 @@ final class BillingUITests: XCTestCase {
 
     @MainActor func testLedgerLimitAndCompletingALedgerReleaseTheSlot() throws {
         // This test resets only its dedicated simulator, never a personal device or the shared development simulator.
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Musubicho Billing QA") == true)
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9"]

@@ -201,7 +201,7 @@ struct Postmark: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("MUSUBICHO").font(.system(size: 7, weight: .bold)).tracking(1.5)
+            Text("NYATABI").font(.system(size: 7, weight: .bold)).tracking(1.5)
             Text(verbatim: stamped ? "済" : "旅").font(.system(size: 20, weight: .black, design: .serif))
             Text("2026.10").font(.system(size: 7, weight: .bold)).tracking(1)
         }

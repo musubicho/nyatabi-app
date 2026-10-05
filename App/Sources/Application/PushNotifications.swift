@@ -72,10 +72,12 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func openPending() async {
-        guard !opening, let target = pending,
+        guard !AppServices.isRestoring, (try? AppServices.store.backupRecoveryPending()) == false,
+              !opening, let target = pending,
               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }),
               let navigation = scene.keyWindow?.rootViewController as? UINavigationController else { return }
         guard AISource.isCloud, let token = AISource.sessionToken else { pending = nil; return }
+        let store = AppServices.store, sync = AppServices.sync, socket = AppServices.agentSocket
         opening = true
         defer { opening = false }
         do {
@@ -85,12 +87,13 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
             guard AISource.sessionToken == token else { pending = nil; return }
             _ = await AccountModel.resume()
             guard AISource.sessionToken == token else { pending = nil; return }
+            guard !AppServices.isRestoring, store === AppServices.store else { return }
             let scope: ChatScope
             if let ledgerId = remote.ledgerId {
-                guard let ledger = try await AppServices.store.writer.read({ try Ledger.fetchOne($0, key: ledgerId.description) }) else { return }
+                guard let ledger = try await store.writer.read({ try Ledger.fetchOne($0, key: ledgerId.description) }) else { return }
                 scope = .ledger(ledger)
             } else { scope = .home }
-            _ = try AppServices.store.mirrorCloudConversation(remote)
+            _ = try store.mirrorCloudConversation(remote)
             let controller = try ChatViewController(scope: scope)
             guard controller.session.conversation.id == target.conversationId else { return }
             if let shown = navigation.topViewController as? ChatViewController, shown.session.conversation.id == target.conversationId {
@@ -101,9 +104,9 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
             }
             pending = nil
             // Existing recovery checks the authoritative state and resumes the same run only if waiting.
-            if await AIPrivacy.shared.allowsCloud() {
-                await CloudExecution.resumeAll(store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
-                                               sync: AppServices.sync, token: token)
+            if await AIPrivacy.shared.allowsCloud(), !AppServices.isRestoring, store === AppServices.store {
+                await CloudExecution.resumeAll(store: store, relay: AppServices.relay, socket: socket,
+                                               sync: sync, token: token)
             }
         } catch {
             // Keep the target for the next foreground when offline; ordinary foreground recovery remains available.

@@ -39,13 +39,13 @@ out = ROOT / 'output/agent-device-verification'
 out.mkdir(parents=True, exist_ok=True)
 spec = json.loads(subprocess.check_output(['ruby', '-ryaml', '-rjson', '-e',
                                           'puts JSON.generate(YAML.load_file(ARGV[0]))', str(ROOT / 'project.yml')]))
-spec['name'] = 'MusubichoDeviceVerification'
+spec['name'] = 'NyatabiDeviceVerification'
 # Hosted tests cause shared package products to link dynamically; declare the GRDB imports explicitly.
 spec['packages']['GRDB'] = {'url': 'https://github.com/groue/GRDB.swift.git', 'from': '7.11.1'}
 spec['packages']['AgentSDK']['path'] = str(ROOT / 'Packages/AgentSDK')
 spec['packages']['LedgerKit']['path'] = str(ROOT / 'Packages/LedgerKit')
 spec['settings']['base']['DEVELOPMENT_TEAM'] = profile['TeamIdentifier'][0]
-app = spec['targets']['Musubicho']
+app = spec['targets']['Nyatabi']
 app['dependencies'].append({'package': 'GRDB', 'product': 'GRDB'})
 app['sources'] = [str(ROOT / 'App/Sources'), str(ROOT / 'App/Resources')]
 app['info']['path'] = str(out / 'App-Info.plist')
@@ -56,19 +56,19 @@ app['settings']['base'].update(signing)
 app['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] = 'dev.innei.musubicho.agentverification'
 runtime = f'/bin/sh "{ROOT}/Packages/AgentSDK/Runtime/build-for-xcode.sh"'
 app['preBuildScripts'] = [{'name': 'Build pi Agent runtime', 'script': runtime, 'basedOnDependencyAnalysis': False}]
-agent_runtime = [{'name': 'Build pi Agent runtime', 'script': runtime, 'settingsTarget': 'Musubicho'}]
+agent_runtime = [{'name': 'Build pi Agent runtime', 'script': runtime, 'settingsTarget': 'Nyatabi'}]
 app['settings']['base']['TARGETED_DEVICE_FAMILY'] = '1'
 spec['targets']['AgentDeviceTests'] = {
     'type': 'bundle.unit-test', 'platform': 'iOS',
     'sources': [str(ROOT / 'Packages/AgentSDK/Runtime/verification/device'), str(out / 'SDKProbe.swift')],
-    'dependencies': [{'target': 'Musubicho'}, {'package': 'AgentSDK', 'product': 'AgentClient'},
+    'dependencies': [{'target': 'Nyatabi'}, {'package': 'AgentSDK', 'product': 'AgentClient'},
                      {'package': 'LedgerKit', 'product': 'LedgerDomain'}, {'package': 'LedgerKit', 'product': 'LedgerPersistence'},
                      {'package': 'GRDB', 'product': 'GRDB'}],
     'settings': {'base': dict(signing, PRODUCT_BUNDLE_IDENTIFIER='dev.innei.musubicho.agentverification.tests',
                              GENERATE_INFOPLIST_FILE=True)},
 }
 spec['schemes'] = {'AgentDeviceVerification': {
-    'build': {'preActions': agent_runtime, 'targets': {'Musubicho': 'all', 'AgentDeviceTests': 'test'}},
+    'build': {'preActions': agent_runtime, 'targets': {'Nyatabi': 'all', 'AgentDeviceTests': 'test'}},
     'test': {'config': 'Debug', 'preActions': agent_runtime, 'targets': ['AgentDeviceTests']},
 }}
 (out / 'SDKProbe.swift').write_text('@testable import AgentClient\n' + (ROOT / 'Packages/AgentSDK/Runtime/verification/SDKProbe.swift').read_text())
@@ -80,7 +80,7 @@ log = out / 'device-tests.log'
 result_bundle = out / (datetime.now().strftime('%Y%m%d-%H%M%S') + '.xcresult')
 print(f'Testing on {args.device}; log: {log}', flush=True)
 with log.open('w') as stream:
-    result = subprocess.run(['xcodebuild', '-project', str(out / 'MusubichoDeviceVerification.xcodeproj'),
+    result = subprocess.run(['xcodebuild', '-project', str(out / 'NyatabiDeviceVerification.xcodeproj'),
                              '-scheme', 'AgentDeviceVerification', '-destination', f'platform=iOS,id={args.device}',
                              '-derivedDataPath', str(out / 'DerivedData'), '-resultBundlePath', str(result_bundle), 'test'],
                             stdout=stream, stderr=subprocess.STDOUT)

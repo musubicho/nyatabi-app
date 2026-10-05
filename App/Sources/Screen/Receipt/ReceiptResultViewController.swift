@@ -1,11 +1,9 @@
 import GRDB
 import LedgerDomain
 import LedgerPersistence
-import QuickLook
-import SwiftUI
 import UIKit
 
-final class ReceiptResultViewController: UIHostingController<ReceiptResultView> {
+final class ReceiptResultViewController: UIViewController {
     private struct Snapshot: Sendable {
         var status: ReceiptStatus?
         var card: Message?
@@ -13,6 +11,7 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         var readOnly = false
     }
 
+    private let page = ReceiptResultView()
     private let ledger: Ledger
     private let receiptId: EntityID
     private let store = AppServices.store
@@ -36,7 +35,6 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     private var placeChoice: ProposalPlaceChoice?
     private var planChoice: ProposalPlanChoice?
 
-    private var imageURL: URL { store.receiptDirectory.appending(path: "\(receiptId.description)/image.jpg") }
     private var hasOriginal: Bool {
         FileManager.default.fileExists(atPath: store.receiptDirectory.appending(path: "\(receiptId.description)/original").path)
     }
@@ -46,12 +44,12 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         self.receiptId = receiptId
         self.readOnly = readOnly
         recognizeOnAppear = recognize && !readOnly
-        super.init(rootView: ReceiptResultView())
+        super.init(nibName: nil, bundle: nil)
         title = String(localized: "Receipt")
         navigationItem.largeTitleDisplayMode = .never
         let data = (try? store.receiptImage(id: receiptId, original: false)) ?? (try? store.receiptImage(id: receiptId))
-        rootView.state.image = data.flatMap(UIImage.init(data:))
-        rootView.state.remote = !hasOriginal
+        page.state.image = data.flatMap(UIImage.init(data:))
+        page.state.remote = !hasOriginal
         bindActions()
         observation = ValueObservation.tracking { [receiptId, ledger] db in
             let status = try LedgerStore.receipts(db, ledgerId: ledger.id).first { $0.receipt.id == receiptId }
@@ -72,6 +70,10 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    override func loadView() {
+        view = page
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if !AISource.needsSignIn { session?.resume() }
@@ -86,38 +88,38 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     }
 
     private func bindActions() {
-        rootView.onZoom = { [weak self] in self?.zoom() }
-        rootView.onAccept = { [weak self] in self?.accept() }
-        rootView.onEdit = { [weak self] in self?.edit() }
-        rootView.onRevise = { [weak self] in self?.revise() }
-        rootView.onRetry = { [weak self] in self?.recognize() }
-        rootView.onManual = { [weak self] in self?.writeExpense(nil, cardId: nil) }
-        rootView.onSignIn = { [weak self] in
+        page.onZoom = { [weak self] in self?.zoom() }
+        page.onAccept = { [weak self] in self?.accept() }
+        page.onEdit = { [weak self] in self?.edit() }
+        page.onRevise = { [weak self] in self?.revise() }
+        page.onRetry = { [weak self] in self?.recognize() }
+        page.onManual = { [weak self] in self?.writeExpense(nil, cardId: nil) }
+        page.onSignIn = { [weak self] in
             self?.present(LoginViewController { [weak self] in
                 self?.render()
                 self?.recognize()
             }, animated: true)
         }
-        rootView.onOpenExpense = { [weak self] in self?.openExpense() }
-        rootView.onOpenPlan = { [weak self] in self?.openPlan() }
-        rootView.onSelectPlan = { [weak self] plan in
+        page.onOpenExpense = { [weak self] in self?.openExpense() }
+        page.onOpenPlan = { [weak self] in self?.openPlan() }
+        page.onSelectPlan = { [weak self] plan in
             self?.planChoice = plan.map { .plan($0.id) } ?? .declined
             self?.render()
         }
-        rootView.onSelectPlace = { [weak self] candidate in
+        page.onSelectPlace = { [weak self] candidate in
             self?.placeChoice = candidate.map(ProposalPlaceChoice.candidate) ?? .declined
             self?.render()
         }
     }
 
     private func render() {
-        var state = rootView.state
+        var state = page.state
         state.canAct = !readOnly
         state.canRecognize = !readOnly && hasOriginal
         state.planRow = nil
         state.placeRow = nil
         state.phase = phase(into: &state)
-        rootView.state = state
+        page.state = state
     }
 
     private func phase(into state: inout ReceiptResultState) -> ReceiptResultState.Phase {
@@ -226,10 +228,10 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     }
 
     private func accept() {
-        guard let card = snapshot.card, let session, !rootView.state.busy else { return }
-        rootView.state.busy = true
+        guard let card = snapshot.card, let session, !page.state.busy else { return }
+        page.state.busy = true
         Task {
-            defer { rootView.state.busy = false }
+            defer { page.state.busy = false }
             do {
                 if card.kind == .booking {
                     if let payment = try BookingProposal.decode(card.payload ?? "").payment {
@@ -287,15 +289,16 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
     }
 
     private func openPlan() {
-        guard case .planned(let plan) = rootView.state.phase else { return }
+        guard case .planned(let plan) = page.state.phase else { return }
         let controller = LedgerViewController(ledger: ledger)
         controller.journeyTarget = plan.startDate
         navigationController?.pushViewController(controller, animated: true)
     }
 
     private func zoom() {
-        let preview = QLPreviewController()
-        preview.dataSource = self
+        guard let image = page.state.image else { return }
+        let preview = ReceiptImageViewController(image: image)
+        preview.preferredTransition = .zoom { [weak self] _ in self?.page.zoomSource }
         present(preview, animated: true)
     }
 
@@ -303,13 +306,5 @@ final class ReceiptResultViewController: UIHostingController<ReceiptResultView> 
         let alert = UIAlertController(title: String(localized: "Couldn't record the expense"), message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)
-    }
-}
-
-extension ReceiptResultViewController: QLPreviewControllerDataSource {
-    func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-
-    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem {
-        imageURL as NSURL
     }
 }

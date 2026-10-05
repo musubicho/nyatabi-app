@@ -1,9 +1,9 @@
 ---
 name: validate
-description: Validate Musubicho on connected physical iPhones using sim-use and a standalone XCUITest runner, including form input, shared-ledger sync, offline recovery, and recorded evidence. Use for this project's real-device acceptance and regression checks.
+description: Validate Nyatabi on connected physical iPhones using sim-use and a standalone XCUITest runner, including form input, shared-ledger sync, offline recovery, and recorded evidence. Use for this project's real-device acceptance and regression checks.
 ---
 
-# Validate Musubicho
+# Validate Nyatabi
 
 Use sim-use for quick accessibility reads and activations; use XCUITest for text input, gestures, system UI, or reliable assertions. The physical sim-use audit channel has no text-input or coordinate support. Do not ask the user to type merely because `sim-use type` is unavailable. XCUITest has been verified on iPhone 12 and iPhone 17 with iOS 27.
 
@@ -37,7 +37,7 @@ bash .agents/skills/validate/scripts/run-ui-tests.sh "$qa_device" /tmp/Validate.
 # Optionally select one method: ... /tmp/Validate.swift 'Validate/testCreateLedger'
 ```
 
-The script generates a standalone, development-signed `bundle.ui-testing` runner in a fresh temporary directory. It drives the already installed app by bundle ID; it does not rebuild or replace Musubicho. It keeps the Swift source, build log and `.xcresult` for evidence. Run one runner per device at a time and await completion before changing that device's UI with another tool. Run shell commands with short tool yield times and poll the returned process ID so progress remains visible.
+The script generates a standalone, development-signed `bundle.ui-testing` runner in a fresh temporary directory. It drives the already installed app by bundle ID; it does not rebuild or replace Nyatabi. It keeps the Swift source, build log and `.xcresult` for evidence. Run one runner per device at a time and await completion before changing that device's UI with another tool. Run shell commands with short tool yield times and poll the returned process ID so progress remains visible.
 
 Example; adapt observed labels and scenario, rather than always creating this fixture:
 

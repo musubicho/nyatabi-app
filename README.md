@@ -1,4 +1,4 @@
-# Musubicho
+# Nyatabi
 
 AI 协同记账 App：日常 AA 与多人旅行共用一本账。本地优先——账本以设备上的 SQLite 为准，分摊与余额在本地算；多人协作通过 Relay 中转 action 日志（HLC 排序 + LWW 合并）。Agent 可以用一句对话或一张小票记账、把行程单填进账本、按行程排卡片。
 
@@ -10,7 +10,7 @@ AI 协同记账 App：日常 AA 与多人旅行共用一本账。本地优先—
 |---|---|
 | UI | UIKit 负责 App 入口、Scene 与导航；单个页面用 SwiftUI 声明，`UIHostingController` 承载，遵循 Apple HIG |
 | 平台 | iOS 26.0+、iPhone only、竖屏、Swift 6（strict concurrency complete） |
-| 工程 | XcodeGen：`project.yml` 生成 `Musubicho.xcodeproj`，`.xcodeproj` 不入库 |
+| 工程 | XcodeGen：`project.yml` 生成 `Nyatabi.xcodeproj`，`.xcodeproj` 不入库 |
 | 本地数据 | GRDB / SQLite；分类只存 `CategoryPresets` 的 id，显示走 `CategoryPresets.displayName(for:)` |
 | 同步 | 追加式 action log，HLC + LWW；服务端从每个实体的最新 action 读当前账本，不另存实体副本 |
 | 版本兼容 | 开发期直接改同步协议、表结构与 action 格式，不写兼容分支、不做强制升级；上线后取消这条 |
@@ -20,8 +20,8 @@ AI 协同记账 App：日常 AA 与多人旅行共用一本账。本地优先—
 
 | 模式 | Agent 运行位置 | 账号与额度 |
 |---|---|---|
-| Musubicho Cloud（默认） | 服务端（`Server/` + `Packages/Harness`） | Sign in with Apple 账号；云端图片识别张数与 AI 额度按免费 / Pro 分档 |
-| LobeHub | 设备端（JavaScriptCore 上的同一份 Harness） | LobeHub 账号额度，不扣 Musubicho 云端额度 |
+| Nyatabi Cloud（默认） | 服务端（`Server/` + `Packages/Harness`） | Sign in with Apple 账号；云端图片识别张数与 AI 额度按免费 / Pro 分档 |
+| LobeHub | 设备端（JavaScriptCore 上的同一份 Harness） | LobeHub 账号额度，不扣 Nyatabi 云端额度 |
 | 本地 API key | 设备端 | 自己的 key；仅 Debug 构建可用，发布版不提供入口 |
 
 免费与 Pro 的差别是自建账本数量、云端图片张数与云端 AI 额度，明细见 [Pro 权益 spec](docs/superpowers/specs/2026-10-02-pro-entitlements.md)。
@@ -34,7 +34,7 @@ App/                  App target（dev.innei.musubicho）
   Sources/Screen/       按功能分页：Home、Ledger、Expense、Plan、Chat、Receipt、Map、Invite、Account、Debug
   Sources/Shared/       跨页面共用的样式与 UI 工具
   Resources/            字符串目录与 xcassets
-  UITests/              MusubichoUITests
+  UITests/              NyatabiUITests
 Packages/LedgerKit/   本地 Swift Package
   LedgerDomain          实体、金额、分类预设、Plan
   LedgerPersistence     GRDB 存储、统计、导出、小票
@@ -54,22 +54,22 @@ docs/                 产品、技术、调研与 spec
 ```bash
 brew install xcodegen
 xcodegen generate
-open Musubicho.xcodeproj
+open Nyatabi.xcodeproj
 ```
 
 构建还需要 Xcode 27、Node 24 与 Corepack。Xcode 在编译 Swift Package 之前跑 `Packages/AgentSDK/Runtime/build-for-xcode.sh`：按根 `package.json` 的 pnpm 12 与 `pnpm-lock.yaml` 安装 workspace（`Packages/AgentSDK/Runtime`、`Packages/Harness`、`Server`）依赖，把 Harness 的 TypeScript 打成 `agent.js` 写进 AgentSDK 资源。设备端运行时是 JavaScriptCore，不包含 Node；单独验证运行时见 [Runtime](Packages/AgentSDK/Runtime/README.md)。
 
-工程配置改 `project.yml`，重新 `xcodegen generate`，不要手改 `Musubicho.xcodeproj`。
+工程配置改 `project.yml`，重新 `xcodegen generate`，不要手改 `Nyatabi.xcodeproj`。
 
 日常安装、调试和 UI 验证统一使用 **iPhone 18 Pro / iOS 27.0**（UDID `2A11521C-A47C-4442-81A6-7C86F87B1E99`）。本机有同名模拟器，用 UDID 避免选错设备。
 
 ```bash
 DEST='platform=iOS Simulator,id=2A11521C-A47C-4442-81A6-7C86F87B1E99'
-xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" build
-xcodebuild -project Musubicho.xcodeproj -scheme Musubicho -destination "$DEST" test
+xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi -destination "$DEST" build
+xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi -destination "$DEST" test
 ```
 
-`Musubicho` scheme 的 test action 只跑 `LedgerKit/LedgerDomainTests`、`LedgerPersistenceTests`、`LedgerSyncTests`；根目录 `pnpm test` / `pnpm check` 跑 TypeScript 侧（Harness、Runtime、Server）。
+`Nyatabi` scheme 的 test action 只跑 `LedgerKit/LedgerDomainTests`、`LedgerPersistenceTests`、`LedgerSyncTests`；根目录 `pnpm test` / `pnpm check` 跑 TypeScript 侧（Harness、Runtime、Server）。
 
 ## i18n
 
@@ -86,8 +86,8 @@ scripts/check-l10n.sh          # 报缺 zh-Hans / ja 翻译的 key 和源码里�
 
 ## 测试与验证
 
-- **Swift 单测**：`Musubicho` scheme（见上）。
-- **模拟器 UI 闭环**：`scripts/sim-e2e.sh <MusubichoUITests/…>` 在 iPhone 18 Pro 模拟器池上跑 `MusubichoUITests`，配本机服务端、全新安装与空钥匙串；`CloudE2E` scheme 只跑 UI 测试。
+- **Swift 单测**：`Nyatabi` scheme（见上）。
+- **模拟器 UI 闭环**：`scripts/sim-e2e.sh <NyatabiUITests/…>` 在 iPhone 18 Pro 模拟器池上跑 `NyatabiUITests`，配本机服务端、全新安装与空钥匙串；`CloudE2E` scheme 只跑 UI 测试。
 - **真机端到端**：`scripts/cloud-e2e.sh`（Cloud 续接）、`scripts/lobehub-e2e.sh`（设备端 Agent）、`scripts/memory-e2e.sh`（记忆 v2），需要真机、本机服务端与 `Server/.env.local`，前置条件写在各自脚本开头。
 - **AI eval**：脚本放 `Packages/Harness/evals/`，结果（`summary.md` + 原始 JSON）放 `evals/results/<日期>-<名字>/` 并登记到 [evals/README.md](Packages/Harness/evals/README.md)；换模型、改 prompt 或上下文拼装后按需复测。
 - **验证证据**：每个特性在 `verification/<主题>/` 留截图、UI summary、服务端输出。

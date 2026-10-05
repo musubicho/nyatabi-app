@@ -13,6 +13,11 @@ private final class RunnerHooks {
 
 @MainActor
 final class ChatSession {
+    private static let sessions = NSHashTable<ChatSession>.weakObjects()
+
+    static func shutdownAll() async {
+        for session in sessions.allObjects { await session.runner.shutdown() }
+    }
     let scope: ChatScope
     let store: LedgerStore
     private(set) var runner: AgentRunner
@@ -77,6 +82,7 @@ final class ChatSession {
     }
 
     private func bind() {
+        Self.sessions.add(self)
         runner.onChange = { [weak self] in self?.onStreamingStateChange?() }
         runner.onConversationChange = { [weak self] in self?.onConversationChange?() }
         runner.onToolDraft = { [weak self] draft in

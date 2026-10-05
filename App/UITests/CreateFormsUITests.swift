@@ -204,7 +204,7 @@ final class CreateFormsUITests: XCTestCase {
     }
 
     private func sendButton(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(identifier: "发送给 AI").matching(NSPredicate(format: "isEnabled == true")).firstMatch
+        app.buttons.matching(identifier: "发送给饭团").matching(NSPredicate(format: "isEnabled == true")).firstMatch
     }
 
     private func record(_ app: XCUIApplication, _ name: String, seconds: TimeInterval, _ action: () -> Void) {

@@ -78,14 +78,18 @@ extension LedgerStore {
     }
 
     public func clearCloudPhotoFiles() throws {
-        for (photo, source) in try photos() where source == .cloud { removeFile(photo.id) }
+        return try withFiles {
+            for (photo, source) in try photos() where source == .cloud { try removeFile(photo.id) }
+        }
     }
 
     public func evictCloudPhotoFiles(notOpenedSince cutoff: Date) throws {
-        for (photo, source) in try photos() where source == .cloud {
-            let url = MessageImageFile.url(attachmentDirectory, photo.id.description)
-            guard let opened = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, opened < cutoff else { continue }
-            removeFile(photo.id)
+        return try withFiles {
+            for (photo, source) in try photos() where source == .cloud {
+                let url = MessageImageFile.url(attachmentDirectory, photo.id.description)
+                guard let opened = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, opened < cutoff else { continue }
+                try removeFile(photo.id)
+            }
         }
     }
 
@@ -97,7 +101,14 @@ extension LedgerStore {
     }
 
     public func deleteReceiptOriginals(ids: [EntityID]) throws {
-        for id in ids { try? FileManager.default.removeItem(at: receiptDirectory.appendingPathComponent(id.description).appendingPathComponent("original")) }
+        return try withFiles {
+            for id in ids {
+                let url = receiptDirectory.appendingPathComponent(id.description).appendingPathComponent("original")
+                guard FileManager.default.fileExists(atPath: url.path) else { continue }
+                try FileManager.default.removeItem(at: url)
+                try markFilesChanged()
+            }
+        }
     }
 
     private func photos() throws -> [(StoredPhoto, ConversationSource)] {
@@ -113,8 +124,11 @@ extension LedgerStore {
         FileManager.default.fileExists(atPath: MessageImageFile.url(attachmentDirectory, id.description).path)
     }
 
-    private func removeFile(_ id: EntityID) {
-        try? FileManager.default.removeItem(at: MessageImageFile.url(attachmentDirectory, id.description))
+    private func removeFile(_ id: EntityID) throws {
+        let url = MessageImageFile.url(attachmentDirectory, id.description)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+        try markFilesChanged()
     }
 
     static func fileSize(_ url: URL) -> Int64 {

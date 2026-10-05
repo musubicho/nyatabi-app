@@ -180,6 +180,21 @@ public final class CloudExecution {
         for execution in active.values { execution.stopLocal() }
     }
 
+    public static func shutdown() async {
+        let executions = Array(active.values)
+        let recoveries = Array(recovering.values)
+        recoveries.forEach { $0.cancel() }
+        for execution in executions {
+            execution.yielded = true
+            execution.task?.cancel()
+            execution.renewal?.cancel()
+            await execution.journal.stop()
+            await execution.runtime?.cancel()
+        }
+        for execution in executions { await execution.task?.value }
+        for task in recoveries { _ = try? await task.value }
+    }
+
     private var runId: String { configuration.state.runId }
     private var actorId: String { store.actorId.description }
     private var epoch: Int { configuration.state.epoch }

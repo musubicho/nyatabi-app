@@ -18,7 +18,7 @@ struct AIAssistantSection: View {
         case nil:
             Section("AI Assistant") {
                 Button(action: onLogin) {
-                    TileRow("Musubicho Cloud", subtitle: String(localized: "Sign in to use · free quota every month"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                    TileRow("Nyatabi Cloud", subtitle: String(localized: "Sign in to use · free quota every month"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         Text("Sign In")
                     }
                 }
@@ -42,13 +42,13 @@ private struct LobeHubSourceSections: View {
                     Section("AI Assistant") {
                         Menu {
                             Picker("AI Source", selection: $choice) {
-                                Text("Musubicho Cloud").tag(AISource.cloud.rawValue)
+                                Text("Nyatabi Cloud").tag(AISource.cloud.rawValue)
                                 Text("LobeHub").tag(AISource.lobehub.rawValue)
                             }
                         } label: {
                             TileRow(String(localized: "AI Source"), symbol: "sparkles", color: .accentColor) {
                                 HStack(spacing: 4) {
-                                    Text(choice == AISource.lobehub.rawValue ? "LobeHub" : "Musubicho Cloud")
+                                    Text(choice == AISource.lobehub.rawValue ? "LobeHub" : "Nyatabi Cloud")
                                     Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
                                 }
                                 .foregroundStyle(.secondary)
@@ -68,7 +68,7 @@ private struct LobeHubSourceSections: View {
                 BillingSection(showsHeader: true, onShowMemory: onShowMemory)
                 Section {
                     Button { account.signInWithLobeHub() } label: {
-                        TileRow(title: "LobeHub", subtitle: DeveloperMode.isSandbox ? String(localized: "Not connected") : String(localized: "Not connected · AI uses Musubicho Cloud for now"), chevron: true) {
+                        TileRow(title: "LobeHub", subtitle: DeveloperMode.isSandbox ? String(localized: "Not connected") : String(localized: "Not connected · AI uses Nyatabi Cloud for now"), chevron: true) {
                             LobeHubIcon(size: 32)
                         } trailing: {
                             Text("Reconnect")

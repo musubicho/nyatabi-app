@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[5]
 out = ROOT / 'output/agent-device-verification'
 spec = json.loads((out / 'project.json').read_text())
 spec['targets'].pop('AgentDeviceTests')
-app = spec['targets']['Musubicho']
+app = spec['targets']['Nyatabi']
 source = out / 'StandaloneSources'
 source.mkdir(exist_ok=True)
 # Compile the actual business path without depending on unrelated UI work in progress.
@@ -28,7 +28,7 @@ app['info']['properties']['UIApplicationSceneManifest'] = {
 }
 for name in ['DeviceTests.swift', 'LoopbackProvider.swift']:
     text = (Path(__file__).parent / name).read_text().replace('import XCTest', 'import Foundation')
-    text = text.replace('@testable import Musubicho', '').replace('final class DeviceTests: XCTestCase', 'final class DeviceTests')
+    text = text.replace('@testable import Nyatabi', '').replace('final class DeviceTests: XCTestCase', 'final class DeviceTests')
     if name == 'DeviceTests.swift':
         for assertion in ['XCTAssertTrue', 'XCTAssertFalse', 'XCTAssertNil', 'XCTAssertEqual']:
             text = text.replace(assertion + '(', 'try Device' + assertion + '(')
@@ -36,9 +36,9 @@ for name in ['DeviceTests.swift', 'LoopbackProvider.swift']:
 (source / 'SDKProbe.swift').write_text((out / 'SDKProbe.swift').read_text().replace('precondition(', 'probePrecondition('))
 (source / 'Main.swift').write_text((Path(__file__).parent / 'StandaloneMain.swift.txt').read_text())
 runtime = f'/bin/sh "{ROOT}/Packages/AgentSDK/Runtime/build-for-xcode.sh"'
-agent_runtime = [{'name': 'Build pi Agent runtime', 'script': runtime, 'settingsTarget': 'Musubicho'}]
+agent_runtime = [{'name': 'Build pi Agent runtime', 'script': runtime, 'settingsTarget': 'Nyatabi'}]
 spec['schemes'] = {'AgentDeviceVerification': {
-    'build': {'preActions': agent_runtime, 'targets': {'Musubicho': 'all'}},
+    'build': {'preActions': agent_runtime, 'targets': {'Nyatabi': 'all'}},
     'run': {'config': 'Debug', 'preActions': agent_runtime},
 }}
 (out / 'standalone.json').write_text(json.dumps(spec, indent=2))

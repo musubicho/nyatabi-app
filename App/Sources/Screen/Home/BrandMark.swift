@@ -5,7 +5,7 @@ final class BrandMark: UIView {
     init() {
         super.init(frame: .zero)
         let word = UILabel()
-        word.text = "Musubicho"
+        word.text = "Nyatabi"
         word.font = UIFont(name: "HiraMinProN-W6", size: 22)
         word.textColor = .label
         word.translatesAutoresizingMaskIntoConstraints = false
@@ -29,7 +29,7 @@ final class BrandMark: UIView {
             word.trailingAnchor.constraint(equalTo: trailingAnchor).isActive = true
         }
         isAccessibilityElement = true
-        accessibilityLabel = "Musubicho"
+        accessibilityLabel = "Nyatabi"
         accessibilityIdentifier = "brand-mark"
         accessibilityTraits = .header
     }

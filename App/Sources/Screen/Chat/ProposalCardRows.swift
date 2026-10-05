@@ -339,11 +339,7 @@ private final class GridRowView: UIStackView {
         case .fixed(let plan):
             showText(ProposalPlanRow.label(plan))
         case .pending(let choices, let selected):
-            let none = UIAction(title: String(localized: "No plan")) { _ in onSelect(nil) }
-            none.accessibilityIdentifier = "proposal-plan-none"
-            menu.show(title: ProposalPlanRow.label(selected), count: nil, menu: UIMenu(children: choices.map { plan in
-                UIAction(title: ProposalPlanRow.label(plan), image: plan.id == selected?.id ? UIImage(systemName: "checkmark") : nil) { _ in onSelect(plan) }
-            } + [none]))
+            menu.show(title: ProposalPlanRow.label(selected), count: nil, menu: ProposalMenus.plan(choices, selected: selected, onSelect: onSelect))
             menu.accessibilityIdentifier = "proposal-plan"
             reveal(menu)
         }
@@ -351,11 +347,7 @@ private final class GridRowView: UIStackView {
 
     func showPlace(_ row: ProposalPlaceRow, onSelect: @escaping @MainActor (Candidate?) -> Void) {
         func placeMenu(_ candidates: [Candidate], selected: Candidate?, title: String, count: Int?) {
-            let none = UIAction(title: String(localized: "No place"), attributes: .destructive) { _ in onSelect(nil) }
-            menu.show(title: title, count: count, menu: UIMenu(children: candidates.map { candidate in
-                UIAction(title: candidate.address.map { "\(candidate.name) · \($0)" } ?? candidate.name,
-                         image: candidate == selected ? UIImage(systemName: "checkmark") : nil) { _ in onSelect(candidate) }
-            } + [none]))
+            menu.show(title: title, count: count, menu: ProposalMenus.place(candidates, selected: selected, onSelect: onSelect))
             menu.accessibilityIdentifier = nil
             reveal(menu)
         }
@@ -372,6 +364,24 @@ private final class GridRowView: UIStackView {
 
     private func reveal(_ shown: UIView) {
         for view in [value, menu, searching] as [UIView] { view.isHidden = view !== shown }
+    }
+}
+
+enum ProposalMenus {
+    static func plan(_ choices: [Plan], selected: Plan?, onSelect: @escaping @MainActor (Plan?) -> Void) -> UIMenu {
+        let none = UIAction(title: String(localized: "No plan")) { _ in onSelect(nil) }
+        none.accessibilityIdentifier = "proposal-plan-none"
+        return UIMenu(children: choices.map { plan in
+            UIAction(title: ProposalPlanRow.label(plan), image: plan.id == selected?.id ? UIImage(systemName: "checkmark") : nil) { _ in onSelect(plan) }
+        } + [none])
+    }
+
+    static func place(_ candidates: [Candidate], selected: Candidate?, onSelect: @escaping @MainActor (Candidate?) -> Void) -> UIMenu {
+        let none = UIAction(title: String(localized: "No place"), attributes: .destructive) { _ in onSelect(nil) }
+        return UIMenu(children: candidates.map { candidate in
+            UIAction(title: candidate.address.map { "\(candidate.name) · \($0)" } ?? candidate.name,
+                     image: candidate == selected ? UIImage(systemName: "checkmark") : nil) { _ in onSelect(candidate) }
+        } + [none])
     }
 }
 

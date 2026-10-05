@@ -113,7 +113,7 @@ final class MemoryUITests: XCTestCase {
         input.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { input.tap() }
         input.typeText(text)
-        app.buttons["发送给 AI"].tap()
+        app.buttons["发送给饭团"].tap()
         _ = app.buttons["停止生成"].waitForExistence(timeout: 10)
     }
 

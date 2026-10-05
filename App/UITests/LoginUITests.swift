@@ -23,14 +23,14 @@ final class LoginUITests: XCTestCase {
         app.buttons["settings-login"].tap()
         XCTAssertTrue(app.staticTexts["login-title"].waitForExistence(timeout: 10), "登录 did not open the postcard")
         expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
-        XCTAssertTrue(app.staticTexts["AI 帮你排行程、记账，每月有免费额度"].exists)
+        XCTAssertTrue(app.staticTexts["饭团帮你排行程、记账，每月有免费额度"].exists)
     }
 
     func testAnAppleAccountHasNoAISourcePicker() throws {
         let app = launch(["-account-session", try session()])
         openSettings(app)
         XCTAssertTrue(app.staticTexts["已使用 Apple 登录"].waitForExistence(timeout: 10), "the account card does not say Apple")
-        XCTAssertTrue(app.buttons["已保存的记忆"].waitForExistence(timeout: 10), "the Apple account has no Musubicho Cloud section")
+        XCTAssertTrue(app.buttons["已保存的记忆"].waitForExistence(timeout: 10), "the Apple account has no Nyatabi Cloud section")
         XCTAssertFalse(app.buttons["ai-source"].exists, "an Apple account shows the AI source picker")
         XCTAssertFalse(app.staticTexts["LobeHub"].exists, "an Apple account's settings mention LobeHub")
         keep(app, "settings-apple")
@@ -42,7 +42,7 @@ final class LoginUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
         let picker = app.buttons["ai-source"]
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "a LobeHub account has no AI source picker")
-        XCTAssertTrue(picker.label.contains("Musubicho Cloud"), "the AI source does not default to Musubicho Cloud")
+        XCTAssertTrue(picker.label.contains("喵旅 Cloud"), "the AI source does not default to Nyatabi Cloud")
         keep(app, "settings-lobehub-cloud")
         picker.tap()
         let lobehub = app.buttons["LobeHub"]
@@ -60,7 +60,7 @@ final class LoginUITests: XCTestCase {
         openSettings(app)
         XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
         XCTAssertTrue(app.buttons["lobehub-reconnect"].waitForExistence(timeout: 10), "a LobeHub account without its token offers no reconnect")
-        XCTAssertTrue(app.buttons["已保存的记忆"].exists, "a LobeHub account without its token has no Musubicho Cloud section")
+        XCTAssertTrue(app.buttons["已保存的记忆"].exists, "a LobeHub account without its token has no Nyatabi Cloud section")
         XCTAssertFalse(app.buttons["ai-source"].exists, "the AI source picker shows without a LobeHub token")
         XCTAssertFalse(app.staticTexts["已连接"].exists, "a LobeHub account without its token says 已连接")
         keep(app, "settings-lobehub-reconnect")
@@ -107,7 +107,7 @@ final class LoginUITests: XCTestCase {
             XCTAssertTrue(form.waitForExistence(timeout: 10), "先自己填 did not open the new trip form")
             send(app, sentence, input: form)
             XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 10), "no inline postcard")
-            XCTAssertEqual(app.staticTexts["sign-in-title"].label, "登录后，AI 帮你填")
+            XCTAssertEqual(app.staticTexts["sign-in-title"].label, "登录后，饭团帮你填")
             expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
             sleep(1)
             keep(app, "inline-\(style)")
@@ -150,7 +150,7 @@ final class LoginUITests: XCTestCase {
         input.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { input.tap() }
         input.typeText(text)
-        app.buttons.matching(identifier: "发送给 AI").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
+        app.buttons.matching(identifier: "发送给饭团").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {

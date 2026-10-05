@@ -10,7 +10,7 @@ python3 Packages/AgentSDK/Runtime/verification/device/run.py \
 
 The runner generates an isolated Xcode project under `output/agent-device-verification` and signs it with the selected profile. The profile must include the device and match an installed Apple Development identity. It does not change the production project or request new Apple profiles.
 
-The host app uses the current Musubicho sources and package products, with bundle ID `dev.innei.musubicho.agentverification`. Its database, defaults and default Keychain access group are separate from the production app. XCTest launches this host app; keep the iPhone unlocked while tests start.
+The host app uses the current Nyatabi sources and package products, with bundle ID `dev.innei.musubicho.agentverification`. Its database, defaults and default Keychain access group are separate from the production app. XCTest launches this host app; keep the iPhone unlocked while tests start.
 
 Coverage:
 

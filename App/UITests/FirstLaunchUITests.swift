@@ -207,7 +207,7 @@ final class FirstLaunchUITests: XCTestCase {
         app.terminate()
 
         app.launchArguments = ["-debug-fresh", "-account-signed-out", "-relayBaseURL", relay]
-        app.open(URL(string: "musubicho://join?token=\(token)")!)
+        app.open(URL(string: "nyatabi://join?token=\(token)")!)
         let claim = app.navigationBars["加入「冲绳」"]
         XCTAssertTrue(claim.waitForExistence(timeout: 30), "no claim sheet after opening the invite")
         XCTAssertFalse(app.buttons["welcome-trip"].exists, "the welcome screen opened for an invited person")

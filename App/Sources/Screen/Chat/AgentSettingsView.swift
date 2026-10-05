@@ -9,6 +9,7 @@ struct AgentSettingsView: View {
     var onOpenMemory: () -> Void
     var onLogin: () -> Void
     var onOpenStorage: () -> Void
+    var onOpenBackup: () -> Void
     var onOpenDeveloper: () -> Void
     var onOpenPrivacy: () -> Void
     @State private var storageBytes: Int64?
@@ -40,6 +41,9 @@ struct AgentSettingsView: View {
                         if let storageBytes { Text(storageBytes.byteText).monospacedDigit() }
                     }
                 }
+                Button(action: onOpenBackup) {
+                    TileRow(String(localized: "iCloud Backup"), symbol: "icloud.and.arrow.up", color: .secondary, chevron: true)
+                }.accessibilityIdentifier("settings-backup")
                 Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
                     TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
                 }
@@ -79,7 +83,7 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenDeveloper: {}, onOpenPrivacy: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenBackup: {}, onOpenDeveloper: {}, onOpenPrivacy: {}))
         title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
@@ -89,6 +93,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.present(LoginViewController(), animated: true)
         } onOpenStorage: { [weak self] in
             self?.navigationController?.pushViewController(StorageViewController(), animated: true)
+        } onOpenBackup: { [weak self] in
+            self?.navigationController?.pushViewController(BackupViewController(), animated: true)
         } onOpenDeveloper: { [weak self] in
             self?.navigationController?.pushViewController(DeveloperViewController(), animated: true)
         } onOpenPrivacy: { [weak self] in

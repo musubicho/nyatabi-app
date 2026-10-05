@@ -36,7 +36,7 @@ struct LedgerLimitView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .safeAreaBar(edge: .bottom) {
-            ReceiptPrimaryButton(title: String(localized: "Upgrade to Musubicho Pro"), id: "billing-upgrade") { showsStore = true }
+            ReceiptPrimaryButton(title: String(localized: "Upgrade to Nyatabi Pro"), id: "billing-upgrade") { showsStore = true }
                 .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
         }
         .background(Color.pageBackground)

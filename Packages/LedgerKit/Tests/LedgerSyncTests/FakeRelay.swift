@@ -19,6 +19,7 @@ final class FakeRelay: @unchecked Sendable {
     private var devices: [String: String] = [:]
     private var members: [String: [String: Bool]] = [:]
     private var log: [String: [StoredAction]] = [:]
+    private var generations: [String: String] = [:]
     private var invites: [String: String] = [:]
     private var sessions: [String: String] = [:]
     private var owners: [String: String] = [:]
@@ -56,6 +57,17 @@ final class FakeRelay: @unchecked Sendable {
     func withState<T>(_ body: (FakeRelay) -> T) -> T { lock.withLock { body(self) } }
 
     func revokeAllTokens() { withState { $0.devices.removeAll() } }
+
+    func eraseServer() {
+        withState {
+            $0.devices.removeAll(); $0.members.removeAll(); $0.log.removeAll(); $0.generations.removeAll()
+            $0.invites.removeAll(); $0.sessions.removeAll(); $0.owners.removeAll()
+        }
+    }
+
+    func eraseReplica(_ ledger: EntityID) {
+        withState { $0.members[ledger.description] = nil; $0.log[ledger.description] = nil; $0.generations[ledger.description] = nil }
+    }
 
     func remove(device: EntityID, from ledger: EntityID) { withState { $0.members[ledger.description.lowercased()]?[device.description.lowercased()] = false } }
 
@@ -107,15 +119,18 @@ final class FakeRelay: @unchecked Sendable {
             if method == "PUT", parts.count == 3 {
                 if members[ledger] == nil {
                     members[ledger] = [principal(device): true]
-                    return ok(201, ["ledgerId": ledger])
+                    generations[ledger] = UUID().uuidString
+                    return ok(201, ["ledgerId": ledger, "generation": generations[ledger]!])
                 }
-                return isMember(device, ledger) ? ok(200, ["ledgerId": ledger]) : error(403, "NOT_MEMBER")
+                return isMember(device, ledger) ? ok(200, ["ledgerId": ledger, "generation": generations[ledger]!]) : error(403, members[ledger]?[principal(device)] == false ? "MEMBERSHIP_REMOVED" : "NOT_MEMBER")
             }
-            guard isMember(device, ledger) else { return error(403, "NOT_MEMBER") }
+            guard isMember(device, ledger) else { return error(403, members[ledger]?[principal(device)] == false ? "MEMBERSHIP_REMOVED" : "NOT_MEMBER") }
             switch (method, parts.count > 3 ? parts[3] : "") {
             case ("POST", "actions"):
                 if let forcedPushStatus { return error(forcedPushStatus, "FORCED") }
                 let batch = body["actions"] as! [[String: Any]]
+                let restoring = parts.last == "restore"
+                if !restoring, batch.contains(where: { HLC($0["id"] as! String)?.deviceId.description != device }) { return error(422, "VALIDATION_FAILED") }
                 if batch.contains(where: { rejectedIds.contains($0["id"] as! String) }) { return error(422, "VALIDATION_FAILED") }
                 var accepted: [[String: Any]] = []
                 for item in batch {
@@ -127,7 +142,8 @@ final class FakeRelay: @unchecked Sendable {
                     let seq = Int64(log[ledger, default: []].count + 1)
                     let payload = String(decoding: try JSONSerialization.data(withJSONObject: item["payload"]!, options: [.sortedKeys]), as: UTF8.self)
                     log[ledger, default: []].append(StoredAction(id: id, ledgerId: ledger, entity: item["entity"] as! String,
-                                                                 entityId: (item["entityId"] as! String).lowercased(), payload: payload, actorId: device, seq: seq))
+                                                                 entityId: (item["entityId"] as! String).lowercased(), payload: payload,
+                                                                 actorId: restoring ? HLC(id)!.deviceId.description : device, seq: seq))
                     accepted.append(["id": id, "seq": seq])
                 }
                 return ok(200, ["accepted": accepted])

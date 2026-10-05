@@ -88,23 +88,26 @@ extension LedgerStore {
 
     @discardableResult
     public func saveReceipt(ledgerId: EntityID, original: Data, image: Data) throws -> Receipt {
-        guard !original.isEmpty, !image.isEmpty else { throw AgentStoreError.invalidMessage }
-        let receipt = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: Date())
-        let directory = receiptDirectory.appendingPathComponent(receipt.id.description)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        do {
-            try original.write(to: directory.appendingPathComponent("original"), options: .atomic)
-            try image.write(to: directory.appendingPathComponent("image.jpg"), options: .atomic)
-            try syncWrite { db in
-                try Self.requireActiveLedger(db, ledgerId)
-                try receipt.insert(db)
-                try SyncLog.touch(db, .receipt, receipt.id)
+        return try withFiles {
+            guard !original.isEmpty, !image.isEmpty else { throw AgentStoreError.invalidMessage }
+            let receipt = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: Date())
+            let directory = receiptDirectory.appendingPathComponent(receipt.id.description)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            do {
+                try original.write(to: directory.appendingPathComponent("original"), options: .atomic)
+                try image.write(to: directory.appendingPathComponent("image.jpg"), options: .atomic)
+                try syncWrite { db in
+                    try Self.requireActiveLedger(db, ledgerId)
+                    try receipt.insert(db)
+                    try db.execute(sql: "INSERT INTO receiptFile (receiptId) VALUES (?)", arguments: [receipt.id])
+                    try SyncLog.touch(db, .receipt, receipt.id)
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: directory)
+                throw error
             }
-        } catch {
-            try? FileManager.default.removeItem(at: directory)
-            throw error
+            return receipt
         }
-        return receipt
     }
 
     public func receiptImage(id: EntityID, original: Bool = true) throws -> Data {

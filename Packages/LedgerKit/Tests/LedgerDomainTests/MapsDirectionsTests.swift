@@ -29,7 +29,7 @@ private func query(_ url: URL) -> [String: String] {
     let url = MapsDirections(destination: place("一兰 新宿", 35.6909, 139.7003)).amapURL
     #expect(url.scheme == "iosamap")
     #expect(url.host() == "path")
-    #expect(query(url) == ["sourceApplication": "Musubicho", "dlat": "35.6909", "dlon": "139.7003", "dname": "一兰 新宿", "dev": "0"])
+    #expect(query(url) == ["sourceApplication": "Nyatabi", "dlat": "35.6909", "dlon": "139.7003", "dname": "一兰 新宿", "dev": "0"])
     #expect(url.absoluteString.contains("%E4%B8%80"))
 }
 

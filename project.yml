@@ -1,4 +1,4 @@
-name: Musubicho
+name: Nyatabi
 options:
   bundleIdPrefix: dev.innei
   deploymentTarget:
@@ -18,10 +18,12 @@ settings:
     DEVELOPMENT_TEAM: 433DLLA855
     CODE_SIGN_STYLE: Automatic
 targets:
-  Musubicho:
+  Nyatabi:
     type: application
     attributes:
       SystemCapabilities:
+        com.apple.iCloud:
+          enabled: 1
         com.apple.Push:
           enabled: 1
     platform: iOS
@@ -49,10 +51,27 @@ targets:
       properties:
         APNsEnvironment: $(APNS_ENVIRONMENT)
         CADisableMinimumFrameDurationOnPhone: true
-        CFBundleDisplayName: Musubicho
-        CFBundleName: Musubicho
+        CFBundleDisplayName: Nyatabi
+        CFBundleName: Nyatabi
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSUbiquitousContainers:
+          iCloud.dev.innei.musubicho:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Nyatabi
+            NSUbiquitousContainerSupportedFolderLevels: Any
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.innei.musubicho.backup
+            UTTypeDescription: Nyatabi Backup
+            UTTypeConformsTo: [com.apple.package]
+            UTTypeTagSpecification:
+              public.filename-extension: [nyatabi-backup]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Nyatabi Backup
+            CFBundleTypeRole: None
+            LSHandlerRank: None
+            LSTypeIsPackage: true
+            LSItemContentTypes: [dev.innei.musubicho.backup]
         NSCameraUsageDescription: Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition.
         NSLocationWhenInUseUsageDescription: When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.
         UILaunchScreen: {}
@@ -67,12 +86,12 @@ targets:
         SKIncludeConsumableInAppPurchaseHistory: true
         CFBundleURLTypes:
           - CFBundleURLName: dev.innei.musubicho.join
-            CFBundleURLSchemes: [musubicho]
+            CFBundleURLSchemes: [nyatabi]
         LSApplicationQueriesSchemes: [comgooglemaps, iosamap]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSLocalNetworkUsageDescription: Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap.
-        NSBonjourServices: [_musubicho-join._tcp]
+        NSLocalNetworkUsageDescription: Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.
+        NSBonjourServices: [_nyatabi-join._tcp]
         NSNearbyInteractionUsageDescription: Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.
     settings:
       base:
@@ -90,21 +109,34 @@ targets:
       configs:
         Debug:
           APNS_ENVIRONMENT: sandbox
-          CODE_SIGN_ENTITLEMENTS: App/Musubicho.Debug.entitlements
+          CODE_SIGN_ENTITLEMENTS: App/Nyatabi.Debug.entitlements
         Release:
           APNS_ENVIRONMENT: production
-          CODE_SIGN_ENTITLEMENTS: App/Musubicho.entitlements
-  MusubichoUITests:
+          CODE_SIGN_ENTITLEMENTS: App/Nyatabi.entitlements
+  NyatabiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - App/Tests
+    dependencies:
+      - target: Nyatabi
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.tests
+        GENERATE_INFOPLIST_FILE: true
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Nyatabi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Nyatabi
+        BUNDLE_LOADER: $(TEST_HOST)
+  NyatabiUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
       - App/UITests
     dependencies:
-      - target: Musubicho
+      - target: Nyatabi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.uitests
-        TEST_TARGET_NAME: Musubicho
+        TEST_TARGET_NAME: Nyatabi
         GENERATE_INFOPLIST_FILE: true
 schemes:
   CloudE2E:
@@ -112,25 +144,25 @@ schemes:
       preActions:
         - name: Build pi Agent runtime
           script: /bin/sh "$SRCROOT/Packages/AgentSDK/Runtime/build-for-xcode.sh"
-          settingsTarget: Musubicho
+          settingsTarget: Nyatabi
       targets:
-        Musubicho: all
-        MusubichoUITests: [test]
+        Nyatabi: all
+        NyatabiUITests: [test]
     test:
       config: Debug
       language: zh-Hans
       region: CN
       targets:
-        - MusubichoUITests
-  Musubicho:
+        - NyatabiUITests
+  Nyatabi:
     build:
       preActions:
         - &agent-runtime
           name: Build pi Agent runtime
           script: /bin/sh "$SRCROOT/Packages/AgentSDK/Runtime/build-for-xcode.sh"
-          settingsTarget: Musubicho
+          settingsTarget: Nyatabi
       targets:
-        Musubicho: all
+        Nyatabi: all
     run:
       config: Debug
       preActions:
@@ -142,6 +174,7 @@ schemes:
       preActions:
         - *agent-runtime
       targets:
+        - NyatabiTests
         - package: LedgerKit/LedgerDomainTests
         - package: LedgerKit/LedgerPersistenceTests
         - package: LedgerKit/LedgerSyncTests

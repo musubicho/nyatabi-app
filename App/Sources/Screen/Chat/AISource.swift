@@ -74,13 +74,6 @@ extension UIAlertController {
     }
 }
 
-extension AppServices {
-    static let agentSocket = AgentSocket {
-        guard let token = AISource.sessionToken else { throw AgentSocketError.closed(4401) }
-        return URLSessionAgentConnection(request: try relay.agentSocketRequest(sessionToken: token))
-    }
-}
-
 extension Locale {
     // Follows the language the UI resolved to, not Locale.current: a phone in an unsupported language sees the English UI and must get English replies.
     static var reply: Locale {

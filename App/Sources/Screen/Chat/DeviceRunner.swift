@@ -76,6 +76,12 @@ final class DeviceRunner: AgentRunner {
 
     func stop() { task?.cancel() }
 
+    func shutdown() async {
+        task?.cancel()
+        await runtime?.cancel()
+        await task?.value
+    }
+
     private func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
         let runId = prepared.run.id
         currentRunId = runId

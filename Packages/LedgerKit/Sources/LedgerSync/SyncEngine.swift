@@ -18,6 +18,10 @@ public actor SyncEngine {
     private var rerun: Set<EntityID> = []
     private var retryScheduled: Set<EntityID> = []
     private var retryDelay: Duration = .seconds(1)
+    private var stopped = false
+    private var authenticatingBackup = false
+    private var jobs: [EntityID: Task<Void, Never>] = [:]
+    private var retries: [EntityID: Task<Void, Never>] = [:]
 
     public init(store: LedgerStore, client: RelayClient, pageSize: Int = 500) {
         self.store = store
@@ -25,31 +29,54 @@ public actor SyncEngine {
         self.pageSize = pageSize
     }
 
+    public func shutdown() async {
+        stopped = true
+        let tasks = Array(jobs.values) + Array(retries.values)
+        tasks.forEach { $0.cancel() }
+        for task in tasks { await task.value }
+        jobs.removeAll()
+        retries.removeAll()
+    }
+
+    private func requireRunning() throws {
+        try Task.checkCancellation()
+        if stopped { throw CancellationError() }
+        if try !authenticatingBackup && store.backupRecoveryPending() { throw RelayError.unauthorized }
+    }
+
     public func leave(ledgerId: EntityID) async throws {
+        try requireRunning()
         try await push(ledgerId)
         try await client.removeMember(ledgerId: ledgerId, deviceId: client.actorId)
+        try requireRunning()
         try store.setSyncState(ledgerId: ledgerId, .removed)
     }
 
     public func share(ledgerId: EntityID) async throws {
+        try requireRunning()
         try await client.ensureLedger(ledgerId)
+        try requireRunning()
         try store.markShared(ledgerId: ledgerId)
         try await sync(ledgerId: ledgerId)
     }
 
     public func registerForCloud(ledgerId: EntityID) async throws {
+        try requireRunning()
         if let existing = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }) {
             guard existing.state == .active else { throw RelayError.forbidden }
-            return
         }
-        try await client.ensureLedger(ledgerId)
+        let generation = try await client.ensureLedger(ledgerId)
+        try requireRunning()
         try store.markShared(ledgerId: ledgerId)
+        try store.prepareSync(ledgerId: ledgerId, generation: generation)
         schedule(ledgerId)
     }
 
     @discardableResult
     public func join(token: String) async throws -> EntityID {
+        try requireRunning()
         let ledgerId = try await client.redeem(token: token)
+        try requireRunning()
         try store.markShared(ledgerId: ledgerId)
         try await sync(ledgerId: ledgerId)
         if let account = try? await client.account() {
@@ -62,8 +89,24 @@ public actor SyncEngine {
         for ledgerId in try store.unsharedLedgerIds() { try await share(ledgerId: ledgerId) }
     }
 
+    /// Called after the current account has authenticated this installation with the relay.
+    public func recoverBackup(accountId: String, ledgerIds: [EntityID], deviceIds: [EntityID]) async throws {
+        let authors = try store.backupAuthors(accountId: accountId)
+        guard !stopped else { throw CancellationError() }
+        authenticatingBackup = true
+        defer { authenticatingBackup = false }
+        try store.setBillingActors(deviceIds + authors)
+        try await shareLocalLedgers()
+        let active = try store.syncLedgers().filter { $0.state == .active }.map(\.ledgerId)
+        try await restore(ledgerIds: Array(Set(ledgerIds + active)).sorted(), claimingFrom: deviceIds + authors)
+        try requireRunning()
+        try store.finishBackupRecovery(accountId: accountId)
+    }
+
     public func restore(ledgerIds: [EntityID], claimingFrom deviceIds: [EntityID]) async throws {
+        try requireRunning()
         for ledgerId in ledgerIds {
+            if let existing = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }), existing.state != .active { continue }
             try store.markShared(ledgerId: ledgerId)
             try await sync(ledgerId: ledgerId)
             guard try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.state == .active else { continue }
@@ -72,12 +115,16 @@ public actor SyncEngine {
     }
 
     public func sync(ledgerId: EntityID) async throws {
+        try requireRunning()
         guard try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.state == .active else { return }
         do {
+            let generation = try await client.ensureLedger(ledgerId)
+            try requireRunning()
+            try store.prepareSync(ledgerId: ledgerId, generation: generation)
             try await push(ledgerId)
             try await pull(ledgerId)
             status = .idle
-        } catch RelayError.forbidden {
+        } catch RelayError.membershipRemoved {
             try store.setSyncState(ledgerId: ledgerId, .removed)
         } catch RelayError.offline {
             status = .offline
@@ -111,6 +158,7 @@ public actor SyncEngine {
     }
 
     public func schedule(_ ledgerId: EntityID) {
+        guard !stopped else { return }
         guard !retryScheduled.contains(ledgerId) else { return }
         guard !running.contains(ledgerId) else {
             rerun.insert(ledgerId)
@@ -118,7 +166,7 @@ public actor SyncEngine {
         }
         running.insert(ledgerId)
         status = .syncing
-        Task { await self.drain(ledgerId) }
+        jobs[ledgerId] = Task { await self.drain(ledgerId) }
     }
 
     public func run() async {
@@ -150,7 +198,8 @@ public actor SyncEngine {
                             schedule(ledgerId)
                         }
                     case let .removed(ledgerId):
-                        try? store.setSyncState(ledgerId: ledgerId, .removed)
+                        // A notification may also mean sign-out or lost server state; verify actual revocation.
+                        schedule(ledgerId)
                     }
                 }
             } catch RelayError.identityLost {
@@ -162,19 +211,22 @@ public actor SyncEngine {
     }
 
     private func drain(_ ledgerId: EntityID) async {
+        defer { jobs[ledgerId] = nil }
         repeat {
             rerun.remove(ledgerId)
             do {
                 try await sync(ledgerId: ledgerId)
                 retryDelay = .seconds(1)
             } catch {
+                guard !stopped, !Task.isCancelled else { break }
                 guard status == .offline || error is RelayError else { break }
                 if status == .identityLost { break }
                 let delay = nextDelay()
                 running.remove(ledgerId)
                 retryScheduled.insert(ledgerId)
-                Task {
+                retries[ledgerId] = Task {
                     try? await Task.sleep(for: delay)
+                    guard !Task.isCancelled else { return }
                     await self.retry(ledgerId)
                 }
                 return
@@ -185,6 +237,7 @@ public actor SyncEngine {
     }
 
     private func retry(_ ledgerId: EntityID) {
+        retries[ledgerId] = nil
         retryScheduled.remove(ledgerId)
         schedule(ledgerId)
     }
@@ -197,6 +250,7 @@ public actor SyncEngine {
 
     private func push(_ ledgerId: EntityID) async throws {
         while true {
+            try requireRunning()
             let pending = try store.pendingActions(ledgerId: ledgerId, limit: pageSize)
             guard !pending.isEmpty else { return }
             var batch: [SyncAction] = []
@@ -212,7 +266,10 @@ public actor SyncEngine {
 
     private func upload(_ ledgerId: EntityID, _ batch: [SyncAction]) async throws {
         do {
-            try store.markUploaded(try await client.push(ledgerId: ledgerId, actions: batch))
+            try requireRunning()
+            let accepted = try await client.push(ledgerId: ledgerId, actions: batch)
+            try requireRunning()
+            try store.markUploaded(accepted)
         } catch let error as RelayError where error.rejectsBatch {
             guard batch.count > 1 else {
                 try store.markRejected(batch[0].id)
@@ -227,7 +284,9 @@ public actor SyncEngine {
         guard var after = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.cursor else { return }
         var blocked = false
         while true {
+            try requireRunning()
             let page = try await client.pull(ledgerId: ledgerId, after: after, limit: pageSize)
+            try requireRunning()
             guard let last = page.actions.last?.serverSeq else { return }
             let deferred = try store.applyRemote(page.actions)
             if !blocked, let first = deferred.compactMap(\.serverSeq).min() {

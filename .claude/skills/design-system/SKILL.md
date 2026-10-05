@@ -1,9 +1,9 @@
 ---
 name: design-system
-description: Use before designing or changing any Musubicho UI — SwiftUI/UIKit screens, sheets, cells, empty states — and before drawing mockups, artifacts or design canvases of the app. Gives the app's color tokens, spacing, tiles and type so new work matches instead of falling back to stock iOS gray and white.
+description: Use before designing or changing any Nyatabi UI — SwiftUI/UIKit screens, sheets, cells, empty states — and before drawing mockups, artifacts or design canvases of the app. Gives the app's color tokens, spacing, tiles and type so new work matches instead of falling back to stock iOS gray and white.
 ---
 
-# Musubicho design system
+# Nyatabi design system
 
 Warm paper, one vermilion accent, system type. Never ship stock `systemGroupedBackground` gray or pure white surfaces: they read as a different app.
 

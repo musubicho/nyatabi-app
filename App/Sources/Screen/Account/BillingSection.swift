@@ -16,7 +16,7 @@ struct BillingSection: View {
         Section {
             if let status = model.status {
                 Button { if model.isPro { managesSubscription = true } else { purchase = .pro; showsStore = true } } label: {
-                    TileRow("Musubicho Pro", subtitle: model.isPro ? nil : String(localized: "More ledgers, photo recognition, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                    TileRow("Nyatabi Pro", subtitle: model.isPro ? nil : String(localized: "More ledgers, photo recognition, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         if model.isPro {
                             Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
@@ -53,11 +53,11 @@ struct BillingSection: View {
             }
             if showsCloudUsage { Button(action: onShowMemory) { TileRow(String(localized: "Saved Memories"), symbol: "bookmark", color: .kin, chevron: true) } }
         } header: {
-            if showsHeader { Text("Musubicho Pro") }
+            if showsHeader { Text("Nyatabi Pro") }
         } footer: {
             if let message = model.message { Text(message).foregroundStyle(.red) }
             else if showsCloudUsage { Text("Photo recognition and chat AI are counted separately. Chats run in the cloud and keep going after you leave the app.") }
-            else { Text("LobeHub photos and chats use your LobeHub quota; ledgers and export use your Musubicho plan.") }
+            else { Text("LobeHub photos and chats use your LobeHub quota; ledgers and export use your Nyatabi plan.") }
         }
         .listRowBackground(Color.cardBackground)
         .task {

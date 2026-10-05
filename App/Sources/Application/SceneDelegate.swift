@@ -5,6 +5,44 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var connection: Task<Void, Never>?
 
+    static func showRestoreProgress() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let delegate = scene.delegate as? SceneDelegate, let window = delegate.window else { continue }
+            let loading = UIViewController()
+            loading.view.backgroundColor = .pageBackground
+            let label = UILabel()
+            label.text = String(localized: "Restoring your data…")
+            label.font = .preferredFont(forTextStyle: .body)
+            label.adjustsFontForContentSizeCategory = true
+            label.numberOfLines = 0
+            label.textAlignment = .center
+            label.translatesAutoresizingMaskIntoConstraints = false
+            let spinner = UIActivityIndicatorView(style: .large)
+            spinner.startAnimating()
+            let stack = UIStackView(arrangedSubviews: [spinner, label])
+            stack.axis = .vertical
+            stack.spacing = 16
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            loading.view.addSubview(stack)
+            NSLayoutConstraint.activate([
+                stack.centerXAnchor.constraint(equalTo: loading.view.centerXAnchor),
+                stack.centerYAnchor.constraint(equalTo: loading.view.centerYAnchor),
+                stack.widthAnchor.constraint(lessThanOrEqualTo: loading.view.widthAnchor, constant: -48),
+            ])
+            window.rootViewController = loading
+        }
+    }
+
+    static func reloadAfterRestore() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let delegate = scene.delegate as? SceneDelegate else { continue }
+            delegate.window?.rootViewController = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
+        }
+        AppServices.startSyncIfNeeded()
+        Task { await BackupModel.shared.start() }
+        Task { await AccountModel.resume() }
+    }
+
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
@@ -26,9 +64,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private func connect(_ window: UIWindow, options connectionOptions: UIScene.ConnectionOptions) {
-        let navigation = NavigationController(rootViewController: HomeViewController())
+        _ = AppServices.store
+        let navigation = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
         window.rootViewController = navigation
         AppServices.startSyncIfNeeded()
+        Task { await BackupModel.shared.start() }
+        guard !AppServices.needsDataRecovery else { return }
         if let response = connectionOptions.notificationResponse { PushNotifications.shared.receive(response) }
         let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL
         let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? false
@@ -66,6 +107,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         Task {
             await connection?.value
+            guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+            await BackupModel.shared.start()
             await PushNotifications.shared.refresh()
             await PushNotifications.shared.openPending()
         }
@@ -74,9 +117,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneWillEnterForeground(_ scene: UIScene) {
         Task {
             await connection?.value
+            guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
             await AppServices.sync.syncAll()
             await AccountModel.resume()
-            if let token = AISource.sessionToken, await AIPrivacy.shared.allowsCloud() {
+            guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+            if (try? AppServices.store.backupRecoveryPending()) == false, let token = AISource.sessionToken, await AIPrivacy.shared.allowsCloud() {
                 await CloudExecution.resumeAll(store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
                                                sync: AppServices.sync, token: token)
             }
@@ -84,9 +129,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
+        guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
         let background = BackgroundTask(name: "cloud-handoff")
         Task {
             await connection?.value
+            await BackupModel.shared.start()
             await CloudExecution.enteredBackground()
             background.end()
         }

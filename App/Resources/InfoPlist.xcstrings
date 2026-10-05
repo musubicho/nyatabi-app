@@ -8,11 +8,22 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Musubicho"
+            "value": "Nyatabi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅"
           }
         }
-      },
-      "shouldTranslate": false
+      }
     },
     "CFBundleName": {
       "comment": "Bundle name",
@@ -21,11 +32,22 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Musubicho"
+            "value": "Nyatabi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅"
           }
         }
-      },
-      "shouldTranslate": false
+      }
     },
     "NSCameraUsageDescription": {
       "comment": "Privacy - Camera Usage Description",
@@ -56,19 +78,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Find nearby iPhones that have Musubicho open, so you can invite them to a ledger with a tap."
+            "value": "Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "近くで Musubicho を開いている iPhone を見つけ、タップするだけで帳簿に招待できます。"
+            "value": "近くでにゃ旅を開いている iPhone を見つけ、タップするだけで帳簿に招待できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "发现身边打开了 Musubicho 的 iPhone，碰一下就能邀请对方加入账本。"
+            "value": "发现身边打开了喵旅的 iPhone，碰一下就能邀请对方加入账本。"
           }
         }
       }

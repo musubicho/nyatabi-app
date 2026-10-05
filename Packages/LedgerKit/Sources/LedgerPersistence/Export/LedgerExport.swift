@@ -99,7 +99,7 @@ private struct LedgerExportSnapshot {
         book.names = ["Members": "'\(settingsName)'!$B$6:$B$\(5+n)", "Currencies": "'\(settingsName)'!$D$6:$D$\(5+currencies.count)"]
         for i in 0..<n { detail[4,originalCol+i] = .text(members[i].id.description);detail[4,paidCol+i] = .text(members[i].id.description) }
         detail.hiddenColumns = Set((noteCol+1)...kindCol);repay.hiddenColumns = [9];overview.hiddenColumns = [8,9]
-        for sheet in sheets { sheet.title(1, sheet.name, through: min(7,sheet.widths.count));sheet.title(2,String(localized: "Musubicho · \(ledger.name) · settled in \(target)", bundle: .module),through:min(7,sheet.widths.count),style:3) }
+        for sheet in sheets { sheet.title(1, sheet.name, through: min(7,sheet.widths.count));sheet.title(2,String(localized: "Nyatabi · \(ledger.name) · settled in \(target)", bundle: .module),through:min(7,sheet.widths.count),style:3) }
         detail.title(3,String(localized: "Amounts are line subtotals; quantities aren't multiplied again. Light parent rows total their items. Edit shares and payment ratios in “\(settingsName)”.", bundle: .module),through:noteCol,style:3)
         detail.header(5,[String(localized: "Expense / Item", bundle: .module),String(localized: "Date", bundle: .module),String(localized: "Qty", bundle: .module),String(localized: "Original Currency", bundle: .module),String(localized: "Original Amount", bundle: .module),String(localized: "Rate → \(target)", bundle: .module),String(localized: "In \(target)", bundle: .module),String(localized: "Paid By", bundle: .module)] + memberLabels.map(owing) + [String(localized: "Receipt / Note", bundle: .module)],numeric:Set([3,5,6,7] + Array(9..<noteCol)))
         for i in 0..<n { detail[5,9+i] = .formula("SUBSTITUTE(\"\(owes)\",\"@@\",\(memberRef(i)))",text:owing(memberLabels[i]),style:5) }
@@ -232,7 +232,7 @@ private struct LedgerExportSnapshot {
         repay.validations = [("B6:C\(repayEnd)","list","Members"),("E6:E\(repayEnd)","list","Currencies"),("D6:D\(repayEnd)","decimal","0")]
         let repaymentTotal = transfers.reduce(Decimal(0)) { $0+converted($1.amountMinor,$1.currency) }
         repay[repayEnd+3,1] = .text(String(localized: "Recorded repayments total", bundle: .module),6);repay[repayEnd+3,7] = .formula("SUM(G6:G\(repayEnd))",cached:repaymentTotal,style:moneyStyle(target,parent:true))
-        overview.title(1,String(localized: "MUSUBICHO / Settlement Report", bundle: .module),through:7,style:3);overview.title(3,ledger.name,through:7)
+        overview.title(1,String(localized: "NYATABI / Settlement Report", bundle: .module),through:7,style:3);overview.title(3,ledger.name,through:7)
         overview.title(4,[String(localized: "\(expenses.count) expenses", bundle: .module),String(localized: "\(lines.count) line items", bundle: .module),String(localized: "\(n) members", bundle: .module),target].joined(separator: " / "),through:7,style:3)
         overview[6,1] = .text(String(localized: "Total spent / \(target)", bundle: .module),14);overview.merges.append("A6:C6")
         overview[7,1] = .formula("'\(detailName)'!G\(totalRow)",cached:total,style:digits==2 ? 11 : moneyStyle(target));overview.merges.append("A7:C7");overview.heights[7] = 48

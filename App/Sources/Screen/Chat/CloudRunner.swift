@@ -16,22 +16,27 @@ final class CloudRunner: AgentRunner {
     }
 
     init(scope: ChatScope, defaultTargetId: EntityID?, requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext) throws {
-        let store = AppServices.store
+        let store = AppServices.store, sync = AppServices.sync, socket = AppServices.agentSocket
         chat = try CloudChat(store: store, relay: AppServices.relay, socket: AppServices.agentSocket, scope: scope.conversationScope,
                              sessionToken: { AISource.sessionToken }, context: AISource.cloudContext)
         self.defaultTargetId = defaultTargetId
         chat.defaultTargetId = defaultTargetId
-        chat.prepare = { try await AIPrivacy.shared.require(); await CloudImporter.shared.prepare() }
+        chat.prepare = {
+            guard !AppServices.isRestoring, try !store.backupRecoveryPending() else { throw RelayError.unauthorized }
+            try await AIPrivacy.shared.require()
+            await CloudImporter.shared.prepare()
+        }
         chat.registerScope = {
-            if case .ledger(let ledger) = scope { try await AppServices.sync.registerForCloud(ledgerId: ledger.id) }
+            if case .ledger(let ledger) = scope { try await sync.registerForCloud(ledgerId: ledger.id) }
         }
         chat.onClientRun = { data in
+            guard !AppServices.isRestoring else { throw CancellationError() }
             guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
-            try CloudExecution.start(data, store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
-                                     sync: AppServices.sync, token: token, requestLocation: requestLocation)
+            try CloudExecution.start(data, store: store, relay: AppServices.relay, socket: socket,
+                                     sync: sync, token: token, requestLocation: requestLocation)
         }
         chat.prepareResume = { id in
-            try await CloudExecution.resume(runId: id.description, store: AppServices.store, socket: AppServices.agentSocket, sync: AppServices.sync)
+            try await CloudExecution.resume(runId: id.description, store: store, socket: socket, sync: sync)
         }
         chat.prepareLocation = { await ChatLocationProvider.shared.automatic() }
         chat.requestLocation = requestLocation
@@ -78,6 +83,7 @@ final class CloudRunner: AgentRunner {
 
     func retry(_ assistant: Message) throws { try chat.retry(assistant) }
     func stop() { chat.stop() }
+    func shutdown() async { await chat.shutdown() }
 
     func resume() {
         Task { [chat] in if await AIPrivacy.shared.allowsCloud() { await chat.resume() } }

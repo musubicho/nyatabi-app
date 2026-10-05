@@ -132,6 +132,7 @@ public actor AgentSocket {
     private var changeObservers: [UUID: AsyncStream<EntityID>.Continuation] = [:]
     private var isLive = false
     private var lastReceived = ContinuousClock.now
+    private var stopped = false
 
     public init(staleAfter: Duration = .seconds(45), connect: @escaping @Sendable () async throws -> any AgentSocketConnection) {
         self.connect = connect
@@ -139,6 +140,21 @@ public actor AgentSocket {
     }
 
     public var isConnected: Bool { connection != nil }
+
+    public func shutdown() async {
+        stopped = true
+        loop?.cancel()
+        connection?.close()
+        failAll(CancellationError())
+        for watch in runs.values { watch.continuation.finish() }
+        runs.removeAll()
+        for observer in observers.values { observer.finish() }
+        observers.removeAll()
+        for observer in changeObservers.values { observer.finish() }
+        changeObservers.removeAll()
+        await loop?.value
+        connection = nil
+    }
 
     public func rpc(runId: String, actorId: String, operation: String, epoch: Int? = nil, seq: Int? = nil,
                     input: Data? = nil, resendable: Bool = true) async throws -> Data {
@@ -162,6 +178,7 @@ public actor AgentSocket {
 
     public func connectionStates() -> AsyncStream<Bool> {
         let (stream, continuation) = AsyncStream.makeStream(of: Bool.self, bufferingPolicy: .bufferingNewest(1))
+        guard !stopped else { continuation.finish(); return stream }
         let id = UUID()
         observers[id] = continuation
         continuation.yield(isLive)
@@ -171,6 +188,7 @@ public actor AgentSocket {
 
     public func conversationChanges() -> AsyncStream<EntityID> {
         let (stream, continuation) = AsyncStream.makeStream(of: EntityID.self)
+        guard !stopped else { continuation.finish(); return stream }
         let id = UUID()
         changeObservers[id] = continuation
         continuation.onTermination = { _ in Task { await self.removeChangeObserver(id) } }
@@ -229,6 +247,7 @@ public actor AgentSocket {
     }
 
     private func register(_ requestId: String, _ request: Request) {
+        guard !stopped else { fail(request.waiter, CancellationError()); return }
         requests[requestId] = request
         if let connection { Task { try? await connection.send(request.json) } }
         ensureLoop()
@@ -254,7 +273,7 @@ public actor AgentSocket {
     }
 
     private func ensureLoop() {
-        guard loop == nil else { return }
+        guard loop == nil, !stopped else { return }
         loop = Task { await run() }
     }
 
@@ -270,6 +289,7 @@ public actor AgentSocket {
             var fatal: AgentSocketError?
             do {
                 let opened = try await connect()
+                guard !stopped, !Task.isCancelled else { opened.close(); break }
                 connection = opened
                 lastReceived = .now
                 for (runId, watch) in runs {

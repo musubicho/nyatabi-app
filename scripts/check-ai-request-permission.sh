@@ -27,7 +27,7 @@ PY
 python3 "$WORK/server.py" "$WORK/port" & SERVER_PID=$!
 for _ in $(seq 1 50); do [ ! -f "$WORK/port" ] || break; sleep 0.1; done
 cat > "$WORK/bridge.js" <<'JS'
-globalThis.MusubichoAgent = {
+globalThis.NyatabiAgent = {
   configure(raw) { this.url = JSON.parse(raw).model.baseUrl; this.seq = 0; },
   run(id) { this.runId = id; nativeFetch(++this.seq, JSON.stringify({ url: this.url + '/input', method: 'GET', headers: {} })); },
   receiveHTTP(id, kind, raw) {

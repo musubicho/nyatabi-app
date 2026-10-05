@@ -55,10 +55,12 @@ extension LedgerStore {
     }
 
     func withStoredImages<T>(_ images: [AgentImage], _ body: ([StoredImage]) throws -> T) throws -> T {
-        let stored = try storeImages(images)
-        do { return try body(stored) } catch {
-            removeImages(stored)
-            throw error
+        return try withFiles {
+            let stored = try storeImages(images)
+            do { return try body(stored) } catch {
+                removeImages(stored)
+                throw error
+            }
         }
     }
 
@@ -80,36 +82,43 @@ extension LedgerStore {
     }
 
     public func messagePhotos(messageId: EntityID) throws -> [MessagePhoto] {
-        try writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT id, removedAt FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [messageId.description]).map { row in
-                let id: EntityID = row["id"]
-                if (row["removedAt"] as Date?) != nil { return MessagePhoto(id: id, data: nil, removed: true) }
-                let url = MessageImageFile.url(attachmentDirectory, id.description)
-                guard FileManager.default.fileExists(atPath: url.path) else { return MessagePhoto(id: id, data: nil, removed: false) }
-                guard let data = try? MessageImageFile.read(db, attachmentDirectory, id: id.description) else {
-                    try? FileManager.default.removeItem(at: url)
-                    return MessagePhoto(id: id, data: nil, removed: false)
+        return try withFiles {
+            try writer.read { db in
+                try Row.fetchAll(db, sql: "SELECT id, removedAt FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [messageId.description]).map { row in
+                    let id: EntityID = row["id"]
+                    if (row["removedAt"] as Date?) != nil { return MessagePhoto(id: id, data: nil, removed: true) }
+                    let url = MessageImageFile.url(attachmentDirectory, id.description)
+                    guard FileManager.default.fileExists(atPath: url.path) else { return MessagePhoto(id: id, data: nil, removed: false) }
+                    guard let data = try? MessageImageFile.read(db, attachmentDirectory, id: id.description) else {
+                        try? FileManager.default.removeItem(at: url)
+                        return MessagePhoto(id: id, data: nil, removed: false)
+                    }
+                    let opened = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                    if opened < Date().addingTimeInterval(-86_400) { try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path) }
+                    return MessagePhoto(id: id, data: data, removed: false)
                 }
-                let opened = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-                if opened < Date().addingTimeInterval(-86_400) { try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path) }
-                return MessagePhoto(id: id, data: data, removed: false)
             }
         }
     }
 
     public func saveDownloadedImage(id: EntityID, data: Data) throws {
-        try writer.read { db in
-            guard let row = try Row.fetchOne(db, sql: "SELECT byteCount, sha256 FROM messageImage WHERE id = ? AND removedAt IS NULL", arguments: [id.description]),
-                  data.count == row["byteCount"] as Int, MessageImageFile.sha256(data) == row["sha256"] as String else { throw AgentStoreError.invalidMessage }
+        return try withFiles {
+            try writer.read { db in
+                guard let row = try Row.fetchOne(db, sql: "SELECT byteCount, sha256 FROM messageImage WHERE id = ? AND removedAt IS NULL", arguments: [id.description]),
+                      data.count == row["byteCount"] as Int, MessageImageFile.sha256(data) == row["sha256"] as String else { throw AgentStoreError.invalidMessage }
+            }
+            try MessageImageFile.write(attachmentDirectory, id: id.description, data: data)
+            try markFilesChanged()
         }
-        try MessageImageFile.write(attachmentDirectory, id: id.description, data: data)
     }
 
     public func deleteImages(ids: [EntityID]) throws {
-        try writer.write { db in
-            for id in ids { try db.execute(sql: "UPDATE messageImage SET removedAt = ? WHERE id = ?", arguments: [Date(), id.description]) }
+        return try withFiles {
+            try writer.write { db in
+                for id in ids { try db.execute(sql: "UPDATE messageImage SET removedAt = ? WHERE id = ?", arguments: [Date(), id.description]) }
+            }
+            for id in ids { try? FileManager.default.removeItem(at: MessageImageFile.url(attachmentDirectory, id.description)) }
         }
-        for id in ids { try? FileManager.default.removeItem(at: MessageImageFile.url(attachmentDirectory, id.description)) }
     }
 
     public func messageImageData(id: EntityID) throws -> Data? {

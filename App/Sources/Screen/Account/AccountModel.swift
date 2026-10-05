@@ -143,9 +143,19 @@ final class AccountModel {
     }
 
     private static var resuming: Task<Bool, Never>?
+    private var work: Task<Void, Never>?
+
+    static func pauseForRestore() async {
+        shared.work?.cancel()
+        await shared.work?.value
+        resuming?.cancel()
+        await resuming?.value
+        resuming = nil
+    }
 
     @discardableResult
     nonisolated static func resume() async -> Bool {
+        guard !AppServices.isRestoring else { return false }
         let task = await MainActor.run {
             if let resuming { return resuming }
             let task = Task.detached { await resumeOnce() }
@@ -182,18 +192,29 @@ final class AccountModel {
         guard !isBusy else { return }
         isBusy = true
         message = nil
-        Task {
+        self.work = Task {
+            defer { isBusy = false; self.work = nil }
             do { try await work() } catch { message = Self.message(for: error) }
-            isBusy = false
         }
     }
 
     private nonisolated static func syncAccount(_ account: RelayAccount) async throws {
+        try Task.checkCancellation()
+        guard !AppServices.isRestoring else { throw CancellationError() }
         Keychain.write(account.userId, account: userIdKey)
         guard !DeveloperMode.isSandbox else { return }
-        try AppServices.store.setBillingActors(account.deviceIds)
-        try await AppServices.sync.shareLocalLedgers()
-        try await AppServices.sync.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
+        if AppServices.needsDataRecovery { await BillingModel.shared.refresh(); return }
+        let store = AppServices.store, sync = AppServices.sync
+        let restoredAuthors = try store.backupAuthors(accountId: account.userId)
+        try store.setBillingActors(account.deviceIds + restoredAuthors)
+        if try store.backupRecoveryPending() {
+            try await sync.recoverBackup(accountId: account.userId, ledgerIds: account.ledgerIds, deviceIds: account.deviceIds)
+        } else {
+            try await sync.shareLocalLedgers()
+            try await sync.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds + restoredAuthors)
+        }
+        try Task.checkCancellation()
+        guard !AppServices.isRestoring else { throw CancellationError() }
         await AppServices.startSyncIfNeeded()
         await CloudImporter.shared.start(force: true)
         await BillingModel.shared.refresh()

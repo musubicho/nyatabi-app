@@ -22,6 +22,8 @@ enum Toast {
         center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action, merge: merge, labels: merge.map { [$0.label] } ?? []))
     }
 
+    static func clear() { center.clear() }
+
     private static let center = ToastCenter()
 }
 
@@ -106,6 +108,14 @@ final class ToastCenter {
     private let model = ToastModel()
     private var window: PassthroughWindow?
     private var timers: [UUID: Task<Void, Never>] = [:]
+
+    func clear() {
+        timers.values.forEach { $0.cancel() }
+        timers.removeAll()
+        model.items.removeAll()
+        model.listOpen = false
+        window?.isHidden = true
+    }
 
     func present(_ item: ToastModel.Item) {
         guard layout() else { return }

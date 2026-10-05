@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { advanceIds, newEntityId } from '../src/ids.ts';
 
-test('entity ids encode milliseconds since the Musubicho epoch above 22 random bits', () => {
+test('entity ids encode milliseconds since the Nyatabi epoch above 22 random bits', () => {
   const id = BigInt(newEntityId(1_790_553_600_000 + 5, 7));
   assert.equal(id >> 22n, 5n);
 });

@@ -236,11 +236,12 @@ final class JourneyMapUITests: XCTestCase {
 
     @MainActor func testProposalMapCachedModesRemainUsable() {
         let app = launch(route: "open-proposal-map-qa")
-        let walk = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Walk,'")).firstMatch
-        XCTAssertTrue(walk.waitForExistence(timeout: 15))
-        walk.tap()
+        let leg = app.otherElements["plan-route-leg-0-1"].firstMatch
+        XCTAssertTrue(leg.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["15 min"].exists)
+        leg.tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Car'")).firstMatch.tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Car,'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["4 min"].waitForExistence(timeout: 5))
         keep(app, "proposal-cached-mode")
     }
 

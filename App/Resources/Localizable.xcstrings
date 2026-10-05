@@ -693,6 +693,22 @@
         }
       }
     },
+    "%lld cloud photos are not included in this backup.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバックアップにはクラウド上の写真 %lld 枚が含まれていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此备份未包含 %lld 张云端照片。"
+          }
+        }
+      }
+    },
     "%lld companions": {
       "localizations": {
         "en": {
@@ -881,6 +897,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 项 · %@"
+          }
+        }
+      }
+    },
+    "%lld ledgers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿 %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个账本"
           }
         }
       }
@@ -1293,6 +1325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 笔待结清"
+          }
+        }
+      }
+    },
+    "%lld unavailable or previously removed image files are not included.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用できない、または削除済みの画像ファイル %lld 件は含まれていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未包含 %lld 个不可用或已移除的图片文件。"
           }
         }
       }
@@ -2513,6 +2561,22 @@
         }
       }
     },
+    "An active Nyatabi Pro subscription is required to create or restore backups.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップの作成と復元には、有効なにゃ旅 Pro サブスクリプションが必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建或恢复备份需要有效的喵旅 Pro 订阅。"
+          }
+        }
+      }
+    },
     "Animals": {
       "localizations": {
         "ja": {
@@ -2645,6 +2709,22 @@
         }
       }
     },
+    "Ask Musubi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびに頼む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让饭团改"
+          }
+        }
+      }
+    },
     "Ask Musubi or add your own": {
       "localizations": {
         "ja": {
@@ -2725,34 +2805,34 @@
         }
       }
     },
-    "Ask them to open Musubicho and tap Join a Nearby Trip or Ledger under + at the top right of Home, then tap their name here.": {
+    "Ask them to open Nyatabi and tap Join a Nearby Trip or Ledger under + at the top right of Home, then tap their name here.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "相手に Musubicho を開いてもらい、ホーム右上の「+」から「近くの旅行・帳簿に参加」をタップしてもらったら、ここで相手の名前をタップします。"
+            "value": "相手ににゃ旅を開いてもらい、ホーム右上の「+」から「近くの旅行・帳簿に参加」をタップしてもらったら、ここで相手の名前をタップします。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请对方打开 Musubicho，点首屏右上角「+」里的「加入附近的旅行或账本」，然后在这里点对方的名字。"
+            "value": "请对方打开喵旅，点首屏右上角「+」里的「加入附近的旅行或账本」，然后在这里点对方的名字。"
           }
         }
       }
     },
-    "Ask them to open Musubicho and tap Join a Nearby Trip or Ledger under + at the top right of Home. Touching the two iPhones together sends the invitation automatically.": {
+    "Ask them to open Nyatabi and tap Join a Nearby Trip or Ledger under + at the top right of Home. Touching the two iPhones together sends the invitation automatically.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "相手に Musubicho を開いてもらい、ホーム右上の「+」から「近くの旅行・帳簿に参加」をタップしてもらいます。2 台の iPhone を近づけると自動で招待が送られます。"
+            "value": "相手ににゃ旅を開いてもらい、ホーム右上の「+」から「近くの旅行・帳簿に参加」をタップしてもらいます。2 台の iPhone を近づけると自動で招待が送られます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请对方打开 Musubicho，点首屏右上角「+」里的「加入附近的旅行或账本」。两台 iPhone 碰一下会自动发送邀请。"
+            "value": "请对方打开喵旅，点首屏右上角「+」里的「加入附近的旅行或账本」。两台 iPhone 碰一下会自动发送邀请。"
           }
         }
       }
@@ -2805,6 +2885,54 @@
         }
       }
     },
+    "Automatic Backups": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動バックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动备份"
+          }
+        }
+      }
+    },
+    "Back Up Now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐバックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即备份"
+          }
+        }
+      }
+    },
+    "Back up this iPhone and restore on a new one": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone をバックアップして、新しい端末に復元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份这台 iPhone，换机时恢复"
+          }
+        }
+      }
+    },
     "Back · ended %@": {
       "localizations": {
         "ja": {
@@ -2833,6 +2961,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "背景"
+          }
+        }
+      }
+    },
+    "Backup in iCloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud のバックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 中的备份"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份"
+          }
+        }
+      }
+    },
+    "Backups contain your ledgers, chats and photos available on this device. iCloud provides their storage and security. They do not keep devices continuously in sync.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末にある帳簿、チャット、写真をバックアップします。保存と保護は iCloud が行います。端末間の継続的な同期は行いません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份包含这台设备上的账本、聊天和已有照片，由 iCloud 提供存储与安全保护。备份不会持续同步多台设备的数据。"
           }
         }
       }
@@ -3802,6 +3978,22 @@
         }
       }
     },
+    "Check Upload": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード状況を確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查上传状态"
+          }
+        }
+      }
+    },
     "Check in at %@": {
       "localizations": {
         "ja": {
@@ -3878,6 +4070,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "退房"
+          }
+        }
+      }
+    },
+    "Checking backup…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを確認中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在校验备份…"
           }
         }
       }
@@ -5324,6 +5532,22 @@
         }
       }
     },
+    "Creating backup…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを作成中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在生成备份…"
+          }
+        }
+      }
+    },
     "Creating spreadsheet": {
       "localizations": {
         "ja": {
@@ -5650,6 +5874,22 @@
         }
       }
     },
+    "Delete Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除备份"
+          }
+        }
+      }
+    },
     "Delete Ledger": {
       "localizations": {
         "ja": {
@@ -5710,6 +5950,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除旅行"
+          }
+        }
+      }
+    },
+    "Delete this backup from iCloud?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバックアップを iCloud から削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 iCloud 删除此备份？"
           }
         }
       }
@@ -5954,6 +6210,22 @@
         }
       }
     },
+    "Device": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备"
+          }
+        }
+      }
+    },
     "Did %@ pay %@ %@?": {
       "localizations": {
         "en": {
@@ -6136,6 +6408,88 @@
         }
       }
     },
+    "Done %lld": {
+      "extractionState": "stale",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 %lld"
+          }
+        }
+      }
+    },
+    "Done · %lld": {
+      "extractionState": "stale",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 · %lld"
+          }
+        }
+      }
+    },
+    "Download and Check Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップをダウンロードして確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载并校验备份"
+          }
+        }
+      }
+    },
+    "Download to view details": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードして詳細を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载后查看详情"
+          }
+        }
+      }
+    },
+    "Downloading backup…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップをダウンロード中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载备份…"
+          }
+        }
+      }
+    },
     "Each person's share": {
       "localizations": {
         "ja": {
@@ -6233,6 +6587,7 @@
       }
     },
     "Edit in Form": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -6792,18 +7147,18 @@
         }
       }
     },
-    "Export is a Musubicho Pro feature": {
+    "Export is a Nyatabi Pro feature": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "書き出しは Musubicho Pro の機能です"
+            "value": "書き出しはにゃ旅 Pro の機能です"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导出是 Musubicho Pro 功能"
+            "value": "导出是喵旅 Pro 功能"
           }
         }
       }
@@ -8247,6 +8602,22 @@
         }
       }
     },
+    "Last Successful Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回完了したバックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次成功备份"
+          }
+        }
+      }
+    },
     "Last changed by %@": {
       "localizations": {
         "ja": {
@@ -8714,18 +9085,18 @@
         }
       }
     },
-    "LobeHub photos and chats use your LobeHub quota; ledgers and export use your Musubicho plan.": {
+    "LobeHub photos and chats use your LobeHub quota; ledgers and export use your Nyatabi plan.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "LobeHub の写真と会話は LobeHub の枠を使い、帳簿と書き出しは Musubicho のプランを使います。"
+            "value": "LobeHub の写真と会話は LobeHub の枠を使い、帳簿と書き出しはにゃ旅のプランを使います。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "LobeHub 图片与对话消耗 LobeHub 额度；账本与导出使用 Musubicho 权益。"
+            "value": "LobeHub 图片与对话消耗 LobeHub 额度；账本与导出使用喵旅权益。"
           }
         }
       }
@@ -8923,9 +9294,6 @@
       }
     },
     "MONTHLY": {
-      "shouldTranslate": false
-    },
-    "MUSUBICHO": {
       "shouldTranslate": false
     },
     "Make Companion": {
@@ -9238,18 +9606,18 @@
         }
       }
     },
-    "Memories are saved only with Musubicho Cloud, which sample data doesn't use.": {
+    "Memories are saved only with Nyatabi Cloud, which sample data doesn't use.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリは Musubicho Cloud でのみ保存されますが、サンプルデータではクラウドを使用しません。"
+            "value": "メモリはにゃ旅 Cloud でのみ保存されますが、サンプルデータではクラウドを使用しません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "记忆仅在 Musubicho Cloud 下保存，示例数据不使用云端。"
+            "value": "记忆仅在喵旅 Cloud 下保存，示例数据不使用云端。"
           }
         }
       }
@@ -9606,31 +9974,6 @@
         }
       }
     },
-    "Musubicho": {
-      "shouldTranslate": false
-    },
-    "Musubicho Cloud": {
-      "shouldTranslate": false
-    },
-    "Musubicho Pro": {
-      "shouldTranslate": false
-    },
-    "Musubicho recognitions": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Musubicho 読み取り枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Musubicho 识别额度"
-          }
-        }
-      }
-    },
     "My name": {
       "localizations": {
         "ja": {
@@ -9646,6 +9989,9 @@
           }
         }
       }
+    },
+    "NYATABI": {
+      "shouldTranslate": false
     },
     "Name": {
       "localizations": {
@@ -9957,6 +10303,22 @@
         }
       }
     },
+    "No backup has finished uploading yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロードが完了したバックアップはまだありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无已上传完成的备份。"
+          }
+        }
+      }
+    },
     "No chats yet": {
       "localizations": {
         "ja": {
@@ -10065,6 +10427,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有消费"
+          }
+        }
+      }
+    },
+    "No iCloud backups found.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud バックアップが見つかりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现 iCloud 备份。"
           }
         }
       }
@@ -10453,18 +10831,18 @@
         }
       }
     },
-    "Not connected · AI uses Musubicho Cloud for now": {
+    "Not connected · AI uses Nyatabi Cloud for now": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "未接続 · AI は当面 Musubicho Cloud を使います"
+            "value": "未接続 · AI は当面にゃ旅 Cloud を使います"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未连接，AI 先用 Musubicho Cloud"
+            "value": "未连接，AI 先用喵旅 Cloud"
           }
         }
       }
@@ -10663,6 +11041,73 @@
           "stringUnit": {
             "state": "translated",
             "value": "这里还没有存储任何内容。"
+          }
+        }
+      }
+    },
+    "Nyatabi": {
+      "shouldTranslate": false
+    },
+    "Nyatabi Cloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅 Cloud"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅 Cloud"
+          }
+        }
+      }
+    },
+    "Nyatabi Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅 Pro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅 Pro"
+          }
+        }
+      }
+    },
+    "Nyatabi couldn't open your local data. You can restore an iCloud backup. Your existing files are kept until a restore succeeds.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末のデータを開けませんでした。iCloud バックアップから復元できます。復元が成功するまで、既存のファイルは保持されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅无法打开本机数据。你可以从 iCloud 备份恢复；恢复成功前会保留现有文件。"
+          }
+        }
+      }
+    },
+    "Nyatabi recognitions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅読み取り枠"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅识别额度"
           }
         }
       }
@@ -12604,6 +13049,22 @@
         }
       }
     },
+    "Record %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记账 %@"
+          }
+        }
+      }
+    },
     "Record Repayment": {
       "localizations": {
         "ja": {
@@ -12990,6 +13451,22 @@
         }
       }
     },
+    "Replace Local Data and Restore": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末のデータを置き換えて復元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换本机数据并恢复"
+          }
+        }
+      }
+    },
     "Replaced by a newer card": {
       "localizations": {
         "ja": {
@@ -13166,6 +13643,22 @@
         }
       }
     },
+    "Restore Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを復元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复备份"
+          }
+        }
+      }
+    },
     "Restore My Version": {
       "localizations": {
         "ja": {
@@ -13210,6 +13703,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已恢复：%@"
+          }
+        }
+      }
+    },
+    "Restoring replaces all data on this iPhone. A local protection copy is kept before the switch. Newer cloud changes, including deletions, will merge again when you reconnect.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元すると、この iPhone のすべてのデータが置き換わります。切り替え前に端末内に保護用コピーを保存します。再接続すると、削除を含むクラウドの新しい変更が再び反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复将替换这台 iPhone 上的全部数据，切换前会在本机保留保护副本。重新联网后，云端较新的修改（包括删除）仍会合并回来。"
+          }
+        }
+      }
+    },
+    "Restoring your data…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データを復元中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在恢复数据…"
           }
         }
       }
@@ -13634,6 +14159,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拍小票"
+          }
+        }
+      }
+    },
+    "Scan from Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真からレシートを読む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从相册扫小票"
           }
         }
       }
@@ -14103,6 +14644,7 @@
         }
       }
     },
+    "Share": {},
     "Share Location Automatically": {
       "localizations": {
         "ja": {
@@ -14419,18 +14961,18 @@
         }
       }
     },
-    "Sign In to Musubicho": {
+    "Sign In to Nyatabi": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho にサインイン"
+            "value": "にゃ旅にサインイン"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录 Musubicho"
+            "value": "登录喵旅"
           }
         }
       }
@@ -14547,18 +15089,18 @@
         }
       }
     },
-    "Sign in to Musubicho and subscribe to Pro to export Excel spreadsheets.": {
+    "Sign in to Nyatabi and subscribe to Pro to export Excel spreadsheets.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho にサインインして Pro に登録すると、Excel スプレッドシートを書き出せます。"
+            "value": "にゃ旅にサインインして Pro に登録すると、Excel スプレッドシートを書き出せます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录 Musubicho 并订阅 Pro 后即可导出 Excel 表格。"
+            "value": "登录喵旅并订阅 Pro 后即可导出 Excel 表格。"
           }
         }
       }
@@ -14755,6 +15297,22 @@
         }
       }
     },
+    "Size": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイズ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
+          }
+        }
+      }
+    },
     "Skip": {
       "localizations": {
         "ja": {
@@ -14871,6 +15429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "有照片没能读取，请重新选择。"
+          }
+        }
+      }
+    },
+    "Something off?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "違うところがある？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪里不对？"
           }
         }
       }
@@ -15395,34 +15969,34 @@
         }
       }
     },
-    "Switch to Musubicho Cloud": {
+    "Switch to Nyatabi Cloud": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho Cloud に切り替える"
+            "value": "にゃ旅 Cloud に切り替える"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换到 Musubicho Cloud"
+            "value": "切换到喵旅 Cloud"
           }
         }
       }
     },
-    "Switch to Musubicho Cloud and preferences you mention in chats will be remembered.": {
+    "Switch to Nyatabi Cloud and preferences you mention in chats will be remembered.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho Cloud に切り替えると、会話で話した好みが保存されます。"
+            "value": "にゃ旅 Cloud に切り替えると、会話で話した好みが保存されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换到 Musubicho Cloud 后，聊天里说过的偏好会被记住。"
+            "value": "切换到喵旅 Cloud 后，聊天里说过的偏好会被记住。"
           }
         }
       }
@@ -16071,6 +16645,22 @@
         }
       }
     },
+    "This deletes only the backup file. Your current ledgers and chats stay on this device.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除されるのはバックアップファイルのみです。この端末の現在の帳簿とチャットは残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作仅删除备份文件，不会删除本机当前的账本和聊天。"
+          }
+        }
+      }
+    },
     "This device is signed in to another account": {
       "localizations": {
         "ja": {
@@ -16215,18 +16805,18 @@
         }
       }
     },
-    "This purchase already belongs to another Musubicho account.": {
+    "This purchase already belongs to another Nyatabi account.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この購入はすでに別の Musubicho アカウントに属しています。"
+            "value": "この購入はすでに別のにゃ旅アカウントに属しています。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这笔购买已属于另一个 Musubicho 账号。"
+            "value": "这笔购买已属于另一个喵旅账号。"
           }
         }
       }
@@ -16633,18 +17223,18 @@
         }
       }
     },
-    "Track “%@” together in Musubicho": {
+    "Track “%@” together in Nyatabi": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho で「%@」を一緒に記録しよう"
+            "value": "にゃ旅で「%@」を一緒に記録しよう"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一起在 Musubicho 记「%@」的账"
+            "value": "一起在喵旅记「%@」的账"
           }
         }
       }
@@ -16885,6 +17475,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
           }
         }
       }
@@ -17161,18 +17767,18 @@
         }
       }
     },
-    "Upgrade to Musubicho Pro": {
+    "Upgrade to Nyatabi Pro": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musubicho Pro にアップグレード"
+            "value": "にゃ旅 Pro にアップグレード"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "升级 Musubicho Pro"
+            "value": "升级喵旅 Pro"
           }
         }
       }
@@ -17189,6 +17795,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "升级 Pro"
+          }
+        }
+      }
+    },
+    "Uploading backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップをアップロード中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在上传备份"
           }
         }
       }
@@ -17547,6 +18169,38 @@
         }
       }
     },
+    "Waiting for iCloud upload…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud へのアップロードを待機中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待 iCloud 上传…"
+          }
+        }
+      }
+    },
+    "Waiting for iCloud. Check your connection and iCloud storage, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud を待機しています。ネットワーク接続と iCloud ストレージを確認してから再試行してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待 iCloud。请检查网络连接和 iCloud 储存空间后重试。"
+          }
+        }
+      }
+    },
     "Waiting for this device to sync…": {
       "localizations": {
         "ja": {
@@ -17703,6 +18357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "什么时候用"
+          }
+        }
+      }
+    },
+    "When data changes, back up at most once every 24 hours while the app can run. Keep the latest 7 backups from this device in Files → iCloud Drive → Nyatabi. System iCloud Backup remains available without Pro.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データに変更があり、アプリが実行できるときに、最大 24 時間に 1 回バックアップします。「ファイル → iCloud Drive → Nyatabi」にこの端末の最新 7 件を保存します。システムの iCloud バックアップは Pro がなくても利用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据有变化且 App 可以运行时，每 24 小时最多自动备份一次。在「文件 → iCloud Drive → Nyatabi」中保留本设备最近 7 份备份。系统 iCloud 云备份无需 Pro，仍可正常使用。"
           }
         }
       }
@@ -18292,6 +18962,22 @@
         }
       }
     },
+    "Your account changed. The operation stopped. Enable automatic backups again if you want to use this iCloud account.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントが変更されたため、処理を停止しました。この iCloud アカウントを使用するには、自動バックアップをもう一度有効にしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号已变更，操作已停止。如需使用此 iCloud 账号，请重新开启自动备份。"
+          }
+        }
+      }
+    },
     "Your current location and nearby restaurants and cafés are sent to the current AI service, only for this answer.": {
       "localizations": {
         "ja": {
@@ -18592,6 +19278,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "命中 %@"
+          }
+        }
+      }
+    },
+    "iCloud Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud バックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 备份"
+          }
+        }
+      }
+    },
+    "iCloud Drive is unavailable. Sign in to iCloud and enable iCloud Drive in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive を利用できません。「設定」で iCloud にサインインし、iCloud Drive を有効にしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 云盘不可用。请在系统设置中登录 iCloud 并开启 iCloud 云盘。"
           }
         }
       }

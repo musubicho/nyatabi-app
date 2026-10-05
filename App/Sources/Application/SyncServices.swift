@@ -17,15 +17,21 @@ extension AppServices {
     }()
 
     static let relay = RelayClient(baseURL: relayBaseURL, actorId: actorId, isSandbox: DeveloperMode.isSandbox)
-    static let sync = SyncEngine(store: store, client: relay)
+    @MainActor private static var syncTask: Task<Void, Never>?
 
-    @MainActor private static var syncStarted = false
+    @MainActor static func stopSync() async {
+        syncTask?.cancel()
+        await sync.shutdown()
+        await syncTask?.value
+        syncTask = nil
+    }
 
     @MainActor static func startSyncIfNeeded() {
-        guard !DeveloperMode.isSandbox, !syncStarted, !((try? store.syncLedgers()) ?? []).isEmpty,
+        guard !DeveloperMode.isSandbox, !isRestoring, !needsDataRecovery, syncTask == nil, (try? store.backupRecoveryPending()) == false,
+              !((try? store.syncLedgers()) ?? []).isEmpty,
               !ProcessInfo.processInfo.arguments.contains("-debug-hold-sync") else { return }
-        syncStarted = true
-        Task.detached { await sync.run() }
+        let engine = sync
+        syncTask = Task.detached { await engine.run() }
     }
 
     static func inviteURL(token: String) -> URL {
@@ -33,7 +39,7 @@ extension AppServices {
     }
 
     static func joinToken(from url: URL) -> String? {
-        if url.scheme == "musubicho", url.host == "join" {
+        if url.scheme == "nyatabi", url.host == "join" {
             return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "token" }?.value
         }
         guard url.host == inviteHost, url.pathComponents.count == 3, url.pathComponents[1] == "join" else { return nil }
@@ -45,7 +51,8 @@ extension AppServices {
         case .gone: String(localized: "This invite has expired. Ask them to share it again.")
         case .offline: String(localized: "No network connection. Connect and try again.")
         case .identityLost: String(localized: "This device's sync identity is no longer valid.")
-        case .forbidden: String(localized: "You're no longer a member.")
+        case .membershipRemoved: String(localized: "You're no longer a member.")
+        case .forbidden: String(localized: "Sign-in expired. Please sign in again.")
         case .sandbox: String(localized: "Not available with sample data.")
         default: error.localizedDescription
         }

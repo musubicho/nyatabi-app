@@ -18,7 +18,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
         presenter.present(progress, animated: true)
         let store = AppServices.store
         let worker = Task.detached(priority: .userInitiated) {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent("MusubichoExports", isDirectory: true)
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("NyatabiExports", isDirectory: true)
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             // Remove only stale files owned by this exporter, e.g. after process termination.
             for old in (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey])) ?? [] {

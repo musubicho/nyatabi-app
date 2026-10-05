@@ -193,3 +193,9 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 - `completed-ledger.ts`: completed ledgers and trips retain expense analysis and refuse entry, plan changes and repayments. `node --env-file=evals/.env evals/completed-ledger.ts [new-results-directory]`.
 - [Completed-state results](results/2026-10-05-completed-ledger/summary.md): deepseek-flash, 4/4 passed; raw requests and results retained. New coverage, with no prior completed-state eval.
 - [Active-ledger analysis regression](results/2026-10-05-completed-analysis-regression/summary.md): reruns `ledger-analysis.ts` against the existing active-ledger behavior.
+
+## Local First disaster recovery (2026-10-05)
+
+- `local-first.py` + native `LocalFirstUITests`: isolated local Server/Postgres and iOS Simulator, real model configured by `EVAL_MODEL`, `EVAL_BASE_URL`, `EVAL_API_KEY`.
+- [Results and complete commands](results/2026-10-05-local-first/summary.md): empty-local restore and AI pass; two-way merge, last-writer conflict convergence and AI pass. Wiping all 34 server tables preserves local data but marks ledgers removed, blocking writes and ledger AI; reauthentication does not repair it. Raw snapshots, model usage, initial test-harness failures and UI evidence retained. No production implementation change.
+- [Recovery fix and rerun](results/2026-10-05-local-first-fixed/summary.md): explicit revocation is separate from missing server state; generation changes replay original local actions. Adds business-only wipe, full wipe with continued local writes, reauthenticated AI, and `verify` assertions for unchanged history, amounts, authors and cloud replica contents.

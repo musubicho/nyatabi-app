@@ -40,6 +40,7 @@ protocol AgentRunner: AnyObject {
     func recognizeReceipt(_ receipt: ReceiptStatus) throws
     func retry(_ assistant: Message) throws
     func stop()
+    func shutdown() async
     func resume()
     func syncCards() async
     func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID?)
@@ -48,6 +49,7 @@ protocol AgentRunner: AnyObject {
 }
 
 extension AgentRunner {
+    func shutdown() async { stop() }
     func resume() {}
     func syncCards() async {}
     func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID?) {}

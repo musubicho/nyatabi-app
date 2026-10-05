@@ -17,6 +17,10 @@ Packages/AgentSDK/Sources/AgentClient/Resources/agent.js
 node_modules/
 __pycache__/
 Packages/Harness/evals/.variants/
+Packages/Harness/evals/results/**/*.png
+Packages/Harness/evals/results/**/*.jpg
+Packages/Harness/evals/results/**/*.jpeg
+Packages/Harness/evals/results/**/*.webp
 
 build/*
 output/

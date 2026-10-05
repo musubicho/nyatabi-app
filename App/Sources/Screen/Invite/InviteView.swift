@@ -38,14 +38,14 @@ struct InviteView: View {
                 Text("Nearby iPhones")
             } footer: {
                 Text(model.nearby.supportsUWB
-                     ? "Ask them to open Musubicho and tap Join a Nearby Trip or Ledger under + at the top right of Home. Touching the two iPhones together sends the invitation automatically."
-                     : "Ask them to open Musubicho and tap Join a Nearby Trip or Ledger under + at the top right of Home, then tap their name here.")
+                     ? "Ask them to open Nyatabi and tap Join a Nearby Trip or Ledger under + at the top right of Home. Touching the two iPhones together sends the invitation automatically."
+                     : "Ask them to open Nyatabi and tap Join a Nearby Trip or Ledger under + at the top right of Home, then tap their name here.")
             }
             .listRowBackground(Color.cardBackground)
 
             Section {
                 if let url = model.inviteURL {
-                    ShareLink(item: url, subject: Text("Join “\(model.ledger.name)”"), message: Text("Track “\(model.ledger.name)” together in Musubicho")) {
+                    ShareLink(item: url, subject: Text("Join “\(model.ledger.name)”"), message: Text("Track “\(model.ledger.name)” together in Nyatabi")) {
                         tileRow("link", String(localized: "Send Invite Link"), detail: String(localized: "Valid for 7 days; anyone in the group chat can join"))
                     }
                     .tint(.primary)

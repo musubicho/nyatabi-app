@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import LedgerDomain
+import Synchronization
 
 public final class LedgerStore: Sendable {
     public let writer: any DatabaseWriter
@@ -8,6 +9,25 @@ public final class LedgerStore: Sendable {
     public let attachmentDirectory: URL
     public let actorId: EntityID
     let clock: @Sendable () -> Date
+    // ponytail: one lock for attachment snapshots; split by file only if measured contention warrants it.
+    let fileLock = NSRecursiveLock()
+    private let closed = Mutex(false)
+    public var isClosed: Bool { closed.withLock { $0 } }
+
+    func withFiles<T>(_ body: () throws -> T) throws -> T {
+        try fileLock.withLock {
+            guard !closed.withLock({ $0 }) else { throw BackupError.storeClosed }
+            return try body()
+        }
+    }
+
+    public func close() throws {
+        try fileLock.withLock {
+            guard !isClosed else { return }
+            try writer.close()
+            closed.withLock { $0 = true }
+        }
+    }
 
     public init(writer: any DatabaseWriter, actorId: EntityID, receiptDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description),
                 attachmentDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description),
@@ -24,6 +44,12 @@ public final class LedgerStore: Sendable {
         }
         try writer.write { db in
             try db.execute(sql: "INSERT OR IGNORE INTO billingActor (actorId) VALUES (?)", arguments: [actorId.description])
+            // Receipts originally created by this installation must retain their local display image.
+            try db.execute(sql: """
+                INSERT OR IGNORE INTO receiptFile (receiptId)
+                SELECT id FROM receipt WHERE
+                  (SELECT actorId FROM action WHERE entity = 'receipt' AND entityId = receipt.id ORDER BY id LIMIT 1) = ?
+                """, arguments: [actorId])
             try Self.failInterruptedStreams(db)
             try Self.backfillProfile(db, actorId: actorId)
             try SyncLog.backfill(db)

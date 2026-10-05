@@ -159,7 +159,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
         ] { js.setObject(block, forKeyedSubscript: name as NSString) }
         js.evaluateScript(script, withSourceURL: source)
         if let exception = js.exception { throw PiRuntimeError.message(exception.toString() ?? "JS bootstrap failed") }
-        runtime = js.objectForKeyedSubscript("MusubichoAgent")
+        runtime = js.objectForKeyedSubscript("NyatabiAgent")
     }
 
     private func invoke(_ method: String, _ arguments: [Any]) throws -> JSValue? {

@@ -123,3 +123,77 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     try await late.engine.join(token: try await phone.client.createInvite(ledgerId: solo.id, kind: .link).token)
     #expect(try merchants(late.store) == ["晚饭", "晚饭"])
 }
+
+@Test func restoredBackupWaitsForAccountAndRecoversAfterRelayLossWithoutRevivingRemovedLedgers() async throws {
+    let relay = FakeRelay()
+    let phone = try Device(relay)
+    let (ledger, me) = try phone.store.createLedger(name: "Backup", currency: "JPY", myName: "Alice")
+    try phone.store.createExpense(dinner(ledger.id, payer: me.id))
+    _ = try await phone.signIn("alice")
+    try await phone.engine.shareLocalLedgers()
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let package = root.appendingPathComponent("snapshot.nyatabi-backup")
+    _ = try phone.store.makeBackup(at: package, deviceId: UUID(), deviceName: "Phone", appVersion: "1", accountId: "alice")
+    let actor = EntityID(), destination = root.appendingPathComponent("restored")
+    _ = try BackupArchive.prepareRestore(from: package, to: destination, accountId: "alice", actorId: actor)
+    let store = try LedgerStore.onDisk(at: destination.appendingPathComponent("ledger.sqlite"), actorId: actor)
+    let client = makeClient(relay, actorId: actor), engine: SyncEngine
+    engine = SyncEngine(store: store, client: client)
+    await #expect(throws: RelayError.unauthorized) { try await engine.sync(ledgerId: ledger.id) }
+    #expect(try store.backupRecoveryPending())
+    relay.eraseServer()
+    let token = try await client.signIn(appleIdToken: "alice", nonce: "nonce")
+    let account = try await client.bindDevice(sessionToken: token)
+    relay.offline = true
+    await #expect(throws: (any Error).self) {
+        try await engine.recoverBackup(accountId: account.userId, ledgerIds: account.ledgerIds, deviceIds: account.deviceIds)
+    }
+    #expect(try store.backupRecoveryPending())
+    #expect(try store.syncLedgers().first?.state == .active)
+    relay.offline = false
+    try await engine.recoverBackup(accountId: account.userId, ledgerIds: account.ledgerIds, deviceIds: account.deviceIds)
+    #expect(try !store.backupRecoveryPending())
+    #expect(try store.hasClaimed(ledgerId: ledger.id))
+    try await engine.sync(ledgerId: ledger.id)
+    let count = try await store.writer.read { try SyncAction.fetchCount($0) }
+    try await engine.recoverBackup(accountId: account.userId, ledgerIds: [ledger.id], deviceIds: account.deviceIds)
+    #expect(try await store.writer.read { try SyncAction.fetchCount($0) } == count)
+    try store.setSyncState(ledgerId: ledger.id, .removed)
+    try await engine.restore(ledgerIds: [ledger.id], claimingFrom: [phone.store.actorId])
+    #expect(try store.syncLedgers().first?.state == .removed)
+    #expect(try merchants(store) == ["晚饭"])
+}
+
+@Test func restoredBackupMergesNewerCloudDeletionsAndChecksServerRevocation() async throws {
+    for revoked in [false, true] {
+        let relay = FakeRelay(), root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let phone = try Device(relay)
+        let (ledger, me) = try phone.store.createLedger(name: "Cloud changes", currency: "JPY", myName: "Alice")
+        let expense = try phone.store.createExpense(dinner(ledger.id, payer: me.id))
+        _ = try await phone.signIn("alice")
+        try await phone.engine.shareLocalLedgers()
+        let package = root.appendingPathComponent("snapshot.nyatabi-backup")
+        _ = try phone.store.makeBackup(at: package, deviceId: UUID(), deviceName: "Phone", appVersion: "1", accountId: "alice")
+        try phone.store.deleteExpense(id: expense.id)
+        try await phone.engine.sync(ledgerId: ledger.id)
+        let actor = EntityID(), destination = root.appendingPathComponent("restored")
+        _ = try BackupArchive.prepareRestore(from: package, to: destination, accountId: "alice", actorId: actor)
+        let store = try LedgerStore.onDisk(at: destination.appendingPathComponent("ledger.sqlite"), actorId: actor)
+        let client = makeClient(relay, actorId: actor)
+        let token = try await client.signIn(appleIdToken: "alice", nonce: "nonce")
+        let account = try await client.bindDevice(sessionToken: token)
+        if revoked { try await phone.client.removeMember(ledgerId: ledger.id, deviceId: actor) }
+        let engine = SyncEngine(store: store, client: client)
+        try await engine.recoverBackup(accountId: account.userId, ledgerIds: account.ledgerIds, deviceIds: account.deviceIds)
+        #expect(try !store.backupRecoveryPending())
+        if revoked {
+            #expect(try store.syncLedgers().first?.state == .removed)
+            #expect(try merchants(store) == ["晚饭"])
+        } else {
+            #expect(try merchants(store).isEmpty)
+            #expect(try await store.writer.read { try Expense.fetchOne($0, key: expense.id)?.deletedAt } != nil)
+        }
+    }
+}

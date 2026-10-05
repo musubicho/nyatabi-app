@@ -23,14 +23,14 @@ final class CloudResumeUITests: XCTestCase {
         let input = app.textViews.firstMatch
         input.tap()
         input.typeText(text)
-        app.buttons["发送给 AI"].tap()
+        app.buttons["发送给饭团"].tap()
     }
 
     private func stop(_ app: XCUIApplication) -> XCUIElement { app.buttons["停止生成"] }
 
     private func waitForReply(_ app: XCUIApplication, timeout: TimeInterval = 240) {
         XCTAssertTrue(stop(app).waitForNonExistence(timeout: timeout), "reply never finished")
-        XCTAssertTrue(app.buttons["发送给 AI"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["发送给饭团"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["重试"].exists, "a failed message is showing")
     }
 
@@ -72,7 +72,7 @@ final class CloudResumeUITests: XCTestCase {
         XCTAssertTrue(input.waitForExistence(timeout: 10))
         input.tap()
         input.typeText("十月去冲绳玩 5 天，日元记账，人民币结算，和阿猫、小林一起")
-        app.buttons.matching(identifier: "发送给 AI").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
+        app.buttons.matching(identifier: "发送给饭团").matching(NSPredicate(format: "isEnabled == true")).firstMatch.tap()
         XCTAssertTrue(stop(app).waitForExistence(timeout: 20))
         XCTAssertTrue(stop(app).waitForNonExistence(timeout: 120))
         let name = app.textFields["create-name"]

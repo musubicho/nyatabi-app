@@ -110,13 +110,14 @@ final class LedgerSettingsModel {
     }
 
     func fetchRates() async {
+        let store = AppServices.store
         let wanted = foreignCurrencies
         guard !wanted.isEmpty else { return }
         fetching = true
         defer { fetching = false }
         do {
             let result = try await ExchangeRateFetcher.fetch(settlement: settlement, currencies: wanted)
-            try AppServices.store.setRates(ledgerId: ledgerId, result.rates, source: .fetched, asOf: result.asOf)
+            try store.setRates(ledgerId: ledgerId, result.rates, source: .fetched, asOf: result.asOf)
             let skipped = wanted.filter { result.rates[$0] == nil }
             message = skipped.isEmpty ? nil : String(localized: "The European Central Bank has no rate for \(skipped.formatted(.list(type: .and))). Please enter it manually.")
         } catch {
