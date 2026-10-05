@@ -12,9 +12,12 @@ struct MapPreviewCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: Spacing.m) {
-                Text(placeTitle)
-                    .font(.headline)
-                Spacer(minLength: 0)
+                if pin.expenses.count == 1, let expense = pin.expenses.first {
+                    Button { onSelectExpense(expense.expenseId) } label: { title }
+                        .buttonStyle(.plain)
+                } else {
+                    title
+                }
                 DirectionsMenu(directions: MapsDirections(destination: pin.place)) {
                     MusubiIcon(symbol: "arrow.triangle.turn.up.right.diamond", size: 20).frame(width: 22, height: 22)
                 }
@@ -31,6 +34,13 @@ struct MapPreviewCard: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    private var title: some View {
+        Text(placeTitle)
+            .font(.headline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
     }
 
     private var placeTitle: String {
