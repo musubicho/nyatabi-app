@@ -63,7 +63,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         return found[0]
     }
 
-    public func draft(ledgerId: EntityID, participants: [Participant], now: Date = Date(), timeZone: TimeZone = .current) throws -> ExpenseDraft {
+    public func draft(ledgerId: EntityID, participants: [Participant], now: Date = Date(), timeZone: TimeZone = .current, partial: Bool = false) throws -> ExpenseDraft {
         var guestNames: [String] = []
         var newGuests: [GuestDraft] = []
         for raw in guests ?? [] {
@@ -109,10 +109,11 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             return consumers
         }
         let lines: [LineDraft]
+        var paid = minor
         if let items {
             guard !items.isEmpty else { throw ProposalError.emptyItems }
             var total: Int64 = 0
-            lines = try items.map { item in
+            var built = try items.map { item in
                 let name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty else { throw ProposalError.emptyItemName }
                 guard (item.quantity ?? 1) > 0 else { throw ProposalError.invalidQuantity }
@@ -126,7 +127,15 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
                 return try LineDraft(kind: isDiscount ? .discount : .item, name: name, quantity: item.quantity ?? 1, amountMinor: itemMinor,
                                      consumers: lineConsumers(item.consumers ?? consumers, item.treat ?? treat))
             }
-            guard total == minor else { throw ProposalError.itemTotalMismatch }
+            if partial {
+                // The last item may still be writing its amount or consumers, even once the amounts add up.
+                built.removeLast()
+                paid = built.reduce(0) { $0 + $1.amountMinor }
+                guard built.count > 1, paid > 0 else { throw ProposalError.itemTotalMismatch }
+            } else {
+                guard total == minor else { throw ProposalError.itemTotalMismatch }
+            }
+            lines = built
         } else if let shares {
             guard treat == nil else { throw ProposalError.invalidTreat }
             guard !shares.isEmpty else { throw ProposalError.emptyItems }
@@ -167,7 +176,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             ledgerId: ledgerId, merchant: merchant, note: note, category: category,
             occurredAt: occurred, endsAt: ends, timeZone: timeZone.identifier, currency: code, original: original, source: .agent,
             lines: lines,
-            payments: [PaymentDraft(payerId, amountMinor: minor)],
+            payments: [PaymentDraft(payerId, amountMinor: paid)],
             newGuests: newGuests
         )
     }

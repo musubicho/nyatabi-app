@@ -9,6 +9,8 @@ final class CloudRunner: AgentRunner {
     let chat: CloudChat
     var onChange: (() -> Void)?
     var onConversationChange: (() -> Void)?
+    var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)?
+    private var shownDraft: CloudToolDraft?
     var defaultTargetId: EntityID? {
         didSet { chat.defaultTargetId = defaultTargetId }
     }
@@ -33,7 +35,15 @@ final class CloudRunner: AgentRunner {
         }
         chat.prepareLocation = { await ChatLocationProvider.shared.automatic() }
         chat.requestLocation = requestLocation
-        chat.onChange = { [weak self] in self?.onChange?() }
+        chat.onChange = { [weak self] in
+            guard let self else { return }
+            if chat.draft == shownDraft {
+                onChange?()
+            } else {
+                shownDraft = chat.draft
+                onToolDraft?(chat.draft.map { ($0.name, $0.payload) })
+            }
+        }
         chat.onFinish = { [weak self] in
             Task {
                 await BillingModel.shared.refresh()

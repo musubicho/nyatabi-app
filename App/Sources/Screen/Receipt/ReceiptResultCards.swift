@@ -161,7 +161,7 @@ struct ReceiptExpenseCard: View {
         let lines = preview.lines
         guard let first = lines.first else { return "" }
         let uniform = Set(lines.map(\.consumers)).count == 1 && Set(lines.map(\.treat)).count == 1 && !lines.contains { $0.exact }
-        return lines.count == 1 || uniform ? ProposalCardView.shortSplit(first) : String(localized: "\(lines.count) items")
+        return lines.count == 1 || uniform ? first.shortSplit : String(localized: "\(lines.count) items")
     }
 
     private func row(_ title: String, @ViewBuilder value: () -> some View) -> some View {
@@ -181,7 +181,7 @@ struct ReceiptBookingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             section(String(localized: "Plan"))
-            BookingPlanRow(kind: proposal.booking.kind, title: BookingCardView.title(proposal), detail: BookingCardView.detail(proposal.booking))
+            BookingPlanRow(kind: proposal.booking.kind, title: BookingCardConfiguration.title(proposal), detail: BookingCardConfiguration.detail(proposal.booking))
             if let payment {
                 Divider()
                 section(String(localized: "Expense"))
@@ -208,7 +208,7 @@ struct ReceiptPlanCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             ReceiptHandledLabel(text: String(localized: "Plan updated"))
-            BookingPlanRow(kind: plan.kind, title: plan.title, detail: BookingCardView.detail(PlanDraftInput(
+            BookingPlanRow(kind: plan.kind, title: plan.title, detail: BookingCardConfiguration.detail(PlanDraftInput(
                 kind: plan.kind, title: plan.title, startDate: plan.startDate, startTime: plan.startTime, endDate: plan.endDate,
                 endTime: plan.endTime, confirmation: plan.confirmation)))
         }

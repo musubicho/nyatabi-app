@@ -1,7 +1,6 @@
 import GRDB
 import LedgerDomain
 import LedgerPersistence
-import SwiftUI
 import UIKit
 
 /// Explicitly launched QA fixture in the existing isolated sample database.
@@ -31,7 +30,7 @@ import UIKit
         ], legs: [.init(from: 0, to: 1, times: [.walk: 900, .car: 240], noRoute: [.transit])]), messageId: messageId)
         let model = PlanRouteModel(messageId: messageId, items: try PlanProposal.decode(payload).plans, ledger: ledger, store: store)
         model.start()
-        return UIHostingController(rootView: PlanRouteMapView(model: model, interactive: true))
+        return PlanRouteMapViewController(model: model)
     }
 
     static func make(cachedEstimates: Bool = false) throws -> UIViewController? {

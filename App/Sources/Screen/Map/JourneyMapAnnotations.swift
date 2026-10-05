@@ -206,8 +206,8 @@ final class JourneyLegChipView: MKAnnotationView {
         button.menu = menu
         button.showsMenuAsPrimaryAction = menu != nil
         button.isUserInteractionEnabled = menu != nil
-        button.sizeToFit()
-        bounds = button.bounds
+        // sizeToFit measures against the reused view's old width and wraps a longer chip onto two lines.
+        bounds = CGRect(origin: .zero, size: button.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)))
         button.frame = bounds
     }
 }

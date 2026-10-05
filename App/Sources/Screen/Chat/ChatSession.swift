@@ -34,7 +34,14 @@ final class ChatSession {
     var conversation: Conversation { runner.conversation }
     var cloud: CloudChat? { (runner as? CloudRunner)?.chat }
     var isStreaming: Bool { runner.isRunning }
-    var status: AgentStatus? { runner.status }
+    var status: AgentStatus? {
+        guard let status = runner.status else { return nil }
+        guard let draftTool, status == .thinking || status == .tool(draftTool) else { return status }
+        return draftCard.map { .drafting($0) } ?? .tool(draftTool)
+    }
+
+    var draftTool: String?
+    var draftCard: Message?
 
     private var fake: FakeRunner? { runner as? FakeRunner }
     var fakeReply: String? { fake?.reply }
@@ -72,6 +79,9 @@ final class ChatSession {
     private func bind() {
         runner.onChange = { [weak self] in self?.onStreamingStateChange?() }
         runner.onConversationChange = { [weak self] in self?.onConversationChange?() }
+        runner.onToolDraft = { [weak self] draft in
+            if let draft { self?.showDraft(tool: draft.tool, payload: draft.payload) } else { self?.clearDraft() }
+        }
     }
 
     func followSource() throws {

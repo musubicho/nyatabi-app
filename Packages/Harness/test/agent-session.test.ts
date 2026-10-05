@@ -436,3 +436,34 @@ test('the last sentence of a text block is sent before the next block starts', a
   assert.deepEqual(await session.run('run', input), { status: 'complete' });
   assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => [e.index, e.text]), [[0, '我先查一下。'], [1, '查到了。']]);
 });
+
+test('tool calls stream pruned argument drafts, throttled per call, before the tool starts', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  const steps: [number, string][] = [[0, ''], [0, '{"amo'], [0, 'unt":"1'], [50, '2'], [60, '.5'], [200, '"'], [0, '}']];
+  const chunks = steps.map(([gap, args], index) => [gap, { tool_calls: [{ index: 0,
+    ...(index === 0 ? { id: 'call-1', type: 'function', function: { name: 'propose_expense', arguments: args } } : { function: { arguments: args } }) }] }] as const);
+  const encoder = new TextEncoder();
+  const frame = (choice: object) => encoder.encode(`data: ${JSON.stringify({ id: 'response', choices: [{ index: 0, ...choice }] })}\n\n`);
+  let requests = 0;
+  const h = harness(async () => {
+    if (++requests > 1) return sse([{ content: 'ok' }]);
+    let next = 0;
+    return new Response(new ReadableStream({ async pull(controller) {
+      await setImmediate();
+      if (next === chunks.length) {
+        controller.enqueue(frame({ delta: {}, finish_reason: 'tool_calls' }));
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+        return controller.close();
+      }
+      const [gap, delta] = chunks[next++];
+      t.mock.timers.tick(gap);
+      controller.enqueue(frame({ delta, finish_reason: null }));
+    } }, { highWaterMark: 0 }), { headers: { 'content-type': 'text/event-stream' } });
+  });
+  assert.deepEqual(await createAgentSession(config, h.host).run('draft', input), { status: 'complete' });
+  const drafts = h.events.filter(e => e.type === 'tool_draft');
+  assert.deepEqual(drafts.map(e => e.arguments), [null, { amount: '1' }, { amount: '12.5' }]);
+  assert.ok(drafts.every(e => e.name === 'propose_expense' && e.index === 0 && e.toolCallId === 'call-1' && e.messageId === 'draft:1'));
+  const types = h.events.map(e => e.type);
+  assert.ok(types.lastIndexOf('tool_draft') < types.indexOf('tool_start'));
+});

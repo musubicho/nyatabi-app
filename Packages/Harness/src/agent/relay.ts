@@ -1,6 +1,7 @@
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { AssistantMessage, AssistantMessageEvent } from '@earendil-works/pi-ai';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
+import { parseStreamingJson } from '@earendil-works/pi-ai/utils/json-parse';
 
 export interface RelayTransport {
   url: string;
@@ -58,7 +59,7 @@ export function createRelayStream(transport: RelayTransport, fetch: typeof globa
       else if (wire.type === 'toolcall_delta') {
         const text = (argumentsText.get(wire.contentIndex) ?? '') + wire.delta;
         argumentsText.set(wire.contentIndex, text);
-        try { (partial.content[wire.contentIndex] as any).arguments = JSON.parse(text); } catch { /* Partial JSON is completed by toolcall_end. */ }
+        (partial.content[wire.contentIndex] as any).arguments = parseStreamingJson(text);
       } else if (wire.type === 'toolcall_end') partial.content[wire.contentIndex] = wire.toolCall;
       if (wire.type === 'done' || wire.type === 'error') finished = true;
       const { block: _, ...event } = wire;

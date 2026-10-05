@@ -522,28 +522,6 @@
         }
       }
     },
-    "%@, %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@, %2$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@、%2$@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@，%2$@"
-          }
-        }
-      }
-    },
     "%@, %@ h ahead of here": {
       "localizations": {
         "en": {
@@ -9774,22 +9752,6 @@
         }
       }
     },
-    "New trip card": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しい旅行カード"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新旅行卡片"
-          }
-        }
-      }
-    },
     "New trips and ledgers add you as a member with this name; ones you've already joined keep the old name. Your avatar updates everywhere.": {
       "localizations": {
         "ja": {
@@ -12507,23 +12469,6 @@
         }
       }
     },
-    "Recent chats": {
-      "extractionState": "stale",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近のチャット"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近对话"
-          }
-        }
-      }
-    },
     "Reconnect": {
       "localizations": {
         "ja": {
@@ -13731,23 +13676,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "座位、订单号"
-          }
-        }
-      }
-    },
-    "See All": {
-      "extractionState": "stale",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべて表示"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部"
           }
         }
       }

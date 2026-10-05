@@ -5,8 +5,8 @@ import SwiftUI
 import UIKit
 
 extension ChatViewController {
-    func bookingRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
-        UICollectionView.CellRegistration { [unowned self] cell, _, message in
+    func bookingConfigure() -> CardConfigure {
+        { [unowned self] cell, _, message in
             let store = session.store
             let ledger = session.targetLedger(for: message)
             let proposal = Result { try BookingProposal.decode(message.payload ?? "") }
@@ -18,17 +18,15 @@ extension ChatViewController {
                 }
             }
             let myName = ledger.flatMap { store.myName(in: $0.id) }
-            cell.contentConfiguration = UIHostingConfiguration {
-                BookingCardView(state: message.proposalState ?? .dismissed, proposal: proposal, payment: payment, myName: myName,
-                                error: cardErrors[message.id],
-                                onAccept: { [weak self] in self?.acceptBooking(message) },
-                                onRevise: { [weak self] in self?.revise() },
-                                onOpen: { [weak self] in
-                                    guard let ledger else { return }
-                                    self?.openLedger(ledger, on: try? proposal.get().booking.startDate)
-                                })
-                    .id(message.id)
-            }.margins(.vertical, 2)
+            cell.contentConfiguration = BookingCardConfiguration(
+                id: message.id, state: message.proposalState ?? .dismissed, proposal: proposal, payment: payment, myName: myName,
+                error: cardErrors[message.id],
+                onAccept: { [weak self] in self?.acceptBooking(message) },
+                onRevise: { [weak self] in self?.revise() },
+                onOpen: { [weak self] in
+                    guard let ledger else { return }
+                    self?.openLedger(ledger, on: try? proposal.get().booking.startDate)
+                })
         }
     }
 

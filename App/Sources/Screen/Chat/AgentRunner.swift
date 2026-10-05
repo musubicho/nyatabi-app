@@ -6,6 +6,7 @@ import LedgerPersistence
 enum AgentStatus: Equatable {
     case thinking, compacting
     case working(String)
+    case drafting(Message)
 
     static func tool(_ name: String) -> AgentStatus {
         let text = switch name {
@@ -33,6 +34,7 @@ protocol AgentRunner: AnyObject {
     var defaultTargetId: EntityID? { get set }
     var onChange: (() -> Void)? { get set }
     var onConversationChange: (() -> Void)? { get set }
+    var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)? { get set }
 
     func send(_ text: String, images: [AgentImage]) throws -> EntityID
     func recognizeReceipt(_ receipt: ReceiptStatus) throws
@@ -60,6 +62,7 @@ final class FakeRunner: AgentRunner {
     var defaultTargetId: EntityID?
     var onChange: (() -> Void)?
     var onConversationChange: (() -> Void)?
+    var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)?
     var mockReply: ((EntityID) -> Void)?
     private let store: LedgerStore
     private var mockStreaming = false

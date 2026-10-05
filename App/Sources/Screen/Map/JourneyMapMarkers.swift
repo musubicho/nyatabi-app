@@ -92,12 +92,14 @@ extension Place {
 }
 
 enum JourneyMapCamera {
-    static func rect(for places: [Place]) -> MKMapRect? {
-        guard let first = places.first else { return nil }
-        let minimum = MKMapPointsPerMeterAtLatitude(first.latitude) * (places.count == 1 ? 750 : 300)
+    static func rect(for places: [Place]) -> MKMapRect? { rect(for: places.map(\.mapCoordinate)) }
+
+    static func rect(for coordinates: [CLLocationCoordinate2D]) -> MKMapRect? {
+        guard let first = coordinates.first else { return nil }
+        let minimum = MKMapPointsPerMeterAtLatitude(first.latitude) * (coordinates.count == 1 ? 750 : 300)
         var rect = MKMapRect.null
-        for place in places {
-            let point = MKMapPoint(place.mapCoordinate)
+        for coordinate in coordinates {
+            let point = MKMapPoint(coordinate)
             rect = rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
         }
         return rect.insetBy(dx: -max(rect.width * 0.15, minimum), dy: -max(rect.height * 0.15, minimum))

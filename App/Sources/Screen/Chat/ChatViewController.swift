@@ -157,11 +157,11 @@ final class ChatViewController: UIViewController {
 
     // Offscreen rows only have estimated heights; they self-size once scrolled into view and grow contentSize, so repeat until the offset settles.
     private func scrollToBottom() {
-        collectionView.preservedOffset = nil
         for _ in 0..<4 {
             let inset = collectionView.adjustedContentInset
             let y = max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
             guard abs(collectionView.contentOffset.y - y) > 0.5 else { return }
+            collectionView.preservedOffset = nil
             collectionView.setContentOffset(CGPoint(x: 0, y: y), animated: false)
             collectionView.layoutIfNeeded()
         }
@@ -296,9 +296,9 @@ final class ChatViewController: UIViewController {
                 }
             }.margins(.vertical, 2)
         }
-        let proposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
+        let proposal: CardConfigure = { [unowned self] cell, _, message in
             let target = session.targetLedger(for: message)
-            let preview = (target.map { ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: $0, store: session.store, expenseId: message.expenseId) }
+            let preview = (target.map { ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: $0, store: session.store, expenseId: message.expenseId, drafting: message.proposalState == .drafting) }
                 ?? .failure(ProposalError.ledgerUnavailable))
                 .mapError { error -> Error in
                     guard session.scope.ledger == nil, let target, case ProposalError.unknownMember(let name) = error else { return error }
@@ -307,43 +307,28 @@ final class ChatViewController: UIViewController {
             let occurredAt = (try? preview.get())?.occurredAt ?? message.createdAt
             let chip = session.scope.ledger == nil && message.proposalState == .pending
             let options = chip ? activeLedgers() : []
-            cell.contentConfiguration = UIHostingConfiguration {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                if chip {
-                    ProposalTargetChip(current: target, options: options) { [weak self] ledger in self?.retarget(message, to: ledger) }
-                }
-                ProposalCardView(
-                    state: message.proposalState ?? .dismissed,
-                    preview: preview,
-                    placeRow: placeRow(for: message, occurredAt: occurredAt),
-                    planRow: planRow(for: message, ledger: target, occurredAt: occurredAt),
-                    onAccept: { [weak self] in self?.accept(message) },
-                    onDismiss: { [weak self] in self?.session.dismiss(message) },
-                    onOpen: { [weak self] in self?.openExpense(message.expenseId, ledgerId: target?.id) },
-                    onSelectPlace: { [weak self] candidate in self?.selectPlace(candidate, for: message) },
-                    onSelectPlan: { [weak self] plan in self?.selectPlan(plan, for: message) }
-                )
-                }
-                .disabled(acceptingProposal == message.id)
-                .overlay {
-                    if acceptingProposal == message.id {
-                        ProgressView().accessibilityLabel("Preparing the expense…")
-                            .padding(12).background(.regularMaterial, in: Circle())
-                    }
-                }
-            }.margins(.vertical, 2)
+            cell.contentConfiguration = ProposalCardConfiguration(
+                id: message.id, state: message.proposalState ?? .dismissed, preview: preview,
+                placeRow: placeRow(for: message, occurredAt: occurredAt),
+                planRow: planRow(for: message, ledger: target, occurredAt: occurredAt),
+                target: target, targetOptions: options, showsTarget: chip, accepting: acceptingProposal == message.id,
+                onAccept: { [weak self] in self?.accept(message) },
+                onDismiss: { [weak self] in self?.session.dismiss(message) },
+                onOpen: { [weak self] in self?.openExpense(message.expenseId, ledgerId: target?.id) },
+                onSelectPlace: { [weak self] candidate in self?.selectPlace(candidate, for: message) },
+                onSelectPlan: { [weak self] plan in self?.selectPlan(plan, for: message) },
+                onRetarget: { [weak self] ledger in self?.retarget(message, to: ledger) })
         }
-        let ledgerProposal = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
+        let ledgerProposal: CardConfigure = { [unowned self] cell, _, message in
             let proposal = try? LedgerProposal.decode(message.payload ?? "")
             let profile = try? session.store.profile()
             let created = message.proposalState == .accepted ? session.targetLedger(for: message) : nil
-            cell.contentConfiguration = UIHostingConfiguration {
-                LedgerProposalCardView(state: message.proposalState ?? .dismissed, proposal: proposal, myName: profile?.displayName, myAvatar: profile?.avatar, created: created,
-                                       onAccept: { [weak self] in self?.acceptLedger(message, proposal: proposal) },
-                                       onRevise: { [weak self] in self?.revise() },
-                                       onOpen: { [weak self] in created.map { self?.openLedger($0) } })
-                    .padding(.vertical, 4)
-            }.margins(.vertical, 2)
+            cell.contentConfiguration = LedgerProposalCardConfiguration(
+                id: message.id, state: message.proposalState ?? .dismissed, proposal: proposal,
+                myName: profile?.displayName, myAvatar: profile?.avatar, created: created,
+                onAccept: { [weak self] in self?.acceptLedger(message, proposal: proposal) },
+                onRevise: { [weak self] in self?.revise() },
+                onOpen: { [weak self] in created.map { self?.openLedger($0) } })
         }
         let reference = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
@@ -359,26 +344,26 @@ final class ChatViewController: UIViewController {
         }
         let status = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
             let status = shownStatus ?? .thinking
-            cell.contentConfiguration = UIHostingConfiguration { AgentStatusView(status: status) }.margins(.vertical, 2)
+            if case .thinking = status {
+                cell.contentConfiguration = TypingBubbleConfiguration()
+            } else {
+                cell.contentConfiguration = UIHostingConfiguration { AgentStatusView(status: status) }.margins(.vertical, 2)
+            }
         }
         let divider = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, _, _ in
             cell.contentConfiguration = UIHostingConfiguration { CompactionDividerView() }
         }
-        let plans = planProposalRegistration()
-        let planChanges = planChangesRegistration()
-        let repayment = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
+        let plans = planProposalConfigure()
+        let planChanges = planChangesConfigure()
+        let repayment: CardConfigure = { [unowned self] cell, _, message in
             let participants = session.targetLedger(for: message).flatMap { try? session.store.participants(ledgerId: $0.id) } ?? []
             let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
             let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
-            cell.contentConfiguration = UIHostingConfiguration {
-                VStack(alignment: .leading) {
-                if acceptingProposal == message.id { ProgressView("Preparing the expense…") }
-                RepaymentCardView(state: message.proposalState ?? .dismissed, repayment: resolved, names: names,
-                                  onAccept: { [weak self] in self?.accept(message) },
-                                  onDismiss: { [weak self] in self?.session.dismiss(message) })
-                }
-                .disabled(acceptingProposal == message.id)
-            }.margins(.vertical, 2)
+            cell.contentConfiguration = RepaymentCardConfiguration(
+                id: message.id, state: message.proposalState ?? .dismissed, repayment: resolved, names: names,
+                accepting: acceptingProposal == message.id,
+                onAccept: { [weak self] in self?.accept(message) },
+                onDismiss: { [weak self] in self?.session.dismiss(message) })
         }
         let failed = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             cell.contentConfiguration = UIHostingConfiguration {
@@ -394,8 +379,13 @@ final class ChatViewController: UIViewController {
                 }
             }.margins(.vertical, 2)
         }
-        let cards = [MessageKind.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges, .booking: bookingRegistration(),
-                     .compaction: divider, .memoryWritten: memoryWrittenRegistration(), .memoryUsed: memoryUsedRegistration()]
+        let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges, .booking: bookingConfigure()]
+        // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.
+        let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
+            if message.payload == nil { cell.contentConfiguration = DraftShellConfiguration() } else { configures[message.kind]?(cell, path, message) }
+        }
+        let cards = configures.mapValues { UICollectionView.CellRegistration(handler: $0) }
+            .merging([.compaction: divider, .memoryWritten: memoryWrittenRegistration(), .memoryUsed: memoryUsedRegistration()]) { card, _ in card }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, item in
             let cell = dequeue(collectionView, indexPath, item)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
@@ -407,6 +397,9 @@ final class ChatViewController: UIViewController {
                 return collectionView.dequeueConfiguredReusableCell(using: reference, for: indexPath, item: item)
             }
             if item == Self.statusItem {
+                if case .drafting(let message) = shownStatus {
+                    return collectionView.dequeueConfiguredReusableCell(using: draft, for: indexPath, item: message)
+                }
                 return collectionView.dequeueConfiguredReusableCell(using: status, for: indexPath, item: item)
             }
             guard let message = messages[item.id] else { return UICollectionViewCell() }
@@ -456,13 +449,23 @@ final class ChatViewController: UIViewController {
         retainVisibleBottom()
         let followsReply = list.contains { previous[$0.id] == nil || previous[$0.id]?.text != $0.text }
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
+        // Swap the draft for the stored card in one snapshot so the list never shows both or neither.
+        let handOff = session.draftCard.flatMap { draft in list.first { $0.kind == draft.kind && previous[$0.id]?.kind != draft.kind } }
+        let frozen = handOff.flatMap { _ in dataSource.indexPath(for: Self.statusItem) }
+            .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: ChatCardView.self)?.freeze() }
+        if let handOff {
+            adoptDraftRoute(handOff)
+            session.handOffDraft()
+        }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.main])
         if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
         snapshot.appendItems(list.flatMap(items))
         let status = visibleStatus
         if status != nil { snapshot.appendItems([Self.statusItem]) }
-        if status != shownStatus, shownStatus != nil, status != nil { snapshot.reconfigureItems([Self.statusItem]) }
+        if status != shownStatus, shownStatus != nil, status != nil {
+            if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
+        }
         shownStatus = status
         let existing = Set(dataSource.snapshot().itemIdentifiers)
         var reload: [Item] = []
@@ -475,10 +478,18 @@ final class ChatViewController: UIViewController {
         }
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
-        dataSource.apply(snapshot, animatingDifferences: view.window != nil && pendingSend == nil && cancelSendAnimation == nil) { [weak self] in
+        dataSource.apply(snapshot, animatingDifferences: handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil) { [weak self] in
             if followsReply { self?.scrollToBottomIfPinned() }
             self?.finishSendAnimation()
         }
+        if let handOff, let path = dataSource.indexPath(for: Item(id: handOff.id)) {
+            collectionView.layoutIfNeeded()
+            collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: frozen)
+        }
+    }
+
+    func planCard(_ id: EntityID) -> PlanProposalCardContentView? {
+        collectionView.visibleCells.lazy.compactMap { $0.firstSubview(of: PlanProposalCardContentView.self) }.first { $0.current.id == id }
     }
 
     private func refreshUsage() {
@@ -498,18 +509,40 @@ final class ChatViewController: UIViewController {
 
     private func refreshStatus() {
         let status = visibleStatus
+        if Self.statusCard(status) == nil { planRoutes[Message.draftId] = nil }
         var snapshot = dataSource.snapshot()
         guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
         retainVisibleBottom()
         switch (shownStatus, status) {
         case (nil, .some): snapshot.appendItems([Self.statusItem])
         case (.some, nil): snapshot.deleteItems([Self.statusItem])
-        default: snapshot.reconfigureItems([Self.statusItem])
+        default:
+            if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
         }
+        let grows = Self.statusCard(status) != nil && Self.statusCard(shownStatus) != nil && view.window != nil
+        let opensCard = Self.statusCard(status) != nil && shownStatus != nil && Self.statusCard(shownStatus) == nil && view.window != nil
+        let bubble = opensCard && !UIAccessibility.isReduceMotionEnabled
+            ? dataSource.indexPath(for: Self.statusItem)
+                .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: TypingBubbleView.self) }
+                .map { $0.convert($0.bounds, to: collectionView) }
+            : nil
         shownStatus = status
-        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
-            if status != nil { self?.scrollToBottomIfPinned() }
+        dataSource.apply(snapshot, animatingDifferences: grows || opensCard) { [weak self] in
+            if status != nil, !grows, !opensCard { self?.scrollToBottomIfPinned() }
         }
+        if let bubble, let path = dataSource.indexPath(for: Self.statusItem), let cell = collectionView.cellForItem(at: path) {
+            TypingBubbleView.morph(from: bubble, into: cell, in: collectionView) { self.scrollToBottomIfPinned() }
+        } else if grows || opensCard {
+            // The card grows over the list's update animation; scrolling in its completion would jump the history up at once.
+            UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
+                self.scrollToBottomIfPinned()
+            }
+        }
+    }
+
+    private static func statusCard(_ status: AgentStatus?) -> String? {
+        guard case .drafting = status else { return nil }
+        return "draft"
     }
 
     private func items(_ message: Message) -> [Item] {
@@ -611,6 +644,7 @@ final class ChatViewController: UIViewController {
             return .fixed(name: name, subtitle: place.address)
         }
         guard let hint = decodedProposal(message)?.place else { return nil }
+        if message.proposalState == .drafting { return ProposalPlaceRow(hint: hint, candidates: nil, choice: nil) }
         startPlaceSearchIfNeeded(message: message, hint: hint, occurredAt: occurredAt)
         return ProposalPlaceRow(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id])
     }
@@ -681,6 +715,8 @@ final class ChatViewController: UIViewController {
         }
     }
 }
+
+typealias CardConfigure = (UICollectionViewListCell, IndexPath, Message) -> Void
 
 private struct MemberNotInLedger: LocalizedError {
     var name: String

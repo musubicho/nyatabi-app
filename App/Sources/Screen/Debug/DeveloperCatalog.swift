@@ -45,6 +45,7 @@ enum DeveloperCatalog {
 
     private static func pushed(_ id: String) -> UIViewController? {
         if id == "open-droplet-menu" { return DebugDropletTuner() }
+        if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
         if id == "open-journey-map" { return try? DebugJourneyMap.make() }
         if id == "open-journey-map-cache" { return try? DebugJourneyMap.make(cachedEstimates: true) }
         if id == "open-daily-map-qa" { return try? DebugJourneyMap.makeDailyMap() }
@@ -92,6 +93,7 @@ struct DeveloperCatalogView: View {
             .listRowBackground(Color.cardBackground)
             Section {
                 row("open-chat-regression", "Chat Regression", "checklist")
+                row("open-card-drafts", "Card Drafts", "text.cursor", subtitle: "Stream a proposal card into the chat")
                 Menu {
                     ForEach(DeveloperCatalog.scrollScenarios, id: \.self) { scenario in
                         Button(scenario) { onOpen("open-chat-scroll:\(scenario)") }

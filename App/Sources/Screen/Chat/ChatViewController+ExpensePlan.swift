@@ -12,7 +12,7 @@ extension ChatViewController {
         case .accepted:
             let planId = message.expenseId.flatMap { id in try? store.writer.read { try Expense.fetchOne($0, key: id.description)?.planId } }
             return plans.first { $0.id == planId }.map { .fixed($0) }
-        case .pending:
+        case .pending, .drafting:
             return .pending(decodedProposal(message), plans: plans, ledger: ledger, occurredAt: occurredAt, choice: planOverrides[message.id])
         default:
             return nil

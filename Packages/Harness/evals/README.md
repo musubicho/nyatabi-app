@@ -186,3 +186,4 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 |---|---|---|
 | `results/2026-10-04-plan-places-baseline/` | `plan-places.ts` | deepseek-flash 4/5 (hotel card without a place), gpt-4o-mini 0/5 |
 | `results/2026-10-04-plan-places/` | `plan-places.ts`, `plan-changes.ts`, `booking.ts` | deepseek-flash 5/5, gpt-4o-mini 0/5; plan-changes same card; booking all 7/7 |
+| `results/2026-10-05-plan-places-date-first/` | `plan-places.ts` | deepseek-flash 5/5; date fields moved before `title` in the schema, but the model still wrote `title` first, so the reorder was reverted |

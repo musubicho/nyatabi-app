@@ -7,11 +7,13 @@ struct AgentStatusView: View {
         Group {
             switch status {
             case .thinking:
-                TypingBubbleView()
+                TypingBubble()
             case .compacting:
                 progress(String(localized: "Tidying up earlier messages…"), detail: String(localized: "The conversation is getting long, so it's summarized before replying. This usually takes a few seconds."))
             case .working(let title):
                 progress(title, detail: nil)
+            case .drafting:
+                EmptyView()
             }
         }
         .foregroundStyle(.secondary)
@@ -55,35 +57,5 @@ extension View {
         let shape = RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous)
         return background(Color.cardBackground, in: shape)
             .overlay(shape.strokeBorder(Color(uiColor: .separator).opacity(0.3)))
-    }
-}
-
-struct TypingBubbleView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        TimelineView(.animation(paused: reduceMotion)) { context in
-            HStack(spacing: 5) {
-                ForEach(0..<3, id: \.self) { index in
-                    let lift = reduceMotion ? 0 : Self.lift(at: context.date, dot: index)
-                    Circle()
-                        .frame(width: 7, height: 7)
-                        .opacity(reduceMotion ? 0.5 : 0.25 + 0.75 * lift)
-                        .offset(y: -3 * lift)
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 13)
-        .background(Color.cardBackground, in: shape)
-        .overlay(shape.strokeBorder(Color(uiColor: .separator).opacity(0.3)))
-        .accessibilityElement()
-        .accessibilityLabel("Typing")
-    }
-
-    private static func lift(at date: Date, dot: Int) -> Double {
-        let phase = (date.timeIntervalSinceReferenceDate - Double(dot) * 0.15).truncatingRemainder(dividingBy: 1.2) / 1.2
-        return phase < 0.3 ? sin(phase / 0.3 * .pi) : 0
     }
 }

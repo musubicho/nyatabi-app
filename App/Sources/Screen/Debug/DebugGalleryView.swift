@@ -6,7 +6,6 @@ import SwiftUI
 enum DebugGallery: String, CaseIterable, Identifiable {
     case balance = "gallery-balance"
     case expenseRow = "gallery-expense-row"
-    case proposal = "gallery-proposal"
     case chat = "gallery-chat"
     case markdown = "gallery-markdown"
     case mapPreview = "gallery-map-preview"
@@ -18,7 +17,6 @@ enum DebugGallery: String, CaseIterable, Identifiable {
         switch self {
         case .balance: "Balance Card"
         case .expenseRow: "Expense Row"
-        case .proposal: "Expense Proposal Card"
         case .chat: "Chat Bubbles"
         case .markdown: "AI Message Markdown"
         case .mapPreview: "Map Preview Card"
@@ -30,7 +28,6 @@ enum DebugGallery: String, CaseIterable, Identifiable {
         switch self {
         case .balance: "yensign.circle"
         case .expenseRow: "list.bullet.rectangle"
-        case .proposal: "square.and.pencil"
         case .chat: "bubble.left.and.bubble.right"
         case .markdown: "textformat"
         case .mapPreview: "map"
@@ -75,27 +72,10 @@ struct DebugGalleryView: View {
                     ExpenseRowView(row: first.with { $0.consumerCount = 0 })
                 }
             }
-        case .proposal:
-            ForEach(DebugFixtures.proposals, id: \.title) { sample in
-                Section(sample.title) {
-                    ProposalCardView(
-                        state: sample.state,
-                        preview: ProposalPreview.make(payload: sample.payload(f), createdAt: .now, ledger: f.ledger, store: AppServices.store),
-                        onAccept: {}, onDismiss: {}, onOpen: {}
-                    )
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                    .listRowBackground(Color.clear)
-                }
-            }
         case .chat:
             Section("User") {
                 UserBubbleView(text: "晚饭 9700 日元，百合付的，四人分")
                 UserBubbleView(text: "短")
-            }
-            Section("New trip card") {
-                LedgerProposalCardView(state: .pending, proposal: try? JSONDecoder().decode(LedgerProposal.self, from: Data("""
-                    {"name":"冲绳 5 日","members":["阿猫","小林"],"currency":"JPY","settlementCurrency":"CNY","startsOn":"2026-10-12","endsOn":"2026-10-16","cover":"beach"}
-                    """.utf8)), onAccept: {}, onRevise: {}, onOpen: {})
             }
             Section("Assistant") {
                 VStack(spacing: 4) {
@@ -197,12 +177,6 @@ struct DebugFixtures {
         }
     }
 
-    struct ProposalSample: Sendable {
-        var title: String
-        var state: ProposalState
-        var payload: @Sendable (DebugFixtures) -> String
-    }
-
     static let markdownSamples: [(title: String, text: String)] = [
         ("行内样式", "这周一共 **38,200 円**，*大头*是住宿，~~已删除~~，`JPY` 记在原币"),
         ("链接", "地址在 [Google Maps](https://maps.google.com/?q=Kyoto)，也可以直接打开 https://example.com/a/very/long/path/that/should/wrap/in/the/bubble"),
@@ -222,27 +196,6 @@ struct DebugFixtures {
         ("转义与符号", "价格 \\*不是\\* 斜体，5 * 3 = 15，_下划线_ 和 a_b_c"),
         ("混排英文", "The old **824 CNY** card is still there — just *dismiss* it."),
         ("未闭合标记", "**没闭合的粗体，和 `没闭合的代码"),
-    ]
-
-    static let proposals: [ProposalSample] = [
-        ProposalSample(title: "待确认 · 全员均分", state: .pending) { f in
-            #"{"merchant":"焼肉 弘","amount":"12000","currency":"JPY","payer":"\#(f.names.last ?? "")","category":"food","note":"含饮料"}"#
-        },
-        ProposalSample(title: "待确认 · 个人消费 · 结算币种", state: .pending) { f in
-            #"{"merchant":"Lawson","amount":"12.50","currency":"CNY","payer":"\#(f.names.first ?? "")","consumers":["\#(f.names.first ?? "")"]}"#
-        },
-        ProposalSample(title: "已记账", state: .accepted) { f in
-            #"{"merchant":"新干线","amount":"49960","currency":"JPY","payer":"\#(f.names.first ?? "")","category":"transit"}"#
-        },
-        ProposalSample(title: "已取消", state: .dismissed) { f in
-            #"{"merchant":"便利店","amount":"338","currency":"JPY","payer":"\#(f.names.first ?? "")"}"#
-        },
-        ProposalSample(title: "解析失败 · 未知成员", state: .pending) { _ in
-            #"{"merchant":"x","amount":"100","currency":"JPY","payer":"ghost"}"#
-        },
-        ProposalSample(title: "解析失败 · 金额精度", state: .pending) { f in
-            #"{"merchant":"x","amount":"12.5","currency":"JPY","payer":"\#(f.names.first ?? "")"}"#
-        },
     ]
 }
 

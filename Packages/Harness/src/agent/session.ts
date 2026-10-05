@@ -1,6 +1,7 @@
 import type { AgentMessage, AgentTool, AgentToolResult, AgentContext, ToolExecutionMode, BeforeToolCallResult, ThinkingLevel, StreamFn } from '@earendil-works/pi-agent-core';
-import type { TSchema, UserMessage } from '@earendil-works/pi-ai';
+import type { AssistantMessage, TSchema, UserMessage } from '@earendil-works/pi-ai';
 import { createAgentSession as createTurnSession } from './agentSession.ts';
+import { draftArguments, type JsonSchema } from './draft.ts';
 import { LOBEHUB_API } from './lobehub.ts';
 import { createRuntimeStreamFn, type AiModel } from './modelsRuntime.ts';
 import { SegmentBuffer } from './segments.ts';
@@ -21,6 +22,7 @@ export type RunResult = { status: 'complete' | 'aborted' } | { status: 'failed';
 export type SessionEvent = RunIdentity & (
   | { type: 'message_start' | 'message_end'; entry: StoredMessage }
   | { type: 'segment'; messageId: string; index: number; text: string }
+  | { type: 'tool_draft'; messageId: string; index: number; toolCallId?: string; name: string; arguments: unknown }
   | { type: 'tool_start'; messageId: string; toolCallId: string; name: string; arguments: unknown }
   | { type: 'tool_end'; messageId: string; toolCallId: string; result: unknown; isError: boolean }
   | { type: 'settled'; result: RunResult }
@@ -166,9 +168,27 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
   const { agent } = turnSession;
   let segments = new SegmentBuffer();
   let segmentCount = 0;
+  let drafts = new Map<number, { json: string; at: number }>();
+  const parameters = new Map(config.tools.map(tool => [tool.name, tool.parameters as JsonSchema]));
 
   async function emitSegments(identity: RunIdentity, texts: string[]) {
     for (const text of texts) await host.onEvent({ ...identity, type: 'segment', messageId: currentMessageId, index: segmentCount++, text });
+  }
+
+  async function emitDraft(identity: RunIdentity, index: number, block: AssistantMessage['content'][number] | undefined, started: boolean) {
+    if (block?.type !== 'toolCall') return;
+    const draft = { ...identity, type: 'tool_draft' as const, messageId: assistantMessageId, index,
+      ...(block.id ? { toolCallId: block.id } : {}), name: block.name };
+    if (started) return host.onEvent({ ...draft, arguments: null });
+    const schema = parameters.get(block.name);
+    const args = schema ? draftArguments(schema, block.arguments) : null;
+    if (args === null) return;
+    const json = JSON.stringify(args);
+    const last = drafts.get(index);
+    const now = Date.now();
+    if (last && (last.json === json || now - last.at < 100)) return;
+    drafts.set(index, { json, at: now });
+    await host.onEvent({ ...draft, arguments: args });
   }
 
   agent.subscribe(async event => {
@@ -184,6 +204,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
           assistantMessageId = currentMessageId;
           segments = new SegmentBuffer();
           segmentCount = 0;
+          drafts = new Map();
         }
         if (!active.aborted) await host.onEvent({ ...identity, type: 'message_start', entry: {
           id: currentMessageId, message: structuredClone(event.message),
@@ -200,6 +221,9 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
         if (delta.type === 'text_start') segments.breakBlock();
         else if (delta.type === 'text_delta') await emitSegments(identity, segments.push(delta.delta));
         else if (delta.type === 'text_end') await emitSegments(identity, segments.flush());
+        else if (delta.type === 'toolcall_start' || delta.type === 'toolcall_delta') {
+          await emitDraft(identity, delta.contentIndex, delta.partial.content[delta.contentIndex], delta.type === 'toolcall_start');
+        }
       } else if (!active.aborted && event.type === 'tool_execution_start') {
         await host.onEvent({ ...identity, type: 'tool_start', messageId: assistantMessageId,
           toolCallId: event.toolCallId, name: event.toolName, arguments: structuredClone(event.args) });

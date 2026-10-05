@@ -10,11 +10,11 @@ enum PlanRouteLoader {
         case failed
     }
 
-    static func load(_ cached: PlanRoute?, items: [PlanProposal.Item], ledger: Ledger,
+    static func load(_ cached: PlanRoute?, items: [PlanProposal.Item], ledger: Ledger, skip: Set<Int> = [],
                      onUpdate: @MainActor (_ route: PlanRoute, _ save: Bool) -> Void) async {
         var route = cached ?? PlanRoute()
         await onUpdate(route, false)
-        let pending = route.pendingItems(items)
+        let pending = route.pendingItems(items).filter { !skip.contains($0) }
         if !pending.isEmpty {
             let found = await resolve(pending.map { ($0, items[$0].place!) }, ledgerId: ledger.id)
             route.resolve(found)
@@ -56,8 +56,14 @@ enum PlanRouteLoader {
         Dictionary(route.stops.compactMap { stop in stop.place.map { (stop.item, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
+    nonisolated(unsafe) static var debugPlaces: [String: Candidate]?
+
     private static func resolve(_ hints: [(Int, PlanProposal.Place)], ledgerId: EntityID) async -> [PlanRoute.Stop] {
-        await withTaskGroup(of: PlanRoute.Stop.self) { group in
+        if let fixed = debugPlaces {
+            try? await Task.sleep(for: .milliseconds(600))
+            return hints.map { PlanRoute.Stop(item: $0.0, place: fixed[$0.1.name]) }
+        }
+        return await withTaskGroup(of: PlanRoute.Stop.self) { group in
             for (item, place) in hints {
                 group.addTask {
                     let found = await PlaceSearch.search(hint: PlaceHint(name: place.name, area: place.area), ledgerId: ledgerId, occurredAt: Date())

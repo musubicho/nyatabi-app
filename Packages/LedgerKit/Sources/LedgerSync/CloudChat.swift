@@ -22,11 +22,17 @@ public struct CloudQuota: Equatable, Sendable {
     public var resetsAt: Date?
 }
 
+public struct CloudToolDraft: Equatable, Sendable {
+    public var name: String
+    public var payload: String?
+}
+
 /// The server keeps running a turn after the phone leaves; opening the chat again replays the run from seq 0 over the mirrored history.
 @MainActor
 public final class CloudChat {
     public private(set) var conversation: Conversation
     public private(set) var toolName: String?
+    public private(set) var draft: CloudToolDraft?
     public private(set) var isCompacting = false
     public private(set) var isRunning = false
     public private(set) var isConnected = true
@@ -63,6 +69,7 @@ public final class CloudChat {
     private var pendingRequest: String?
     private var refreshing = false
     private var refreshAgain = false
+    private var clearDraftAfterRefresh = false
     private var observing: Task<Void, Never>?
     private var watchingChanges: Task<Void, Never>?
     private var starting: Task<Void, Never>?
@@ -393,7 +400,7 @@ public final class CloudChat {
                         if beganWaiting { scheduleRecovery(runId) }
                     }
                 }
-                else if let event = frame.event { await handle(event, runId: runId) }
+                else if let event = frame.event { await handle(event, runId: runId, raw: frame.raw) }
             }
             var next = successor
             if next == nil, let active = try? await refresh() {
@@ -410,6 +417,7 @@ public final class CloudChat {
             texts.removeAll()
             finished.removeAll()
             isCompacting = false
+            draft = nil
             runId = next
             frames = await socket.subscribe(runId: next, after: 0)
         }
@@ -424,10 +432,15 @@ public final class CloudChat {
                 _ = try? await refresh()
             } while refreshAgain
             refreshing = false
+            if clearDraftAfterRefresh {
+                clearDraftAfterRefresh = false
+                draft = nil
+                onChange?()
+            }
         }
     }
 
-    private func handle(_ event: ServerFrame.Event, runId: EntityID) async {
+    private func handle(_ event: ServerFrame.Event, runId: EntityID, raw: Data) async {
         switch event.type {
         case "segment":
             guard let id = event.messageId, let segment = event.text, !finished.contains(id) else { return }
@@ -442,11 +455,21 @@ public final class CloudChat {
         case "message_end":
             if let id = event.entry?.id, finished.contains(id) { return }
             scheduleRefresh()
+        case "tool_draft":
+            guard let name = event.name else { return }
+            let object = (try? JSONSerialization.jsonObject(with: raw)) as? [String: Any]
+            let arguments = (object?["event"] as? [String: Any])?["arguments"]
+            let payload = arguments.flatMap { $0 is NSNull ? nil : try? JSONSerialization.data(withJSONObject: $0) }
+            toolName = name
+            draft = CloudToolDraft(name: name, payload: payload.map { String(decoding: $0, as: UTF8.self) })
+            clearDraftAfterRefresh = false
+            onChange?()
         case "tool_start":
             toolName = event.name
             onChange?()
         case "tool_end":
             toolName = nil
+            clearDraftAfterRefresh = draft != nil
             scheduleRefresh()
             onChange?()
         case "location_request":
@@ -486,6 +509,8 @@ public final class CloudChat {
         synchronizationError = nil
         runId = nil
         toolName = nil
+        draft = nil
+        clearDraftAfterRefresh = false
         isCompacting = false
         texts.removeAll()
         finished.removeAll()

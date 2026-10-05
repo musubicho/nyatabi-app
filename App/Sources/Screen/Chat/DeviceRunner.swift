@@ -10,6 +10,7 @@ final class DeviceRunner: AgentRunner {
     var defaultTargetId: EntityID?
     var onChange: (() -> Void)?
     var onConversationChange: (() -> Void)?
+    var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)?
     private let scope: ChatScope
     private let store: LedgerStore
     private let requestLocation: @MainActor @Sendable () async -> UserLocationContext
@@ -141,7 +142,7 @@ final class DeviceRunner: AgentRunner {
             activeText = ""
             toolName = nil
             compacting = false
-            onChange?()
+            onToolDraft?(nil)
         }
         onChange?()
     }
@@ -162,9 +163,11 @@ final class DeviceRunner: AgentRunner {
         case .toolStarted(let call):
             toolName = call.name
             onChange?()
+        case .toolDraft(let name, let arguments):
+            onToolDraft?((name, arguments.map { String(decoding: $0, as: UTF8.self) }))
         case .toolEnded:
             toolName = nil
-            onChange?()
+            onToolDraft?(nil)
         case .messageStarted, .messageEnded, .settled: break
         }
     }

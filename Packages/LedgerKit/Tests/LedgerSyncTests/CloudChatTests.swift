@@ -156,6 +156,36 @@ private func row(_ id: String, role: String = "assistant", text: String = "", ki
     try await waitUntil { harness.relay.withState { $0.cardActions } == ["accept \(cardId) \(expenseId.description)"] }
 }
 
+@MainActor @Test func aToolDraftStaysUntilTheCardIsMirrored() async throws {
+    let harness = try await Harness()
+    let runId = EntityID().description
+    let cardId = EntityID().description
+    harness.server.script = { frame, connection in
+        guard frame["type"] as? String == "turn.start", let messageId = frame["messageId"] as? String else { return }
+        connection.push(["type": "turn.started", "requestId": frame["requestId"]!, "runId": runId, "userMessageId": messageId])
+        let draft: [String: Any] = ["type": "tool_draft", "messageId": "\(runId):a", "index": 0, "name": "propose_expense"]
+        connection.push(event(runId, 1, draft.merging(["arguments": NSNull()]) { $1 }))
+        connection.push(event(runId, 2, draft.merging(["arguments": ["merchant": "Lawson"]]) { $1 }))
+        harness.relay.withState { $0.agentMessages = [row(cardId, kind: "proposal", runId: runId, at: 1_790_000_003_000)] }
+        connection.push(event(runId, 3, ["type": "tool_end", "messageId": "\(runId):a", "toolCallId": "call-1"]))
+    }
+    let chat = try harness.chat()
+    var drafts: [CloudToolDraft] = []
+    var cardWhenCleared: Bool?
+    chat.onChange = {
+        if let draft = chat.draft, drafts.last != draft { drafts.append(draft) }
+        if chat.draft == nil, !drafts.isEmpty, cardWhenCleared == nil {
+            cardWhenCleared = (try? harness.messages(chat).contains { $0.id.description == cardId }) ?? false
+        }
+    }
+    try chat.send("Lawson")
+    try await waitUntil { cardWhenCleared != nil }
+    #expect(drafts == [CloudToolDraft(name: "propose_expense", payload: nil), CloudToolDraft(name: "propose_expense", payload: #"{"merchant":"Lawson"}"#)])
+    #expect(cardWhenCleared == true)
+    harness.server.connections.first?.push(settled(runId, 4))
+    try await waitUntil { !chat.isRunning }
+}
+
 @MainActor @Test func anExhaustedBudgetLeavesAFailureAndTheQuota() async throws {
     let harness = try await Harness()
     harness.server.script = { frame, connection in

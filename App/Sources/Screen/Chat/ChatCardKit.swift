@@ -1,0 +1,569 @@
+import LedgerDomain
+import LedgerPersistence
+import SwiftUI
+import UIKit
+
+class ChatCardContentView<Configuration: UIContentConfiguration>: UIView, UIContentView {
+    let card = ChatCardView()
+    private(set) var current: Configuration
+    private var pendingFades: [UIView] = []
+
+    func fadeIn(_ view: UIView) {
+        view.alpha = 0
+        pendingFades.append(view)
+    }
+
+    var configuration: UIContentConfiguration {
+        get { current }
+        set {
+            guard let next = newValue as? Configuration else { return }
+            current = next
+            // Cells are reconfigured inside the list's animated height change; content swaps must not ride along.
+            UIView.performWithoutAnimation { apply() }
+            let fades = pendingFades
+            pendingFades = []
+            guard !fades.isEmpty else { return }
+            UIView.animate(withDuration: 0.25) { fades.forEach { $0.alpha = 1 } }
+        }
+    }
+
+    init(configuration: Configuration) {
+        current = configuration
+        super.init(frame: .zero)
+        card.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(card)
+        NSLayoutConstraint.activate([
+            card.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.xs + 2),
+            card.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
+            card.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
+            card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.xs - 2),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    func apply() {}
+
+    private var placed = false
+
+    override func layoutSubviews() {
+        guard !placed else { return super.layoutSubviews() }
+        placed = true
+        // A content view made inside the list's animated update would otherwise fly its subviews in from zero frames.
+        UIView.performWithoutAnimation {
+            super.layoutSubviews()
+            card.layoutIfNeeded()
+        }
+    }
+
+    // Cells measure against an unbounded height; stacks with baseline alignment or empty slots then grow without limit, so ask for the smallest fit.
+    // Multi-line labels measure at the width of their last layout, so lay out at the target width first or a stale width wraps extra lines.
+    override func systemLayoutSizeFitting(_ target: CGSize, withHorizontalFittingPriority horizontal: UILayoutPriority, verticalFittingPriority vertical: UILayoutPriority) -> CGSize {
+        UIView.performWithoutAnimation {
+            if abs(bounds.width - target.width) > 0.5 { bounds.size.width = target.width }
+            layoutIfNeeded()
+        }
+        return super.systemLayoutSizeFitting(CGSize(width: target.width, height: 0), withHorizontalFittingPriority: horizontal, verticalFittingPriority: vertical)
+    }
+
+    func setDrafting(_ drafting: Bool) {
+        minHeight.isActive = drafting
+        card.running = drafting
+    }
+
+    private lazy var minHeight = card.heightAnchor.constraint(greaterThanOrEqualToConstant: ChatCardParts.draftMinHeight)
+
+    func resizeCell() {
+        var view = superview
+        while let current = view, !(current is UICollectionViewCell) { view = current.superview }
+        view?.invalidateIntrinsicContentSize()
+    }
+}
+
+final class ChatCardView: UIView {
+    let stack = UIStackView()
+    private var insetConstraints: [NSLayoutConstraint] = []
+    private var marquee: MarqueeBorder?
+
+    var running = false {
+        didSet {
+            guard running != oldValue else { return }
+            if running {
+                let border = MarqueeBorder()
+                layer.addSublayer(border)
+                marquee = border
+                setNeedsLayout()
+            } else {
+                marquee?.removeFromSuperlayer()
+                marquee = nil
+            }
+        }
+    }
+
+    var inset: CGFloat = Spacing.l {
+        didSet { insetConstraints.forEach { $0.constant = $0.firstAttribute == .top || $0.firstAttribute == .leading ? inset : -inset } }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        backgroundColor = .cardBackground
+        layer.cornerRadius = Spacing.radius
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 1
+        clipsToBounds = true
+        stack.axis = .vertical
+        stack.spacing = Spacing.m
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        // Only an upper bound, and weaker than compression resistance: a taller card (min height, mid-animation) must not stretch the stack,
+        // and a shorter one must clip the content instead of squeezing it. Fitting still sizes the card to the stack.
+        let bottom = stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -inset)
+        bottom.priority = .init(700)
+        insetConstraints = [
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: inset),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
+            bottom,
+        ]
+        NSLayoutConstraint.activate(insetConstraints)
+        updateBorder()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.updateBorder() }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        marquee?.fit(bounds, radius: layer.cornerRadius)
+    }
+
+    func freeze() -> UIView? {
+        running = false
+        return snapshotView(afterScreenUpdates: true)
+    }
+
+    func shine(revealing frozen: UIView? = nil) {
+        guard bounds.width > 0, !UIAccessibility.isReduceMotionEnabled else { return }
+        let width: CGFloat = 56
+        let angle = CATransform3DMakeRotation(.pi / 10, 0, 0, 1)
+        let start = -width, end = bounds.width + width
+        let duration = 0.9
+        let timing = CAMediaTimingFunction(name: .easeInEaseOut)
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let band = CAGradientLayer()
+        let light = UIColor.white.withAlphaComponent(dark ? 0.2 : 0.85)
+        band.colors = [light.withAlphaComponent(0).cgColor, light.cgColor, light.withAlphaComponent(0).cgColor]
+        band.startPoint = CGPoint(x: 0, y: 0.5)
+        band.endPoint = CGPoint(x: 1, y: 0.5)
+        band.bounds = CGRect(x: 0, y: 0, width: width, height: bounds.height * 2.5)
+        band.position = CGPoint(x: end, y: bounds.midY)
+        band.transform = angle
+        var wipe: CAGradientLayer?
+        // The frozen frame must cover the whole new card, or its taller parts show before the band reaches them.
+        let previous = frozen.map { frozen -> UIView in
+            let cover = UIView(frame: CGRect(x: 0, y: 0, width: bounds.width, height: max(bounds.height, frozen.bounds.height)))
+            cover.backgroundColor = backgroundColor
+            frozen.frame.origin = .zero
+            cover.addSubview(frozen)
+            return cover
+        }
+        if let previous {
+            addSubview(previous)
+            // The frozen draft stays visible to the right of the band; the final card shows through behind it.
+            let mask = CAGradientLayer()
+            let span = (bounds.width + width) * 2
+            mask.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor]
+            mask.locations = [0, NSNumber(value: Double(12 / span)), 1]
+            mask.startPoint = CGPoint(x: 0, y: 0.5)
+            mask.endPoint = CGPoint(x: 1, y: 0.5)
+            mask.anchorPoint = CGPoint(x: 0, y: 0.5)
+            mask.bounds = CGRect(x: 0, y: 0, width: span, height: max(bounds.height, previous.bounds.height) * 3)
+            mask.position = CGPoint(x: end, y: bounds.midY)
+            mask.transform = angle
+            previous.layer.mask = mask
+            wipe = mask
+        }
+        layer.addSublayer(band)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock {
+            band.removeFromSuperlayer()
+            previous?.removeFromSuperview()
+        }
+        for moving in [band, wipe].compactMap({ $0 }) {
+            let sweep = CABasicAnimation(keyPath: "position.x")
+            sweep.fromValue = start
+            sweep.toValue = end
+            sweep.duration = duration
+            sweep.timingFunction = timing
+            moving.add(sweep, forKey: "sweep")
+        }
+        let glow = CABasicAnimation(keyPath: "borderColor")
+        glow.fromValue = UIColor.tintColor.withAlphaComponent(0.8).cgColor
+        glow.toValue = layer.borderColor
+        glow.duration = 0.9
+        glow.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer.add(glow, forKey: "glow")
+        CATransaction.commit()
+    }
+
+    private func updateBorder() {
+        layer.borderColor = Self.borderColor(traitCollection)
+    }
+
+    static func borderColor(_ traits: UITraitCollection) -> CGColor {
+        let separator = UIColor.separator.resolvedColor(with: traits)
+        return separator.withAlphaComponent(separator.cgColor.alpha * 0.3).cgColor
+    }
+}
+
+// The UILabel only lays out and wraps the text; a SwiftUI Text on top draws it so streamed characters get the numericText transition.
+private final class MarqueeBorder: CALayer {
+    private let stroke = CAShapeLayer()
+    private let sweep = CAGradientLayer()
+    private var fitted: CGRect = .null
+
+    override init() {
+        super.init()
+        stroke.fillColor = nil
+        stroke.strokeColor = UIColor.black.cgColor
+        stroke.lineWidth = 2
+        mask = stroke
+        sweep.type = .conic
+        sweep.startPoint = CGPoint(x: 0.5, y: 0.5)
+        sweep.endPoint = CGPoint(x: 0.5, y: 0)
+        let accent = UIColor.tintColor
+        sweep.colors = [accent.withAlphaComponent(0).cgColor, accent.withAlphaComponent(0).cgColor, accent.withAlphaComponent(0.85).cgColor, accent.withAlphaComponent(0).cgColor]
+        sweep.locations = [0, 0.55, 0.92, 1]
+        addSublayer(sweep)
+    }
+
+    override init(layer: Any) { super.init(layer: layer) }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    func fit(_ bounds: CGRect, radius: CGFloat) {
+        guard bounds != fitted, bounds.width > 0 else { return }
+        fitted = bounds
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        frame = bounds
+        stroke.frame = bounds
+        stroke.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), cornerRadius: radius - 1).cgPath
+        let side = hypot(bounds.width, bounds.height)
+        sweep.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        sweep.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
+        guard sweep.animation(forKey: "spin") == nil else { return }
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = 2 * Double.pi
+        spin.duration = 2.4
+        spin.repeatCount = .infinity
+        spin.isRemovedOnCompletion = false
+        sweep.add(spin, forKey: "spin")
+    }
+}
+
+final class StreamingLabel: UILabel {
+    var streams = false
+    private let model = StreamingTextModel()
+    private let host: UIHostingController<StreamingText>
+
+    override var textColor: UIColor! {
+        get { model.color }
+        set { model.color = newValue ?? .label }
+    }
+
+    override var font: UIFont! {
+        didSet { model.font = font }
+    }
+
+    override var textAlignment: NSTextAlignment {
+        didSet { model.alignment = textAlignment }
+    }
+
+    override init(frame: CGRect) {
+        host = UIHostingController(rootView: StreamingText(model: model))
+        super.init(frame: frame)
+        super.textColor = .clear
+        host.sizingOptions = []
+        host.view.backgroundColor = .clear
+        host.view.isUserInteractionEnabled = false
+        host.view.accessibilityElementsHidden = true
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        for axis in [NSLayoutConstraint.Axis.horizontal, .vertical] {
+            host.view.setContentHuggingPriority(.init(1), for: axis)
+            host.view.setContentCompressionResistancePriority(.init(1), for: axis)
+        }
+        addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.topAnchor.constraint(equalTo: topAnchor),
+            host.view.leadingAnchor.constraint(equalTo: leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: trailingAnchor),
+            host.view.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    convenience init(_ style: UIFont.TextStyle, weight: UIFont.Weight = .regular, color: UIColor = .label, lines: Int = 0) {
+        self.init(frame: .zero)
+        font = .preferredFont(style, weight: weight)
+        adjustsFontForContentSizeCategory = true
+        model.color = color
+        model.lines = lines == 0 ? nil : lines
+        numberOfLines = lines
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        model.font = font
+    }
+
+    func setText(_ value: String?) {
+        guard value != text else { return }
+        text = value
+        if streams, window != nil, !model.text.isEmpty {
+            withAnimation(.smooth(duration: 0.3)) { model.text = value ?? "" }
+        } else {
+            model.text = value ?? ""
+        }
+    }
+}
+
+@MainActor @Observable
+private final class StreamingTextModel {
+    var text = ""
+    var font: UIFont = .preferredFont(forTextStyle: .body)
+    var color: UIColor = .label
+    var lines: Int?
+    var alignment: NSTextAlignment = .natural
+}
+
+private struct StreamingText: View {
+    var model: StreamingTextModel
+
+    var body: some View {
+        let trailing = model.alignment == .right
+        let centered = model.alignment == .center
+        Text(model.text)
+            .font(Font(model.font))
+            .foregroundStyle(Color(uiColor: model.color))
+            .lineLimit(model.lines)
+            .multilineTextAlignment(trailing ? .trailing : centered ? .center : .leading)
+            .contentTransition(.numericText())
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: trailing ? .topTrailing : centered ? .top : .topLeading)
+    }
+}
+
+final class IconTileView: UIView {
+    private let image = UIImageView()
+    private let number = UILabel()
+
+    init(side: CGFloat = 32) {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        layer.cornerRadius = Spacing.s
+        layer.cornerCurve = .continuous
+        image.contentMode = .scaleAspectFit
+        image.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .default).applying(UIImage.SymbolConfiguration(weight: .semibold))
+        number.font = .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .bold)
+        number.textAlignment = .center
+        for view in [image, number] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: side),
+            heightAnchor.constraint(equalToConstant: side),
+            image.centerXAnchor.constraint(equalTo: centerXAnchor),
+            image.centerYAnchor.constraint(equalTo: centerYAnchor),
+            image.widthAnchor.constraint(equalToConstant: side * 0.75),
+            image.heightAnchor.constraint(equalToConstant: side * 0.75),
+            number.centerXAnchor.constraint(equalTo: centerXAnchor),
+            number.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    func show(symbol: String, color: UIColor = .label) {
+        number.isHidden = true
+        image.isHidden = false
+        backgroundColor = UIColor.iconInk.withAlphaComponent(0.06)
+        if let name = MusubiIcon.assetName(for: symbol), let asset = UIImage(named: name) {
+            image.image = asset.withRenderingMode(.alwaysOriginal)
+        } else {
+            image.image = UIImage(systemName: symbol)
+            image.tintColor = color
+        }
+    }
+
+    func show(plan kind: PlanKind) {
+        show(symbol: PlanStyle.symbol(for: kind))
+    }
+
+    func show(number value: Int) {
+        image.isHidden = true
+        number.isHidden = false
+        number.text = "\(value)"
+        backgroundColor = UIColor.label.withAlphaComponent(0.07)
+    }
+}
+
+struct DraftShellConfiguration: UIContentConfiguration {
+    func makeContentView() -> UIView & UIContentView { ChatCardParts.unanimated { DraftShellContentView(configuration: self) } }
+    func updated(for state: UIConfigurationState) -> DraftShellConfiguration { self }
+}
+
+final class DraftShellContentView: ChatCardContentView<DraftShellConfiguration> {
+    override init(configuration: DraftShellConfiguration) {
+        super.init(configuration: configuration)
+        setDrafting(true)
+    }
+}
+
+final class CardHeaderView: UIStackView {
+    private let icon = UIImageView()
+    private let label = UILabel()
+
+    init() {
+        super.init(frame: .zero)
+        icon.tintColor = .secondaryLabel
+        icon.contentMode = .center
+        icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        label.font = .preferredFont(.footnote, weight: .semibold)
+        label.textColor = .secondaryLabel
+        addArrangedSubview(icon)
+        addArrangedSubview(label)
+        spacing = Spacing.m
+        alignment = .center
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError() }
+
+    func show(_ title: String?, symbol: String) {
+        label.text = title
+        icon.image = UIImage(systemName: symbol)
+    }
+}
+
+enum ChatCardParts {
+    static let draftMinHeight: CGFloat = 120
+
+    // Content views are often created inside the list's animated update; their initial layer values must not animate in from UIKit defaults.
+    @MainActor static func unanimated<View: UIView>(_ make: @MainActor () -> View) -> View {
+        var view: View?
+        UIView.performWithoutAnimation { view = make() }
+        return view!
+    }
+
+    static func header(_ title: String?, symbol: String) -> UIView {
+        let header = CardHeaderView()
+        header.show(title, symbol: symbol)
+        return header
+    }
+
+    static func warning(_ text: String) -> UIView {
+        let label = UILabel()
+        label.attributedText = NSAttributedString(attachment: NSTextAttachment(image: UIImage(systemName: "exclamationmark.triangle")!.withTintColor(.systemOrange)))
+            + NSAttributedString(string: " " + text)
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.textColor = .systemOrange
+        label.numberOfLines = 0
+        return label
+    }
+
+    static func button(_ title: String, prominent: Bool = false, identifier: String? = nil, action: @escaping @MainActor () -> Void) -> UIButton {
+        var configuration: UIButton.Configuration = prominent ? .prominentGlass() : .glass()
+        configuration.title = title
+        let button = UIButton(configuration: configuration, primaryAction: UIAction { _ in action() })
+        button.accessibilityIdentifier = identifier
+        return button
+    }
+
+    static func trailing(_ views: [UIView]) -> UIView {
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [spacer] + views)
+        row.spacing = Spacing.s
+        row.alignment = .center
+        return row
+    }
+
+    static func done(_ text: String, trailing: UIView? = nil) -> UIView {
+        let label = UILabel()
+        let check = NSTextAttachment(image: UIImage(systemName: "checkmark.circle.fill")!.withTintColor(.matcha))
+        label.attributedText = NSAttributedString(attachment: check) + NSAttributedString(string: " " + text)
+        label.font = .preferredFont(forTextStyle: .body)
+        label.textColor = .matcha
+        label.numberOfLines = 0
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [label, spacer] + (trailing.map { [$0] } ?? []))
+        row.alignment = .center
+        row.spacing = Spacing.s
+        return row
+    }
+
+    static func note(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.textColor = .secondaryLabel
+        return label
+    }
+
+    static func reserve(_ view: UIView) {
+        view.alpha = 0
+        view.isUserInteractionEnabled = false
+        view.accessibilityElementsHidden = true
+    }
+
+    static func divider(inset: CGFloat) -> UIView {
+        let line = UIView()
+        line.backgroundColor = .separator
+        line.translatesAutoresizingMaskIntoConstraints = false
+        line.heightAnchor.constraint(equalToConstant: 1 / 3).isActive = true
+        let wrapper = UIView()
+        wrapper.addSubview(line)
+        NSLayoutConstraint.activate([
+            line.topAnchor.constraint(equalTo: wrapper.topAnchor),
+            line.bottomAnchor.constraint(equalTo: wrapper.bottomAnchor),
+            line.leadingAnchor.constraint(equalTo: wrapper.leadingAnchor, constant: inset),
+            line.trailingAnchor.constraint(equalTo: wrapper.trailingAnchor),
+        ])
+        return wrapper
+    }
+}
+
+extension UIView {
+    func firstSubview<View: UIView>(of type: View.Type) -> View? {
+        for subview in subviews {
+            if let match = subview as? View ?? subview.firstSubview(of: type) { return match }
+        }
+        return nil
+    }
+}
+
+extension UIFont {
+    static func preferredFont(_ style: TextStyle, weight: Weight) -> UIFont {
+        let base = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: base.pointSize, weight: weight))
+    }
+}
+
+private func + (lhs: NSAttributedString, rhs: NSAttributedString) -> NSAttributedString {
+    let result = NSMutableAttributedString(attributedString: lhs)
+    result.append(rhs)
+    return result
+}

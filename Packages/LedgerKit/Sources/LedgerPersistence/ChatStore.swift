@@ -40,6 +40,8 @@ public enum MessageKind: String, Sendable, Codable {
 
 public enum ProposalState: String, Sendable, Codable {
     case pending, accepted, dismissed
+    // Only on the in-memory card drawn while the model is still writing the tool call; never stored.
+    case drafting
 }
 
 public struct Message: Hashable, Sendable, Codable, Identifiable, FetchableRecord, PersistableRecord {
@@ -59,6 +61,13 @@ public struct Message: Hashable, Sendable, Codable, Identifiable, FetchableRecor
     public var agentMessageId: String?
     public var targetLedgerId: EntityID?
 
+    public static let draftId = EntityID(rawValue: 2)
+
+    public static func draft(conversationId: EntityID, kind: MessageKind, payload: String?, targetLedgerId: EntityID?) -> Message {
+        let now = Date()
+        return Message(id: draftId, conversationId: conversationId, role: .assistant, text: "", status: .streaming,
+                       createdAt: now, updatedAt: now, kind: kind, payload: payload, proposalState: .drafting, targetLedgerId: targetLedgerId)
+    }
 }
 
 extension LedgerStore {

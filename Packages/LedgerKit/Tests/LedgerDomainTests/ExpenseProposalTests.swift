@@ -123,3 +123,19 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         try ExpenseProposal.decode(json.replacingOccurrences(of: "\"quantity\":2", with: "\"quantity\":0")).draft(ledgerId: ledger, participants: members)
     }
 }
+
+@Test func partialItemsBuildOnlyWhileDrafting() throws {
+    let streaming = #"{"merchant":"鳥貴族","amount":"6820","currency":"JPY","payer":"innei","items":[{"name":"焼鳥","amount":"2400"},{"name":"生ビール","amount":"1960","consumers":["innei","nuka"]},{"name":"釜飯","amount":"12"}]}"#
+    #expect(throws: ProposalError.itemTotalMismatch) {
+        try ExpenseProposal.decode(streaming).draft(ledgerId: ledger, participants: members)
+    }
+    let draft = try ExpenseProposal.decode(streaming).draft(ledgerId: ledger, participants: members, partial: true)
+    #expect(draft.totalMinor == 4360)
+    #expect(draft.payments.map(\.amountMinor) == [4360])
+    _ = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(members.map(\.id)), actorId: me)
+
+    let single = #"{"merchant":"鳥貴族","amount":"6820","currency":"JPY","payer":"innei","items":[{"name":"焼鳥","amount":"2400"},{"name":"生ビール","amount":"19"}]}"#
+    #expect(throws: ProposalError.itemTotalMismatch) {
+        try ExpenseProposal.decode(single).draft(ledgerId: ledger, participants: members, partial: true)
+    }
+}
