@@ -119,7 +119,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
                 guard (item.quantity ?? 1) > 0 else { throw ProposalError.invalidQuantity }
                 let value = item.amount.trimmingCharacters(in: .whitespaces)
                 let isDiscount = value.hasPrefix("-")
-                let magnitude = try minorUnits(isDiscount ? String(value.dropFirst()) : value)
+                let magnitude = try value.range(of: #"^0+(\.0+)?$"#, options: .regularExpression) != nil ? 0 : minorUnits(isDiscount ? String(value.dropFirst()) : value)
                 let itemMinor = isDiscount ? -magnitude : magnitude
                 let (sum, overflow) = total.addingReportingOverflow(itemMinor)
                 guard !overflow else { throw ProposalError.invalidAmount(amount) }

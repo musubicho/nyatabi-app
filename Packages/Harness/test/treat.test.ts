@@ -48,3 +48,8 @@ test('the expense schema exposes treat on the bill and on items', () => {
   assert.deepEqual(Object.keys(properties.treat.properties).sort(), ['by', 'for']);
   assert.deepEqual(properties.items.items.properties.treat, properties.treat);
 });
+
+test('a free gift keeps a zero line; the bill total still has to be positive', async () => {
+  assert.deepEqual(await check({ items: [{ name: '焼鳥', amount: '9600' }, { name: 'おまけ', amount: '0' }] }), ok);
+  assert.notDeepEqual(await check({ amount: '0', items: [{ name: 'おまけ', amount: '0' }] }), ok);
+});

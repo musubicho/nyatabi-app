@@ -190,7 +190,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
       if ((item.quantity ?? 1) <= 0) fail('商品数量必须大于零');
       const value = trimSwift(item.amount, 'whitespaces');
       const discount = value.startsWith('-');
-      const magnitude = minorUnits(discount ? value.slice(1) : value);
+      const magnitude = /^0+(\.0+)?$/.test(value) ? 0n : minorUnits(discount ? value.slice(1) : value);
       total += discount ? -magnitude : magnitude;
       checkTreat(consumerIds(item.consumers ?? consumers), item.treat ?? treat);
     }

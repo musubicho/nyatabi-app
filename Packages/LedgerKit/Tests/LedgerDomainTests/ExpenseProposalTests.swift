@@ -124,6 +124,16 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
     }
 }
 
+@Test func freeGiftItemKeepsAZeroLine() throws {
+    let json = #"{"merchant":"盒马","amount":"6.95","currency":"CNY","payer":"innei","items":[{"name":"柠檬茶","amount":"6.95"},{"name":"散养草鸡蛋","amount":"0"}]}"#
+    let draft = try ExpenseProposal.decode(json).draft(ledgerId: ledger, participants: members)
+    #expect(draft.lines.map(\.amountMinor) == [695, 0])
+    _ = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(members.map(\.id)), actorId: me)
+    #expect(throws: ProposalError.invalidAmount("0")) {
+        try ExpenseProposal.decode(json.replacingOccurrences(of: "\"amount\":\"6.95\",\"currency\"", with: "\"amount\":\"0\",\"currency\"")).draft(ledgerId: ledger, participants: members)
+    }
+}
+
 @Test func partialItemsBuildOnlyWhileDrafting() throws {
     let streaming = #"{"merchant":"鳥貴族","amount":"6820","currency":"JPY","payer":"innei","items":[{"name":"焼鳥","amount":"2400"},{"name":"生ビール","amount":"1960","consumers":["innei","nuka"]},{"name":"釜飯","amount":"12"}]}"#
     #expect(throws: ProposalError.itemTotalMismatch) {

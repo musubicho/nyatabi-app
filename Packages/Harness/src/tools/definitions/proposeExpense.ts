@@ -27,7 +27,7 @@ export const expenseSchema = {
         additionalProperties: false,
         required: ['name', 'amount'],
         properties: {
-          amount: text('Line amount, decimal string in the currency major unit.'),
+          amount: text('Line amount, decimal string in the currency major unit; "0" for free items and gifts.'),
           consumers: names('Members who share this item; omit to use the top-level consumers.'),
           name: text('Item name.'),
           quantity: { type: 'integer', minimum: 1, description: 'Quantity on this line; amount stays the line subtotal, not the unit price.' },
