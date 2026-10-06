@@ -140,6 +140,22 @@
           }
         }
       }
+    },
+    "Nyatabi Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅バックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅备份"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

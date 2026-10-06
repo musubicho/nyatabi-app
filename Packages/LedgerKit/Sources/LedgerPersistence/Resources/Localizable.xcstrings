@@ -632,7 +632,6 @@
         }
       }
     },
-    "MUSUBICHO / Settlement Report": {},
     "Member": {
       "localizations": {
         "ja": {
@@ -693,16 +692,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "成员编号"
-          }
-        }
-      }
-    },
-    "Musubicho · %@ · settled in %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Musubicho · %1$@ · settled in %2$@"
           }
         }
       }
@@ -1663,7 +1652,6 @@
         }
       }
     },
-    "This ledger is done. Reopen it to add expenses and plans; existing records can still be edited and settled.": {},
     "This month's free AI quota is used up": {
       "localizations": {
         "ja": {
