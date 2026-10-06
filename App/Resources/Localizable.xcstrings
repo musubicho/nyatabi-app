@@ -4236,6 +4236,22 @@
         }
       }
     },
+    "Choose Month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月を選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择月份"
+          }
+        }
+      }
+    },
     "Choose Place": {
       "localizations": {
         "ja": {

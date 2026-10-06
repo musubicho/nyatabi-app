@@ -1,8 +1,54 @@
 import LedgerDomain
 import SwiftUI
 
+@Observable
+final class MonthSwipe {
+    var offset: CGFloat = 0
+    var previous: DailyHero?
+    var next: DailyHero?
+    @ObservationIgnored var page: CGFloat = 1
+
+    func reset() {
+        offset = 0
+        previous = nil
+        next = nil
+    }
+}
+
+struct DailyHeroPager: View {
+    var hero: DailyHero
+    var swipe: MonthSwipe
+    var onPickMonth: () -> Void
+    var onStats: () -> Void
+    var onMonth: (Int) -> Void
+    var onDay: (Int) -> Void
+
+    private let cardPadding: CGFloat = 18
+
+    var body: some View {
+        let progress = min(1, abs(swipe.offset) / swipe.page)
+        ZStack(alignment: .top) {
+            if let previous = swipe.previous { neighbor(previous).offset(x: swipe.offset - swipe.page).opacity(progress) }
+            DailyHeroSection(hero: hero, onPickMonth: onPickMonth, onStats: onStats, onMonth: onMonth, onDay: onDay)
+                .offset(x: swipe.offset).opacity(1 - progress)
+            if let next = swipe.next { neighbor(next).offset(x: swipe.offset + swipe.page).opacity(progress) }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { swipe.page = $0 + cardPadding * 2 }
+        .padding(.horizontal, cardPadding)
+        .clipped()
+        .padding(.horizontal, -cardPadding)
+    }
+
+    private func neighbor(_ hero: DailyHero) -> some View {
+        DailyHeroSection(hero: hero, onPickMonth: {}, onStats: {}, onMonth: { _ in }, onDay: { _ in })
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 struct DailyHeroSection: View {
     var hero: DailyHero
+    var onPickMonth: () -> Void
     var onStats: () -> Void
     var onMonth: (Int) -> Void
     var onDay: (Int) -> Void
@@ -11,10 +57,16 @@ struct DailyHeroSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(hero.title).font(.system(size: 30, weight: .bold, design: .rounded)).accessibilityIdentifier("ledger-month")
-                Text(hero.year).font(.system(.subheadline, design: .rounded, weight: .semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
+            Button(action: onPickMonth) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(hero.title).font(.system(size: 30, weight: .bold, design: .rounded)).accessibilityIdentifier("ledger-month")
+                    Text(hero.year).font(.system(.subheadline, design: .rounded, weight: .semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Color(uiColor: .secondaryLabel))
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Choose Month"))
             Button(action: onStats) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 3) {
@@ -61,12 +113,6 @@ struct DailyHeroSection: View {
                 if let next = hero.next { peek(next, leading: false) }
             }
             .frame(height: chartHeight + 15)
-            .contentShape(Rectangle())
-            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
-                let dx = value.translation.width
-                guard abs(dx) > max(48, abs(value.translation.height) * 1.5) else { return }
-                if dx > 0, hero.previous != nil { onMonth(-1) } else if dx < 0, hero.next != nil { onMonth(1) }
-            })
         }
     }
 

@@ -19,15 +19,17 @@ struct LedgerHeaderCard: View {
     var onMap: () -> Void
     var onWrite: () -> Void
     var onMonth: (Int) -> Void
+    var onPickMonth: () -> Void
     var onDay: (Int) -> Void
     var onPlan: (Plan) -> Void
+    var monthSwipe: MonthSwipe
     var companions: [Participant] { participants.filter { !$0.isGuest } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             if showsName { nameBlock }
             if let daily {
-                DailyHeroSection(hero: daily, onStats: onStats, onMonth: onMonth, onDay: onDay)
+                DailyHeroPager(hero: daily, swipe: monthSwipe, onPickMonth: onPickMonth, onStats: onStats, onMonth: onMonth, onDay: onDay)
                 if participants.count > 1 { balancePill }
             } else if let trip, let stage {
                 tripSection(trip, stage: stage)

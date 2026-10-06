@@ -66,6 +66,7 @@ final class LedgerViewController: UIViewController {
     var selectedMonth: LedgerMonth
     var selectedDay: Int?
     var didSelectInitialMonth = false
+    let monthSwipe = MonthSwipe()
     var statsObservation: AnyDatabaseCancellable?
     var total = Money(minor: 0, currency: "CNY")
     var missingRates: [String] = []
@@ -172,8 +173,10 @@ final class LedgerViewController: UIViewController {
             onMap: { [weak self] in self?.openMap() },
             onWrite: { [weak self] in self?.writeExpense() },
             onMonth: { [weak self] in self?.moveMonth(by: $0) },
+            onPickMonth: { [weak self] in self?.pickMonth() },
             onDay: { [weak self] in self?.selectDay($0) },
-            onPlan: { [weak self] in self?.openHeroPlan($0) }
+            onPlan: { [weak self] in self?.openHeroPlan($0) },
+            monthSwipe: monthSwipe
         )
     }
 
@@ -270,6 +273,7 @@ final class LedgerViewController: UIViewController {
         collectionView.delegate = self
         collectionView.keyboardDismissMode = .interactive
         view.addSubview(collectionView)
+        addMonthSwipe()
 
         filterBar.onChange = { [weak self] filter in
             self?.filter = filter
@@ -390,8 +394,10 @@ final class LedgerViewController: UIViewController {
             let edge = UIScrollEdgeElementContainerInteraction()
             edge.scrollView = collectionView
             edge.edge = .top
+            collectionView.topEdgeEffect.style = .hard
             filterBar.addInteraction(edge)
         } else {
+            collectionView.topEdgeEffect.style = .automatic
             filterBar.interactions.filter { $0 is UIScrollEdgeElementContainerInteraction }.forEach(filterBar.removeInteraction)
         }
     }
