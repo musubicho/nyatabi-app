@@ -49,7 +49,7 @@ flowchart LR
 ## Repository layout
 
 ```text
-App/                 iOS app: Application (entry, scenes, services), Screen/<feature>, Shared, Resources, Tests, UITests
+App/                 iOS app: Application (entry, scenes, services), Screen/<flow> (presented entry screens), Features/<domain> (their views, state and services), Shared, Resources, Tests, UITests
 Packages/LedgerKit/  Swift package: LedgerDomain (models, money, categories), LedgerPersistence (GRDB, stats, export, backup), LedgerSync (relay, cloud chat)
 Packages/AgentSDK/   Swift client for the on-device agent; Runtime/ is the JavaScriptCore host in TypeScript
 Packages/Harness/    TypeScript agent harness shared by device and server, plus evals

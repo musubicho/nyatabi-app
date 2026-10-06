@@ -68,4 +68,4 @@ Composer: the text field's label is the hint (`Ask Agent…`), the send button i
 | App crashed | `ls -t ~/Library/Logs/DiagnosticReports/Nyatabi-*.ips \| head -1`, read `faultingThread` frames from the JSON body. |
 | Build says `'v26' is unavailable` | Package platforms use `.iOS("26.0")`, not `.v26`. |
 
-Seed data lives in `App/Sources/Screen/Debug/DebugSeed.swift`; bundle id `dev.innei.musubicho`; DB at the app's Application Support `ledger.sqlite` (sample dataset: `Sandbox/sandbox.sqlite`).
+Seed data lives in `App/Sources/Features/Debug/Seed/DebugSeed.swift`; bundle id `dev.innei.musubicho`; DB at the app's Application Support `ledger.sqlite` (sample dataset: `Sandbox/sandbox.sqlite`).

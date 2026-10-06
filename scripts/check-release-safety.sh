@@ -8,15 +8,15 @@ python3 - "$ROOT" "$WORK" <<'PY'
 from pathlib import Path
 import sys
 root, work = map(Path, sys.argv[1:])
-developer = (root / 'App/Sources/Screen/Debug/DeveloperMode.swift').read_text()
+developer = (root / 'App/Sources/Features/Debug/DeveloperMode.swift').read_text()
 developer = developer.replace('import LedgerPersistence\n', '').replace('import LedgerSync\n', '')
 # Substitute only the system receipt URL; keep the channel decision and preference behavior intact.
 developer = developer.replace('Bundle.main.appStoreReceiptURL', 'ProofEnvironment.receiptURL')
-source = (root / 'App/Sources/Screen/Chat/AISource.swift').read_text()
+source = (root / 'App/Sources/Features/Agent/AISource.swift').read_text()
 source = source[source.index('enum AISource:'):source.index('    @MainActor static var isCloud')] + '}\n'
 sync = (root / 'App/Sources/Application/SyncServices.swift').read_text()
 relay = sync[sync.index('    static let relayBaseURL:'):sync.index('    static let relay =')]
-scene = (root / 'App/Sources/Screen/Account/LoginScene.swift').read_text()
+scene = (root / 'App/Sources/Features/Account/LoginScene.swift').read_text()
 backdrop = scene[scene.index('enum LoginBackdrop:'):scene.index('@MainActor @Observable')]
 stubs = '''
 enum ProofEnvironment {
