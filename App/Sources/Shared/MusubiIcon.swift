@@ -37,6 +37,7 @@ struct MusubiIcon: View {
         case "photo": "musubi-photo"
         case "cylinder.split.1x2": "musubi-database"
         case "icloud": "musubi-cloud"
+        case "icloud.and.arrow.up": "musubi-backup"
         case "fork.knife": "musubi-ramen"
         case "cup.and.saucer.fill": "musubi-matcha"
         case "cart.fill": "musubi-onigiri"
