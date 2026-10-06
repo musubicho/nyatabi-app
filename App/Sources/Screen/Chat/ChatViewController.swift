@@ -460,6 +460,10 @@ final class ChatViewController: UIViewController {
 
     private func apply(_ list: [Message]) {
         let previous = messages
+        let offset = collectionView.preservedOffset?.y ?? collectionView.contentOffset.y
+        let settling = list.filter { previous[$0.id]?.proposalState == .pending && $0.proposalState != .pending }.compactMap { message in
+            dataSource.indexPath(for: Item(id: message.id)).flatMap { collectionView.layoutAttributesForItem(at: $0)?.frame }.map { (Item(id: message.id), $0) }
+        }
         retainVisibleBottom()
         let followsReply = list.contains { previous[$0.id] == nil || previous[$0.id]?.text != $0.text }
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
@@ -492,14 +496,71 @@ final class ChatViewController: UIViewController {
         }
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
-        dataSource.apply(snapshot, animatingDifferences: handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil) { [weak self] in
-            if followsReply { self?.scrollToBottomIfPinned() }
-            self?.finishSendAnimation()
+        let animated = handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil
+        let update = { [self] in
+            dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
+                if followsReply { self?.scrollToBottomIfPinned() }
+                self?.finishSendAnimation()
+            }
+        }
+        if animated, !settling.isEmpty {
+            settle(settling, from: offset, update: update)
+        } else {
+            update()
         }
         if let handOff, let path = dataSource.indexPath(for: Item(id: handOff.id)) {
             collectionView.layoutIfNeeded()
             collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: frozen)
         }
+    }
+
+    // Height, scroll position and the content swap of a confirmed or dismissed card share one spring; the list update
+    // inherits the enclosing animation's timing, so the card and the viewport move on the same curve.
+    private func settle(_ cards: [(Item, CGRect)], from offset: CGFloat, update: () -> Void) {
+        let outgoing = cards.compactMap { item, _ -> (Item, UICollectionViewCell, UIView)? in
+            guard let path = dataSource.indexPath(for: item), let cell = collectionView.cellForItem(at: path),
+                  let image = cell.contentView.snapshotView(afterScreenUpdates: false) else { return nil }
+            return (item, cell, image)
+        }
+        var fading: [(UICollectionViewCell, UIView)] = []
+        UIView.animate(springDuration: 0.45, bounce: 0, options: [.allowUserInteraction]) {
+            update()
+            collectionView.layoutIfNeeded()
+            for (item, cell, image) in outgoing {
+                guard let path = dataSource.indexPath(for: item), collectionView.cellForItem(at: path) === cell else { continue }
+                UIView.performWithoutAnimation {
+                    cell.clipsToBounds = true
+                    cell.addSubview(image)
+                    cell.contentView.alpha = 0
+                }
+                image.alpha = 0
+                cell.contentView.alpha = 1
+                fading.append((cell, image))
+            }
+            followBottomEdge(of: cards, from: offset)
+        } completion: { _ in
+            for (cell, image) in fading {
+                image.removeFromSuperview()
+                cell.clipsToBounds = false
+            }
+        }
+    }
+
+    // A card taller than the screen is confirmed from its bottom edge. Keeping its top still would leave the collapsed
+    // card above the viewport, so the offset moves up by the shrink.
+    private func followBottomEdge(of cards: [(Item, CGRect)], from offset: CGFloat) {
+        let top = offset + collectionView.adjustedContentInset.top
+        let shrink = cards.reduce(CGFloat(0)) { sum, card in
+            guard card.1.minY < top, let path = dataSource.indexPath(for: card.0),
+                  let frame = collectionView.layoutAttributesForItem(at: path)?.frame else { return sum }
+            return sum + max(0, card.1.height - frame.height)
+        }
+        guard shrink > 0 else { return }
+        let target = max(-collectionView.adjustedContentInset.top, offset - shrink)
+        collectionView.preservedOffset = nil
+        minimumBottomOffset = target
+        collectionView.contentOffset.y = target
+        updateBottomInset()
     }
 
     func planCard(_ id: EntityID) -> PlanProposalCardContentView? {

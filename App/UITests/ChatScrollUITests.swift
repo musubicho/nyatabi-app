@@ -8,6 +8,7 @@ final class ChatScrollUITests: XCTestCase {
     @MainActor func testCardDismissal() { check("dismiss-card") }
     @MainActor func testCardConfirmation() { check("card") }
     @MainActor func testScrolledCardConfirmation() { check("scrolled-card") }
+    @MainActor func testLongCardConfirmationKeepsTheCollapsedCardInView() { check("long-card") }
 
     @MainActor private func check(_ scenario: String) {
         let app = XCUIApplication(bundleIdentifier: "dev.innei.musubicho")
@@ -17,7 +18,7 @@ final class ChatScrollUITests: XCTestCase {
         XCTAssertTrue(probe.waitForExistence(timeout: 15))
         XCTAssertTrue(wait(probe, "value == 'ready'"))
         let card = app.buttons[scenario == "dismiss-card" ? "proposal-dismiss" : "proposal-accept"]
-        if scenario == "scrolled-card" {
+        if scenario == "scrolled-card" || scenario == "long-card" {
             for _ in 0..<6 where !card.isHittable { app.collectionViews.firstMatch.swipeDown(velocity: .slow) }
         }
         if scenario.contains("card") { XCTAssertTrue(card.isHittable) }
@@ -30,11 +31,20 @@ final class ChatScrollUITests: XCTestCase {
         if scenario.contains("card") { card.tap() }
         XCTAssertTrue(wait(probe, "value BEGINSWITH 'done:'"))
         let parts = (probe.value as? String ?? "").split(separator: ":")
-        XCTAssertEqual(parts.count, 4)
-        guard parts.count == 4, let drift = Double(parts[1]), let frames = Int(parts[2]) else { return }
+        XCTAssertEqual(parts.count, 5)
+        guard parts.count == 5, let drift = Double(parts[1]), let frames = Int(parts[2]), let gap = Double(parts[4]) else { return }
         print("SCROLL_QA \(scenario) \(parts.joined(separator: ":"))")
         XCTAssertGreaterThan(frames, 20, "Must sample the actual transition")
-        XCTAssertLessThanOrEqual(drift, 2, "\(scenario): the reading anchor moved \(drift) pt")
+        if scenario == "long-card" {
+            XCTAssertLessThanOrEqual(drift, 0.2, "long-card: one frame carried \(drift) of the card's travel")
+            XCTAssertLessThanOrEqual(gap, 0.05, "long-card: height and scroll position drifted \(gap) apart in progress")
+        } else {
+            XCTAssertLessThanOrEqual(drift, 2, "\(scenario): the reading anchor moved \(drift) pt")
+        }
+        if scenario == "long-card" {
+            let recorded = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Scroll QA Market'")).firstMatch
+            XCTAssertTrue(recorded.exists && recorded.isHittable, "The collapsed card scrolled out of view")
+        }
         if scenario.contains("card") {
             XCTAssertFalse(card.exists, "The real confirmation must complete")
             XCTAssertGreaterThan(Int(parts[3]) ?? 0, 1, "Card height must pass through intermediate frames")

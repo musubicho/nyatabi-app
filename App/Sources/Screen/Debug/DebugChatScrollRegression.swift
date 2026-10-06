@@ -69,11 +69,24 @@ final class DebugChatScrollRegression: UIViewController {
                                               costUSD: 0.01, ttftMs: 200, durationMs: 1200)
             }
             if scenario.contains("card") {
-                let payload = #"{"merchant":"Scroll QA Cafe","amount":"88","currency":"CNY","payer":"Tester","category":"food","note":"A mock expense with enough detail to reproduce the confirmation card shrinking."}"#
+                let items = (1...24).map { #"{"name":"Grocery item \#($0)","amount":"3"}"# }.joined(separator: ",")
+                let payload = scenario == "long-card"
+                    ? #"{"merchant":"Scroll QA Market","amount":"72","currency":"CNY","payer":"Tester","category":"groceries","items":[\#(items)]}"#
+                    : #"{"merchant":"Scroll QA Cafe","amount":"88","currency":"CNY","payer":"Tester","category":"food","note":"A mock expense with enough detail to reproduce the confirmation card shrinking."}"#
                 try session.store.writer.write { db in
                     try db.execute(sql: "UPDATE message SET kind = 'proposal', payload = ?, proposalState = 'pending', status = 'complete' WHERE id = ?", arguments: [payload, assistantId.description])
                 }
                 session.finishMockReply()
+                if scenario == "long-card" {
+                    let replies = ["I've read all 24 items; the total matches the paid amount.", "Tap Record if it looks right, or tell me what to change."]
+                    try session.store.writer.write { db in
+                        for (index, text) in replies.enumerated() {
+                            let at = Date().addingTimeInterval(Double(index + 1))
+                            try db.execute(sql: "INSERT INTO message (id, conversationId, role, text, status, createdAt, updatedAt) VALUES (?, ?, 'assistant', ?, 'complete', ?, ?)",
+                                           arguments: [EntityID().description, session.conversation.id.description, text, at, at])
+                        }
+                    }
+                }
                 if scenario == "scrolled-card" {
                     for index in 0..<5 {
                         let turn = try session.store.appendUserTurn(conversationId: session.conversation.id, text: "Later message \(index)")
@@ -135,16 +148,26 @@ final class DebugChatScrollRegression: UIViewController {
             sample()
             displayLink?.invalidate()
             displayLink = nil
-            let drift = (samples.max() ?? 0) - (samples.min() ?? 0)
+            // A collapsing long card has to move; report the largest share of that travel taken in a single frame.
+            let travel = abs((samples.last ?? 0) - (samples.first ?? 0))
+            let step = zip(samples, samples.dropFirst()).map { abs($1 - $0) }.max() ?? 0
+            let drift = scenario == "long-card" ? (travel > 0 ? step / travel : 0) : (samples.max() ?? 0) - (samples.min() ?? 0)
             result.text = String(format: "Δ %.1f pt · %d frames", drift, samples.count)
             let low = heights.min() ?? 0
             let high = heights.max() ?? 0
             let intermediate = heights.filter { $0 > low + 2 && $0 < high - 2 }.count
-            result.accessibilityValue = "done:\(drift):\(samples.count):\(intermediate)"
+            let gap = Self.progressGap(geometry)
+            result.accessibilityValue = "done:\(drift):\(samples.count):\(intermediate):\(gap)"
             print("SCROLL_QA \(scenario) drift=\(drift) frames=\(samples.count) intermediate=\(intermediate)")
             let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "scroll-\(scenario).json")
             try? JSONEncoder().encode(geometry).write(to: file)
         }
+    }
+
+    // How far the card height and the viewport drift apart in progress (0…1) on any frame; 0 means one curve drives both.
+    private static func progressGap(_ frames: [[CGFloat]]) -> CGFloat {
+        guard let first = frames.first, let last = frames.last, abs(first[4] - last[4]) > 1, abs(first[1] - last[1]) > 1 else { return 0 }
+        return frames.map { abs((first[4] - $0[4]) / (first[4] - last[4]) - (first[1] - $0[1]) / (first[1] - last[1])) }.max() ?? 0
     }
 
     @objc private func sample() {
@@ -152,7 +175,8 @@ final class DebugChatScrollRegression: UIViewController {
         // Presentation coordinates catch transient movement that a final screenshot misses.
         let frame = cell.layer.presentation()?.frame ?? cell.frame
         let bounds = collection.layer.presentation()?.bounds ?? collection.bounds
-        samples.append(frame.minY - bounds.minY)
+        // A card taller than the screen is confirmed from its bottom edge, so that edge is what must stay in view.
+        samples.append((scenario == "long-card" ? frame.maxY : frame.minY) - bounds.minY)
         heights.append(frame.height)
         geometry.append([frame.minY, bounds.minY, cell.frame.minY, collection.contentOffset.y, frame.height, collection.contentInset.bottom, collection.contentSize.height])
     }
