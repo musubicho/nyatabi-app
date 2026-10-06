@@ -4,16 +4,15 @@ struct WelcomeView: View {
     enum Choice { case trip, daily }
 
     var top: CGFloat = 0
-    var onChoose: (Choice, String, CGRect) throws -> Void
+    var onChoose: (Choice, String) throws -> Void
     @State private var name: String
     @State private var picked: Choice?
-    @State private var frames: [Choice: CGRect] = [:]
     @State private var panelHeight: CGFloat = 0
     @State private var nameMissing = false
     @State private var error: String?
     @FocusState private var nameFocused: Bool
 
-    init(name: String, top: CGFloat = 0, onChoose: @escaping (Choice, String, CGRect) throws -> Void) {
+    init(name: String, top: CGFloat = 0, onChoose: @escaping (Choice, String) throws -> Void) {
         self.top = top
         self.onChoose = onChoose
         _name = State(initialValue: name)
@@ -54,7 +53,6 @@ struct WelcomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text("Whether you're traveling or just living, your spending gets recorded and split.").foregroundStyle(.secondary)
             }
-            .opacity(picked == nil ? 1 : 0)
             VStack(alignment: .leading, spacing: Spacing.s) {
                 HStack(spacing: Spacing.m) {
                     Text("Your name")
@@ -72,17 +70,14 @@ struct WelcomeView: View {
                 }
             }
             .padding(.top, Spacing.xl)
-            .opacity(picked == nil ? 1 : 0)
             option(.trip, id: "welcome-trip")
             option(.daily, id: "welcome-daily")
             if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             Text("You can use both and add either anytime").font(.footnote).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, Spacing.s)
-                .opacity(picked == nil ? 1 : 0)
         }
         .padding(Spacing.xl)
-        .animation(.easeOut(duration: 0.26), value: picked)
     }
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -94,11 +89,8 @@ struct WelcomeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames[choice] = $0 }
-        .scaleEffect(picked == choice ? 1.03 : 1)
-        .shadow(color: .black.opacity(picked == choice ? 0.12 : 0), radius: 16, y: 8)
-        .opacity(picked == nil || picked == choice ? 1 : 0)
-        .animation(.easeOut(duration: 0.17), value: picked)
+        .scaleEffect(picked == choice ? 0.97 : 1)
+        .animation(.easeOut(duration: 0.12), value: picked)
     }
 
     private func choose(_ choice: Choice) {
@@ -110,7 +102,7 @@ struct WelcomeView: View {
             return
         }
         do {
-            try onChoose(choice, trimmed, frames[choice] ?? .zero)
+            try onChoose(choice, trimmed)
             picked = choice
             nameFocused = false
         } catch {

@@ -71,7 +71,6 @@ enum FirstLaunch {
     static func presentWelcome(over presenter: UIViewController) {
         guard welcome == nil else { return }
         let name = (try? AppServices.store.profile()?.displayName) ?? ""
-        let home = ((presenter as? UINavigationController)?.viewControllers.first ?? presenter) as? HomeViewController
         let controller = UIHostingController(rootView: OnboardingView(name: name, onChoose: { choice, name in
             handingOff = true
             do {
@@ -81,7 +80,7 @@ enum FirstLaunch {
                 handingOff = false
                 throw error
             }
-        }, targetFrame: { _ in home?.leadingCardFrame() }, onFinished: { finish(animated: false) }))
+        }, onFinished: { finish(animated: false) }))
         controller.modalPresentationStyle = .overFullScreen
         controller.view.backgroundColor = .clear
         controller.isModalInPresentation = true

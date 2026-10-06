@@ -36,12 +36,6 @@ extension HomeViewController {
         case .start, .restored: break
         }
     }
-
-    func leadingCardFrame() -> CGRect? {
-        collectionView.layoutIfNeeded()
-        guard let cell = collectionView.cellForItem(at: IndexPath(item: 0, section: 0)) else { return nil }
-        return cell.convert(cell.bounds, to: nil)
-    }
 }
 
 extension UIViewController {

@@ -18804,6 +18804,22 @@
         }
       }
     },
+    "Welcome, %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ようこそ、%@さん"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欢迎，%@"
+          }
+        }
+      }
+    },
     "What else is worth visiting on %@?": {
       "localizations": {
         "ja": {

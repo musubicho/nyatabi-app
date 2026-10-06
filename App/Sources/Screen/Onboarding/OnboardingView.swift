@@ -1,9 +1,13 @@
 import SwiftUI
 
 struct OnboardingView: View {
+    private enum Exit {
+        case none, covering, covered, revealing
+        var showsOnboarding: Bool { self == .none || self == .covering }
+    }
+
     var name: String
     var onChoose: (WelcomeView.Choice, String) throws -> Void
-    var targetFrame: (WelcomeView.Choice) -> CGRect? = { _ in nil }
     var onFinished: () -> Void = {}
 
     @State private var page: Int? = 0
@@ -14,8 +18,8 @@ struct OnboardingView: View {
     @State private var beat: Int?
     @State private var animatedBeat = false
     @State private var played: Set<Int> = [0]
-    @State private var handoff: OnboardingHandoff?
-    @State private var leaving = false
+    @State private var exit = Exit.none
+    @State private var welcomedName = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let story: [(title: LocalizedStringKey, detail: LocalizedStringKey)] = [
@@ -68,30 +72,37 @@ struct OnboardingView: View {
                         .opacity(1 - tilt * 4)
                 }
             }
-            .opacity(leaving ? 0 : 1)
+            .opacity(exit.showsOnboarding ? 1 : 0)
         }
         .ignoresSafeArea(.keyboard)
-        .background(Color.pageBackground.opacity(leaving ? 0 : 1))
+        .background(Color.pageBackground.opacity(exit.showsOnboarding ? 1 : 0))
         .overlay {
-            if let handoff { OnboardingHandoffCard(handoff: handoff).ignoresSafeArea() }
+            if exit != .none {
+                OnboardingSplash(name: welcomedName)
+                    .opacity(exit == .revealing ? 0 : 1)
+                    .transition(.opacity)
+            }
         }
         .sensoryFeedback(.selection, trigger: page)
         .onAppear { entered = true }
     }
 
-    private func handOff(_ choice: WelcomeView.Choice, _ name: String, from: CGRect) throws {
+    private func handOff(_ choice: WelcomeView.Choice, _ name: String) throws {
         try onChoose(choice, name)
+        welcomedName = name
         Task {
-            try? await Task.sleep(for: .milliseconds(240))
-            let lifted = from.insetBy(dx: -from.width * 0.015, dy: -from.height * 0.015)
-            handoff = OnboardingHandoff(choice: choice, from: lifted, to: reduceMotion ? nil : targetFrame(choice))
-            withAnimation(.easeOut(duration: 0.3)) { leaving = true }
-            try? await Task.sleep(for: .milliseconds(20))
-            withAnimation(.spring(duration: 0.62, bounce: 0)) { handoff?.morphed = true }
-            try? await Task.sleep(for: .milliseconds(450))
-            withAnimation(.easeOut(duration: 0.25)) { handoff?.gone = true }
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.sleep(for: .milliseconds(120))
+            await animate(.easeOut(duration: 0.22)) { exit = .covering }
+            exit = .covered
+            try? await Task.sleep(for: .milliseconds(800))
+            await animate(.easeOut(duration: 0.32)) { exit = .revealing }
             onFinished()
+        }
+    }
+
+    private func animate(_ animation: Animation, _ change: () -> Void) async {
+        await withCheckedContinuation { done in
+            withAnimation(animation, completionCriteria: .removed, change) { done.resume() }
         }
     }
 
