@@ -498,10 +498,16 @@ final class ReceiptFixRow: UIStackView {
     private static func button(_ title: String, symbol: String, id: String) -> UIButton {
         var configuration = UIButton.Configuration.glass()
         configuration.title = title
-        configuration.image = MusubiIcon.uiImage(for: symbol)
+        configuration.image = MusubiIcon.uiImage(for: symbol)?.preparingThumbnail(of: CGSize(width: 16, height: 16))
         configuration.imagePadding = Spacing.xs
         configuration.cornerStyle = .capsule
+        configuration.buttonSize = .small
         configuration.baseForegroundColor = .label
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
+            return attributes
+        }
         let button = UIButton(configuration: configuration)
         button.accessibilityIdentifier = id
         button.setContentCompressionResistancePriority(.required, for: .horizontal)
