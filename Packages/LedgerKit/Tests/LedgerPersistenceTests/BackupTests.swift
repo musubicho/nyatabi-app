@@ -19,7 +19,7 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     let (store, root) = try backupFixture()
     defer { try? FileManager.default.removeItem(at: root) }
     let (ledger, _) = try store.createLedger(name: "Trip", currency: "USD", myName: "Alice")
-    let receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1, 2, 3]), image: Data([4, 5]))
+    let receipt = try store.saveReceipt(ledgerId: ledger.id, pages: [ReceiptPage(original: Data([1, 2, 3]), image: Data([4, 5])), ReceiptPage(original: Data([6]), image: Data([9]))])
     let conversation = try store.openConversation(ledgerId: ledger.id)
     let run = try store.beginAgentRun(conversationId: conversation.id, text: "Keep this", images: [AgentImage(mimeType: "image/jpeg", data: Data([7, 8]))])
     try store.setBillingAccess(proExpiresAt: .distantFuture)
@@ -39,6 +39,7 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     _ = try BackupArchive.prepareRestore(from: path, to: restored, accountId: "alice", actorId: actor)
     let copy = try LedgerStore.onDisk(at: restored.appendingPathComponent("ledger.sqlite"), actorId: actor)
     #expect(try copy.receiptImage(id: receipt.id) == Data([1, 2, 3]))
+    #expect(try copy.receiptImages(id: receipt.id, original: false) == [Data([4, 5]), Data([9])])
     #expect(try copy.messagePhotos(messageId: run.run.userMessageId).first?.data == Data([7, 8]))
     #expect(try !copy.hasProAccess())
     #expect(try copy.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM cloudExecutionOutbox") } == 0)

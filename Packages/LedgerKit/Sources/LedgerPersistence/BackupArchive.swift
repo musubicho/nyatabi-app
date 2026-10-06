@@ -174,7 +174,7 @@ public enum BackupArchive {
         guard parts.count >= 2, EntityID(String(parts[1])) != nil,
               !parts[1].isEmpty, parts[1].allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
         return (parts.count == 2 && parts[0] == "Attachments") ||
-            (parts.count == 3 && parts[0] == "Receipts" && ["original", "image.jpg"].contains(parts[2]))
+            (parts.count == 3 && parts[0] == "Receipts" && ReceiptPage.fileNames.contains(String(parts[2])))
     }
 
     static func regularFile(_ url: URL, maximum: Int64) throws {
@@ -290,8 +290,10 @@ extension LedgerStore {
                         let directory = receiptDirectory.appendingPathComponent(id.description)
                         // Remote metadata may never have had bytes here; local provenance must not be inferred from absence.
                         let expected = localReceipts.contains(id) || manager.fileExists(atPath: directory.path)
-                        try copy(directory.appendingPathComponent("image.jpg"), path: "Receipts/\(id.description)/image.jpg", optional: !expected)
-                        try copy(directory.appendingPathComponent("original"), path: "Receipts/\(id.description)/original", optional: true)
+                        for page in 1...max(1, ReceiptPage.count(in: directory)) {
+                            try copy(directory.appendingPathComponent(ReceiptPage.image(page)), path: "Receipts/\(id.description)/\(ReceiptPage.image(page))", optional: page == 1 && !expected)
+                            try copy(directory.appendingPathComponent(ReceiptPage.original(page)), path: "Receipts/\(id.description)/\(ReceiptPage.original(page))", optional: true)
+                        }
                     }
                     try BackupArchive.sanitize(db)
                     return BackupManifest(id: UUID(), createdAt: Date(), appVersion: appVersion, deviceId: deviceId, deviceName: deviceName,

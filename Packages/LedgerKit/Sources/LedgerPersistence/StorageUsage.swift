@@ -72,7 +72,8 @@ extension LedgerStore {
             try Row.fetchAll(db, sql: "SELECT r.id, r.createdAt, l.name FROM receipt r JOIN ledger l ON l.id = r.ledgerId ORDER BY r.createdAt DESC")
         }.compactMap { row in
             let id: EntityID = row["id"]
-            let size = Self.fileSize(receiptDirectory.appendingPathComponent(id.description).appendingPathComponent("original"))
+            let directory = receiptDirectory.appendingPathComponent(id.description)
+            let size = (1...ReceiptPage.limit).reduce(Int64(0)) { $0 + Self.fileSize(directory.appendingPathComponent(ReceiptPage.original($1))) }
             return size > 0 ? ReceiptOriginal(id: id, ledgerName: row["name"], byteCount: size, createdAt: row["createdAt"]) : nil
         }
     }
@@ -103,9 +104,10 @@ extension LedgerStore {
     public func deleteReceiptOriginals(ids: [EntityID]) throws {
         return try withFiles {
             for id in ids {
-                let url = receiptDirectory.appendingPathComponent(id.description).appendingPathComponent("original")
-                guard FileManager.default.fileExists(atPath: url.path) else { continue }
-                try FileManager.default.removeItem(at: url)
+                let directory = receiptDirectory.appendingPathComponent(id.description)
+                let urls = (1...ReceiptPage.limit).map { directory.appendingPathComponent(ReceiptPage.original($0)) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+                guard !urls.isEmpty else { continue }
+                for url in urls { try FileManager.default.removeItem(at: url) }
                 try markFilesChanged()
             }
         }

@@ -31,8 +31,7 @@ struct ReceiptPreview: View {
         }
         .task {
             do {
-                let data = try AppServices.store.receiptImage(id: receipt.id)
-                guard let decoded = UIImage(data: data) else { throw AgentStoreError.invalidMessage }
+                guard let decoded = ReceiptPages.image(try AppServices.store.receiptImages(id: receipt.id)) else { throw AgentStoreError.invalidMessage }
                 image = decoded
             } catch { self.error = error.localizedDescription }
         }

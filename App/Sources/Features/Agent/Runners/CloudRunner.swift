@@ -77,8 +77,8 @@ final class CloudRunner: AgentRunner {
     }
 
     func recognizeReceipt(_ receipt: ReceiptStatus) throws {
-        let image = try AppServices.store.receiptImage(id: receipt.receipt.id, original: false)
-        try chat.send(String(localized: "Record this receipt"), images: [AgentImage(mimeType: "image/jpeg", data: image)], receiptId: receipt.receipt.id)
+        let pages = try AppServices.store.receiptImages(id: receipt.receipt.id, original: false)
+        try chat.send(String(localized: "Record this receipt"), images: pages.map { AgentImage(mimeType: "image/jpeg", data: $0) }, receiptId: receipt.receipt.id)
     }
 
     func retry(_ assistant: Message) throws { try chat.retry(assistant) }

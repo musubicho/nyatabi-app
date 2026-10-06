@@ -24,6 +24,27 @@ public struct Receipt: Codable, FetchableRecord, PersistableRecord, Identifiable
     }
 }
 
+public struct ReceiptPage: Sendable {
+    public static let limit = 4
+    public var original: Data
+    public var image: Data
+    public init(original: Data, image: Data) {
+        self.original = original
+        self.image = image
+    }
+
+    static func original(_ page: Int) -> String { page == 1 ? "original" : "original-\(page)" }
+    static func image(_ page: Int) -> String { page == 1 ? "image.jpg" : "image-\(page).jpg" }
+    static let fileNames = Set((1...limit).flatMap { [original($0), image($0)] })
+
+    static func count(in directory: URL) -> Int {
+        let manager = FileManager.default
+        return (1...limit).prefix(while: { page in
+            manager.fileExists(atPath: directory.appendingPathComponent(image(page)).path) || manager.fileExists(atPath: directory.appendingPathComponent(original(page)).path)
+        }).count
+    }
+}
+
 public struct ReceiptStatus: FetchableRecord, Sendable {
     public let receipt: Receipt
     public let runId: EntityID?
@@ -88,14 +109,21 @@ extension LedgerStore {
 
     @discardableResult
     public func saveReceipt(ledgerId: EntityID, original: Data, image: Data) throws -> Receipt {
+        try saveReceipt(ledgerId: ledgerId, pages: [ReceiptPage(original: original, image: image)])
+    }
+
+    @discardableResult
+    public func saveReceipt(ledgerId: EntityID, pages: [ReceiptPage]) throws -> Receipt {
         return try withFiles {
-            guard !original.isEmpty, !image.isEmpty else { throw AgentStoreError.invalidMessage }
+            guard (1...ReceiptPage.limit).contains(pages.count), pages.allSatisfy({ !$0.original.isEmpty && !$0.image.isEmpty }) else { throw AgentStoreError.invalidMessage }
             let receipt = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: Date())
             let directory = receiptDirectory.appendingPathComponent(receipt.id.description)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             do {
-                try original.write(to: directory.appendingPathComponent("original"), options: .atomic)
-                try image.write(to: directory.appendingPathComponent("image.jpg"), options: .atomic)
+                for (index, page) in pages.enumerated() {
+                    try page.original.write(to: directory.appendingPathComponent(ReceiptPage.original(index + 1)), options: .atomic)
+                    try page.image.write(to: directory.appendingPathComponent(ReceiptPage.image(index + 1)), options: .atomic)
+                }
                 try syncWrite { db in
                     try Self.requireActiveLedger(db, ledgerId)
                     try receipt.insert(db)
@@ -110,8 +138,13 @@ extension LedgerStore {
         }
     }
 
-    public func receiptImage(id: EntityID, original: Bool = true) throws -> Data {
-        try Data(contentsOf: receiptDirectory.appendingPathComponent(id.description).appendingPathComponent(original ? "original" : "image.jpg"))
+    public func receiptImage(id: EntityID, original: Bool = true, page: Int = 1) throws -> Data {
+        try Data(contentsOf: receiptDirectory.appendingPathComponent(id.description).appendingPathComponent(original ? ReceiptPage.original(page) : ReceiptPage.image(page)))
+    }
+
+    public func receiptImages(id: EntityID, original: Bool = true) throws -> [Data] {
+        let pages = ReceiptPage.count(in: receiptDirectory.appendingPathComponent(id.description))
+        return try (0..<pages).map { try receiptImage(id: id, original: original, page: $0 + 1) }
     }
 
     public static func receipts(_ db: Database, ledgerId: EntityID) throws -> [ReceiptStatus] {

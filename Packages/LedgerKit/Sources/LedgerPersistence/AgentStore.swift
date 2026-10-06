@@ -70,8 +70,8 @@ extension LedgerStore {
         guard receiptId != nil || images.count > 0 || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
         var images = images
         if let receiptId {
-            guard let data = try? receiptImage(id: receiptId, original: false) else { throw AgentStoreError.invalidMessage }
-            images = [AgentImage(mimeType: "image/jpeg", data: data)]
+            guard let pages = try? receiptImages(id: receiptId, original: false), !pages.isEmpty else { throw AgentStoreError.invalidMessage }
+            images = pages.map { AgentImage(mimeType: "image/jpeg", data: $0) }
         }
         let directory = attachmentDirectory
         return try withStoredImages(images) { stored in try writer.write { db in

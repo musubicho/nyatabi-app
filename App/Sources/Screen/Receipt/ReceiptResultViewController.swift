@@ -47,8 +47,8 @@ final class ReceiptResultViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "Receipt")
         navigationItem.largeTitleDisplayMode = .never
-        let data = (try? store.receiptImage(id: receiptId, original: false)) ?? (try? store.receiptImage(id: receiptId))
-        page.state.image = data.flatMap(UIImage.init(data:))
+        let pages = (try? store.receiptImages(id: receiptId, original: false)) ?? (try? store.receiptImages(id: receiptId))
+        page.state.image = pages.flatMap(ReceiptPages.image)
         page.state.remote = !hasOriginal
         bindActions()
         observation = ValueObservation.tracking { [receiptId, ledger] db in

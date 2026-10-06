@@ -378,6 +378,22 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(try store.receiptImage(id: receipt.id) == original)
 }
 
+@Test func everyReceiptPageGoesToTheModelInOrder() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "Daily", currency: "CNY", myName: "me")
+    let pages = (1...3).map { ReceiptPage(original: Data([UInt8($0)]), image: Data("page \($0)".utf8)) }
+    let receipt = try store.saveReceipt(ledgerId: ledger.id, pages: pages)
+    #expect(try store.receiptImages(id: receipt.id, original: false) == pages.map(\.image))
+    let run = try store.beginAgentRun(conversationId: try store.openConversation(ledgerId: ledger.id).id, text: "receipt", receiptId: receipt.id)
+    let input = try #require(run.inputJSON)
+    let encoded = pages.map { input.range(of: $0.image.base64EncodedString())?.lowerBound }
+    #expect(encoded.allSatisfy { $0 != nil })
+    #expect(encoded.compactMap { $0 } == encoded.compactMap { $0 }.sorted())
+    #expect(throws: AgentStoreError.invalidMessage) {
+        try store.saveReceipt(ledgerId: ledger.id, pages: Array(repeating: pages[0], count: ReceiptPage.limit + 1))
+    }
+}
+
 @Test func missingReceiptFileDoesNotCreateAgentRun() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description)
     defer { try? FileManager.default.removeItem(at: directory) }

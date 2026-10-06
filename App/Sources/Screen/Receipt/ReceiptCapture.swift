@@ -18,6 +18,8 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         } else {
             var configuration = PHPickerConfiguration()
             configuration.filter = .images
+            configuration.selectionLimit = ReceiptPage.limit
+            configuration.selection = .ordered
             let picker = PHPickerViewController(configuration: configuration)
             picker.delegate = self
             present(picker, animated: true)
@@ -32,7 +34,7 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         guard let image = info[.originalImage] as? UIImage else { return picker.dismiss(animated: true) }
         let original = (info[.imageURL] as? URL).flatMap { try? Data(contentsOf: $0) }
         picker.dismiss(animated: true) { [weak self] in
-            self?.sendReceipt(image, original: original, location: location, capturedAt: capturedAt ?? Date())
+            self?.sendReceipt([(image, original)], location: location, capturedAt: capturedAt ?? Date())
         }
     }
 
@@ -43,31 +45,45 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
     }
 
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-        guard let provider = results.first?.itemProvider else { return picker.dismiss(animated: true) }
-        picker.dismiss(animated: true) { [weak self] in self?.loadReceipt(from: provider) }
+        let providers = results.map(\.itemProvider)
+        guard !providers.isEmpty else { return picker.dismiss(animated: true) }
+        picker.dismiss(animated: true) { [weak self] in self?.loadReceipt(from: providers) }
     }
 
-    private func loadReceipt(from provider: NSItemProvider) {
-        provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
-            Task { @MainActor in
-                guard let data, let image = UIImage(data: data) else {
-                    self?.receiptFailure(error?.localizedDescription ?? String(localized: "Couldn't read the selected photo"))
-                    return
+    private func loadReceipt(from providers: [NSItemProvider]) {
+        Task { @MainActor in
+            do {
+                var pages: [(image: UIImage, original: Data?)] = []
+                for provider in providers {
+                    guard let data = try await Self.photoData(provider), let image = UIImage(data: data) else {
+                        return receiptFailure(String(localized: "Couldn't read the selected photo"))
+                    }
+                    pages.append((image, data))
                 }
-                self?.sendReceipt(image, original: data)
+                sendReceipt(pages)
+            } catch { receiptFailure(error.localizedDescription) }
+        }
+    }
+
+    private static func photoData(_ provider: NSItemProvider) async throws -> Data? {
+        try await withCheckedThrowingContinuation { continuation in
+            provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, error in
+                if let error, data == nil { continuation.resume(throwing: error) } else { continuation.resume(returning: data) }
             }
         }
     }
 
-    private func sendReceipt(_ image: UIImage, original: Data? = nil, location: CLLocation? = nil, capturedAt: Date = Date()) {
+    private func sendReceipt(_ pages: [(image: UIImage, original: Data?)], location: CLLocation? = nil, capturedAt: Date = Date()) {
         do {
-            guard let jpeg = Self.receiptJPEG(image), let source = original ?? image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage }
-            let data = ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt)
-            let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, original: source, image: data)
+            let stored = try pages.map { page in
+                guard let jpeg = Self.receiptJPEG(page.image), let source = page.original ?? page.image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage }
+                return ReceiptPage(original: source, image: ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt))
+            }
+            let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, pages: stored)
             openReceipt(receipt.id, recognize: AISource.needsSignIn || AISource.unavailableReason == nil)
         } catch {
             let alert = UIAlertController(title: String(localized: "Couldn't save the receipt"), message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "Try Saving Again"), style: .default) { [weak self] _ in self?.sendReceipt(image, original: original, location: location, capturedAt: capturedAt) })
+            alert.addAction(UIAlertAction(title: String(localized: "Try Saving Again"), style: .default) { [weak self] _ in self?.sendReceipt(pages, location: location, capturedAt: capturedAt) })
             alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
             present(alert, animated: true)
         }
@@ -88,5 +104,24 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             image.draw(in: CGRect(origin: .zero, size: size))
         }.jpegData(compressionQuality: 0.75)
+    }
+}
+
+enum ReceiptPages {
+    static func image(_ pages: [Data]) -> UIImage? {
+        let images = pages.compactMap(UIImage.init(data:))
+        guard let first = images.first else { return nil }
+        guard images.count > 1 else { return first }
+        let width = first.size.width
+        let heights = images.map { $0.size.height * width / max($0.size.width, 1) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = first.scale
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: heights.reduce(0, +)), format: format).image { _ in
+            var y: CGFloat = 0
+            for (image, height) in zip(images, heights) {
+                image.draw(in: CGRect(x: 0, y: y, width: width, height: height))
+                y += height
+            }
+        }
     }
 }
