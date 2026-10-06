@@ -57,6 +57,7 @@ export interface UsageRecord {
   cost: number | null;
   ttftMs: number | null;
   durationMs: number | null;
+  prompt?: string;
 }
 
 const tokens = ({ input, cacheRead, cacheWrite }: RequestUsage) => input + cacheRead + cacheWrite;
@@ -68,13 +69,29 @@ export function usageLine({ kind, runId, usage, request, searches, cold, ttftMs,
   return `usage ${kind} ${runId ?? '-'} in=${request.input} read=${request.cacheRead} write=${request.cacheWrite} out=${usage.output} hit=${hit}${search}${cold ? ' cold' : ''}${timing}`;
 }
 
-async function reportUsage(host: HarnessHost, kind: UsageKind, runId: string | null, event: SessionEvent, cold = () => false) {
-  if (!host.usage || event.type !== 'message_end' || event.entry.message.role !== 'assistant') return;
-  const raw = (event.entry.message as { usage?: Partial<UsageRecord['usage'] & { request: RequestUsage; searches: number; costUsd: number | null; ttftMs: number | null; durationMs: number | null }> }).usage ?? {};
+function usageReporter(host: HarnessHost, kind: UsageKind, runId: string | null, cold = () => false) {
+  let body: string | undefined;
+  return {
+    fetch: ((input, init) => {
+      if (typeof init?.body === 'string') body = init.body;
+      return host.fetch(input, init);
+    }) as typeof globalThis.fetch,
+    report: (event: SessionEvent) => {
+      if (event.type !== 'message_end' || event.entry.message.role !== 'assistant') return;
+      const prompt = body;
+      body = undefined;
+      return reportUsage(host, kind, runId, event.entry, cold, prompt);
+    },
+  };
+}
+
+async function reportUsage(host: HarnessHost, kind: UsageKind, runId: string | null, entry: StoredMessage, cold: () => boolean, prompt?: string) {
+  if (!host.usage) return;
+  const raw = (entry.message as { usage?: Partial<UsageRecord['usage'] & { request: RequestUsage; searches: number; costUsd: number | null; ttftMs: number | null; durationMs: number | null }> }).usage ?? {};
   const usage = { input: raw.input ?? 0, cacheRead: raw.cacheRead ?? 0, cacheWrite: raw.cacheWrite ?? 0, output: raw.output ?? 0 };
   const request = raw.request ?? { input: usage.input, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite };
   await host.usage({ kind, runId, usage, request, searches: raw.searches ?? 0, cold: cold(),
-    cost: raw.costUsd ?? null, ttftMs: raw.ttftMs ?? null, durationMs: raw.durationMs ?? null });
+    cost: raw.costUsd ?? null, ttftMs: raw.ttftMs ?? null, durationMs: raw.durationMs ?? null, prompt });
 }
 
 export interface Credentials {
@@ -113,15 +130,16 @@ async function promptOnce(host: HarnessHost, credentials: Credentials, options: 
   conversationId: string; systemPrompt: string; maxTokens: number; timeoutMs: number; input: string; signal: AbortSignal;
   usage: { kind: UsageKind; runId: string };
 }): Promise<string> {
+  const usage = usageReporter(host, options.usage.kind, options.usage.runId);
   const session = createAgentSession({
     conversationId: options.conversationId, systemPrompt: options.systemPrompt,
     model: { ...credentials.model, maxTokens: options.maxTokens } as AiModel, apiKey: credentials.apiKey, tools: [], timeoutMs: options.timeoutMs,
   }, {
-    fetch: host.fetch,
+    fetch: usage.fetch,
     stream: host.stream?.('compaction'),
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools'); },
-    onEvent: event => reportUsage(host, options.usage.kind, options.usage.runId, event),
+    onEvent: usage.report,
   });
   const runId = newEntityId();
   const abort = () => session.abort(runId);
@@ -140,15 +158,16 @@ async function promptOnce(host: HarnessHost, credentials: Credentials, options: 
 
 async function compress(host: HarnessHost, request: TurnRequest, plan: CompactionPlan, prefix: { systemPrompt: string; entries: SnapshotEntry[] },
   tools: ToolDefinition[], signal: AbortSignal): Promise<string> {
+  const usage = usageReporter(host, 'compaction', request.runId);
   const session = createAgentSession({
     conversationId: request.conversationId, systemPrompt: prefix.systemPrompt, history: prefix.entries as unknown as StoredMessage[], tools,
     model: { ...request.model, maxTokens: compactionLimits.maxTokens } as AiModel, apiKey: request.apiKey, timeoutMs: compactionLimits.timeoutMs,
   }, {
-    fetch: host.fetch,
+    fetch: usage.fetch,
     stream: host.stream?.('compaction'),
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools while compacting'); },
-    onEvent: event => reportUsage(host, 'compaction', request.runId, event),
+    onEvent: usage.report,
   });
   const runId = newEntityId();
   const abort = () => session.abort(runId);
@@ -233,12 +252,17 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       const used = memory ? memoryUsage(memory, prepared.sessionId) : [];
       if (used.length) await host.emit({ type: 'memory_used', memories: used });
       let coldStart = prepared.isNewSession;
+      const usage = usageReporter(host, 'turn', runId, () => {
+        const first = coldStart;
+        coldStart = false;
+        return first;
+      });
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
         history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn'],
         messageOffset: prepared.messageCounter,
       }, {
-        fetch: host.fetch,
+        fetch: usage.fetch,
         stream: host.stream?.('turn'),
         checkpoint: (identity, entry) => store.checkpoint(identity.conversationId, identity.runId, entry.id, JSON.stringify(entry.message)),
         executeTool: async call => {
@@ -262,11 +286,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
           return { messages: next.entries.map(entry => entry.message) };
         },
         onEvent: async event => {
-          await reportUsage(host, 'turn', runId, event, () => {
-            const first = coldStart;
-            coldStart = false;
-            return first;
-          });
+          await usage.report(event);
           await host.emit(event);
         },
       });
@@ -341,13 +361,14 @@ export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest):
         prompt: planFormPrompt(request.trip), input: planFormInput(request.form as PlanFormDraft, request.text) }
     : { tool: ledgerFormTool, schema: ledgerSchema, usage: 'ledgerForm' as const, event: 'ledger_draft' as const, decode: decodeLedgerProposal,
         prompt: ledgerFormPrompt(request.knowsMe), input: ledgerFormInput(request.form as LedgerFormDraft, request.text) };
+  const usage = usageReporter(host, form.usage, null);
   const session = createAgentSession({
     conversationId: request.conversationId,
     systemPrompt: form.prompt,
     model: request.model as AiModel, apiKey: request.apiKey, history: withUserContext(request.history, userContext(env), env.now),
     tools: [{ name: form.tool.name, label: form.tool.label, description: form.tool.description, parameters: form.schema as never }],
   }, {
-    fetch: host.fetch,
+    fetch: usage.fetch,
     checkpoint: async () => {},
     executeTool: async call => {
       let draft;
@@ -356,7 +377,7 @@ export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest):
       return { content: [{ type: 'text', text: form.tool.resultText }], details: {} };
     },
     onEvent: async event => {
-      await reportUsage(host, form.usage, null, event);
+      await usage.report(event);
       await host.emit(event);
     },
   });

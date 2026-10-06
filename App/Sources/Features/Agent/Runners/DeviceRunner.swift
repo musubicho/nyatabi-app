@@ -98,11 +98,13 @@ final class DeviceRunner: AgentRunner {
                     }
                     return try store.harnessCall(target: target, method: method, arguments: arguments)
                 }, onUsage: { record in
+                    guard DeveloperMode.isEnabled else { return }
                     try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
                                            cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
                                            requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
                                            requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
-                                           costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs)
+                                           costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
+                                           prompt: record.prompt.map(UsagePrompt.withoutSystem))
                 }, onEvent: { [weak self] event in
                     guard let self else { throw CancellationError() }
                     switch event {

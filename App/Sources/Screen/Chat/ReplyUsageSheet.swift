@@ -29,7 +29,16 @@ struct ReplyUsageSheet: View {
                     VStack(spacing: 0) {
                         ForEach(Array(reply.rows.enumerated()), id: \.offset) { index, row in
                             if index > 0 { Divider() }
-                            RequestUsageRow(number: index + 1, row: row)
+                            if let prompt = row.prompt {
+                                NavigationLink {
+                                    UsagePromptView(number: index + 1, prompt: prompt)
+                                } label: {
+                                    RequestUsageRow(number: index + 1, row: row)
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                RequestUsageRow(number: index + 1, row: row)
+                            }
                         }
                     }
                     .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
@@ -120,6 +129,7 @@ struct RequestUsageRow: View {
         }
         .padding(.horizontal, Spacing.l)
         .padding(.vertical, Spacing.m)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -132,6 +142,27 @@ struct RequestUsageRow: View {
         parts.append(row.cold ? String(localized: "write \(UsageFormat.tokens(row.requestCacheWrite))") : String(localized: "hit \(UsageFormat.percent(row.hitRate))"))
         parts.append("out \(row.output)")
         return parts.joined(separator: " · ")
+    }
+}
+
+struct UsagePromptView: View {
+    var number: Int
+    var prompt: String
+
+    var body: some View {
+        ScrollView {
+            Text(verbatim: prompt)
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Spacing.l)
+        }
+        .background(Color.pageBackground)
+        .navigationTitle(Text(verbatim: "#\(number)"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .primaryAction) {
+            ShareLink(item: prompt)
+        } }
     }
 }
 

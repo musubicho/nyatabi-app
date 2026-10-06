@@ -18050,18 +18050,18 @@
         }
       }
     },
-    "Turning it off resets AI source, server and login backdrop, then hides this page. Tap the Home wordmark 5 times to turn it on again.": {
+    "Turning it off resets AI source, server and login backdrop, deletes local usage records and request prompts, then hides this page. Tap the Home wordmark 5 times to turn it on again.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オフにすると AI ソース、サーバー、ログイン画面の背景をリセットし、このページを隠します。ホームのロゴを 5 回タップすると再びオンになります。"
+            "value": "オフにすると AI ソース、サーバー、ログイン画面の背景をリセットし、端末内の使用量記録とリクエストのプロンプトを削除して、このページを隠します。ホームのロゴを 5 回タップすると再びオンになります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭后会重置 AI 来源、服务器和登录页背景，并隐藏此页面。在首页连点标志 5 次可重新打开。"
+            "value": "关闭后会重置 AI 来源、服务器和登录页背景，删除本地的用量记录和请求 prompt，并隐藏此页面。在首页连点标志 5 次可重新打开。"
           }
         }
       }

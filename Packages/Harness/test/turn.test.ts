@@ -195,6 +195,7 @@ test('the usage callback reports every model response with its kind and run', as
   await assistLedgerForm(billed([sse([{ content: '好' }], 'stop', tokens)]), { conversationId: 'F1', knowsMe: true, form, text: '去冲绳', history: [], model, apiKey: 'k', env }).result;
   assert.deepEqual(records.map(r => [r.kind, r.runId, r.cold]), [['turn', 'R1', true], ['turn', 'R2', false], ['ledgerForm', null, false]]);
   assert.deepEqual(records[0].usage, { input: 200, cacheRead: 800, cacheWrite: 0, output: 50 });
+  assert.match(JSON.parse(records[1].prompt).messages.at(-1).content, /<sent_at>.*<\/sent_at>\n再说一句$/);
 });
 
 test('the prompt and tools follow the ledger: trips get trip rules and plans, other ledgers only expenses, home no expense rules, and only ledgers made from a home chat can read it back', async () => {

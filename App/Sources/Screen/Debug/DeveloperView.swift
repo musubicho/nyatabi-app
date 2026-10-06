@@ -87,7 +87,7 @@ struct DeveloperView: View {
                 Toggle("Developer Mode", isOn: $enabled)
                     .accessibilityIdentifier("developer-mode")
             } footer: {
-                Text("Turning it off resets AI source, server and login backdrop, then hides this page. Tap the Home wordmark 5 times to turn it on again.")
+                Text("Turning it off resets AI source, server and login backdrop, deletes local usage records and request prompts, then hides this page. Tap the Home wordmark 5 times to turn it on again.")
             }
             .listRowBackground(Color.cardBackground)
         }

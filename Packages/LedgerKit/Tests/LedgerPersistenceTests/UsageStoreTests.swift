@@ -91,3 +91,14 @@ private func row(_ run: String?, kind: String = "chat", input: Int = 100, cacheR
     let stats = UsageStats(rows: rows)
     #expect(stats.hitRate == 900.0 / 2000.0 && stats.steadyHitRate == 0.9 && stats.coldCount == 1 && stats.costMicros == 3500)
 }
+
+@Test func clearUsageDropsRowsAndPrompts() throws {
+    let store = try LedgerStore.inMemory()
+    let first = try run(store)
+    try store.recordUsage(runId: first.run, kind: "turn", input: 1, cacheRead: 0, cacheWrite: 0, output: 1, requestInput: 1,
+                          requestCacheRead: 0, requestCacheWrite: 0, searches: 0, cold: false, costUSD: nil, ttftMs: nil,
+                          durationMs: nil, prompt: "{}")
+    #expect(try store.usage(runId: first.run).map(\.prompt) == ["{}"])
+    try store.clearUsage()
+    #expect(try store.usage(runId: first.run).isEmpty)
+}

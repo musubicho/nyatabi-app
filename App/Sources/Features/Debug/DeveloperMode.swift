@@ -50,6 +50,7 @@ enum DeveloperMode {
         defaults.removeObject(forKey: loginBackdropKey)
         defaults.removeObject(forKey: sandboxKey)
         defaults.set(false, forKey: enabledKey)
+        try? AppServices.store.clearUsage()
     }
 
     static var serverOverride: String? {

@@ -301,6 +301,9 @@ enum Migrations {
             try db.execute(sql: "CREATE TRIGGER backup_sync_state AFTER UPDATE OF state ON syncLedger WHEN OLD.state != NEW.state BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
             try db.execute(sql: "CREATE TRIGGER backup_action_INSERT AFTER INSERT ON action BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
         }
+        migrator.registerMigration("usage-prompt-v1") { db in
+            try db.execute(sql: "ALTER TABLE usage ADD COLUMN prompt TEXT")
+        }
         return migrator
     }
 

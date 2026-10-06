@@ -53,8 +53,9 @@ public struct HarnessUsage: Decodable, Sendable {
     public let cost: Double?
     public let ttftMs: Int?
     public let durationMs: Int?
+    public let prompt: String?
 
-    private enum CodingKeys: String, CodingKey { case kind, runId, usage, request, searches, cold, cost, ttftMs, durationMs }
+    private enum CodingKeys: String, CodingKey { case kind, runId, usage, request, searches, cold, cost, ttftMs, durationMs, prompt }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -67,6 +68,7 @@ public struct HarnessUsage: Decodable, Sendable {
         cost = try c.decodeIfPresent(Double.self, forKey: .cost)
         ttftMs = try c.decodeIfPresent(Double.self, forKey: .ttftMs).map { Int($0.rounded()) }
         durationMs = try c.decodeIfPresent(Double.self, forKey: .durationMs).map { Int($0.rounded()) }
+        prompt = try c.decodeIfPresent(String.self, forKey: .prompt)
     }
 
     var logLine: String {
