@@ -13,6 +13,7 @@ final class LedgerViewController: UIViewController {
         case day(DateComponents)
         case journeyDay(String)
         case journeyBlank(String)
+        case pastDays
         case ideas
     }
 
@@ -32,6 +33,7 @@ final class LedgerViewController: UIViewController {
         case emptyDay(String)
         case journeyMap(String)
         case blankRun(String)
+        case pastDays
         case checklist(TripChecklistItem)
         case idea(EntityID)
     }
@@ -54,11 +56,15 @@ final class LedgerViewController: UIViewController {
         model.onDaysChange = { [weak self] in self?.applyFilter(animated: false) }
         return model
     }()
-    var showsDailyMaps: Bool { UserDefaults.standard.object(forKey: "journey.showDailyMaps") as? Bool ?? true }
+    lazy var layers: JourneyLayers = (UserDefaults.standard.object(forKey: layersKey) as? Int).map(JourneyLayers.init(rawValue:)) ?? .all
+    private var layersKey: String { "journey.layers.\(ledger.id)" }
     var expandedBlankRuns: Set<String> = []
+    var showsPastDays = false
+    let pastOnly: Bool
     var claimedParticipantIds: Set<EntityID> = []
     var othersJoined = false
     var selectedMonth: LedgerMonth
+    var selectedDay: Int?
     var didSelectInitialMonth = false
     var statsObservation: AnyDatabaseCancellable?
     var total = Money(minor: 0, currency: "CNY")
@@ -97,7 +103,8 @@ final class LedgerViewController: UIViewController {
         self?.applyFilter(animated: false)
     }
 
-    init(ledger: Ledger, receiptSource: ReceiptSource? = nil, opensSettlement: Bool = false) {
+    init(ledger: Ledger, receiptSource: ReceiptSource? = nil, opensSettlement: Bool = false, pastOnly: Bool = false) {
+        self.pastOnly = pastOnly
         self.receiptSource = receiptSource
         self.opensSettlement = opensSettlement
         self.ledger = ledger
@@ -118,13 +125,7 @@ final class LedgerViewController: UIViewController {
             UIAction(title: String(localized: "Export Excel Spreadsheet"), image: MusubiIcon.uiImage(for: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
             UIAction(title: String(localized: "Save As…"), image: MusubiIcon.uiImage(for: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: String(localized: "Stats"), image: MusubiIcon.uiImage(for: "chart.pie")) { [weak self] _ in self?.openStats() },
-        ] + (ledger.isTrip ? [UIAction(title: String(localized: "Show Daily Maps"), image: MusubiIcon.uiImage(for: "map"), state: showsDailyMaps ? .on : .off) { [weak self] _ in
-            guard let self else { return }
-            captureJourneyAnchor()
-            UserDefaults.standard.set(!showsDailyMaps, forKey: "journey.showDailyMaps")
-            configureNavigationMenu()
-            applyFilter(animated: false)
-        }] : []) + (DeveloperMode.isSandbox ? [] : [invite]) + [
+        ] + (DeveloperMode.isSandbox ? [] : [invite]) + [
             UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: MusubiIcon.uiImage(for: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
@@ -159,31 +160,38 @@ final class LedgerViewController: UIViewController {
         ExpenseForm.present(from: self, ledger: ledger)
     }
 
-    private var headerCard: LedgerHeaderCard {
+    private var headerCard: LedgerHeaderCard { makeHeaderCard(withSections: true) }
+
+    private func makeHeaderCard(withSections: Bool) -> LedgerHeaderCard {
         LedgerHeaderCard(
             ledger: ledger, plans: Array(plans.values), participants: participants, total: total, missingRates: missingRates,
             expenseCount: allRows.count(where: { $0.kind == .expense }), settlement: settlement, myParticipantId: myParticipantId,
-            isReadOnly: isReadOnly, month: monthStat,
+            isReadOnly: isReadOnly, daily: withSections ? dailyHero : nil, trip: withSections ? tripHero : nil,
             onSettlement: { [weak self] in self?.showSettlement() },
             onStats: { [weak self] in self?.openStats() },
             onMap: { [weak self] in self?.openMap() },
             onWrite: { [weak self] in self?.writeExpense() },
-            onMonth: { [weak self] in self?.moveMonth(by: $0) }
+            onMonth: { [weak self] in self?.moveMonth(by: $0) },
+            onDay: { [weak self] in self?.selectDay($0) },
+            onPlan: { [weak self] in self?.openHeroPlan($0) }
         )
     }
 
     private func updateNavigationTitle() {
+        if pastOnly { return navigationItem.title = pastDaysSummary?.title }
         guard isViewLoaded, let indexPath = dataSource.indexPath(for: .balance) else { return }
         let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
         let cardBottom = collectionView.layoutAttributesForItem(at: indexPath)?.frame.maxY ?? 0
+        let card = makeHeaderCard(withSections: false)
         // Keep the title in the bar so its scroll-edge backdrop doesn't appear/disappear at a threshold.
         let opacity = min(1, max(0, (visibleTop - (cardBottom - 40)) / 40))
         var title = AttributedString(ledger.name)
-        title.uiKit.foregroundColor = UIColor.label.withAlphaComponent(opacity)
+        title.uiKit.foregroundColor = UIColor.label.withAlphaComponent(card.showsName ? opacity : 1)
         navigationItem.attributedTitle = title
-        navigationItem.attributedSubtitle = headerCard.navigationSubtitle.map {
+        let subtitleText = card.showsName ? card.navigationSubtitle : opacity < 0.5 ? card.infoLine : card.navigationSubtitle ?? card.infoLine
+        navigationItem.attributedSubtitle = subtitleText.map {
             var subtitle = AttributedString($0)
-            subtitle.uiKit.foregroundColor = UIColor.secondaryLabel.withAlphaComponent(opacity)
+            subtitle.uiKit.foregroundColor = UIColor.secondaryLabel.withAlphaComponent(card.showsName ? opacity : 1)
             return subtitle
         }
     }
@@ -248,7 +256,7 @@ final class LedgerViewController: UIViewController {
         let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
             var sectionConfig = config
             let kind = self?.dataSource?.sectionIdentifier(for: index)
-            let blank = if case .journeyBlank = kind { true } else { false }
+            let blank = if case .journeyBlank = kind { true } else { kind == .pastDays }
             if blank || [.summary, .receipts, .status].contains(kind) { sectionConfig.headerMode = .none }
             let section = NSCollectionLayoutSection.list(using: sectionConfig, layoutEnvironment: environment)
             section.contentInsets.top = kind == .summary ? Spacing.s : blank ? Spacing.m : 0
@@ -267,7 +275,14 @@ final class LedgerViewController: UIViewController {
             self?.filter = filter
             self?.applyFilter(animated: false)
         }
-        collectionView.addSubview(filterBar)
+        filterBar.onLayersChange = { [weak self] layers in
+            guard let self else { return }
+            self.layers = layers
+            UserDefaults.standard.set(layers.rawValue, forKey: layersKey)
+            captureJourneyAnchor()
+            applyFilter(animated: false)
+        }
+        if !pastOnly { collectionView.addSubview(filterBar) }
 
         configureBottomBar()
         collectionView.contentInset.bottom = 72
@@ -609,15 +624,18 @@ final class LedgerViewController: UIViewController {
             days: Array(Set(allRows.map(\.day))).sorted { ($0.year!, $0.month!, $0.day!) > ($1.year!, $1.month!, $1.day!) },
             hasMe: myParticipantId != nil
         )
+        filterBar.layers = ledger.isTrip ? layers : nil
         applySnapshot(shown, animated: animated)
     }
 
     private func applySnapshot(_ rows: [LedgerRow], animated: Bool = true) {
         if journey != nil, journeyScrollAnchor == nil, journeyRevealTarget == nil { captureJourneyAnchor() }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
-        snapshot.appendSections([.summary])
-        snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
-        let unprocessed = receipts.filter { $0.receipt.isUnprocessed }.map { Item.receipt($0.receipt.id) }
+        if !pastOnly {
+            snapshot.appendSections([.summary])
+            snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
+        }
+        let unprocessed = pastOnly ? [] : receipts.filter { $0.receipt.isUnprocessed }.map { Item.receipt($0.receipt.id) }
         if !unprocessed.isEmpty {
             snapshot.appendSections([.receipts])
             snapshot.appendItems(unprocessed, toSection: .receipts)
@@ -705,7 +723,7 @@ extension LedgerViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         if case .receipt = dataSource.itemIdentifier(for: indexPath) { return true }
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .expense, .linked, .plan, .idea, .emptyDay, .blankRun, .checklist: return true
+        case .expense, .linked, .plan, .idea, .emptyDay, .blankRun, .pastDays, .checklist: return true
         default: return false
         }
     }

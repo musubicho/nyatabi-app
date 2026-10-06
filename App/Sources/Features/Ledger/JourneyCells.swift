@@ -224,3 +224,22 @@ struct BlankRunView: View {
         .accessibilityIdentifier("journey-blank-run")
     }
 }
+
+struct PastDaysRow: View {
+    var title: String
+    var detail: String
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).font(.subheadline.weight(.semibold))
+                Text(verbatim: detail).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("journey-past-days")
+    }
+}

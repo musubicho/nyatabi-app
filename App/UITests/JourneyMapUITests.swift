@@ -67,8 +67,8 @@ final class JourneyMapUITests: XCTestCase {
     @MainActor func testDailyMapPreferenceSurvivesRelaunchAndKeepsDateEntry() {
         let app = launch()
         XCTAssertTrue(app.buttons["journey-mini-open-2026-10-13"].exists)
-        app.buttons["More"].tap()
-        app.buttons["Show Daily Maps"].tap()
+        app.buttons["journey-layers"].tap()
+        app.buttons["Daily Maps"].tap()
         XCTAssertFalse(app.buttons["journey-mini-open-2026-10-13"].exists)
         XCTAssertTrue(app.buttons["journey-day-map-2026-10-13"].exists)
         app.terminate()
@@ -78,8 +78,8 @@ final class JourneyMapUITests: XCTestCase {
         app.buttons["journey-day-map-2026-10-13"].tap()
         XCTAssertTrue(app.buttons["journey-map-date-2026-10-13"].waitForExistence(timeout: 10))
         closeMap(app)
-        app.buttons["More"].tap()
-        app.buttons["Show Daily Maps"].tap()
+        app.buttons["journey-layers"].tap()
+        app.buttons["Daily Maps"].tap()
         XCTAssertTrue(app.buttons["journey-mini-open-2026-10-13"].waitForExistence(timeout: 10))
         keep(app, "journey-maps-restored")
     }

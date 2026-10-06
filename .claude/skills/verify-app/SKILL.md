@@ -68,4 +68,6 @@ Composer: the text field's label is the hint (`Ask Agent…`), the send button i
 | App crashed | `ls -t ~/Library/Logs/DiagnosticReports/Nyatabi-*.ips \| head -1`, read `faultingThread` frames from the JSON body. |
 | Build says `'v26' is unavailable` | Package platforms use `.iOS("26.0")`, not `.v26`. |
 
+The sample dataset always has one in-progress trip, `大阪 · 在路上` (`DebugSeedLive.swift`): every sandbox launch moves its dates so today is day 3 of 5, with expenses on days 1–3 and plans later today, for checking the in-trip hero, Up next and Today on any date.
+
 Seed data lives in `App/Sources/Features/Debug/Seed/DebugSeed.swift`; bundle id `dev.innei.musubicho`; DB at the app's Application Support `ledger.sqlite` (sample dataset: `Sandbox/sandbox.sqlite`).

@@ -277,7 +277,7 @@ final class LedgerPageUITests: XCTestCase {
         let label = app.staticTexts["ledger-month"]
         XCTAssertTrue(label.waitForExistence(timeout: 5), "no month switcher")
         XCTAssertTrue(label.label.hasSuffix("\(month)月"), "month is \(label.label)")
-        XCTAssertFalse(app.buttons["month-next"].isEnabled, "next month is enabled on this month")
+        XCTAssertFalse(app.buttons["month-next"].exists, "next month is offered on this month")
         XCTAssertFalse(any(app, "label CONTAINS %@", "分账").exists, "a one-person ledger shows 分账")
 
         writeExpense(app, "35", "午饭", lastMonth: false)

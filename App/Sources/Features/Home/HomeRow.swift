@@ -81,7 +81,7 @@ struct HomeRow: Identifiable {
                 let zone = HomePicker.zone(of: ledger)
                 let monthStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: LedgerMonth(now, in: zone).range(in: zone))
                 row.month = Money(minor: monthStats.categories.reduce(0) { $0 + $1.total.minor }, currency: monthStats.currency)
-                row.monthShares = shares(monthStats.categories)
+                row.monthShares = shares(monthStats.categories.map { ($0.name, $0.total) })
                 row.todayItems = try Row.fetchAll(db, sql: """
                         SELECT e.merchant, e.currency, SUM(l.amountMinor) AS minor FROM expense e JOIN expenseLine l ON l.expenseId = e.id
                         WHERE e.ledgerId = ? AND e.deletedAt IS NULL AND e.occurredAt >= ? AND e.occurredAt < ?
@@ -93,10 +93,10 @@ struct HomeRow: Identifiable {
         }.sorted { ($0.lastActivity ?? $0.ledger.createdAt) > ($1.lastActivity ?? $1.ledger.createdAt) }
     }
 
-    private static func shares(_ categories: [LedgerStats.Category]) -> [Share] {
-        let spent = categories.filter { $0.total.minor > 0 }
-        var top = spent.prefix(3).map { Share(category: $0.name, amount: $0.total) }
-        let rest = spent.dropFirst(3).reduce(0) { $0 + $1.total.minor }
+    static func shares(_ totals: [(category: String, amount: Money)]) -> [Share] {
+        let spent = totals.filter { $0.amount.minor > 0 }.sorted { $0.amount.minor > $1.amount.minor }
+        var top = spent.prefix(3).map { Share(category: $0.category, amount: $0.amount) }
+        let rest = spent.dropFirst(3).reduce(0) { $0 + $1.amount.minor }
         guard rest > 0, let currency = top.first?.amount.currency else { return top }
         if let other = top.firstIndex(where: { $0.category == CategoryPresets.other }) {
             top[other].amount.minor += rest

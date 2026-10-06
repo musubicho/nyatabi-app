@@ -37,8 +37,20 @@ extension LedgerViewController {
     }
 
     func appendJourney(_ journey: Journey, to snapshot: inout NSDiffableDataSourceSnapshot<Section, Item>) {
-        appendChecklist(to: &snapshot)
+        if !pastOnly { appendChecklist(to: &snapshot) }
+        let cutoff = pastCutoff
+        var foldedPast = false
         for segment in blankSegments {
+            let isPast = cutoff.flatMap { cutoff in segment.firstDate.map { $0 < cutoff } } ?? false
+            if pastOnly, !isPast { continue }
+            if isPast, !pastOnly, !showsPastDays {
+                if !foldedPast {
+                    foldedPast = true
+                    snapshot.appendSections([.pastDays])
+                    snapshot.appendItems([.pastDays], toSection: .pastDays)
+                }
+                continue
+            }
             guard case .day(let day) = segment else {
                 if case .blank(let days) = segment, let first = days.first?.date {
                     snapshot.appendSections([.journeyBlank(first)])
@@ -48,19 +60,29 @@ extension LedgerViewController {
             }
             snapshot.appendSections([.journeyDay(day.date)])
             var items: [Item] = []
-            if showsDailyMaps, journeyMapModel.day(day.date)?.located.isEmpty == false { items.append(.journeyMap(day.date)) }
+            if layers.contains(.maps), journeyMapModel.day(day.date)?.located.isEmpty == false { items.append(.journeyMap(day.date)) }
+            let spending = layers.contains(.spending)
+            let shows = { [plans, layers] (id: EntityID) in plans[id].map { layers.contains(JourneyLayers.layer(for: $0.kind)) } ?? true }
+            let expense = { [rows] (id: EntityID) in rows[id]?.kind == .transfer ? Item.transfer(id) : .expense(id) }
             for entry in day.items {
                 switch entry {
-                case .plan(let id, let linked): items.append(.plan(id)); items += linked.map { .linked($0) }
-                case .expense(let id): items.append(rows[id]?.kind == .transfer ? .transfer(id) : .expense(id))
-                case .checkout(let id): items.append(.checkout(id))
-                case .arrival(let id): items.append(.arrival(id))
-                case .night(let id, let index, _): items.append(.night(id, index))
+                case .plan(let id, let linked):
+                    if shows(id) {
+                        items.append(.plan(id))
+                        if spending { items += linked.map { .linked($0) } }
+                    } else if spending {
+                        items += linked.map(expense)
+                    }
+                case .expense(let id): if spending { items.append(expense(id)) }
+                case .checkout(let id): if layers.contains(.lodging) { items.append(.checkout(id)) }
+                case .arrival(let id): if shows(id) { items.append(.arrival(id)) }
+                case .night(let id, let index, _): if layers.contains(.lodging) { items.append(.night(id, index)) }
                 }
             }
             if day.isBlank { items.append(.emptyDay(day.date)) }
             snapshot.appendItems(items, toSection: .journeyDay(day.date))
         }
+        guard !pastOnly else { return }
         snapshot.appendSections([.ideas])
         snapshot.appendItems(journey.ideas.map { .idea($0) }, toSection: .ideas)
     }
@@ -138,6 +160,10 @@ extension LedgerViewController {
                 .margins(.vertical, 10)
         case .checklist(let item):
             configureChecklistCell(cell, item)
+        case .pastDays:
+            guard let summary = pastDaysSummary else { cell.contentConfiguration = nil; return }
+            cell.contentConfiguration = UIHostingConfiguration { PastDaysRow(title: summary.title, detail: summary.detail) }
+                .margins(.vertical, 12)
         default:
             cell.contentConfiguration = nil
         }
@@ -154,6 +180,8 @@ extension LedgerViewController {
         case .blankRun(let date):
             expandedBlankRuns.formUnion(blankRun(startingOn: date)?.map(\.date) ?? [date])
             applyFilter()
+        case .pastDays:
+            navigationController?.pushViewController(LedgerViewController(ledger: ledger, pastOnly: true), animated: true)
         case .checklist(let item):
             selectChecklistItem(item)
         default:
@@ -163,9 +191,9 @@ extension LedgerViewController {
     }
 
     func positionJourneyOnce() {
-        guard !didPositionJourney, !filter.isActive, let journey, let start = ledger.startsOn, let end = ledger.endsOn else { return }
-        let today = LocalClock.string(Date(), in: TimeZone(identifier: journey.timeZone) ?? .current)
-        guard let target = journeyTarget ?? (start <= today && today <= end ? today : nil) else { didPositionJourney = true; return }
+        guard !didPositionJourney, !filter.isActive, journey != nil else { return }
+        guard let target = journeyTarget else { didPositionJourney = true; return }
+        if revealPastDay(target) { applyFilter(animated: false) }
         guard let section = dataSource.snapshot().indexOfSection(.journeyDay(target)) else { return }
         didPositionJourney = true
         collectionView.layoutIfNeeded()
@@ -183,6 +211,7 @@ extension LedgerViewController {
             journeyScrollAnchor = nil
             journeyRevealTarget = (date, planId)
             expandedBlankRuns.insert(date)
+            _ = revealPastDay(date)
             applyFilter(animated: false)
         }
         navigationController?.pushViewController(controller, animated: true)

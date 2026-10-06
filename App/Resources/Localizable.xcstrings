@@ -292,6 +292,22 @@
         }
       }
     },
+    "%@ per person": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1人あたり %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人均 %@"
+          }
+        }
+      }
+    },
     "%@ to %@ exchange rate": {
       "localizations": {
         "en": {
@@ -1103,6 +1119,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 项"
+          }
+        }
+      }
+    },
+    "%lld plans": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plan"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plans"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定 %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个计划"
           }
         }
       }
@@ -5628,6 +5678,22 @@
         }
       }
     },
+    "Daily Maps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日ごとの地図"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日地图"
+          }
+        }
+      }
+    },
     "Daily Plans": {
       "localizations": {
         "ja": {
@@ -5758,6 +5824,44 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %1$lld 天，共 %2$lld 天"
+          }
+        }
+      }
+    },
+    "Day %lld · Past": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld日目 · 過ぎた日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 天 · 已经过去"
+          }
+        }
+      }
+    },
+    "Days %lld–%lld · Past": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days %1$lld–%2$lld · Past"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld〜%2$lld日目 · 過ぎた日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld–%2$lld 天 · 已经过去"
           }
         }
       }
@@ -6534,6 +6638,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "每个旅行和账本各有一个对话。"
+          }
+        }
+      }
+    },
+    "Earlier days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これまでの日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前的日子"
+          }
+        }
+      }
+    },
+    "Earlier days averaged %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これまでの1日平均 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前几天日均 %@"
           }
         }
       }
@@ -12166,6 +12302,22 @@
         }
       }
     },
+    "Places": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行き先"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去处"
+          }
+        }
+      }
+    },
     "Places to Go": {
       "localizations": {
         "ja": {
@@ -12370,6 +12522,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "行程 · %lld 项"
+          }
+        }
+      }
+    },
+    "Prepaid": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前払い"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已预付"
           }
         }
       }
@@ -14846,6 +15014,22 @@
         }
       }
     },
+    "Show": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
+          }
+        }
+      }
+    },
     "Show All Day Places": {
       "localizations": {
         "ja": {
@@ -14858,22 +15042,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示当天全部地点"
-          }
-        }
-      }
-    },
-    "Show Daily Maps": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日ごとの地図を表示"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示每日地图"
           }
         }
       }
@@ -14906,6 +15074,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "在地图中查看"
+          }
+        }
+      }
+    },
+    "Show · %lld/%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show · %1$lld/%2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示 · %1$lld/%2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示 · %1$lld/%2$lld"
           }
         }
       }
@@ -15478,6 +15668,22 @@
         }
       }
     },
+    "Spending": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消费"
+          }
+        }
+      }
+    },
     "Spending per person": {
       "localizations": {
         "ja": {
@@ -15506,6 +15712,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本月消费"
+          }
+        }
+      }
+    },
+    "Spent today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天花了"
           }
         }
       }
@@ -17188,22 +17410,6 @@
         }
       }
     },
-    "Total spent · partial": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "支出合計 · 一部"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "累计消费 · 部分"
-          }
-        }
-      }
-    },
     "Track everyday spending too?": {
       "localizations": {
         "ja": {
@@ -17264,6 +17470,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "公共交通"
+          }
+        }
+      }
+    },
+    "Transport": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交通"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交通"
           }
         }
       }

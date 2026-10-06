@@ -2,6 +2,26 @@ import LedgerDomain
 import LedgerPersistence
 import UIKit
 
+struct JourneyLayers: OptionSet, Hashable {
+    let rawValue: Int
+
+    static let maps = JourneyLayers(rawValue: 1 << 0)
+    static let transport = JourneyLayers(rawValue: 1 << 1)
+    static let places = JourneyLayers(rawValue: 1 << 2)
+    static let lodging = JourneyLayers(rawValue: 1 << 3)
+    static let spending = JourneyLayers(rawValue: 1 << 4)
+    static let all: JourneyLayers = [.maps, .transport, .places, .lodging, .spending]
+
+    static var choices: [(JourneyLayers, String)] {
+        [(.maps, String(localized: "Daily Maps")), (.transport, String(localized: "Transport")), (.places, String(localized: "Places")),
+         (.lodging, String(localized: "Lodging")), (.spending, String(localized: "Spending"))]
+    }
+
+    static func layer(for kind: PlanKind) -> JourneyLayers {
+        kind.isTransport ? .transport : kind == .lodging ? .lodging : .places
+    }
+}
+
 final class ExpenseFilterBar: UIView {
     struct Options: Equatable {
         var members: [(id: EntityID, name: String)] = []
@@ -20,6 +40,8 @@ final class ExpenseFilterBar: UIView {
     var filter = ExpenseFilter() { didSet { if filter != oldValue { refresh() } } }
     var options = Options() { didSet { if options != oldValue { refresh() } } }
     var onChange: ((ExpenseFilter) -> Void)?
+    var layers: JourneyLayers? { didSet { if layers != oldValue { refresh() } } }
+    var onLayersChange: ((JourneyLayers) -> Void)?
 
     private let search = UISearchTextField()
     private let chips = UIStackView()
@@ -27,6 +49,7 @@ final class ExpenseFilterBar: UIView {
     private let categoryChip = ExpenseFilterBar.chip()
     private let dayChip = ExpenseFilterBar.chip()
     private let mineChip = ExpenseFilterBar.chip()
+    private let layersChip = ExpenseFilterBar.chip()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -46,7 +69,8 @@ final class ExpenseFilterBar: UIView {
         mineChip.showsMenuAsPrimaryAction = false
         mineChip.addAction(UIAction { [weak self] _ in self?.update { $0.mineOnly.toggle() } }, for: .primaryActionTriggered)
 
-        [memberChip, categoryChip, dayChip, mineChip].forEach(chips.addArrangedSubview)
+        layersChip.accessibilityIdentifier = "journey-layers"
+        [layersChip, memberChip, categoryChip, dayChip, mineChip].forEach(chips.addArrangedSubview)
         chips.spacing = Spacing.s
         chips.translatesAutoresizingMaskIntoConstraints = false
         let scroller = UIScrollView()
@@ -117,9 +141,16 @@ final class ExpenseFilterBar: UIView {
 
         if search.text != filter.query { search.text = filter.query }
 
+        layersChip.isHidden = layers == nil
+        if let layers {
+            let shown = JourneyLayers.choices.count { layers.contains($0.0) }
+            style(layersChip, title: layers == .all ? String(localized: "Show") : String(localized: "Show · \(shown)/\(JourneyLayers.choices.count)"), active: layers != .all, menu: true)
+            layersChip.menu = layersMenu(layers)
+        }
+
         let order = [memberChip, categoryChip, dayChip, mineChip]
         let selected = { (chip: UIButton) in chip.accessibilityTraits.contains(.selected) }
-        let arranged = order.filter(selected) + order.filter { !selected($0) }
+        let arranged = [layersChip] + order.filter(selected) + order.filter { !selected($0) }
         if chips.arrangedSubviews != arranged {
             for (index, chip) in arranged.enumerated() { chips.insertArrangedSubview(chip, at: index) }
         }
@@ -135,6 +166,18 @@ final class ExpenseFilterBar: UIView {
         }
         return menu(clearing: filter.payers.isEmpty && filter.consumers.isEmpty ? nil : { $0.payers = []; $0.consumers = [] },
                     [group(String(localized: "Paid By"), \.payers), group(String(localized: "Shared By"), \.consumers)])
+    }
+
+    private func layersMenu(_ layers: JourneyLayers) -> UIMenu {
+        UIMenu(children: JourneyLayers.choices.map { layer, title in
+            UIAction(title: title, attributes: .keepsMenuPresented, state: layers.contains(layer) ? .on : .off) { [weak self] _ in
+                guard let self, var current = self.layers else { return }
+                current.formSymmetricDifference(layer)
+                self.layers = current
+                onLayersChange?(current)
+                layersChip.contextMenuInteraction?.updateVisibleMenu { [weak self] _ in self?.layersChip.menu ?? UIMenu() }
+            }
+        })
     }
 
     private func categoryMenu() -> UIMenu {

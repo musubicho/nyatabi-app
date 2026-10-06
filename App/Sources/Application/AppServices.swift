@@ -46,6 +46,7 @@ enum AppServices {
             let store = openSandbox(in: dir.appending(path: "Sandbox"))
             try? DebugSeed.seedIfEmpty(store)
             try? store.setBillingAccess(proExpiresAt: .distantFuture)
+            try? DebugSeedLive.keepCurrent(store)
             return store
         }
         do {
