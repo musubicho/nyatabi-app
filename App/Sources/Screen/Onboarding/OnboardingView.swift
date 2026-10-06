@@ -19,8 +19,10 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let story: [(title: LocalizedStringKey, detail: LocalizedStringKey)] = [
-        ("Travel, and leave the money to me", "Plan, record and split — one ledger for the whole trip."),
-        ("Snap it, and it's recorded", "Snap the receipt; amount, merchant and category fill themselves in."),
+        ("Travel, and leave the money to me", "Bring Musubi along. Plan, record and split — just say it."),
+        ("Say it, and the plan's ready", "Tell Musubi where and for how long. Drop in a booking screenshot and the hotel slots in too."),
+        ("Snap it, and it's recorded", "Amount, merchant, who paid and how to split — Musubi reads it all. Got it wrong? Undo."),
+        ("Say it, and it's fixed", "No forms. Who's treating, who had the drinks — just tell Musubi."),
         ("No math when you're back", "Who paid what and who owes whom, every entry adds up."),
     ]
 
@@ -28,10 +30,10 @@ struct OnboardingView: View {
         GeometryReader { geo in
             let width = geo.size.width
             let progress = width > 0 ? offset / width : 0
-            let tilt = min(max(progress - 2, 0), 1)
+            let tilt = min(max(progress - CGFloat(story.count - 1), 0), 1)
             let captionTop = (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.56 - geo.safeAreaInsets.top + 96 * width / 390
             ZStack(alignment: .bottom) {
-                OnboardingScene(progress: progress, walking: walking, facingLeft: facingLeft, entered: entered, beat: beat, animatedBeat: animatedBeat)
+                OnboardingScene(progress: progress, last: story.count - 1, walking: walking, facingLeft: facingLeft, entered: entered, beat: beat, animatedBeat: animatedBeat)
                     .ignoresSafeArea()
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
@@ -51,6 +53,7 @@ struct OnboardingView: View {
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $page)
                 .scrollIndicators(.hidden)
+                .scrollEdgeEffectHidden(true, for: .top)
                 .scrollDismissesKeyboard(.interactively)
                 .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x } action: { old, new in
                     offset = new

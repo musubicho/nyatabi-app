@@ -2611,6 +2611,22 @@
         }
       }
     },
+    "Amount, merchant, who paid and how to split — Musubi reads it all. Got it wrong? Undo.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額、お店、誰が払って何人で割るか、むすびが読み取ります。違ったら取り消すだけ。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金额、商户、谁付的、几个人分，饭团自己看懂。记错了点撤销。"
+          }
+        }
+      }
+    },
     "An active Nyatabi Pro subscription is required to create or restore backups.": {
       "localizations": {
         "ja": {
@@ -2951,6 +2967,22 @@
         }
       }
     },
+    "Aya": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アヤ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阿雅"
+          }
+        }
+      }
+    },
     "Back Up Now": {
       "localizations": {
         "ja": {
@@ -3285,6 +3317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "预订"
+          }
+        }
+      }
+    },
+    "Bring Musubi along. Plan, record and split — just say it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびを連れて行こう。計画も記録も割り勘も、話しかけるだけ。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "带上饭团。规划、记账、分账，你说一句它就办好。"
           }
         }
       }
@@ -6594,6 +6642,22 @@
         }
       }
     },
+    "Drinks %@ · only 2": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お酒 %@ · 2人だけ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "酒水 %@ · 只算 2 人"
+          }
+        }
+      }
+    },
     "Each person's share": {
       "localizations": {
         "ja": {
@@ -7747,6 +7811,22 @@
         }
       }
     },
+    "Fushimi Inari · Nishiki Market": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伏見稲荷 · 錦市場"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伏见稻荷 · 锦市场"
+          }
+        }
+      }
+    },
     "Gamer": {
       "localizations": {
         "ja": {
@@ -8031,6 +8111,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "酒店"
+          }
+        }
+      }
+    },
+    "Hotel from your screenshot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクショから読み取ったホテル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从截图读到的酒店"
           }
         }
       }
@@ -8641,6 +8737,22 @@
         }
       }
     },
+    "Ken": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ケン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小林"
+          }
+        }
+      }
+    },
     "Kept in Cloud, downloads again when opened": {
       "localizations": {
         "ja": {
@@ -8706,6 +8818,22 @@
         }
       }
     },
+    "Kiyomizu-dera · Gion": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清水寺 · 祇園"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清水寺 · 祇园"
+          }
+        }
+      }
+    },
     "Kokeshi": {
       "localizations": {
         "ja": {
@@ -8718,6 +8846,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "木芥子"
+          }
+        }
+      }
+    },
+    "Kyoto for 3 days — Fushimi Inari on day 2": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都に3日間、2日目は伏見稲荷に行きたい"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都 3 天，第二天想去伏见稻荷"
+          }
+        }
+      }
+    },
+    "Kyoto, 3 days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都 3日間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都 3 日"
           }
         }
       }
@@ -10567,6 +10727,22 @@
         }
       }
     },
+    "No forms. Who's treating, who had the drinks — just tell Musubi.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォームはいりません。誰のおごりか、誰がお酒を飲んだか、むすびに伝えるだけ。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用翻表单。这顿谁请、酒谁喝了，直接告诉饭团。"
+          }
+        }
+      }
+    },
     "No iCloud backups found.": {
       "localizations": {
         "ja": {
@@ -11261,6 +11437,22 @@
         }
       }
     },
+    "Oct 12 – 15": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10月12日〜15日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10月12日 – 15日"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "ja": {
@@ -11433,6 +11625,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "饭团"
+          }
+        }
+      }
+    },
+    "Only Ken and I had the drinks": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お酒を飲んだのは私とケンだけ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "酒只有我和小林喝了"
           }
         }
       }
@@ -12398,6 +12606,22 @@
         }
       }
     },
+    "Plan suggestion": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定の提案"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程建议"
+          }
+        }
+      }
+    },
     "Plan the trip, snap receipts on the way, split costs when you're back": {
       "localizations": {
         "ja": {
@@ -12442,22 +12666,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "行程 · %@"
-          }
-        }
-      }
-    },
-    "Plan, record and split — one ledger for the whole trip.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "計画も記録も割り勘も、旅のあいだずっと一冊の帳簿で。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "规划、记账、分账，一本账本跟着你走完整趟旅行。"
           }
         }
       }
@@ -14032,6 +14240,22 @@
         }
       }
     },
+    "Rin": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小凛"
+          }
+        }
+      }
+    },
     "Room for everyday and every trip": {
       "localizations": {
         "ja": {
@@ -14308,6 +14532,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "在下面说一笔，比如「午饭 35」，或者拍张小票。"
+          }
+        }
+      }
+    },
+    "Say it, and it's fixed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "話すだけで、直せる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说一句，就改好"
+          }
+        }
+      }
+    },
+    "Say it, and the plan's ready": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "話すだけで、予定ができる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说一句，行程就排好"
           }
         }
       }
@@ -15532,22 +15788,6 @@
         }
       }
     },
-    "Snap the receipt; amount, merchant and category fill themselves in.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "レシートを撮れば、金額・お店・カテゴリが自動で入ります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小票拍下来，金额、商户、分类自动填好。"
-          }
-        }
-      }
-    },
     "Solo": {
       "localizations": {
         "ja": {
@@ -16392,6 +16632,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "说说去哪"
+          }
+        }
+      }
+    },
+    "Tell Musubi where and for how long. Drop in a booking screenshot and the hotel slots in too.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行き先と日数をむすびに伝えるだけ。予約のスクショを送れば、ホテルも予定に入ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想去哪、玩几天，告诉饭团。订单截图丢进来，酒店也排进去。"
           }
         }
       }
@@ -18838,6 +19094,22 @@
     },
     "YEARLY": {
       "shouldTranslate": false
+    },
+    "Yakiniku Hiro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "焼肉 弘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烧肉 弘"
+          }
+        }
+      }
     },
     "Yearly": {
       "localizations": {

@@ -8,14 +8,16 @@ struct OnboardingBeat: View {
 
     var body: some View {
         switch page {
-        case 1: ReceiptBeat(animated: animated, size: size, horizon: horizon)
-        case 2: SettleBeat(animated: animated, size: size, horizon: horizon)
+        case 1: PlanBeat(animated: animated, size: size, horizon: horizon)
+        case 2: ReceiptBeat(animated: animated, size: size, horizon: horizon)
+        case 3: TalkBeat(animated: animated, size: size, horizon: horizon)
+        case 4: SettleBeat(animated: animated, size: size, horizon: horizon)
         default: EmptyView()
         }
     }
 }
 
-private func yen(_ amount: Int) -> String {
+func yen(_ amount: Int) -> String {
     "¥" + amount.formatted()
 }
 
@@ -28,11 +30,12 @@ private struct ReceiptBeat: View {
     @State private var pulse = false
     @State private var flight = 0.0
     @State private var amount = 0
+    @State private var recorded = false
 
     var body: some View {
         let unit = size.width / 390
         let chipCenter = CGPoint(x: 100 * unit, y: 104 * unit)
-        let paw = CGPoint(x: size.width / 2 + 30 * unit, y: horizon - 40 * unit)
+        let paw = CGPoint(x: size.width / 2 + 17 * unit, y: horizon + 6 * unit)
         ZStack(alignment: .topLeading) {
             HStack(spacing: Spacing.m) {
                 IconTile(symbol: "doc.text", color: .accentColor)
@@ -52,6 +55,10 @@ private struct ReceiptBeat: View {
             .scaleEffect(chip ? (pulse ? 1.07 : 1) : 0.4)
             .opacity(chip ? 1 : 0)
             .position(chipCenter)
+            RecordedPill()
+                .scaleEffect(recorded ? 1 : 0.6, anchor: .leading)
+                .opacity(recorded ? 1 : 0)
+                .position(x: chipCenter.x + 8 * unit, y: chipCenter.y + 62 * unit)
             Image("state-receipt")
                 .resizable().scaledToFit()
                 .frame(width: 64 * unit)
@@ -63,15 +70,18 @@ private struct ReceiptBeat: View {
                 chip = true
                 flight = 1
                 amount = 1280
+                recorded = true
                 return
             }
             withAnimation(.spring(duration: 0.48, bounce: 0.4).delay(0.3)) { chip = true }
-            withAnimation(.linear(duration: 0.82).delay(0.9)) { flight = 1 }
-            try? await Task.sleep(for: .seconds(1.65))
+            withAnimation(.linear(duration: 0.82).delay(1.05)) { flight = 1 }
+            try? await Task.sleep(for: .seconds(1.9))
             withAnimation(.spring(duration: 0.42, bounce: 0.5)) { amount = 1280 }
             withAnimation(.easeOut(duration: 0.18)) { pulse = true }
             try? await Task.sleep(for: .seconds(0.18))
             withAnimation(.spring(duration: 0.3)) { pulse = false }
+            try? await Task.sleep(for: .seconds(0.35))
+            withAnimation(.spring(duration: 0.45, bounce: 0.35)) { recorded = true }
         }
     }
 }
@@ -174,5 +184,28 @@ private struct SettleBeat: View {
             .background(Color.cardBackground.opacity(0.85), in: Circle())
             .scaleEffect(stamped ? 1 : 2.2)
             .opacity(stamped ? 1 : 0)
+    }
+}
+
+private struct RecordedPill: View {
+    var body: some View {
+        HStack(spacing: Spacing.s) {
+            OnboardingAvatar()
+            HStack(spacing: Spacing.s) {
+                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Color.matcha)
+                Text("Recorded").font(.subheadline)
+                Text("Undo")
+                    .font(.footnote)
+                    .padding(.horizontal, Spacing.m)
+                    .padding(.vertical, Spacing.xs)
+                    .background(Color.pageBackground, in: Capsule())
+            }
+            .padding(.leading, Spacing.m)
+            .padding(.trailing, Spacing.xs + 2)
+            .padding(.vertical, Spacing.xs + 2)
+            .background(Color.cardBackground, in: Capsule())
+            .shadow(color: .black.opacity(0.1), radius: 10, y: 5)
+        }
+        .fixedSize()
     }
 }

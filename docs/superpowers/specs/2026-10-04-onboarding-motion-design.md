@@ -18,9 +18,11 @@
 
 | 页 | 景 | 标题（en 源 / zh-Hans） | 说明 | 小动作 |
 |---|---|---|---|---|
-| 1 | 早晨，富士 + 街景，猫坐行李箱 | Travel, and leave the money to me / 出门旅行，钱交给我 | Plan, record and split — one ledger for the whole trip. / 规划、记账、分账，一本账本跟着你走完整趟旅行。 | 开场入场 |
-| 2 | 街道，猫举手机 | Snap it, and it's recorded / 拍一下，就记好了 | Snap the receipt; amount, merchant and category fill themselves in. / 小票拍下来，金额、商户、分类自动填好。 | 小票飞进账本卡片 |
-| 3 | 傍晚，回家景物条 | No math when you're back / 回来不用算 | Who paid what and who owes whom, every entry adds up. / 谁付了多少、谁该还谁，一笔一笔都对得上。 | 头像 + 账单 + 「清」印章 |
+| 1 | 早晨，富士 + 街景，猫坐行李箱 | Travel, and leave the money to me / 出门旅行，钱交给我 | Bring Musubi along. Plan, record and split — just say it. | 开场入场 |
+| 2 | 街景右段 | Say it, and the plan's ready / 说一句，行程就排好 | Tell Musubi where and for how long… | 用户一句话 → 饭团出行程卡（D1、D2、截图读到的酒店） |
+| 3 | 车站（`onboarding-station`），猫举手机 | Snap it, and it's recorded / 拍一下，就记好了 | Amount, merchant, who paid and how to split… | 小票飞进卡片 → 「已记账 · 撤销」 |
+| 4 | 傍晚，居酒屋 | Say it, and it's fixed / 说一句，就改好 | No forms. Who's treating, who had the drinks… | 分账卡 → 「酒只有我和小林喝了」→ 金额重算 + 酒水标签 |
+| 5 | 夜晚（`onboarding-sky-night`），亮灯的家 | No math when you're back / 回来不用算 | Who paid what and who owes whom… | 头像 + 账单 + 「清」印章 |
 | 选择 | 镜头上抬，面板升起 | 现有 `WelcomeView` 文案 | | 面板元素依次进场 |
 
 文案按 AGENTS.md：代码里写英文，zh-Hans / ja 进 String Catalog，跑 `scripts/check-l10n.sh --sync` 到 `l10n ok`。
@@ -47,9 +49,9 @@
 
 | 层 | 系数 | 内容 |
 |---|---|---|
-| 天空 | 0.02 | 太阳每页下沉 28pt；第 2→3 段在同一张天空上叠暖色渐变变成傍晚（两张天空交叉淡入会出现两个太阳） |
+| 天空 | 0.02 | 太阳每页下沉 28pt；第 3→4 页叠暖色渐变变成傍晚，第 4→5 页淡入夜空（没有太阳，只有月亮） |
 | 远景 | 0.35 | 富士、云（云自身 9s 往返漂） |
-| 中景 | 0.7 | town 街景条；第 3 段接 `onboarding-home` |
+| 中景 | 0.85 | town → `onboarding-station` → `onboarding-home`；第 4–5 页压暗（colorMultiply） |
 | 路面 | 1.0 | 路面虚线、指示牌、邮筒 |
 | 前景 | 1.15 | 草丛，挡在猫前 |
 
@@ -57,8 +59,9 @@
 
 ### 猫
 
-- 固定在屏幕中央。滚动中 → `onboarding-cat-walk-1…4` 四帧步态循环，每帧 0.15s（起伏画在帧里，不再程序晃动）；停 → 坐箱子待机，呼吸 3pt / 2.8s。走 ↔ 坐之间播 4 帧过渡 `onboarding-cat-settle-1…4`（停步 → 转身 → 跳上箱子 → 落座，每帧 0.08s；起步时倒放），换图不做交叉淡化。引导和恢复页共用 `OnboardingCat`。
-- 往回滑时水平翻转。第 2 页停稳换 `cat-snap`。
+- 固定在屏幕中央。滚动中 → `onboarding-cat-walk-1…8` 八帧步态循环，每帧 0.1s（起伏画在帧里）；停 → 8 帧过渡 `onboarding-cat-settle-1…8`（停步 → 转身 → 放倒箱子 → 起跳 → 落座 → 挥旗，每帧 0.07s），再进 8 帧待机 `onboarding-cat-idle-1…8`（眨眼、甩尾、挥旗、歪头轮换，约 4.3s 一圈）。起步时倒放 settle（每帧 0.045s）。换图不做交叉淡化，不再程序呼吸。引导和恢复页共用 `OnboardingCat`。
+- 往回滑时水平翻转。第 2 页停稳：settle 落座后接 8 帧 `onboarding-cat-snap-1…8`（跳下箱子 → 掏手机 → 小票冒出 → 拍），停在第 8 帧；从这里起步倒放 snap 8→5 再接 settle 3→1。小票在 snap 第 8 帧后飞出（beat 内延迟 1.05s）。
+- walking 变化的那次渲染就从过渡第一帧开始（不等 onChange 记下时间），避免先闪一帧终态。
 
 ### 翻页
 
@@ -102,9 +105,10 @@
 | 资源 | 规格 | 内容 |
 |---|---|---|
 | `onboarding-home` | 透明 PNG，约 5.3:1（同 town） | 住宅小巷、红灯笼居酒屋，末尾一栋窗户亮暖灯 |
-| `onboarding-cat-walk-1…4` | 透明 PNG，一张 4 格 sprite sheet 切出，共用裁切框 | 侧面拖行李箱走路：着地 → 交叉 → 换腿着地 → 交叉 |
-| `onboarding-cat-snap` | 透明 PNG | 举手机拍小票 |
-| `onboarding-cat-settle-1…4` | 透明 PNG，与走路帧同一 130×140 画布；1–2 按走路比例，3–4 按坐姿比例，第 4 帧与 login-cat 对齐 | 走路到坐下的过渡 |
+| `onboarding-cat-walk-1…8` | 透明 PNG，@3x 390×500（宽 130pt，顶部留 80px 给跳跃），底线对齐 | 侧面拖行李箱走路，左右腿交替 |
+| `onboarding-cat-settle-1…8` | 同上；4–8 帧按箱子位置钉住 | 走路到坐上箱子 |
+| `onboarding-cat-idle-1…8` | 同上；按箱子与 settle-8 对齐 | 坐箱子待机小动作 |
+| `onboarding-cat-snap-1…8` | @3x 630×500（宽 210pt，左右各留 120px），按箱子钉住、按猫身高缩放 | 坐 → 跳下 → 举手机拍小票 |
 | `onboarding-sign` / `-post` / `-grass-a` / `-grass-b` | 透明 PNG | 指示牌、红色邮筒、两种草丛 |
 
 流程：
