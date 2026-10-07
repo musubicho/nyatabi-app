@@ -37,7 +37,9 @@ struct PaywallPageView: View {
                 ticket.overlay(alignment: .topTrailing) {
                     if stamped { PaywallStamp(text: page == .pro ? String(localized: "Pro active") : String(localized: "Credits added")) }
                 }
-                if page == .pro { if isPro { activePro } else { plans } }
+                if page == .pro {
+                    if isPro { ActiveProStub(expiresAt: model.status?.proExpiresAt) { managesSubscription = true }.padding(.top, Spacing.m) } else { plans }
+                }
                 if page == .chat, let debt = model.status?.chatDebt, debt > 0 {
                     Text("This purchase first covers earlier overage of \(debt.formatted(.percent))").font(.footnote).foregroundStyle(.secondary)
                 }
@@ -101,20 +103,6 @@ struct PaywallPageView: View {
             }
         }
         .accessibilityIdentifier(isYearly ? "paywall-yearly" : "paywall-monthly")
-    }
-
-    private var activePro: some View {
-        VStack(spacing: Spacing.s) {
-            Text("Nyatabi Pro is active").font(.headline)
-            if let date = model.status?.proExpiresAt {
-                Text("Renews or ends on \(date.formatted(date: .abbreviated, time: .omitted))").font(.footnote).foregroundStyle(.secondary)
-            }
-            Button("Manage Subscription") { managesSubscription = true }
-                .buttonStyle(.bordered).buttonBorderShape(.capsule)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(Spacing.l)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
     }
 
     private var shownNotice: PaywallNotice? {

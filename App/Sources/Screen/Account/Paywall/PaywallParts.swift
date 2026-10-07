@@ -261,6 +261,51 @@ struct PlanStub: View {
     }
 }
 
+struct ActiveProStub: View {
+    var expiresAt: Date?
+    var onManage: () -> Void
+
+    var body: some View {
+        Ticket(stroke: Color.kin.opacity(0.2), radius: 18) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(verbatim: "ACTIVE").font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
+                    .foregroundStyle(Color.kin)
+                Text("Nyatabi Pro is active").font(.headline)
+                if let expiresAt {
+                    Text("Renews or ends on \(expiresAt.formatted(date: .abbreviated, time: .omitted))").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.trailing, 44)
+            .padding(Spacing.m + 2)
+        } content: {
+            Button(action: onManage) {
+                HStack(spacing: Spacing.xs) {
+                    Text("Manage Subscription").fontWeight(.semibold)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
+                }
+                .font(.subheadline)
+                .foregroundStyle(Color.accentColor)
+                .padding(.horizontal, Spacing.m + 2)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+        .foregroundStyle(Color.primary)
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "checkmark").font(.system(size: 15, weight: .black))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 34, height: 34)
+                .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
+                .rotationEffect(.degrees(-14))
+                .opacity(0.9)
+                .padding(Spacing.s + 2)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 extension PlanStub {
     init(product: Product, isSelected: Bool) {
         self.init(yearly: isYearly(product), price: product.displayPrice,
