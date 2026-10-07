@@ -160,8 +160,6 @@ public enum BackupArchive {
             DELETE FROM contextRequest;
             DELETE FROM contextSession;
             DELETE FROM journeyMapCache;
-            DELETE FROM cloudExecutionOutbox;
-            DELETE FROM cloudPendingCancel;
             DELETE FROM backupRecovery;
             UPDATE agentRun SET status = 'interrupted', error = 'interrupted' WHERE status = 'running';
             UPDATE message SET status = 'failed', error = 'interrupted' WHERE status = 'streaming';

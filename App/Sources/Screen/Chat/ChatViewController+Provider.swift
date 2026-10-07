@@ -7,6 +7,7 @@ import UIKit
 
 extension ChatViewController {
     func openNotice() {
+        if editingMessage != nil { return endEdit() }
         if quotaExceeded, !composer.attachments.isEmpty || !BillingModel.shared.isPro {
             present(UIHostingController(rootView: ProStoreView(purchase: composer.attachments.isEmpty ? .pro : .credits) { [weak self] in
                 self?.session.cloud?.clearQuota()
@@ -77,6 +78,11 @@ extension ChatViewController {
             composer.notice = unavailable ?? quotaNotice ?? (completed ? String(localized: "Completed · Read-only analysis") : nil)
             composer.noticeAction = setupReason != nil ? String(localized: "Settings") : nil
             composer.isEnabled = unavailable == nil
+        }
+        if editingMessage != nil {
+            composer.notice = String(localized: "Editing · Sending replaces the reply below")
+            composer.noticeAction = String(localized: "Cancel")
+            composer.showsAttachments = false
         }
         if AISource.current == .lobehub {
             navigationItem.subtitle = "LobeHub · \(LobeHub.storedModel?.name ?? "LobeHub")"

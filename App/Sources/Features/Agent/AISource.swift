@@ -58,10 +58,8 @@ enum AISource: String, CaseIterable, Identifiable {
         return AgentSettingsViewController()
     }
 
-    static func cloudContext() -> CloudTurnContext {
-        let env = HarnessEnvironment(actorId: AppServices.store.actorId.description, locale: .reply)
-        return CloudTurnContext(locale: env.locale, timeZone: env.timeZone, actorId: AppServices.store.actorId,
-                                displayName: try? AppServices.store.profile()?.displayName)
+    static func cloudEnvironment() -> HarnessEnvironment {
+        HarnessEnvironment(actorId: AppServices.store.actorId.description, locale: .reply)
     }
 }
 

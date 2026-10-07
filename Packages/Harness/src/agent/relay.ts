@@ -7,8 +7,9 @@ export interface RelayTransport {
   url: string;
   token: string;
   runId: string;
-  actorId: string;
-  epoch: number;
+  conversationId: string;
+  turnId: string;
+  timeZone: string;
 }
 
 type WireEvent = Record<string, any>;
@@ -70,7 +71,7 @@ export function createRelayStream(transport: RelayTransport, fetch: typeof globa
         const response = await fetch(transport.url, {
           method: 'POST', signal: options?.signal,
           headers: { 'content-type': 'application/json', authorization: `Bearer ${transport.token}` },
-          body: JSON.stringify({ runId: transport.runId, actorId: transport.actorId, epoch: transport.epoch, kind, context,
+          body: JSON.stringify({ runId: transport.runId, conversationId: transport.conversationId, turnId: transport.turnId, timeZone: transport.timeZone, kind, context,
             maxTokens: options?.maxTokens ?? model.maxTokens, temperature: options?.temperature, reasoning: options?.reasoning }),
         });
         if (!response.ok || !response.body) {

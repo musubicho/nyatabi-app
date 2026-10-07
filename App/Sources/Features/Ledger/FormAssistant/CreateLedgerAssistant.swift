@@ -80,7 +80,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                     switch event {
                     case .ledgerDraft(let data), .planDraft(let data): try await self?.receive(try JSONDecoder().decode(Draft.self, from: data))
                     case .agent(let event): if case .segment(_, _, let segment) = event.kind { await self?.append(segment) }
-                    case .compaction: break
+                    case .compaction, .memoryUsed: break
                     }
                 })
                 session = runtime
@@ -118,13 +118,13 @@ final class FormAssistant<Draft: Decodable & Sendable> {
             do {
                 guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
                 try await AIPrivacy.shared.require()
-                let env = AISource.cloudContext()
+                let env = AISource.cloudEnvironment()
                 var frame: [String: Any] = [
                     "type": "ledgerForm.start", "text": text, "knowsMe": knowsMe, "kind": kind.rawValue, "trip": trip,
                     "images": images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] },
                     "form": try JSONSerialization.jsonObject(with: form),
                     "history": try JSONSerialization.jsonObject(with: cloudHistory),
-                    "env": ["locale": env.locale, "timeZone": env.timeZone, "actorId": env.actorId.description],
+                    "env": ["locale": env.locale, "timeZone": env.timeZone, "actorId": env.actorId],
                 ]
                 if let cloudHistorySignature { frame["historySignature"] = cloudHistorySignature }
                 var outcome: (String, String?) = ("aborted", nil)

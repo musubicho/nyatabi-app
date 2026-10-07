@@ -57,9 +57,6 @@ struct DeveloperView: View {
                     TileRow("AI Source", symbol: "sparkles", color: .accentColor)
                 }
                 .accessibilityIdentifier("ai-source")
-                .onChange(of: storedSource) { _, source in
-                    if source == .cloud { CloudImporter.shared.start(force: true) }
-                }
                 page("Local AI", nil, "cpu", .localAI)
                 Toggle(isOn: $sandbox) {
                     TileRow("Sample Dataset", symbol: "flask", color: .kin)

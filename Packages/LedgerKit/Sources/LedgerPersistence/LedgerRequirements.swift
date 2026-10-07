@@ -17,12 +17,6 @@ public struct CloudLedgerRead: Sendable {
     public var requirements: [LedgerRequirement]
 }
 
-public struct CloudExecutionCommand: Sendable {
-    public let seq: Int
-    public let epoch: Int
-    public let payload: Data
-}
-
 extension LedgerStore {
     /// Value and dependency identities are captured in one GRDB snapshot.
     public func cloudLedgerRead(method: String, arguments: Data) throws -> CloudLedgerRead {
@@ -63,39 +57,6 @@ extension LedgerStore {
             return CloudLedgerRead(value: try JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys]),
                                    requirements: requirements)
         }
-    }
-
-    public func stageCloudCommand(runId: String, seq: Int, epoch: Int, payload: Data) throws {
-        let text = String(decoding: payload, as: UTF8.self)
-        try writer.write { db in
-            if let prior = try Row.fetchOne(db, sql: "SELECT * FROM cloudExecutionOutbox WHERE runId = ? AND seq = ?", arguments: [runId, seq]) {
-                guard prior["epoch"] as Int == epoch, prior["payload"] as String == text else { throw AgentStoreError.identityConflict }
-                return
-            }
-            try db.execute(sql: "INSERT INTO cloudExecutionOutbox (runId, seq, epoch, payload) VALUES (?, ?, ?, ?)", arguments: [runId, seq, epoch, text])
-        }
-    }
-
-    public func pendingCloudCommands(runId: String) throws -> [CloudExecutionCommand] {
-        try writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM cloudExecutionOutbox WHERE runId = ? ORDER BY seq", arguments: [runId])
-                .map { CloudExecutionCommand(seq: $0["seq"], epoch: $0["epoch"], payload: Data(($0["payload"] as String).utf8)) }
-        }
-    }
-
-    public func acknowledgeCloudCommands(runId: String, through seq: Int) throws {
-        try writer.write { try $0.execute(sql: "DELETE FROM cloudExecutionOutbox WHERE runId = ? AND seq <= ?", arguments: [runId, seq]) }
-    }
-
-    public func setCloudCancelPending(runId: String, pending: Bool) throws {
-        try writer.write { db in
-            if pending { try db.execute(sql: "INSERT OR IGNORE INTO cloudPendingCancel (runId) VALUES (?)", arguments: [runId]) }
-            else { try db.execute(sql: "DELETE FROM cloudPendingCancel WHERE runId = ?", arguments: [runId]) }
-        }
-    }
-
-    public func pendingCloudCancels() throws -> [String] {
-        try writer.read { try String.fetchAll($0, sql: "SELECT runId FROM cloudPendingCancel") }
     }
 
     public func checkUploaded(_ requirements: [LedgerRequirement]) throws -> Bool {

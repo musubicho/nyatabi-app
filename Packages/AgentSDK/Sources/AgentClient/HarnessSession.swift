@@ -25,17 +25,20 @@ public enum HarnessEvent: Sendable {
     case ledgerDraft(Data)
     case planDraft(Data)
     case compaction(started: Bool)
+    case memoryUsed(Data)
 }
 
 public struct HarnessRelay: Codable, Sendable {
     public var url: String
     public var token: String
     public var runId: String
-    public var actorId: String
-    public var epoch: Int
+    public var conversationId: String
+    public var turnId: String
+    public var timeZone: String
 
-    public init(url: URL, token: String, runId: String, actorId: String, epoch: Int) {
-        self.url = url.absoluteString; self.token = token; self.runId = runId; self.actorId = actorId; self.epoch = epoch
+    public init(url: URL, token: String, runId: String, conversationId: String, turnId: String, timeZone: String) {
+        self.url = url.absoluteString; self.token = token; self.runId = runId; self.conversationId = conversationId; self.turnId = turnId
+        self.timeZone = timeZone
     }
 }
 
@@ -180,6 +183,8 @@ public actor HarnessSession {
             if let type = object?["type"] as? String, type == "ledger_draft" || type == "plan_draft" {
                 let draft = try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])
                 try await onEvent(type == "plan_draft" ? .planDraft(draft) : .ledgerDraft(draft))
+            } else if object?["type"] as? String == "memory_used" {
+                try await onEvent(.memoryUsed(try JSONSerialization.data(withJSONObject: object?["memories"] ?? [])))
             } else if let type = object?["type"] as? String, type == "compaction_start" || type == "compaction_end" {
                 try await onEvent(.compaction(started: type == "compaction_start"))
             } else {

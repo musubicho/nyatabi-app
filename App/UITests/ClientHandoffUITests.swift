@@ -25,25 +25,7 @@ final class ClientHandoffUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Retry"].exists)
         XCTAssertTrue(app.staticTexts.matching(identifier: "assistant-bubble").firstMatch.waitForExistence(timeout: 10))
     }
-    func testForegroundAndBackgroundHandoff() {
-        let app = launch()
-        send(app, "Hello! Tell me briefly what you can help with.", requireStreaming: false)
-        finish(app)
-        send(app, "Write a detailed Kyoto trip planning checklist with 20 numbered items, each with two practical examples.")
-        sleep(2)
-        XCUIDevice.shared.press(.home)
-        sleep(8)
-        app.activate()
-        finish(app)
-    }
-    func testRelaunchResumesTheSameConversation() {
-        var app = launch()
-        send(app, "Write a detailed Okinawa trip planning checklist with 20 numbered items, each with two practical examples.")
-        sleep(2)
-        app.terminate()
-        app = launch()
-        finish(app)
-    }
+
     func testLedgerProposalReadsLocalFactsAndCanBeAccepted() {
         let app = launch("open-ledger-chat:日本旅行 2026.09")
         send(app, "Record a new lunch at Handoff Cafe, 1200 JPY, paid by innei, split equally among everyone.", requireStreaming: false)
@@ -61,22 +43,28 @@ final class ClientHandoffUITests: XCTestCase {
         accept.tap()
         XCTAssertTrue(app.descendants(matching: .any)["receipt-handled"].waitForExistence(timeout: 20))
     }
-    func testAnUnsyncedLocalChangeIsUploadedBeforeTheCloudTakesOver() {
-        let app = launch("open-ledger-chat:日本旅行 2026.09", holdSync: true)
-        send(app, "Record a new lunch at Upload Cafe, 1800 JPY, paid by innei, split equally among everyone.", requireStreaming: false)
-        let accept = app.buttons["proposal-accept"].firstMatch
-        XCTAssertTrue(accept.waitForExistence(timeout: 120))
-        XCTAssertTrue(app.buttons["Stop"].waitForNonExistence(timeout: 120))
-        accept.tap()
-        XCTAssertTrue(accept.waitForNonExistence(timeout: 15))
-        send(app, "Look up the Upload Cafe lunch, then write a detailed 15-item budget review of this trip with one practical tip per item.")
-        sleep(1)
-        XCUIDevice.shared.press(.home)
-        sleep(45)
-        app.activate()
-        XCTAssertFalse(app.staticTexts["Waiting for this device to sync…"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["Stop"].exists)
-        XCTAssertFalse(app.buttons["Retry"].exists)
+    func testEditingAndRetryingTheLastMessageReplaceItsReply() {
+        let app = launch()
+        send(app, "In one sentence, what is fun in Kyoto?", requireStreaming: false)
+        finish(app)
+        let kyoto = app.staticTexts["In one sentence, what is fun in Kyoto?"]
+        XCTAssertTrue(kyoto.waitForExistence(timeout: 10))
+        kyoto.press(forDuration: 1.2)
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.staticTexts["Editing · Sending replaces the reply below"].waitForExistence(timeout: 5))
+        let field = app.textViews.firstMatch
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "In one sentence, what is fun in Osaka?")
+        app.buttons["Send to Musubi"].tap()
+        finish(app)
+        let osaka = app.staticTexts["In one sentence, what is fun in Osaka?"]
+        XCTAssertTrue(osaka.waitForExistence(timeout: 10))
+        XCTAssertFalse(kyoto.exists, "the edited message still shows its old text")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "In one sentence, what is fun in Osaka?")).count, 1)
+        osaka.press(forDuration: 1.2)
+        app.buttons["Retry"].tap()
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 20))
+        finish(app)
+        XCTAssertTrue(osaka.exists)
     }
-
 }

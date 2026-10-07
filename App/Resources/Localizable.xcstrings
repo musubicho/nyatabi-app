@@ -4973,6 +4973,7 @@
       }
     },
     "Continuing in Cloud…": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -5004,6 +5005,22 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拷贝"
+          }
+        }
+      }
+    },
     "Copied usage as JSON": {
       "localizations": {
         "ja": {
@@ -5016,6 +5033,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已将用量复制为 JSON"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝"
           }
         }
       }
@@ -6815,6 +6848,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在表单里改"
+          }
+        }
+      }
+    },
+    "Editing · Sending replaces the reply below": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集中 · 送信すると下の返信が置き換わります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在编辑 · 发送后会替换下面的回复"
           }
         }
       }
@@ -13760,6 +13809,22 @@
         }
       }
     },
+    "Remove and Send": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除して送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除并发送"
+          }
+        }
+      }
+    },
     "Remove photo from %@": {
       "localizations": {
         "ja": {
@@ -13852,6 +13917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "替换本机数据并恢复"
+          }
+        }
+      }
+    },
+    "Replace this reply?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信を置き換えますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要替换这条回复吗？"
           }
         }
       }
@@ -14805,6 +14886,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择要清理的缓存"
+          }
+        }
+      }
+    },
+    "Select Text": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキストを選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文本"
           }
         }
       }
@@ -16990,6 +17087,38 @@
         }
       }
     },
+    "The reply and its cards will be removed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信とカードは削除されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条回复和它的卡片会被移除。"
+          }
+        }
+      }
+    },
+    "The reply and its cards will be removed. Expenses you already recorded stay in the ledger.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信とカードは削除されます。記録済みの支出は帳簿に残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条回复和它的卡片会被移除。已经记下的支出会保留在账本里。"
+          }
+        }
+      }
+    },
     "The settlement currency changed. Please confirm this expense again.": {
       "localizations": {
         "ja": {
@@ -18693,6 +18822,7 @@
       }
     },
     "Waiting for this device to sync…": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {

@@ -216,7 +216,6 @@ final class AccountModel {
         try Task.checkCancellation()
         guard !AppServices.isRestoring else { throw CancellationError() }
         await AppServices.startSyncIfNeeded()
-        await CloudImporter.shared.start(force: true)
         await BillingModel.shared.refresh()
     }
 

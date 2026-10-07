@@ -47,7 +47,7 @@ final class RecentChatsView: UIView {
     required init?(coder: NSCoder) { nil }
 
     func observe() {
-        let source: ConversationSource = AISource.isCloud ? .cloud : .local
+        let source = ConversationSource.local
         guard source != observedSource else { return }
         observedSource = source
         let ledgerId: EntityID? = if case .ledger(let id) = mode { id } else { nil }

@@ -70,7 +70,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppServices.startSyncIfNeeded()
         Task { await BackupModel.shared.start() }
         guard !AppServices.needsDataRecovery else { return }
-        if let response = connectionOptions.notificationResponse { PushNotifications.shared.receive(response) }
         let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL
         let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? false
         #if DEBUG
@@ -110,7 +109,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
             await BackupModel.shared.start()
             await PushNotifications.shared.refresh()
-            await PushNotifications.shared.openPending()
         }
     }
 
@@ -120,21 +118,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
             await AppServices.sync.syncAll()
             await AccountModel.resume()
-            guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
-            if (try? AppServices.store.backupRecoveryPending()) == false, let token = AISource.sessionToken, await AIPrivacy.shared.allowsCloud() {
-                await CloudExecution.resumeAll(store: AppServices.store, relay: AppServices.relay, socket: AppServices.agentSocket,
-                                               sync: AppServices.sync, token: token)
-            }
         }
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
-        let background = BackgroundTask(name: "cloud-handoff")
+        let background = BackgroundTask(name: "backup")
         Task {
             await connection?.value
             await BackupModel.shared.start()
-            await CloudExecution.enteredBackground()
             background.end()
         }
     }

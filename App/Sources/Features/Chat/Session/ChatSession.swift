@@ -37,7 +37,7 @@ final class ChatSession {
     }
 
     var conversation: Conversation { runner.conversation }
-    var cloud: CloudChat? { (runner as? CloudRunner)?.chat }
+    var cloud: CloudAgent? { (runner as? DeviceRunner)?.cloud }
     var isStreaming: Bool { runner.isRunning }
     var status: AgentStatus? {
         guard let status = runner.status else { return nil }
@@ -76,9 +76,8 @@ final class ChatSession {
         let location: @MainActor @Sendable () async -> UserLocationContext = { [hooks] in
             await hooks.location?() ?? UserLocationContext(status: .unavailable)
         }
-        if AISource.isCloud { return try CloudRunner(scope: scope, defaultTargetId: defaultTargetId, requestLocation: location) }
-        return try DeviceRunner(scope: scope, defaultTargetId: defaultTargetId, store: store, requestLocation: location,
-                                report: { [hooks] in hooks.runError?($0) })
+        return try DeviceRunner(scope: scope, defaultTargetId: defaultTargetId, store: store, cloud: AISource.isCloud ? CloudAgent(store: store) : nil,
+                                requestLocation: location, report: { [hooks] in hooks.runError?($0) })
     }
 
     private func bind() {
@@ -91,7 +90,7 @@ final class ChatSession {
     }
 
     func followSource() throws {
-        guard fake == nil, AISource.isCloud != (runner is CloudRunner), !isStreaming else { return }
+        guard fake == nil, AISource.isCloud != (cloud != nil), !isStreaming else { return }
         runner = try Self.makeRunner(scope: scope, defaultTargetId: defaultTargetId, store: store, hooks: hooks)
         bind()
         onConversationChange?()
@@ -137,6 +136,12 @@ final class ChatSession {
     func retry(_ assistant: Message) throws {
         try requireAvailable()
         try runner.retry(assistant)
+    }
+
+    func restart(_ user: Message, text: String? = nil) throws {
+        try requireAvailable()
+        try followSource()
+        try runner.restart(user, text: text)
     }
 
     func stop() {

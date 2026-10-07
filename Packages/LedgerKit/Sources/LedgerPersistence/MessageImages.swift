@@ -101,17 +101,6 @@ extension LedgerStore {
         }
     }
 
-    public func saveDownloadedImage(id: EntityID, data: Data) throws {
-        return try withFiles {
-            try writer.read { db in
-                guard let row = try Row.fetchOne(db, sql: "SELECT byteCount, sha256 FROM messageImage WHERE id = ? AND removedAt IS NULL", arguments: [id.description]),
-                      data.count == row["byteCount"] as Int, MessageImageFile.sha256(data) == row["sha256"] as String else { throw AgentStoreError.invalidMessage }
-            }
-            try MessageImageFile.write(attachmentDirectory, id: id.description, data: data)
-            try markFilesChanged()
-        }
-    }
-
     public func deleteImages(ids: [EntityID]) throws {
         return try withFiles {
             try writer.write { db in

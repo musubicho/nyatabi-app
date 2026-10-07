@@ -78,21 +78,3 @@ final class FakeAgentServer: @unchecked Sendable {
         lock.withLock { script }(frame, connection)
     }
 }
-
-func waitUntil(isolation: isolated (any Actor)? = #isolation, _ condition: () async -> Bool) async throws {
-    for _ in 0..<400 {
-        if await condition() { return }
-        try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("condition never became true")
-}
-
-func event(_ runId: String, _ seq: Int, _ event: [String: Any]) -> [String: Any] {
-    ["type": "run.event", "runId": runId, "seq": seq, "event": event]
-}
-
-func settled(_ runId: String, _ seq: Int, supersededBy: String? = nil) -> [String: Any] {
-    var frame: [String: Any] = ["type": "run.settled", "runId": runId, "seq": seq, "result": ["status": "complete"]]
-    frame["supersededBy"] = supersededBy
-    return frame
-}

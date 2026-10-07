@@ -219,7 +219,6 @@ final class AIPrivacy {
         pending?.cancel()
         cloudKey = nil
         for cancel in Array(cancellations.values) { cancel() }
-        CloudExecution.cancelAllLocal()
     }
 }
 

@@ -15,12 +15,6 @@ public struct UserLocationContext: Codable, Equatable, Sendable {
             self.name = name; self.address = address; self.category = category
             self.latitude = latitude; self.longitude = longitude; self.distanceM = distanceM; self.url = url
         }
-
-        var socketValue: [String: any Sendable] {
-            var value: [String: any Sendable] = ["name": name, "latitude": latitude, "longitude": longitude, "distanceM": distanceM]
-            value["address"] = address; value["category"] = category; value["url"] = url
-            return value
-        }
     }
 
     public var status: Status
@@ -33,13 +27,4 @@ public struct UserLocationContext: Codable, Equatable, Sendable {
     public var fetchedAt: Double?
 
     public init(status: Status) { self.status = status }
-
-    public var socketValue: [String: any Sendable] {
-        var value: [String: any Sendable] = ["status": status.rawValue]
-        value["latitude"] = latitude; value["longitude"] = longitude
-        value["accuracyM"] = accuracyM; value["capturedAt"] = capturedAt
-        value["nearbyPlaces"] = nearbyPlaces?.map(\.socketValue)
-        value["radiusM"] = radiusM; value["fetchedAt"] = fetchedAt
-        return value
-    }
 }

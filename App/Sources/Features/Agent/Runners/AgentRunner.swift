@@ -39,6 +39,7 @@ protocol AgentRunner: AnyObject {
     func send(_ text: String, images: [AgentImage]) throws -> EntityID
     func recognizeReceipt(_ receipt: ReceiptStatus) throws
     func retry(_ assistant: Message) throws
+    func restart(_ user: Message, text: String?) throws
     func stop()
     func shutdown() async
     func resume()
@@ -105,5 +106,6 @@ final class FakeRunner: AgentRunner {
 
     func recognizeReceipt(_ receipt: ReceiptStatus) throws {}
     func retry(_ assistant: Message) throws {}
+    func restart(_ user: Message, text: String?) throws { throw AgentStoreError.cannotResume }
     func stop() { task?.cancel() }
 }

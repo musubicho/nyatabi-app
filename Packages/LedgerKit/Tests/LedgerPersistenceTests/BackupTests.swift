@@ -23,9 +23,6 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     let conversation = try store.openConversation(ledgerId: ledger.id)
     let run = try store.beginAgentRun(conversationId: conversation.id, text: "Keep this", images: [AgentImage(mimeType: "image/jpeg", data: Data([7, 8]))])
     try store.setBillingAccess(proExpiresAt: .distantFuture)
-    try store.writer.write { db in
-        try db.execute(sql: "INSERT INTO cloudExecutionOutbox VALUES (?, 1, 1, '{}'); INSERT INTO cloudPendingCancel VALUES (?)", arguments: [run.run.id.description, run.run.id.description])
-    }
     try store.markShared(ledgerId: ledger.id)
     let actions = try store.pendingActions(ledgerId: ledger.id, limit: 100)
     try store.markUploaded(actions.enumerated().map { ($0.element.id, Int64($0.offset + 1)) })
@@ -42,9 +39,6 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     #expect(try copy.receiptImages(id: receipt.id, original: false) == [Data([4, 5]), Data([9])])
     #expect(try copy.messagePhotos(messageId: run.run.userMessageId).first?.data == Data([7, 8]))
     #expect(try !copy.hasProAccess())
-    #expect(try copy.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM cloudExecutionOutbox") } == 0)
-    #expect(try copy.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM cloudPendingCancel") } == 0)
-    #expect(try store.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM cloudExecutionOutbox") } == 1)
     #expect(try copy.profile()?.displayName == "Alice")
     #expect(try copy.backupRecoveryPending())
     #expect(throws: BackupError.self) { try copy.finishBackupRecovery(accountId: "bob") }

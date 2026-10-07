@@ -10,7 +10,7 @@ test('relayed toolcall deltas carry partially parsed arguments', async () => {
     { type: 'toolcall_delta', contentIndex: 0, delta: 'son","amount":"12' },
   ];
   const body = wire.map(event => `data: ${JSON.stringify(event)}\n`).join('');
-  const relay = createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'r', actorId: 'a', epoch: 1 },
+  const relay = createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'r', conversationId: 'c', turnId: 'u', timeZone: 'UTC' },
     async () => new Response(body), 'turn');
   const model = { api: 'openai-completions', provider: 'openai', id: 'fixture', maxTokens: 256 } as Model<'openai-completions'>;
   const deltas: unknown[] = [];
@@ -18,4 +18,14 @@ test('relayed toolcall deltas carry partially parsed arguments', async () => {
     if (event.type === 'toolcall_delta') deltas.push((event.partial.content[0] as { arguments: unknown }).arguments);
   }
   assert.deepEqual(deltas, [{ merchant: 'Law' }, { merchant: 'Lawson', amount: '12' }]);
+});
+
+test('relay requests name the run, conversation and turn instead of an execution lease', async () => {
+  let sent: Record<string, unknown> = {};
+  const relay = createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'r', conversationId: 'c', turnId: 'u', timeZone: 'Asia/Tokyo' },
+    async (_, init) => { sent = JSON.parse(String(init?.body)); return new Response('data: {"type":"done","reason":"stop","message":{"role":"assistant","content":[]}}\n'); }, 'turn');
+  const model = { api: 'openai-completions', provider: 'openai', id: 'fixture', maxTokens: 256 } as Model<'openai-completions'>;
+  for await (const _ of await relay(model, { messages: [] })) {}
+  assert.deepEqual([sent.runId, sent.conversationId, sent.turnId, sent.timeZone, sent.kind], ['r', 'c', 'u', 'Asia/Tokyo', 'turn']);
+  assert.equal('actorId' in sent || 'epoch' in sent, false);
 });

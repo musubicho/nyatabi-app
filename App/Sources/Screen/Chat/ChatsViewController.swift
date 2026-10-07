@@ -33,7 +33,7 @@ final class ChatsViewController: UICollectionViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        observation = AppServices.store.observeRecentConversations(source: AISource.isCloud ? .cloud : .local, limit: 200).start(
+        observation = AppServices.store.observeRecentConversations(source: .local, limit: 200).start(
             in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] chats in
                 guard let self else { return }
                 self.chats = chats

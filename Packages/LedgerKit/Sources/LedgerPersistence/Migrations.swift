@@ -304,6 +304,16 @@ enum Migrations {
         migrator.registerMigration("usage-prompt-v1") { db in
             try db.execute(sql: "ALTER TABLE usage ADD COLUMN prompt TEXT")
         }
+        // Mirrored Cloud chats have no local transcript, so they cannot continue on the phone.
+        migrator.registerMigration("stateless-cloud-v1", foreignKeyChecks: .immediate) { db in
+            try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
+            try db.execute(sql: """
+                DELETE FROM receiptInput WHERE messageId IN (SELECT m.id FROM message m JOIN conversation c ON c.id = m.conversationId WHERE c.source = 'cloud');
+                DELETE FROM conversation WHERE source = 'cloud';
+                DROP TABLE cloudExecutionOutbox;
+                DROP TABLE cloudPendingCancel;
+                """)
+        }
         return migrator
     }
 

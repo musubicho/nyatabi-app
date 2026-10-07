@@ -15,6 +15,7 @@ final class DeviceRunner: AgentRunner {
     private let store: LedgerStore
     private let requestLocation: @MainActor @Sendable () async -> UserLocationContext
     private let report: (String) -> Void
+    let cloud: CloudAgent?
     private var task: Task<Void, Never>?
     private var runtime: HarnessSession?
     private var currentRunId: EntityID?
@@ -23,9 +24,10 @@ final class DeviceRunner: AgentRunner {
     private var toolName: String?
     private var compacting = false
 
-    init(scope: ChatScope, defaultTargetId: EntityID?, store: LedgerStore,
+    init(scope: ChatScope, defaultTargetId: EntityID?, store: LedgerStore, cloud: CloudAgent? = nil,
          requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext, report: @escaping (String) -> Void) throws {
         self.scope = scope
+        self.cloud = cloud
         self.defaultTargetId = defaultTargetId
         self.store = store
         self.requestLocation = requestLocation
@@ -74,6 +76,11 @@ final class DeviceRunner: AgentRunner {
         if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true) }
     }
 
+    func restart(_ user: Message, text: String?) throws {
+        guard task == nil else { throw AgentStoreError.busy }
+        run(try store.restartTurn(conversationId: conversation.id, userMessageId: user.id, text: text))
+    }
+
     func stop() { task?.cancel() }
 
     func shutdown() async {
@@ -85,34 +92,46 @@ final class DeviceRunner: AgentRunner {
     private func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
         let runId = prepared.run.id
         currentRunId = runId
-        task = Task { [self, store, conversation, scope, defaultTargetId, requestLocation] in
+        task = Task { [self, store, conversation, scope, defaultTargetId, requestLocation, cloud] in
             let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
             defer { AIPrivacy.shared.unregister(permission) }
             var status: AgentRunStatus = .failed
             var errorText: String?
             do {
-                let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
-                let runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: { target, method, arguments in
+                let ports: HarnessSession.Ports = { target, method, arguments in
                     if target == "location", method == "request" {
                         return try JSONEncoder().encode(await requestLocation())
                     }
+                    if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId, ledgerId: scope.ledger?.id) {
+                        return answer
+                    }
                     return try store.harnessCall(target: target, method: method, arguments: arguments)
-                }, onUsage: { record in
-                    guard DeveloperMode.isEnabled else { return }
-                    try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
-                                           cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
-                                           requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
-                                           requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
-                                           costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
-                                           prompt: record.prompt.map(UsagePrompt.withoutSystem))
-                }, onEvent: { [weak self] event in
+                }
+                let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in
                     guard let self else { throw CancellationError() }
                     switch event {
                     case .agent(let agentEvent): try await self.handleEvent(agentEvent)
                     case .compaction(let started): await self.setCompacting(started)
+                    case .memoryUsed(let memories): await cloud?.memoriesUsed(memories)
                     case .ledgerDraft, .planDraft: break
                     }
-                })
+                }
+                let runtime: HarnessSession
+                if let cloud {
+                    runtime = try await cloud.session(runId: runId, conversationId: conversation.id, turnId: prepared.run.userMessageId, ports: ports, onEvent: onEvent)
+                } else {
+                    let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
+                    runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: ports,
+                                                 onUsage: { record in
+                        guard DeveloperMode.isEnabled else { return }
+                        try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
+                                               cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
+                                               requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
+                                               requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
+                                               costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
+                                               prompt: record.prompt.map(UsagePrompt.withoutSystem))
+                    }, onEvent: onEvent)
+                }
                 self.runtime = runtime
                 let harnessScope: HarnessScope = switch scope {
                 case .ledger(let ledger): .ledger(id: ledger.id.description)
@@ -136,6 +155,7 @@ final class DeviceRunner: AgentRunner {
             }
             await runtime?.close()
             runtime = nil
+            if let cloud, let text = errorText { errorText = cloud.failure(text) }
             LocalAgent.recover(from: errorText)
             do {
                 try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
@@ -143,6 +163,10 @@ final class DeviceRunner: AgentRunner {
                 try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
                                           error: error.localizedDescription)
                 report(String(localized: "Couldn't save this reply: \(error.localizedDescription)"))
+            }
+            if let cloud {
+                let run = prepared.run, ledgerId = scope.ledger?.id, final = status
+                Task { await cloud.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId) }
             }
             currentRunId = nil
             task = nil

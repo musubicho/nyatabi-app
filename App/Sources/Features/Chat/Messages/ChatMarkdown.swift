@@ -1,5 +1,4 @@
-import Foundation
-import SwiftUI
+import UIKit
 
 enum ChatMarkdownBlock {
     case text(AttributedString)
@@ -7,7 +6,7 @@ enum ChatMarkdownBlock {
     case item(marker: String, depth: Int, text: AttributedString)
     case quote(AttributedString)
     case code(String)
-    case table(alignments: [HorizontalAlignment], rows: [[AttributedString]])
+    case table(alignments: [NSTextAlignment], rows: [[AttributedString]])
     case rule
 
     static func parse(_ markdown: String) -> [ChatMarkdownBlock] {
@@ -82,66 +81,11 @@ enum ChatMarkdownBlock {
 }
 
 private extension PresentationIntent.TableColumn {
-    var horizontal: HorizontalAlignment {
+    var horizontal: NSTextAlignment {
         switch alignment {
         case .center: .center
-        case .right: .trailing
-        default: .leading
-        }
-    }
-}
-
-struct ChatMarkdownView: View {
-    var blocks: [ChatMarkdownBlock]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            ForEach(blocks.indices, id: \.self) { index in
-                view(for: blocks[index])
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func view(for block: ChatMarkdownBlock) -> some View {
-        switch block {
-        case .text(let text):
-            Text(text)
-        case .heading(let text):
-            Text(text).font(.headline)
-        case .item(let marker, let depth, let text):
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(marker).monospacedDigit().foregroundStyle(.secondary)
-                Text(text)
-            }
-            .padding(.leading, CGFloat(depth) * 16)
-        case .quote(let text):
-            Text(text)
-                .foregroundStyle(.secondary)
-                .padding(.leading, 10)
-                .overlay(alignment: .leading) { Capsule().fill(.secondary.opacity(0.5)).frame(width: 3) }
-        case .code(let code):
-            Text(code.hasSuffix("\n") ? String(code.dropLast()) : code)
-                .font(.callout.monospaced())
-                .padding(.horizontal, 10)
-                .padding(.vertical, Spacing.s)
-                .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        case .table(let alignments, let rows):
-            Grid(alignment: .leading, horizontalSpacing: Spacing.m, verticalSpacing: 6) {
-                ForEach(rows.indices, id: \.self) { row in
-                    GridRow {
-                        ForEach(rows[row].indices, id: \.self) { column in
-                            Text(rows[row][column])
-                                .fontWeight(row == 0 ? .semibold : nil)
-                                .gridColumnAlignment(alignments.indices.contains(column) ? alignments[column] : .leading)
-                        }
-                    }
-                    if row == 0, rows.count > 1 { Divider() }
-                }
-            }
-            .font(.subheadline)
-        case .rule:
-            Divider()
+        case .right: .right
+        default: .left
         }
     }
 }

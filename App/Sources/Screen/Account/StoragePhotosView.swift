@@ -129,15 +129,8 @@ struct StoragePhotosView: View {
         let store = AppServices.store
         do {
             switch kind {
-            case .local: try store.deleteImages(ids: ids)
+            case .local, .cloud: try store.deleteImages(ids: ids)
             case .receipts: try store.deleteReceiptOriginals(ids: ids)
-            case .cloud:
-                guard let token = AISource.sessionToken else { return }
-                for start in stride(from: 0, to: ids.count, by: 100) {
-                    let deleted = try await AppServices.relay.deleteImages(sessionToken: token, ids: Array(ids[start..<min(start + 100, ids.count)]))
-                    try store.deleteImages(ids: deleted)
-                }
-                await BillingModel.shared.refresh()
             }
             error = nil
             selected = []

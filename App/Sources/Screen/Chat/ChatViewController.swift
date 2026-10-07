@@ -16,7 +16,9 @@ final class ChatViewController: UIViewController {
     enum PlaceLookup { case searching, candidates([Candidate]) }
 
     let session: ChatSession
-    private var messages: [EntityID: Message] = [:]
+    private(set) var messages: [EntityID: Message] = [:]
+    var editingMessage: Message?
+    var draftBeforeEdit = ""
     private var observation: AnyDatabaseCancellable?
     private var ledgerObservation: AnyDatabaseCancellable?
     private var collectionView: ChatCollectionView!
@@ -26,7 +28,7 @@ final class ChatViewController: UIViewController {
     private var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
     private var revisingCard: EntityID?
-    private var pinnedToBottom = true
+    var pinnedToBottom = true
     private var anchoredMessageId: EntityID?
     // Keep the occupied viewport when a status row disappears or a card contracts.
     // Released by the next user turn, just like the space below its top anchor.
@@ -204,6 +206,7 @@ final class ChatViewController: UIViewController {
         }
         composer.onSend = { [weak self] text in
             guard let self else { return }
+            if editingMessage != nil { return sendEdit(text) }
             if AISource.needsSignIn, session.fakeReply == nil {
                 return presentSignIn(.compose(text), onManual: nil) { [weak self] in
                     self?.composer.onSend?(text)
@@ -283,7 +286,8 @@ final class ChatViewController: UIViewController {
         let user = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
             cell.contentConfiguration = UIHostingConfiguration {
-                UserBubbleView(text: message.text, photos: photos) { [weak self] in self?.retryPhotos(message.id) }
+                UserBubbleView(text: message.text, photos: photos, isEditing: editingMessage?.id == message.id,
+                               menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] }) { [weak self] in self?.retryPhotos(message.id) }
             }.margins(.vertical, 2)
         }
         let assistant = UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { [unowned self] cell, _, item in
@@ -393,6 +397,7 @@ final class ChatViewController: UIViewController {
             cell.backgroundColor = .clear
             let pending = messages[item.id]?.proposalState == .pending || (item == Self.statusItem && session.draftCard != nil)
             cell.contentView.isUserInteractionEnabled = !(pending && isReadOnlyLedger)
+            cell.contentView.alpha = isDimmedForEdit(item.id) ? 0.35 : 1
             return cell
         }
         func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ item: Item) -> UICollectionViewCell {
@@ -625,44 +630,23 @@ final class ChatViewController: UIViewController {
         return message.segments.indices.map { Item(id: message.id, bubble: $0) }
     }
 
-    // Files already on the phone load in place so the cell keeps its height; only missing Cloud photos load later.
     private func userImages(_ messageId: EntityID) -> [BubblePhoto] {
         if let cached = images[messageId] { return cached }
-        let photos = bubblePhotos(messageId, missing: session.cloud == nil ? .unavailable : .loading)
+        let photos = bubblePhotos(messageId)
         images[messageId] = photos
-        if photos.contains(where: { if case .loading = $0 { true } else { false } }) { downloadPhotos(messageId) }
         return photos
     }
 
-    private func bubblePhotos(_ messageId: EntityID, missing: BubblePhoto) -> [BubblePhoto] {
+    private func bubblePhotos(_ messageId: EntityID) -> [BubblePhoto] {
         ((try? session.store.messagePhotos(messageId: messageId)) ?? []).map { photo in
             if photo.removed { return .removed }
-            return photo.data.flatMap(UIImage.init(data:)).map(BubblePhoto.image) ?? missing
+            return photo.data.flatMap(UIImage.init(data:)).map(BubblePhoto.image) ?? .unavailable
         }
     }
 
     private func retryPhotos(_ messageId: EntityID) {
-        images[messageId] = bubblePhotos(messageId, missing: .loading)
+        images[messageId] = bubblePhotos(messageId)
         refreshPlaceRow(for: messageId)
-        downloadPhotos(messageId)
-    }
-
-    private func downloadPhotos(_ messageId: EntityID) {
-        let store = session.store
-        let missing = ((try? store.messagePhotos(messageId: messageId)) ?? []).filter { !$0.removed && $0.data == nil }
-        let token = AISource.sessionToken
-        Task { [weak self] in
-            if let token, self?.session.cloud != nil {
-                for photo in missing {
-                    do { _ = try await AppServices.relay.downloadImage(photo.id, into: store, sessionToken: token) } catch RelayError.rejected(404, _) {
-                        try? store.deleteImages(ids: [photo.id])
-                    } catch {}
-                }
-            }
-            guard let self else { return }
-            images[messageId] = bubblePhotos(messageId, missing: .unavailable)
-            refreshPlaceRow(for: messageId)
-        }
     }
 
     private func cellKind(_ message: Message) -> Int {
@@ -747,6 +731,14 @@ final class ChatViewController: UIViewController {
             placeLookups[message.id] = .candidates(results)
             refreshPlaceRow(for: message.id)
         }
+    }
+
+    func reconfigureAll() {
+        var snapshot = dataSource.snapshot()
+        guard !snapshot.itemIdentifiers.isEmpty else { return }
+        retainVisibleBottom()
+        snapshot.reconfigureItems(snapshot.itemIdentifiers)
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     func refreshPlaceRow(for messageId: EntityID) {

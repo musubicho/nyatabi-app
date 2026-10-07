@@ -76,9 +76,7 @@ enum AppServices {
         AIPrivacy.shared.stopAll()
         await old.socket.shutdown()
         await ChatSession.shutdownAll()
-        await CloudExecution.shutdown()
         await AccountModel.pauseForRestore()
-        await CloudImporter.shared.shutdown()
         await stopSync()
         do {
             let currentAccount = Keychain.read(account: AccountModel.userIdKey).flatMap { $0.isEmpty ? nil : $0 }

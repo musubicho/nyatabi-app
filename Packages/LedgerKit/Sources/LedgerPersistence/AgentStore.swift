@@ -91,24 +91,71 @@ extension LedgerStore {
             if let receiptId {
                 try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [user.id.description, receiptId.description])
             }
-            var content: [[String: Any]] = []
-            for image in stored {
-                try Self.insertImage(db, image, messageId: user.id, at: now)
-                content.append(["type": "image", "mimeType": image.mimeType, "imageId": image.id.description])
-            }
-            if !text.isEmpty { content.append(["type": "text", "text": text]) }
-            let run = AgentRunRecord(id: EntityID(), conversationId: conversationId, userMessageId: user.id,
-                                     status: .running, createdAt: now, updatedAt: now)
-            try run.insert(db)
-            let payload = try AgentJSON.encode(["role": "user", "content": images.isEmpty ? text as Any : content, "timestamp": now.timeIntervalSince1970 * 1000])
-            try Self.insertTranscript(db, conversationId, id: user.id.description, runId: run.id, payload: payload)
-            try db.execute(sql: "UPDATE message SET agentRunId = ?, agentMessageId = ? WHERE id = ?",
-                           arguments: [run.id.description, user.id.description, user.id.description])
-            try Self.touchConversation(db, conversationId)
-            let input = try Self.modelMessage(db, directory, AgentJSON.object(payload), inlineImages: true)
-            return PreparedAgentRun(run: run, historyJSON: try Self.historyJSON(db, directory, history, inlineFor: nil),
-                                    inputJSON: try AgentJSON.encode(["id": user.id.description, "message": input]))
+            for image in stored { try Self.insertImage(db, image, messageId: user.id, at: now) }
+            return try Self.startRun(db, directory, user, images: stored.map { ($0.id, $0.mimeType) }, history: history)
         } }
+    }
+
+    // Expenses already recorded from the removed cards stay in the ledger; only the conversation is rewound.
+    public func restartTurn(conversationId: EntityID, userMessageId: EntityID, text: String?) throws -> PreparedAgentRun {
+        let directory = attachmentDirectory
+        return try writer.write { db in
+            try Self.requireIdle(db, conversationId)
+            guard var user = try Message.fetchOne(db, key: userMessageId.description), user.conversationId == conversationId, user.role == .user,
+                  try EntityID.fetchOne(db, sql: "SELECT id FROM message WHERE conversationId = ? AND role = 'user' ORDER BY createdAt DESC, id DESC LIMIT 1",
+                                        arguments: [conversationId.description]) == userMessageId else { throw AgentStoreError.cannotResume }
+            let images = try Row.fetchAll(db, sql: "SELECT id, mimeType FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [userMessageId.description])
+                .map { (id: $0["id"] as EntityID, mimeType: $0["mimeType"] as String) }
+            if let text {
+                guard !images.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
+                user.text = text
+                user.updatedAt = Date()
+            }
+            try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
+            let runs = "SELECT id FROM agentRun WHERE userMessageId = ?"
+            let id = userMessageId.description
+            try db.execute(sql: """
+                DELETE FROM agentTranscript WHERE runId IN (\(runs)) OR id = ?;
+                DELETE FROM message WHERE agentRunId IN (\(runs)) AND id <> ?;
+                UPDATE message SET agentRunId = NULL WHERE id = ?;
+                DELETE FROM agentRun WHERE userMessageId = ?;
+                DELETE FROM contextSession WHERE conversationId = ? AND id NOT IN (SELECT sessionId FROM contextRequest);
+                """, arguments: [id, id, id, id, id, id, conversationId.description])
+            try user.update(db)
+            let history = try Self.contextEntries(Self.transcript(db, conversationId))
+            guard try Self.pendingCalls(history).isEmpty else { throw AgentStoreError.needsRecovery }
+            return try Self.startRun(db, directory, user, images: images, history: history)
+        }
+    }
+
+    private static func startRun(_ db: Database, _ directory: URL, _ user: Message, images: [(id: EntityID, mimeType: String)],
+                                 history: [AgentTranscriptEntry]) throws -> PreparedAgentRun {
+        let now = Date()
+        var content: [[String: Any]] = images.map { ["type": "image", "mimeType": $0.mimeType, "imageId": $0.id.description] }
+        if !user.text.isEmpty { content.append(["type": "text", "text": user.text]) }
+        let run = AgentRunRecord(id: EntityID(), conversationId: user.conversationId, userMessageId: user.id, status: .running, createdAt: now, updatedAt: now)
+        try run.insert(db)
+        let payload = try AgentJSON.encode(["role": "user", "content": images.isEmpty ? user.text as Any : content, "timestamp": user.createdAt.timeIntervalSince1970 * 1000])
+        try insertTranscript(db, user.conversationId, id: user.id.description, runId: run.id, payload: payload)
+        try db.execute(sql: "UPDATE message SET agentRunId = ?, agentMessageId = ? WHERE id = ?",
+                       arguments: [run.id.description, user.id.description, user.id.description])
+        try touchConversation(db, user.conversationId)
+        let input = try modelMessage(db, directory, AgentJSON.object(payload), inlineImages: true)
+        return PreparedAgentRun(run: run, historyJSON: try historyJSON(db, directory, history, inlineFor: nil),
+                                inputJSON: try AgentJSON.encode(["id": user.id.description, "message": input]))
+    }
+
+    public func insertMemoryNotice(conversationId: EntityID, runId: EntityID, kind: MessageKind, items: Data) throws {
+        let payload = String(decoding: try JSONSerialization.data(withJSONObject: ["items": JSONSerialization.jsonObject(with: items)]), as: UTF8.self)
+        try writer.write { db in
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.conversationId == conversationId,
+                  let user = try Message.fetchOne(db, key: run.userMessageId.description) else { return }
+            let now = Date()
+            let at = kind == .memoryWritten ? user.createdAt.addingTimeInterval(0.001) : now
+            try Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .complete, createdAt: at, updatedAt: now,
+                        kind: kind, payload: payload, agentRunId: runId).insert(db)
+            try Self.touchConversation(db, conversationId)
+        }
     }
 
     public func agentTranscript(conversationId: EntityID) throws -> [AgentTranscriptEntry] {

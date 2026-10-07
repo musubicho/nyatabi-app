@@ -498,3 +498,48 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(try store.messageImages(messageId: EntityID(rawValue: 2)) == [photo])
     #expect(try Data(contentsOf: directory.appendingPathComponent("3")) == photo)
 }
+
+@Test func restartingTheLatestTurnRemovesItsReplyAndCardsButKeepsTheMessageAndRecordedExpenses() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, conversation, prepared) = try setup(store)
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":1", payload: assistant([proposalArgs]))
+    let result = try tool(store, prepared)
+    let card = try #require(result.proposalId)
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":2", payload: result.resultJSON)
+    try store.updateAgentText(conversationId: conversation, runId: prepared.run.id, messageId: prepared.run.id.description + ":3", text: "记好了")
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":3",
+                                     payload: assistant(text: "记好了", stop: "stop"))
+    try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
+    try store.acceptProposal(messageId: card, ledgerId: ledger)
+    try store.writer.write { db in
+        try db.execute(sql: "INSERT INTO contextSession(id, conversationId, configurationKey, systemPrompt, createdAt) VALUES (?, ?, 'k', 's', ?)",
+                       arguments: [EntityID().description, conversation.description, Date()])
+    }
+
+    let restarted = try store.restartTurn(conversationId: conversation, userMessageId: prepared.run.userMessageId, text: "晚饭 13.00")
+
+    let messages = try store.writer.read { try Message.filter(Column("conversationId") == conversation.description).fetchAll($0) }
+    #expect(messages.map(\.id) == [prepared.run.userMessageId])
+    #expect(messages.first?.text == "晚饭 13.00")
+    #expect(messages.first?.agentRunId == restarted.run.id)
+    #expect(restarted.run.userMessageId == prepared.run.userMessageId && restarted.run.id != prepared.run.id)
+    #expect(try store.writer.read { try AgentRunRecord.fetchAll($0) }.map(\.id) == [restarted.run.id])
+    #expect(try store.agentTranscript(conversationId: conversation).map(\.id) == [prepared.run.userMessageId.description])
+    #expect(try #require(restarted.inputJSON).contains("13.00"))
+    #expect(try store.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM contextSession") } == 0)
+    #expect(try store.writer.read { try Expense.fetchCount($0) } == 1)
+}
+
+@Test func onlyTheLatestIdleTurnCanBeRestarted() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, conversation, first) = try setup(store)
+    #expect(throws: AgentStoreError.busy) { try store.restartTurn(conversationId: conversation, userMessageId: first.run.userMessageId, text: nil) }
+    try store.finishAgentRun(conversationId: conversation, runId: first.run.id, status: .failed, error: "HTTP 500")
+    let second = try store.beginAgentRun(conversationId: conversation, text: "再来一单")
+    try store.finishAgentRun(conversationId: conversation, runId: second.run.id, status: .failed, error: "HTTP 500")
+    #expect(throws: AgentStoreError.cannotResume) { try store.restartTurn(conversationId: conversation, userMessageId: first.run.userMessageId, text: nil) }
+    #expect(throws: AgentStoreError.invalidMessage) { try store.restartTurn(conversationId: conversation, userMessageId: second.run.userMessageId, text: "  ") }
+    let retried = try store.restartTurn(conversationId: conversation, userMessageId: second.run.userMessageId, text: nil)
+    #expect(try store.writer.read { try Message.filter(Column("status") == "failed").fetchAll($0) }.map(\.agentRunId) == [first.run.id])
+    #expect(retried.inputJSON?.contains("再来一单") == true)
+}

@@ -12,6 +12,8 @@ enum BubblePhoto {
 struct UserBubbleView: View {
     var text: String
     var photos: [BubblePhoto] = []
+    var isEditing = false
+    var menuActions: (() -> [UIMenuElement])?
     var onRetryPhotos: () -> Void = {}
 
     var body: some View {
@@ -41,12 +43,13 @@ struct UserBubbleView: View {
                     }
                 }
                 if !text.isEmpty {
-                    Text(text)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .foregroundStyle(.white)
+                    ChatBubble(text: text, role: .user, menuActions: menuActions)
                         .background(SendBubbleAnchor())
+                        .overlay {
+                            if isEditing {
+                                RoundedRectangle(cornerRadius: 21, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 2).padding(-4)
+                            }
+                        }
                 }
             }
         }
@@ -110,29 +113,11 @@ struct AssistantBubbleView: View {
     var isLast = true
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: isFirst ? 18 : 6, bottomLeadingRadius: isLast ? 18 : 6,
-                                           bottomTrailingRadius: 18, topTrailingRadius: 18, style: .continuous)
         HStack {
-            content
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(Color.cardBackground, in: shape)
-                .overlay(shape.strokeBorder(Color(uiColor: .separator).opacity(0.3)))
-                .textSelection(.enabled)
-                .accessibilityIdentifier("assistant-bubble")
+            ChatBubble(text: text, role: .assistant(isFirst: isFirst, isLast: isLast))
             Spacer(minLength: 60)
         }
         .padding(.top, isFirst ? 4 : 0)
         .padding(.bottom, isLast ? 4 : 0)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        let blocks = ChatMarkdownBlock.parse(text)
-        if blocks.count == 1, case .text(let line) = blocks[0] {
-            Text(line)
-        } else {
-            ChatMarkdownView(blocks: blocks).accessibilityElement(children: .combine)
-        }
     }
 }
