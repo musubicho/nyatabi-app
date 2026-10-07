@@ -10,6 +10,8 @@ final class JourneyMapView: UIView {
     var showsIdeas = false { didSet { if showsIdeas != oldValue { setNeedsUpdateProperties() } } }
     var showsExpenses = false { didSet { if showsExpenses != oldValue { setNeedsUpdateProperties() } } }
     var showsTrack = false { didSet { if showsTrack != oldValue { setNeedsUpdateProperties() } } }
+    var showsCompanions = false { didSet { if showsCompanions != oldValue { setNeedsUpdateProperties() } } }
+    var onCompanionAction: (EntityID, CompanionAction) -> Void = { _, _ in }
     var selection: JourneyMapSelection? { didSet { if selection != oldValue { refreshViews() } } }
     var chromeInsets = UIEdgeInsets(top: Spacing.xl, left: Spacing.xl, bottom: Spacing.xl, right: Spacing.xl)
     var onPick: ([JourneyMapSelection]) -> Void = { _ in }
@@ -21,6 +23,7 @@ final class JourneyMapView: UIView {
     private var legAnnotations: [String: JourneyLegAnnotation] = [:]
     private var lines: [String: JourneyLegLine] = [:]
     private var trackLine: FootprintTrackLine?
+    private var companionAnnotations: [EntityID: CompanionAnnotation] = [:]
 
     init(model: JourneyMapModel, interactive: Bool) {
         self.model = model
@@ -34,6 +37,7 @@ final class JourneyMapView: UIView {
         mapView.showsCompass = interactive
         mapView.register(JourneyPinView.self, forAnnotationViewWithReuseIdentifier: JourneyPinView.reuseIdentifier)
         mapView.register(JourneyLegChipView.self, forAnnotationViewWithReuseIdentifier: JourneyLegChipView.reuseIdentifier)
+        mapView.register(CompanionPinView.self, forAnnotationViewWithReuseIdentifier: CompanionPinView.reuseIdentifier)
         if interactive {
             let tap = UITapGestureRecognizer(target: self, action: #selector(tapBackground))
             tap.cancelsTouchesInView = false
@@ -84,7 +88,11 @@ final class JourneyMapView: UIView {
     }
 
     func fit(_ places: [Place], animated: Bool) {
-        guard let rect = JourneyMapCamera.rect(for: places.map(\.mapCoordinate) + trackCoordinates), bounds.width > 0 else { return }
+        fit(coordinates: places.map(\.mapCoordinate) + trackCoordinates, animated: animated)
+    }
+
+    func fit(coordinates: [CLLocationCoordinate2D], animated: Bool) {
+        guard let rect = JourneyMapCamera.rect(for: coordinates), bounds.width > 0 else { return }
         // MapKit adds its safe area on top of edgePadding; chromeInsets are measured from the view edges.
         let safe = mapView.safeAreaInsets
         let padding = UIEdgeInsets(top: max(Spacing.m, chromeInsets.top - safe.top), left: max(Spacing.m, chromeInsets.left - safe.left),
@@ -119,6 +127,7 @@ final class JourneyMapView: UIView {
             nextLegs[chip.key] = legAnnotations[chip.key] ?? chip
         }
         renderTrack()
+        renderCompanions()
         mapView.removeOverlays(lines.filter { nextLines[$0.key] == nil }.map(\.value))
         mapView.addOverlays(nextLines.filter { lines[$0.key] == nil }.map(\.value), level: .aboveRoads)
         mapView.removeAnnotations(markerAnnotations.filter { nextMarkers[$0.key] == nil }.map(\.value)
@@ -146,6 +155,23 @@ final class JourneyMapView: UIView {
         if let trackLine { mapView.addOverlay(trackLine, level: .aboveRoads) }
     }
 
+    var companionCoordinates: [CLLocationCoordinate2D] { companionAnnotations.values.map(\.coordinate) }
+
+    private func renderCompanions() {
+        let companions = showsCompanions ? CompanionLocations.shared.companions(in: model.ledger.id) : []
+        var next: [EntityID: CompanionAnnotation] = [:]
+        for companion in companions {
+            guard let fix = companion.fix else { continue }
+            let annotation = companionAnnotations[companion.id] ?? CompanionAnnotation(companion, fix: fix)
+            annotation.companion = companion
+            annotation.coordinate = CLLocationCoordinate2D(latitude: fix.latitude, longitude: fix.longitude)
+            next[companion.id] = annotation
+        }
+        mapView.removeAnnotations(companionAnnotations.filter { next[$0.key] == nil }.map(\.value))
+        mapView.addAnnotations(next.filter { companionAnnotations[$0.key] == nil }.map(\.value))
+        companionAnnotations = next
+    }
+
     private func refreshViews() {
         for annotation in mapView.annotations {
             guard let view = mapView.view(for: annotation) else { continue }
@@ -154,6 +180,9 @@ final class JourneyMapView: UIView {
     }
 
     private func configure(_ view: MKAnnotationView, for annotation: MKAnnotation) {
+        if let companion = annotation as? CompanionAnnotation, let view = view as? CompanionPinView {
+            return view.configure(companion.companion, locating: CompanionLocations.shared.locating[companion.deviceId] == .waiting)
+        }
         if let chip = annotation as? JourneyLegAnnotation, let view = view as? JourneyLegChipView {
             view.configure(text: chip.text, symbol: chip.symbol, menu: interactive ? JourneyLegMenu.uiMenu(model: model, leg: chip.leg) : nil)
             view.accessibilityIdentifier = "journey-map-leg-\(chip.leg.id)"
@@ -193,6 +222,11 @@ final class JourneyMapView: UIView {
 
 extension JourneyMapView: MKMapViewDelegate {
     func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        if annotation is CompanionAnnotation {
+            let view = mapView.dequeueReusableAnnotationView(withIdentifier: CompanionPinView.reuseIdentifier, for: annotation)
+            configure(view, for: annotation)
+            return view
+        }
         if annotation is JourneyLegAnnotation {
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: JourneyLegChipView.reuseIdentifier, for: annotation)
             configure(view, for: annotation)
@@ -203,6 +237,11 @@ extension JourneyMapView: MKMapViewDelegate {
         view.clusteringIdentifier = annotation is JourneyMarkerAnnotation ? "journey" : nil
         configure(view, for: annotation)
         return view
+    }
+
+    func mapView(_ mapView: MKMapView, annotationView view: MKAnnotationView, calloutAccessoryControlTapped control: UIControl) {
+        guard let companion = view.annotation as? CompanionAnnotation, let pin = view as? CompanionPinView else { return }
+        onCompanionAction(companion.deviceId, control === pin.locateButton ? .locate : .directions)
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
@@ -255,3 +294,5 @@ extension JourneyMapView: UIGestureRecognizerDelegate {
 final class FootprintTrackLine: MKPolyline {
     var key = ""
 }
+
+enum CompanionAction { case locate, directions }

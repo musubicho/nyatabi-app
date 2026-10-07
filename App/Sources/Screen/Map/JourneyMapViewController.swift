@@ -4,9 +4,9 @@ import MapKit
 import UIKit
 
 @MainActor enum JourneyMapController {
-    static func make(model: JourneyMapModel, date: String? = nil, placeId: EntityID? = nil, expenseId: EntityID? = nil,
+    static func make(model: JourneyMapModel, date: String? = nil, placeId: EntityID? = nil, expenseId: EntityID? = nil, companions: Bool = false,
                      onReveal: @escaping (String, EntityID?) -> Void) -> UIViewController {
-        JourneyMapViewController(model: model, date: date, placeId: placeId, expenseId: expenseId, onReveal: onReveal)
+        JourneyMapViewController(model: model, date: date, placeId: placeId, expenseId: expenseId, companions: companions, onReveal: onReveal)
     }
 }
 
@@ -30,6 +30,8 @@ final class JourneyMapViewController: UIViewController {
     private var showsIdeas = false
     private var showsExpenses = false
     private var showsTrack = true
+    private var showsCompanions = true
+    private var companionsMode = false
     private var started = false
     private var closing = false
     private var pendingFit: [Place]?
@@ -40,7 +42,8 @@ final class JourneyMapViewController: UIViewController {
     private static let collapsed = UISheetPresentationController.Detent.Identifier("collapsed")
     private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
 
-    init(model: JourneyMapModel, date: String?, placeId: EntityID?, expenseId: EntityID?, onReveal: @escaping (String, EntityID?) -> Void) {
+    init(model: JourneyMapModel, date: String?, placeId: EntityID?, expenseId: EntityID?, companions: Bool = false, onReveal: @escaping (String, EntityID?) -> Void) {
+        companionsMode = companions
         self.model = model
         initialDate = date
         initialPlaceId = placeId
@@ -60,6 +63,7 @@ final class JourneyMapViewController: UIViewController {
         view.backgroundColor = .pageBackground
         map.translatesAutoresizingMaskIntoConstraints = false
         map.onPick = { [weak self] in self?.pick($0) }
+        map.onCompanionAction = { [weak self] in self?.companionAction($0, $1) }
         view.addSubview(map)
 
         dateScroll.showsHorizontalScrollIndicator = false
@@ -123,6 +127,8 @@ final class JourneyMapViewController: UIViewController {
                                         bottom: coveredHeight + Spacing.xl, right: Spacing.xl)
         if let places = pendingFit, map.bounds.width > 0 {
             pendingFit = nil
+            let companions = CompanionLocations.shared.companions(in: model.ledger.id).compactMap(\.fix).map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+            if companionsMode, !companions.isEmpty { return map.fit(coordinates: companions, animated: false) }
             if places.isEmpty, map.trackCoordinates.isEmpty { showDestination() } else { map.fit(places, animated: false) }
         }
     }
@@ -151,6 +157,8 @@ final class JourneyMapViewController: UIViewController {
         showsExpenses = defaults.bool(forKey: model.preferencePrefix + ".expenses")
         showsTrack = defaults.object(forKey: model.preferencePrefix + ".track") as? Bool ?? true
         map.showsTrack = showsTrack
+        showsCompanions = defaults.object(forKey: model.preferencePrefix + ".companions") as? Bool ?? true
+        map.showsCompanions = showsCompanions || companionsMode
         var initial = model.initialDate(explicit: initialDate)
         if let placeId = initialPlaceId,
            let row = model.expenses.first(where: { row in initialExpenseId.map { $0 == row.id } ?? (row.placeId == placeId) }) {
@@ -174,6 +182,7 @@ final class JourneyMapViewController: UIViewController {
                 UIAction(title: String(localized: "Want to Go"), state: showsIdeas ? .on : .off) { [weak self] _ in self?.toggleIdeas() },
                 UIAction(title: String(localized: "Expenses"), state: showsExpenses ? .on : .off) { [weak self] _ in self?.toggleExpenses() },
                 UIAction(title: String(localized: "Track"), state: showsTrack ? .on : .off) { [weak self] _ in self?.toggleTrack() },
+                UIAction(title: String(localized: "Companions"), state: showsCompanions ? .on : .off) { [weak self] _ in self?.toggleCompanions() },
             ]
             let ledger = model.ledger
             if let window = FootprintRecorder.shared.windows.first(where: { $0.ledgerId == ledger.id }) {
@@ -198,6 +207,26 @@ final class JourneyMapViewController: UIViewController {
         showsIdeas.toggle()
         UserDefaults.standard.set(showsIdeas, forKey: model.preferencePrefix + ".ideas")
         sync()
+    }
+
+    private func toggleCompanions() {
+        showsCompanions.toggle()
+        if !showsCompanions { companionsMode = false }
+        UserDefaults.standard.set(showsCompanions, forKey: model.preferencePrefix + ".companions")
+        sync()
+    }
+
+    private func companionAction(_ deviceId: EntityID, _ action: CompanionAction) {
+        let ledgerId = model.ledger.id
+        switch action {
+        case .locate:
+            CompanionLocations.shared.locate(ledgerId: ledgerId, deviceId: deviceId)
+        case .directions:
+            guard let companion = CompanionLocations.shared.companions(in: ledgerId).first(where: { $0.id == deviceId }), let fix = companion.fix else { return }
+            let item = MKMapItem(location: CLLocation(latitude: fix.latitude, longitude: fix.longitude), address: nil)
+            item.name = companion.name
+            item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+        }
     }
 
     private func toggleTrack() {
@@ -264,6 +293,7 @@ final class JourneyMapViewController: UIViewController {
     private func configurePanel() {
         panel.onSelect = { [weak self] in self?.select($0) }
         panel.onDate = { [weak self] in self?.changeDate($0) }
+        panel.onCompanionAction = { [weak self] in self?.companionAction($0, $1) }
         panel.onEdit = { [weak self] plan in
             guard let self else { return }
             PlanForm.present(from: presentedViewController ?? self, ledger: model.ledger, plan: plan, date: nil)
@@ -337,6 +367,7 @@ final class JourneyMapViewController: UIViewController {
     }
 
     private func setDate(_ value: String?) {
+        companionsMode = false
         guard value != date else { sync(); return }
         if let date { model.release(date) }
         if let value { model.acquire(value) }
@@ -411,8 +442,9 @@ final class JourneyMapViewController: UIViewController {
         map.showsIdeas = showsIdeas
         map.showsExpenses = showsExpenses
         map.showsTrack = showsTrack
+        map.showsCompanions = showsCompanions || companionsMode
         panel.state = .init(date: date, selection: selection, alternatives: alternatives, showsIdeas: showsIdeas,
-                            showsExpenses: showsExpenses, notice: notice, movedEvent: movedEvent)
+                            showsExpenses: showsExpenses, notice: notice, movedEvent: movedEvent, showsCompanions: companionsMode)
     }
 }
 

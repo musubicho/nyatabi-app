@@ -24,6 +24,19 @@ public actor SyncEngine {
     private var jobs: [EntityID: Task<Void, Never>] = [:]
     private var retries: [EntityID: Task<Void, Never>] = [:]
 
+    private var companionHandler: (@Sendable (CompanionUpdate) -> Void)?
+
+    public func onCompanionLocation(_ handler: @escaping @Sendable (CompanionUpdate) -> Void) {
+        companionHandler = handler
+    }
+
+    private var companionResetHandler: (@Sendable (EntityID?) -> Void)?
+
+    // A new stream replays every position that is still shared, so positions kept from before the reconnect are dropped first.
+    public func onCompanionReset(_ handler: @escaping @Sendable (EntityID?) -> Void) {
+        companionResetHandler = handler
+    }
+
     public init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil, pageSize: Int = 500) {
         self.store = store
         self.client = client
@@ -185,8 +198,13 @@ public actor SyncEngine {
     private func listen() async {
         while !Task.isCancelled {
             do {
+                var fresh = true
                 for try await event in client.events() {
                     retryDelay = .seconds(1)
+                    if fresh {
+                        fresh = false
+                        companionResetHandler?(nil)
+                    }
                     switch event {
                     case let .seq(ledgerId, seq):
                         if let ledger = try? store.syncLedgers().first(where: { $0.ledgerId == ledgerId }), ledger.state == .active, seq > ledger.cursor {
@@ -194,11 +212,14 @@ public actor SyncEngine {
                         }
                     case let .removed(ledgerId):
                         // A notification may also mean sign-out or lost server state; verify actual revocation.
+                        companionResetHandler?(ledgerId)
                         schedule(ledgerId)
                     case .chat:
                         await chat?.schedule()
                     case let .transfer(transfer):
                         if let chat { Task { await chat.transferRequested(transfer) } }
+                    case let .location(update):
+                        companionHandler?(update)
                     }
                 }
             } catch RelayError.identityLost {

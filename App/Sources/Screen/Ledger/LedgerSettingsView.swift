@@ -175,7 +175,10 @@ struct LedgerSettingsView: View {
                 .listRowBackground(Color.cardBackground)
             }
             LedgerDatesSection(model: model)
-            if let ledger = snapshot.ledger, ledger.isTrip, BillingModel.shared.isPro { TripFootprintSection(ledgerId: ledger.id) }
+            if let ledger = snapshot.ledger, ledger.isTrip {
+                CompanionShareSection(ledgerId: ledger.id)
+                if BillingModel.shared.isPro { TripFootprintSection(ledgerId: ledger.id) }
+            }
             Section {
                 Button { choosingSettlement = true } label: {
                     LabeledContent("Settlement Currency") {

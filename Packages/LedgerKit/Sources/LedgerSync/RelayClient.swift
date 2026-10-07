@@ -385,7 +385,7 @@ public final class RelayClient: Sendable {
         }
     }
 
-    private func send<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil, as type: T.Type) async throws -> (value: T, status: Int) {
+    func send<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil, as type: T.Type) async throws -> (value: T, status: Int) {
         let used = try await token()
         do {
             return try await request(method, path, query: query, body: body, token: used, as: type)

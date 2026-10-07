@@ -141,6 +141,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         windows = !BillingModel.shared.isPro ? [] : FootprintPlan.windows(ledgers: ledgers, sessions: sessions, settings: settings,
                                                                           lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, now: now)
         apply(FootprintPlan.mode(windows))
+        CompanionLocations.shared.refresh(windows: windows, authorizedAlways: authorization == .authorizedAlways)
     }
 
     private func reloadSessions() {
@@ -226,6 +227,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         guard !windows.isEmpty, let latest = samples.last?.0 else { return }
         try? store.append(samples.map { TrackPoint(at: $0.2, latitude: $0.0.coordinate.latitude, longitude: $0.0.coordinate.longitude, accuracy: $0.0.horizontalAccuracy, source: $0.1) })
         revision += 1
+        CompanionLocations.shared.report(latest)
         checkIn(at: latest, arrivedAt: samples.last?.2 ?? Date())
     }
 

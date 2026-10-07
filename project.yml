@@ -33,6 +33,7 @@ targets:
       - App/Sources
       - App/Resources
       - App/Share/Shared
+      - App/LocationPush/Shared
       - path: Packages/Harness/src
         buildPhase: none
         type: group
@@ -50,6 +51,7 @@ targets:
       - package: AgentSDK
         product: AgentClient
       - target: NyatabiShare
+      - target: NyatabiLocationPush
     info:
       path: App/Info.plist
       properties:
@@ -149,6 +151,31 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  NyatabiLocationPush:
+    type: app-extension
+    platform: iOS
+    sources:
+      - App/LocationPush/Sources
+      - App/LocationPush/Shared
+    info:
+      path: App/LocationPush/Info.plist
+      properties:
+        CFBundleDisplayName: Nyatabi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.location.push.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LocationPushService
+    entitlements:
+      path: App/LocationPush/NyatabiLocationPush.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.innei.musubicho]
+        com.apple.developer.location.push: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.locationpush
+        TARGETED_DEVICE_FAMILY: 1
+        GENERATE_INFOPLIST_FILE: false
   NyatabiTests:
     type: bundle.unit-test
     platform: iOS

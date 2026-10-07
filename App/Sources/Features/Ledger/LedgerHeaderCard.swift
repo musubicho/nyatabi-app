@@ -17,6 +17,7 @@ struct LedgerHeaderCard: View {
     var onSettlement: () -> Void
     var onStats: () -> Void
     var onMap: () -> Void
+    var onCompanions: () -> Void = {}
     var onWrite: () -> Void
     var onMonth: (Int) -> Void
     var onPickMonth: () -> Void

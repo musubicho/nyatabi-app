@@ -173,6 +173,7 @@ final class LedgerViewController: UIViewController {
             onSettlement: { [weak self] in self?.showSettlement() },
             onStats: { [weak self] in self?.openStats() },
             onMap: { [weak self] in self?.openMap() },
+            onCompanions: { [weak self] in self?.openJourneyMap(companions: true) },
             onWrite: { [weak self] in self?.writeExpense() },
             onMonth: { [weak self] in self?.moveMonth(by: $0) },
             onPickMonth: { [weak self] in self?.pickMonth() },
@@ -699,8 +700,9 @@ final class LedgerViewController: UIViewController {
     private func watchFootprintStrip() {
         let ledgerId = ledger.id
         footprintWatch = Task { [weak self] in
-            var last: (Bool, CLAuthorizationStatus, Bool)?
-            for await state in Observations({ (BillingModel.shared.isPro, FootprintRecorder.shared.authorization, FootprintRecorder.shared.isRecordingManually(ledgerId: ledgerId)) }) {
+            var last: (Bool, CLAuthorizationStatus, Bool, Int)?
+            for await state in Observations({ (BillingModel.shared.isPro, FootprintRecorder.shared.authorization, FootprintRecorder.shared.isRecordingManually(ledgerId: ledgerId),
+                                               CompanionLocations.shared.companions(in: ledgerId).count { $0.fix != nil }) }) {
                 guard let self else { return }
                 if let last, last == state { continue }
                 if last != nil { reloadBalance() }

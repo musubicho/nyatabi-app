@@ -5427,6 +5427,22 @@
         }
       }
     },
+    "Couldn't ask. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエストを送れませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能发出请求，请再试一次。"
+          }
+        }
+      }
+    },
     "Couldn't change it": {
       "localizations": {
         "ja": {
@@ -7082,6 +7098,22 @@
         }
       }
     },
+    "During the trip, companions see your last location on the map and can ask your iPhone for a fresh one. When off, they only see the cities you check in to.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中、仲間は地図であなたの最後の位置を見られ、iPhoneに最新の位置を問い合わせることもできます。オフにすると、チェックインした都市だけが見えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行期间，同行成员能在地图上看到你的最后位置，也能请求你的 iPhone 定位一次。关闭后，他们只能看到你打卡过的城市。"
+          }
+        }
+      }
+    },
     "Each pack adds about half a month of Pro chat AI": {
       "localizations": {
         "ja": {
@@ -8071,6 +8103,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "机票 · 酒店"
+          }
+        }
+      }
+    },
+    "Follow Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定に合わせる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随设置"
           }
         }
       }
@@ -10173,6 +10221,54 @@
         }
       }
     },
+    "Locate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置を確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位"
+          }
+        }
+      }
+    },
+    "Locating…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置を確認中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在定位…"
+          }
+        }
+      }
+    },
+    "Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置"
+          }
+        }
+      }
+    },
     "Location Access": {
       "localizations": {
         "ja": {
@@ -11408,6 +11504,22 @@
         }
       }
     },
+    "No companions in this trip yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅にはまだ仲間がいません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟旅行还没有同行成员"
+          }
+        }
+      }
+    },
     "No date yet; decide the day later": {
       "localizations": {
         "ja": {
@@ -11708,6 +11820,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有需要还款的了"
+          }
+        }
+      }
+    },
+    "No response": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "応答がありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有响应"
+          }
+        }
+      }
+    },
+    "No response · last seen %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "応答なし・最後の位置 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有响应 · 最后位置 %@"
           }
         }
       }
@@ -12018,6 +12162,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未设置"
+          }
+        }
+      }
+    },
+    "Not sharing yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ位置を共有していません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有共享位置"
           }
         }
       }
@@ -16227,6 +16387,22 @@
         }
       }
     },
+    "Share My Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分の位置を共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享我的位置"
+          }
+        }
+      }
+    },
     "Shared %@ · Personal %@": {
       "localizations": {
         "en": {
@@ -18939,22 +19115,6 @@
         }
       }
     },
-    "Track Detail for This Trip": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この旅の記録の詳しさ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这趟的记录精度"
-          }
-        }
-      }
-    },
     "Track everyday spending too?": {
       "localizations": {
         "ja": {
@@ -21283,6 +21443,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统会询问两次：先选「使用 App 时允许」，再选「更改为始终允许」。"
+          }
+        }
+      }
+    },
+    "just now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "たった今"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚刚"
           }
         }
       }

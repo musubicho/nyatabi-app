@@ -55,6 +55,12 @@ enum AppServices {
             if !DeveloperMode.isEnabled { try? store.clearUsage() }
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-debug-seed") { try DebugSeed.seedIfEmpty(store) }
+            if ProcessInfo.processInfo.arguments.contains("-debug-seed-live") {
+                let proExpiresAt = try store.writer.read { try Date.fetchOne($0, sql: "SELECT proExpiresAt FROM billingAccess WHERE id = 1") }
+                try store.setBillingAccess(proExpiresAt: .distantFuture)
+                try DebugSeedLive.keepCurrent(store)
+                try store.setBillingAccess(proExpiresAt: proExpiresAt)
+            }
             #endif
             recovery.withLock { $0 = false }
             return store

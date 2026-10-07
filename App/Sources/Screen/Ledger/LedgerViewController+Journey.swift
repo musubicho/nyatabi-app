@@ -204,9 +204,9 @@ extension LedgerViewController {
         collectionView.setContentOffset(CGPoint(x: 0, y: max(-collectionView.adjustedContentInset.top, top)), animated: false)
     }
 
-    func openJourneyMap(date: String? = nil, placeId: EntityID? = nil, expenseId: EntityID? = nil) {
+    func openJourneyMap(date: String? = nil, placeId: EntityID? = nil, expenseId: EntityID? = nil, companions: Bool = false) {
         captureJourneyAnchor()
-        let controller = JourneyMapController.make(model: journeyMapModel, date: date, placeId: placeId, expenseId: expenseId) { [weak self] date, planId in
+        let controller = JourneyMapController.make(model: journeyMapModel, date: date, placeId: placeId, expenseId: expenseId, companions: companions) { [weak self] date, planId in
             guard let self else { return }
             journeyScrollAnchor = nil
             journeyRevealTarget = (date, planId)

@@ -16,6 +16,7 @@ extension LedgerHeaderCard {
             focus(trip, title: String(localized: "Spent today"))
             if !trip.shares.isEmpty { ShareStrip(shares: trip.shares) }
             if let next = trip.next { nextStop(next) }
+            CompanionStrip(ledgerId: ledger.id, onOpen: onCompanions)
             KnotCord(day: TripDay(index: day, count: count)).frame(height: 20)
             footer(leading: (String(localized: "Whole trip"), total.formatted))
         case .finished:

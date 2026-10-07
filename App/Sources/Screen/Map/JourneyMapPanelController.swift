@@ -12,19 +12,21 @@ final class JourneyMapPanelController: UIViewController {
         var showsExpenses = false
         var notice: String?
         var movedEvent: JourneyMapDay.Event?
+        var showsCompanions = false
     }
 
-    enum Section: Hashable { case messages, title(String), choices, timeline, canceled, footprint, overview, ideas, expenses }
+    enum Section: Hashable { case messages, title(String), companions, choices, timeline, canceled, footprint, overview, ideas, expenses }
 
     enum Item: Hashable {
         case message(String), title(String), moved(String), choice(JourneyMapSelection), event(String, selected: Bool), leg(String)
-        case note(Section, String), spacer(Section), canceledHeader, canceled(EntityID), footprint, overview(String), idea(EntityID, selected: Bool), expense(EntityID, selected: Bool)
+        case note(Section, String), spacer(Section), canceledHeader, canceled(EntityID), footprint, companion(EntityID), overview(String), idea(EntityID, selected: Bool), expense(EntityID, selected: Bool)
     }
 
     let model: JourneyMapModel
     var state = State() { didSet { setNeedsUpdateProperties() } }
     var onSelect: (JourneyMapSelection) -> Void = { _ in }
     var onDate: (String) -> Void = { _ in }
+    var onCompanionAction: (EntityID, CompanionAction) -> Void = { _, _ in }
     var onEdit: (Plan) -> Void = { _ in }
     var onExpense: (LedgerRow) -> Void = { _ in }
     var onReveal: (Plan?) -> Void = { _ in }
@@ -137,6 +139,11 @@ final class JourneyMapPanelController: UIViewController {
         var messages: [Item] = [actionError ?? model.error ?? state.notice].compactMap { $0.map(Item.message) }
         if let moved = state.movedEvent { messages.append(.moved(moved.id)) }
         append(&snapshot, .messages, messages)
+        if state.showsCompanions {
+            let companions = CompanionLocations.shared.companions(in: model.ledger.id)
+            append(&snapshot, .companions, title: String(localized: "Companions"),
+                   companions.isEmpty ? [.note(.companions, String(localized: "No companions in this trip yet"))] : companions.map { .companion($0.id) } + [.spacer(.companions)])
+        }
         append(&snapshot, .choices, title: String(localized: "At This Place"), state.alternatives.map(Item.choice))
         if let day {
             var rows: [Item] = []
@@ -252,6 +259,10 @@ final class JourneyMapPanelController: UIViewController {
                     self?.perform { try model.store.setPlanCanceled(id: id, false) }
                 }
             }
+        case .companion(let deviceId):
+            guard let companion = CompanionLocations.shared.companions(in: model.ledger.id).first(where: { $0.id == deviceId }) else { cell.contentConfiguration = nil; return }
+            let act: (CompanionAction) -> Void = { [weak self] in self?.onCompanionAction(deviceId, $0) }
+            cell.contentConfiguration = UIHostingConfiguration { CompanionPanelRow(companion: companion, onAction: act) }
         case .footprint:
             cell.contentConfiguration = UIHostingConfiguration { [model] in FootprintSummaryRow(model: model) }.margins(.horizontal, 0)
         case .overview(let date):
