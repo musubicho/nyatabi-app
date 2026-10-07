@@ -127,15 +127,25 @@ final class DeviceRunner: AgentRunner {
         defer { handingOff = false }
         await runtime?.cancel()
         await task?.value
+        let snapshot: Data
+        do { snapshot = try store.handOff(runId: run.id) } catch {
+            try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
+            onChange?()
+            return false
+        }
         do {
-            try await cloud.handOff(run: run, scope: harnessScope, snapshot: store.handOff(runId: run.id))
+            try await cloud.handOff(run: run, scope: harnessScope, snapshot: snapshot)
             onChange?()
             return true
-        } catch {
+        } catch let error as RelayError where error.refusesCapsule {
             try? store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "failed", reason: "backgroundStopped")
             try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
             onChange?()
             return false
+        } catch {
+            // The server may have started it; CloudCapsules settles the marker (404 means it never arrived).
+            onChange?()
+            return true
         }
     }
 
@@ -267,6 +277,15 @@ final class DeviceRunner: AgentRunner {
             toolName = nil
             onToolDraft?(nil)
         case .messageStarted, .messageEnded, .settled: break
+        }
+    }
+}
+
+private extension RelayError {
+    var refusesCapsule: Bool {
+        switch self {
+        case .tooLarge, .unauthorized, .forbidden, .sandbox, .rejected: true
+        default: false
         }
     }
 }

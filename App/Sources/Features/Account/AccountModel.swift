@@ -134,6 +134,7 @@ final class AccountModel {
     private static func forgetSession() async {
         AIPrivacy.shared.stopAll()
         try? BillingModel.shared.signedOut()
+        try? AppServices.store.resetChatSync()
         if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
