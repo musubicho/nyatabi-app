@@ -88,7 +88,7 @@ final class JourneyMapViewController: UIViewController {
         addChild(chip)
         view.addSubview(chip.view)
         chip.didMove(toParent: self)
-        for name in [UIApplication.didEnterBackgroundNotification, UIApplication.willEnterForegroundNotification] {
+        for name in [UIApplication.didEnterBackgroundNotification, UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(updateLive), name: name, object: nil)
         }
         fitButton.addAction(UIAction { [weak self] _ in self?.fitDay(animated: true) }, for: .primaryActionTriggered)
@@ -139,7 +139,9 @@ final class JourneyMapViewController: UIViewController {
     @objc private func updateLive() {
         let onScreen = viewIfLoaded?.window != nil && UIApplication.shared.applicationState != .background
         let inTrip = if case .inProgress = TripStage(ledger: model.ledger, now: Date()) { true } else { false }
-        CompanionLocations.shared.setLive(onScreen && inTrip && (showsCompanions || companionsMode), ledgerId: model.ledger.id)
+        let companions = CompanionLocations.shared
+        let shown = (showsCompanions || companionsMode) && !companions.companions(in: model.ledger.id).isEmpty
+        companions.setLive(onScreen && inTrip && shown, ledgerId: model.ledger.id)
     }
 
     override func viewDidLayoutSubviews() {

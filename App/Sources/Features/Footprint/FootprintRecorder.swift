@@ -177,7 +177,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             manager.startMonitoringVisits()
         }
         if next == .fine {
-            manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+            manager.desiredAccuracy = live ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
             manager.distanceFilter = live ? kCLDistanceFilterNone : Self.trackSpacing
             manager.startUpdatingLocation()
             if always { activity = CLBackgroundActivitySession() }

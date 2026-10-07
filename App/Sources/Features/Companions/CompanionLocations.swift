@@ -93,6 +93,7 @@ final class CompanionLocations {
             reportable.remove(ledgerId)
             CompanionShare.setReportable(Set(reportable.map(\.description)))
             stop(ledgerId)
+            FootprintRecorder.shared.refresh()
         }
     }
 
