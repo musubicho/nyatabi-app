@@ -57,10 +57,6 @@ enum AISource: String, CaseIterable, Identifiable {
         if current == .local { return LocalAISettingsViewController() }
         return AgentSettingsViewController()
     }
-
-    static func cloudEnvironment() -> HarnessEnvironment {
-        HarnessEnvironment(actorId: AppServices.store.actorId.description, locale: .reply)
-    }
 }
 
 extension UIAlertController {

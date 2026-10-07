@@ -146,7 +146,7 @@ final class CreateFormsUITests: XCTestCase {
         record(app, "send", seconds: 3) { sendButton(app).tap() }
         let title = app.staticTexts["form-assistant-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "the panel did not open after sending")
-        XCTAssertEqual(title.label, "AI 只帮你填这趟旅行")
+        XCTAssertEqual(title.label, "让饭团帮你填")
         XCTAssertEqual(input.value as? String ?? "", "", "the input kept the sent text")
 
         let name = app.textFields["create-name"]
@@ -164,7 +164,7 @@ final class CreateFormsUITests: XCTestCase {
         app.buttons["form-assistant-collapse"].tap()
         let expand = app.buttons["form-assistant-expand"]
         XCTAssertTrue(expand.waitForExistence(timeout: 10), "收起 left no 展开 header over the input")
-        XCTAssertEqual(title.label, "AI 只帮你填这趟旅行")
+        XCTAssertEqual(title.label, "让饭团帮你填")
         XCTAssertFalse(app.descendants(matching: .any)["form-assistant-reply"].firstMatch.exists, "the transcript stayed after 收起")
         keep(app, "collapsed-with-conversation")
 
@@ -200,7 +200,7 @@ final class CreateFormsUITests: XCTestCase {
             let filled = expectation(for: NSPredicate(format: "value CONTAINS '叙々苑'"), evaluatedWith: title)
             XCTAssertEqual(XCTWaiter.wait(for: [filled], timeout: 120), .completed, "the AI did not fill the plan title")
         }
-        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这一项")
+        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "让饭团帮你填")
     }
 
     private func sendButton(_ app: XCUIApplication) -> XCUIElement {

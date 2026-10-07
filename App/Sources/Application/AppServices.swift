@@ -25,23 +25,17 @@ enum AppServices {
         let store: LedgerStore
         let sync: SyncEngine
         let chat: ChatSync
-        let socket: AgentSocket
 
         init(store: LedgerStore) {
             self.store = store
             chat = ChatSync(store: store, client: AppServices.relay)
             sync = SyncEngine(store: store, client: AppServices.relay, chat: chat)
-            socket = AgentSocket {
-                guard let token = AISource.sessionToken else { throw AgentSocketError.closed(4401) }
-                return URLSessionAgentConnection(request: try AppServices.relay.agentSocketRequest(sessionToken: token))
-            }
         }
     }
     private static let runtime = Mutex(Runtime(store: openStore()))
     static var store: LedgerStore { runtime.withLock { $0.store } }
     static var sync: SyncEngine { runtime.withLock { $0.sync } }
     static var chat: ChatSync { runtime.withLock { $0.chat } }
-    static var agentSocket: AgentSocket { runtime.withLock { $0.socket } }
 
     static func openStore() -> LedgerStore {
         let dir = dataRoot
@@ -77,7 +71,6 @@ enum AppServices {
         Toast.clear()
         SceneDelegate.showRestoreProgress()
         AIPrivacy.shared.stopAll()
-        await old.socket.shutdown()
         await ChatSession.shutdownAll()
         await AccountModel.pauseForRestore()
         await stopSync()

@@ -1,5 +1,6 @@
 import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
+import type { RelayKind } from './agent/relay.ts';
 import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
 import { configurationKey, type ModelConfig } from './configuration.ts';
 import { type CompactionPlan, compactionPlan, CONTEXT_TOKEN_CAP } from './context/compaction.ts';
@@ -32,7 +33,7 @@ export interface HarnessHost {
   store: HarnessStore;
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
-  stream?(kind: 'turn' | 'compaction'): StreamFn;
+  stream?(kind: RelayKind): StreamFn;
   routeMemory?(message: JevMessage, signal: AbortSignal): Promise<Routing>;
   emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }
     | { type: 'memory_used'; memories: MemoryUse[] }): void | Promise<void>;
@@ -354,6 +355,11 @@ export interface LedgerFormRequest extends Credentials {
   images?: { mimeType: string; data: string }[];
 }
 
+export function formToolDefinitions(kind: 'ledger' | 'plan') {
+  const [tool, schema] = kind === 'plan' ? [planFormTool, planSchema] : [ledgerFormTool, ledgerSchema];
+  return [{ name: tool.name, description: tool.description, parameters: schema as Record<string, unknown> }];
+}
+
 export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest): Running<{ result: RunResult; history: StoredMessage[] }> {
   const { env } = request;
   const form = request.kind === 'plan'
@@ -366,9 +372,10 @@ export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest):
     conversationId: request.conversationId,
     systemPrompt: form.prompt,
     model: request.model as AiModel, apiKey: request.apiKey, history: withUserContext(request.history, userContext(env), env.now),
-    tools: [{ name: form.tool.name, label: form.tool.label, description: form.tool.description, parameters: form.schema as never }],
+    tools: formToolDefinitions(request.kind ?? 'ledger').map(definition => ({ ...definition, label: form.tool.label, parameters: definition.parameters as never })),
   }, {
     fetch: usage.fetch,
+    stream: host.stream?.(form.usage),
     checkpoint: async () => {},
     executeTool: async call => {
       let draft;

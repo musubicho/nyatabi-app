@@ -1,7 +1,7 @@
 export * from './journal.ts';
 export * from './ports.ts';
 export * from './handoff.ts';
-export { createRelayStream, relayEvent, relaySnapshot, type RelayTransport } from './agent/relay.ts';
+export { createRelayStream, relayEvent, relaySnapshot, type RelayKind, type RelayTransport } from './agent/relay.ts';
 export { createRuntimeStreamFn } from './agent/modelsRuntime.ts';
 export { route as routeMemory, type JevMessage, type Routing } from './memory/jev.ts';
 export { parseUserLocation, type UserLocation, type NearbyPlace } from './context/location.ts';
@@ -14,6 +14,6 @@ export type { ChatScope } from './context/middlewares.ts';
 export { dimensionOf, FEATURES, feature } from './memory/catalog.ts';
 export { type JevConfig, JevError } from './memory/jev.ts';
 export type { MemoryUse } from './memory/inject.ts';
-export { assistLedgerForm, processMemoryJobs, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';
+export { assistLedgerForm, formToolDefinitions, processMemoryJobs, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';
 export { READ_TOOLS } from './tools/reference.ts';
 export { queryExpenses, getExpense } from './tools/expenses.ts';

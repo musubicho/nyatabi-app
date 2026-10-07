@@ -31,8 +31,6 @@ final class FormAssistant<Draft: Decodable & Sendable> {
     private(set) var offersImageCredits = false
     private var task: Task<Void, Never>?
     private var snapshot = AgentSnapshot()
-    private var cloudHistory = Data("[]".utf8)
-    private var cloudHistorySignature: String?
     private let conversationId = EntityID()
 
     init(kind: Kind = .ledger) { self.kind = kind }
@@ -65,24 +63,35 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         proposal = nil
         let form: Data
         do { form = try JSONEncoder().encode(current) } catch { return settleFailed(error.localizedDescription) }
-        if AISource.isCloud { return sendToCloud(text, form: form, knowsMe: knowsMe, trip: trip, images: images) }
+        let cloud = AISource.isCloud ? CloudAgent(store: AppServices.store) : nil
+        let runId = EntityID(), turnId = EntityID()
         task = Task {
             let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
             defer { AIPrivacy.shared.unregister(permission) }
             var session: HarnessSession?
-            defer { isRunning = false; task = nil }
+            defer {
+                isRunning = false; task = nil
+                if cloud != nil { Task { await BillingModel.shared.refresh() } }
+            }
+            var status = "aborted"
             do {
                 guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
-                let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversationId)
-                let runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: { _, _, _ in
-                    throw AgentError.invalidResponse("The ledger form assistant has no store")
-                }, onEvent: { [weak self] event in
+                let ports: HarnessSession.Ports = { _, _, _ in throw AgentError.invalidResponse("The ledger form assistant has no store") }
+                let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in
                     switch event {
                     case .ledgerDraft(let data), .planDraft(let data): try await self?.receive(try JSONDecoder().decode(Draft.self, from: data))
                     case .agent(let event): if case .segment(_, _, let segment) = event.kind { await self?.append(segment) }
                     case .compaction, .memoryUsed: break
                     }
-                })
+                }
+                let runtime: HarnessSession
+                if let cloud {
+                    runtime = try await cloud.session(runId: runId, conversationId: conversationId, turnId: turnId, ports: ports, onEvent: onEvent)
+                } else {
+                    let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversationId)
+                    runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(),
+                                                 ports: ports, onEvent: onEvent)
+                }
                 session = runtime
                 let (result, history) = try await runtime.assistLedgerForm(
                     conversationID: conversationId.description, knowsMe: knowsMe, form: form, text: text,
@@ -91,74 +100,36 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                 try Task.checkCancellation()
                 switch result {
                 case .complete:
+                    status = "complete"
                     snapshot = history
                     settleComplete()
-                case .failed(let message): settleFailed(message)
+                case .failed(let message):
+                    status = "failed"
+                    settleFailed(cloud.map { cloudFailure($0, message) } ?? message)
                 case .aborted: settleStopped()
                 }
             } catch is CancellationError {
                 settleStopped()
             } catch {
+                status = "failed"
                 settleFailed(error.localizedDescription)
             }
             await session?.close()
+            // Photos are reserved per turn; settling releases them when the model never answered instead of holding them for 15 minutes.
+            if cloud != nil, !images.isEmpty, let token = AISource.sessionToken {
+                _ = try? await AppServices.relay.finishTurn(sessionToken: token, turnId: turnId, runId: runId, status: status, ledgerId: nil,
+                                                            locale: Locale.reply.identifier(.bcp47), timeZone: TimeZone.current.identifier, memoryJob: nil)
+            }
         }
     }
 
     func stop() { task?.cancel() }
 
-    private func sendToCloud(_ text: String, form: Data, knowsMe: Bool, trip: [String: String], images: [AgentImage]) {
-        task = Task {
-            let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
-            defer { AIPrivacy.shared.unregister(permission) }
-            defer {
-                isRunning = false; task = nil
-                Task { await BillingModel.shared.refresh() }
-            }
-            do {
-                guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
-                try await AIPrivacy.shared.require()
-                let env = AISource.cloudEnvironment()
-                var frame: [String: Any] = [
-                    "type": "ledgerForm.start", "text": text, "knowsMe": knowsMe, "kind": kind.rawValue, "trip": trip,
-                    "images": images.map { ["mimeType": $0.mimeType, "base64": $0.data.base64EncodedString()] },
-                    "form": try JSONSerialization.jsonObject(with: form),
-                    "history": try JSONSerialization.jsonObject(with: cloudHistory),
-                    "env": ["locale": env.locale, "timeZone": env.timeZone, "actorId": env.actorId],
-                ]
-                if let cloudHistorySignature { frame["historySignature"] = cloudHistorySignature }
-                var outcome: (String, String?) = ("aborted", nil)
-                for try await frame in try await AppServices.agentSocket.ledgerForm(try JSONSerialization.data(withJSONObject: frame)) {
-                    try Task.checkCancellation()
-                    let raw = try JSONSerialization.jsonObject(with: frame.raw) as? [String: Any] ?? [:]
-                    if frame.type == "ledgerForm.settled" {
-                        outcome = (frame.result?.status ?? "failed", frame.result?.error)
-                        if let history = raw["history"], let signature = raw["historySignature"] as? String {
-                            cloudHistory = try JSONSerialization.data(withJSONObject: history)
-                            cloudHistorySignature = signature
-                        }
-                    } else if let draft = (raw["event"] as? [String: Any])?["draft"] {
-                        try receive(try JSONDecoder().decode(Draft.self, from: JSONSerialization.data(withJSONObject: draft)))
-                    } else if frame.event?.type == "segment", let segment = frame.event?.text {
-                        append(segment)
-                    }
-                }
-                switch outcome {
-                case ("complete", _): settleComplete()
-                case ("failed", let message): settleFailed(message ?? String(localized: "Couldn't finish. Please try again."))
-                default: settleStopped()
-                }
-            } catch is CancellationError {
-                settleStopped()
-            } catch {
-                if case AgentSocketError.server(let code, _, let plan, _) = error,
-                   code == "imageQuotaExceeded" || (code == "quotaExceeded" && plan != "pro") {
-                    offersUpgrade = true
-                    offersImageCredits = code == "imageQuotaExceeded"
-                }
-                settleFailed(error.localizedDescription)
-            }
-        }
+    private func cloudFailure(_ cloud: CloudAgent, _ message: String) -> String {
+        let code = cloud.failure(message)
+        offersImageCredits = cloud.imageQuota != nil
+        offersUpgrade = offersImageCredits || cloud.quota?.isPro == false
+        return code
     }
 
     private func settleComplete() {

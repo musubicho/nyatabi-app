@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import type { ModelConfig } from '../src/configuration.ts';
 import type { LedgerReader } from '../src/ports.ts';
+import { createRelayStream, relaySnapshot } from '../src/agent/relay.ts';
 import { assistLedgerForm, type HarnessHost, runTurn } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 import { analysisContext } from './support/analysisFacts.ts';
@@ -147,6 +148,31 @@ test('assistLedgerForm emits the normalized draft and keeps the conversation his
   assert.match(requests[0].messages[1].content[0].text, /^<user_context>\n<response_language>en-US<\/response_language>/);
   assert.ok(requests[0].messages[2].content[0].text.startsWith('<sent_at>2026-09-28 Mon 21:53 +09:00</sent_at>\n<form note='));
   assert.equal(history.filter((entry: any) => entry.message.content?.[0]?.text?.startsWith('<user_context')).length, 1);
+});
+
+test('the form assistant streams through the host relay with its own usage kind', async () => {
+  const store = new MemoryStore('F4');
+  const events: any[] = [];
+  const sent: any[] = [];
+  const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+  const base = { role: 'assistant', api: 'openai-completions', provider: 'openai', model: 'fixture', usage, timestamp: 1 } as const;
+  const replies = [
+    { ...base, stopReason: 'toolUse', content: [{ type: 'toolCall', id: 'call-1', name: 'fill_ledger_form', arguments: { name: '冲绳', currency: 'JPY', members: [] } }] },
+    { ...base, stopReason: 'stop', content: [{ type: 'text', text: '填好了。' }] },
+  ];
+  const transport = { url: 'https://relay.invalid/api/agent/model', token: 't', runId: 'r', conversationId: 'F4', turnId: 'u', timeZone: 'UTC' };
+  const relayFetch = (async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return new Response(relaySnapshot(replies[sent.length - 1] as never, true).map(event => `data: ${JSON.stringify(event)}\n`).join(''));
+  }) as typeof fetch;
+  const relayed: HarnessHost = { ...host(store, [], [], events), fetch: async () => { throw new Error('the form must not call the model directly'); },
+    stream: kind => createRelayStream(transport, relayFetch, kind) };
+  const running = assistLedgerForm(relayed, { conversationId: 'F4', knowsMe: true, form: { name: '', note: '', members: [], currency: 'JPY', settlementCurrency: 'JPY' },
+    text: '去冲绳', history: [], model, apiKey: 'cloud', env });
+  assert.deepEqual((await running.result).result, { status: 'complete' });
+  assert.equal(events.find(e => e.type === 'ledger_draft').draft.name, '冲绳');
+  assert.deepEqual(sent.map(body => body.kind), ['ledgerForm', 'ledgerForm']);
+  assert.deepEqual(sent[0].context.tools.map((tool: any) => tool.name), ['fill_ledger_form']);
 });
 
 test('the plan form fills one plan from text and a screenshot, then reports planForm usage', async () => {
