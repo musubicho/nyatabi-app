@@ -66,6 +66,10 @@ final class DebugViewController: UIHostingController<DebugView> {
         if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
         guard let controller = makeController(id) else { return }
+        if id == "open-detail-receipt" {
+            present(UINavigationController(rootViewController: controller), animated: false)
+            return
+        }
         navigationController?.pushViewController(controller, animated: true)
         if let chat = controller as? ChatViewController, ProcessInfo.processInfo.arguments.contains("-debug-stage-photo"),
            let image = sampleReceipt().flatMap(UIImage.init(data:)) {
@@ -132,8 +136,18 @@ final class DebugViewController: UIHostingController<DebugView> {
             return LedgerViewController(ledger: fixtures.ledger)
         case "open-map":
             return LedgerMapViewController(ledgerId: fixtures.ledger.id)
-        case "open-detail":
+        case "open-detail", "open-detail-receipt":
             guard let latest = try? store.writer.read({ try LedgerStore.fetchLedgerRows($0, ledgerId: fixtures.ledger.id).first }) else { return nil }
+            if id == "open-detail-receipt", DeveloperMode.isSandbox {
+                let data = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 600)).jpegData(withCompressionQuality: 0.8) { context in
+                    UIColor.white.setFill()
+                    context.fill(CGRect(x: 0, y: 0, width: 300, height: 600))
+                    ("Receipt QA" as NSString).draw(at: CGPoint(x: 20, y: 20), withAttributes: [.foregroundColor: UIColor.black])
+                }
+                guard var receipt = try? store.saveReceipt(ledgerId: fixtures.ledger.id, original: data, image: data) else { return nil }
+                receipt.expenseId = latest.id
+                try? store.writer.write { try receipt.update($0) }
+            }
             return ExpenseDetailViewController(expenseId: latest.id, myParticipantId: fixtures.me)
         case "open-detail-place":
             guard let row = try? store.writer.read({ try LedgerStore.fetchLedgerRows($0, ledgerId: fixtures.ledger.id).first { $0.placeId != nil } }) else { return nil }

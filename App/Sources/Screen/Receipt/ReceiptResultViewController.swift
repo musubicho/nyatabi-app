@@ -297,7 +297,9 @@ final class ReceiptResultViewController: UIViewController {
 
     private func zoom() {
         guard let image = page.state.image else { return }
-        let preview = ReceiptImageViewController(image: image)
+        let data = (try? store.receiptImages(id: receiptId)) ?? (try? store.receiptImages(id: receiptId, original: false)) ?? []
+        let images = data.compactMap(UIImage.init(data:))
+        let preview = ReceiptImageViewController(images: images.isEmpty ? [image] : images)
         preview.preferredTransition = .zoom { [weak self] _ in self?.page.zoomSource }
         present(preview, animated: true)
     }

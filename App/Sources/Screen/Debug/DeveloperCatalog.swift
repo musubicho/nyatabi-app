@@ -14,6 +14,25 @@ enum DeveloperCatalog {
     }()
 
     static func open(_ id: String, from controller: UIViewController) -> Bool {
+        if id == "open-ui-catalog" {
+            controller.navigationController?.pushViewController(DeveloperCatalogViewController(), animated: true)
+            return true
+        }
+        if id == "open-scan-receipt" || id == "open-expense-detail" {
+            do {
+                let sample = try DebugReceiptScreens(store: LedgerStore.inMemory())
+                if id == "open-expense-detail" {
+                    controller.present(sample.expenseController(), animated: true)
+                } else {
+                    controller.navigationController?.pushViewController(sample, animated: true)
+                }
+            } catch {
+                let alert = UIAlertController(title: "Couldn't load sample", message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                controller.present(alert, animated: true)
+            }
+            return true
+        }
         if id == "open-login" || id.hasPrefix("open-login:") {
             UserDefaults.standard.set(id.split(separator: ":").dropFirst().first.map(String.init), forKey: DeveloperMode.loginBackdropKey)
             controller.present(LoginViewController(), animated: true)
@@ -89,6 +108,8 @@ struct DeveloperCatalogView: View {
                 row("open-credits", "Recognition Credits", "viewfinder")
                 row("open-paywall-preview", "Paywall Preview", "creditcard", subtitle: "Signed in, fake prices")
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
+                row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")
+                row("open-expense-detail", "ExpenseDetail", "doc.text", subtitle: "Sample expense with a receipt")
             }
             .listRowBackground(Color.cardBackground)
             Section {

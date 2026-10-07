@@ -1,24 +1,24 @@
 import UIKit
 
 final class ReceiptImageViewController: UIViewController, UIScrollViewDelegate {
-    private static let inset: CGFloat = 16
-    private static let radius: CGFloat = 16
-
-    private let image: UIImage
-    private let backdrop = UIVisualEffectView()
-    private let wash = UIView()
-    private let scroll = UIScrollView()
-    private let photo = UIImageView()
+    private let images: [UIImage]
+    private let pager = UIScrollView()
+    private var pages: [ReceiptImagePage] = []
+    private let counter = UILabel()
     private var close: UIButton!
     private var share: UIButton!
     private var chromeVisible = true
-    private var overlayRevealed = false
     private var laidOutSize = CGSize.zero
+    private var index = 0
+    var onClose: (() -> Void)?
 
-    init(image: UIImage) {
-        self.image = image
+    convenience init(image: UIImage) { self.init(images: [image]) }
+
+    init(images: [UIImage]) {
+        self.images = images
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
+        overrideUserInterfaceStyle = .dark
     }
 
     @available(*, unavailable)
@@ -26,143 +26,86 @@ final class ReceiptImageViewController: UIViewController, UIScrollViewDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .clear
+        view.backgroundColor = UIColor(white: 0.04, alpha: 1)
         view.accessibilityViewIsModal = true
-        for overlay in [backdrop, wash] as [UIView] {
-            overlay.isUserInteractionEnabled = false
-            view.addSubview(overlay)
+        pager.isPagingEnabled = true
+        pager.showsHorizontalScrollIndicator = false
+        pager.contentInsetAdjustmentBehavior = .never
+        pager.delegate = self
+        view.addSubview(pager)
+        pages = images.map { image in
+            let page = ReceiptImagePage(image: image)
+            page.onTap = { [weak self] in self?.toggleChrome() }
+            pager.addSubview(page)
+            return page
         }
-        scroll.delegate = self
-        scroll.maximumZoomScale = 4
-        scroll.contentInsetAdjustmentBehavior = .never
-        scroll.showsVerticalScrollIndicator = false
-        scroll.showsHorizontalScrollIndicator = false
-        view.addSubview(scroll)
-        photo.image = image
-        photo.contentMode = .scaleAspectFit
-        photo.clipsToBounds = true
-        photo.layer.cornerCurve = .continuous
-        photo.isAccessibilityElement = true
-        photo.accessibilityTraits = .image
-        photo.accessibilityLabel = String(localized: "Receipt")
-        scroll.addSubview(photo)
-        close = Self.button("xmark", label: String(localized: "Close")) { [weak self] in self?.dismiss(animated: true) }
+        close = Self.button("xmark", label: String(localized: "Close")) { [weak self] in self?.closeViewer() }
         close.accessibilityIdentifier = "receipt-image-close"
         share = Self.button("square.and.arrow.up", label: String(localized: "Share")) { [weak self] in self?.presentShare() }
-        view.addSubview(close)
-        view.addSubview(share)
-        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(zoom(_:)))
-        doubleTap.numberOfTapsRequired = 2
-        let singleTap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
-        singleTap.require(toFail: doubleTap)
-        scroll.addGestureRecognizer(doubleTap)
-        scroll.addGestureRecognizer(singleTap)
-        applyBackdrop()
-        overlayAlpha(0)
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        setOverlay(revealed: true, animated: animated)
-    }
-
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        setOverlay(revealed: false, animated: animated)
+        share.accessibilityIdentifier = "receipt-image-share"
+        counter.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+        counter.textColor = .secondaryLabel
+        counter.textAlignment = .center
+        counter.accessibilityIdentifier = "receipt-image-page"
+        for item in [close!, share!, counter] { view.addSubview(item) }
+        updateCounter()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        backdrop.frame = view.bounds
-        wash.frame = view.bounds
-        scroll.frame = view.bounds
-        let top = view.safeAreaInsets.top + Spacing.s
-        let side = CGSize(width: 44, height: 44)
-        close.frame = CGRect(origin: CGPoint(x: view.safeAreaInsets.left + Spacing.l, y: top), size: side)
-        share.frame = CGRect(origin: CGPoint(x: view.bounds.width - view.safeAreaInsets.right - Spacing.l - side.width, y: top), size: side)
-        guard laidOutSize != view.bounds.size else { return centerPhoto() }
-        laidOutSize = view.bounds.size
-        layoutPhoto()
+        let safe = view.safeAreaInsets
+        close.frame = CGRect(x: safe.left + 16, y: safe.top + 8, width: 44, height: 44)
+        share.frame = CGRect(x: view.bounds.width - safe.right - 60, y: safe.top + 8, width: 44, height: 44)
+        counter.frame = CGRect(x: 0, y: view.bounds.height - safe.bottom - 32, width: view.bounds.width, height: 24)
+        pager.frame = CGRect(x: 0, y: close.frame.maxY + 16, width: view.bounds.width,
+                             height: max(1, counter.frame.minY - close.frame.maxY - 32))
+        guard laidOutSize != pager.bounds.size else { return }
+        laidOutSize = pager.bounds.size
+        for (offset, page) in pages.enumerated() {
+            page.frame = CGRect(x: CGFloat(offset) * pager.bounds.width, y: 0, width: pager.bounds.width, height: pager.bounds.height)
+        }
+        pager.contentSize = CGSize(width: pager.bounds.width * CGFloat(pages.count), height: pager.bounds.height)
+        pager.contentOffset.x = CGFloat(index) * pager.bounds.width
     }
 
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { updatePage() }
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { updatePage() }
+
     override func accessibilityPerformEscape() -> Bool {
-        dismiss(animated: true)
+        closeViewer()
         return true
     }
 
-    func viewForZooming(in scrollView: UIScrollView) -> UIView? { photo }
-
-    func scrollViewDidZoom(_ scrollView: UIScrollView) {
-        centerPhoto()
-        photo.layer.cornerRadius = Self.radius / max(scroll.zoomScale, 0.01)
+    private func updatePage() {
+        guard pager.bounds.width > 0 else { return }
+        index = min(max(Int((pager.contentOffset.x / pager.bounds.width).rounded()), 0), max(images.count - 1, 0))
+        updateCounter()
     }
 
-    @objc private func tapped(_ gesture: UITapGestureRecognizer) {
-        if photo.convert(photo.bounds, to: view).contains(gesture.location(in: view)) {
-            chromeVisible.toggle()
-            UIView.animate(withDuration: 0.18, delay: 0, options: .beginFromCurrentState) { self.chromeAlpha(1) }
-        } else {
-            dismiss(animated: true)
+    private func updateCounter() {
+        counter.text = "\(index + 1) / \(images.count)"
+        counter.isHidden = images.count < 2
+        for (offset, page) in pages.enumerated() { page.accessibilityElementsHidden = offset != index }
+    }
+
+    private func toggleChrome() {
+        chromeVisible.toggle()
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.18) {
+            for item in [self.close!, self.share!, self.counter] {
+                item.alpha = self.chromeVisible ? 1 : 0
+                item.isUserInteractionEnabled = self.chromeVisible
+                item.accessibilityElementsHidden = !self.chromeVisible
+            }
         }
     }
 
-    @objc private func zoom(_ gesture: UITapGestureRecognizer) {
-        let animated = !UIAccessibility.isReduceMotionEnabled
-        guard scroll.zoomScale <= 1.01 else { return scroll.setZoomScale(1, animated: animated) }
-        let point = gesture.location(in: photo)
-        let size = CGSize(width: scroll.bounds.width / 2.5, height: scroll.bounds.height / 2.5)
-        scroll.zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), animated: animated)
-    }
-
-    private func layoutPhoto() {
-        scroll.zoomScale = 1
-        let vertical = max(view.safeAreaInsets.top, view.safeAreaInsets.bottom) + Self.inset
-        let box = CGSize(width: max(view.bounds.width - Self.inset * 2, 1), height: max(view.bounds.height - vertical * 2, 1))
-        let scale = min(box.width / max(image.size.width, 1), box.height / max(image.size.height, 1))
-        photo.frame = CGRect(origin: .zero, size: CGSize(width: image.size.width * scale, height: image.size.height * scale))
-        photo.layer.cornerRadius = Self.radius
-        scroll.contentSize = photo.frame.size
-        centerPhoto()
-    }
-
-    private func centerPhoto() {
-        let x = max(0, (scroll.bounds.width - photo.frame.width) / 2)
-        let y = max(0, (scroll.bounds.height - photo.frame.height) / 2)
-        scroll.contentInset = UIEdgeInsets(top: y, left: x, bottom: y, right: x)
-    }
-
-    private func setOverlay(revealed: Bool, animated: Bool) {
-        overlayRevealed = revealed
-        guard animated, let coordinator = transitionCoordinator else { return overlayAlpha(revealed ? 1 : 0) }
-        coordinator.animate(alongsideTransition: { _ in self.overlayAlpha(revealed ? 1 : 0) }, completion: { context in
-            guard context.isCancelled else { return }
-            self.overlayRevealed = !revealed
-            self.overlayAlpha(revealed ? 0 : 1)
-        })
-    }
-
-    private func overlayAlpha(_ value: CGFloat) {
-        backdrop.alpha = value
-        wash.alpha = value
-        chromeAlpha(value)
-    }
-
-    private func chromeAlpha(_ value: CGFloat) {
-        let alpha = overlayRevealed && chromeVisible ? value : 0
-        for button in [close, share] {
-            button?.alpha = alpha
-            button?.isUserInteractionEnabled = alpha > 0
-        }
-    }
-
-    private func applyBackdrop() {
-        let reduce = UIAccessibility.isReduceTransparencyEnabled
-        backdrop.effect = reduce ? nil : UIBlurEffect(style: .systemThinMaterial)
-        wash.backgroundColor = UIColor.black.withAlphaComponent(reduce ? 0.6 : 0.1)
+    private func closeViewer() {
+        if let onClose { onClose() } else { dismiss(animated: true) }
     }
 
     private func presentShare() {
-        let activity = UIActivityViewController(activityItems: [image], applicationActivities: nil)
+        guard images.indices.contains(index) else { return }
+        let activity = UIActivityViewController(activityItems: [images[index]], applicationActivities: nil)
         activity.popoverPresentationController?.sourceView = share
         present(activity, animated: true)
     }
@@ -177,5 +120,69 @@ final class ReceiptImageViewController: UIViewController, UIScrollViewDelegate {
         let button = UIButton(configuration: configuration, primaryAction: UIAction { _ in action() })
         button.accessibilityLabel = label
         return button
+    }
+}
+
+private final class ReceiptImagePage: UIScrollView, UIScrollViewDelegate {
+    private let photo = UIImageView()
+    private var laidOutSize = CGSize.zero
+    var onTap: (() -> Void)?
+
+    init(image: UIImage) {
+        super.init(frame: .zero)
+        delegate = self
+        maximumZoomScale = 4
+        contentInsetAdjustmentBehavior = .never
+        showsHorizontalScrollIndicator = false
+        showsVerticalScrollIndicator = false
+        photo.image = image
+        photo.isAccessibilityElement = true
+        photo.accessibilityLabel = String(localized: "Receipt")
+        photo.accessibilityTraits = .image
+        addSubview(photo)
+        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(zoomPhoto(_:)))
+        doubleTap.numberOfTapsRequired = 2
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        tap.require(toFail: doubleTap)
+        addGestureRecognizer(doubleTap)
+        addGestureRecognizer(tap)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if laidOutSize != bounds.size, bounds.width > 0, let image = photo.image {
+            laidOutSize = bounds.size
+            zoomScale = 1
+            let width = max(1, bounds.width - 32)
+            // Long receipts start at readable width and scroll vertically.
+            let widthScale = width / max(image.size.width, 1)
+            let scale = image.size.height / max(image.size.width, 1) > 2.5
+                ? widthScale : min(widthScale, bounds.height / max(image.size.height, 1))
+            photo.frame = CGRect(x: 0, y: 0, width: image.size.width * scale, height: image.size.height * scale)
+            contentSize = photo.frame.size
+        }
+        centerPhoto()
+    }
+
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { photo }
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { centerPhoto() }
+
+    private func centerPhoto() {
+        let x = max(0, (bounds.width - photo.frame.width) / 2)
+        let y = max(0, (bounds.height - photo.frame.height) / 2)
+        contentInset = UIEdgeInsets(top: y, left: x, bottom: y, right: x)
+    }
+
+    @objc private func tapped() { onTap?() }
+
+    @objc private func zoomPhoto(_ gesture: UITapGestureRecognizer) {
+        let animated = !UIAccessibility.isReduceMotionEnabled
+        guard zoomScale <= 1.01 else { return setZoomScale(1, animated: animated) }
+        let point = gesture.location(in: photo)
+        let size = CGSize(width: bounds.width / 2.5, height: bounds.height / 2.5)
+        zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), animated: animated)
     }
 }

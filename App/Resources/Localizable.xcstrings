@@ -15277,7 +15277,22 @@
         }
       }
     },
-    "Share": {},
+    "Share": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享"
+          }
+        }
+      }
+    },
     "Share Location Automatically": {
       "localizations": {
         "ja": {

@@ -6,10 +6,11 @@ struct ExpenseOverwrittenSection: View {
     let expenseId: EntityID
     // Unused in body on purpose: a changed version makes SwiftUI re-evaluate the section after sync or restore.
     let version: Int64
+    var store: LedgerStore = AppServices.store
     @State private var error: String?
 
     var body: some View {
-        if let overwritten = try? AppServices.store.overwrittenExpense(id: expenseId) {
+        if let overwritten = try? store.overwrittenExpense(id: expenseId) {
             Section {
                 HStack(spacing: Spacing.m) {
                     Image(systemName: "person.2.wave.2")
@@ -32,7 +33,7 @@ struct ExpenseOverwrittenSection: View {
 
     private func restore() {
         do {
-            try AppServices.store.restoreMyVersion(expenseId: expenseId)
+            try store.restoreMyVersion(expenseId: expenseId)
         } catch {
             self.error = error.localizedDescription
         }

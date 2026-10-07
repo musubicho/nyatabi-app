@@ -9,6 +9,72 @@ final class ReceiptResultUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor func testCatalogReceiptAndExpenseDetailEntries() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarded", "YES", "-account-signed-out", "-debug-open", "open-ui-catalog",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["UI Catalog"].waitForExistence(timeout: 20))
+        let scan = app.buttons["open-scan-receipt"]
+        reveal(app, scan)
+        scan.tap()
+        XCTAssertTrue(app.staticTexts["receipt-recognizing"].waitForExistence(timeout: 10))
+        app.buttons["State"].tap()
+        app.buttons["Ready"].tap()
+        XCTAssertTrue(app.buttons["receipt-accept"].waitForExistence(timeout: 5))
+        app.buttons["receipt-accept"].tap()
+        XCTAssertTrue(app.buttons["receipt-open-expense"].waitForExistence(timeout: 5))
+        app.navigationBars["Scan Receipt"].buttons.element(boundBy: 0).tap()
+
+        let detail = app.buttons["open-expense-detail"]
+        reveal(app, detail)
+        detail.tap()
+        XCTAssertTrue(app.navigationBars["Expense Details"].waitForExistence(timeout: 10))
+        let receipt = app.buttons["View Receipt"]
+        reveal(app, receipt)
+        receipt.tap()
+        XCTAssertTrue(app.images["Receipt"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.images["Receipt"].firstMatch.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Done"].exists)
+        XCTAssertEqual(app.staticTexts["receipt-image-page"].label, "1 / 2")
+        app.images["Receipt"].firstMatch.swipeLeft()
+        XCTAssertEqual(app.staticTexts["receipt-image-page"].label, "2 / 2")
+        let originalWidth = app.images["Receipt"].firstMatch.frame.width
+        app.images["Receipt"].firstMatch.doubleTap()
+        XCTAssertGreaterThan(app.images["Receipt"].firstMatch.frame.width, originalWidth)
+        XCTAssertTrue(app.buttons["receipt-image-share"].exists)
+        app.buttons["receipt-image-close"].tap()
+        XCTAssertTrue(app.navigationBars["Expense Details"].exists)
+        receipt.tap()
+        XCTAssertTrue(app.images["Receipt"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["receipt-image-page"].label, "1 / 2")
+        keep(app, "receipt-fullscreen")
+        app.buttons["receipt-image-share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 5))
+        keep(app, "receipt-share")
+    }
+
+    @MainActor func testExpenseReceiptStaysOpenOnFirstTapAndCanReopen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-debug-seed", "-debug-open", "open-detail-receipt",
+                               "-developer.sandbox", "YES", "-onboarded", "YES", "-account-signed-out",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Expense Details"].waitForExistence(timeout: 20))
+        let receipt = app.buttons["View Receipt"].firstMatch
+        for _ in 0..<6 where !receipt.isHittable { app.swipeUp() }
+        XCTAssertTrue(receipt.isHittable)
+        for _ in 0..<2 {
+            receipt.tap()
+            let image = app.images["Receipt"].firstMatch
+            XCTAssertTrue(image.waitForExistence(timeout: 10))
+            XCTAssertFalse(image.waitForNonExistence(timeout: 3), "The receipt dismissed itself")
+            app.buttons["receipt-image-close"].tap()
+            XCTAssertTrue(image.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(receipt.isHittable)
+        }
+    }
+
     func testAReceiptIsReadOnItsOwnPageAndRecordedWithOneTap() {
         let app = scan("receipt.jpg")
         let recognizing = app.staticTexts["receipt-recognizing"]

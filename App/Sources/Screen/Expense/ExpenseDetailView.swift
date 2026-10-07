@@ -6,11 +6,13 @@ import SwiftUI
 import UIKit
 
 struct ExpenseDetailView: View {
+    var store: LedgerStore = AppServices.store
     var detail: ExpenseDetail?
     var myParticipantId: EntityID?
     var onOpenMap: (EntityID) -> Void = { _ in }
 
     @State private var searchRequest: PlaceSearchRequest?
+    @State private var selectedReceipt: Receipt?
     @State private var placeError: String?
 
     var body: some View {
@@ -36,6 +38,9 @@ struct ExpenseDetailView: View {
                 )
             }
         }
+        .fullScreenCover(item: $selectedReceipt) { receipt in
+            ReceiptPreview(receipt: receipt, store: store)
+        }
         .alert("Couldn't update the place", isPresented: Binding(get: { placeError != nil }, set: { if !$0 { placeError = nil } })) {
             Button("OK", role: .cancel) { placeError = nil }
         } message: { Text(placeError ?? "") }
@@ -43,7 +48,7 @@ struct ExpenseDetailView: View {
 
     private func setPlace(_ candidate: Candidate?) {
         guard let detail else { return }
-        do { try AppServices.store.setExpensePlace(expenseId: detail.expense.id, candidate: candidate) }
+        do { try store.setExpensePlace(expenseId: detail.expense.id, candidate: candidate) }
         catch { placeError = error.localizedDescription }
     }
 
@@ -56,7 +61,7 @@ struct ExpenseDetailView: View {
                     .padding(.horizontal, Spacing.s)
                     .listRowInsets(EdgeInsets())
             }
-            ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version)
+            ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version, store: store)
                 .disabled(detail.isReadOnly)
             if detail.participantCount > 1 {
                 Section("Balances") {
@@ -113,7 +118,7 @@ struct ExpenseDetailView: View {
                     }
                 }
             }
-            ExpenseReceiptSection(expenseId: detail.expense.id).id(detail.expense.id)
+            ExpenseReceiptSection(expenseId: detail.expense.id, store: store, onSelect: { selectedReceipt = $0 }).id(detail.expense.id)
             ExpensePlaceSection(
                 place: detail.place,
                 placeQuery: detail.placeQuery,
