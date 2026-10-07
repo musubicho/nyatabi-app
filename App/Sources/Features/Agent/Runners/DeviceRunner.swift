@@ -71,14 +71,14 @@ final class DeviceRunner: AgentRunner {
         return prepared.run.userMessageId
     }
 
-    func recognizeReceipt(_ receipt: ReceiptStatus) throws {
+    func recognizeReceipt(_ receipt: ReceiptStatus, note: String) throws {
         guard task == nil else { throw AgentStoreError.busy }
         if let runId = receipt.runId, ["failed", "aborted", "interrupted"].contains(receipt.runStatus ?? "") {
             do {
                 if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true); return }
             } catch AgentStoreError.cannotResume { }
         }
-        run(try store.beginAgentRun(conversationId: conversation.id, text: String(localized: "Record this receipt"), receiptId: receipt.receipt.id))
+        run(try store.beginAgentRun(conversationId: conversation.id, text: [String(localized: "Record this receipt"), note].filter { !$0.isEmpty }.joined(separator: "\n"), receiptId: receipt.receipt.id))
     }
 
     func retry(_ assistant: Message) throws {

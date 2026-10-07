@@ -75,12 +75,8 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
 
     private func sendReceipt(_ pages: [(image: UIImage, original: Data?)], location: CLLocation? = nil, capturedAt: Date = Date()) {
         do {
-            let stored = try pages.map { page in
-                guard let jpeg = Self.receiptJPEG(page.image), let source = page.original ?? page.image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage }
-                return ReceiptPage(original: source, image: ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt))
-            }
-            let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, pages: stored)
-            openReceipt(receipt.id, recognize: AISource.needsSignIn || AISource.unavailableReason == nil)
+            let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, pages: Self.receiptPages(pages, location: location, capturedAt: capturedAt))
+            openReceipt(receipt.id, recognize: Self.readsNewReceipts)
         } catch {
             let alert = UIAlertController(title: String(localized: "Couldn't save the receipt"), message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "Try Saving Again"), style: .default) { [weak self] _ in self?.sendReceipt(pages, location: location, capturedAt: capturedAt) })
@@ -93,6 +89,15 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         let alert = UIAlertController(title: String(localized: "Couldn't load photos"), message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
         present(alert, animated: true)
+    }
+
+    static var readsNewReceipts: Bool { AISource.needsSignIn || AISource.unavailableReason == nil }
+
+    static func receiptPages(_ pages: [(image: UIImage, original: Data?)], location: CLLocation? = nil, capturedAt: Date = Date()) throws -> [ReceiptPage] {
+        try pages.map { page in
+            guard let jpeg = receiptJPEG(page.image), let source = page.original ?? page.image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage }
+            return ReceiptPage(original: source, image: ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt))
+        }
     }
 
     static func receiptJPEG(_ image: UIImage) -> Data? {

@@ -190,6 +190,13 @@ final class HomeViewController: UICollectionViewController {
         navigationController?.pushViewController(LedgerViewController(ledger: ledger, opensSettlement: opensSettlement), animated: true)
     }
 
+    func openSharedReceipt(_ shared: ShareImport.Imported) {
+        UserDefaults.standard.set(shared.ledger.id.description, forKey: "lastOpenedLedger")
+        let receipt = ReceiptResultViewController(ledger: shared.ledger, receiptId: shared.receiptId, recognize: LedgerViewController.readsNewReceipts,
+                                                  readOnly: false, note: shared.note)
+        navigationController?.setViewControllers([self, LedgerViewController(ledger: shared.ledger), receipt], animated: true)
+    }
+
     func askWhereTo() {
         targetChoice = .newTrip
         targetChosenExplicitly = true
@@ -230,6 +237,9 @@ final class HomeViewController: UICollectionViewController {
 
     private func render(_ rows: [HomeRow]) {
         self.rows = rows
+        ShareImport.writeLedgers(HomePicker.choosable(active.map(\.ledger), writable: writable, open: open, activity: activity, now: Date()),
+                                 defaultId: HomePicker.target(nil, ledgers: active.map(\.ledger), writable: writable, open: open, lastOpened: lastOpened,
+                                                              activity: activity, now: Date())?.id)
         if !rows.isEmpty {
             FirstLaunch.done = true
             leaveRestoring()

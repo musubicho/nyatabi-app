@@ -107,6 +107,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task {
             await connection?.value
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+            ShareImport.run(in: window?.rootViewController as? UINavigationController)
             CloudCapsules.resume()
             await BackupModel.shared.start()
             await PushNotifications.shared.refresh()

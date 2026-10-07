@@ -130,11 +130,11 @@ final class ChatSession {
         return try runner.send(text, images: images)
     }
 
-    func recognizeReceipt(_ receipt: ReceiptStatus) throws {
+    func recognizeReceipt(_ receipt: ReceiptStatus, note: String = "") throws {
         guard receipt.receipt.isUnprocessed, !receipt.hasProposal else { return }
         try requireAvailable()
         try followSource()
-        try runner.recognizeReceipt(receipt)
+        try runner.recognizeReceipt(receipt, note: note)
     }
 
     func retry(_ assistant: Message) throws {

@@ -14,6 +14,7 @@ final class ReceiptResultViewController: UIViewController {
     private let page = ReceiptResultView()
     private let ledger: Ledger
     private let receiptId: EntityID
+    private let note: String
     private let store = AppServices.store
     private var recognizeOnAppear: Bool
     private var readOnly: Bool
@@ -39,9 +40,10 @@ final class ReceiptResultViewController: UIViewController {
         FileManager.default.fileExists(atPath: store.receiptDirectory.appending(path: "\(receiptId.description)/original").path)
     }
 
-    init(ledger: Ledger, receiptId: EntityID, recognize: Bool, readOnly: Bool) {
+    init(ledger: Ledger, receiptId: EntityID, recognize: Bool, readOnly: Bool, note: String = "") {
         self.ledger = ledger
         self.receiptId = receiptId
+        self.note = note
         self.readOnly = readOnly
         recognizeOnAppear = recognize && !readOnly
         super.init(nibName: nil, bundle: nil)
@@ -210,7 +212,7 @@ final class ReceiptResultViewController: UIViewController {
         withAIConsent { [self] in
             do {
                 starting = true
-                try session.recognizeReceipt(status)
+                try session.recognizeReceipt(status, note: note)
                 render()
             } catch {
                 starting = false

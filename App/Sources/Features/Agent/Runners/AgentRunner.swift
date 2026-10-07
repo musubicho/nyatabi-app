@@ -37,7 +37,7 @@ protocol AgentRunner: AnyObject {
     var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)? { get set }
 
     func send(_ text: String, images: [AgentImage]) throws -> EntityID
-    func recognizeReceipt(_ receipt: ReceiptStatus) throws
+    func recognizeReceipt(_ receipt: ReceiptStatus, note: String) throws
     func retry(_ assistant: Message) throws
     func restart(_ user: Message, text: String?) throws
     func stop()
@@ -104,7 +104,7 @@ final class FakeRunner: AgentRunner {
         return turn.user.id
     }
 
-    func recognizeReceipt(_ receipt: ReceiptStatus) throws {}
+    func recognizeReceipt(_ receipt: ReceiptStatus, note: String) throws {}
     func retry(_ assistant: Message) throws {}
     func restart(_ user: Message, text: String?) throws { throw AgentStoreError.cannotResume }
     func stop() { task?.cancel() }
