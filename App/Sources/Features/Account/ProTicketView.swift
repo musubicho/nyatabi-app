@@ -4,7 +4,8 @@ struct ProTicketView: View {
     var title: String
     var unit: String?
     var subtitle: String?
-    var credits = false
+    enum Kind { case pro, images, chat }
+    var kind: Kind = .pro
     var compact = false
     var balance: Int?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -56,8 +57,8 @@ struct ProTicketView: View {
                             }
                             .accessibilityElement(children: .combine)
                         }
-                        if credits {
-                            Text("No Pro subscription needed. This only adds photo recognitions, without member benefits.")
+                        if let note {
+                            Text(note)
                                 .font(.footnote).foregroundStyle(.secondary)
                                 .padding(.top, Spacing.m)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,13 +78,13 @@ struct ProTicketView: View {
     private var brand: some View {
         HStack(spacing: Spacing.s) {
             Text("NYATABI").font(.system(size: 11, weight: .semibold, design: .monospaced)).tracking(2)
-            Text(credits ? "CREDIT" : "PRO").font(.system(size: 10, weight: .heavy, design: .rounded))
+            Text(kind == .pro ? "PRO" : "CREDIT").font(.system(size: 10, weight: .heavy, design: .rounded))
                 .padding(.horizontal, 7).padding(.vertical, Spacing.xs)
                 .background(Color.kin.opacity(0.14), in: Capsule())
         }
         .foregroundStyle(Color.kin)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(credits ? "Nyatabi recognitions" : "Nyatabi Pro")
+        .accessibilityLabel(kind == .pro ? "Nyatabi Pro" : kind == .images ? "Nyatabi recognitions" : "Nyatabi chat AI")
     }
 
     private var heading: some View {
@@ -112,9 +113,13 @@ struct ProTicketView: View {
                 }
                 if let balance {
                     Label {
-                        Text("\(balance) purchased recognitions left").monospacedDigit()
+                        Group {
+                            if kind == .chat { Text("Chat pack balance: \(balance.formatted(.percent))") }
+                            else { Text("\(balance) purchased recognitions left") }
+                        }
+                        .monospacedDigit()
                     } icon: {
-                        Image(systemName: "viewfinder").foregroundStyle(Color.kin)
+                        Image(systemName: kind == .chat ? "bubble.left.and.text.bubble.right" : "viewfinder").foregroundStyle(Color.kin)
                     }
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.xs + 2)
@@ -126,23 +131,39 @@ struct ProTicketView: View {
         }
     }
 
+    private var note: LocalizedStringKey? {
+        switch kind {
+        case .pro: nil
+        case .images: "No Pro subscription needed. This only adds photo recognitions, without member benefits."
+        case .chat: "No Pro subscription needed. This only adds chat AI, without member benefits."
+        }
+    }
+
     private var illustration: some View {
         Image("pro-cat").resizable().scaledToFit().frame(width: compact ? 116 : 156).rotationEffect(.degrees(-3))
             .accessibilityHidden(true)
     }
 
     private var benefits: [Benefit] {
-        credits ? [
+        switch kind {
+        case .images: [
             Benefit(symbol: "viewfinder", title: String(localized: "Receipts, payments, and booking screenshots"), detail: String(localized: "Each photo counts as one recognition")),
             Benefit(symbol: "clock", title: String(localized: "One-time purchase, no auto-renewal"), detail: String(localized: "The purchased balance never expires")),
             Benefit(symbol: "gift", title: String(localized: "Free or subscription quota is used first"), detail: String(localized: "Purchased balance is used after that")),
-        ] : [
+        ]
+        case .chat: [
+            Benefit(symbol: "bubble.left.and.text.bubble.right", title: String(localized: "Keep chatting when the quota runs out"), detail: String(localized: "Each pack adds about half a month of Pro chat AI")),
+            Benefit(symbol: "clock", title: String(localized: "One-time purchase, no auto-renewal"), detail: String(localized: "The purchased balance never expires")),
+            Benefit(symbol: "gift", title: String(localized: "Free or subscription quota is used first"), detail: String(localized: "Purchased balance is used after that")),
+        ]
+        case .pro: [
             Benefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
             Benefit(symbol: "viewfinder", title: String(localized: "300 cloud recognitions every 30 days"), short: String(localized: "300 recognitions every 30 days"), detail: String(localized: "Receipts, payments, and booking screenshots")),
             Benefit(symbol: "sparkles", title: String(localized: "50× cloud AI quota"), short: String(localized: "50× AI quota"), detail: String(localized: "Musubi can help you a bit more")),
             Benefit(symbol: "icloud.and.arrow.up", title: String(localized: "iCloud Backup"), detail: String(localized: "Back up this iPhone and restore on a new one")),
             Benefit(symbol: "tablecells", title: String(localized: "Excel export"), short: String(localized: "Excel export"), detail: String(localized: "Keep every trip safe when it ends")),
         ]
+        }
     }
 }
 

@@ -9,6 +9,7 @@ final class BillingModel {
     static let shared = BillingModel()
     static let productIds = ["dev.innei.musubicho.pro.monthly", "dev.innei.musubicho.pro.yearly"]
     static let creditProductId = "dev.innei.musubicho.credits.images100"
+    static let chatCreditProductId = "dev.innei.musubicho.credits.chat"
 
     private static let cacheKey = "billing.status"
     private(set) var status: BillingStatus? = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? JSONDecoder().decode(BillingStatus.self, from: $0) }

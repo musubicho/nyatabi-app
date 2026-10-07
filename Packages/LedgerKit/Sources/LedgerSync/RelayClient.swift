@@ -78,9 +78,11 @@ public struct BillingStatus: Sendable, Equatable, Codable {
     public var proExpiresAt: Date?
     public var images: Images
     public var imageCredits: Int
+    public var chatCredits: Int
+    public var chatDebt: Int
     public var storage: Storage?
 
-    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits, storage }
+    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits, chatCredits, chatDebt, storage }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -92,6 +94,8 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         proExpiresAt = try container.decodeIfPresent(Int64.self, forKey: .proExpiresAt).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         images = try container.decode(Images.self, forKey: .images)
         imageCredits = try container.decode(Int.self, forKey: .imageCredits)
+        chatCredits = try container.decode(Int.self, forKey: .chatCredits)
+        chatDebt = try container.decode(Int.self, forKey: .chatDebt)
         storage = try container.decodeIfPresent(Storage.self, forKey: .storage)
     }
 
@@ -105,6 +109,8 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         try c.encodeIfPresent(proExpiresAt.map { Int64($0.timeIntervalSince1970 * 1000) }, forKey: .proExpiresAt)
         try c.encode(images, forKey: .images)
         try c.encode(imageCredits, forKey: .imageCredits)
+        try c.encode(chatCredits, forKey: .chatCredits)
+        try c.encode(chatDebt, forKey: .chatDebt)
         try c.encodeIfPresent(storage, forKey: .storage)
     }
 }

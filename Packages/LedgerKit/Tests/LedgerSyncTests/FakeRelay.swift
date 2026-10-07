@@ -272,6 +272,7 @@ final class FakeRelay: @unchecked Sendable {
                 "proExpiresAt": pro ? 1_792_000_000_000 : NSNull(),
                 "images": ["limit": pro ? 300 : 3, "used": 1, "remaining": pro ? 299 : 2, "resetsAt": 1_792_000_000_000],
                 "imageCredits": 100,
+                "chatCredits": 50, "chatDebt": 0,
                 "storage": ["used": 64_200_000, "limit": pro ? 1_000_000_000 : 100_000_000],
                 "appAccountToken": "7a1f3c2e-0000-4000-8000-\(String(user.utf8.reduce(0) { $0 &+ Int($1) }, radix: 16).padding(toLength: 12, withPad: "0", startingAt: 0))"]
     }

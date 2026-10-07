@@ -1848,18 +1848,18 @@
         }
       }
     },
-    "AI quota for this period is used up. It resets when you renew on %@.": {
+    "AI quota for this period is used up. It resets when you renew on %@ · Buy more": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今期の AI 枠を使い切りました。%@ の更新後にリセットされます。"
+            "value": "今期の AI 枠を使い切りました。%@ の更新後にリセット · 追加購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本期 AI 额度已用完，%@续订后重置"
+            "value": "本期 AI 额度已用完，%@续订后重置 · 加购"
           }
         }
       }
@@ -3551,6 +3551,22 @@
         }
       }
     },
+    "Buy More Chat AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット AI 枠を追加購入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加购对话额度"
+          }
+        }
+      }
+    },
     "Buy More Recognitions": {
       "localizations": {
         "ja": {
@@ -4130,34 +4146,34 @@
         }
       }
     },
-    "Chat AI used this month": {
+    "Chat AI left this month": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今月のチャット AI 使用量"
+            "value": "今月のチャット AI 残り"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本月普通 AI 已用"
+            "value": "本月普通 AI 剩余"
           }
         }
       }
     },
-    "Chat AI used this period": {
+    "Chat AI left this period": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今期のチャット AI 使用量"
+            "value": "今期のチャット AI 残り"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本期普通 AI 已用"
+            "value": "本期普通 AI 剩余"
           }
         }
       }
@@ -4206,6 +4222,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "对话测试"
+          }
+        }
+      }
+    },
+    "Chat pack balance: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット追加購入の残り %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话加购剩余 %@"
           }
         }
       }
@@ -7050,6 +7082,22 @@
         }
       }
     },
+    "Each pack adds about half a month of Pro chat AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 パックで Pro の約半月分のチャット AI 枠"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每包约等于 Pro 半个月的对话额度"
+          }
+        }
+      }
+    },
     "Each person's share": {
       "localizations": {
         "ja": {
@@ -9273,6 +9321,22 @@
         }
       }
     },
+    "Keep chatting when the quota runs out": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "枠を使い切っても会話を続けられます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "额度用完也能继续聊"
+          }
+        }
+      }
+    },
     "Keep every trip safe when it ends": {
       "localizations": {
         "ja": {
@@ -11264,6 +11328,22 @@
         }
       }
     },
+    "No Pro subscription needed. This only adds chat AI, without member benefits.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro の登録は不要です。追加購入はチャット AI 枠だけで、会員特典は含まれません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需订阅 Pro。加购只增加对话额度，不含会员权益。"
+          }
+        }
+      }
+    },
     "No Pro subscription needed. This only adds photo recognitions, without member benefits.": {
       "localizations": {
         "ja": {
@@ -12082,6 +12162,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "喵旅 Pro"
+          }
+        }
+      }
+    },
+    "Nyatabi chat AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅チャット AI 枠"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅对话额度"
           }
         }
       }
@@ -16549,6 +16645,22 @@
         }
       }
     },
+    "Sign in so purchased chat AI is saved to your account": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインすると、購入したチャット AI 枠がアカウントに保存されます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后，加购的对话额度会保存在你的账号中"
+          }
+        }
+      }
+    },
     "Sign in so purchased recognitions are saved to your account": {
       "localizations": {
         "ja": {
@@ -18313,18 +18425,18 @@
         }
       }
     },
-    "This month's free AI quota is used up. It resets on %@ · Upgrade to Pro": {
+    "This month's free AI quota is used up. It resets on %@ · Buy more or upgrade": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今月の無料 AI 枠を使い切りました。%@ にリセット · Pro にアップグレード"
+            "value": "今月の無料 AI 枠を使い切りました。%@ にリセット · 追加購入または Pro にアップグレード"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本月免费 AI 额度已用完，%@重置 · 升级 Pro"
+            "value": "本月免费 AI 额度已用完，%@重置 · 加购或升级 Pro"
           }
         }
       }
@@ -18389,6 +18501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这笔购买已属于另一个喵旅账号。"
+          }
+        }
+      }
+    },
+    "This purchase first covers earlier overage of %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回の購入から、以前の超過分 %@ が先に差し引かれます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次加购会先抵扣之前超出的 %@"
           }
         }
       }
@@ -21178,6 +21306,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "、"
+          }
+        }
+      }
+    },
+    "month of Pro chat AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "か月分の Pro チャット AI 枠"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个月 Pro 对话额度"
           }
         }
       }

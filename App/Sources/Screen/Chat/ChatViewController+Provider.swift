@@ -8,8 +8,8 @@ import UIKit
 extension ChatViewController {
     func openNotice() {
         if editingMessage != nil { return endEdit() }
-        if quotaExceeded, !composer.attachments.isEmpty || !BillingModel.shared.isPro {
-            present(UIHostingController(rootView: ProStoreView(purchase: composer.attachments.isEmpty ? .pro : .credits) { [weak self] in
+        if quotaExceeded {
+            present(UIHostingController(rootView: ProStoreView(purchase: composer.attachments.isEmpty ? .chat : .credits) { [weak self] in
                 self?.session.cloud?.clearQuota()
                 self?.setNeedsUpdateProperties()
             }), animated: true)
@@ -32,7 +32,7 @@ extension ChatViewController {
                 ?? ((session.cloud?.imageQuota?.resetsAt ?? .distantPast) > Date())
         }
         return (session.cloud?.quota?.resetsAt ?? .distantPast) > Date()
-            || (status.map { $0.resetsAt > Date() && $0.percentUsed >= 100 } ?? false)
+            || (status.map { $0.resetsAt > Date() && $0.percentUsed >= 100 && $0.chatCredits == 0 } ?? false)
     }
 
     var quotaNotice: String? {
@@ -47,7 +47,7 @@ extension ChatViewController {
         let pro = session.cloud?.quota?.isPro ?? (BillingModel.shared.status?.plan == .pro)
         let resetsAt = session.cloud?.quota?.resetsAt ?? BillingModel.shared.status?.resetsAt
         let day = resetsAt.map { $0.formatted(.dateTime.month().day()) } ?? ""
-        return pro ? String(localized: "AI quota for this period is used up. It resets when you renew on \(day).") : String(localized: "This month's free AI quota is used up. It resets on \(day) · Upgrade to Pro")
+        return pro ? String(localized: "AI quota for this period is used up. It resets when you renew on \(day) · Buy more") : String(localized: "This month's free AI quota is used up. It resets on \(day) · Buy more or upgrade")
     }
 
     override func updateProperties() {

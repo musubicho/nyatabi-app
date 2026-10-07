@@ -49,6 +49,7 @@ enum DeveloperCatalog {
         let modal: AnyView? = switch id {
         case "open-pro": AnyView(ProStoreView())
         case "open-credits": AnyView(ProStoreView(purchase: .credits))
+        case "open-chat-credits": AnyView(ProStoreView(purchase: .chat))
         case "open-paywall-preview": AnyView(DebugPaywallPreview())
         case "open-restoring": AnyView(DebugRestoringPreview())
         default: nil
@@ -106,6 +107,7 @@ struct DeveloperCatalogView: View {
                 row("open-restoring", "Restoring", "icloud.and.arrow.down", subtitle: "Loops restoring and restored")
                 row("open-pro", "Pro Subscription", "sparkles")
                 row("open-credits", "Recognition Credits", "viewfinder")
+                row("open-chat-credits", "Chat Credits", "bubble.left.and.text.bubble.right")
                 row("open-paywall-preview", "Paywall Preview", "creditcard", subtitle: "Signed in, fake prices")
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
                 row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")

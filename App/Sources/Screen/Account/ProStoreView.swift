@@ -2,7 +2,7 @@ import StoreKit
 import SwiftUI
 
 struct ProStoreView: View {
-    enum Purchase: Hashable { case pro, credits }
+    enum Purchase: Hashable { case pro, credits, chat }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var account = AccountModel.shared
@@ -63,7 +63,7 @@ struct ProStoreView: View {
                 } else {
                     pinned {
                         VStack(spacing: Spacing.s) {
-                            ProductView(id: BillingModel.creditProductId).productViewStyle(CreditsPurchaseStyle())
+                            ProductView(id: purchase == .chat ? BillingModel.chatCreditProductId : BillingModel.creditProductId).productViewStyle(CreditsPurchaseStyle())
                             Button("Restore Purchases") { Task { await model.restore() } }
                                 .font(.footnote).foregroundStyle(.secondary).frame(minHeight: 32)
                             crossSell
@@ -73,7 +73,7 @@ struct ProStoreView: View {
             } else {
                 pinned {
                     VStack(spacing: Spacing.m) {
-                        Text(purchase == .pro ? "Sign in, then choose monthly or yearly" : "Sign in so purchased recognitions are saved to your account")
+                        Text(signInPrompt)
                             .font(.subheadline).foregroundStyle(.secondary)
                         LoginButtons(fill: .cardBackground, height: 50)
                         Text("Your ledgers and saved records are kept")
@@ -110,8 +110,14 @@ struct ProStoreView: View {
         VStack(spacing: Spacing.m) {
             if purchase == .pro {
                 ProTicketView(title: String(localized: "Next trip,\nlet's go together"), subtitle: String(localized: "Let Musubi keep you company on every trip"), compact: account.isSignedIn)
+            } else if purchase == .chat {
+                ProTicketView(title: "½", unit: String(localized: "month of Pro chat AI"), subtitle: String(localized: "Buy once, use as needed"), kind: .chat,
+                              balance: account.isSignedIn ? model.status?.chatCredits ?? 0 : nil)
+                if let debt = model.status?.chatDebt, debt > 0 {
+                    Text("This purchase first covers earlier overage of \(debt.formatted(.percent))").font(.footnote).foregroundStyle(.secondary)
+                }
             } else {
-                ProTicketView(title: "100", unit: String(localized: "recognitions"), subtitle: String(localized: "Buy once, use as needed"), credits: true,
+                ProTicketView(title: "100", unit: String(localized: "recognitions"), subtitle: String(localized: "Buy once, use as needed"), kind: .images,
                               balance: account.isSignedIn ? model.status?.imageCredits ?? 0 : nil)
             }
             if let message = model.message {
@@ -120,6 +126,14 @@ struct ProStoreView: View {
         }
         .padding(.horizontal, Spacing.l)
         .padding(.top, Spacing.s)
+    }
+
+    private var signInPrompt: LocalizedStringKey {
+        switch purchase {
+        case .pro: "Sign in, then choose monthly or yearly"
+        case .credits: "Sign in so purchased recognitions are saved to your account"
+        case .chat: "Sign in so purchased chat AI is saved to your account"
+        }
     }
 
     private var crossSell: some View {

@@ -10,7 +10,7 @@ struct DebugPaywallPreview: View {
             ScrollView {
                 VStack(spacing: Spacing.m) {
                     if credits {
-                        ProTicketView(title: "100", unit: "张识别", subtitle: "一次购买，按需使用", credits: true, balance: 12)
+                        ProTicketView(title: "100", unit: "张识别", subtitle: "一次购买，按需使用", kind: .images, balance: 12)
                     } else {
                         ProTicketView(title: "下一趟，\n也一起出发", compact: true)
                         HStack(alignment: .top, spacing: Spacing.m) {

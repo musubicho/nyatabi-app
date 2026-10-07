@@ -38,15 +38,21 @@ struct BillingSection: View {
                 }
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     HStack {
-                        Text(status.plan == .pro ? "Chat AI used this period" : "Chat AI used this month").font(.subheadline)
+                        Text(status.plan == .pro ? "Chat AI left this period" : "Chat AI left this month").font(.subheadline)
                         Spacer()
-                        Text(status.percentUsed, format: .percent).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
+                        Text(100 - status.percentUsed, format: .percent).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
+                            .foregroundStyle(status.percentUsed > 100 ? Color.red : Color.primary)
                     }
-                    ProgressView(value: Double(status.percentUsed), total: 100).tint(.accentColor)
+                    ProgressView(value: Double(min(100, max(0, 100 - status.percentUsed))), total: 100).tint(.accentColor)
                     Text("Resets on \(status.resetsAt.formatted(.dateTime.month().day()))")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.leading, 32 + Spacing.m)
+                Button { purchase = .chat; showsStore = true } label: {
+                    TileRow(String(localized: "Buy More Chat AI"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "bubble.left.and.text.bubble.right", color: .kin, chevron: true) {
+                        Text(status.chatCredits, format: .percent).monospacedDigit()
+                    }
+                }
                 }
             } else {
                 ProgressView().frame(maxWidth: .infinity)
