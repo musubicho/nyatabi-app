@@ -157,15 +157,14 @@ struct CrossSellLink: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.xs) {
-                Text(question).foregroundStyle(Color.secondary)
-                Text(offer).fontWeight(.semibold)
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
-            }
-            .font(.subheadline)
-            .foregroundStyle(Color.accentColor)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(.rect)
+            let link = Text("\(Text(offer).fontWeight(.semibold)) \(Text(Image(systemName: "chevron.right")).font(.caption.weight(.bold)))")
+            Text("\(Text(question).foregroundStyle(Color.secondary)) \(link)")
+                .font(.subheadline)
+                .foregroundStyle(Color.accentColor)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
+                .accessibilityLabel(Text("\(Text(question)) \(Text(offer))"))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("billing-show-\(target)")

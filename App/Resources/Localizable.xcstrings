@@ -14216,6 +14216,7 @@
       }
     },
     "Preview · Signed In": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
