@@ -44,6 +44,9 @@ final class FakeRelay: @unchecked Sendable {
     var chatBlobs: [String: (mimeType: String, data: Data)] = [:]
     var chatTransfers: [String: (user: String, to: String, claimedBy: String?)] = [:]
     var refuseChatPublish = false
+    var locateReply: (status: Int, code: String, sent: Bool) = (200, "", true)
+    var refreshWoken = 0
+    var sharedLocations: [[String: Any]] = []
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -192,6 +195,13 @@ final class FakeRelay: @unchecked Sendable {
             case ("GET", "members"):
                 let list = (members[ledger] ?? [:]).filter(\.value).keys.flatMap(devices(of:)).sorted().map { ["deviceId": $0, "joinedAt": "2026-09-28T00:00:00.000Z"] }
                 return ok(200, list)
+            case ("POST", "locate"):
+                return locateReply.status == 200 ? ok(200, ["sent": locateReply.sent]) : error(locateReply.status, locateReply.code)
+            case ("POST", "locations") where parts.last == "refresh":
+                return ok(200, ["woken": refreshWoken])
+            case ("POST", "location"):
+                sharedLocations.append(body)
+                return (204, Data(), [:])
             case ("DELETE", "members"):
                 members[ledger]?[principal(parts[4].lowercased())] = false
                 return (204, Data(), [:])

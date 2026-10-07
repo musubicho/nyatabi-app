@@ -3053,6 +3053,22 @@
         }
       }
     },
+    "Asked too often today · last seen %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の位置確認は上限に達しました · 最終 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天定位次数已用完 · 最后位置 %@"
+          }
+        }
+      }
+    },
     "Assistant": {
       "localizations": {
         "ja": {
@@ -9513,6 +9529,22 @@
         }
       }
     },
+    "Just asked. Try again in a minute.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認したばかりです。1 分後にもう一度"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚定位过，1 分钟后再试"
+          }
+        }
+      }
+    },
     "Just need a few more recognitions?": {
       "localizations": {
         "ja": {
@@ -10282,6 +10314,54 @@
         }
       }
     },
+    "Live": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リアルタイム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时"
+          }
+        }
+      }
+    },
+    "Live · sharing your precise location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リアルタイム · 正確な位置を共有中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时 · 正在共享你的精确位置"
+          }
+        }
+      }
+    },
+    "Live · viewing the map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リアルタイム · 地図を表示中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时 · 正在看地图"
+          }
+        }
+      }
+    },
     "Loading photo": {
       "localizations": {
         "ja": {
@@ -10445,18 +10525,18 @@
         }
       }
     },
-    "Locating…": {
+    "Locating… %@ gets a notification": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "位置を確認中…"
+            "value": "位置を確認中… %@ に通知されます"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在定位…"
+            "value": "正在定位… %@ 会收到提醒"
           }
         }
       }
@@ -20215,6 +20295,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新于 %@"
+          }
+        }
+      }
+    },
+    "Updating companions…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行者の位置を更新中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在更新同行位置…"
           }
         }
       }

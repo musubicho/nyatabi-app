@@ -15,7 +15,7 @@ struct CompanionPanelRow: View {
                 .opacity(CompanionTime.isStale(companion.fix) ? 0.55 : 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(companion.name).font(.body.weight(.medium))
-                Text(detail(state)).font(.footnote).foregroundStyle(state == .unreachable || state == .failed ? Color.orange : .secondary)
+                Text(detail(state)).font(.footnote).foregroundStyle(state == .unreachable || state == .failed || state == .limitReached ? Color.orange : .secondary)
             }
             Spacer(minLength: Spacing.s)
             if companion.fix != nil {
@@ -38,10 +38,15 @@ struct CompanionPanelRow: View {
 
     private func detail(_ state: CompanionLocations.Locate?) -> String {
         switch state {
-        case .waiting: String(localized: "Locating…")
+        case .waiting: String(localized: "Locating… \(companion.name) gets a notification")
+        case .cooldown: String(localized: "Just asked. Try again in a minute.")
+        case .limitReached: String(localized: "Asked too often today · last seen \(CompanionTime.ago(companion.fix))")
         case .unreachable: companion.fix == nil ? String(localized: "No response") : String(localized: "No response · last seen \(CompanionTime.ago(companion.fix))")
         case .failed: String(localized: "Couldn't ask. Try again.")
-        case nil: companion.fix == nil ? String(localized: "Not sharing yet") : CompanionTime.ago(companion.fix)
+        case nil:
+            if companion.fix == nil { String(localized: "Not sharing yet") }
+            else if CompanionTime.isLive(companion.fix) { String(localized: "Live · viewing the map") }
+            else { CompanionTime.ago(companion.fix) }
         }
     }
 }

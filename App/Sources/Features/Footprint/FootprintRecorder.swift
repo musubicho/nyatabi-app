@@ -15,6 +15,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     private static let askedAlwaysKey = "footprint.askedAlways"
     private static let log = Logger(subsystem: "dev.innei.musubicho", category: "footprint")
     private static let visitRadius: CLLocationDistance = 3_000
+    private static let trackSpacing: CLLocationDistance = 20
 
     private(set) var windows: [FootprintWindow] = []
     private(set) var sessions: [ManualSession] = []
@@ -36,6 +37,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     private struct Applied: Equatable {
         var precision: TrackPrecision
         var always: Bool
+        var live: Bool
     }
 
     @ObservationIgnored private let manager = CLLocationManager()
@@ -47,6 +49,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     @ObservationIgnored private var geocodedAt: CLLocation?
     @ObservationIgnored private var geocodeAttempt: Date?
     @ObservationIgnored private var askingForAlways = false
+    @ObservationIgnored private var lastStored: CLLocation?
     @ObservationIgnored private var distances: [EntityID: (revision: Int, meters: Double)] = [:]
 
     override init() {
@@ -142,8 +145,9 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         let trips = FootprintPlan.windows(ledgers: ledgers, sessions: isPro ? sessions : [], settings: settings,
                                           lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, now: now)
         windows = isPro ? trips : []
-        let sharing = CompanionLocations.shared.refresh(windows: trips, authorizedAlways: authorization == .authorizedAlways)
-        apply(FootprintPlan.mode(windows) ?? (sharing ? .saver : nil))
+        let companions = CompanionLocations.shared
+        let sharing = companions.refresh(windows: trips, authorizedAlways: authorization == .authorizedAlways)
+        apply(companions.isLiveSharing ? .fine : FootprintPlan.mode(windows) ?? (sharing ? .saver : nil), live: companions.isLiveSharing)
     }
 
     private func reloadSessions() {
@@ -156,10 +160,10 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         return interval.map { day in intervals.compactMap { $0.intersection(with: day) } } ?? intervals
     }
 
-    private func apply(_ next: TrackPrecision?) {
+    private func apply(_ next: TrackPrecision?, live: Bool) {
         let always = authorization == .authorizedAlways
         guard let next, always || authorization == .authorizedWhenInUse else { return stop() }
-        let target = Applied(precision: next, always: always)
+        let target = Applied(precision: next, always: always, live: live)
         guard target != applied else { return }
         stop()
         applied = target
@@ -174,7 +178,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         }
         if next == .fine {
             manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-            manager.distanceFilter = 20
+            manager.distanceFilter = live ? kCLDistanceFilterNone : Self.trackSpacing
             manager.startUpdatingLocation()
             if always { activity = CLBackgroundActivitySession() }
         } else if !always {
@@ -229,7 +233,13 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         guard let latest = samples.last?.0 else { return }
         CompanionLocations.shared.report(latest)
         guard !windows.isEmpty else { return }
-        try? store.append(samples.map { TrackPoint(at: $0.2, latitude: $0.0.coordinate.latitude, longitude: $0.0.coordinate.longitude, accuracy: $0.0.horizontalAccuracy, source: $0.1) })
+        let spaced = samples.filter { sample in
+            guard lastStored.map({ sample.1 == .visit || $0.distance(from: sample.0) >= Self.trackSpacing }) ?? true else { return false }
+            lastStored = sample.0
+            return true
+        }
+        guard !spaced.isEmpty else { return }
+        try? store.append(spaced.map { TrackPoint(at: $0.2, latitude: $0.0.coordinate.latitude, longitude: $0.0.coordinate.longitude, accuracy: $0.0.horizontalAccuracy, source: $0.1) })
         revision += 1
         checkIn(at: latest, arrivedAt: samples.last?.2 ?? Date())
     }

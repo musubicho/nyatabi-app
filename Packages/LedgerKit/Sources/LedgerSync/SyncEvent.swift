@@ -14,12 +14,14 @@ public struct CompanionFix: Hashable, Sendable, Codable {
     public var longitude: Double
     public var accuracy: Double
     public var at: Date
+    public var live: Bool
 
-    public init(latitude: Double, longitude: Double, accuracy: Double, at: Date) {
+    public init(latitude: Double, longitude: Double, accuracy: Double, at: Date, live: Bool = false) {
         self.latitude = latitude
         self.longitude = longitude
         self.accuracy = accuracy
         self.at = at
+        self.live = live
     }
 }
 
@@ -61,7 +63,7 @@ struct SyncEventParser {
         event = nil
         struct Payload: Decodable {
             var ledgerId: EntityID?; var seq: Int64?; var id: String?; var deviceId: EntityID?
-            var latitude: Double?; var longitude: Double?; var accuracy: Double?; var at: String?
+            var latitude: Double?; var longitude: Double?; var accuracy: Double?; var at: String?; var live: Bool?
         }
         guard let payload = try? JSONDecoder().decode(Payload.self, from: Data(line.dropFirst(5).trimmingCharacters(in: .whitespaces).utf8)) else { return nil }
         switch name {
@@ -73,7 +75,7 @@ struct SyncEventParser {
             guard let ledgerId = payload.ledgerId, let deviceId = payload.deviceId else { return nil }
             let fix = payload.latitude.flatMap { latitude in payload.longitude.flatMap { longitude in
                 payload.at.flatMap { try? Date($0, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)) }
-                    .map { CompanionFix(latitude: latitude, longitude: longitude, accuracy: payload.accuracy ?? 0, at: $0) }
+                    .map { CompanionFix(latitude: latitude, longitude: longitude, accuracy: payload.accuracy ?? 0, at: $0, live: payload.live ?? false) }
             } }
             return .location(CompanionUpdate(ledgerId: ledgerId, deviceId: deviceId, fix: fix))
         default: return nil

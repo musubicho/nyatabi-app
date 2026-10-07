@@ -48,6 +48,13 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
         catch { log.error("Push registration failed; retrying on the next foreground") }
     }
 
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let ledgerId = (response.notification.request.content.userInfo[CompanionShare.notificationLedgerKey] as? String).flatMap(EntityID.init)
+        if let ledgerId { Task { @MainActor in CompanionRoute.open(ledgerId) } }
+        completionHandler()
+    }
+
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         guard notification.request.content.userInfo["kind"] as? String == "replyReady" else { return completionHandler([.banner, .sound]) }

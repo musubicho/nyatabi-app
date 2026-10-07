@@ -1,6 +1,7 @@
 import LedgerDomain
 import LedgerPersistence
 import MapKit
+import SwiftUI
 import UIKit
 
 @MainActor enum JourneyMapController {
@@ -80,6 +81,16 @@ final class JourneyMapViewController: UIViewController {
         fitButton.accessibilityLabel = String(localized: "Show All Day Places")
         fitButton.accessibilityIdentifier = "journey-map-fit"
         fitButton.translatesAutoresizingMaskIntoConstraints = false
+        let chip = UIHostingController(rootView: CompanionLiveChip(ledgerId: model.ledger.id))
+        chip.sizingOptions = .intrinsicContentSize
+        chip.view.backgroundColor = .clear
+        chip.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(chip)
+        view.addSubview(chip.view)
+        chip.didMove(toParent: self)
+        for name in [UIApplication.didEnterBackgroundNotification, UIApplication.willEnterForegroundNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(updateLive), name: name, object: nil)
+        }
         fitButton.addAction(UIAction { [weak self] _ in self?.fitDay(animated: true) }, for: .primaryActionTriggered)
         view.addSubview(fitButton)
 
@@ -96,6 +107,8 @@ final class JourneyMapViewController: UIViewController {
             dateStack.leadingAnchor.constraint(equalTo: dateScroll.contentLayoutGuide.leadingAnchor, constant: Spacing.l),
             dateStack.trailingAnchor.constraint(equalTo: dateScroll.contentLayoutGuide.trailingAnchor, constant: -Spacing.l),
             dateStack.bottomAnchor.constraint(equalTo: dateScroll.contentLayoutGuide.bottomAnchor, constant: -Spacing.s),
+            chip.view.topAnchor.constraint(equalTo: dateScroll.bottomAnchor),
+            chip.view.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             fitButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.l),
             fitButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Spacing.m),
         ])
@@ -109,6 +122,7 @@ final class JourneyMapViewController: UIViewController {
         navigationController?.interactivePopGestureRecognizer?.isEnabled = false
         if presentedViewController == nil, !closing { presentPanel(animated: animated) }
         if let date { model.acquire(date) }
+        updateLive()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -119,6 +133,13 @@ final class JourneyMapViewController: UIViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         if let date { model.release(date) }
+        updateLive()
+    }
+
+    @objc private func updateLive() {
+        let onScreen = viewIfLoaded?.window != nil && UIApplication.shared.applicationState != .background
+        let inTrip = if case .inProgress = TripStage(ledger: model.ledger, now: Date()) { true } else { false }
+        CompanionLocations.shared.setLive(onScreen && inTrip && (showsCompanions || companionsMode), ledgerId: model.ledger.id)
     }
 
     override func viewDidLayoutSubviews() {
@@ -213,6 +234,7 @@ final class JourneyMapViewController: UIViewController {
         showsCompanions.toggle()
         if !showsCompanions { companionsMode = false }
         UserDefaults.standard.set(showsCompanions, forKey: model.preferencePrefix + ".companions")
+        updateLive()
         sync()
     }
 

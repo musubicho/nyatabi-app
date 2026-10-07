@@ -4,10 +4,13 @@ import Security
 // Shared with the Location Push extension, which runs without the app: the trips it may answer for, the relay address and the device token live in the app group.
 enum CompanionShare {
     static let group = "group.dev.innei.musubicho"
+    static let notificationLedgerKey = "companionsLedgerId"
     private static let service = "dev.innei.musubicho.relay"
     private static let urlKey = "companions.relayBaseURL"
     private static let reportableKey = "companions.reportable"
     private static let pendingStopsKey = "companions.pendingStops"
+    private static let peopleKey = "companions.people"
+    private static let tripsKey = "companions.trips"
     private static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
 
     static func isSharing(_ ledgerId: String) -> Bool {
@@ -25,6 +28,19 @@ enum CompanionShare {
 
     static func isReportable(_ ledgerId: String) -> Bool {
         (defaults?.stringArray(forKey: reportableKey) ?? []).contains(ledgerId)
+    }
+
+    static func setDirectory(people: [String: String], trips: [String: String]) {
+        defaults?.set(people, forKey: peopleKey)
+        defaults?.set(trips, forKey: tripsKey)
+    }
+
+    static func personName(_ deviceId: String) -> String? {
+        (defaults?.dictionary(forKey: peopleKey) as? [String: String])?[deviceId]
+    }
+
+    static func tripName(_ ledgerId: String) -> String? {
+        (defaults?.dictionary(forKey: tripsKey) as? [String: String])?[ledgerId]
     }
 
     static var pendingStops: Set<String> {

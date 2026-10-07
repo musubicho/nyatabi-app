@@ -14,6 +14,7 @@ if [ "$1" = "--sync" ]; then
   }
   sync App/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/Nyatabi.build
   sync App/Share/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiShare.build
+  sync App/LocationPush/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiLocationPush.build
   for target in LedgerDomain LedgerPersistence LedgerSync; do
     sync "Packages/LedgerKit/Sources/$target/Resources/Localizable.xcstrings" "LedgerKit.build/Debug-iphonesimulator/$target-t.build"
   done
@@ -30,9 +31,10 @@ const catalogs = [
   'App/Resources/Localizable.xcstrings',
   'App/Resources/InfoPlist.xcstrings',
   'App/Share/Resources/Localizable.xcstrings',
+  'App/LocationPush/Resources/Localizable.xcstrings',
   ...['LedgerDomain', 'LedgerPersistence', 'LedgerSync'].map((t) => `Packages/LedgerKit/Sources/${t}/Resources/Localizable.xcstrings`),
 ];
-const scanned = ['App/Sources', 'App/Share', 'Packages/LedgerKit/Sources'];
+const scanned = ['App/Sources', 'App/Share', 'App/LocationPush', 'Packages/LedgerKit/Sources'];
 const skipped = ['App/Sources/Screen/Debug/Debug', 'App/Sources/Features/Debug/Seed/', 'App/Sources/Shared/KanjiNumber.swift', 'Packages/LedgerKit/Sources/LedgerDomain/CategoryPresets.swift', 'Packages/LedgerKit/Sources/LedgerDomain/LedgerCovers.swift'];
 const cjk = /"(?:[^"\\\n]|\\.)*[぀-ヿ㐀-鿿！-｠]/;
 const problems = [];

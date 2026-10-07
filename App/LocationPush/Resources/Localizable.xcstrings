@@ -1,0 +1,38 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ is viewing your location. Open the map to see each other live.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ があなたの位置を見ています。地図を開くと、お互いの位置をリアルタイムで確認できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在查看你的位置。打开地图，你们能实时看到彼此。"
+          }
+        }
+      }
+    },
+    "A companion is viewing your location. Open the map to see each other live.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行者があなたの位置を見ています。地図を開くと、お互いの位置をリアルタイムで確認できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行的人正在查看你的位置。打开地图，你们能实时看到彼此。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

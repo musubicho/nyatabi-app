@@ -12,10 +12,12 @@ final class CompanionLocations {
     private static let log = Logger(subsystem: "dev.innei.musubicho", category: "companions")
     nonisolated private static let reportInterval: TimeInterval = 300
     nonisolated private static let reportDistance: CLLocationDistance = 500
+    nonisolated private static let liveInterval: TimeInterval = 5
+    private static let refreshWait: Duration = .seconds(10)
     private static let fixLifetime: TimeInterval = 24 * 3_600
     static let locateTimeout: Duration = .seconds(30)
 
-    enum Locate: Equatable { case waiting, unreachable, failed }
+    enum Locate: Equatable { case waiting, unreachable, failed, cooldown, limitReached }
 
     struct Companion: Identifiable, Hashable {
         var id: EntityID
@@ -27,6 +29,8 @@ final class CompanionLocations {
     private(set) var fixes: [EntityID: [EntityID: CompanionFix]] = [:]
     private(set) var locating: [EntityID: Locate] = [:]
     private(set) var sharing: [EntityID: Bool] = [:]
+    private(set) var live: Set<EntityID> = []
+    private(set) var refreshing: Set<EntityID> = []
     @ObservationIgnored private var reportable: Set<EntityID> = []
     @ObservationIgnored private var reported: [EntityID: (location: CLLocation, at: Date)] = [:]
     @ObservationIgnored private var stopping: Set<EntityID> = []
@@ -97,15 +101,46 @@ final class CompanionLocations {
         locating[deviceId] = .waiting
         let requested = fixes[ledgerId]?[deviceId]?.at
         Task {
-            let sent: Bool
-            do { sent = try await AppServices.relay.locate(ledgerId: ledgerId, deviceId: deviceId) } catch {
+            let result: LocateResult
+            do { result = try await AppServices.relay.locate(ledgerId: ledgerId, deviceId: deviceId) } catch {
                 Self.log.error("locate failed: \(String(describing: error), privacy: .public)")
                 locating[deviceId] = .failed
                 return
             }
-            guard sent else { locating[deviceId] = .unreachable; return }
+            switch result {
+            case .sent: break
+            case .unreachable: locating[deviceId] = .unreachable; return
+            case .cooldown: locating[deviceId] = .cooldown; return
+            case .limitReached: locating[deviceId] = .limitReached; return
+            }
             try? await Task.sleep(for: Self.locateTimeout)
             if locating[deviceId] == .waiting, fixes[ledgerId]?[deviceId]?.at == requested { locating[deviceId] = .unreachable }
+        }
+    }
+
+    var isLiveSharing: Bool { !live.isDisjoint(with: reportable) }
+
+    func isLiveSharing(_ ledgerId: EntityID) -> Bool { live.contains(ledgerId) && reportable.contains(ledgerId) }
+
+    func setLive(_ on: Bool, ledgerId: EntityID) {
+        guard on != live.contains(ledgerId) else { return }
+        if on {
+            live.insert(ledgerId)
+            reported[ledgerId] = nil
+            refreshCompanions(in: ledgerId)
+            CompanionRoute.requestNotificationsIfNeeded()
+        } else {
+            live.remove(ledgerId)
+        }
+        FootprintRecorder.shared.refresh()
+    }
+
+    private func refreshCompanions(in ledgerId: EntityID) {
+        guard refreshing.insert(ledgerId).inserted else { return }
+        Task {
+            defer { refreshing.remove(ledgerId) }
+            guard let woken = try? await AppServices.relay.refreshLocations(ledgerId: ledgerId), woken > 0 else { return }
+            try? await Task.sleep(for: Self.refreshWait)
         }
     }
 
@@ -115,6 +150,7 @@ final class CompanionLocations {
         for ledgerId in reportable.subtracting(next) where reported[ledgerId] != nil { stop(ledgerId) }
         reportable = next
         CompanionShare.setReportable(Set(next.map(\.description)))
+        publishDirectory(for: next)
         CompanionShare.syncToken(UserDefaults.standard.string(forKey: RelayClient.tokenKey))
         for ledgerId in CompanionShare.pendingStops.compactMap(EntityID.init) { stop(ledgerId) }
         if authorizedAlways, !next.isEmpty { registerLocationPushIfNeeded() }
@@ -123,9 +159,11 @@ final class CompanionLocations {
 
     func report(_ location: CLLocation) {
         for ledgerId in reportable {
-            guard Self.shouldReport(location, last: reported[ledgerId], now: Date()) else { continue }
+            let live = live.contains(ledgerId)
+            guard Self.shouldReport(location, last: reported[ledgerId], now: Date(), live: live) else { continue }
             reported[ledgerId] = (location, Date())
-            let fix = CompanionFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, accuracy: location.horizontalAccuracy, at: location.timestamp)
+            let fix = CompanionFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, accuracy: location.horizontalAccuracy,
+                                   at: location.timestamp, live: live)
             Task {
                 do {
                     try await AppServices.relay.shareLocation(ledgerId: ledgerId, fix: fix)
@@ -138,10 +176,19 @@ final class CompanionLocations {
         }
     }
 
-    nonisolated static func shouldReport(_ location: CLLocation, last: (location: CLLocation, at: Date)?, now: Date) -> Bool {
+    nonisolated static func shouldReport(_ location: CLLocation, last: (location: CLLocation, at: Date)?, now: Date, live: Bool = false) -> Bool {
         guard now.timeIntervalSince(location.timestamp) < reportInterval else { return false }
         guard let last else { return true }
+        if live { return now.timeIntervalSince(last.at) >= liveInterval }
         return now.timeIntervalSince(last.at) >= reportInterval || last.location.distance(from: location) >= reportDistance
+    }
+
+    private func publishDirectory(for ledgerIds: Set<EntityID>) {
+        let ids = ledgerIds.map(\.description)
+        let trips = (try? AppServices.store.writer.read { try Ledger.filter(keys: ids).fetchAll($0) }) ?? []
+        let people = ledgerIds.flatMap(companions(in:)).map { ($0.id.description, $0.name) }
+        CompanionShare.setDirectory(people: Dictionary(people, uniquingKeysWith: { first, _ in first }),
+                                    trips: Dictionary(trips.map { ($0.id.description, $0.name) }, uniquingKeysWith: { first, _ in first }))
     }
 
     private func stop(_ ledgerId: EntityID) {

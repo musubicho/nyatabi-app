@@ -46,8 +46,14 @@ enum CompanionTime {
         (fix.map { Date().timeIntervalSince($0.at) } ?? .infinity) > 3_600
     }
 
+    static func isLive(_ fix: CompanionFix?) -> Bool {
+        guard let fix, fix.live else { return false }
+        return Date().timeIntervalSince(fix.at) < 60
+    }
+
     static func ago(_ fix: CompanionFix?) -> String {
         guard let fix else { return "" }
+        if isLive(fix) { return String(localized: "Live") }
         if Date().timeIntervalSince(fix.at) < 60 { return String(localized: "just now") }
         return fix.at.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
     }
