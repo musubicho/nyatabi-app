@@ -11,6 +11,7 @@ struct TrailExpense: Identifiable, Hashable {
     var at: Date
     var latitude: Double
     var longitude: Double
+    var value: Int64 = 0
 }
 
 struct TrailPlace: Hashable {

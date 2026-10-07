@@ -132,7 +132,7 @@ enum KyotoTrailSample {
         }
         let trailExpenses = expenses.enumerated().map { index, row in
             TrailExpense(id: "kyoto-\(index)", title: row.2, category: row.3, amount: row.4, payer: row.5,
-                         at: instant(row.0, row.1), latitude: row.6, longitude: row.7)
+                         at: instant(row.0, row.1), latitude: row.6, longitude: row.7, value: Int64(row.4.filter(\.isNumber)) ?? 0)
         }
         let checkIns = [
             TrackWaypoint(kind: .checkIn, name: "Nagoya", at: instant("2026-11-20", "09:05"), latitude: 35.1709, longitude: 136.8815),

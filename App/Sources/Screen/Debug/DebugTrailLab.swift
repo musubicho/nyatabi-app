@@ -121,6 +121,8 @@ struct DebugTrailHub: View {
                 row("trail-replay", "Replay", "play.circle", nil)
                 row("trail-days", "By Day", "list.bullet.rectangle", nil)
                 row("trail-export", "Export Sheet", "square.and.arrow.up", "Skips the Pro check")
+                row("trail-recap", "Recap Video", "film", "Renders the sample, portrait")
+                row("trail-recap-wide", "Recap Video · Landscape", "film", nil)
             } header: {
                 Text(verbatim: "Screens")
             }
@@ -183,6 +185,8 @@ final class DebugTrailLabController: UIHostingController<DebugTrailHub> {
             openDays()
         case "trail-export":
             present(UIHostingController(rootView: TrailExportSheet(trip: trip)), animated: true)
+        case "trail-recap", "trail-recap-wide":
+            push(DebugRecapRender(trip: trip, aspect: id == "trail-recap" ? .portrait : .landscape), title: "Recap Video")
         case "trail-lab":
             push(TrailProScope { TrailStyleLab(trip: trip) }, title: String(localized: "Line & Motion"))
         default:

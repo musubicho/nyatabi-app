@@ -14,6 +14,8 @@ struct TrailFrame: Equatable {
     var head: Double?
     var tailStart: Double?
     var showsRemaining = true
+    var remaining: CGFloat = 0.18
+    var end: Double?
     var focus: Range<Int>?
     var markers: [Int] = []
 }
@@ -48,7 +50,7 @@ struct TrailPainter {
                     painter.draw(from, to, alpha: 0.3 + 0.7 * Double(step + 1) / Double(steps))
                 }
             } else {
-                if frame.showsRemaining { painter.draw(head, last, alpha: 0.18) }
+                if frame.showsRemaining { painter.draw(head, frame.end ?? last, alpha: frame.remaining) }
                 painter.draw(0, head, alpha: 1)
             }
             painter.head(head)

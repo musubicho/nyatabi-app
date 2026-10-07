@@ -9,16 +9,18 @@ enum TrailTripLoader {
     static func load(_ ledger: Ledger, store: LedgerStore = AppServices.store) -> TrailTrip? {
         let points = FootprintRecorder.shared.track(for: ledger)
         guard points.count > 1,
-              let (rows, places, visits) = try? store.writer.read({ db in
+              let (rows, places, visits, rates) = try? store.writer.read({ db in
                   (try LedgerStore.fetchLedgerRows(db, ledgerId: ledger.id), try LedgerStore.fetchPlaces(db, ledgerId: ledger.id),
-                   try LedgerStore.fetchVisits(db, ledgerId: ledger.id))
+                   try LedgerStore.fetchVisits(db, ledgerId: ledger.id), try LedgerStore.fetchRates(db, ledgerId: ledger.id))
               }) else { return nil }
+        let rate = Dictionary(uniqueKeysWithValues: rates.map { ($0.currency, $0.rate) }).merging([ledger.settlementCurrency: 1]) { $1 }
         let byId = Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) })
         let range = (points.first!.at.addingTimeInterval(-3_600))...(points.last!.at.addingTimeInterval(3_600))
         let expenses = rows.filter { $0.kind == .expense && range.contains($0.occurredAt) }.map { row in
             let spot = row.placeId.flatMap { byId[$0] }.map { ($0.latitude, $0.longitude) } ?? nearest(points, to: row.occurredAt)
             return TrailExpense(id: row.id.description, title: row.merchant, category: row.category ?? "", amount: row.total.formatted,
-                                payer: row.payerNames, at: row.occurredAt, latitude: spot.0, longitude: spot.1)
+                                payer: row.payerNames, at: row.occurredAt, latitude: spot.0, longitude: spot.1,
+                                value: rate[row.currency].map { row.total.converted(to: ledger.settlementCurrency, rate: $0).minor } ?? 0)
         }
         let summary = VisitSummary(visits)
         return TrailTrip(title: ledger.name, timeZone: HomePicker.zone(of: ledger), points: points, expenses: expenses,
