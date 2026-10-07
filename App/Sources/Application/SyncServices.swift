@@ -31,7 +31,10 @@ extension AppServices {
               AccountModel.shared.isSignedIn || !((try? store.syncLedgers()) ?? []).isEmpty,
               !ProcessInfo.processInfo.arguments.contains("-debug-hold-sync") else { return }
         let engine = sync
-        syncTask = Task.detached { await engine.run() }
+        syncTask = Task.detached {
+            await CompanionLocations.listen(to: engine)
+            await engine.run()
+        }
     }
 
     static func inviteURL(token: String) -> URL {

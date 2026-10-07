@@ -138,10 +138,12 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             for ledgerId in cleanup.forget { try? store.deleteSessions(ledgerId: ledgerId) }
             sessions = (try? store.sessions()) ?? []
         }
-        windows = !BillingModel.shared.isPro ? [] : FootprintPlan.windows(ledgers: ledgers, sessions: sessions, settings: settings,
-                                                                          lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, now: now)
-        apply(FootprintPlan.mode(windows))
-        CompanionLocations.shared.refresh(windows: windows, authorizedAlways: authorization == .authorizedAlways)
+        let isPro = BillingModel.shared.isPro
+        let trips = FootprintPlan.windows(ledgers: ledgers, sessions: isPro ? sessions : [], settings: settings,
+                                          lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, now: now)
+        windows = isPro ? trips : []
+        let sharing = CompanionLocations.shared.refresh(windows: trips, authorizedAlways: authorization == .authorizedAlways)
+        apply(FootprintPlan.mode(windows) ?? (sharing ? .saver : nil))
     }
 
     private func reloadSessions() {
@@ -224,10 +226,11 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     private func record(_ samples: [(CLLocation, TrackSource, Date)]) {
         guard started else { return }
         if applied == nil || Date().timeIntervalSince(refreshedAt) > 60 { refresh() }
-        guard !windows.isEmpty, let latest = samples.last?.0 else { return }
+        guard let latest = samples.last?.0 else { return }
+        CompanionLocations.shared.report(latest)
+        guard !windows.isEmpty else { return }
         try? store.append(samples.map { TrackPoint(at: $0.2, latitude: $0.0.coordinate.latitude, longitude: $0.0.coordinate.longitude, accuracy: $0.0.horizontalAccuracy, source: $0.1) })
         revision += 1
-        CompanionLocations.shared.report(latest)
         checkIn(at: latest, arrivedAt: samples.last?.2 ?? Date())
     }
 

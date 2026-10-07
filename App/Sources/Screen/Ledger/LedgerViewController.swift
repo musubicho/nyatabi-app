@@ -700,9 +700,9 @@ final class LedgerViewController: UIViewController {
     private func watchFootprintStrip() {
         let ledgerId = ledger.id
         footprintWatch = Task { [weak self] in
-            var last: (Bool, CLAuthorizationStatus, Bool, Int)?
+            var last: (Bool, CLAuthorizationStatus, Bool, Int, Bool)?
             for await state in Observations({ (BillingModel.shared.isPro, FootprintRecorder.shared.authorization, FootprintRecorder.shared.isRecordingManually(ledgerId: ledgerId),
-                                               CompanionLocations.shared.companions(in: ledgerId).count { $0.fix != nil }) }) {
+                                               CompanionLocations.shared.companions(in: ledgerId).count { $0.fix != nil }, CompanionLocations.shared.isSharing(ledgerId)) }) {
                 guard let self else { return }
                 if let last, last == state { continue }
                 if last != nil { reloadBalance() }

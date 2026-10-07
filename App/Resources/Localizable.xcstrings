@@ -16739,6 +16739,22 @@
         }
       }
     },
+    "Share your location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報を共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享我的位置"
+          }
+        }
+      }
+    },
     "Shared %@ · Personal %@": {
       "localizations": {
         "en": {
@@ -17457,6 +17473,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拍一下，就记好了"
+          }
+        }
+      }
+    },
+    "So companions can find you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行者があなたを見つけられます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方便同行的人找到你"
           }
         }
       }

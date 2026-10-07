@@ -10,8 +10,8 @@ import os
 final class CompanionLocations {
     static let shared = CompanionLocations()
     private static let log = Logger(subsystem: "dev.innei.musubicho", category: "companions")
-    private static let reportInterval: TimeInterval = 300
-    private static let reportDistance: CLLocationDistance = 500
+    nonisolated private static let reportInterval: TimeInterval = 300
+    nonisolated private static let reportDistance: CLLocationDistance = 500
     private static let fixLifetime: TimeInterval = 24 * 3_600
     static let locateTimeout: Duration = .seconds(30)
 
@@ -38,11 +38,12 @@ final class CompanionLocations {
     func start() {
         CompanionShare.relayBaseURL = AppServices.relayBaseURL
         CompanionShare.syncToken(UserDefaults.standard.string(forKey: RelayClient.tokenKey))
-        let sync = AppServices.sync
-        Task {
-            await sync.onCompanionLocation { update in Task { @MainActor in CompanionLocations.shared.apply(update) } }
-            await sync.onCompanionReset { ledgerId in Task { @MainActor in CompanionLocations.shared.reset(ledgerId) } }
-        }
+    }
+
+    // Runs before the engine connects: the relay replays shared locations right after connecting, and an unset handler drops them.
+    nonisolated static func listen(to sync: SyncEngine) async {
+        await sync.onCompanionLocation { update in Task { @MainActor in CompanionLocations.shared.apply(update) } }
+        await sync.onCompanionReset { ledgerId in Task { @MainActor in CompanionLocations.shared.reset(ledgerId) } }
     }
 
     func apply(_ update: CompanionUpdate) {
@@ -108,7 +109,7 @@ final class CompanionLocations {
         }
     }
 
-    func refresh(windows: [FootprintWindow], authorizedAlways: Bool) {
+    func refresh(windows: [FootprintWindow], authorizedAlways: Bool) -> Bool {
         let synced = Set(((try? AppServices.store.syncLedgers()) ?? []).filter { $0.state == .active }.map(\.ledgerId))
         let next = Set(windows.map(\.ledgerId).filter { synced.contains($0) && isSharing($0) && !companions(in: $0).isEmpty })
         for ledgerId in reportable.subtracting(next) where reported[ledgerId] != nil { stop(ledgerId) }
@@ -117,12 +118,12 @@ final class CompanionLocations {
         CompanionShare.syncToken(UserDefaults.standard.string(forKey: RelayClient.tokenKey))
         for ledgerId in CompanionShare.pendingStops.compactMap(EntityID.init) { stop(ledgerId) }
         if authorizedAlways, !next.isEmpty { registerLocationPushIfNeeded() }
+        return !next.isEmpty
     }
 
     func report(_ location: CLLocation) {
         for ledgerId in reportable {
-            if let last = reported[ledgerId], Date().timeIntervalSince(last.at) < Self.reportInterval,
-               last.location.distance(from: location) < Self.reportDistance { continue }
+            guard Self.shouldReport(location, last: reported[ledgerId], now: Date()) else { continue }
             reported[ledgerId] = (location, Date())
             let fix = CompanionFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, accuracy: location.horizontalAccuracy, at: location.timestamp)
             Task {
@@ -135,6 +136,12 @@ final class CompanionLocations {
                 }
             }
         }
+    }
+
+    nonisolated static func shouldReport(_ location: CLLocation, last: (location: CLLocation, at: Date)?, now: Date) -> Bool {
+        guard now.timeIntervalSince(location.timestamp) < reportInterval else { return false }
+        guard let last else { return true }
+        return now.timeIntervalSince(last.at) >= reportInterval || last.location.distance(from: location) >= reportDistance
     }
 
     private func stop(_ ledgerId: EntityID) {
