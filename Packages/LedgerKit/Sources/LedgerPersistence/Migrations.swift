@@ -314,6 +314,23 @@ enum Migrations {
                 DROP TABLE cloudPendingCancel;
                 """)
         }
+        migrator.registerMigration("chat-relay-v1") { db in
+            let bump = "UPDATE chatTurn SET version = version + 1 WHERE messageId IN"
+            try db.execute(sql: """
+                CREATE TABLE chatTurn (messageId INTEGER PRIMARY KEY NOT NULL REFERENCES message(id) ON DELETE CASCADE,
+                                       version INTEGER NOT NULL DEFAULT 1, uploaded INTEGER NOT NULL DEFAULT 0);
+                CREATE TABLE chatInbox (seq INTEGER PRIMARY KEY NOT NULL, conversation TEXT NOT NULL, turnId INTEGER NOT NULL,
+                                        payload TEXT NOT NULL, receivedAt DATETIME NOT NULL);
+                CREATE TRIGGER chatTurn_message_insert AFTER INSERT ON message WHEN NEW.agentRunId IS NOT NULL
+                BEGIN \(bump) (SELECT userMessageId FROM agentRun WHERE id = NEW.agentRunId); END;
+                CREATE TRIGGER chatTurn_message_update AFTER UPDATE ON message WHEN NEW.agentRunId IS NOT NULL OR OLD.agentRunId IS NOT NULL
+                BEGIN \(bump) (SELECT userMessageId FROM agentRun WHERE id IN (NEW.agentRunId, OLD.agentRunId)); END;
+                CREATE TRIGGER chatTurn_message_delete AFTER DELETE ON message WHEN OLD.agentRunId IS NOT NULL
+                BEGIN \(bump) (SELECT userMessageId FROM agentRun WHERE id = OLD.agentRunId); END;
+                CREATE TRIGGER chatTurn_run_insert AFTER INSERT ON agentRun BEGIN \(bump) (NEW.userMessageId); END;
+                CREATE TRIGGER chatTurn_run_update AFTER UPDATE ON agentRun BEGIN \(bump) (NEW.userMessageId); END;
+                """)
+        }
         return migrator
     }
 
