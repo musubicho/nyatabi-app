@@ -32,6 +32,23 @@
           }
         }
       }
+    },
+    "Nyatabi": {
+      "comment": "The app's name in this language",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

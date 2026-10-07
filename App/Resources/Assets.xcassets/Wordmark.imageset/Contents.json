@@ -3,6 +3,16 @@
     {
       "filename" : "wordmark.svg",
       "idiom" : "universal"
+    },
+    {
+      "filename" : "wordmark-ja.svg",
+      "idiom" : "universal",
+      "locale" : "ja"
+    },
+    {
+      "filename" : "wordmark-zh-Hans.svg",
+      "idiom" : "universal",
+      "locale" : "zh-Hans"
     }
   ],
   "info" : {
@@ -10,6 +20,7 @@
     "version" : 1
   },
   "properties" : {
+    "localizable" : true,
     "preserves-vector-representation" : true,
     "template-rendering-intent" : "template"
   }

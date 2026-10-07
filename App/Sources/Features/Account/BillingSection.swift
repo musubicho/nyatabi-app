@@ -16,7 +16,7 @@ struct BillingSection: View {
         Section {
             if let status = model.status {
                 Button { if model.isPro { managesSubscription = true } else { purchase = .pro; showsStore = true } } label: {
-                    TileRow("Nyatabi Pro", subtitle: model.isPro ? nil : String(localized: "More ledgers, photo recognition, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                    TileRow(Brand.pro, subtitle: model.isPro ? nil : String(localized: "More ledgers, photo recognition, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         if model.isPro {
                             Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
                                 .padding(.horizontal, 6).padding(.vertical, 2)

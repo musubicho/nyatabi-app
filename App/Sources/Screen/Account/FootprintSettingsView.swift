@@ -13,7 +13,7 @@ struct FootprintSettingsView: View {
             if !BillingModel.shared.isPro {
                 Section {
                     Button { showingStore = true } label: {
-                        TileRow("Nyatabi Pro", subtitle: String(localized: "Footprint records the cities and routes of your trips with Pro."), symbol: "crown", color: .accentColor, chevron: true)
+                        TileRow(Brand.pro, subtitle: String(localized: "Footprint records the cities and routes of your trips with Pro."), symbol: "crown", color: .accentColor, chevron: true)
                     }
                 }
                 .listRowBackground(Color.cardBackground)

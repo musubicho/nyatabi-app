@@ -49,7 +49,7 @@ final class LocationPushService: NSObject, CLLocationPushServiceExtension, CLLoc
 
     private static func notifyViewed(ledgerId: String, by requester: String) async {
         let content = UNMutableNotificationContent()
-        content.title = CompanionShare.tripName(ledgerId) ?? "Nyatabi"
+        content.title = CompanionShare.tripName(ledgerId) ?? String(localized: "Nyatabi", comment: "The app's name in this language")
         content.body = CompanionShare.personName(requester).map { String(localized: "\($0) is viewing your location. Open the map to see each other live.") }
             ?? String(localized: "A companion is viewing your location. Open the map to see each other live.")
         content.userInfo = [CompanionShare.notificationLedgerKey: ledgerId]

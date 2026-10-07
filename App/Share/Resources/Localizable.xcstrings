@@ -76,13 +76,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyatabi で選ぶ"
+            "value": "にゃ旅で選ぶ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Nyatabi 后选择"
+            "value": "打开喵旅后选择"
           }
         }
       }
@@ -124,13 +124,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyatabi で読み取る"
+            "value": "にゃ旅で読み取る"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Nyatabi 识别"
+            "value": "打开喵旅识别"
           }
         }
       }

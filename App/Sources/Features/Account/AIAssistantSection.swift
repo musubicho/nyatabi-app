@@ -18,7 +18,7 @@ struct AIAssistantSection: View {
         case nil:
             Section("AI Assistant") {
                 Button(action: onLogin) {
-                    TileRow("Nyatabi Cloud", subtitle: String(localized: "Sign in to use · free quota every month"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                    TileRow(Brand.cloud, subtitle: String(localized: "Sign in to use · free quota every month"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         Text("Sign In")
                     }
                 }
@@ -48,7 +48,7 @@ private struct LobeHubSourceSections: View {
                         } label: {
                             TileRow(String(localized: "AI Source"), symbol: "sparkles", color: .accentColor) {
                                 HStack(spacing: 4) {
-                                    Text(choice == AISource.lobehub.rawValue ? "LobeHub" : "Nyatabi Cloud")
+                                    Text(verbatim: choice == AISource.lobehub.rawValue ? "LobeHub" : Brand.cloud)
                                     Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
                                 }
                                 .foregroundStyle(.secondary)

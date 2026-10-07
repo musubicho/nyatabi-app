@@ -4,7 +4,8 @@ import UIKit
 final class BrandMark: UIView {
     init() {
         super.init(frame: .zero)
-        let word = UIImageView(image: UIImage(named: "Wordmark"))
+        let mark = UIImage(named: "Wordmark")
+        let word = UIImageView(image: mark)
         word.tintColor = .label
         word.contentMode = .scaleAspectFit
         word.translatesAutoresizingMaskIntoConstraints = false
@@ -14,7 +15,7 @@ final class BrandMark: UIView {
             word.topAnchor.constraint(equalTo: topAnchor),
             word.bottomAnchor.constraint(equalTo: bottomAnchor),
             word.heightAnchor.constraint(equalToConstant: 20),
-            word.widthAnchor.constraint(equalTo: word.heightAnchor, multiplier: 3.64),
+            word.widthAnchor.constraint(equalTo: word.heightAnchor, multiplier: mark.map { $0.size.width / max($0.size.height, 1) } ?? 3.64),
         ])
         if DeveloperMode.isSandbox {
             let chip = SampleChip()
@@ -30,7 +31,7 @@ final class BrandMark: UIView {
             word.trailingAnchor.constraint(equalTo: trailingAnchor).isActive = true
         }
         isAccessibilityElement = true
-        accessibilityLabel = "Nyatabi"
+        accessibilityLabel = Brand.name
         accessibilityIdentifier = "brand-mark"
         accessibilityTraits = .header
     }

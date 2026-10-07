@@ -9,9 +9,7 @@ struct OnboardingSplash: View {
                 .resizable().scaledToFit()
                 .frame(width: 120, height: 120)
                 .accessibilityHidden(true)
-            Image("Wordmark", label: Text(verbatim: "Nyatabi"))
-                .resizable().scaledToFit()
-                .frame(height: 40)
+            BrandWordmark(height: 40)
             Text("Welcome, \(name)")
                 .foregroundStyle(.secondary)
         }

@@ -48,8 +48,7 @@ struct WelcomeView: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             Group {
-                Image("Wordmark", label: Text(verbatim: "Nyatabi"))
-                    .resizable().scaledToFit().frame(height: 31)
+                BrandWordmark(height: 31)
                     .accessibilityAddTraits(.isHeader)
                 Text("Whether you're traveling or just living, your spending gets recorded and split.").foregroundStyle(.secondary)
             }

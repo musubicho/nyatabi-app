@@ -98,9 +98,7 @@ struct OnboardingScene: View {
         let fillWidth = max(width + 60, frameHeight * 2 / 3)
         let fillHeight = fillWidth * 3 / 2
         let sunY = fillHeight * 0.29 - (fillHeight - frameHeight) / 2 - 60 * unit
-        return Image("Wordmark")
-            .resizable().scaledToFit()
-            .frame(height: 20 * unit)
+        return BrandWordmark(height: 20 * unit)
             .foregroundStyle(.white)
             .position(x: width / 2, y: sunY)
     }

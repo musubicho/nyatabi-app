@@ -77,14 +77,14 @@ struct ProTicketView: View {
 
     private var brand: some View {
         HStack(spacing: Spacing.s) {
-            Text("NYATABI").font(.system(size: 11, weight: .semibold, design: .monospaced)).tracking(2)
+            BrandWordmark(height: 13)
             Text(kind == .pro ? "PRO" : "CREDIT").font(.system(size: 10, weight: .heavy, design: .rounded))
                 .padding(.horizontal, 7).padding(.vertical, Spacing.xs)
                 .background(Color.kin.opacity(0.14), in: Capsule())
         }
         .foregroundStyle(Color.kin)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(kind == .pro ? "Nyatabi Pro" : kind == .images ? "Nyatabi recognitions" : "Nyatabi chat AI")
+        .accessibilityLabel(kind == .pro ? Brand.pro : kind == .images ? String(localized: "\(Brand.name) recognitions") : String(localized: "\(Brand.name) chat AI"))
     }
 
     private var heading: some View {

@@ -98,6 +98,22 @@
         }
       }
     },
+    "%@ chat AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@チャット AI 枠"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@对话额度"
+          }
+        }
+      }
+    },
     "%@ daily average": {
       "localizations": {
         "ja": {
@@ -374,6 +390,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ 个点 · %2$@"
+          }
+        }
+      }
+    },
+    "%@ recognitions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@読み取り枠"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@识别额度"
           }
         }
       }
@@ -12181,9 +12213,6 @@
         }
       }
     },
-    "NYATABI": {
-      "shouldTranslate": false
-    },
     "Name": {
       "localizations": {
         "ja": {
@@ -13396,6 +13425,23 @@
         }
       }
     },
+    "Nyatabi": {
+      "comment": "The app's name in this language",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅"
+          }
+        }
+      }
+    },
     "Nyatabi Cloud": {
       "localizations": {
         "ja": {
@@ -13444,22 +13490,6 @@
         }
       }
     },
-    "Nyatabi chat AI": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "にゃ旅チャット AI 枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "喵旅对话额度"
-          }
-        }
-      }
-    },
     "Nyatabi couldn't open your local data. You can restore an iCloud backup. Your existing files are kept until a restore succeeds.": {
       "localizations": {
         "ja": {
@@ -13476,34 +13506,18 @@
         }
       }
     },
-    "Nyatabi recognitions": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "にゃ旅読み取り枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "喵旅识别额度"
-          }
-        }
-      }
-    },
     "Nyatabi records the cities you reach during %@ and draws the route you take each day.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyatabiは「%@」の間に訪れた都市を記録し、毎日のルートを描きます。"
+            "value": "にゃ旅は「%@」の間に訪れた都市を記録し、毎日のルートを描きます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyatabi 会在「%@」期间记录你去过的城市，画出每天走过的路线。"
+            "value": "喵旅会在「%@」期间记录你去过的城市，画出每天走过的路线。"
           }
         }
       }

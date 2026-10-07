@@ -648,7 +648,6 @@
         }
       }
     },
-    "MUSUBICHO / Settlement Report": {},
     "Member": {
       "localizations": {
         "ja": {
@@ -713,28 +712,18 @@
         }
       }
     },
-    "Musubicho · %@ · settled in %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Musubicho · %1$@ · settled in %2$@"
-          }
-        }
-      }
-    },
     "NYATABI / Settlement Report": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "NYATABI / 精算レポート"
+            "value": "にゃ旅 / 精算レポート"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "NYATABI / 分账报告"
+            "value": "喵旅 / 分账报告"
           }
         }
       }
@@ -1727,7 +1716,6 @@
         }
       }
     },
-    "This ledger is done. Reopen it to add expenses and plans; existing records can still be edited and settled.": {},
     "This month's free AI quota is used up": {
       "localizations": {
         "ja": {
