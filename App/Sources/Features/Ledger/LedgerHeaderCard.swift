@@ -34,6 +34,7 @@ struct LedgerHeaderCard: View {
             } else if let trip, let stage {
                 tripSection(trip, stage: stage)
             }
+            if ledger.isTrip, !isReadOnly { FootprintStrip(ledger: ledger, stage: stage) }
             if !missingRates.isEmpty {
                 Text(CurrencyPresets.missingRatesNotice(missingRates)).font(.caption).foregroundStyle(.orange)
             }

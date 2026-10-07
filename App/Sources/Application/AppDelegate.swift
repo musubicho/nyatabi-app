@@ -24,6 +24,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         PushNotifications.shared.start()
         Task {
             await DeveloperMode.prepare()
+            FootprintRecorder.shared.start()
             BillingModel.shared.start()
             StorageSettings.autoClean()
         }

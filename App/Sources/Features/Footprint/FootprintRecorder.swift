@@ -1,0 +1,265 @@
+import CoreLocation
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import MapKit
+import Observation
+import os
+import UIKit
+
+@MainActor
+@Observable
+final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelegate {
+    static let shared = FootprintRecorder()
+    private static let settingsKey = "footprint.settings"
+    private static let askedAlwaysKey = "footprint.askedAlways"
+    private static let log = Logger(subsystem: "dev.innei.musubicho", category: "footprint")
+    private static let visitRadius: CLLocationDistance = 3_000
+
+    private(set) var windows: [FootprintWindow] = []
+    private(set) var sessions: [ManualSession] = []
+    private(set) var authorization: CLAuthorizationStatus
+    private(set) var revision = 0
+    var settings: FootprintSettings {
+        didSet {
+            if let data = try? JSONEncoder().encode(settings) { UserDefaults.standard.set(data, forKey: Self.settingsKey) }
+            refresh()
+        }
+    }
+
+    // Opened only after DeveloperMode.prepare(), which decides between the real and the sample data folders.
+    @ObservationIgnored lazy var store: FootprintStore = {
+        let folder = AppServices.dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/Footprint" : "Footprint")
+        return (try? FootprintStore.onDisk(at: folder.appending(path: "footprint.sqlite"))) ?? (try! FootprintStore.inMemory())
+    }()
+
+    private struct Applied: Equatable {
+        var precision: TrackPrecision
+        var always: Bool
+    }
+
+    @ObservationIgnored private let manager = CLLocationManager()
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var applied: Applied?
+    @ObservationIgnored private var refreshedAt = Date.distantPast
+    @ObservationIgnored private var activity: CLBackgroundActivitySession?
+    @ObservationIgnored private var ledgerObservation: AnyDatabaseCancellable?
+    @ObservationIgnored private var geocodedAt: CLLocation?
+    @ObservationIgnored private var geocodeAttempt: Date?
+    @ObservationIgnored private var askingForAlways = false
+    @ObservationIgnored private var distances: [EntityID: (revision: Int, meters: Double)] = [:]
+
+    override init() {
+        settings = UserDefaults.standard.data(forKey: Self.settingsKey).flatMap { try? JSONDecoder().decode(FootprintSettings.self, from: $0) } ?? FootprintSettings()
+        authorization = manager.authorizationStatus
+        super.init()
+        manager.delegate = self
+    }
+
+    func start() {
+        guard !started else { return }
+        started = true
+        sessions = (try? store.sessions()) ?? []
+        ledgerObservation = ValueObservation.tracking { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }
+            .start(in: AppServices.store.writer, scheduling: .async(onQueue: .main), onError: { _ in }) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            }
+        let center = NotificationCenter.default
+        for name in [UIApplication.significantTimeChangeNotification, UIApplication.willEnterForegroundNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
+        }
+        Task { [weak self] in
+            for await _ in Observations({ BillingModel.shared.isPro }) { self?.refresh() }
+        }
+    }
+
+    func requestPermission() {
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            askingForAlways = true
+            manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse where !UserDefaults.standard.bool(forKey: Self.askedAlwaysKey):
+            UserDefaults.standard.set(true, forKey: Self.askedAlwaysKey)
+            manager.requestAlwaysAuthorization()
+        default:
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        }
+    }
+
+    func startManual(ledgerId: EntityID) {
+        try? store.startSession(ledgerId: ledgerId, at: Date())
+        reloadSessions()
+    }
+
+    func stopManual(ledgerId: EntityID) {
+        try? store.endSession(ledgerId: ledgerId, at: Date())
+        reloadSessions()
+    }
+
+    func isRecordingManually(ledgerId: EntityID) -> Bool {
+        sessions.contains { $0.ledgerId == ledgerId && $0.endsAt == nil }
+    }
+
+    func setToday(_ precision: TrackPrecision, for ledger: Ledger) {
+        settings.today[ledger.id] = DayOverride(date: LocalClock.string(Date(), in: HomePicker.zone(of: ledger)), precision: precision)
+    }
+
+    func track(for ledger: Ledger, within interval: DateInterval? = nil) -> [TrackPoint] {
+        _ = revision
+        return (try? store.points(in: intervals(for: ledger, within: interval))) ?? []
+    }
+
+    func hasTrack(for ledger: Ledger) -> Bool {
+        _ = revision
+        return (try? store.hasPoints(in: intervals(for: ledger, within: nil))) ?? false
+    }
+
+    func distance(for ledger: Ledger) -> Double {
+        if let cached = distances[ledger.id], cached.revision == revision { return cached.meters }
+        let meters = TrackPoint.distance(track(for: ledger))
+        distances[ledger.id] = (revision, meters)
+        return meters
+    }
+
+    func clearAll() {
+        try? store.clearAll()
+        revision += 1
+        reloadSessions()
+    }
+
+    func refresh() {
+        guard started else { return }
+        refreshedAt = Date()
+        let now = Date()
+        let ledgers = (try? AppServices.store.writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }) ?? []
+        let cleanup = FootprintPlan.cleanup(ledgers: ledgers, sessions: sessions, now: now)
+        if !cleanup.close.isEmpty || !cleanup.forget.isEmpty {
+            for ledgerId in cleanup.close { try? store.endSession(ledgerId: ledgerId, at: now) }
+            for ledgerId in cleanup.forget { try? store.deleteSessions(ledgerId: ledgerId) }
+            sessions = (try? store.sessions()) ?? []
+        }
+        windows = !BillingModel.shared.isPro ? [] : FootprintPlan.windows(ledgers: ledgers, sessions: sessions, settings: settings,
+                                                                          lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, now: now)
+        apply(FootprintPlan.mode(windows))
+    }
+
+    private func reloadSessions() {
+        sessions = (try? store.sessions()) ?? []
+        refresh()
+    }
+
+    private func intervals(for ledger: Ledger, within interval: DateInterval?) -> [DateInterval] {
+        let intervals = FootprintPlan.intervals(for: ledger, sessions: sessions, now: Date())
+        return interval.map { day in intervals.compactMap { $0.intersection(with: day) } } ?? intervals
+    }
+
+    private func apply(_ next: TrackPrecision?) {
+        let always = authorization == .authorizedAlways
+        guard let next, always || authorization == .authorizedWhenInUse else { return stop() }
+        let target = Applied(precision: next, always: always)
+        guard target != applied else { return }
+        stop()
+        applied = target
+        Self.log.info("recording \(next.rawValue, privacy: .public), always \(always)")
+        manager.activityType = .otherNavigation
+        manager.pausesLocationUpdatesAutomatically = true
+        manager.allowsBackgroundLocationUpdates = always
+        manager.showsBackgroundLocationIndicator = always && next == .fine
+        if always {
+            manager.startMonitoringSignificantLocationChanges()
+            manager.startMonitoringVisits()
+        }
+        if next == .fine {
+            manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+            manager.distanceFilter = 20
+            manager.startUpdatingLocation()
+            if always { activity = CLBackgroundActivitySession() }
+        } else if !always {
+            manager.desiredAccuracy = kCLLocationAccuracyKilometer
+            manager.distanceFilter = 500
+            manager.startUpdatingLocation()
+        }
+    }
+
+    private func stop() {
+        applied = nil
+        manager.stopUpdatingLocation()
+        manager.stopMonitoringSignificantLocationChanges()
+        manager.stopMonitoringVisits()
+        activity?.invalidate()
+        activity = nil
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        authorization = manager.authorizationStatus
+        if authorization == .authorizedWhenInUse, askingForAlways {
+            UserDefaults.standard.set(true, forKey: Self.askedAlwaysKey)
+            manager.requestAlwaysAuthorization()
+        }
+        if authorization != .notDetermined { askingForAlways = false }
+        refresh()
+    }
+
+    // iOS never resumes automatically paused updates; forgetting the applied state lets the next significant change or visit start them again.
+    func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
+        Self.log.info("location updates paused")
+        applied = nil
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        let source: TrackSource = applied?.precision == .fine ? .fine : .coarse
+        record(locations.filter { $0.horizontalAccuracy >= 0 }.map { ($0, source, $0.timestamp) })
+    }
+
+    func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {
+        let location = CLLocation(coordinate: visit.coordinate, altitude: 0, horizontalAccuracy: visit.horizontalAccuracy, verticalAccuracy: -1, timestamp: Date())
+        record([(location, .visit, visit.arrivalDate == .distantPast ? Date() : visit.arrivalDate)])
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
+        Self.log.error("location failed: \(error.localizedDescription, privacy: .public)")
+    }
+
+    private func record(_ samples: [(CLLocation, TrackSource, Date)]) {
+        guard started else { return }
+        if applied == nil || Date().timeIntervalSince(refreshedAt) > 60 { refresh() }
+        guard !windows.isEmpty, let latest = samples.last?.0 else { return }
+        try? store.append(samples.map { TrackPoint(at: $0.2, latitude: $0.0.coordinate.latitude, longitude: $0.0.coordinate.longitude, accuracy: $0.0.horizontalAccuracy, source: $0.1) })
+        revision += 1
+        checkIn(at: latest, arrivedAt: samples.last?.2 ?? Date())
+    }
+
+    // The server names cities for everyone so companions' check-ins match; MapKit is the fallback, and China-region MapKit cannot name places abroad.
+    private static func city(at location: CLLocation) async -> (String, String)? {
+        do {
+            if let found = try await AppServices.relay.city(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude) {
+                return (found.city, found.countryCode)
+            }
+        } catch {
+            log.error("check-in city lookup failed: \(String(describing: error), privacy: .public)")
+        }
+        guard let request = MKReverseGeocodingRequest(location: location) else { return nil }
+        request.preferredLocale = Locale(identifier: "en_US")
+        guard let address = try? await request.mapItems.first?.addressRepresentations,
+              let city = address.cityName, let country = address.region?.identifier else { return nil }
+        return (city, country)
+    }
+
+    private func checkIn(at location: CLLocation, arrivedAt: Date) {
+        if let geocodedAt, geocodedAt.distance(from: location) < Self.visitRadius { return }
+        if let geocodeAttempt, Date().timeIntervalSince(geocodeAttempt) < 60 { return }
+        geocodeAttempt = Date()
+        let ids = windows.map(\.ledgerId.description)
+        let zones = (try? AppServices.store.writer.read { try Ledger.filter(keys: ids).fetchAll($0) })?.map { ($0.id, $0.timeZone) } ?? []
+        Task {
+            guard let (city, country) = await Self.city(at: location) else { return }
+            geocodedAt = location
+            let store = AppServices.store
+            for (ledgerId, timeZone) in zones {
+                _ = try? store.recordVisit(VisitDraft(ledgerId: ledgerId, countryCode: country, region: nil, city: city,
+                                                      latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+                                                      arrivedAt: arrivedAt, timeZone: timeZone))
+            }
+        }
+    }
+}

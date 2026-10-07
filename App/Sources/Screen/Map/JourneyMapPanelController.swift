@@ -14,11 +14,11 @@ final class JourneyMapPanelController: UIViewController {
         var movedEvent: JourneyMapDay.Event?
     }
 
-    enum Section: Hashable { case messages, title(String), choices, timeline, canceled, overview, ideas, expenses }
+    enum Section: Hashable { case messages, title(String), choices, timeline, canceled, footprint, overview, ideas, expenses }
 
     enum Item: Hashable {
         case message(String), title(String), moved(String), choice(JourneyMapSelection), event(String, selected: Bool), leg(String)
-        case note(Section, String), spacer(Section), canceledHeader, canceled(EntityID), overview(String), idea(EntityID, selected: Bool), expense(EntityID, selected: Bool)
+        case note(Section, String), spacer(Section), canceledHeader, canceled(EntityID), footprint, overview(String), idea(EntityID, selected: Bool), expense(EntityID, selected: Bool)
     }
 
     let model: JourneyMapModel
@@ -150,6 +150,7 @@ final class JourneyMapPanelController: UIViewController {
                 append(&snapshot, .canceled, [.canceledHeader] + (canceledExpanded ? day.canceled.map { .canceled($0.id) } : []))
             }
         } else {
+            if !model.visits.isEmpty || FootprintRecorder.shared.hasTrack(for: model.ledger) { append(&snapshot, .footprint, [.footprint]) }
             append(&snapshot, .overview, model.days.map { .overview($0.date) })
         }
         if state.showsIdeas {
@@ -251,6 +252,8 @@ final class JourneyMapPanelController: UIViewController {
                     self?.perform { try model.store.setPlanCanceled(id: id, false) }
                 }
             }
+        case .footprint:
+            cell.contentConfiguration = UIHostingConfiguration { [model] in FootprintSummaryRow(model: model) }.margins(.horizontal, 0)
         case .overview(let date):
             guard let day = model.day(date) else { cell.contentConfiguration = nil; return }
             let open: (String) -> Void = { [weak self] in self?.onDate($0) }

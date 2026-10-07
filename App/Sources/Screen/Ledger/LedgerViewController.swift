@@ -1,3 +1,4 @@
+import CoreLocation
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -39,6 +40,7 @@ final class LedgerViewController: UIViewController {
     }
 
     private var exportController: LedgerExportController?
+    private var footprintWatch: Task<Void, Never>?
     private var receipts: [ReceiptStatus] = []
     private var receiptSource: ReceiptSource?
     private var opensSettlement: Bool
@@ -204,6 +206,7 @@ final class LedgerViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if ledger.isTrip { watchFootprintStrip() }
         configureCollectionView()
         configureDataSource()
         loadMyParticipant()
@@ -228,7 +231,10 @@ final class LedgerViewController: UIViewController {
             opensSettlement = false
             showSettlement()
         }
+        if !isReadOnly, presentedViewController == nil { FootprintIntro.presentIfNeeded(for: ledger, from: self) }
     }
+
+    isolated deinit { footprintWatch?.cancel() }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -687,6 +693,20 @@ final class LedgerViewController: UIViewController {
             }
         })
         (presentedViewController ?? self).present(alert, animated: true)
+    }
+
+    // The strip lives in a self-sizing hosted header, which keeps its old height unless the item is reconfigured.
+    private func watchFootprintStrip() {
+        let ledgerId = ledger.id
+        footprintWatch = Task { [weak self] in
+            var last: (Bool, CLAuthorizationStatus, Bool)?
+            for await state in Observations({ (BillingModel.shared.isPro, FootprintRecorder.shared.authorization, FootprintRecorder.shared.isRecordingManually(ledgerId: ledgerId)) }) {
+                guard let self else { return }
+                if let last, last == state { continue }
+                if last != nil { reloadBalance() }
+                last = state
+            }
+        }
     }
 
     func reloadBalance() {

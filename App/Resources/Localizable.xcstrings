@@ -352,6 +352,28 @@
         }
       }
     },
+    "%@ · %@ first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@ first"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@・%2$@が一番乗り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ 先到"
+          }
+        }
+      }
+    },
     "%@ · %@%@": {
       "localizations": {
         "en": {
@@ -1666,6 +1688,22 @@
         }
       }
     },
+    "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きく移動したときだけ記録します。歩いた道まで残すなら、設定 › 足あと で「詳細」を選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动较远才记一个点。想记下走过的街道，在 设置 › 足迹 里选「精细」。"
+          }
+        }
+      }
+    },
     "AI Assistant": {
       "localizations": {
         "ja": {
@@ -2563,6 +2601,38 @@
         }
       }
     },
+    "Allow location access in Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定で位置情報を許可してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去设置里允许定位"
+          }
+        }
+      }
+    },
+    "Always": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常に"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终"
+          }
+        }
+      }
+    },
     "Always Used": {
       "localizations": {
         "ja": {
@@ -2967,6 +3037,22 @@
         }
       }
     },
+    "Automatic": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
+          }
+        }
+      }
+    },
     "Automatic Backups": {
       "localizations": {
         "ja": {
@@ -3235,6 +3321,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "依据"
+          }
+        }
+      }
+    },
+    "Battery Saver": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省電力"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省电"
+          }
+        }
+      }
+    },
+    "Battery Saver by default": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準は省電力"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认省电"
           }
         }
       }
@@ -4204,6 +4322,22 @@
         }
       }
     },
+    "Check-ins · by first arrival": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チェックイン・最初の到着順"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打卡 · 按首次到达"
+          }
+        }
+      }
+    },
     "Check-out": {
       "localizations": {
         "ja": {
@@ -4412,6 +4546,38 @@
         }
       }
     },
+    "Cities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都市"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "城市"
+          }
+        }
+      }
+    },
+    "Cities you reach and the route you take": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪れた都市と通った道"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去过的城市和走过的路线"
+          }
+        }
+      }
+    },
     "Clear": {
       "localizations": {
         "ja": {
@@ -4460,6 +4626,22 @@
         }
       }
     },
+    "Clear All Footprints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとをすべて消去"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除所有足迹"
+          }
+        }
+      }
+    },
     "Clear Cache": {
       "localizations": {
         "ja": {
@@ -4488,6 +4670,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除筛选"
+          }
+        }
+      }
+    },
+    "Clear all footprints on this iPhone?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneの足あとをすべて消去しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除这台 iPhone 上的所有足迹？"
           }
         }
       }
@@ -4760,6 +4958,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已收起"
+          }
+        }
+      }
+    },
+    "Coming Soon": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近日公開"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将推出"
           }
         }
       }
@@ -5676,6 +5890,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能更新地点"
+          }
+        }
+      }
+    },
+    "Countries": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国家"
+          }
+        }
+      }
+    },
+    "Counts toward this trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅に記録されます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计入这趟旅行"
           }
         }
       }
@@ -6788,6 +7034,22 @@
         }
       }
     },
+    "During Trips": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行期间"
+          }
+        }
+      }
+    },
     "Each person's share": {
       "localizations": {
         "ja": {
@@ -7669,6 +7931,54 @@
         }
       }
     },
+    "Fine": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精细"
+          }
+        }
+      }
+    },
+    "Fine Track Today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日は詳細に記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天记细轨迹"
+          }
+        }
+      }
+    },
+    "Fine tracks are recorded every travel day. In Low Power Mode they fall back to Battery Saver and come back once it ends. The map menu can change just today, and each trip can choose its own detail in Trip Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中は毎日詳細に記録します。低電力モード中は省電力に切り替わり、終了すると元に戻ります。地図メニューで今日だけ変えたり、旅行設定で旅ごとに決めたりできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行期间每天都记细轨迹。开启低电量模式时自动改回省电，退出后恢复。地图菜单里可以只改今天，每趟旅行也能在行程设置里单独设定。"
+          }
+        }
+      }
+    },
     "Flight": {
       "localizations": {
         "ja": {
@@ -7717,6 +8027,22 @@
         }
       }
     },
+    "Follow Settings (%@)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定に合わせる（%@）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随设置（%@）"
+          }
+        }
+      }
+    },
     "Food restrictions, allergies, and travel habits you mention in chats are saved and taken into account in recommendations and plans.": {
       "localizations": {
         "ja": {
@@ -7745,6 +8071,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "忌口"
+          }
+        }
+      }
+    },
+    "Footprint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あと"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹"
+          }
+        }
+      }
+    },
+    "Footprint comes with Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとはProの機能です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹是 Pro 功能"
+          }
+        }
+      }
+    },
+    "Footprint is off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとはオフです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹已关闭"
+          }
+        }
+      }
+    },
+    "Footprint records the cities and routes of your trips with Pro.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proなら、旅で訪れた都市とルートを足あとに記録できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开通 Pro 后，足迹会记录每趟旅行去过的城市和路线。"
           }
         }
       }
@@ -8899,6 +9289,22 @@
         }
       }
     },
+    "Keep this trip's footprint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅の足あとを残そう"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记下这趟旅行的足迹"
+          }
+        }
+      }
+    },
     "Ken": {
       "localizations": {
         "ja": {
@@ -9092,6 +9498,22 @@
         }
       }
     },
+    "Learn More": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳しく見る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "了解更多"
+          }
+        }
+      }
+    },
     "Leave This Ledger": {
       "localizations": {
         "ja": {
@@ -9120,6 +9542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出这趟旅行"
+          }
+        }
+      }
+    },
+    "Leaving early? Start now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早めに出発？今すぐ始められます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前出发？现在就能开始"
           }
         }
       }
@@ -9667,6 +10105,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "当地币种"
+          }
+        }
+      }
+    },
+    "Location Access": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報へのアクセス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位权限"
           }
         }
       }
@@ -10481,6 +10935,22 @@
         }
       }
     },
+    "My km": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分の移動km"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我走过的公里"
+          }
+        }
+      }
+    },
     "My name": {
       "localizations": {
         "ja": {
@@ -11242,6 +11712,22 @@
         }
       }
     },
+    "Not Asked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未询问"
+          }
+        }
+      }
+    },
     "Not Needed": {
       "localizations": {
         "ja": {
@@ -11632,6 +12118,22 @@
         }
       }
     },
+    "Nyatabi records the cities you reach during %@ and draws the route you take each day.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabiは「%@」の間に訪れた都市を記録し、毎日のルートを描きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi 会在「%@」期间记录你去过的城市，画出每天走过的路线。"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "ja": {
@@ -11852,6 +12354,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "酒只有我和小林喝了"
+          }
+        }
+      }
+    },
+    "Only changes today. Uses more battery.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日だけ変更。電池を多く使います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只改今天，更耗电。"
+          }
+        }
+      }
+    },
+    "Only during the trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中だけ記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在旅行期间记录"
           }
         }
       }
@@ -13703,6 +14237,22 @@
         }
       }
     },
+    "Record the cities and routes of this trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅の都市とルートを記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录这趟旅行去过的城市和路线"
+          }
+        }
+      }
+    },
     "Record this receipt": {
       "localizations": {
         "ja": {
@@ -13731,6 +14281,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "记录这笔还款"
+          }
+        }
+      }
+    },
+    "Record this trip's footprint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅の足あとを記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录这趟旅行的足迹"
           }
         }
       }
@@ -13839,6 +14405,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "手动记录 · %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录"
+          }
+        }
+      }
+    },
+    "Recording footprint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとを記録中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在记录足迹"
+          }
+        }
+      }
+    },
+    "Recording stops when the trip ends. Tracks stay on this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅が終わると自動で止まります。軌跡はこのiPhoneにだけ保存されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行结束后自动停止，轨迹只存在这台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "Records automatically from %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から自動で記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 起自动记录足迹"
+          }
+        }
+      }
+    },
+    "Records the route between cities. To keep one day's walk, turn on Fine Track Today in the map menu.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都市間のルートだけを記録します。ある日の散歩を残すなら、地図メニューの「今日は詳細に記録」をオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只记城市之间的路线。想记某一天的步行路线，在地图菜单里打开「今天记细轨迹」。"
+          }
+        }
+      }
+    },
+    "Records the route between cities. Uses almost no battery.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都市間のルートを記録。電池はほとんど使いません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录城市之间的路线，几乎不耗电。"
+          }
+        }
+      }
+    },
+    "Records the streets you walk every day. Uses more battery.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎日歩いた道まで記録。電池を多く使います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天记下走过的街道，更耗电。"
           }
         }
       }
@@ -17957,6 +18635,22 @@
         }
       }
     },
+    "Today's choice in the map menu comes first, then this trip, then Settings › Footprint. Only affects this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図メニューの今日の設定が最優先で、次にこの旅、最後に 設定 › 足あと が使われます。このiPhoneだけに適用されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地图菜单里的今天设置优先，其次是这趟旅行，最后是 设置 › 足迹。只影响这台 iPhone。"
+          }
+        }
+      }
+    },
     "Today's free photo recognitions are used up; resets %@ · Buy more": {
       "localizations": {
         "ja": {
@@ -18085,6 +18779,54 @@
         }
       }
     },
+    "Track": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軌跡"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轨迹"
+          }
+        }
+      }
+    },
+    "Track Detail": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録の詳しさ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录精度"
+          }
+        }
+      }
+    },
+    "Track Detail for This Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅の記録の詳しさ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟的记录精度"
+          }
+        }
+      }
+    },
     "Track everyday spending too?": {
       "localizations": {
         "ja": {
@@ -18113,6 +18855,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一起在喵旅记「%@」的账"
+          }
+        }
+      }
+    },
+    "Tracks stay on this iPhone. Cities you checked in to stay in each trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軌跡はこのiPhoneにだけ保存されます。チェックインした都市は各旅に残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轨迹只存在这台 iPhone 上；打卡过的城市会保留在各自的旅行里。"
           }
         }
       }
@@ -18481,6 +19239,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭并从服务器删除"
+          }
+        }
+      }
+    },
+    "Turn On": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启"
           }
         }
       }
@@ -19464,6 +20238,22 @@
         }
       }
     },
+    "While Using": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中のみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用期间"
+          }
+        }
+      }
+    },
     "Who Can See It": {
       "localizations": {
         "ja": {
@@ -20349,6 +21139,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud 云盘不可用。请在系统设置中登录 iCloud 并开启 iCloud 云盘。"
+          }
+        }
+      }
+    },
+    "iOS asks twice: choose Allow While Using App, then Change to Always Allow.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOSから2回確認されます。「Appの使用中は許可」を選んでから「常に許可に変更」を選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统会询问两次：先选「使用 App 时允许」，再选「更改为始终允许」。"
           }
         }
       }

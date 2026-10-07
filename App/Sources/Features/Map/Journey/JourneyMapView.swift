@@ -9,6 +9,7 @@ final class JourneyMapView: UIView {
     var date: String? { didSet { if date != oldValue { needsFit = autoFits; setNeedsUpdateProperties() } } }
     var showsIdeas = false { didSet { if showsIdeas != oldValue { setNeedsUpdateProperties() } } }
     var showsExpenses = false { didSet { if showsExpenses != oldValue { setNeedsUpdateProperties() } } }
+    var showsTrack = false { didSet { if showsTrack != oldValue { setNeedsUpdateProperties() } } }
     var selection: JourneyMapSelection? { didSet { if selection != oldValue { refreshViews() } } }
     var chromeInsets = UIEdgeInsets(top: Spacing.xl, left: Spacing.xl, bottom: Spacing.xl, right: Spacing.xl)
     var onPick: ([JourneyMapSelection]) -> Void = { _ in }
@@ -19,6 +20,7 @@ final class JourneyMapView: UIView {
     private var markerAnnotations: [String: JourneyMarkerAnnotation] = [:]
     private var legAnnotations: [String: JourneyLegAnnotation] = [:]
     private var lines: [String: JourneyLegLine] = [:]
+    private var trackLine: FootprintTrackLine?
 
     init(model: JourneyMapModel, interactive: Bool) {
         self.model = model
@@ -75,8 +77,14 @@ final class JourneyMapView: UIView {
         fit(model.markers(date: date).map(\.place), animated: animated)
     }
 
+    var trackCoordinates: [CLLocationCoordinate2D] {
+        guard showsTrack else { return [] }
+        return FootprintRecorder.shared.track(for: model.ledger, within: date.flatMap { FootprintPlan.day($0, in: model.ledger) })
+            .map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+    }
+
     func fit(_ places: [Place], animated: Bool) {
-        guard let rect = JourneyMapCamera.rect(for: places), bounds.width > 0 else { return }
+        guard let rect = JourneyMapCamera.rect(for: places.map(\.mapCoordinate) + trackCoordinates), bounds.width > 0 else { return }
         // MapKit adds its safe area on top of edgePadding; chromeInsets are measured from the view edges.
         let safe = mapView.safeAreaInsets
         let padding = UIEdgeInsets(top: max(Spacing.m, chromeInsets.top - safe.top), left: max(Spacing.m, chromeInsets.left - safe.left),
@@ -110,6 +118,7 @@ final class JourneyMapView: UIView {
                                             text: String(localized: "About \(TravelModeStyle.duration(seconds))"), symbol: TravelModeStyle.symbol(mode))
             nextLegs[chip.key] = legAnnotations[chip.key] ?? chip
         }
+        renderTrack()
         mapView.removeOverlays(lines.filter { nextLines[$0.key] == nil }.map(\.value))
         mapView.addOverlays(nextLines.filter { lines[$0.key] == nil }.map(\.value), level: .aboveRoads)
         mapView.removeAnnotations(markerAnnotations.filter { nextMarkers[$0.key] == nil }.map(\.value)
@@ -122,6 +131,19 @@ final class JourneyMapView: UIView {
         markerAnnotations = nextMarkers
         if autoFits, moved { needsFit = true; setNeedsLayout() }
         refreshViews()
+    }
+
+    private func renderTrack() {
+        let coordinates = trackCoordinates
+        let key = coordinates.count > 1 ? "\(coordinates.count)|\(coordinates.last!.latitude)|\(coordinates.last!.longitude)" : nil
+        guard key != trackLine?.key else { return }
+        if let trackLine { mapView.removeOverlay(trackLine) }
+        trackLine = key.map { key in
+            let line = FootprintTrackLine(coordinates: coordinates, count: coordinates.count)
+            line.key = key
+            return line
+        }
+        if let trackLine { mapView.addOverlay(trackLine, level: .aboveRoads) }
     }
 
     private func refreshViews() {
@@ -184,6 +206,14 @@ extension JourneyMapView: MKMapViewDelegate {
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+        if let track = overlay as? FootprintTrackLine {
+            let renderer = MKPolylineRenderer(polyline: track)
+            renderer.strokeColor = .kin
+            renderer.lineWidth = 4
+            renderer.lineCap = .round
+            renderer.lineJoin = .round
+            return renderer
+        }
         guard let line = overlay as? JourneyLegLine else { return MKOverlayRenderer(overlay: overlay) }
         let renderer = MKPolylineRenderer(polyline: line)
         renderer.strokeColor = line.isTransport ? .secondaryLabel : .accent
@@ -220,4 +250,8 @@ extension JourneyMapView: UIGestureRecognizerDelegate {
         }
         return true
     }
+}
+
+final class FootprintTrackLine: MKPolyline {
+    var key = ""
 }

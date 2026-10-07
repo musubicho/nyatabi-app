@@ -109,6 +109,11 @@ public struct BillingStatus: Sendable, Equatable, Codable {
     }
 }
 
+public struct PlaceCity: Sendable, Decodable, Equatable {
+    public var city: String
+    public var countryCode: String
+}
+
 public struct GeocodedPlaces: Sendable, Decodable {
     public struct Place: Sendable, Decodable {
         public var id: String
@@ -335,6 +340,11 @@ public final class RelayClient: Sendable {
     public func geocode(name: String?, address: String?, area: String?) async throws -> GeocodedPlaces {
         let query = ["name": name, "address": address, "area": area].compactMapValues { $0?.isEmpty == false ? $0 : nil }
         return try await send("GET", "places/geocode", query: query, as: GeocodedPlaces.self).value
+    }
+
+    public func city(latitude: Double, longitude: Double) async throws -> PlaceCity? {
+        let query = ["lat": String(format: "%.2f", latitude), "lon": String(format: "%.2f", longitude)]
+        return try await send("GET", "places/city", query: query, as: PlaceCity?.self).value
     }
 
     public func conversationUsage(sessionToken: String, conversationId: String) async throws -> [UsageRow] {

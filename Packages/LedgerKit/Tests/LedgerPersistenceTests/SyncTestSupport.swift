@@ -6,7 +6,7 @@ import LedgerPersistence
 private let syncTableOrder: [(String, String)] = [
     ("ledger", "id"), ("participant", "id"), ("member", "id"), ("expense", "id"), ("expenseLine", "id"),
     ("lineConsumer", "lineId, participantId"), ("expensePayment", "expenseId, participantId"),
-    ("transfer", "id"), ("place", "id"), ("plan", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
+    ("transfer", "id"), ("place", "id"), ("plan", "id"), ("visit", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
 ]
 
 func syncState(_ store: LedgerStore) throws -> [String: [Row]] {
@@ -75,6 +75,7 @@ func exerciseEveryWrite(_ store: LedgerStore) throws -> EntityID {
     try store.setPlanCanceled(id: booking.id, true)
     let idea = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .sight, title: "teamLab"))
     try store.deletePlan(id: idea.id)
+    try store.recordVisit(VisitDraft(ledgerId: ledger.id, countryCode: "JP", region: "沖縄県", city: "那覇市", latitude: 26.21, longitude: 127.68, arrivedAt: Date(), timeZone: "Asia/Tokyo"))
     try store.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.047")!], source: .manual)
     try store.setSettlementCurrency(ledgerId: ledger.id, currency: "USD")
     try store.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.0067")!], source: .fetched, asOf: "2026-09-28")

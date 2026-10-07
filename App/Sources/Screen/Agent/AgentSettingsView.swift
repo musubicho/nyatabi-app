@@ -12,6 +12,7 @@ struct AgentSettingsView: View {
     var onOpenBackup: () -> Void
     var onOpenDeveloper: () -> Void
     var onOpenPrivacy: () -> Void
+    var onOpenFootprint: () -> Void
     @State private var storageBytes: Int64?
     @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
 
@@ -33,6 +34,11 @@ struct AgentSettingsView: View {
                 .listRowBackground(Color.cardBackground)
             }
             Section {
+                Button(action: onOpenFootprint) {
+                    TileRow(String(localized: "Footprint"), symbol: "point.bottomleft.forward.to.point.topright.scurvepath", color: .kin, chevron: true) {
+                        Text(FootprintRecorder.shared.settings.global.title)
+                    }
+                }.accessibilityIdentifier("settings-footprint")
                 Button(action: onOpenPrivacy) {
                     TileRow(String(localized: "Privacy"), symbol: "hand.raised", color: .secondary, chevron: true)
                 }.accessibilityIdentifier("settings-privacy")
@@ -83,7 +89,7 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenBackup: {}, onOpenDeveloper: {}, onOpenPrivacy: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenBackup: {}, onOpenDeveloper: {}, onOpenPrivacy: {}, onOpenFootprint: {}))
         title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
@@ -99,6 +105,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.navigationController?.pushViewController(DeveloperViewController(), animated: true)
         } onOpenPrivacy: { [weak self] in
             self?.navigationController?.pushViewController(AIPrivacyViewController(), animated: true)
+        } onOpenFootprint: { [weak self] in
+            self?.navigationController?.pushViewController(FootprintSettingsViewController(), animated: true)
         }
     }
 

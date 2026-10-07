@@ -16,10 +16,13 @@ final class JourneyMapModel {
     private(set) var error: String?
     private(set) var loadingDates: Set<String> = []
     private(set) var failedLegs: Set<String> = []
+    private(set) var visits: [Visit] = []
+    private(set) var actorNames: [EntityID: String] = [:]
     let store: LedgerStore
     let preferencePrefix: String
     @ObservationIgnored private var observation: AnyDatabaseCancellable?
     @ObservationIgnored private var cacheObservation: AnyDatabaseCancellable?
+    @ObservationIgnored private var visitObservation: AnyDatabaseCancellable?
     @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var demand: [String: Int] = [:]
     @ObservationIgnored var onDaysChange: (() -> Void)?
@@ -63,6 +66,14 @@ final class JourneyMapModel {
                 if demand[date, default: 0] > 0 { load(date) }
             }
             if !changed.isEmpty { onDaysChange?() }
+        }
+        visitObservation = ValueObservation.tracking { db in
+            let names = try Row.fetchAll(db, sql: "SELECT m.actorId, p.name FROM member m JOIN participant p ON p.id = m.participantId WHERE m.ledgerId = ?",
+                                         arguments: [ledgerId.description]).map { (row: Row) in (row["actorId"] as EntityID, row["name"] as String) }
+            return (try LedgerStore.fetchVisits(db, ledgerId: ledgerId), names)
+        }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] visits, names in
+            self?.visits = visits
+            self?.actorNames = Dictionary(names, uniquingKeysWith: { first, _ in first })
         }
         cacheObservation = ValueObservation.tracking { db in
             try String.fetchOne(db, sql: "SELECT json FROM journeyMapCache WHERE ledgerId = ?", arguments: [ledgerId.description])

@@ -72,8 +72,10 @@
 	<string>Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>During a trip, Nyatabi records the cities you reach in the background, and the streets you walk if you turn on fine tracks. Tracks stay on this iPhone. To name the cities you reach, an approximate location (about 1 km) is looked up on the Nyatabi server, and only those cities are shared with your trip companions.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.</string>
+	<string>During a trip, Nyatabi records the cities you reach and the route you take while the app is open. When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.</string>
 	<key>NSUbiquitousContainers</key>
@@ -107,6 +109,10 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

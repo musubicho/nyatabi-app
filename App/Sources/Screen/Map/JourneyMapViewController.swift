@@ -29,6 +29,7 @@ final class JourneyMapViewController: UIViewController {
     private var notice: String?
     private var showsIdeas = false
     private var showsExpenses = false
+    private var showsTrack = true
     private var started = false
     private var closing = false
     private var pendingFit: [Place]?
@@ -122,7 +123,7 @@ final class JourneyMapViewController: UIViewController {
                                         bottom: coveredHeight + Spacing.xl, right: Spacing.xl)
         if let places = pendingFit, map.bounds.width > 0 {
             pendingFit = nil
-            if places.isEmpty { showDestination() } else { map.fit(places, animated: false) }
+            if places.isEmpty, map.trackCoordinates.isEmpty { showDestination() } else { map.fit(places, animated: false) }
         }
     }
 
@@ -148,6 +149,8 @@ final class JourneyMapViewController: UIViewController {
         let defaults = UserDefaults.standard
         showsIdeas = defaults.bool(forKey: model.preferencePrefix + ".ideas")
         showsExpenses = defaults.bool(forKey: model.preferencePrefix + ".expenses")
+        showsTrack = defaults.object(forKey: model.preferencePrefix + ".track") as? Bool ?? true
+        map.showsTrack = showsTrack
         var initial = model.initialDate(explicit: initialDate)
         if let placeId = initialPlaceId,
            let row = model.expenses.first(where: { row in initialExpenseId.map { $0 == row.id } ?? (row.placeId == placeId) }) {
@@ -170,7 +173,15 @@ final class JourneyMapViewController: UIViewController {
             var items: [UIMenuElement] = [
                 UIAction(title: String(localized: "Want to Go"), state: showsIdeas ? .on : .off) { [weak self] _ in self?.toggleIdeas() },
                 UIAction(title: String(localized: "Expenses"), state: showsExpenses ? .on : .off) { [weak self] _ in self?.toggleExpenses() },
+                UIAction(title: String(localized: "Track"), state: showsTrack ? .on : .off) { [weak self] _ in self?.toggleTrack() },
             ]
+            let ledger = model.ledger
+            if let window = FootprintRecorder.shared.windows.first(where: { $0.ledgerId == ledger.id }) {
+                let fine = window.precision == .fine
+                let action = UIAction(title: String(localized: "Fine Track Today"), subtitle: String(localized: "Only changes today. Uses more battery."),
+                                      state: fine ? .on : .off) { _ in FootprintRecorder.shared.setToday(fine ? .saver : .fine, for: ledger) }
+                items.append(UIMenu(options: .displayInline, children: [action]))
+            }
             if let date {
                 items.append(UIAction(title: String(localized: "Refresh Estimates"), image: MusubiIcon.uiImage(for: "arrow.clockwise")) { [weak self] _ in
                     self?.model.refresh(date)
@@ -186,6 +197,12 @@ final class JourneyMapViewController: UIViewController {
     private func toggleIdeas() {
         showsIdeas.toggle()
         UserDefaults.standard.set(showsIdeas, forKey: model.preferencePrefix + ".ideas")
+        sync()
+    }
+
+    private func toggleTrack() {
+        showsTrack.toggle()
+        UserDefaults.standard.set(showsTrack, forKey: model.preferencePrefix + ".track")
         sync()
     }
 
@@ -347,7 +364,7 @@ final class JourneyMapViewController: UIViewController {
     }
 
     private func fit(_ places: [Place], animated: Bool) {
-        guard !places.isEmpty else { return showDestination() }
+        guard !places.isEmpty || !map.trackCoordinates.isEmpty else { return showDestination() }
         let covered: CGFloat = switch panel.sheetPresentationController?.selectedDetentIdentifier {
         case Self.collapsed?: collapsedHeight + Spacing.s
         case UISheetPresentationController.Detent.Identifier.medium?: view.bounds.height * 0.5
@@ -393,6 +410,7 @@ final class JourneyMapViewController: UIViewController {
         map.selection = selection
         map.showsIdeas = showsIdeas
         map.showsExpenses = showsExpenses
+        map.showsTrack = showsTrack
         panel.state = .init(date: date, selection: selection, alternatives: alternatives, showsIdeas: showsIdeas,
                             showsExpenses: showsExpenses, notice: notice, movedEvent: movedEvent)
     }

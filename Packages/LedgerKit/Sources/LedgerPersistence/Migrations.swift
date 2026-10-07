@@ -339,6 +339,15 @@ enum Migrations {
         migrator.registerMigration("cloud-sync-v1") { db in
             try db.execute(sql: "ALTER TABLE syncLedger ADD COLUMN shared BOOLEAN NOT NULL DEFAULT 0")
         }
+        migrator.registerMigration("visit-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE visit (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE RESTRICT, countryCode TEXT NOT NULL, region TEXT, city TEXT NOT NULL, latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, arrivedAt DATETIME NOT NULL, timeZone TEXT, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, deletedAt DATETIME, version INTEGER NOT NULL, createdBy INTEGER NOT NULL, updatedBy INTEGER NOT NULL);
+                CREATE INDEX visit_on_ledgerId ON visit(ledgerId);
+                """)
+            for event in ["INSERT", "UPDATE", "DELETE"] {
+                try db.execute(sql: "CREATE TRIGGER backup_visit_\(event) AFTER \(event) ON visit BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+            }
+        }
         return migrator
     }
 
