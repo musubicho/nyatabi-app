@@ -243,7 +243,7 @@ extension LedgerStore {
     }
 
     static func interruptRunningAgents(_ db: Database) throws {
-        let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local')"
+        let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local') AND id NOT IN (SELECT runId FROM agentCapsule)"
         let runs = try AgentRunRecord.fetchAll(db, sql: "SELECT * FROM agentRun WHERE \(local)")
         try db.execute(sql: "UPDATE agentRun SET status = 'interrupted', error = 'interrupted', updatedAt = ? WHERE \(local)", arguments: [Date()])
         for run in runs { try ensureFailureMessage(db, run, error: "interrupted") }
@@ -367,7 +367,8 @@ extension LedgerStore {
         case rejected(String)
     }
 
-    static func commitProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, _ outcome: ProposalOutcome) throws -> AgentToolExecution {
+    static func commitProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, _ outcome: ProposalOutcome,
+                               proposalId requested: EntityID? = nil) throws -> AgentToolExecution {
         if let existing = try execution(db, conversationId, source, call.id) { return existing }
         guard let next = try pendingCalls(contextEntries(transcript(db, conversationId))).first,
               next.0.id == source, next.1.id == call.id else { throw AgentStoreError.invalidMessage }
@@ -377,7 +378,7 @@ extension LedgerStore {
         let text: String
         switch outcome {
         case .accepted(let kind, let targetLedgerId):
-            let id = EntityID()
+            let id = requested ?? EntityID()
             proposalId = id
             if kind == .ledgerProposal {
                 try db.execute(sql: "UPDATE message SET proposalState = 'dismissed', updatedAt = ? WHERE conversationId = ? AND kind = 'ledgerProposal' AND proposalState = 'pending'",

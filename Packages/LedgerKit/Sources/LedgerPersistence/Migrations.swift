@@ -333,6 +333,9 @@ enum Migrations {
                 CREATE TRIGGER chatTurn_run_update AFTER UPDATE ON agentRun BEGIN \(bump) (NEW.userMessageId); END;
                 """)
         }
+        migrator.registerMigration("capsule-v1") { db in
+            try db.execute(sql: "CREATE TABLE agentCapsule (runId INTEGER PRIMARY KEY NOT NULL REFERENCES agentRun(id) ON DELETE CASCADE, sentAt DATETIME NOT NULL)")
+        }
         return migrator
     }
 

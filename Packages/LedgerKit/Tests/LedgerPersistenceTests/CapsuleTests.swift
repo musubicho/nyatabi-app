@@ -1,0 +1,100 @@
+import Foundation
+import GRDB
+import LedgerDomain
+@testable import LedgerPersistence
+import Testing
+
+private func json(_ value: Any) throws -> String {
+    String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self)
+}
+
+private func object(_ data: Data) throws -> [String: Any] {
+    try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+}
+
+private func reply(_ text: String, call: (id: String, name: String, args: [String: Any])? = nil) throws -> String {
+    var content: [[String: Any]] = text.isEmpty ? [] : [["type": "text", "text": text]]
+    if let call { content.append(["type": "toolCall", "id": call.id, "name": call.name, "arguments": call.args]) }
+    return try json(["role": "assistant", "content": content, "api": "openai-completions", "provider": "openai", "model": "fixture",
+                     "stopReason": call == nil ? "stop" : "toolUse", "timestamp": 1,
+                     "usage": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0,
+                               "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]]])
+}
+
+private func started(_ store: LedgerStore, _ conversation: EntityID, _ text: String) throws -> PreparedAgentRun {
+    let prepared = try store.beginAgentRun(conversationId: conversation, text: text)
+    let input = try object(Data(try #require(prepared.inputJSON).utf8))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: input["id"] as! String, payload: json(input["message"]!))
+    try store.updateAgentText(conversationId: conversation, runId: prepared.run.id, messageId: prepared.run.id.description + ":1", text: "Half a repl")
+    return prepared
+}
+
+@Test func handedOffRunCarriesItsStateAndWhatTheTurnCanRead() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "Kyoto", currency: "JPY", myName: "me")
+    let conversation = try store.openConversation(ledgerId: ledger.id).id
+    let prepared = try started(store, conversation, "Dinner 2400 yen")
+    let snapshot = try object(store.handOff(runId: prepared.run.id))
+    #expect(snapshot["conversationId"] as? String == conversation.description)
+    #expect((snapshot["runs"] as? [[String: Any]])?.map { $0["status"] as? String } == ["running"])
+    #expect((snapshot["transcript"] as? [[String: Any]])?.map { $0["id"] as? String } == [prepared.run.userMessageId.description])
+    let reader = try #require(snapshot["reader"] as? [String: Any])
+    #expect((reader["facts"] as? [String: Any])?[ledger.id.description] is [String: Any])
+    #expect((reader["conversations"] as? [String: Any])?[conversation.description] is [String: Any])
+    #expect(try store.writer.read { try Message.filter(Column("status") == "streaming").fetchCount($0) } == 0)
+    try store.writer.write { try LedgerStore.failInterruptedStreams($0) }
+    #expect(try store.writer.read { try AgentRunRecord.fetchOne($0, key: prepared.run.id.description) }?.status == .running)
+    #expect(try store.handedOffRuns().map(\.id) == [prepared.run.id])
+}
+
+@Test func replayingAFinishedCapsuleBuildsTheReplyAndItsCard() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "Kyoto", currency: "USD", myName: "me")
+    let conversation = try store.openConversation(ledgerId: ledger.id).id
+    let prepared = try started(store, conversation, "Dinner 12.50")
+    _ = try store.handOff(runId: prepared.run.id)
+    let run = prepared.run.id.description, card = EntityID().description
+    let args: [String: Any] = ["merchant": "Dinner", "amount": "12.50", "currency": "USD", "payer": "me"]
+    let result = try json(["role": "toolResult", "toolCallId": "call-1", "toolName": "propose_expense",
+                           "content": [["type": "text", "text": #"{"proposalId":"\#(card)","status":"pending_confirmation"}"#]],
+                           "details": [:] as [String: Any], "isError": false, "timestamp": 2])
+    let ops: [[String: Any]] = [
+        ["op": "checkpoint", "id": run + ":1", "payload": try reply("", call: ("call-1", "propose_expense", args))],
+        ["op": "commitToolExecution", "proposalId": card, "commit": ["conversationId": conversation.description, "runId": run, "assistantMessageId": run + ":1",
+                                                                     "toolCallId": "call-1", "name": "propose_expense", "arguments": try json(args),
+                                                                     "outcome": ["kind": "proposal", "targetLedgerId": NSNull()]]],
+        ["op": "checkpoint", "id": run + ":2", "payload": result],
+        ["op": "checkpoint", "id": run + ":3", "payload": try reply("Record it?")],
+    ]
+    try store.replayCapsule(runId: prepared.run.id, ops: JSONSerialization.data(withJSONObject: ops), status: "complete", reason: nil)
+    let messages = try store.writer.read { try Message.filter(Column("conversationId") == conversation.description).order(Column("createdAt")).fetchAll($0) }
+    #expect(messages.first { $0.kind == .proposal }?.id.description == card)
+    #expect(messages.last?.text == "Record it?")
+    #expect(!messages.contains { $0.status == .streaming || $0.status == .failed })
+    #expect(try store.writer.read { try AgentRunRecord.fetchOne($0, key: run) }?.status == .complete)
+    #expect(try store.handedOffRuns().isEmpty)
+}
+
+@Test func failedCapsuleEndsTheRunWithItsReason() throws {
+    let store = try LedgerStore.inMemory()
+    let conversation = try store.openConversation(scope: .home).id
+    let prepared = try started(store, conversation, "hi")
+    _ = try store.handOff(runId: prepared.run.id)
+    try store.replayCapsule(runId: prepared.run.id, ops: Data("[]".utf8), status: "failed", reason: "402 quotaExceeded")
+    let run = try store.writer.read { try AgentRunRecord.fetchOne($0, key: prepared.run.id.description) }
+    #expect(run?.status == .failed)
+    #expect(run?.error == "402 quotaExceeded")
+    #expect(try store.handedOffRuns().isEmpty)
+}
+
+@Test func onlyChatsWhoseLedgersAreOnTheServerCanBeHandedOff() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "Kyoto", currency: "JPY", myName: "me")
+    let conversation = try store.openConversation(ledgerId: ledger.id).id
+    let home = try store.openConversation(scope: .home).id
+    #expect(try !store.canHandOff(conversationId: conversation))
+    #expect(try !store.canHandOff(conversationId: home))
+    try store.markShared(ledgerId: ledger.id)
+    #expect(try store.canHandOff(conversationId: conversation))
+    #expect(try store.canHandOff(conversationId: home))
+}
