@@ -17,3 +17,4 @@ export type { MemoryUse } from './memory/inject.ts';
 export { assistLedgerForm, formToolDefinitions, processMemoryJobs, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';
 export { READ_TOOLS } from './tools/reference.ts';
 export { queryExpenses, getExpense } from './tools/expenses.ts';
+export { CapsuleStore, openCapsule, type CapsuleOp, type CapsuleSnapshot } from './capsule.ts';
