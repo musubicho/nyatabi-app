@@ -90,12 +90,15 @@ public actor ChatSync {
         Task { try? await self.sync() }
     }
 
+    // Each sync queues behind the previous one instead of polling `running`: a waiter that loops on a finished task never yields the actor.
     public func sync() async throws {
-        while let current = running { _ = try? await current.value }
         queued = false
-        let task = Task { try await self.drain() }
+        let task = Task { [previous = running] in
+            _ = try? await previous?.value
+            try await self.drain()
+        }
         running = task
-        defer { running = nil }
+        defer { if running == task { running = nil } }
         try await task.value
     }
 

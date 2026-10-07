@@ -164,3 +164,29 @@ private func localTurn(_ device: Device, _ text: String, answer: String) throws 
     #expect(parser.feed("event: chat") == nil)
     #expect(parser.feed(#"data: {"seq":4}"#) == .chat(seq: 4))
 }
+
+@Test func overlappingSyncsAllFinishAndLeaveTheActorFree() async throws {
+    let relay = FakeRelay()
+    let (phone, tablet) = (try Device(relay), try Device(relay))
+    try await turn(phone, "hi", answer: "hello")
+    try await phone.sync.sync()
+    let finished = try await withThrowingTaskGroup(of: Bool.self) { group in
+        group.addTask {
+            try await withThrowingTaskGroup(of: Void.self) { syncs in
+                for _ in 0..<6 { syncs.addTask { try await tablet.sync.sync() } }
+                try await syncs.waitForAll()
+            }
+            try await tablet.sync.prepareTurn(conversation: "home", turnId: try tablet.store.beginAgentRun(conversationId: try tablet.home, text: "next").run.userMessageId)
+            return true
+        }
+        group.addTask {
+            try await Task.sleep(for: .seconds(10))
+            return false
+        }
+        let first = try await group.next()!
+        group.cancelAll()
+        return first
+    }
+    #expect(finished)
+    #expect(try tablet.texts().prefix(2) == ["hi", "hello"])
+}
