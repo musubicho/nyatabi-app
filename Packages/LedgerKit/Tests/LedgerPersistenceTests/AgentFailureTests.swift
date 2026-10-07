@@ -15,5 +15,6 @@ import Testing
     #expect(AgentFailure.text("TypeError: undefined is not a function") == "Couldn't finish. Please try again.")
     #expect(AgentFailure.text("ledgerUnavailable") == "The target ledger was deleted or marked done")
     #expect(AgentFailure.text("failed") == "Couldn't finish. Please try again.")
+    #expect(AgentFailure.text("chatBusy") == "This chat is replying on another device. Try again when it finishes.")
     #expect(AgentFailure.text(nil) == "Couldn't finish. Please try again.")
 }

@@ -1615,6 +1615,22 @@
         }
       }
     },
+    "This chat is replying on another device. Try again when it finishes.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この会話は別のデバイスで返信中です。終わってからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这段对话正在另一台设备上回复，等它完成后再试。"
+          }
+        }
+      }
+    },
     "This expense doesn't exist or was deleted": {
       "localizations": {
         "ja": {

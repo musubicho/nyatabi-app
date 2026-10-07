@@ -181,6 +181,7 @@ public actor SyncEngine {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { for await _ in online { await self.syncAll() } }
             group.addTask { await self.listen() }
+            if let chat { group.addTask { await chat.run() } }
             group.addTask {
                 do {
                     for try await _ in self.store.observePendingCount().values(in: self.store.writer) { await self.syncAll() }

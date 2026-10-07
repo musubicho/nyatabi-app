@@ -4,9 +4,7 @@ import LedgerPersistence
 
 public enum ChatSyncError: Error, Equatable, LocalizedError {
     case busy
-    public var errorDescription: String? {
-        String(localized: "This chat is replying on another device. Try again when it finishes.", bundle: .module)
-    }
+    public var errorDescription: String? { "chatBusy" }
 }
 
 public actor ChatSync {
@@ -28,6 +26,8 @@ public actor ChatSync {
             try await claim(conversation, turnId)
         } catch RelayError.rejected(409, "CHAT_BUSY") {
             throw ChatSyncError.busy
+        } catch RelayError.forbidden {
+            return
         }
         try store.markChatTurn(messageId: turnId)
     }

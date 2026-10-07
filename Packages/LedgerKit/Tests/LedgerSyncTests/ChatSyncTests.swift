@@ -104,6 +104,16 @@ private func turn(_ device: Device, _ text: String, answer: String, images: [Age
     #expect(try stranger.texts().isEmpty)
 }
 
+@Test func deviceOutsideAnAccountRunsTurnsWithoutSyncing() async throws {
+    let relay = FakeRelay()
+    let store = try LedgerStore.inMemory()
+    let sync = ChatSync(store: store, client: makeClient(relay, actorId: store.actorId))
+    let prepared = try store.beginAgentRun(conversationId: try store.openConversation(scope: .home).id, text: "hi")
+    try await sync.prepareTurn(conversation: "home", turnId: prepared.run.userMessageId)
+    try store.finishAgentRun(conversationId: prepared.run.conversationId, runId: prepared.run.id, status: .failed, error: "x")
+    #expect(try store.chatUploads().isEmpty)
+}
+
 @Test func parsesChatEvents() {
     var parser = SyncEventParser()
     #expect(parser.feed("event: chat") == nil)
