@@ -2,7 +2,10 @@ import { Agent, type AgentOptions, type AgentMessage } from '@earendil-works/pi-
 
 // Adapted from Kansoku packages/core/src/ai/agents/agentSession.ts.
 const NETWORK_RETRIES = 5;
-const NETWORK_ERROR = /network|econnreset|etimedout|enotfound|econnrefused|eai_again|socket|fetch failed|undici|\b(429|502|503|504)\b|rate.?limit|too many requests|cloud_unavailable|流式响应中断|上游断|暂时不可用|过于频繁/i;
+const UNREACHABLE_RETRIES = 2;
+const NETWORK_ERROR = /network|econnreset|etimedout|enotfound|econnrefused|eai_again|socket|fetch failed|undici|connection error|could not connect|\b(429|502|503|504)\b|rate.?limit|too many requests|cloud_unavailable|流式响应中断|上游断|暂时不可用|过于频繁/i;
+// A gateway 5xx without the server's JSON error body, or no connection at all, means the server is down; backing off for half a minute only hides that.
+const UNREACHABLE = /connection error|could not connect|enotfound|econnrefused|eai_again|\b50[234]\b(?![^{]*\{)/i;
 
 export class AgentTimeoutError extends Error {}
 
@@ -20,7 +23,7 @@ function waitForRetry(milliseconds: number, signal: AbortSignal): Promise<void> 
 }
 
 /** Owns the entire turn, including backoff. Host persistence remains awaited by pi. */
-export function createAgentSession(options: AgentOptions) {
+export function createAgentSession(options: AgentOptions, onRetry?: () => void | Promise<void>) {
   const agent = new Agent(options);
   let active: AbortController | undefined;
   let done = false;
@@ -58,8 +61,9 @@ export function createAgentSession(options: AgentOptions) {
           return;
         } catch (error) {
           const text = errorText(error);
-          if (controller.signal.aborted || /abort|\b(400|401|403)\b/i.test(text)
-              || !NETWORK_ERROR.test(text) || attempt >= NETWORK_RETRIES) throw error;
+          if (controller.signal.aborted || /abort|\b(400|401|403)\b/i.test(text) || !NETWORK_ERROR.test(text)
+              || attempt >= (UNREACHABLE.test(text) ? UNREACHABLE_RETRIES : NETWORK_RETRIES)) throw error;
+          await onRetry?.();
           await waitForRetry(1000 * 2 ** attempt, controller.signal);
           // pi 0.85 refuses continue() after an assistant. Keep durable checkpoints,
           // but remove the failed response from the in-memory retry context only.

@@ -155,6 +155,24 @@ test('network backoff is exponential and gives up after five retries', async t =
   assert.equal(requests, 6);
 });
 
+test('a gateway error without the server body gives up after two retries and reports each one', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let requests = 0;
+  const h = harness(async () => {
+    requests++;
+    return new Response('<html>Application failed to respond</html>', { status: 502 });
+  });
+  const running = createAgentSession(config, h.host).run('down', input);
+  await setImmediate();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    t.mock.timers.tick(1000 * 2 ** attempt);
+    await setImmediate();
+  }
+  assert.equal((await running).status, 'failed');
+  assert.equal(requests, 3);
+  assert.equal(h.events.filter(e => e.type === 'retry').length, 2);
+});
+
 test('abort and dispose interrupt backoff without issuing another request', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   for (const close of [false, true]) {

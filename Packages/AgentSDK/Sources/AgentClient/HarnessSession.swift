@@ -26,6 +26,7 @@ public enum HarnessEvent: Sendable {
     case planDraft(Data)
     case compaction(started: Bool)
     case memoryUsed(Data)
+    case retrying
 }
 
 public struct HarnessRelay: Codable, Sendable {
@@ -185,6 +186,8 @@ public actor HarnessSession {
                 try await onEvent(type == "plan_draft" ? .planDraft(draft) : .ledgerDraft(draft))
             } else if object?["type"] as? String == "memory_used" {
                 try await onEvent(.memoryUsed(try JSONSerialization.data(withJSONObject: object?["memories"] ?? [])))
+            } else if object?["type"] as? String == "retry" {
+                try await onEvent(.retrying)
             } else if let type = object?["type"] as? String, type == "compaction_start" || type == "compaction_end" {
                 try await onEvent(.compaction(started: type == "compaction_start"))
             } else {

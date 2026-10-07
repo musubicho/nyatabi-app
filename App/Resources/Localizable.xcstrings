@@ -3644,6 +3644,22 @@
         }
       }
     },
+    "Can't reach the server. Retrying…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーに接続できません。再試行しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连不上服务器，正在重试…"
+          }
+        }
+      }
+    },
     "Can't read the receipt": {
       "localizations": {
         "ja": {

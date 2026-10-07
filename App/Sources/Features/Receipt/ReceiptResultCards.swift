@@ -77,12 +77,13 @@ final class ReceiptThumbnailButton: UIButton {
 }
 
 final class ReceiptSkeletonView: ReceiptCardView {
+    private let label = UILabel()
+
     init() {
         super.init()
         let spinner = UIActivityIndicatorView(style: .medium)
         spinner.transform = CGAffineTransform(scaleX: 0.7, y: 0.7)
         spinner.startAnimating()
-        let label = UILabel()
         label.text = String(localized: "Reading…")
         label.font = .preferredFont(.footnote, weight: .semibold)
         label.textColor = .secondaryLabel
@@ -104,6 +105,11 @@ final class ReceiptSkeletonView: ReceiptCardView {
         isAccessibilityElement = true
         accessibilityLabel = label.text
         accessibilityIdentifier = "receipt-skeleton"
+    }
+
+    func show(reconnecting: Bool) {
+        label.text = reconnecting ? String(localized: "Can't reach the server. Retrying…") : String(localized: "Reading…")
+        accessibilityLabel = label.text
     }
 
     private static func bar(_ width: CGFloat, _ height: CGFloat, radius: CGFloat? = nil) -> UIView {

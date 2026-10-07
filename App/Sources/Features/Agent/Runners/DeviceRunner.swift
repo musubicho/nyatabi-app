@@ -29,6 +29,7 @@ final class DeviceRunner: AgentRunner {
     private var activeText = ""
     private var toolName: String?
     private var compacting = false
+    private var reconnecting = false
 
     init(scope: ChatScope, defaultTargetId: EntityID?, store: LedgerStore, cloud: CloudAgent? = nil,
          requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext, report: @escaping (String) -> Void) throws {
@@ -57,6 +58,7 @@ final class DeviceRunner: AgentRunner {
 
     var status: AgentStatus? {
         guard isRunning else { return nil }
+        if reconnecting { return .reconnecting }
         if compacting { return .compacting }
         if let toolName { return .tool(toolName) }
         return .thinking
@@ -183,6 +185,7 @@ final class DeviceRunner: AgentRunner {
                     case .agent(let agentEvent): try await self.handleEvent(agentEvent)
                     case .compaction(let started): await self.setCompacting(started)
                     case .memoryUsed(let memories): await cloud?.memoriesUsed(memories)
+                    case .retrying: await self.setReconnecting(true)
                     case .ledgerDraft, .planDraft: break
                     }
                 }
@@ -223,7 +226,7 @@ final class DeviceRunner: AgentRunner {
             runtime = nil
             if handingOff {
                 currentRunId = nil; currentRun = nil; task = nil
-                activeTextId = nil; activeText = ""; toolName = nil; compacting = false
+                activeTextId = nil; activeText = ""; toolName = nil; compacting = false; reconnecting = false
                 onToolDraft?(nil)
                 return
             }
@@ -251,8 +254,15 @@ final class DeviceRunner: AgentRunner {
             activeText = ""
             toolName = nil
             compacting = false
+            reconnecting = false
             onToolDraft?(nil)
         }
+        onChange?()
+    }
+
+    private func setReconnecting(_ value: Bool) {
+        guard reconnecting != value else { return }
+        reconnecting = value
         onChange?()
     }
 
@@ -264,6 +274,10 @@ final class DeviceRunner: AgentRunner {
     private func handleEvent(_ event: AgentEvent) throws {
         guard event.run.conversationID == conversation.id.description,
               let runId = EntityID(event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
+        switch event.kind {
+        case .messageStarted, .messageEnded, .toolEnded, .settled: break
+        case .segment, .toolDraft, .toolStarted: setReconnecting(false)
+        }
         switch event.kind {
         case .segment(let id, _, let segment):
             activeText = activeTextId == id ? activeText + "\n<next/>\n" + segment : segment

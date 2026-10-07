@@ -30,6 +30,7 @@ public enum AgentFailure {
         default: break
         }
         let code = (error ?? "").lowercased()
+        if ["servernoresponse", "connection error", "could not connect"].contains(where: code.contains) { return String(localized: "Can't reach the server. Try again later.", bundle: .module) }
         if ["network", "offline", "internet", "timed out", "-1009", "-1001"].contains(where: code.contains) { return String(localized: "No network connection. Connect and try again.", bundle: .module) }
         if ["unauthorized", "401", "expired"].contains(where: code.contains) { return String(localized: "Sign-in expired. Please sign in again.", bundle: .module) }
         if code.contains("quota") { return String(localized: "The AI quota is used up", bundle: .module) }

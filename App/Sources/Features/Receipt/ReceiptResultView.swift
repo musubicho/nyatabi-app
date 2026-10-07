@@ -40,6 +40,7 @@ struct ReceiptResultState {
     var canAct = true
     var canRecognize = true
     var busy = false
+    var reconnecting = false
 }
 
 final class ReceiptResultView: UIView {
@@ -226,6 +227,7 @@ final class ReceiptResultView: UIView {
         case .loading:
             return nil
         case .recognizing:
+            skeleton.show(reconnecting: state.reconnecting)
             return skeleton
         case .expense(.success(let preview)):
             expense.show(preview, planRow: state.planRow, placeRow: state.placeRow, image: state.image,

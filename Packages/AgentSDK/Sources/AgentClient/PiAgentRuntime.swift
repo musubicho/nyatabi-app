@@ -59,12 +59,43 @@ private final class PiRedirectPolicy: NSObject, URLSessionTaskDelegate, Sendable
 }
 
 /// Mutable state, including every JSValue, is confined to queue. Network/host tasks only send serialized replies.
+// The relay sends headers as soon as it accepts a request, before it calls the model, so silence after the whole body is sent means the server is down.
+private final class ResponseDeadline: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    static let seconds: TimeInterval = 15
+    private let lock = NSLock()
+    private var timer: DispatchWorkItem?
+    private var expired = false
+
+    var didExpire: Bool { lock.withLock { expired } }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        guard totalBytesSent == totalBytesExpectedToSend else { return }
+        let item = DispatchWorkItem { [weak self, weak task] in
+            self?.lock.withLock { self?.expired = true }
+            task?.cancel()
+        }
+        lock.withLock {
+            timer?.cancel()
+            timer = item
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.seconds, execute: item)
+    }
+
+    func disarm() {
+        lock.withLock {
+            timer?.cancel()
+            timer = nil
+        }
+    }
+}
+
 private final class PiRuntimeWorker: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.innei.musubicho.pi-jsc", qos: .userInitiated)
     private let handler: PiAgentRuntime.Handler
     private let allowedOrigin: String
     private let authorizeHTTPRequest: (@Sendable () async throws -> Void)?
     private let session: URLSession
+    private let awaitsRelayHeaders: Bool
     private var context: JSContext?
     private var runtime: JSValue?
     private var closed = false
@@ -94,6 +125,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
             throw PiRuntimeError.message("Provider requires HTTPS (HTTP is allowed only for loopback tests)")
         }
         allowedOrigin = origin(url)
+        awaitsRelayHeaders = config["relay"] != nil
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
@@ -233,11 +265,20 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                 request.setValue(value, forHTTPHeaderField: name)
             }
             let requestToSend = request
+            let deadline = awaitsRelayHeaders ? ResponseDeadline() : nil
             requests[id] = Task { [weak self, session, authorizeHTTPRequest] in
                 do {
                     try await authorizeHTTPRequest?()
                     try Task.checkCancellation()
-                    let (bytes, response) = try await session.bytes(for: requestToSend)
+                    let started: (URLSession.AsyncBytes, URLResponse)
+                    do {
+                        started = try await session.bytes(for: requestToSend, delegate: deadline)
+                    } catch {
+                        if deadline?.didExpire == true { throw PiRuntimeError.message("serverNoResponse") }
+                        throw error
+                    }
+                    deadline?.disarm()
+                    let (bytes, response) = started
                     guard let http = response as? HTTPURLResponse else { throw PiRuntimeError.message("Invalid HTTP response") }
                     let headers = http.allHeaderFields.reduce(into: [String: String]()) { result, entry in
                         result[String(describing: entry.key)] = String(describing: entry.value)

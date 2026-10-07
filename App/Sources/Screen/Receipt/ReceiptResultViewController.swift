@@ -119,6 +119,8 @@ final class ReceiptResultViewController: UIViewController {
         state.planRow = nil
         state.placeRow = nil
         state.phase = phase(into: &state)
+        // The run ends a moment before its failure reaches the database; keep the retry text until the card changes.
+        state.reconnecting = session?.status == .reconnecting || (state.reconnecting && session?.isStreaming != true)
         page.state = state
     }
 

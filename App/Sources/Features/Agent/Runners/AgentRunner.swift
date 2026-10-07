@@ -4,7 +4,7 @@ import LedgerDomain
 import LedgerPersistence
 
 enum AgentStatus: Equatable {
-    case thinking, compacting
+    case thinking, compacting, reconnecting
     case working(String)
     case drafting(Message)
 

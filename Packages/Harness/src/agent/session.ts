@@ -26,6 +26,7 @@ export type SessionEvent = RunIdentity & (
   | { type: 'tool_start'; messageId: string; toolCallId: string; name: string; arguments: unknown }
   | { type: 'tool_end'; messageId: string; toolCallId: string; result: unknown; isError: boolean }
   | { type: 'settled'; result: RunResult }
+  | { type: 'retry' }
 );
 
 export type HookName = 'transformContext' | 'beforeToolCall' | 'afterToolCall' | 'shouldStopAfterTurn' | 'prepareNextTurn';
@@ -164,7 +165,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       ...(config.model.thinkingLevel ? { thinkingLevel: config.model.thinkingLevel } : {}),
     },
     streamFn: timed(host.stream ?? createRuntimeStreamFn(config.apiKey, host.fetch)),
-  });
+  }, async () => { if (active) await host.onEvent({ ...active.identity, type: 'retry' }); });
   const { agent } = turnSession;
   let segments = new SegmentBuffer();
   let segmentCount = 0;

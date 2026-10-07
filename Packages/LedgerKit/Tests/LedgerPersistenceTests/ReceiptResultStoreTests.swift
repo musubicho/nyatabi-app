@@ -121,6 +121,8 @@ private func proposal(_ fixture: Fixture) throws -> Message? {
     #expect(try detail("aborted", nil) == "Reading stopped")
     #expect(try detail("failed", "The Internet connection appears to be offline.") == "No network connection. Connect and try again.")
     #expect(try detail("failed", "relay unavailable") == "AI is temporarily unavailable")
+    #expect(try detail("failed", "serverNoResponse") == "Can't reach the server. Try again later.")
+    #expect(try detail("failed", "Connection error.") == "Can't reach the server. Try again later.")
     #expect(try detail("failed", "quotaExceeded") == "This month's free AI quota is used up")
     #expect(try detail("failed", "TypeError: x is undefined") == "看不清这张图")
     #expect(try detail("complete", nil) == "看不清这张图")
