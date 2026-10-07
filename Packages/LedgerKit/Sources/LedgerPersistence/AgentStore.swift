@@ -424,7 +424,7 @@ extension LedgerStore {
         try db.execute(sql: "UPDATE conversation SET updatedAt = ? WHERE id = ?", arguments: [Date(), id.description])
     }
 
-    private static func importAgentHistory(_ db: Database, _ conversationId: EntityID) throws {
+    static func importAgentHistory(_ db: Database, _ conversationId: EntityID) throws {
         let version = try Int.fetchOne(db, sql: "SELECT agentHistoryVersion FROM conversation WHERE id = ?", arguments: [conversationId.description])
         guard version == 0 || version == 1 else { throw AgentStoreError.invalidMessage }
         if version == 1 { return }

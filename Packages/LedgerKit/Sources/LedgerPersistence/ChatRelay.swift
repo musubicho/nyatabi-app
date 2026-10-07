@@ -264,6 +264,7 @@ extension LedgerStore {
         }
 
         let conversationId = try openConversation(db, scope: scope).id
+        try importAgentHistory(db, conversationId)
         let conversation = conversationId.description
         try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
         let localRuns = "SELECT id FROM agentRun WHERE userMessageId = ?"

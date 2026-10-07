@@ -296,3 +296,13 @@ private func transcriptIds(_ store: LedgerStore, _ conversation: EntityID) throw
     #expect(try tablet.applyChatInbox() == 2)
     #expect(try messages(tablet, tablet.openConversation(scope: .home).id).map(\.text) == ["local", "kept on device", "cloud", "synced"])
 }
+
+@Test func deviceCanReplyAfterReceivingTurns() throws {
+    let (phone, tablet, relay) = (try LedgerStore.inMemory(), try LedgerStore.inMemory(), Relay())
+    try cloudTurn(phone, try phone.openConversation(scope: .home).id, "hi", reply: "hello")
+    try relay.deliver(from: phone, to: tablet)
+    let home = try tablet.openConversation(scope: .home).id
+    try cloudTurn(tablet, home, "and you?", reply: "fine")
+    #expect(try messages(tablet, home).map(\.text) == ["hi", "hello", "and you?", "fine"])
+    #expect(try tablet.agentTranscript(conversationId: home).count == 4)
+}
