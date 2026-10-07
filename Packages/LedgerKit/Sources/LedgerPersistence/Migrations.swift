@@ -336,6 +336,9 @@ enum Migrations {
         migrator.registerMigration("capsule-v1") { db in
             try db.execute(sql: "CREATE TABLE agentCapsule (runId INTEGER PRIMARY KEY NOT NULL REFERENCES agentRun(id) ON DELETE CASCADE, sentAt DATETIME NOT NULL)")
         }
+        migrator.registerMigration("cloud-sync-v1") { db in
+            try db.execute(sql: "ALTER TABLE syncLedger ADD COLUMN shared BOOLEAN NOT NULL DEFAULT 0")
+        }
         return migrator
     }
 

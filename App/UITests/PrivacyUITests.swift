@@ -13,11 +13,10 @@ final class PrivacyUITests: XCTestCase {
         input.tap()
         input.typeText("Private receipt draft")
         app.buttons["发送给饭团"].tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 10))
-        XCTAssertTrue(alert.staticTexts["同意向 AI 共享数据？"].exists)
-        app.alerts.buttons["不用了"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        let decline = app.buttons["ai-consent-decline"]
+        XCTAssertTrue(decline.waitForExistence(timeout: 10))
+        decline.tap()
+        XCTAssertTrue(decline.waitForNonExistence(timeout: 5))
         XCTAssertEqual(input.value as? String, "Private receipt draft")
         let granted = try await consent("GET")
         XCTAssertFalse(granted)
@@ -43,10 +42,10 @@ final class PrivacyUITests: XCTestCase {
         let review = app.buttons["privacy-ai-allow"]
         XCTAssertTrue(review.waitForExistence(timeout: 10))
         review.tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        let allow = app.buttons["ai-consent-allow"]
+        XCTAssertTrue(allow.waitForExistence(timeout: 10))
         keep(app, "explicit-consent")
-        app.alerts.buttons["同意使用 AI"].tap()
+        allow.tap()
         XCTAssertTrue(review.waitForNonExistence(timeout: 10))
         let granted = try await consent("GET")
         XCTAssertTrue(granted)
@@ -55,6 +54,32 @@ final class PrivacyUITests: XCTestCase {
         let revoked = try await consent("GET")
         XCTAssertFalse(revoked)
         keep(app, "permission-withdrawn")
+    }
+
+    @MainActor func testConsentSheetTurnsOnCloudSyncAndSettingsTurnsItOff() async throws {
+        _ = try await consent("DELETE")
+        let app = try launch("open-agent-settings")
+        let privacy = app.buttons["settings-privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 15))
+        privacy.tap()
+        let setting = app.switches["privacy-cloud-sync"]
+        XCTAssertTrue(setting.waitForExistence(timeout: 10))
+        XCTAssertEqual(setting.value as? String, "0")
+        app.buttons["privacy-ai-allow"].tap()
+        let sheetSwitch = app.switches["ai-consent-cloud-sync"]
+        XCTAssertTrue(sheetSwitch.waitForExistence(timeout: 10))
+        sheetSwitch.switches.firstMatch.tap()
+        keep(app, "consent-cloud-sync-on")
+        app.buttons["ai-consent-allow"].tap()
+        XCTAssertTrue(sheetSwitch.waitForNonExistence(timeout: 10))
+        await fulfillment(of: [expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: setting)], timeout: 10)
+
+        setting.switches.firstMatch.tap()
+        let confirm = app.buttons["关闭并从服务器删除"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        keep(app, "cloud-sync-off-confirm")
+        confirm.tap()
+        await fulfillment(of: [expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: setting)], timeout: 10)
     }
 
     @MainActor private func launch(_ route: String) throws -> XCUIApplication {

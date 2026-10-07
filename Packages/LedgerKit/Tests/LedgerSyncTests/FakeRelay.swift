@@ -23,6 +23,8 @@ final class FakeRelay: @unchecked Sendable {
     private var invites: [String: String] = [:]
     private var sessions: [String: String] = [:]
     private var owners: [String: String] = [:]
+    private var cloudSync: Set<String> = []
+    private var shared: Set<String> = []
     var subscriptions: [String: String] = [:]
     var sandboxPurchaseSkipped = false
     var offline = false
@@ -67,7 +69,7 @@ final class FakeRelay: @unchecked Sendable {
     func eraseServer() {
         withState {
             $0.devices.removeAll(); $0.members.removeAll(); $0.log.removeAll(); $0.generations.removeAll()
-            $0.invites.removeAll(); $0.sessions.removeAll(); $0.owners.removeAll()
+            $0.invites.removeAll(); $0.sessions.removeAll(); $0.owners.removeAll(); $0.shared.removeAll()
         }
     }
 
@@ -113,6 +115,18 @@ final class FakeRelay: @unchecked Sendable {
             case ("POST", ["api", "account", "sign-out"]):
                 owners[device] = nil
                 return (204, Data(), [:])
+            case ("PUT", ["api", "account", "cloud-sync"]):
+                guard let user = owners[device] else { return error(404, "NOT_FOUND") }
+                let enabled = body["enabled"] as! Bool
+                var deleted: [String] = []
+                if enabled { cloudSync.insert(user) } else {
+                    cloudSync.remove(user)
+                    deleted = members.keys.filter { ledger in
+                        !shared.contains(ledger) && members[ledger]?.filter(\.value).keys.sorted() == ["user:\(user)"]
+                    }.sorted()
+                    for ledger in deleted { members[ledger] = nil; log[ledger] = nil }
+                }
+                return ok(200, ["cloudSync": enabled, "deletedLedgerIds": deleted])
             default: break
             }
             if parts.count >= 3, parts[1] == "chat" { return try handleChat(method, parts, body, request, device: device) }
@@ -124,12 +138,16 @@ final class FakeRelay: @unchecked Sendable {
             guard parts.count >= 3, parts[1] == "ledgers" else { return error(404, "NOT_FOUND") }
             let ledger = parts[2].lowercased()
             if method == "PUT", parts.count == 3 {
+                let markShared = request.url!.query == "shared=true"
                 if members[ledger] == nil {
+                    guard markShared || owners[device].map(cloudSync.contains) == true else { return error(403, "CLOUD_SYNC_OFF") }
+                    if markShared { shared.insert(ledger) }
                     members[ledger] = [principal(device): true]
                     generations[ledger] = UUID().uuidString
-                    return ok(201, ["ledgerId": ledger, "generation": generations[ledger]!])
+                    return ok(201, ["ledgerId": ledger, "generation": generations[ledger]!, "shared": shared.contains(ledger)])
                 }
-                return isMember(device, ledger) ? ok(200, ["ledgerId": ledger, "generation": generations[ledger]!]) : error(403, members[ledger]?[principal(device)] == false ? "MEMBERSHIP_REMOVED" : "NOT_MEMBER")
+                if markShared, isMember(device, ledger) { shared.insert(ledger) }
+                return isMember(device, ledger) ? ok(200, ["ledgerId": ledger, "generation": generations[ledger]!, "shared": shared.contains(ledger)]) : error(403, members[ledger]?[principal(device)] == false ? "MEMBERSHIP_REMOVED" : "NOT_MEMBER")
             }
             guard isMember(device, ledger) else { return error(403, members[ledger]?[principal(device)] == false ? "MEMBERSHIP_REMOVED" : "NOT_MEMBER") }
             switch (method, parts.count > 3 ? parts[3] : "") {
@@ -322,7 +340,7 @@ final class FakeRelay: @unchecked Sendable {
 
     private func account(_ user: String) -> [String: Any] {
         ["userId": user, "deviceIds": owners.filter { $0.value == user }.map(\.key).sorted(),
-         "ledgerIds": members.keys.filter { members[$0]?["user:\(user)"] == true }.sorted()]
+         "ledgerIds": members.keys.filter { members[$0]?["user:\(user)"] == true }.sorted(), "cloudSync": cloudSync.contains(user)]
     }
 
     private func ok(_ status: Int, _ data: Any) -> (Int, Data, [String: String]) {

@@ -5,6 +5,7 @@ struct AIPrivacyView: View {
     @State private var disclosure: AIPrivacy.Disclosure?
     @State private var message: String?
     @State private var busy = false
+    @State private var confirmingSyncOff = false
     var onAllow: () async throws -> Void
 
     var body: some View {
@@ -31,6 +32,17 @@ struct AIPrivacyView: View {
                     }
                 } header: { Text(disclosure.source.title) }
             }
+            if AccountModel.shared.isSignedIn {
+                Section {
+                    Toggle("Cloud Sync for Ledgers", isOn: Binding(
+                        get: { AccountModel.shared.cloudSync },
+                        set: { on in if on { setCloudSync(true) } else { confirmingSyncOff = true } }
+                    ))
+                    .accessibilityIdentifier("privacy-cloud-sync")
+                } footer: {
+                    Text("When on, ledgers are stored on the server so AI replies can finish in the background and new devices sync automatically. Shared ledgers always sync.")
+                }
+            }
             Section {
                 if AIPrivacy.shared.isAuthorized || AccountModel.shared.isSignedIn {
                     Button("Withdraw All AI Permissions", role: .destructive) {
@@ -46,9 +58,23 @@ struct AIPrivacyView: View {
             if let message { Section { Text(message).foregroundStyle(.secondary) } }
         }
         .disabled(busy)
+        .confirmationDialog("Turn Off Cloud Sync?", isPresented: $confirmingSyncOff, titleVisibility: .visible) {
+            Button("Turn Off and Delete from Server", role: .destructive) { setCloudSync(false) }
+        } message: {
+            Text("Your private ledgers will be deleted from the server. Everything on this iPhone stays, and shared ledgers keep syncing.")
+        }
         .settingsStyle()
         .task { await refresh() }
     }
+    private func setCloudSync(_ enabled: Bool) {
+        busy = true
+        Task {
+            do { try await AccountModel.shared.setCloudSync(enabled); message = nil }
+            catch { message = error.localizedDescription }
+            busy = false
+        }
+    }
+
     private func refresh() async {
         do { disclosure = try await AIPrivacy.shared.disclosure(); message = nil }
         catch { message = error.localizedDescription }

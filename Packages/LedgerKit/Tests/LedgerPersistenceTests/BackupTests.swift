@@ -138,7 +138,7 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     let receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: Data([2]))
     let revision = try store.backupRevision()
     try store.markShared(ledgerId: ledger.id)
-    try store.prepareSync(ledgerId: ledger.id, generation: "new-replica")
+    try store.prepareSync(ledgerId: ledger.id, generation: "new-replica", shared: true)
     try store.markUploaded(store.pendingActions(ledgerId: ledger.id, limit: 100).enumerated().map { ($0.element.id, Int64($0.offset + 1)) })
     try store.setBillingAccess(proExpiresAt: .distantFuture)
     try store.writer.write { try $0.execute(sql: "UPDATE ledger SET name = name") }

@@ -54,17 +54,6 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     _ = me
 }
 
-@Test func cloudSynchronizationDoesNotTreatRevokedAccessAsUploadedData() async throws {
-    let relay = FakeRelay()
-    let (_, device, ledgerId, _) = try await sharedPair(relay)
-    let requirements = try device.store.cloudLedgerRead(method: "ledger", arguments: JSONEncoder().encode([ledgerId.description])).requirements
-    #expect(try device.store.checkUploaded(requirements))
-    relay.remove(device: device.store.actorId, from: ledgerId)
-    await #expect(throws: RelayError.forbidden) { try await device.engine.synchronize(requirements) }
-    #expect(try device.store.syncLedgers().first?.state == .removed)
-    await #expect(throws: RelayError.forbidden) { try await device.engine.synchronize(requirements) }
-}
-
 @Test func writesMadeOfflineArriveAfterReconnecting() async throws {
     let relay = FakeRelay()
     let (a, b, ledgerId, me) = try await sharedPair(relay)

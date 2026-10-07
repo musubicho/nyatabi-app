@@ -8,6 +8,7 @@ public enum RelayError: Error, Equatable, Sendable {
     case identityLost
     case forbidden
     case membershipRemoved
+    case cloudSyncOff
     case gone
     case tooLarge
     case rejected(Int, String)
@@ -33,6 +34,7 @@ public struct RelayAccount: Hashable, Sendable, Decodable {
     public var userId: String
     public var deviceIds: [EntityID]
     public var ledgerIds: [EntityID]
+    public var cloudSync = false
 }
 
 public struct BillingTransactionResult: Sendable, Equatable, Decodable {
@@ -202,9 +204,10 @@ public final class RelayClient: Sendable {
     public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
 
     @discardableResult
-    public func ensureLedger(_ ledgerId: EntityID) async throws -> String {
-        struct Registered: Decodable { var generation: String }
-        return try await send("PUT", "ledgers/\(ledgerId.description)", as: Registered.self).value.generation
+    public func ensureLedger(_ ledgerId: EntityID, shared: Bool = false) async throws -> (generation: String, shared: Bool) {
+        struct Registered: Decodable { var generation: String; var shared: Bool }
+        let registered = try await send("PUT", "ledgers/\(ledgerId.description)", query: shared ? ["shared": "true"] : [:], as: Registered.self).value
+        return (registered.generation, registered.shared)
     }
 
     public func push(ledgerId: EntityID, actions: [SyncAction]) async throws -> [(id: String, seq: Int64)] {
@@ -284,6 +287,11 @@ public final class RelayClient: Sendable {
         } catch RelayError.rejected(404, _) {
             return nil
         }
+    }
+
+    public func setCloudSync(_ enabled: Bool) async throws -> [EntityID] {
+        struct Switched: Decodable { var deletedLedgerIds: [EntityID] }
+        return try await send("PUT", "account/cloud-sync", body: try JSONEncoder().encode(["enabled": enabled]), as: Switched.self).value.deletedLedgerIds
     }
 
     public func signOut(sessionToken: String?) async throws {
@@ -401,7 +409,11 @@ public final class RelayClient: Sendable {
         case 401: throw RelayError.unauthorized
         case 403:
             let code = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code
-            throw code == "MEMBERSHIP_REMOVED" ? RelayError.membershipRemoved : RelayError.forbidden
+            switch code {
+            case "MEMBERSHIP_REMOVED": throw RelayError.membershipRemoved
+            case "CLOUD_SYNC_OFF": throw RelayError.cloudSyncOff
+            default: throw RelayError.forbidden
+            }
         case 410: throw RelayError.gone
         case 413: throw RelayError.tooLarge
         case 400..<500: throw RelayError.rejected(http.statusCode, (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "")

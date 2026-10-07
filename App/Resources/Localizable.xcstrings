@@ -1762,6 +1762,22 @@
         }
       }
     },
+    "AI is optional": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIは任意です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 不是必须的"
+          }
+        }
+      }
+    },
     "AI is optional. You can keep recording expenses manually. Withdraw permission in Settings → Privacy to stop future AI requests; data already sent is not recalled.": {
       "localizations": {
         "ja": {
@@ -2499,38 +2515,6 @@
         }
       }
     },
-    "Allow AI": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AIの利用に同意"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同意使用 AI"
-          }
-        }
-      }
-    },
-    "Allow AI Data Sharing?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AIへのデータ共有に同意しますか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同意向 AI 共享数据？"
-          }
-        }
-      }
-    },
     "Allow AI data sharing in Settings → Privacy before using AI. You can still record expenses manually.": {
       "localizations": {
         "ja": {
@@ -2559,6 +2543,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "允许这次"
+          }
+        }
+      }
+    },
+    "Allow and Start": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可してはじめる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好，开始吧"
           }
         }
       }
@@ -3235,6 +3235,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "依据"
+          }
+        }
+      }
+    },
+    "Before Musubi Helps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが手伝う前に"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团来帮忙之前"
           }
         }
       }
@@ -4588,6 +4604,22 @@
         }
       }
     },
+    "Cloud Sync for Ledgers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿のクラウド同期"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端同步账本"
+          }
+        }
+      }
+    },
     "Cloud calls only. Local AI and LobeHub run on this iPhone and are listed per conversation.": {
       "localizations": {
         "ja": {
@@ -5868,6 +5900,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "达摩"
+          }
+        }
+      }
+    },
+    "Data Recipients": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データの送信先"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据接收方"
           }
         }
       }
@@ -8133,6 +8181,22 @@
         }
       }
     },
+    "Here's what leaves this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneから送られるもの"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先说清楚哪些东西会离开这台手机"
+          }
+        }
+      }
+    },
     "Hit": {
       "localizations": {
         "ja": {
@@ -9184,6 +9248,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本与聊天记录"
+          }
+        }
+      }
+    },
+    "Ledgers are stored on the server so replies can finish in the background and new devices sync automatically.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿はサーバーに保存されます。アプリを離れても返信が続き、新しい端末にも自動で同期します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本会存到服务器。切出 App 也能继续回复，换新设备自动同步。"
           }
         }
       }
@@ -10365,6 +10445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "饭团帮你排行程、记账，每月有免费额度"
+          }
+        }
+      }
+    },
+    "Musubi remembers your preferences": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが好みを覚えます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团会记住你的偏好"
           }
         }
       }
@@ -13057,6 +13153,22 @@
         }
       }
     },
+    "Private ledgers stay on this iPhone. Turn on to let replies finish in the background and sync to new devices.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人の帳簿はこのiPhoneだけに保存されます。オンにすると、アプリを離れても返信が続き、新しい端末にも同期します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私人账本只存在这台手机。打开后切出 App 也能继续回复，换新设备自动同步。"
+          }
+        }
+      }
+    },
     "Profile": {
       "localizations": {
         "ja": {
@@ -15129,6 +15241,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 Local 或 LobeHub 模式下发送"
+          }
+        }
+      }
+    },
+    "Sent to %@ to reply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信のため %@ に送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发给 %@ 生成回复"
           }
         }
       }
@@ -17363,6 +17491,22 @@
         }
       }
     },
+    "Things you mention, like food restrictions or mobility needs, are saved through a memory service. Review or delete them in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "苦手な食べ物や移動の配慮など、話した内容はメモリーサービスで保存されます。設定で確認・削除できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你提到的忌口、行动不便等信息会通过记忆服务保存，可以在设置里查看和删除。"
+          }
+        }
+      }
+    },
     "This AI source doesn't save memories": {
       "localizations": {
         "ja": {
@@ -18309,6 +18453,38 @@
         }
       }
     },
+    "Turn Off Cloud Sync?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウド同期をオフにしますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭云端同步？"
+          }
+        }
+      }
+    },
+    "Turn Off and Delete from Server": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにしてサーバーから削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭并从服务器删除"
+          }
+        }
+      }
+    },
     "Turning it off resets AI source, server and login backdrop, deletes local usage records and request prompts, then hides this page. Tap the Home wordmark 5 times to turn it on again.": {
       "localizations": {
         "ja": {
@@ -19144,6 +19320,22 @@
         }
       }
     },
+    "When on, ledgers are stored on the server so AI replies can finish in the background and new devices sync automatically. Shared ledgers always sync.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンにすると帳簿をサーバーに保存し、アプリを離れてもAIの返信が続き、新しい端末にも自動で同期します。共有帳簿は常に同期されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开后，账本会存到服务器：切出 App 时 AI 也能继续回复，换新设备自动同步。共享账本始终同步。"
+          }
+        }
+      }
+    },
     "When you mention a companion's food restrictions, allergies, or health in a ledger, it's saved in that ledger.": {
       "localizations": {
         "ja": {
@@ -19300,6 +19492,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁付了多少、谁该还谁，一笔一笔都对得上。"
+          }
+        }
+      }
+    },
+    "Who receives this data?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データは誰に送られますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据会交给谁？"
           }
         }
       }
@@ -19495,6 +19703,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "可以先返回，识别完会自动出现"
+          }
+        }
+      }
+    },
+    "You can keep recording by hand. Turn AI off in Settings → Privacy; data already sent isn't recalled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIなしでも手入力で記録できます。「設定 → プライバシー」でAIをオフにできます。送信済みのデータは取り消されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用 AI 也能手动记账。可在「设置 → 隐私」关闭 AI，已发送的数据不会撤回。"
           }
         }
       }
@@ -19825,6 +20049,22 @@
         }
       }
     },
+    "Your messages, attached photos and related ledger details like amounts, people and itinerary. Your location too, if you share it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージ、添付写真、金額・参加者・旅程などの関連する帳簿情報。位置情報を共有した場合は現在地も含みます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的消息、附件照片，以及金额、人员和行程等相关账本信息。共享位置时也包括你的位置。"
+          }
+        }
+      }
+    },
     "Your name": {
       "localizations": {
         "ja": {
@@ -19853,6 +20093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的方案含 %@ 聊天照片空间。满了以后，需要在这里删除一些照片才能发送新照片。"
+          }
+        }
+      }
+    },
+    "Your private ledgers will be deleted from the server. Everything on this iPhone stays, and shared ledgers keep syncing.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー上の個人の帳簿は削除されます。このiPhoneのデータはそのまま残り、共有帳簿は同期を続けます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器上的私人账本会被删除。这台手机上的数据都保留，共享账本继续同步。"
           }
         }
       }

@@ -12,9 +12,9 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     let relay = FakeRelay()
     let client = makeClient(relay)
     let ledger = EntityID()
-    let generation = try await client.ensureLedger(ledger)
+    let generation = try await client.ensureLedger(ledger, shared: true).generation
     #expect(!generation.isEmpty)
-    #expect(try await client.ensureLedger(ledger) == generation)
+    #expect(try await client.ensureLedger(ledger, shared: true).generation == generation)
     #expect(relay.withState { $0.requests.filter { $0 == "POST /api/devices" }.count } == 1)
 }
 
@@ -23,7 +23,7 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     let actor = EntityID()
     let client = makeClient(relay, actorId: actor)
     let ledger = EntityID()
-    _ = try await client.ensureLedger(ledger)
+    _ = try await client.ensureLedger(ledger, shared: true)
     let payload = #"{"participant":[{"id":"X","latitude":26.123456789,"version":"3"}]}"#
     let action = SyncAction(id: HLC(physicalMs: 1_700_000_000_000, counter: 0, deviceId: actor).id, ledgerId: ledger, entity: .participant,
                             entityId: EntityID(), payload: payload, actorId: actor, serverSeq: nil)
@@ -39,10 +39,10 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
 @Test func reRegistersOnceWhenTheTokenIsNoLongerKnown() async throws {
     let relay = FakeRelay()
     let client = makeClient(relay)
-    _ = try await client.ensureLedger(EntityID())
+    _ = try await client.ensureLedger(EntityID(), shared: true)
     relay.revokeAllTokens()
     let other = EntityID()
-    #expect(try await !client.ensureLedger(other).isEmpty)
+    #expect(try await !client.ensureLedger(other, shared: true).generation.isEmpty)
 }
 
 @Test func mapsServerErrors() async throws {
@@ -50,7 +50,7 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     let owner = makeClient(relay)
     let stranger = makeClient(relay)
     let ledger = EntityID()
-    _ = try await owner.ensureLedger(ledger)
+    _ = try await owner.ensureLedger(ledger, shared: true)
     await #expect(throws: RelayError.forbidden) { try await stranger.pull(ledgerId: ledger, after: 0, limit: 10) }
     await #expect(throws: RelayError.gone) { try await stranger.redeem(token: "nope") }
     relay.withState { $0.offline = true }
@@ -63,7 +63,7 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     let friendId = EntityID()
     let friend = makeClient(relay, actorId: friendId)
     let ledger = EntityID()
-    _ = try await owner.ensureLedger(ledger)
+    _ = try await owner.ensureLedger(ledger, shared: true)
     let invite = try await owner.createInvite(ledgerId: ledger, kind: .link)
     #expect(try await friend.redeem(token: invite.token) == ledger)
     #expect(try await owner.members(ledgerId: ledger).map(\.deviceId).contains(friendId))

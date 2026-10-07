@@ -17,5 +17,6 @@ import Testing
     #expect(AgentFailure.text("failed") == "Couldn't finish. Please try again.")
     #expect(AgentFailure.text("chatBusy") == "This chat is replying on another device. Try again when it finishes.")
     #expect(AgentFailure.text("backgroundStopped") == "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry.")
+    #expect(AgentFailure.text("backgroundStoppedLocal") == "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry, or turn on Cloud Sync in Settings → Privacy so replies can finish in the background.")
     #expect(AgentFailure.text(nil) == "Couldn't finish. Please try again.")
 }

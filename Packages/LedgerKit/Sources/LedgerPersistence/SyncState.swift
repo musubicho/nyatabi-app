@@ -13,7 +13,7 @@ public struct SyncLedger: Hashable, Sendable, Codable, FetchableRecord, Persista
     public var state: SyncLedgerState
     public var sharedAt: Date
     public var generation: String?
-
+    public var shared = false
 }
 
 public enum SyncWriteError: Error, Equatable, Sendable, LocalizedError {
@@ -66,8 +66,9 @@ extension LedgerStore {
     }
 
     /// Only reset replica bookkeeping. The local rows and original action ordering remain authoritative.
-    public func prepareSync(ledgerId: EntityID, generation: String) throws {
+    public func prepareSync(ledgerId: EntityID, generation: String, shared: Bool) throws {
         try writer.write { db in
+            try db.execute(sql: "UPDATE syncLedger SET shared = ? WHERE ledgerId = ?", arguments: [shared, ledgerId.description])
             guard let ledger = try SyncLedger.fetchOne(db, key: ledgerId.description), ledger.generation != generation else { return }
             try db.execute(sql: "UPDATE syncLedger SET generation = ?, cursor = 0 WHERE ledgerId = ?",
                            arguments: [generation, ledgerId.description])

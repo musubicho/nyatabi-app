@@ -54,24 +54,12 @@ public actor SyncEngine {
         try store.setSyncState(ledgerId: ledgerId, .removed)
     }
 
-    public func share(ledgerId: EntityID) async throws {
+    public func share(ledgerId: EntityID, shared: Bool = true) async throws {
         try requireRunning()
-        try await client.ensureLedger(ledgerId)
+        try await client.ensureLedger(ledgerId, shared: shared)
         try requireRunning()
         try store.markShared(ledgerId: ledgerId)
         try await sync(ledgerId: ledgerId)
-    }
-
-    public func registerForCloud(ledgerId: EntityID) async throws {
-        try requireRunning()
-        if let existing = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }) {
-            guard existing.state == .active else { throw RelayError.forbidden }
-        }
-        let generation = try await client.ensureLedger(ledgerId)
-        try requireRunning()
-        try store.markShared(ledgerId: ledgerId)
-        try store.prepareSync(ledgerId: ledgerId, generation: generation)
-        schedule(ledgerId)
     }
 
     @discardableResult
@@ -88,17 +76,35 @@ public actor SyncEngine {
     }
 
     public func shareLocalLedgers() async throws {
-        for ledgerId in try store.unsharedLedgerIds() { try await share(ledgerId: ledgerId) }
+        for ledgerId in try store.unsharedLedgerIds() { try await share(ledgerId: ledgerId, shared: false) }
+    }
+
+    public func setCloudSync(_ enabled: Bool) async throws {
+        try requireRunning()
+        if !enabled {
+            if let account = try await client.account() { try await restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds) }
+            for ledger in try store.syncLedgers() where ledger.state == .active && !ledger.shared { try await sync(ledgerId: ledger.ledgerId) }
+        }
+        let deleted = try await client.setCloudSync(enabled)
+        try requireRunning()
+        if enabled {
+            for ledgerId in try store.unsharedLedgerIds() {
+                try store.markShared(ledgerId: ledgerId)
+                schedule(ledgerId)
+            }
+        } else {
+            try store.detachAccount(soloLedgerIds: deleted)
+        }
     }
 
     /// Called after the current account has authenticated this installation with the relay.
-    public func recoverBackup(accountId: String, ledgerIds: [EntityID], deviceIds: [EntityID]) async throws {
+    public func recoverBackup(accountId: String, ledgerIds: [EntityID], deviceIds: [EntityID], cloudSync: Bool) async throws {
         let authors = try store.backupAuthors(accountId: accountId)
         guard !stopped else { throw CancellationError() }
         authenticatingBackup = true
         defer { authenticatingBackup = false }
         try store.setBillingActors(deviceIds + authors)
-        try await shareLocalLedgers()
+        if cloudSync { try await shareLocalLedgers() }
         let active = try store.syncLedgers().filter { $0.state == .active }.map(\.ledgerId)
         try await restore(ledgerIds: Array(Set(ledgerIds + active)).sorted(), claimingFrom: deviceIds + authors)
         try requireRunning()
@@ -118,16 +124,18 @@ public actor SyncEngine {
 
     public func sync(ledgerId: EntityID) async throws {
         try requireRunning()
-        guard try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.state == .active else { return }
+        guard let ledger = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }), ledger.state == .active else { return }
         do {
-            let generation = try await client.ensureLedger(ledgerId)
+            let registered = try await client.ensureLedger(ledgerId, shared: ledger.shared)
             try requireRunning()
-            try store.prepareSync(ledgerId: ledgerId, generation: generation)
+            try store.prepareSync(ledgerId: ledgerId, generation: registered.generation, shared: registered.shared)
             try await push(ledgerId)
             try await pull(ledgerId)
             status = .idle
         } catch RelayError.membershipRemoved {
             try store.setSyncState(ledgerId: ledgerId, .removed)
+        } catch RelayError.cloudSyncOff {
+            try store.detachAccount(soloLedgerIds: [ledgerId])
         } catch RelayError.offline {
             status = .offline
             throw RelayError.offline
@@ -141,22 +149,6 @@ public actor SyncEngine {
         for ledger in (try? store.syncLedgers()) ?? [] where ledger.state == .active {
             schedule(ledger.ledgerId)
         }
-    }
-
-    /// Unlike syncAll, this returns only after the required actions were accepted.
-    public func synchronize(_ requirements: [LedgerRequirement]) async throws {
-        for requirement in requirements {
-            guard let id = EntityID(requirement.ledgerId) else { throw RelayError.forbidden }
-            if let existing = try store.syncLedgers().first(where: { $0.ledgerId == id }) {
-                guard existing.state == .active else { throw RelayError.forbidden }
-                try await sync(ledgerId: id)
-            } else {
-                try await share(ledgerId: id)
-            }
-            // sync() records revoked membership without throwing; uploaded actions alone do not grant access.
-            guard try store.syncLedgers().first(where: { $0.ledgerId == id })?.state == .active else { throw RelayError.forbidden }
-        }
-        guard try store.checkUploaded(requirements) else { throw SyncError.invalidAction("Required changes have not been accepted") }
     }
 
     public func schedule(_ ledgerId: EntityID) {

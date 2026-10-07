@@ -11,8 +11,8 @@ final class AIPrivacy {
     private let blockedCloudKey = "privacy.ai.cloudBlocked"
     private var cloudKey: String?
     private var pending: Task<Bool, Error>?
-    private weak var prompt: UIAlertController?
-    private var decision: CheckedContinuation<Bool, Never>?
+    private weak var prompt: UIViewController?
+    private var decision: CheckedContinuation<(allowed: Bool, cloudSync: Bool), Never>?
     private var cancellations: [UUID: () -> Void] = [:]
 
     struct Disclosure {
@@ -79,7 +79,7 @@ final class AIPrivacy {
             name = URL(string: endpoint)?.host ?? endpoint
             credential = settings.apiKey
         }
-        let version = SHA256.hash(data: Data("2026-10-03.1|\(endpoint)|\(model)|\(credential)".utf8)).map { String(format: "%02x", $0) }.joined()
+        let version = SHA256.hash(data: Data("2026-10-07.1|\(endpoint)|\(model)|\(credential)".utf8)).map { String(format: "%02x", $0) }.joined()
         var disclosure = Disclosure(source: source, account: account, version: version,
                                     processors: [AIProcessor(kind: "model", name: name, host: URL(string: endpoint)?.host ?? endpoint)], granted: false)
         disclosure.granted = records[disclosure.key] != nil
@@ -138,18 +138,18 @@ final class AIPrivacy {
             let shown = try await disclosure()
             if shown.granted { return true }
             guard presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil else { return false }
-            let receivers = shown.processors.map { "\($0.name) (\($0.host))" }.joined(separator: "\n")
-            let message = [receivers, Self.dataNotice, shown.source == .cloud ? Self.memoryNotice : nil, Self.choiceNotice].compactMap { $0 }.joined(separator: "\n\n")
-            let accepted = await withCheckedContinuation { continuation in
-                let alert = UIAlertController(title: String(localized: "Allow AI Data Sharing?"), message: message, preferredStyle: .alert)
+            let offersCloudSync = shown.source == .cloud && !AccountModel.shared.cloudSync
+            let choice = await withCheckedContinuation { continuation in
+                let sheet = AIConsentSheet.controller(disclosure: shown, offersCloudSync: offersCloudSync) { [weak self] allowed, cloudSync in
+                    self?.prompt?.dismiss(animated: true)
+                    self?.finishDecision(allowed, cloudSync: cloudSync)
+                }
                 decision = continuation
-                prompt = alert
-                alert.addAction(UIAlertAction(title: String(localized: "Not Now"), style: .cancel) { [weak self] _ in self?.finishDecision(false) })
-                alert.addAction(UIAlertAction(title: String(localized: "Allow AI"), style: .default) { [weak self] _ in self?.finishDecision(true) })
+                prompt = sheet
                 presenter.view.endEditing(true)
-                presenter.present(alert, animated: true)
+                presenter.present(sheet, animated: true)
             }
-            guard accepted else { return false }
+            guard choice.allowed else { return false }
             try Task.checkCancellation()
             let current = try await disclosure()
             guard current.key == shown.key else { throw AIPrivacyError.changed }
@@ -161,6 +161,8 @@ final class AIPrivacy {
                 guard token == AISource.sessionToken, AISource.isCloud, granted.userId == shown.account else { throw CancellationError() }
                 if granted.granted { blockedCloudAccounts.remove(shown.account) }
                 cloudKey = granted.granted ? shown.key : nil
+                // Consent stands even if this fails; Settings → Privacy then shows the switch off.
+                if granted.granted, choice.cloudSync { Task { try? await AccountModel.shared.setCloudSync(true) } }
                 return granted.granted
             }
             records[shown.key] = Grant(grantedAt: Date(), processors: shown.processors)
@@ -171,10 +173,10 @@ final class AIPrivacy {
         return try await task.value
     }
 
-    private func finishDecision(_ granted: Bool) {
+    private func finishDecision(_ allowed: Bool, cloudSync: Bool = false) {
         let saved = decision
         decision = nil
-        saved?.resume(returning: granted)
+        saved?.resume(returning: (allowed, cloudSync))
     }
 
     func authorizeFromTop() async throws -> Bool {

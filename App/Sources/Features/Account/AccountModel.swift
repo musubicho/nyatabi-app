@@ -19,6 +19,7 @@ final class AccountModel {
         Provider(rawValue: Keychain.read(account: providerKey) ?? "") ?? .apple
     }
     private(set) var isBusy = false
+    private(set) var cloudSync = false
     var message: String?
 
     var isSignedIn: Bool { provider != nil }
@@ -141,6 +142,13 @@ final class AccountModel {
         Keychain.write("", account: userIdKey)
         UserDefaults.standard.removeObject(forKey: AISource.choiceKey)
         shared.provider = nil
+        shared.cloudSync = false
+    }
+
+    func setCloudSync(_ enabled: Bool) async throws {
+        try await AppServices.sync.setCloudSync(enabled)
+        cloudSync = enabled
+        if enabled { await AppServices.startSyncIfNeeded() }
     }
 
     private static var resuming: Task<Bool, Never>?
@@ -203,15 +211,16 @@ final class AccountModel {
         try Task.checkCancellation()
         guard !AppServices.isRestoring else { throw CancellationError() }
         Keychain.write(account.userId, account: userIdKey)
+        await MainActor.run { shared.cloudSync = account.cloudSync }
         guard !DeveloperMode.isSandbox else { return }
         if AppServices.needsDataRecovery { await BillingModel.shared.refresh(); return }
         let store = AppServices.store, sync = AppServices.sync
         let restoredAuthors = try store.backupAuthors(accountId: account.userId)
         try store.setBillingActors(account.deviceIds + restoredAuthors)
         if try store.backupRecoveryPending() {
-            try await sync.recoverBackup(accountId: account.userId, ledgerIds: account.ledgerIds, deviceIds: account.deviceIds)
+            try await sync.recoverBackup(accountId: account.userId, ledgerIds: account.ledgerIds, deviceIds: account.deviceIds, cloudSync: account.cloudSync)
         } else {
-            try await sync.shareLocalLedgers()
+            if account.cloudSync { try await sync.shareLocalLedgers() }
             try await sync.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds + restoredAuthors)
         }
         try Task.checkCancellation()

@@ -119,7 +119,7 @@ final class DeviceRunner: AgentRunner {
     }
 
     private func stopForBackground() {
-        stopReason = "backgroundStopped"
+        stopReason = cloud != nil && !AccountModel.shared.cloudSync ? "backgroundStoppedLocal" : "backgroundStopped"
         task?.cancel()
     }
 
