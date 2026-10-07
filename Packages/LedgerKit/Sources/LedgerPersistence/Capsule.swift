@@ -63,7 +63,12 @@ extension LedgerStore {
         snapshot["reader"] = try capsuleReader(conversationId: state.run.conversationId)
         let data = try JSONSerialization.data(withJSONObject: snapshot)
         try writer.write { db in
-            try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND status = 'streaming'", arguments: [runId.description])
+            let stopped = try Self.transcript(db, state.run.conversationId).filter { try $0.runId == runId && AgentJSON.incomplete(AgentJSON.object($0.payload)) }.map(\.id)
+            let ids = try AgentJSON.encode(stopped)
+            try db.execute(sql: """
+                DELETE FROM agentTranscript WHERE conversationId = ? AND id IN (SELECT value FROM json_each(?));
+                DELETE FROM message WHERE agentRunId = ? AND (status = 'streaming' OR agentMessageId IN (SELECT value FROM json_each(?)));
+                """, arguments: [state.run.conversationId.description, ids, runId.description, ids])
             try db.execute(sql: "INSERT OR REPLACE INTO agentCapsule (runId, sentAt) VALUES (?, ?)", arguments: [runId.description, Date()])
         }
         return data

@@ -47,6 +47,19 @@ private func started(_ store: LedgerStore, _ conversation: EntityID, _ text: Str
     #expect(try store.handedOffRuns().map(\.id) == [prepared.run.id])
 }
 
+@Test func handOffDropsTheReplyThatStoppingTheLocalRunLeftBehind() throws {
+    let store = try LedgerStore.inMemory()
+    let conversation = try store.openConversation(scope: .home).id
+    let prepared = try started(store, conversation, "hi")
+    var aborted = try object(Data(try reply("Half a repl").utf8))
+    aborted["stopReason"] = "aborted"
+    aborted["errorMessage"] = "Aborted"
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":1", payload: json(aborted))
+    _ = try store.handOff(runId: prepared.run.id)
+    #expect(try store.agentTranscript(conversationId: conversation).map(\.id) == [prepared.run.userMessageId.description])
+    #expect(try store.writer.read { try Message.filter(Column("conversationId") == conversation.description).fetchAll($0) }.map(\.role) == [.user])
+}
+
 @Test func replayingAFinishedCapsuleBuildsTheReplyAndItsCard() throws {
     let store = try LedgerStore.inMemory()
     let (ledger, _) = try store.createLedger(name: "Kyoto", currency: "USD", myName: "me")
