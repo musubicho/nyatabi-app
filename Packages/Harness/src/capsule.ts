@@ -66,7 +66,7 @@ export class CapsuleStore implements HarnessStore {
   }
 
   private append(id: string, runId: string | null, source: string | null, message: Record<string, any>): void {
-    this.transcript.push({ id, sequence: this.transcript.length + 1, runId, source, message });
+    this.transcript.push({ id, sequence: Math.max(0, ...this.transcript.map(entry => entry.sequence)) + 1, runId, source, message });
   }
 
   private run(runId: string) {

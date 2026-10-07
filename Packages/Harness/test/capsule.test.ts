@@ -64,3 +64,11 @@ test('reference messages page from newest to oldest before the given message', a
   assert.deepEqual((await reader.referenceMessages('R', '2026', null, 2)).map(m => m.id), ['M3', 'M2']);
   assert.deepEqual((await reader.referenceMessages('R', '2026', 'M2', 5)).map(m => m.id), ['M1']);
 });
+
+test('entries written in a capsule continue after the highest sequence, not the count', async () => {
+  const base = snapshot();
+  base.transcript = [{ ...base.transcript[0], sequence: 7 }];
+  const { store } = openCapsule(base);
+  await store.checkpoint('C1', 'R1', 'R1:1', JSON.stringify({ role: 'assistant', content: [{ type: 'text', text: 'hi' }], stopReason: 'stop', timestamp: 1 }));
+  assert.deepEqual(store.transcript.map(entry => entry.sequence), [7, 8]);
+});
