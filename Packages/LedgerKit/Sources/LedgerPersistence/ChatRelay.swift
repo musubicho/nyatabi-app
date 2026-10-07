@@ -104,7 +104,7 @@ extension LedgerStore {
         let directory = attachmentDirectory
         return try writer.read { db in
             try EntityID.fetchAll(db, sql: """
-                SELECT m.id FROM message m WHERE m.role = 'user' AND m.id > ?
+                SELECT m.id FROM message m JOIN chatTurn t ON t.messageId = m.id WHERE m.role = 'user' AND m.id > ?
                   AND EXISTS (SELECT 1 FROM agentRun r WHERE r.userMessageId = m.id)
                   AND NOT EXISTS (SELECT 1 FROM agentRun r WHERE r.userMessageId = m.id AND r.status = 'running')
                 ORDER BY m.id LIMIT ?
@@ -158,6 +158,10 @@ extension LedgerStore {
         return try writer.read { try MessageImageFile.read($0, directory, id: image.id.description) }
     }
 
+    public func resetChatSync() throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM chatInbox; DELETE FROM chatTurn; UPDATE chatCursor SET seq = 0 WHERE id = 1") }
+    }
+
     public func chatCursor() throws -> Int64 {
         try writer.read { try Int64.fetchOne($0, sql: "SELECT seq FROM chatCursor WHERE id = 1") ?? 0 }
     }
@@ -203,10 +207,16 @@ extension LedgerStore {
         for event in events {
             let conversation: String = event["conversation"], seq: Int64 = event["seq"]
             guard !blocked.contains(conversation) else { continue }
-            let outcome = try writer.write { db -> ChatApply in
-                let outcome = try Self.apply(db, event, directory: directory, unavailable: unavailable, now: now)
-                if outcome != .waiting { try db.execute(sql: "DELETE FROM chatInbox WHERE seq = ?", arguments: [seq]) }
-                return outcome
+            let outcome: ChatApply
+            do {
+                outcome = try writer.write { db -> ChatApply in
+                    let outcome = try Self.apply(db, event, directory: directory, unavailable: unavailable, now: now)
+                    if outcome != .waiting { try db.execute(sql: "DELETE FROM chatInbox WHERE seq = ?", arguments: [seq]) }
+                    return outcome
+                }
+            } catch {
+                try writer.write { try $0.execute(sql: "DELETE FROM chatInbox WHERE seq = ?", arguments: [seq]) }
+                outcome = .rejected
             }
             switch outcome {
             case .applied: applied += 1
@@ -288,7 +298,7 @@ extension LedgerStore {
         try ChatRelayRows.insert(db, "agentRun", runs, conversationId: conversationId)
         try ChatRelayRows.insert(db, "message", messages.filter { $0["id"] as? String != turn }, conversationId: conversationId, upsertKey: "id")
         try ChatRelayRows.insert(db, "messageImage", images, conversationId: nil, upsertKey: "id")
-        try insertTranscript(db, transcript, conversationId: conversationId, kept: kept)
+        try insertTranscript(db, transcript, conversationId: conversationId, turnId: turnId, kept: kept)
         try ChatRelayRows.insert(db, "agentToolExecution", tools, conversationId: conversationId)
         try db.execute(sql: "INSERT INTO chatTurn (messageId) VALUES (?) ON CONFLICT DO NOTHING", arguments: [turn])
         try db.execute(sql: "UPDATE chatTurn SET uploaded = version WHERE messageId = ?", arguments: [turn])
@@ -297,7 +307,7 @@ extension LedgerStore {
     }
 
     // A local turn that is only starting keeps the tail, so its user message stays the last thing the model reads.
-    private static func insertTranscript(_ db: Database, _ entries: [[String: Any]], conversationId: EntityID, kept: [String: Int]) throws {
+    private static func insertTranscript(_ db: Database, _ entries: [[String: Any]], conversationId: EntityID, turnId: EntityID, kept: [String: Int]) throws {
         let conversation = conversationId.description
         if !kept.isEmpty {
             try ChatRelayRows.insert(db, "agentTranscript", entries.map { entry in
@@ -321,5 +331,24 @@ extension LedgerStore {
             next += 1
             try db.execute(sql: "UPDATE agentTranscript SET sequence = ? WHERE conversationId = ? AND id = ?", arguments: [next, conversation, id])
         }
+        let newer = try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM agentRun WHERE conversationId = ? AND userMessageId > ? AND status != 'running')",
+                                      arguments: [conversation, turnId.description])!
+        if newer { try renumberByTurn(db, conversation) }
+    }
+
+    // A turn older than ones already here (history transfer after live events) goes back in turn order; sessions summarize the old order, so they go.
+    private static func renumberByTurn(_ db: Database, _ conversation: String) throws {
+        let entries = try Row.fetchAll(db, sql: """
+            SELECT t.id, t.sequence, r.userMessageId AS turn, r.status FROM agentTranscript t LEFT JOIN agentRun r ON r.id = t.runId
+            WHERE t.conversationId = ?
+            """, arguments: [conversation]).map { row -> (id: String, rank: Int, turn: Int64, sequence: Int) in
+            let status: String? = row["status"], turn: Int64? = row["turn"]
+            return (row["id"], status == "running" ? 2 : turn == nil ? 0 : 1, turn ?? 0, row["sequence"])
+        }.sorted { ($0.rank, $0.turn, $0.sequence) < ($1.rank, $1.turn, $1.sequence) }
+        for (index, entry) in entries.enumerated() {
+            try db.execute(sql: "UPDATE agentTranscript SET sequence = ? WHERE conversationId = ? AND id = ?", arguments: [-(index + 1), conversation, entry.id])
+        }
+        try db.execute(sql: "UPDATE agentTranscript SET sequence = -sequence WHERE conversationId = ? AND sequence < 0", arguments: [conversation])
+        try db.execute(sql: "DELETE FROM contextSession WHERE conversationId = ?", arguments: [conversation])
     }
 }

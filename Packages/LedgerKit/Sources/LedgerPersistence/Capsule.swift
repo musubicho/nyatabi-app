@@ -45,14 +45,17 @@ extension LedgerStore {
                         "boundary": row["boundary"] as String, "compacted": false, "entries": entries,
                         "contributions": try JSONSerialization.jsonObject(with: Data((row["contributions"] as String).utf8))]
             }
-            let executions = try Row.fetchAll(db, sql: "SELECT * FROM agentToolExecution WHERE conversationId = ?", arguments: [conversation]).map { row -> [String: Any] in
+            let executions = try Row.fetchAll(db, sql: """
+                SELECT * FROM agentToolExecution WHERE conversationId = ? AND assistantMessageId IN
+                  (SELECT id FROM agentTranscript WHERE runId IN (SELECT id FROM agentRun WHERE userMessageId = ?))
+                """, arguments: [conversation, run.userMessageId.description]).map { row -> [String: Any] in
                 let result: String = row["result"]
                 let object = try AgentJSON.object(result)
                 let isError = object["isError"] as? Bool == true
                 return ["assistantMessageId": row["assistantMessageId"] as String, "toolCallId": row["toolCallId"] as String, "resultJSON": result,
                         "isError": isError, "errorMessage": isError ? AgentJSON.text(object) : NSNull()]
             }
-            let runs = try AgentRunRecord.filter(Column("conversationId") == conversation).fetchAll(db).map { record -> [String: Any] in
+            let runs = try AgentRunRecord.filter(Column("userMessageId") == run.userMessageId.description).fetchAll(db).map { record -> [String: Any] in
                 ["id": record.id.description, "userMessageId": record.userMessageId.description, "status": record.status.rawValue,
                  "createdAt": HarnessJSON.milliseconds(record.createdAt)]
             }
@@ -80,8 +83,9 @@ extension LedgerStore {
         let ledgerId = conversation?["ledgerId"] as? String
         let active = try harnessActiveLedgers()
         var ledgers: [String: Any] = [:], facts: [String: Any] = [:], conversations: [String: Any] = [id: orNull(conversation)]
-        for ledger in Set(active.compactMap { $0["id"] as? String } + [ledgerId].compactMap { $0 }) { ledgers[ledger] = orNull(try harnessLedger(id: ledger)) }
-        if let ledgerId { facts[ledgerId] = orNull(try harnessLedgerFacts(ledgerId: ledgerId)) }
+        let readable = ledgerId.map { [$0] } ?? active.compactMap { $0["id"] as? String }
+        for ledger in Set(active.compactMap { $0["id"] as? String } + readable) { ledgers[ledger] = orNull(try harnessLedger(id: ledger)) }
+        for ledger in readable { facts[ledger] = orNull(try harnessLedgerFacts(ledgerId: ledger)) }
         var references: [[String: Any]] = []
         if let reference = conversation?["referenceConversationId"] as? String, conversation?["referenceUntil"] is String {
             conversations[reference] = orNull(try harnessConversation(id: reference))

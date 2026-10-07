@@ -277,24 +277,66 @@ private func transcriptIds(_ store: LedgerStore, _ conversation: EntityID) throw
     #expect(try tablet.chatCursor() == 1)
 }
 
-@Test func historyHoldsEveryFinishedTurnOldestFirst() throws {
+@Test func historyHoldsEverySyncedTurnOldestFirst() throws {
     let (phone, tablet) = (try LedgerStore.inMemory(), try LedgerStore.inMemory())
     let home = try phone.openConversation(scope: .home).id
     #expect(try !phone.hasChatHistory())
-    let local = try phone.beginAgentRun(conversationId: home, text: "local")
-    try answer(phone, local, "kept on device")
-    let cloud = try cloudTurn(phone, home, "cloud", reply: "synced")
+    try answer(phone, try phone.beginAgentRun(conversationId: home, text: "local"), "kept on device")
+    let first = try cloudTurn(phone, home, "cloud", reply: "synced")
+    let second = try cloudTurn(phone, home, "again", reply: "synced too")
     _ = try phone.beginAgentRun(conversationId: home, text: "still running")
     #expect(try phone.hasChatHistory())
-    let first = try phone.chatHistoryUploads(after: nil, limit: 1)
-    #expect(first.map(\.turnId) == [local.run.userMessageId])
-    let rest = try phone.chatHistoryUploads(after: first.last?.turnId, limit: 10)
-    #expect(rest.map(\.turnId) == [cloud.run.userMessageId])
-    try tablet.receiveChat((first + rest).enumerated().map { index, upload in
+    let page = try phone.chatHistoryUploads(after: nil, limit: 1)
+    #expect(page.map(\.turnId) == [first.run.userMessageId])
+    let rest = try phone.chatHistoryUploads(after: page.last?.turnId, limit: 10)
+    #expect(rest.map(\.turnId) == [second.run.userMessageId])
+    try tablet.receiveChat((page + rest).enumerated().map { index, upload in
         ChatIncoming(seq: Int64(index + 1), conversation: upload.conversation, turnId: upload.turnId, deviceId: phone.actorId, payload: upload.payload)
     })
     #expect(try tablet.applyChatInbox() == 2)
-    #expect(try messages(tablet, tablet.openConversation(scope: .home).id).map(\.text) == ["local", "kept on device", "cloud", "synced"])
+    #expect(try messages(tablet, tablet.openConversation(scope: .home).id).map(\.text) == ["cloud", "synced", "again", "synced too"])
+}
+
+@Test func olderTurnsArrivingLateTakeTheirPlaceInTheTranscript() throws {
+    let (phone, tablet) = (try LedgerStore.inMemory(), try LedgerStore.inMemory())
+    let home = try phone.openConversation(scope: .home).id
+    try cloudTurn(phone, home, "older", reply: "1")
+    try cloudTurn(phone, home, "newer", reply: "2")
+    let uploads = try phone.chatUploads()
+    try tablet.receiveChat([ChatIncoming(seq: 1, conversation: "home", turnId: uploads[1].turnId, deviceId: phone.actorId, payload: uploads[1].payload)])
+    try tablet.applyChatInbox()
+    try tablet.receiveChat([ChatIncoming(seq: 2, conversation: "home", turnId: uploads[0].turnId, deviceId: phone.actorId, payload: uploads[0].payload)])
+    try tablet.applyChatInbox()
+    let texts = try tablet.agentTranscript(conversationId: tablet.openConversation(scope: .home).id).map { AgentJSON.text(try AgentJSON.object($0.payload)) }
+    #expect(texts == ["older", "1", "newer", "2"])
+}
+
+@Test func anEventThatCannotBeAppliedDoesNotBlockTheNextOne() throws {
+    let (phone, tablet) = (try LedgerStore.inMemory(), try LedgerStore.inMemory())
+    try cloudTurn(phone, try phone.openConversation(scope: .home).id, "hi", reply: "hello")
+    let upload = try #require(try phone.chatUploads().first)
+    var payload = try JSONSerialization.jsonObject(with: upload.payload) as! [String: Any]
+    var rows = payload["rows"] as! [String: Any]
+    var runs = rows["agentRun"] as! [[String: Any]]
+    runs[0]["status"] = "exploded"
+    rows["agentRun"] = runs
+    payload["rows"] = rows
+    try tablet.receiveChat([
+        ChatIncoming(seq: 1, conversation: "home", turnId: upload.turnId, deviceId: phone.actorId, payload: try JSONSerialization.data(withJSONObject: payload)),
+        ChatIncoming(seq: 2, conversation: "home", turnId: upload.turnId, deviceId: phone.actorId, payload: upload.payload),
+    ])
+    #expect(try tablet.applyChatInbox() == 1)
+    #expect(try tablet.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM chatInbox") } == 0)
+}
+
+@Test func signingOutForgetsTheAccountsChatSync() throws {
+    let (phone, tablet, relay) = (try LedgerStore.inMemory(), try LedgerStore.inMemory(), Relay())
+    try cloudTurn(phone, try phone.openConversation(scope: .home).id, "hi", reply: "hello")
+    try relay.deliver(from: phone, to: tablet)
+    try cloudTurn(phone, try phone.openConversation(scope: .home).id, "pending", reply: "not uploaded")
+    try phone.resetChatSync()
+    #expect(try phone.chatCursor() == 0)
+    #expect(try phone.chatUploads().isEmpty)
 }
 
 @Test func deviceCanReplyAfterReceivingTurns() throws {

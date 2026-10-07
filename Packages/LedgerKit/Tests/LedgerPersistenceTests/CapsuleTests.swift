@@ -111,3 +111,27 @@ private func started(_ store: LedgerStore, _ conversation: EntityID, _ text: Str
     #expect(try store.canHandOff(conversationId: conversation))
     #expect(try store.canHandOff(conversationId: home))
 }
+
+private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: String) throws {
+    let prepared = try started(store, conversation, text)
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":1", payload: reply("ok"))
+    try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
+}
+
+@Test func longChatsSendOnlyTheRunsOfTheTurnBeingFinished() throws {
+    let store = try LedgerStore.inMemory()
+    let conversation = try store.openConversation(scope: .home).id
+    for index in 0..<60 { try finished(store, conversation, "turn \(index)") }
+    let prepared = try started(store, conversation, "last")
+    let snapshot = try object(store.handOff(runId: prepared.run.id))
+    #expect((snapshot["runs"] as? [[String: Any]])?.map { $0["id"] as? String } == [prepared.run.id.description])
+}
+
+@Test func homeCapsuleCarriesTheFactsOfEveryActiveLedger() throws {
+    let store = try LedgerStore.inMemory()
+    let (kyoto, _) = try store.createLedger(name: "Kyoto", currency: "JPY", myName: "me")
+    let (osaka, _) = try store.createLedger(name: "Osaka", currency: "JPY", myName: "me")
+    let prepared = try started(store, try store.openConversation(scope: .home).id, "hi")
+    let facts = try #require((try object(store.handOff(runId: prepared.run.id))["reader"] as? [String: Any])?["facts"] as? [String: Any])
+    #expect(Set(facts.keys) == [kyoto.id.description, osaka.id.description])
+}
