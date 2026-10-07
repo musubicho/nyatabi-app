@@ -1650,6 +1650,22 @@
         }
       }
     },
+    "A device just signed in to your account. Your chats go to it through Nyatabi's server and are deleted there once it has them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントに新しいデバイスがサインインしました。チャット履歴はにゃ旅のサーバーを経由して送られ、届いた時点でサーバーから削除されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一台设备刚登录了你的账号。聊天记录会经由喵旅的服务器发过去，对方收到后即从服务器删除。"
+          }
+        }
+      }
+    },
     "AI Assistant": {
       "localizations": {
         "ja": {
@@ -14973,6 +14989,22 @@
         }
       }
     },
+    "Send": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送"
+          }
+        }
+      }
+    },
     "Send Invite Link": {
       "localizations": {
         "ja": {
@@ -15017,6 +15049,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发到 %@ 的对话"
+          }
+        }
+      }
+    },
+    "Send your chats to your new device?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット履歴を新しいデバイスに送りますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把聊天记录发到新设备？"
           }
         }
       }

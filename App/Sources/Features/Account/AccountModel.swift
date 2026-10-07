@@ -216,6 +216,7 @@ final class AccountModel {
         try Task.checkCancellation()
         guard !AppServices.isRestoring else { throw CancellationError() }
         await AppServices.startSyncIfNeeded()
+        await ChatHistoryTransfer.requestIfNew(account)
         await BillingModel.shared.refresh()
     }
 

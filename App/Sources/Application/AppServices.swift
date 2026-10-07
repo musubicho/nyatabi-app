@@ -29,6 +29,7 @@ enum AppServices {
         init(store: LedgerStore) {
             self.store = store
             chat = ChatSync(store: store, client: AppServices.relay)
+            Task { [chat] in await chat.onTransferRequest { await ChatHistoryTransfer.confirm($0) } }
             sync = SyncEngine(store: store, client: AppServices.relay, chat: chat)
         }
     }

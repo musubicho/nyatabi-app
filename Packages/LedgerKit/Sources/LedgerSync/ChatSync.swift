@@ -13,7 +13,7 @@ public actor ChatSync {
     private var running: Task<Void, Error>?
     private var queued = false
     private var transfers: Set<String> = []
-    private var confirm: (@Sendable (ChatTransfer) async -> Bool)?
+    private var confirm: (@Sendable (ChatTransfer) async -> Bool?)?
 
     public init(store: LedgerStore, client: RelayClient) {
         self.store = store
@@ -42,7 +42,8 @@ public actor ChatSync {
         }
     }
 
-    public func onTransferRequest(_ confirm: @escaping @Sendable (ChatTransfer) async -> Bool) {
+    // nil means the question could not be shown; the request is asked again when it is repeated.
+    public func onTransferRequest(_ confirm: @escaping @Sendable (ChatTransfer) async -> Bool?) {
         self.confirm = confirm
     }
 
@@ -51,8 +52,12 @@ public actor ChatSync {
     }
 
     public func transferRequested(_ transfer: ChatTransfer) async {
-        guard transfer.deviceId != store.actorId, transfers.insert(transfer.id).inserted, let confirm, await confirm(transfer) else { return }
-        try? await sendHistory(transfer)
+        guard transfer.deviceId != store.actorId, let confirm, transfers.insert(transfer.id).inserted else { return }
+        switch await confirm(transfer) {
+        case true?: try? await sendHistory(transfer)
+        case false?: break
+        case nil: transfers.remove(transfer.id)
+        }
     }
 
     public func sendHistory(_ transfer: ChatTransfer) async throws {
