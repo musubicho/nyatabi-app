@@ -46,14 +46,12 @@ enum DeveloperCatalog {
             controller.present(onboarding, animated: true)
             return true
         }
-        let modal: AnyView? = switch id {
-        case "open-pro": AnyView(PaywallSheet(context: .settings(.pro)))
-        case "open-credits": AnyView(PaywallSheet(context: .settings(.images)))
-        case "open-chat-credits": AnyView(PaywallSheet(context: .settings(.chat)))
-        case "open-ledger-limit": AnyView(PaywallSheet(context: .ledgerLimit))
-        case "open-paywall-preview": AnyView(DebugPaywallPreview())
-        case "open-restoring": AnyView(DebugRestoringPreview())
-        default: nil
+        let modal: AnyView? = if let sheet = PaywallCatalog.sheet(id) {
+            AnyView(sheet)
+        } else if id == "open-restoring" {
+            AnyView(DebugRestoringPreview())
+        } else {
+            nil
         }
         if let modal {
             controller.present(UIHostingController(rootView: modal), animated: true)
@@ -106,11 +104,26 @@ struct DeveloperCatalogView: View {
                 .tint(.primary)
                 row("open-onboarding", "Onboarding", "figure.walk", subtitle: "Choosing an option just closes it")
                 row("open-restoring", "Restoring", "icloud.and.arrow.down", subtitle: "Loops restoring and restored")
-                row("open-pro", "Pro Subscription", "sparkles")
-                row("open-credits", "Recognition Credits", "viewfinder")
-                row("open-chat-credits", "Chat Credits", "bubble.left.and.text.bubble.right")
-                row("open-ledger-limit", "Ledger Limit", "book.closed")
-                row("open-paywall-preview", "Paywall Preview", "creditcard", subtitle: "Signed in, fake prices")
+                Menu {
+                    ForEach(PaywallCatalog.entries, id: \.id) { entry in
+                        Button(entry.title) { onOpen(entry.id) }
+                    }
+                } label: {
+                    TileRow("Paywall", symbol: "creditcard", color: .accentColor) { Text(verbatim: "\(PaywallCatalog.entries.count) entries") }
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("catalog-paywall")
+                #if DEBUG
+                Menu {
+                    ForEach(PaywallCatalog.states, id: \.id) { state in
+                        Button(state.title) { onOpen(state.id) }
+                    }
+                } label: {
+                    TileRow("Paywall States", symbol: "creditcard.and.123", color: .accentColor) { Text(verbatim: "Local StoreKit prices") }
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("catalog-paywall-states")
+                #endif
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
                 row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")
                 row("open-expense-detail", "ExpenseDetail", "doc.text", subtitle: "Sample expense with a receipt")

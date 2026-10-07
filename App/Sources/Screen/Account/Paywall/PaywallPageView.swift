@@ -17,6 +17,19 @@ struct PaywallPageView: View {
     @State private var yearly = true
     @State private var managesSubscription = false
 
+    #if DEBUG
+    var preview: PaywallPreview?
+    private var isSignedIn: Bool { preview?.signedIn ?? account.isSignedIn }
+    private var isPro: Bool { preview?.pro ?? model.isPro }
+    private var productsFailed: Bool { preview?.offline ?? model.productsFailed }
+    private var products: [String: Product] { preview?.offline == true ? [:] : model.products }
+    #else
+    private var isSignedIn: Bool { account.isSignedIn }
+    private var isPro: Bool { model.isPro }
+    private var productsFailed: Bool { model.productsFailed }
+    private var products: [String: Product] { model.products }
+    #endif
+
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.l) {
@@ -24,7 +37,7 @@ struct PaywallPageView: View {
                 ticket.overlay(alignment: .topTrailing) {
                     if stamped { PaywallStamp(text: page == .pro ? String(localized: "Pro active") : String(localized: "Credits added")) }
                 }
-                if page == .pro { if model.isPro { activePro } else { plans } }
+                if page == .pro { if isPro { activePro } else { plans } }
                 if page == .chat, let debt = model.status?.chatDebt, debt > 0 {
                     Text("This purchase first covers earlier overage of \(debt.formatted(.percent))").font(.footnote).foregroundStyle(.secondary)
                 }
@@ -37,9 +50,9 @@ struct PaywallPageView: View {
         }
         .scrollEdgeEffectStyle(.hard, for: .bottom)
         .safeAreaBar(edge: .bottom) {
-            if !(page == .pro && model.isPro) {
+            if !(page == .pro && isPro) {
                 PaywallBar(title: buttonTitle, busy: model.purchasing || restoring, enabled: product != nil && notice?.blocksBuying != true, terms: terms,
-                           notice: shownNotice, onRetry: model.productsFailed ? { Task { await model.loadProducts() } } : nil, onRestore: onRestore) {
+                           notice: shownNotice, onRetry: productsFailed ? { Task { await model.loadProducts() } } : nil, onRestore: onRestore) {
                     if let product { onBuy(product) }
                 }
             }
@@ -63,10 +76,10 @@ struct PaywallPageView: View {
             ProTicketView(title: String(localized: "Next trip,\nlet's go together"), subtitle: String(localized: "Let Musubi keep you company on every trip"))
         case .chat:
             ProTicketView(title: "½", unit: String(localized: "month of Pro chat AI"), subtitle: String(localized: "Buy once, use as needed"), kind: .chat,
-                          balance: account.isSignedIn ? model.status?.chatCredits ?? 0 : nil)
+                          balance: isSignedIn ? model.status?.chatCredits ?? 0 : nil)
         case .images:
             ProTicketView(title: "100", unit: String(localized: "recognitions"), subtitle: String(localized: "Buy once, use as needed"), kind: .images,
-                          balance: account.isSignedIn ? model.status?.imageCredits ?? 0 : nil)
+                          balance: isSignedIn ? model.status?.imageCredits ?? 0 : nil)
         }
     }
 
@@ -81,7 +94,7 @@ struct PaywallPageView: View {
 
     private func stub(yearly isYearly: Bool) -> some View {
         Button { yearly = isYearly } label: {
-            if let product = model.products[isYearly ? BillingModel.yearlyProductId : BillingModel.monthlyProductId] {
+            if let product = products[isYearly ? BillingModel.yearlyProductId : BillingModel.monthlyProductId] {
                 PlanStub(product: product, isSelected: yearly == isYearly)
             } else {
                 PlanStub(yearly: isYearly, price: "¥000.00", perMonth: "¥00.00", isSelected: yearly == isYearly).redacted(reason: .placeholder)
@@ -107,14 +120,14 @@ struct PaywallPageView: View {
     private var shownNotice: PaywallNotice? {
         if let notice { return notice }
         if let message = model.message { return PaywallNotice(text: message, isError: true) }
-        return model.productsFailed ? PaywallNotice(text: String(localized: "Can't reach the App Store right now."), isError: true) : nil
+        return productsFailed ? PaywallNotice(text: String(localized: "Can't reach the App Store right now."), isError: true) : nil
     }
 
     private var product: Product? {
         switch page {
-        case .pro: model.products[yearly ? BillingModel.yearlyProductId : BillingModel.monthlyProductId]
-        case .images: model.products[BillingModel.creditProductId]
-        case .chat: model.products[BillingModel.chatCreditProductId]
+        case .pro: products[yearly ? BillingModel.yearlyProductId : BillingModel.monthlyProductId]
+        case .images: products[BillingModel.creditProductId]
+        case .chat: products[BillingModel.chatCreditProductId]
         }
     }
 
@@ -127,7 +140,7 @@ struct PaywallPageView: View {
     }
 
     private var buttonTitle: String {
-        if !account.isSignedIn { return page == .pro ? String(localized: "Sign In and Subscribe") : String(localized: "Sign In and Buy") }
+        if !isSignedIn { return page == .pro ? String(localized: "Sign In and Subscribe") : String(localized: "Sign In and Buy") }
         guard let price = product?.displayPrice else {
             return page == .pro ? (yearly ? String(localized: "Subscribe Yearly") : String(localized: "Subscribe Monthly")) : String(localized: "Buy")
         }

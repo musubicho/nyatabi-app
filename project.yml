@@ -214,12 +214,17 @@ schemes:
       targets:
         Nyatabi: all
         NyatabiUITests: [test]
+        NyatabiTests: [test]
+    run:
+      config: Debug
+      storeKitConfiguration: App/Tests/Nyatabi.storekit
     test:
       config: Debug
       language: zh-Hans
       region: CN
       targets:
         - NyatabiUITests
+        - NyatabiTests
   Nyatabi:
     build:
       preActions:

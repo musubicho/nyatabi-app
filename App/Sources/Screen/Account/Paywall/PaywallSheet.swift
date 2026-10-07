@@ -15,6 +15,9 @@ struct PaywallSheet: View {
     @State private var waiting: (product: Product, page: PaywallPage)?
     @State private var finished = false
     @State private var restoring = false
+    #if DEBUG
+    var preview: PaywallPreview?
+    #endif
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -26,6 +29,13 @@ struct PaywallSheet: View {
                     }
                 }
         }
+        #if DEBUG
+        .onAppear {
+            guard let preview else { return }
+            stamped = preview.stamped
+            notice = preview.notice
+        }
+        #endif
         .onDisappear { if finished { onFinish() } }
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(model.purchasing || stamped != nil)
@@ -47,11 +57,15 @@ struct PaywallSheet: View {
     }
 
     private func page(_ page: PaywallPage, context: PaywallContext?) -> some View {
-        PaywallPageView(page: page, context: context, stamped: stamped == page, notice: notice, restoring: restoring,
-                        onCrossSell: { crossSell(from: page) },
-                        onBuy: { buy($0, on: page) },
-                        onRestore: restore,
-                        onLedgerDone: { finish(unlocked: true) })
+        var view = PaywallPageView(page: page, context: context, stamped: stamped == page, notice: notice, restoring: restoring,
+                                   onCrossSell: { crossSell(from: page) },
+                                   onBuy: { buy($0, on: page) },
+                                   onRestore: restore,
+                                   onLedgerDone: { finish(unlocked: true) })
+        #if DEBUG
+        view.preview = preview
+        #endif
+        return view
     }
 
     private func crossSell(from page: PaywallPage) {

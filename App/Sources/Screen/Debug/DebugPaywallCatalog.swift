@@ -1,0 +1,46 @@
+import Foundation
+
+#if DEBUG
+struct PaywallPreview {
+    var signedIn = true
+    var pro = false
+    var offline = false
+    var stamped: PaywallPage?
+    var notice: PaywallNotice?
+}
+#endif
+
+@MainActor
+enum PaywallCatalog {
+    static let entries: [(id: String, title: String, context: PaywallContext)] = [
+        ("open-pro", "Pro (Settings)", .settings(.pro)),
+        ("open-credits", "Recognitions (Settings)", .settings(.images)),
+        ("open-chat-credits", "Chat AI (Settings)", .settings(.chat)),
+        ("open-paywall:chat-quota", "Chat Quota Used Up", .chatQuota(pro: false, resetsAt: .now.addingTimeInterval(12 * 86_400))),
+        ("open-paywall:image-quota", "Recognitions Used Up", .imageQuota(pro: false, resetsAt: .now.addingTimeInterval(9 * 3_600))),
+        ("open-ledger-limit", "Ledger Limit", .ledgerLimit),
+        ("open-paywall:export", "Excel Export", .export),
+        ("open-paywall:backup", "iCloud Backup", .backup),
+    ]
+
+    #if DEBUG
+    static let states: [(id: String, title: String, page: PaywallPage, preview: PaywallPreview)] = [
+        ("open-paywall-state:signed-in", "Signed In", .pro, PaywallPreview()),
+        ("open-paywall-state:offline", "App Store Unreachable", .pro, PaywallPreview(offline: true)),
+        ("open-paywall-state:pending", "Waiting for Approval", .chat,
+         PaywallPreview(notice: PaywallNotice(text: String(localized: "Waiting for approval. It arrives once approved."), isError: false))),
+        ("open-paywall-state:paid-not-recorded", "Paid, Not Recorded", .chat,
+         PaywallPreview(notice: PaywallNotice(text: String(localized: "Payment received. It will be added once Nyatabi is reachable."), isError: false, blocksBuying: true))),
+        ("open-paywall-state:stamped", "Stamped", .pro, PaywallPreview(stamped: .pro)),
+        ("open-paywall-state:active-pro", "Already Pro", .pro, PaywallPreview(pro: true)),
+    ]
+    #endif
+
+    static func sheet(_ id: String) -> PaywallSheet? {
+        if let entry = entries.first(where: { $0.id == id }) { return PaywallSheet(context: entry.context) }
+        #if DEBUG
+        if let state = states.first(where: { $0.id == id }) { return PaywallSheet(context: .settings(state.page), preview: state.preview) }
+        #endif
+        return nil
+    }
+}
