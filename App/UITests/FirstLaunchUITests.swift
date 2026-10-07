@@ -56,11 +56,11 @@ final class FirstLaunchUITests: XCTestCase {
         XCTAssertFalse(trip.exists && trip.isHittable, "the choices show before the story")
         XCTAssertFalse(app.buttons["home-empty-ask"].exists, "home is reachable behind the onboarding")
         keep(app, "onboarding-1")
-        for page in 2...6 {
+        for page in 2...7 {
             app.swipeLeft()
             keep(app, "onboarding-\(page)")
         }
-        XCTAssertTrue(trip.waitForExistence(timeout: 5) && trip.isHittable, "five swipes did not reach the choices")
+        XCTAssertTrue(trip.waitForExistence(timeout: 5) && trip.isHittable, "six swipes did not reach the choices")
         XCTAssertFalse(app.buttons["onboarding-skip"].isHittable, "skip stays on the choices page")
     }
 

@@ -44,7 +44,7 @@ struct OnboardingScene: View {
                 ZStack(alignment: .topLeading) {
                     standing("login-town", width: 603 * unit, x: -40 * unit, base: horizon + 6)
                     standing("onboarding-station", width: 560 * unit, x: 563 * unit, base: horizon + 6)
-                    standing("onboarding-home", width: 608 * unit, x: 1123 * unit, base: horizon + 6)
+                    standing("onboarding-home", width: 608 * unit, x: (1123 + 331 * CGFloat(last - 4)) * unit, base: horizon + 6)
                 }
                 .colorMultiply(shade)
                 .offset(x: -travel * width * 0.85)
@@ -73,6 +73,8 @@ struct OnboardingScene: View {
                     standing("onboarding-grass-b", width: 120 * unit, x: 1650 * unit, base: horizon + 64 * unit)
                     standing("onboarding-grass-a", width: 120 * unit, x: 1880 * unit, base: horizon + 64 * unit)
                     standing("onboarding-grass-b", width: 120 * unit, x: 2060 * unit, base: horizon + 64 * unit)
+                    standing("onboarding-grass-a", width: 120 * unit, x: 2290 * unit, base: horizon + 64 * unit)
+                    standing("onboarding-grass-b", width: 120 * unit, x: 2480 * unit, base: horizon + 64 * unit)
                 }
                 .offset(x: -travel * width * 1.15)
                 .rise(entered, by: reduceMotion ? 0 : 30, delay: 0.45)

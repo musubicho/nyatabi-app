@@ -11,7 +11,8 @@ struct OnboardingBeat: View {
         case 1: PlanBeat(animated: animated, size: size, horizon: horizon)
         case 2: ReceiptBeat(animated: animated, size: size, horizon: horizon)
         case 3: TalkBeat(animated: animated, size: size, horizon: horizon)
-        case 4: SettleBeat(animated: animated, size: size, horizon: horizon)
+        case 4: FootprintBeat(animated: animated, size: size, horizon: horizon)
+        case 5: SettleBeat(animated: animated, size: size, horizon: horizon)
         default: EmptyView()
         }
     }

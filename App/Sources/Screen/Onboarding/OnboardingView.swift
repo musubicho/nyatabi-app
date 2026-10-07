@@ -27,6 +27,7 @@ struct OnboardingView: View {
         ("Say it, and the plan's ready", "Tell Musubi where and for how long. Drop in a booking screenshot and the hotel slots in too."),
         ("Snap it, and it's recorded", "Amount, merchant, who paid and how to split — Musubi reads it all. Got it wrong? Undo."),
         ("Say it, and it's fixed", "No forms. Who's treating, who had the drinks — just tell Musubi."),
+        ("Where you went, what you spent", "Musubi traces your route as you travel and pins each expense where it happened. Replay the whole trip when you're home."),
         ("No math when you're back", "Who paid what and who owes whom, every entry adds up."),
     ]
 
