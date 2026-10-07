@@ -41,6 +41,7 @@ final class LedgerViewController: UIViewController {
 
     private var exportController: LedgerExportController?
     private var footprintWatch: Task<Void, Never>?
+    private var trail: TrailTrip?
     private var receipts: [ReceiptStatus] = []
     private var receiptSource: ReceiptSource?
     private var opensSettlement: Bool
@@ -149,6 +150,7 @@ final class LedgerViewController: UIViewController {
     func ledgerDidChange(to fresh: Ledger) {
         guard fresh != ledger else { return }
         ledger = fresh
+        loadTrail()
         navigationItem.backButtonTitle = ledger.name
         configureNavigationMenu()
         if bottomBar.superview === view {
@@ -174,6 +176,8 @@ final class LedgerViewController: UIViewController {
             onStats: { [weak self] in self?.openStats() },
             onMap: { [weak self] in self?.openMap() },
             onCompanions: { [weak self] in self?.openJourneyMap(companions: true) },
+            trail: withSections ? trail : nil,
+            onTrail: { [weak self] in self?.openTrail($0) },
             onWrite: { [weak self] in self?.writeExpense() },
             onMonth: { [weak self] in self?.moveMonth(by: $0) },
             onPickMonth: { [weak self] in self?.pickMonth() },
@@ -208,6 +212,7 @@ final class LedgerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         if ledger.isTrip { watchFootprintStrip() }
+        loadTrail()
         configureCollectionView()
         configureDataSource()
         loadMyParticipant()
@@ -708,6 +713,34 @@ final class LedgerViewController: UIViewController {
                 if last != nil { reloadBalance() }
                 last = state
             }
+        }
+    }
+
+    private func loadTrail() {
+        trail = ledger.isTrip && TripStage(ledger: ledger, now: .now) == .finished ? TrailTripLoader.load(ledger) : nil
+    }
+
+    private func openTrail(_ action: TrailAction, days: Set<String>? = nil) {
+        guard let trail else { return }
+        switch action {
+        case .replay:
+            let replay = UIHostingController(rootView: TrailProLive { TrailReplayView(trip: trail) })
+            replay.modalPresentationStyle = .fullScreen
+            present(replay, animated: true)
+        case .days:
+            let recap = UIHostingController(rootView: TrailProLive {
+                TrailDayRecapView(trip: trail) { [weak self] date in self?.openTrail(.export, days: [date]) }
+            })
+            recap.title = String(localized: "By Day")
+            recap.navigationItem.largeTitleDisplayMode = .never
+            navigationController?.pushViewController(recap, animated: true)
+        case .export:
+            let host = navigationController?.topViewController ?? self
+            let exportSheet = { host.present(UIHostingController(rootView: TrailExportSheet(trip: trail, days: days)), animated: true) }
+            guard BillingModel.shared.isPro else {
+                return host.present(UIHostingController(rootView: PaywallSheet(context: .trackExport) { exportSheet() }), animated: true)
+            }
+            exportSheet()
         }
     }
 

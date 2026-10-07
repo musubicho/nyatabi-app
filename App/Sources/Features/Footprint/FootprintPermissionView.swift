@@ -11,7 +11,7 @@ struct FootprintPermissionView: View {
             ScrollView {
                 VStack(spacing: Spacing.xl) {
                     VStack(spacing: Spacing.m) {
-                        Image("state-map")
+                        Image("state-footprint")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 160, height: 160)

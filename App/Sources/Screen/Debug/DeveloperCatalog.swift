@@ -64,6 +64,11 @@ enum DeveloperCatalog {
 
     private static func pushed(_ id: String) -> UIViewController? {
         if id == "open-droplet-menu" { return DebugDropletTuner() }
+        if id == "open-trail-lab" || id.hasPrefix("open-trail-lab:") {
+            let lab = DebugTrailLabController()
+            if let screen = id.split(separator: ":").dropFirst().first { DispatchQueue.main.async { lab.open(String(screen)) } }
+            return lab
+        }
         if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
         if id == "open-journey-map" { return try? DebugJourneyMap.make() }
         if id == "open-journey-map-cache" { return try? DebugJourneyMap.make(cachedEstimates: true) }
@@ -124,6 +129,7 @@ struct DeveloperCatalogView: View {
                 .tint(.primary)
                 .accessibilityIdentifier("catalog-paywall-states")
                 #endif
+                row("open-trail-lab", "Footprint Recap", "point.bottomleft.forward.to.point.topright.scurvepath", subtitle: "Kyoto sample: replay, by day, export")
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
                 row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")
                 row("open-expense-detail", "ExpenseDetail", "doc.text", subtitle: "Sample expense with a receipt")

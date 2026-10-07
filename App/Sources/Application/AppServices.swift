@@ -43,6 +43,7 @@ enum AppServices {
         if DeveloperMode.isSandbox {
             let store = openSandbox(in: dir.appending(path: "Sandbox"))
             try? DebugSeed.seedIfEmpty(store)
+            DebugSeedTrail.seedIfEmpty(store, footprintFolder: dir.appending(path: "Sandbox/Footprint"))
             try? store.setBillingAccess(proExpiresAt: .distantFuture)
             try? DebugSeedLive.keepCurrent(store)
             return store

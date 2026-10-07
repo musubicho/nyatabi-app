@@ -20,6 +20,8 @@ enum PaywallCatalog {
         ("open-paywall:image-quota", "Recognitions Used Up", .imageQuota(pro: false, resetsAt: .now.addingTimeInterval(9 * 3_600))),
         ("open-ledger-limit", "Ledger Limit", .ledgerLimit),
         ("open-paywall:export", "Excel Export", .export),
+        ("open-paywall:track-export", "Track Export", .trackExport),
+        ("open-paywall:trail-style", "Replay Styles", .trailStyle),
         ("open-paywall:backup", "iCloud Backup", .backup),
     ]
 

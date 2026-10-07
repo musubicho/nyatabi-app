@@ -144,7 +144,7 @@ public struct TrackPoint: Hashable, Sendable {
         zip(points, points.dropFirst()).reduce(0) { $0 + haversine($1.0, $1.1) }
     }
 
-    private static func haversine(_ a: TrackPoint, _ b: TrackPoint) -> Double {
+    static func haversine(_ a: TrackPoint, _ b: TrackPoint) -> Double {
         let radians = Double.pi / 180
         let dLat = (b.latitude - a.latitude) * radians, dLon = (b.longitude - a.longitude) * radians
         let h = sin(dLat / 2) * sin(dLat / 2) + cos(a.latitude * radians) * cos(b.latitude * radians) * sin(dLon / 2) * sin(dLon / 2)

@@ -18,6 +18,8 @@ struct LedgerHeaderCard: View {
     var onStats: () -> Void
     var onMap: () -> Void
     var onCompanions: () -> Void = {}
+    var trail: TrailTrip?
+    var onTrail: (TrailAction) -> Void = { _ in }
     var onWrite: () -> Void
     var onMonth: (Int) -> Void
     var onPickMonth: () -> Void
@@ -36,6 +38,11 @@ struct LedgerHeaderCard: View {
                 tripSection(trip, stage: stage)
             }
             if ledger.isTrip, !isReadOnly { FootprintStrip(ledger: ledger, stage: stage) }
+            if let trail, stage == .finished {
+                TrailProLive {
+                    TripTrailCard(trip: trail, embedded: true, onReplay: { onTrail(.replay) }, onDays: { onTrail(.days) }, onExport: { onTrail(.export) })
+                }
+            }
             if !missingRates.isEmpty {
                 Text(CurrencyPresets.missingRatesNotice(missingRates)).font(.caption).foregroundStyle(.orange)
             }

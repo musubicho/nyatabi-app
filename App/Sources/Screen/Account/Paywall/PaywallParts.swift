@@ -20,6 +20,8 @@ enum PaywallContext: Equatable {
     case imageQuota(pro: Bool, resetsAt: Date?)
     case ledgerLimit
     case export
+    case trackExport
+    case trailStyle
     case backup
 
     var page: PaywallPage {
@@ -27,7 +29,7 @@ enum PaywallContext: Equatable {
         case .settings(let page): page
         case .chatQuota: .chat
         case .imageQuota: .images
-        case .ledgerLimit, .export, .backup: .pro
+        case .ledgerLimit, .export, .trackExport, .trailStyle, .backup: .pro
         }
     }
 
@@ -124,6 +126,12 @@ struct PaywallContextCard: View {
                     String(localized: "The free plan allows 2 active ledgers you created. Upgrade to Pro to make room for the next trip."))
         case .export:
             return ("tablecells", String(localized: "Excel export needs Pro"), String(localized: "Export a ledger as a spreadsheet when the trip ends."))
+        case .trackExport:
+            return ("point.bottomleft.forward.to.point.topright.scurvepath", String(localized: "Track export needs Pro"),
+                    String(localized: "Save this trip's route as GPX or CSV for maps and fitness apps."))
+        case .trailStyle:
+            return ("scribble.variable", String(localized: "More replay styles come with Pro"),
+                    String(localized: "Time gradient, glow, comet trail and a camera that rides along."))
         case .backup:
             return ("icloud.and.arrow.up", String(localized: "iCloud Backup needs Pro"), String(localized: "Back up this iPhone and restore on a new one"))
         }
