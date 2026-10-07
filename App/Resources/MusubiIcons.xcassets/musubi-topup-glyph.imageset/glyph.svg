@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#453D35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>充值</title>
+  <path d="M25 33H10q-5 0-5-5V14q0-5 5-5h24q5 0 5 5v10.3"/>
+  <rect x="10" y="14.5" width="7" height="5.5" rx="1.6" stroke="#453D35"/>
+  <path d="M10 27h8M25 16.5q2.2 3.2 0 6.4M29 14.5q4 5.2 0 10.4"/>
+  <circle cx="36" cy="35" r="7.5" stroke="#453D35"/>
+  <path d="M36 31.5v7M32.5 35h7" stroke="#453D35"/>
+</svg>

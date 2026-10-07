@@ -42,7 +42,7 @@ final class ReceiptPaperView: UIView {
         scanLine.layer.shadowOffset = .zero
         scanLine.isHidden = true
         var configuration = UIButton.Configuration.glass()
-        configuration.image = MusubiIcon.glyph(for: "arrow.up.left.and.arrow.down.right", side: 16)
+        configuration.image = MusubiIcon.glyph(for: "arrow.up.left.and.arrow.down.right", side: 17)
         configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(font: .preferredFont(.footnote, weight: .semibold))
         configuration.cornerStyle = .capsule
         zoom.configuration = configuration

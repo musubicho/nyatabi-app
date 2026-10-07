@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#453D35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>用量</title>
+  <path d="M12 38a17 17 0 1 1 24 0"/>
+  <path d="M10.6 26h2.8M24 12.6v2.8M34.6 26h2.8M14.5 16.5l2 2M33.5 16.5l-2 2" stroke="#453D35"/>
+  <path d="M24 26 19.4 21.4" stroke="#453D35"/>
+  <circle cx="24" cy="26" r="2.6" fill="#453D35" stroke="none"/>
+</svg>

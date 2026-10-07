@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#453D35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>地图</title>
+  <path d="M7 11.5 17 15l14-6 10 3.5v24L31 33l-14 6-10-3.5Z"/>
+  <path d="M17 15v24M31 9v24"/>
+  <path d="M24 27c-2.5-2.6-3.4-4.4-3.4-6a3.4 3.4 0 0 1 6.8 0c0 1.6-.9 3.4-3.4 6Z" stroke="#453D35"/>
+</svg>

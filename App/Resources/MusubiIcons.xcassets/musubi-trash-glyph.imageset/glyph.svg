@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#453D35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>删除</title>
+  <path d="M 11.81,17.61 L 13.5,37 Q 13.9,42 18.9,42 L 29.1,42 Q 34.1,42 34.5,37 L 36.19,17.61"/>
+  <path d="M8 14h32M19 14v-3q0-4 4-4h2q4 0 4 4v3" stroke="#453D35"/>
+  <path d="M21 21v14M27 21v14" stroke="#453D35"/>
+</svg>

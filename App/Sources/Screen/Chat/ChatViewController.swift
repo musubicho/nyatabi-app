@@ -76,7 +76,7 @@ final class ChatViewController: UIViewController {
         usage.load(session)
         if DeveloperMode.isEnabled {
             navigationItem.rightBarButtonItem = UIBarButtonItem(
-                image: MusubiIcon.glyph(for: "gauge.with.dots.needle.33percent", side: 22),
+                image: MusubiIcon.glyph(for: "gauge.with.dots.needle.33percent", side: 18),
                 primaryAction: UIAction(title: String(localized: "Usage")) { [weak self] _ in self?.openUsage() }
             )
         }

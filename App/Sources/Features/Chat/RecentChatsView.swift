@@ -70,7 +70,7 @@ final class RecentChatsView: UIView {
             if let latest = self?.recents.first { self?.onOpen?(latest) }
         }, for: .primaryActionTriggered)
         var all = UIButton.Configuration.glass()
-        all.image = MusubiIcon.glyph(for: "clock.arrow.circlepath", side: 16)?
+        all.image = MusubiIcon.glyph(for: "clock.arrow.circlepath", side: 12)?
             .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
         allButton.configuration = all
         allButton.accessibilityLabel = String(localized: "All Chats")
@@ -115,7 +115,7 @@ final class RecentChatsView: UIView {
             title.foregroundColor = .label
             capsule.configuration?.attributedTitle = title + time
         }
-        capsule.configuration?.image = mode == .home ? latest.icon(side: 20) : MusubiIcon.glyph(for: "bubble.left.and.text.bubble.right", side: 20)?.withTintColor(.accent, renderingMode: .alwaysOriginal)
+        capsule.configuration?.image = mode == .home ? latest.icon(side: 20) : MusubiIcon.glyph(for: "bubble.left.and.text.bubble.right", side: 16)?.withTintColor(.accent, renderingMode: .alwaysOriginal)
         capsule.accessibilityLabel = String(localized: "Continue the \(latest.name) chat")
     }
 

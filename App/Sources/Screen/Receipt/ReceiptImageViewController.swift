@@ -171,7 +171,7 @@ final class ReceiptImageViewController: UIViewController, UIScrollViewDelegate {
         var configuration = UIButton.Configuration.glass()
         configuration.image = MusubiIcon.assetName(for: symbol) == nil
             ? UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-            : MusubiIcon.glyph(for: symbol, side: 20)
+            : MusubiIcon.glyph(for: symbol, side: 18)
         configuration.baseForegroundColor = .label
         configuration.cornerStyle = .capsule
         let button = UIButton(configuration: configuration, primaryAction: UIAction { _ in action() })

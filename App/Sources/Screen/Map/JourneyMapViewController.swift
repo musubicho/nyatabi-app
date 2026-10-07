@@ -69,7 +69,7 @@ final class JourneyMapViewController: UIViewController {
         dateScroll.addSubview(dateStack)
         view.addSubview(dateScroll)
 
-        fitButton.configuration?.image = MusubiIcon.glyph(for: "arrow.up.left.and.arrow.down.right", side: 20)
+        fitButton.configuration?.image = MusubiIcon.glyph(for: "arrow.up.left.and.arrow.down.right", side: 17)
         fitButton.configuration?.cornerStyle = .capsule
         fitButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
         fitButton.accessibilityLabel = String(localized: "Show All Day Places")
@@ -178,7 +178,7 @@ final class JourneyMapViewController: UIViewController {
             }
             completion(items)
         }])
-        let item = UIBarButtonItem(title: String(localized: "Map Layers"), image: MusubiIcon.glyph(for: "square.3.layers.3d", side: 22), menu: menu)
+        let item = UIBarButtonItem(title: String(localized: "Map Layers"), image: MusubiIcon.glyph(for: "square.3.layers.3d", side: 18), menu: menu)
         item.accessibilityIdentifier = "journey-map-layers"
         navigationItem.rightBarButtonItem = item
     }

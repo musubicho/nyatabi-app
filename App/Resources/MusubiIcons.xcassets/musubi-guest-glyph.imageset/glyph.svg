@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#453D35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>来宾</title>
+  <rect x="6" y="13" width="36" height="30" rx="6"/>
+  <path d="M20 13V9a4 4 0 0 1 8 0v4"/>
+  <path d="M20 17h8" stroke="#453D35"/>
+  <circle cx="24" cy="24.6" r="3.2" stroke="#453D35"/>
+  <path d="M17.6 38q-1.6 0-1.6-1.6c0-3.4 3.4-5 8-5s8 1.6 8 5q0 1.6-1.6 1.6Z" stroke="#453D35"/>
+</svg>

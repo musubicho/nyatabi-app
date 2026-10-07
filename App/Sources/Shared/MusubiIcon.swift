@@ -125,10 +125,35 @@ struct MusubiIcon: View {
         return UIImage(named: name)?.withRenderingMode(.alwaysOriginal)
     }
 
+    // Icons cover different parts of the 48 canvas, so `side` sizes the drawn ink, the way an SF Symbol fills its box.
     static func glyph(for symbol: String, side: CGFloat) -> UIImage? {
-        guard let name = assetName(for: symbol), let image = UIImage(named: name) else { return UIImage(systemName: symbol) }
-        let size = CGSize(width: side, height: side)
-        return UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+        guard let name = assetName(for: symbol), let image = UIImage(named: name + "-glyph"),
+              let ink = inkBounds(of: image) else { return UIImage(systemName: symbol) }
+        let scale = side / max(ink.width, ink.height)
+        let size = CGSize(width: ink.width * scale, height: ink.height * scale)
+        let canvas = CGRect(x: -ink.minX * scale, y: -ink.minY * scale, width: image.size.width * scale, height: image.size.height * scale)
+        return UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: canvas) }.withRenderingMode(.alwaysTemplate)
+    }
+
+    private static func inkBounds(of image: UIImage) -> CGRect? {
+        let pixels = 192
+        guard let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: pixels,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
+        context.translateBy(x: 0, y: CGFloat(pixels))
+        context.scaleBy(x: 1, y: -1)
+        UIGraphicsPushContext(context)
+        image.withTintColor(.white, renderingMode: .alwaysOriginal).draw(in: CGRect(x: 0, y: 0, width: pixels, height: pixels))
+        UIGraphicsPopContext()
+        guard let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        var minX = pixels, minY = pixels, maxX = -1, maxY = -1
+        for y in 0..<pixels {
+            for x in 0..<pixels where bytes[y * pixels + x] > 24 {
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= minX else { return nil }
+        let unit = image.size.width / CGFloat(pixels)
+        return CGRect(x: CGFloat(minX) * unit, y: CGFloat(minY) * unit, width: CGFloat(maxX - minX + 1) * unit, height: CGFloat(maxY - minY + 1) * unit)
     }
 }
 
