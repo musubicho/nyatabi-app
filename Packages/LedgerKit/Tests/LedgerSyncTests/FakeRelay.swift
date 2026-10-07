@@ -41,6 +41,7 @@ final class FakeRelay: @unchecked Sendable {
     var chatHolds: [String: (device: String, turn: String)] = [:]
     var chatBlobs: [String: (mimeType: String, data: Data)] = [:]
     var chatTransfers: [String: (user: String, to: String, claimedBy: String?)] = [:]
+    var refuseChatPublish = false
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -272,6 +273,7 @@ final class FakeRelay: @unchecked Sendable {
             chatHolds[key] = (device, body["turnId"] as! String)
             return (204, Data(), [:])
         case ("POST", ["events"]):
+            if refuseChatPublish { return error(413, "PAYLOAD_TOO_LARGE") }
             let seq = (chatEvents.filter { $0.user == user }.map(\.seq).max() ?? 0) + 1
             var event: [String: Any] = ["seq": seq, "conversation": body["conversation"]!, "turnId": body["turnId"]!, "deviceId": device, "payload": body["payload"]!]
             if let to = body["toDevice"] as? String { event["toDevice"] = to }

@@ -135,7 +135,7 @@ private func localTurn(_ device: Device, _ text: String, answer: String) throws 
     #expect(transfer.deviceId == fresh.store.actorId)
     try await phone.sync.sendHistory(transfer)
     try await fresh.sync.sync()
-    #expect(try fresh.texts() == ["on device", "kept", "in cloud", "synced"])
+    #expect(try fresh.texts() == ["in cloud", "synced"])
     try await other.sync.sync()
     #expect(try other.texts() == ["in cloud", "synced"])
 }
@@ -143,13 +143,48 @@ private func localTurn(_ device: Device, _ text: String, answer: String) throws 
 @Test func onlyTheFirstDeviceSendsTheHistory() async throws {
     let relay = FakeRelay()
     let (phone, tablet, fresh) = (try Device(relay), try Device(relay), try Device(relay))
-    try localTurn(phone, "a", answer: "b")
-    try localTurn(tablet, "c", answer: "d")
+    try await turn(phone, "a", answer: "b")
+    try await phone.sync.sync()
+    try await turn(tablet, "c", answer: "d")
     let transfer = try await fresh.sync.requestHistory()
     try await phone.sync.sendHistory(transfer)
     try await tablet.sync.sendHistory(transfer)
     try await fresh.sync.sync()
     #expect(try fresh.texts() == ["a", "b"])
+}
+
+@Test func aTurnTheRelayRefusesIsSkippedAndSyncGoesOn() async throws {
+    let relay = FakeRelay()
+    let (phone, tablet) = (try Device(relay), try Device(relay))
+    try await turn(tablet, "from tablet", answer: "ok")
+    try await tablet.sync.sync()
+    try await turn(phone, "too big", answer: "refused")
+    relay.withState { $0.refuseChatPublish = true }
+    try await phone.sync.sync()
+    #expect(try phone.store.chatUploads().isEmpty)
+    #expect(try phone.texts().contains("from tablet"))
+}
+
+@Test func aTransferThatFailedIsOfferedAgain() async throws {
+    let relay = FakeRelay()
+    let (phone, fresh) = (try Device(relay), try Device(relay))
+    try await turn(phone, "hi", answer: "hello")
+    try await phone.sync.sync()
+    let transfer = try await fresh.sync.requestHistory()
+    let asked = Counter()
+    await phone.sync.onTransferRequest { _ in await asked.bump(); return true }
+    relay.withState { $0.offline = true }
+    await phone.sync.transferRequested(transfer)
+    relay.withState { $0.offline = false }
+    await phone.sync.transferRequested(transfer)
+    #expect(await asked.value == 2)
+    try await fresh.sync.sync()
+    #expect(try fresh.texts() == ["hi", "hello"])
+}
+
+private actor Counter {
+    var value = 0
+    func bump() { value += 1 }
 }
 
 @Test func parsesTransferEvents() {

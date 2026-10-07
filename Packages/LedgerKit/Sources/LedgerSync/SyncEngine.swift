@@ -203,8 +203,8 @@ public actor SyncEngine {
                     case let .removed(ledgerId):
                         // A notification may also mean sign-out or lost server state; verify actual revocation.
                         schedule(ledgerId)
-                    case let .chat(seq):
-                        if let chat, (try? store.chatCursor()).map({ seq > $0 }) ?? true { await chat.schedule() }
+                    case .chat:
+                        await chat?.schedule()
                     case let .transfer(transfer):
                         if let chat { Task { await chat.transferRequested(transfer) } }
                     }

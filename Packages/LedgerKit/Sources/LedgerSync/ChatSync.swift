@@ -54,7 +54,8 @@ public actor ChatSync {
     public func transferRequested(_ transfer: ChatTransfer) async {
         guard transfer.deviceId != store.actorId, let confirm, transfers.insert(transfer.id).inserted else { return }
         switch await confirm(transfer) {
-        case true?: try? await sendHistory(transfer)
+        case true?:
+            do { try await sendHistory(transfer) } catch { transfers.remove(transfer.id) }
         case false?: break
         case nil: transfers.remove(transfer.id)
         }
@@ -109,9 +110,11 @@ public actor ChatSync {
     }
 
     private func drain() async throws {
-        try await upload()
+        var failure: Error?
+        do { try await upload() } catch { failure = error }
         try await pull()
         try await apply()
+        if let failure { throw failure }
     }
 
     private func upload() async throws {
@@ -119,7 +122,11 @@ public actor ChatSync {
             let uploads = try store.chatUploads()
             guard !uploads.isEmpty else { return }
             for upload in uploads {
-                try await send(upload)
+                do {
+                    try await send(upload)
+                } catch let error as RelayError where error.refusesTurn {
+                    // The relay will never take this snapshot; keep it on this device instead of retrying it forever.
+                }
                 try store.chatUploaded(turnId: upload.turnId, version: upload.version)
             }
         }
@@ -143,5 +150,14 @@ public actor ChatSync {
             }
         }
         try store.applyChatInbox(unavailable: unavailable)
+    }
+}
+
+extension RelayError {
+    var refusesTurn: Bool {
+        switch self {
+        case .tooLarge, .rejected(400..<500, _): true
+        default: false
+        }
     }
 }
