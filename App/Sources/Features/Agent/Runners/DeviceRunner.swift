@@ -3,6 +3,7 @@ import Foundation
 import GRDB
 import LedgerDomain
 import LedgerPersistence
+import LedgerSync
 import UIKit
 
 @MainActor
