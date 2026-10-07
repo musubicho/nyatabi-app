@@ -12,6 +12,8 @@ public actor ChatSync {
     public let client: RelayClient
     private var running: Task<Void, Error>?
     private var queued = false
+    private var transfers: Set<String> = []
+    private var confirm: (@Sendable (ChatTransfer) async -> Bool)?
 
     public init(store: LedgerStore, client: RelayClient) {
         self.store = store
@@ -38,6 +40,43 @@ public actor ChatSync {
         } catch RelayError.rejected(409, "CHAT_BUSY") {
             throw ChatSyncError.busy
         }
+    }
+
+    public func onTransferRequest(_ confirm: @escaping @Sendable (ChatTransfer) async -> Bool) {
+        self.confirm = confirm
+    }
+
+    public func requestHistory() async throws -> ChatTransfer {
+        try await client.requestChatTransfer()
+    }
+
+    public func transferRequested(_ transfer: ChatTransfer) async {
+        guard transfer.deviceId != store.actorId, transfers.insert(transfer.id).inserted, let confirm, await confirm(transfer) else { return }
+        try? await sendHistory(transfer)
+    }
+
+    public func sendHistory(_ transfer: ChatTransfer) async throws {
+        do {
+            try await client.claimChatTransfer(transfer)
+        } catch RelayError.rejected(409, _) {
+            return
+        }
+        var after: EntityID?
+        while true {
+            let batch = try store.chatHistoryUploads(after: after, limit: 20)
+            guard let last = batch.last else { break }
+            for upload in batch { try await send(upload, to: transfer.deviceId) }
+            after = last.turnId
+        }
+        try await client.finishChatTransfer(transfer)
+    }
+
+    private func send(_ upload: ChatTurnUpload, to device: EntityID? = nil) async throws {
+        let missing = try await client.missingChatBlobs(upload.images.map(\.sha256))
+        for image in upload.images where missing.contains(image.sha256) {
+            if let data = try store.chatImageData(image) { try await client.putChatBlob(image, data: data) }
+        }
+        _ = try await client.publishChat(upload, to: device)
     }
 
     public func schedule() {
@@ -72,11 +111,7 @@ public actor ChatSync {
             let uploads = try store.chatUploads()
             guard !uploads.isEmpty else { return }
             for upload in uploads {
-                let missing = try await client.missingChatBlobs(upload.images.map(\.sha256))
-                for image in upload.images where missing.contains(image.sha256) {
-                    if let data = try store.chatImageData(image) { try await client.putChatBlob(image, data: data) }
-                }
-                _ = try await client.publishChat(upload)
+                try await send(upload)
                 try store.chatUploaded(turnId: upload.turnId, version: upload.version)
             }
         }

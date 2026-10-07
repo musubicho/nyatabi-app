@@ -114,6 +114,51 @@ private func turn(_ device: Device, _ text: String, answer: String, images: [Age
     #expect(try store.chatUploads().isEmpty)
 }
 
+private func localTurn(_ device: Device, _ text: String, answer: String) throws {
+    let prepared = try device.store.beginAgentRun(conversationId: try device.home, text: text)
+    let input = try JSONSerialization.jsonObject(with: Data(try #require(prepared.inputJSON).utf8)) as! [String: Any]
+    try device.store.checkpointAgentMessage(conversationId: prepared.run.conversationId, runId: prepared.run.id, id: input["id"] as! String,
+                                            payload: String(decoding: try JSONSerialization.data(withJSONObject: input["message"]!), as: UTF8.self))
+    try device.store.checkpointAgentMessage(conversationId: prepared.run.conversationId, runId: prepared.run.id, id: prepared.run.id.description + ":1", payload: reply(answer))
+    try device.store.finishAgentRun(conversationId: prepared.run.conversationId, runId: prepared.run.id, status: .complete)
+}
+
+@Test func historyMovesToANewDeviceOfTheAccount() async throws {
+    let relay = FakeRelay()
+    let (phone, other) = (try Device(relay), try Device(relay))
+    try localTurn(phone, "on device", answer: "kept")
+    try await turn(phone, "in cloud", answer: "synced")
+    try await phone.sync.sync()
+    try await other.sync.sync()
+    let fresh = try Device(relay)
+    let transfer = try await fresh.sync.requestHistory()
+    #expect(transfer.deviceId == fresh.store.actorId)
+    try await phone.sync.sendHistory(transfer)
+    try await fresh.sync.sync()
+    #expect(try fresh.texts() == ["on device", "kept", "in cloud", "synced"])
+    try await other.sync.sync()
+    #expect(try other.texts() == ["in cloud", "synced"])
+}
+
+@Test func onlyTheFirstDeviceSendsTheHistory() async throws {
+    let relay = FakeRelay()
+    let (phone, tablet, fresh) = (try Device(relay), try Device(relay), try Device(relay))
+    try localTurn(phone, "a", answer: "b")
+    try localTurn(tablet, "c", answer: "d")
+    let transfer = try await fresh.sync.requestHistory()
+    try await phone.sync.sendHistory(transfer)
+    try await tablet.sync.sendHistory(transfer)
+    try await fresh.sync.sync()
+    #expect(try fresh.texts() == ["a", "b"])
+}
+
+@Test func parsesTransferEvents() {
+    var parser = SyncEventParser()
+    let device = EntityID()
+    #expect(parser.feed("event: transfer") == nil)
+    #expect(parser.feed(#"data: {"id":"t1","deviceId":"\#(device.description)"}"#) == .transfer(ChatTransfer(id: "t1", deviceId: device)))
+}
+
 @Test func parsesChatEvents() {
     var parser = SyncEventParser()
     #expect(parser.feed("event: chat") == nil)

@@ -13,9 +13,10 @@ extension RelayClient {
         _ = try await load("POST", "chat/claims", body: body, token: try await token())
     }
 
-    public func publishChat(_ upload: ChatTurnUpload) async throws -> Int64 {
-        let body = try JSONSerialization.data(withJSONObject: ["conversation": upload.conversation, "turnId": upload.turnId.description,
-                                                               "payload": JSONSerialization.jsonObject(with: upload.payload)])
+    public func publishChat(_ upload: ChatTurnUpload, to device: EntityID? = nil) async throws -> Int64 {
+        var fields: [String: Any] = ["conversation": upload.conversation, "turnId": upload.turnId.description, "payload": try JSONSerialization.jsonObject(with: upload.payload)]
+        if let device { fields["toDevice"] = device.description }
+        let body = try JSONSerialization.data(withJSONObject: fields)
         struct Published: Decodable { var seq: Int64 }
         return try await request("POST", "chat/events", body: body, token: try await token(), as: Published.self).value.seq
     }
@@ -30,6 +31,19 @@ extension RelayClient {
             return ChatIncoming(seq: seq, conversation: conversation, turnId: turnId, deviceId: deviceId, payload: try JSONSerialization.data(withJSONObject: payload))
         }
         return ChatPage(events: events, hasMore: page["hasMore"] as? Bool ?? false)
+    }
+
+    public func requestChatTransfer() async throws -> ChatTransfer {
+        struct Requested: Decodable { var id: String }
+        return ChatTransfer(id: try await request("POST", "chat/transfers", body: Data("{}".utf8), token: try await token(), as: Requested.self).value.id, deviceId: actorId)
+    }
+
+    public func claimChatTransfer(_ transfer: ChatTransfer) async throws {
+        _ = try await load("POST", "chat/transfers/\(transfer.id)/claim", body: Data("{}".utf8), token: try await token())
+    }
+
+    public func finishChatTransfer(_ transfer: ChatTransfer) async throws {
+        _ = try await load("POST", "chat/transfers/\(transfer.id)/finish", body: Data("{}".utf8), token: try await token())
     }
 
     public func ackChat(seq: Int64) async throws {

@@ -40,6 +40,7 @@ final class FakeRelay: @unchecked Sendable {
     var chatCursors: [String: Int64] = [:]
     var chatHolds: [String: (device: String, turn: String)] = [:]
     var chatBlobs: [String: (mimeType: String, data: Data)] = [:]
+    var chatTransfers: [String: (user: String, to: String, claimedBy: String?)] = [:]
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -272,13 +273,27 @@ final class FakeRelay: @unchecked Sendable {
             return (204, Data(), [:])
         case ("POST", ["events"]):
             let seq = (chatEvents.filter { $0.user == user }.map(\.seq).max() ?? 0) + 1
-            chatEvents.append((user, seq, ["seq": seq, "conversation": body["conversation"]!, "turnId": body["turnId"]!, "deviceId": device, "payload": body["payload"]!]))
+            var event: [String: Any] = ["seq": seq, "conversation": body["conversation"]!, "turnId": body["turnId"]!, "deviceId": device, "payload": body["payload"]!]
+            if let to = body["toDevice"] as? String { event["toDevice"] = to }
+            chatEvents.append((user, seq, event))
             let key = "\(user)/\(body["conversation"] as! String)"
             if chatHolds[key]?.device == device, chatHolds[key]?.turn == body["turnId"] as? String { chatHolds[key] = nil }
             return ok(200, ["seq": seq])
         case ("GET", ["events"]):
             let after = Int64(URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "after" }?.value ?? "0") ?? 0
-            return ok(200, ["events": chatEvents.filter { $0.user == user && $0.seq > after }.map(\.event), "hasMore": false])
+            let visible = chatEvents.filter { $0.user == user && $0.seq > after && ($0.event["toDevice"] as? String).map { $0 == device } != false }
+            return ok(200, ["events": visible.map { $0.event.filter { $0.key != "toDevice" } }, "hasMore": false])
+        case ("POST", ["transfers"]):
+            let id = UUID().uuidString.lowercased()
+            chatTransfers[id] = (user, device, nil)
+            return ok(200, ["id": id])
+        case ("POST", let path) where path.count == 3 && path[0] == "transfers" && path[2] == "claim":
+            guard let transfer = chatTransfers[path[1]], transfer.user == user else { return error(404, "NOT_FOUND") }
+            if let claimed = transfer.claimedBy, claimed != device { return error(409, "CHAT_BUSY") }
+            chatTransfers[path[1]]?.claimedBy = device
+            return (204, Data(), [:])
+        case ("POST", let path) where path.count == 3 && path[0] == "transfers" && path[2] == "finish":
+            return (204, Data(), [:])
         case ("POST", ["cursor"]):
             chatCursors[device] = max(chatCursors[device] ?? 0, (body["seq"] as! NSNumber).int64Value)
             return (204, Data(), [:])

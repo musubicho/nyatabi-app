@@ -205,6 +205,8 @@ public actor SyncEngine {
                         schedule(ledgerId)
                     case let .chat(seq):
                         if let chat, (try? store.chatCursor()).map({ seq > $0 }) ?? true { await chat.schedule() }
+                    case let .transfer(transfer):
+                        if let chat { Task { await chat.transferRequested(transfer) } }
                     }
                 }
             } catch RelayError.identityLost {
