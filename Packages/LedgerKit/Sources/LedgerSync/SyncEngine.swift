@@ -12,6 +12,7 @@ public actor SyncEngine {
 
     public let store: LedgerStore
     public let client: RelayClient
+    let chat: ChatSync?
     let pageSize: Int
     public private(set) var status: Status = .idle
     private var running: Set<EntityID> = []
@@ -23,9 +24,10 @@ public actor SyncEngine {
     private var jobs: [EntityID: Task<Void, Never>] = [:]
     private var retries: [EntityID: Task<Void, Never>] = [:]
 
-    public init(store: LedgerStore, client: RelayClient, pageSize: Int = 500) {
+    public init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil, pageSize: Int = 500) {
         self.store = store
         self.client = client
+        self.chat = chat
         self.pageSize = pageSize
     }
 
@@ -200,6 +202,8 @@ public actor SyncEngine {
                     case let .removed(ledgerId):
                         // A notification may also mean sign-out or lost server state; verify actual revocation.
                         schedule(ledgerId)
+                    case let .chat(seq):
+                        if let chat, (try? store.chatCursor()).map({ seq > $0 }) ?? true { await chat.schedule() }
                     }
                 }
             } catch RelayError.identityLost {

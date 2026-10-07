@@ -36,6 +36,10 @@ final class FakeRelay: @unchecked Sendable {
     var cardActions: [String] = []
     var importReply: (_ conversation: [String: Any]) -> (Int, String?) = { _ in (200, nil) }
     private var agentConversations: [String: [String: Any]] = [:]
+    var chatEvents: [(user: String, seq: Int64, event: [String: Any])] = []
+    var chatCursors: [String: Int64] = [:]
+    var chatHolds: [String: (device: String, turn: String)] = [:]
+    var chatBlobs: [String: (mimeType: String, data: Data)] = [:]
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -109,6 +113,7 @@ final class FakeRelay: @unchecked Sendable {
                 return (204, Data(), [:])
             default: break
             }
+            if parts.count >= 3, parts[1] == "chat" { return try handleChat(method, parts, body, request, device: device) }
             if method == "POST", parts.count == 4, parts[1] == "invites", parts[3] == "redeem" {
                 guard let ledger = invites[parts[2]] else { return error(410, "INVITE_GONE") }
                 members[ledger, default: [:]][principal(device)] = true
@@ -249,6 +254,45 @@ final class FakeRelay: @unchecked Sendable {
                 "imageCredits": 100,
                 "storage": ["used": 64_200_000, "limit": pro ? 1_000_000_000 : 100_000_000],
                 "appAccountToken": "7a1f3c2e-0000-4000-8000-\(String(user.utf8.reduce(0) { $0 &+ Int($1) }, radix: 16).padding(toLength: 12, withPad: "0", startingAt: 0))"]
+    }
+
+    func bind(_ actor: EntityID, to user: String) { withState { $0.owners[actor.description] = user } }
+
+    private func handleChat(_ method: String, _ parts: [String], _ body: [String: Any], _ request: URLRequest, device: String) throws -> (Int, Data, [String: String]) {
+        guard let user = owners[device] else { return error(403, "DEVICE_UNBOUND") }
+        switch (method, Array(parts.dropFirst(2))) {
+        case ("POST", ["claims"]):
+            let key = "\(user)/\(body["conversation"] as! String)"
+            if let hold = chatHolds[key], hold.device != device { return error(409, "CHAT_BUSY") }
+            let cursor = chatCursors[device] ?? 0
+            if chatEvents.contains(where: { $0.user == user && $0.seq > cursor && $0.event["conversation"] as? String == body["conversation"] as? String && $0.event["deviceId"] as? String != device }) {
+                return error(409, "CHAT_STALE")
+            }
+            chatHolds[key] = (device, body["turnId"] as! String)
+            return (204, Data(), [:])
+        case ("POST", ["events"]):
+            let seq = (chatEvents.filter { $0.user == user }.map(\.seq).max() ?? 0) + 1
+            chatEvents.append((user, seq, ["seq": seq, "conversation": body["conversation"]!, "turnId": body["turnId"]!, "deviceId": device, "payload": body["payload"]!]))
+            let key = "\(user)/\(body["conversation"] as! String)"
+            if chatHolds[key]?.device == device, chatHolds[key]?.turn == body["turnId"] as? String { chatHolds[key] = nil }
+            return ok(200, ["seq": seq])
+        case ("GET", ["events"]):
+            let after = Int64(URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "after" }?.value ?? "0") ?? 0
+            return ok(200, ["events": chatEvents.filter { $0.user == user && $0.seq > after }.map(\.event), "hasMore": false])
+        case ("POST", ["cursor"]):
+            chatCursors[device] = max(chatCursors[device] ?? 0, (body["seq"] as! NSNumber).int64Value)
+            return (204, Data(), [:])
+        case ("POST", ["blobs", "missing"]):
+            return ok(200, ["missing": (body["sha256"] as! [String]).filter { chatBlobs["\(user)/\($0)"] == nil }])
+        case ("PUT", let path) where path.count == 2 && path[0] == "blobs":
+            chatBlobs["\(user)/\(path[1])"] = (request.value(forHTTPHeaderField: "Content-Type") ?? "", request.httpBody ?? Data())
+            return (204, Data(), [:])
+        case ("GET", let path) where path.count == 2 && path[0] == "blobs":
+            guard let blob = chatBlobs["\(user)/\(path[1])"] else { return error(404, "NOT_FOUND") }
+            return (200, blob.data, ["Content-Type": blob.mimeType])
+        default:
+            return error(404, "NOT_FOUND")
+        }
     }
 
     private func principal(_ device: String) -> String { owners[device].map { "user:\($0)" } ?? device }

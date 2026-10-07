@@ -263,3 +263,16 @@ private func transcriptIds(_ store: LedgerStore, _ conversation: EntityID) throw
     #expect(try tablet.writer.read { try Message.fetchOne($0, key: turn.description) }?.text == "hi")
     #expect(try tablet.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM chatInbox") } == 0)
 }
+
+@Test func receivingAdvancesTheCursorPastOwnEvents() throws {
+    let (phone, tablet, relay) = (try LedgerStore.inMemory(), try LedgerStore.inMemory(), Relay())
+    try cloudTurn(phone, try phone.openConversation(scope: .home).id, "hi", reply: "hello")
+    let events = try relay.events(from: phone)
+    #expect(try phone.chatCursor() == 0)
+    try phone.receiveChat(events)
+    try tablet.receiveChat(events)
+    #expect(try phone.chatCursor() == 1)
+    #expect(try tablet.chatCursor() == 1)
+    try tablet.receiveChat([])
+    #expect(try tablet.chatCursor() == 1)
+}

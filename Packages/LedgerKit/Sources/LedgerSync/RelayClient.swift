@@ -377,7 +377,7 @@ public final class RelayClient: Sendable {
         return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode)
     }
 
-    func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?) async throws -> (Data, HTTPURLResponse) {
+    func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
         if isSandbox { throw RelayError.sandbox }
         var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
@@ -386,7 +386,7 @@ public final class RelayClient: Sendable {
         request.httpBody = body
         // Better Auth rejects cookie-bearing POSTs without an Origin header, and every call here authenticates with a bearer token.
         request.httpShouldHandleCookies = false
-        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if body != nil { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let data: Data
         let response: URLResponse

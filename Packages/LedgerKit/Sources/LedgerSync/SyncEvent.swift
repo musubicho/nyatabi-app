@@ -4,6 +4,7 @@ import LedgerDomain
 public enum SyncEvent: Hashable, Sendable {
     case seq(ledgerId: EntityID, seq: Int64)
     case removed(ledgerId: EntityID)
+    case chat(seq: Int64)
 }
 
 struct SyncEventParser {
@@ -16,11 +17,12 @@ struct SyncEventParser {
         }
         guard line.hasPrefix("data:"), let name = event else { return nil }
         event = nil
-        struct Payload: Decodable { var ledgerId: EntityID; var seq: Int64? }
+        struct Payload: Decodable { var ledgerId: EntityID?; var seq: Int64? }
         guard let payload = try? JSONDecoder().decode(Payload.self, from: Data(line.dropFirst(5).trimmingCharacters(in: .whitespaces).utf8)) else { return nil }
         switch name {
-        case "seq": return payload.seq.map { .seq(ledgerId: payload.ledgerId, seq: $0) }
-        case "removed": return .removed(ledgerId: payload.ledgerId)
+        case "seq": return payload.ledgerId.flatMap { ledgerId in payload.seq.map { .seq(ledgerId: ledgerId, seq: $0) } }
+        case "removed": return payload.ledgerId.map { .removed(ledgerId: $0) }
+        case "chat": return payload.seq.map { .chat(seq: $0) }
         default: return nil
         }
     }

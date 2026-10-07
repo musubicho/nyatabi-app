@@ -120,6 +120,15 @@ extension LedgerStore {
         }
     }
 
+    public func observeChatUploads() -> ValueObservation<ValueReducers.RemoveDuplicates<ValueReducers.Fetch<Int>>> {
+        ValueObservation.tracking { db in
+            try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM chatTurn t WHERE t.version > t.uploaded
+                AND NOT EXISTS (SELECT 1 FROM agentRun r WHERE r.userMessageId = t.messageId AND r.status = 'running')
+                """) ?? 0
+        }.removeDuplicates()
+    }
+
     public func chatUploaded(turnId: EntityID, version: Int) throws {
         try writer.write { db in
             try db.execute(sql: "UPDATE chatTurn SET uploaded = MAX(uploaded, ?) WHERE messageId = ?", arguments: [version, turnId.description])
@@ -131,9 +140,16 @@ extension LedgerStore {
         return try writer.read { try MessageImageFile.read($0, directory, id: image.id.description) }
     }
 
+    public func chatCursor() throws -> Int64 {
+        try writer.read { try Int64.fetchOne($0, sql: "SELECT seq FROM chatCursor WHERE id = 1") ?? 0 }
+    }
+
     public func receiveChat(_ events: [ChatIncoming]) throws {
         let now = clock()
         try writer.write { db in
+            if let last = events.map(\.seq).max() {
+                try db.execute(sql: "UPDATE chatCursor SET seq = MAX(seq, ?) WHERE id = 1", arguments: [last])
+            }
             for event in events where event.deviceId != actorId {
                 try db.execute(sql: "INSERT OR IGNORE INTO chatInbox (seq, conversation, turnId, payload, receivedAt) VALUES (?, ?, ?, ?, ?)",
                                arguments: [event.seq, event.conversation, event.turnId.description, String(decoding: event.payload, as: UTF8.self), now])
