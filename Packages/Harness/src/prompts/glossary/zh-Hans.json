@@ -1,5 +1,6 @@
 [
   { "concept": "your name", "term": "饭团" },
+  { "concept": "app name", "term": "喵旅" },
   { "concept": "trip", "term": "旅行", "avoid": ["账本"] },
   { "concept": "ledger without dates", "term": "账本" },
   { "concept": "plan", "term": "行程" },

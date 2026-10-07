@@ -1,5 +1,6 @@
 [
   { "concept": "your name", "term": "Musubi" },
+  { "concept": "app name", "term": "Nyatabi" },
   { "concept": "trip", "term": "trip", "avoid": ["ledger"] },
   { "concept": "ledger without dates", "term": "ledger" },
   { "concept": "plan", "term": "plan" },

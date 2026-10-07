@@ -21,7 +21,7 @@ test('chat prompts ask for texting-style replies split by <next/>', () => {
 });
 
 test('the glossary follows the reply language and stays out of the system prompt', () => {
-  assert.match(userContext({ locale: 'zh-Hans-CN', timeZone: 'Asia/Shanghai' }), /<glossary>\nyour name: 饭团\ntrip: 旅行 \(never 账本\)/);
+  assert.match(userContext({ locale: 'zh-Hans-CN', timeZone: 'Asia/Shanghai' }), /<glossary>\nyour name: 饭团\napp name: 喵旅\ntrip: 旅行 \(never 账本\)/);
   assert.match(userContext({ locale: 'zh-CN', timeZone: 'Asia/Shanghai' }), /your name: 饭团/);
   assert.doesNotMatch(userContext({ locale: 'zh-Hant-TW', timeZone: 'Asia/Taipei' }), /<glossary>/);
   assert.match(userContext({ locale: 'en-US', timeZone: 'America/New_York' }), /<glossary>\nyour name: Musubi\n/);

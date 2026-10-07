@@ -1,5 +1,6 @@
 [
   { "concept": "your name", "term": "むすび" },
+  { "concept": "app name", "term": "にゃ旅" },
   { "concept": "trip", "term": "旅行", "avoid": ["帳簿"] },
   { "concept": "ledger without dates", "term": "帳簿" },
   { "concept": "plan", "term": "予定" },

@@ -47,7 +47,7 @@
           {
             "content" : [
               {
-                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                 "type" : "text"
               }
             ],
@@ -63,7 +63,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
+                  "text" : "<user_context>\n<response_language>en-JP</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Tokyo</timezone>\n</user_context>",
                   "type" : "text"
                 }
               ],
