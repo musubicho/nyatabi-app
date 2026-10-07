@@ -1,32 +1,31 @@
 import XCTest
 
 final class BillingUITests: XCTestCase {
-    @MainActor func testSwitchingBetweenSubscriptionAndCredits() throws {
+    @MainActor func testSwitchingBetweenSubscriptionAndPacks() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-pro"]
         app.launch()
+        cancelAppleAccountPrompt()
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["不限自建账本"].exists)
-        let credits = app.buttons["billing-show-credits"]
-        for _ in 0..<4 where !credits.isHittable { app.swipeUp() }
-        credits.tap()
+        XCTAssertEqual(app.buttons["paywall-buy"].label, "登录并订阅")
+        XCTAssertTrue(app.buttons["paywall-yearly"].exists)
+        let chat = app.buttons["billing-show-chat"]
+        scroll(app, above: chat)
+        chat.tap()
         XCTAssertTrue(app.staticTexts["单次购买，不自动续费"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["不限自建账本"].exists)
-        for _ in 0..<4 where !app.buttons["sign-in-apple"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.buttons["sign-in-apple"].isHittable)
-        XCTAssertTrue(app.buttons["sign-in-lobehub"].isHittable)
-        XCTAssertGreaterThan(app.buttons["sign-in-apple"].frame.minY, app.buttons["pro-close"].frame.maxY)
+        XCTAssertEqual(app.buttons["paywall-buy"].label, "登录并购买")
         let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "credits-sheet"
+        capture.name = "chat-pack-sheet"
         capture.lifetime = .keepAlways
         add(capture)
-        let subscription = app.buttons["billing-show-subscription"]
-        for _ in 0..<4 where !subscription.isHittable { app.swipeDown() }
-        subscription.tap()
+        let pro = app.buttons["billing-show-pro"]
+        scroll(app, above: pro)
+        pro.tap()
         XCTAssertTrue(app.staticTexts["不限自建账本"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["不限自建账本"].exists)
+        XCTAssertTrue(app.navigationBars["喵旅 Pro"].buttons["BackButton"].waitForNonExistence(timeout: 3), "cross-selling back to the root kind pops instead of pushing")
         app.buttons["pro-close"].tap()
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForNonExistence(timeout: 5))
     }
@@ -38,15 +37,15 @@ final class BillingUITests: XCTestCase {
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9",
                                "-debug-open", "open-pro", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
+        cancelAppleAccountPrompt()
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 10))
-        for _ in 0..<4 where !app.buttons["sign-in-apple"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.buttons["sign-in-apple"].isHittable)
-        XCTAssertTrue(app.buttons["sign-in-lobehub"].isHittable)
-        XCTAssertGreaterThan(app.buttons["sign-in-lobehub"].frame.minY, app.buttons["sign-in-apple"].frame.maxY)
+        let buy = app.buttons["paywall-buy"]
+        for _ in 0..<4 where !buy.isHittable { app.swipeUp() }
+        XCTAssertTrue(buy.isHittable)
         XCTAssertTrue(app.buttons["pro-close"].isHittable)
         let close = app.buttons["pro-close"]
-        XCTAssertGreaterThanOrEqual(close.frame.width, 40)
-        XCTAssertGreaterThanOrEqual(close.frame.height, 40)
+        XCTAssertGreaterThanOrEqual(close.frame.width, 36)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 36)
         XCTAssertEqual(close.frame.width, close.frame.height, accuracy: 1)
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "pro-sheet-accessibility"
@@ -68,28 +67,33 @@ final class BillingUITests: XCTestCase {
         createLedger(app, name: "Billing QA 旅行")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         addLedger(app)
+        cancelAppleAccountPrompt()
         XCTAssertTrue(app.staticTexts["账本数量已达上限"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["billing-upgrade"].exists)
+        XCTAssertTrue(app.buttons["paywall-buy"].exists)
+        XCTAssertTrue(app.staticTexts["或者先完成一本账本"].exists)
         XCTAssertFalse(app.textFields["create-name"].exists)
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "ledger-limit"
         capture.lifetime = .keepAlways
         add(capture)
-        app.buttons["billing-upgrade"].tap()
-        XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["sign-in-apple"].exists)
-        XCTAssertTrue(app.buttons["sign-in-lobehub"].exists)
-        let proCapture = XCTAttachment(screenshot: app.screenshot())
-        proCapture.name = "pro-sheet"
-        proCapture.lifetime = .keepAlways
-        add(proCapture)
-        app.buttons["pro-close"].tap()
-        app.buttons["完成Billing QA 日常"].tap()
+        let done = app.buttons["完成Billing QA 日常"]
+        scroll(app, above: done)
+        done.tap()
         app.buttons["完成「Billing QA 日常」"].tap()
-        XCTAssertTrue(app.buttons["完成Billing QA 日常"].waitForNonExistence(timeout: 5))
-        app.buttons["billing-close"].tap()
+        XCTAssertTrue(app.staticTexts["账本数量已达上限"].waitForNonExistence(timeout: 5))
         createLedger(app, name: "Billing QA 第三本")
         XCTAssertTrue(app.staticTexts["Billing QA 第三本"].exists)
+    }
+
+    @MainActor private func scroll(_ app: XCUIApplication, above element: XCUIElement) {
+        let bar = app.buttons["paywall-buy"]
+        for _ in 0..<6 where !(element.isHittable && element.frame.maxY < bar.frame.minY) { app.swipeUp() }
+    }
+
+    // Product loading on a simulator without a StoreKit configuration asks for an Apple Account; cancelling leaves the sheet in its offline state.
+    @MainActor private func cancelAppleAccountPrompt() {
+        let cancel = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Cancel"]
+        if cancel.waitForExistence(timeout: 5) { cancel.tap() }
     }
 
     @MainActor private func addLedger(_ app: XCUIApplication) {

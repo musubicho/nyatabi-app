@@ -7,9 +7,18 @@ import StoreKit
 @MainActor @Observable
 final class BillingModel {
     static let shared = BillingModel()
-    static let productIds = ["dev.innei.musubicho.pro.monthly", "dev.innei.musubicho.pro.yearly"]
+    static let monthlyProductId = "dev.innei.musubicho.pro.monthly"
+    static let yearlyProductId = "dev.innei.musubicho.pro.yearly"
+    static let productIds = [monthlyProductId, yearlyProductId]
     static let creditProductId = "dev.innei.musubicho.credits.images100"
     static let chatCreditProductId = "dev.innei.musubicho.credits.chat"
+    static let allProductIds = [monthlyProductId, yearlyProductId, creditProductId, chatCreditProductId]
+
+    enum PurchaseOutcome: Equatable { case purchased(skipped: Bool), paidNotRecorded, pending, cancelled, failed(String) }
+
+    private(set) var products: [String: Product] = [:]
+    private(set) var productsFailed = false
+    private(set) var purchasing = false
 
     private static let cacheKey = "billing.status"
     private(set) var status: BillingStatus? = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? JSONDecoder().decode(BillingStatus.self, from: $0) }
@@ -76,6 +85,56 @@ final class BillingModel {
             message = error.localizedDescription
         }
         return nil
+    }
+
+    static func incomplete(_ ids: some Collection<String>) -> Bool {
+        !Set(allProductIds).isSubset(of: Set(ids))
+    }
+
+    func loadProducts() async {
+        guard Self.incomplete(products.keys) else { return }
+        productsFailed = false
+        do {
+            products = Dictionary(uniqueKeysWithValues: try await Product.products(for: Self.allProductIds).map { ($0.id, $0) })
+            productsFailed = Self.incomplete(products.keys)
+        } catch {
+            productsFailed = true
+        }
+    }
+
+    func purchase(_ product: Product) async -> PurchaseOutcome {
+        guard !purchasing else { return .cancelled }
+        purchasing = true
+        defer { purchasing = false }
+        if status == nil { await refresh() }
+        guard let token = status?.appAccountToken else { return .failed(message ?? String(localized: "Couldn't reach Nyatabi. Try again in a moment.")) }
+        return await perform(product, token: token)
+    }
+
+    func purchase(_ product: Product, token: UUID) async -> PurchaseOutcome {
+        guard !purchasing else { return .cancelled }
+        purchasing = true
+        defer { purchasing = false }
+        return await perform(product, token: token)
+    }
+
+    private func perform(_ product: Product, token: UUID) async -> PurchaseOutcome {
+        do {
+            switch try await product.purchase(options: [.appAccountToken(token)]) {
+            case .success(let result):
+                guard case .verified = result else { return .failed(String(localized: "Apple couldn't verify this purchase.")) }
+                guard let recorded = await record(result) else { return .paidNotRecorded }
+                return .purchased(skipped: recorded.sandboxPurchaseSkipped)
+            case .pending:
+                return .pending
+            case .userCancelled:
+                return .cancelled
+            @unknown default:
+                return .cancelled
+            }
+        } catch {
+            return .failed(error.localizedDescription)
+        }
     }
 
     func restore() async {

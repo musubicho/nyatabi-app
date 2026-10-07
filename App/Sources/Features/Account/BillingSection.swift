@@ -6,7 +6,7 @@ struct BillingSection: View {
     @State private var model = BillingModel.shared
     @State private var showsStore = false
     @State private var managesSubscription = false
-    @State private var purchase: ProStoreView.Purchase = .pro
+    @State private var purchase: PaywallPage = .pro
     var showsHeader = true
     var showsCloudUsage = true
     var onShowMemory: () -> Void
@@ -31,7 +31,7 @@ struct BillingSection: View {
                 LabeledContent(status.plan == .pro ? "Photo recognitions left this period" : "Photo recognitions left today", value: String(localized: "\(status.images.remaining) of \(status.images.limit)"))
                 Text("Resets \(status.images.resetsAt.formatted(.dateTime.month().day().hour().minute()))")
                     .font(.footnote).foregroundStyle(.secondary)
-                Button { purchase = .credits; showsStore = true } label: {
+                Button { purchase = .images; showsStore = true } label: {
                     TileRow(String(localized: "Buy More Recognitions"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "viewfinder", color: .kin, chevron: true) {
                         Text("\(status.imageCredits) photos").monospacedDigit()
                     }
@@ -71,7 +71,7 @@ struct BillingSection: View {
             await model.refresh()
             ledgerCount = (try? AppServices.store.ownedActiveLedgers().count) ?? 0
         }
-        .sheet(isPresented: $showsStore) { ProStoreView(purchase: purchase) }
+        .sheet(isPresented: $showsStore) { PaywallSheet(context: .settings(purchase)) }
         .manageSubscriptionsSheet(isPresented: $managesSubscription)
     }
 }

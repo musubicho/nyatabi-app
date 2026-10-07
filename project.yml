@@ -228,6 +228,7 @@ schemes:
         Nyatabi: all
     run:
       config: Debug
+      storeKitConfiguration: App/Tests/Nyatabi.storekit
       preActions:
         - *agent-runtime
     test:

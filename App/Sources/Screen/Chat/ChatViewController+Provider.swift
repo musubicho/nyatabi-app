@@ -9,7 +9,7 @@ extension ChatViewController {
     func openNotice() {
         if editingMessage != nil { return endEdit() }
         if quotaExceeded {
-            present(UIHostingController(rootView: ProStoreView(purchase: composer.attachments.isEmpty ? .chat : .credits) { [weak self] in
+            present(UIHostingController(rootView: PaywallSheet(context: paywallContext) { [weak self] in
                 self?.session.cloud?.clearQuota()
                 self?.setNeedsUpdateProperties()
             }), animated: true)
@@ -33,6 +33,15 @@ extension ChatViewController {
         }
         return (session.cloud?.quota?.resetsAt ?? .distantPast) > Date()
             || (status.map { $0.resetsAt > Date() && $0.percentUsed >= 100 && $0.chatCredits == 0 } ?? false)
+    }
+
+    var paywallContext: PaywallContext {
+        let status = BillingModel.shared.status
+        if composer.attachments.isEmpty {
+            return .chatQuota(pro: session.cloud?.quota?.isPro ?? (status?.plan == .pro), resetsAt: session.cloud?.quota?.resetsAt ?? status?.resetsAt)
+        }
+        let quota = session.cloud?.imageQuota
+        return .imageQuota(pro: quota?.isPro ?? BillingModel.shared.isPro, resetsAt: quota?.resetsAt ?? status?.images.resetsAt)
     }
 
     var quotaNotice: String? {

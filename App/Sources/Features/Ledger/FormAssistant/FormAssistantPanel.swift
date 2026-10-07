@@ -93,7 +93,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         .background(Color.pageBackground.opacity(showsHeader ? 0 : 1))
         .overlay(alignment: .topLeading) { flyingBubble }
         .coordinateSpace(.named(Self.space))
-        .sheet(isPresented: $showsStore) { ProStoreView(purchase: assistant.offersImageCredits ? .credits : .pro) }
+        .sheet(isPresented: $showsStore) { PaywallSheet(context: assistant.offersImageCredits ? .imageQuota(pro: BillingModel.shared.isPro, resetsAt: BillingModel.shared.status?.images.resetsAt) : .settings(.pro)) }
         .onChange(of: assistant.messages.count) { old, new in
             guard new > old, flight == nil, !expanded else { return }
             expand()

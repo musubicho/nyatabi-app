@@ -55,7 +55,7 @@ struct FootprintSettingsView: View {
             .listRowBackground(Color.cardBackground)
         }
         .settingsStyle()
-        .sheet(isPresented: $showingStore) { ProStoreView() }
+        .sheet(isPresented: $showingStore) { PaywallSheet(context: .settings(.pro)) }
         .confirmationDialog("Clear all footprints on this iPhone?", isPresented: $confirmingClear, titleVisibility: .visible) {
             Button("Clear All Footprints", role: .destructive) { recorder.clearAll() }
         }

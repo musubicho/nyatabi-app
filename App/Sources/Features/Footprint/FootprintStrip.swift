@@ -27,7 +27,7 @@ struct FootprintStrip: View {
             }
             .padding(.horizontal, Spacing.m).padding(.vertical, 10)
             .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .sheet(isPresented: $showingStore) { ProStoreView() }
+            .sheet(isPresented: $showingStore) { PaywallSheet(context: .settings(.pro)) }
             .sheet(isPresented: $showingIntro) {
                 FootprintPermissionView(ledger: ledger) { showingIntro = false }
                     .presentationBackground(Color.pageBackground)

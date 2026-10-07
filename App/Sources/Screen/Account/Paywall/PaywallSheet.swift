@@ -1,0 +1,107 @@
+import StoreKit
+import SwiftUI
+
+private enum PaywallRoute: Hashable { case page(PaywallPage), signIn }
+
+struct PaywallSheet: View {
+    var context: PaywallContext
+    var onFinish: () -> Void = {}
+    @Environment(\.dismiss) private var dismiss
+    @State private var model = BillingModel.shared
+    @State private var account = AccountModel.shared
+    @State private var path: [PaywallRoute] = []
+    @State private var stamped: PaywallPage?
+    @State private var notice: PaywallNotice?
+    @State private var waiting: (product: Product, page: PaywallPage)?
+    @State private var finished = false
+    @State private var restoring = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            page(context.page, context: context)
+                .navigationDestination(for: PaywallRoute.self) { route in
+                    switch route {
+                    case .page(let page): self.page(page, context: nil)
+                    case .signIn: PaywallSignIn()
+                    }
+                }
+        }
+        .onDisappear { if finished { onFinish() } }
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(model.purchasing || stamped != nil)
+        .task {
+            model.start()
+            await model.loadProducts()
+            if account.isSignedIn { await model.refresh() }
+        }
+        .onChange(of: account.isSignedIn) { _, signedIn in
+            guard signedIn, let waiting else { return }
+            self.waiting = nil
+            path.removeAll { $0 == .signIn }
+            Task {
+                await model.refresh()
+                guard waiting.page.stillWanted(isPro: model.isPro) else { return }
+                buy(waiting.product, on: waiting.page)
+            }
+        }
+    }
+
+    private func page(_ page: PaywallPage, context: PaywallContext?) -> some View {
+        PaywallPageView(page: page, context: context, stamped: stamped == page, notice: notice, restoring: restoring,
+                        onCrossSell: { crossSell(from: page) },
+                        onBuy: { buy($0, on: page) },
+                        onRestore: restore,
+                        onLedgerDone: { finish(unlocked: true) })
+    }
+
+    private func crossSell(from page: PaywallPage) {
+        guard let target = page.crossSell(lobeHub: AISource.current == .lobehub) else { return }
+        if target == context.page, !path.isEmpty { path.removeLast() } else { path.append(.page(target)) }
+    }
+
+    private func finish(unlocked: Bool) {
+        finished = unlocked
+        dismiss()
+    }
+
+    private func restore() {
+        notice = nil
+        guard account.isSignedIn else { return path.append(.signIn) }
+        restoring = true
+        Task {
+            await model.restore()
+            restoring = false
+            notice = model.message.map { PaywallNotice(text: $0, isError: true) }
+                ?? PaywallNotice(text: String(localized: "Purchases restored."), isError: false)
+        }
+    }
+
+    private func buy(_ product: Product, on page: PaywallPage) {
+        notice = nil
+        guard account.isSignedIn else {
+            waiting = (product, page)
+            path.append(.signIn)
+            return
+        }
+        Task {
+            switch await model.purchase(product) {
+            case .purchased(skipped: true):
+                dismiss()
+                Toast.show(String(localized: "TestFlight test purchase"),
+                           detail: String(localized: "This account isn't on the test purchase allowlist. No benefits were added."))
+            case .purchased:
+                stamped = page
+                try? await Task.sleep(for: .seconds(1.1))
+                finish(unlocked: context.unlocks(page))
+            case .paidNotRecorded:
+                notice = PaywallNotice(text: String(localized: "Payment received. It will be added once Nyatabi is reachable."), isError: false, blocksBuying: true)
+            case .pending:
+                notice = PaywallNotice(text: String(localized: "Waiting for approval. It arrives once approved."), isError: false)
+            case .cancelled:
+                break
+            case .failed(let message):
+                notice = PaywallNotice(text: message, isError: true)
+            }
+        }
+    }
+}

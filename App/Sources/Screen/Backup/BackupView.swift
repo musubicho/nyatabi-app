@@ -110,7 +110,7 @@ struct BackupView: View {
         .confirmationDialog("Delete this backup from iCloud?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete Backup", role: .destructive) { if let deleting { model.delete(deleting) }; deleting = nil }
         } message: { Text("This deletes only the backup file. Your current ledgers and chats stay on this device.") }
-        .sheet(isPresented: $showsPro) { ProStoreView { showsPro = false } }
+        .sheet(isPresented: $showsPro) { PaywallSheet(context: .backup) }
     }
 
     private func details(_ manifest: BackupManifest) -> some View {

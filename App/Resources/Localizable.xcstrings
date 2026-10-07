@@ -292,6 +292,22 @@
         }
       }
     },
+    "%@ per month, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/月、自動更新。「設定 › Apple アカウント › サブスクリプション」でいつでも解約できます。更新料金は期間終了前の 24 時間以内に請求されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/月，自动续订。可随时在「设置 › Apple 账户 › 订阅」中取消，到期前 24 小时内扣取续订费用。"
+          }
+        }
+      }
+    },
     "%@ per person": {
       "localizations": {
         "ja": {
@@ -304,6 +320,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "人均 %@"
+          }
+        }
+      }
+    },
+    "%@ per year, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/年、自動更新。「設定 › Apple アカウント › サブスクリプション」でいつでも解約できます。更新料金は期間終了前の 24 時間以内に請求されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/年，自动续订。可随时在「设置 › Apple 账户 › 订阅」中取消，到期前 24 小时内扣取续订费用。"
           }
         }
       }
@@ -1848,6 +1880,22 @@
         }
       }
     },
+    "AI quota for this period is used up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の AI 枠を使い切りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本期 AI 额度已用完"
+          }
+        }
+      }
+    },
     "AI quota for this period is used up. It resets when you renew on %@ · Buy more": {
       "localizations": {
         "ja": {
@@ -2780,6 +2828,22 @@
         }
       }
     },
+    "Apple couldn't verify this purchase.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple がこの購入を確認できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 无法验证这笔购买。"
+          }
+        }
+      }
+    },
     "Apply %lld": {
       "localizations": {
         "ja": {
@@ -3535,6 +3599,22 @@
         }
       }
     },
+    "Buy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "購入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买"
+          }
+        }
+      }
+    },
     "Buy 100 · %@": {
       "localizations": {
         "ja": {
@@ -3583,6 +3663,22 @@
         }
       }
     },
+    "Buy chat AI once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット AI 枠を単発購入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单次加购对话额度"
+          }
+        }
+      }
+    },
     "Buy once, use as needed": {
       "localizations": {
         "ja": {
@@ -3611,6 +3707,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "单次加购识别额度"
+          }
+        }
+      }
+    },
+    "Buy · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "購入 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买 · %@"
           }
         }
       }
@@ -3774,6 +3886,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "调用"
+          }
+        }
+      }
+    },
+    "Can't reach the App Store right now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在 App Store に接続できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法连接 App Store。"
           }
         }
       }
@@ -5718,6 +5846,22 @@
         }
       }
     },
+    "Couldn't reach Nyatabi. Try again in a moment.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅に接続できません。しばらくしてからお試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法连接喵旅，请稍后再试。"
+          }
+        }
+      }
+    },
     "Couldn't read it": {
       "localizations": {
         "ja": {
@@ -6082,6 +6226,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "信用卡"
+          }
+        }
+      }
+    },
+    "Credits added": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到账"
           }
         }
       }
@@ -7579,6 +7739,22 @@
         }
       }
     },
+    "Excel export needs Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel 書き出しには Pro が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 Excel 需要 Pro"
+          }
+        }
+      }
+    },
     "Exchange Rates": {
       "localizations": {
         "ja": {
@@ -7815,6 +7991,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出 Excel 表格"
+          }
+        }
+      }
+    },
+    "Export a ledger as a spreadsheet when the trip ends.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅の終わりに帳簿をスプレッドシートに書き出せます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅途结束后，把账本导出成表格。"
           }
         }
       }
@@ -9337,6 +9529,22 @@
         }
       }
     },
+    "Just want to chat a bit more?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう少しだけ話したい？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只想多聊几句？"
+          }
+        }
+      }
+    },
     "Kappa": {
       "localizations": {
         "ja": {
@@ -10412,6 +10620,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "管理"
+          }
+        }
+      }
+    },
+    "Manage Subscription": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションを管理"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理订阅"
           }
         }
       }
@@ -12326,6 +12550,22 @@
         }
       }
     },
+    "Nyatabi Pro is active": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅 Pro は有効です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅 Pro 已开通"
+          }
+        }
+      }
+    },
     "Nyatabi chat AI": {
       "localizations": {
         "ja": {
@@ -13159,6 +13399,22 @@
         }
       }
     },
+    "Payment received. It will be added once Nyatabi is reachable.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払いを受け付けました。にゃ旅に接続でき次第反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已付款，连上喵旅后会自动到账。"
+          }
+        }
+      }
+    },
     "Penguin": {
       "localizations": {
         "ja": {
@@ -13315,6 +13571,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片识别与普通 AI 对话分别计量。对话在云端运行，离开 App 也会继续。"
+          }
+        }
+      }
+    },
+    "Photo recognitions for this period are used up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の読み取り枠を使い切りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本期识别额度已用完"
           }
         }
       }
@@ -13943,6 +14215,22 @@
         }
       }
     },
+    "Privacy Policy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライバシーポリシー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私政策"
+          }
+        }
+      }
+    },
     "Private ledgers stay on this iPhone. Turn on to let replies finish in the background and sync to new devices.": {
       "localizations": {
         "ja": {
@@ -13955,6 +14243,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "私人账本只存在这台手机。打开后切出 App 也能继续回复，换新设备自动同步。"
+          }
+        }
+      }
+    },
+    "Pro active": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効化済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开通"
           }
         }
       }
@@ -14055,18 +14359,18 @@
         }
       }
     },
-    "Purchases are unavailable right now. Please try again later.": {
+    "Purchases restored.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "現在購入できません。しばらくしてからもう一度お試しください。"
+            "value": "購入を復元しました。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "暂时无法购买，请稍后再试"
+            "value": "已恢复购买。"
           }
         }
       }
@@ -14809,22 +15113,6 @@
         }
       }
     },
-    "Reload": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再読み込み"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新加载"
-          }
-        }
-      }
-    },
     "Remembers your food restrictions and preferences": {
       "localizations": {
         "ja": {
@@ -14949,6 +15237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "按月续费，随时可取消"
+          }
+        }
+      }
+    },
+    "Renews or ends on %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に更新または終了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将于 %@ 续订或到期"
           }
         }
       }
@@ -15162,6 +15466,22 @@
         }
       }
     },
+    "Resets %@. The photo is saved, and you can still record it by hand.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ にリセット。写真は保存済みで、手入力でも記録できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@重置。这张图片已保存，也可以手动记账。"
+          }
+        }
+      }
+    },
     "Resets on %@": {
       "localizations": {
         "ja": {
@@ -15174,6 +15494,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@重置"
+          }
+        }
+      }
+    },
+    "Resets on %@. Buy a pack to keep chatting now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ にリセット。今すぐ追加購入すれば続けて話せます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@重置。现在加购，马上就能继续聊。"
           }
         }
       }
@@ -16725,6 +17061,38 @@
         }
       }
     },
+    "Sign In and Buy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインして購入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录并购买"
+          }
+        }
+      }
+    },
+    "Sign In and Subscribe": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインして登録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录并订阅"
+          }
+        }
+      }
+    },
     "Sign In to Nyatabi": {
       "localizations": {
         "ja": {
@@ -16821,34 +17189,18 @@
         }
       }
     },
-    "Sign in so purchased chat AI is saved to your account": {
+    "Sign in so your purchase stays with your account": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サインインすると、購入したチャット AI 枠がアカウントに保存されます"
+            "value": "サインインすると購入がアカウントに保存されます"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录后，加购的对话额度会保存在你的账号中"
-          }
-        }
-      }
-    },
-    "Sign in so purchased recognitions are saved to your account": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインすると、購入した読み取り枠がアカウントに保存されます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录后，加购额度会保存在你的账号中"
+            "value": "登录后，购买会保存在你的账号中"
           }
         }
       }
@@ -16977,22 +17329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "通过 LobeHub 登录"
-          }
-        }
-      }
-    },
-    "Sign in, then choose monthly or yearly": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインして、月払いか年払いを選んでください"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录后，选择月付或年付"
           }
         }
       }
@@ -17765,6 +18101,70 @@
         }
       }
     },
+    "Subscribe Monthly": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月額プランに登録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅月付"
+          }
+        }
+      }
+    },
+    "Subscribe Monthly · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月額プランに登録 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅月付 · %@"
+          }
+        }
+      }
+    },
+    "Subscribe Yearly": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年額プランに登録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅年付"
+          }
+        }
+      }
+    },
+    "Subscribe Yearly · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年額プランに登録 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅年付 · %@"
+          }
+        }
+      }
+    },
     "Switch to Nyatabi Cloud": {
       "localizations": {
         "ja": {
@@ -18065,6 +18465,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "天狗"
+          }
+        }
+      }
+    },
+    "Terms of Use": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用規約"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用条款"
           }
         }
       }
@@ -18601,6 +19017,22 @@
         }
       }
     },
+    "This month's free AI quota is used up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今月の無料 AI 枠を使い切りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月免费 AI 额度已用完"
+          }
+        }
+      }
+    },
     "This month's free AI quota is used up. It resets on %@ · Buy more or upgrade": {
       "localizations": {
         "ja": {
@@ -18951,6 +19383,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地图菜单里的今天设置优先，其次是这趟旅行，最后是 设置 › 足迹。只影响这台 iPhone。"
+          }
+        }
+      }
+    },
+    "Today's free photo recognitions are used up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の無料読み取りを使い切りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的免费识别已用完"
           }
         }
       }
@@ -20153,6 +20601,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待附近的朋友邀请你"
+          }
+        }
+      }
+    },
+    "Waiting for approval. It arrives once approved.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認待ちです。承認されると反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待批准，批准后自动到账。"
           }
         }
       }
@@ -21411,6 +21875,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud 备份"
+          }
+        }
+      }
+    },
+    "iCloud Backup needs Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud バックアップには Pro が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 备份需要 Pro"
           }
         }
       }

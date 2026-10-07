@@ -80,7 +80,7 @@ struct CreateLedgerView: View {
                 }
             }
             .onDisappear { assistant.stop() }
-            .sheet(isPresented: $showsLedgerLimit) { LedgerLimitView() }
+            .sheet(isPresented: $showsLedgerLimit) { PaywallSheet(context: .ledgerLimit) { create() } }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
             .navigationTitle(isTrip ? "New Trip" : "New Ledger")

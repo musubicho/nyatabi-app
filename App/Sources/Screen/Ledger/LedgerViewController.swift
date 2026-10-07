@@ -312,7 +312,7 @@ final class LedgerViewController: UIViewController {
         }
         Task {
             await BillingModel.shared.refresh()
-            if BillingModel.shared.isPro { startExport(to: destination) } else { present(UIHostingController(rootView: ProStoreView()), animated: true) }
+            if BillingModel.shared.isPro { startExport(to: destination) } else { present(UIHostingController(rootView: PaywallSheet(context: .export) { [weak self] in self?.startExport(to: destination) }), animated: true) }
         }
     }
 

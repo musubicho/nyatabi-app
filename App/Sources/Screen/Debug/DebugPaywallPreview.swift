@@ -31,7 +31,7 @@ struct DebugPaywallPreview: View {
                     }
                     .buttonStyle(.glass(.regular.tint(Color.accentColor))).controlSize(.large).foregroundStyle(.white).fontWeight(.semibold)
                     Text(credits ? "Restore Purchases" : "Renews monthly; cancel anytime").font(.footnote).foregroundStyle(.secondary)
-                    CrossSellLink(toCredits: !credits) { credits.toggle() }
+                    CrossSellLink(target: credits ? .pro : .images) { credits.toggle() }
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.top, Spacing.m)

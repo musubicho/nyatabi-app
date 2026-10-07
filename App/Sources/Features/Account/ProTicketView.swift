@@ -90,9 +90,11 @@ struct ProTicketView: View {
     private var heading: some View {
         Group {
             if let unit {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.xs + 2) {
-                    Text(title).font(.system(size: numberSize, weight: .heavy, design: .rounded)).monospacedDigit()
-                    Text(unit).font(.system(.title3, design: .rounded, weight: .heavy))
+                let number = Text(title).font(.system(size: numberSize, weight: .heavy, design: .rounded)).monospacedDigit().fixedSize()
+                let label = Text(unit).font(.system(.title3, design: .rounded, weight: .heavy))
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs + 2) { number; label.fixedSize() }
+                    VStack(alignment: .leading, spacing: 0) { number; label.fixedSize(horizontal: false, vertical: true) }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(title + unit)
