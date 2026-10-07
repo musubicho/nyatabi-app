@@ -22,16 +22,16 @@ final class ChatViewController: UIViewController {
     private var observation: AnyDatabaseCancellable?
     private var ledgerObservation: AnyDatabaseCancellable?
     private var collectionView: ChatCollectionView!
+    private let jumpButton = UIButton(configuration: .glass())
+    private var jumpBottom: NSLayoutConstraint!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     let composer: ChatComposerView
-    private var pendingSend: (EntityID, ChatSendOrigin)?
+    private var pendingSend: (id: EntityID, origin: ChatSendOrigin, arcs: Bool)?
     private var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
     private var revisingCard: EntityID?
     var pinnedToBottom = true
-    private var anchoredMessageId: EntityID?
-    // Keep the occupied viewport when a status row disappears or a card contracts.
-    // Released by the next user turn, just like the space below its top anchor.
+    // Keep the occupied viewport when a status row disappears or a card contracts. Released by the next user turn.
     private var minimumBottomOffset: CGFloat?
     var placeLookups: [EntityID: PlaceLookup] = [:]
     var planRoutes: [EntityID: PlanRouteModel] = [:]
@@ -139,20 +139,13 @@ final class ChatViewController: UIViewController {
         updateBottomInset()
     }
 
-    // Extra bottom inset makes "scrolled to bottom" place the just-sent message at the top; it shrinks to zero as the reply fills the screen.
     private func updateBottomInset() {
         guard composer.window != nil, view.window != nil else { return }
-        let base = max(0, view.bounds.maxY - composer.convert(composer.bounds, to: view).minY - view.safeAreaInsets.bottom) + 8
+        let composerTop = composer.convert(composer.bounds, to: view).minY
+        jumpBottom.constant = composerTop - view.bounds.maxY - Spacing.s
+        let base = max(0, view.bounds.maxY - composerTop - view.safeAreaInsets.bottom) + 8
         let naturalBottom = collectionView.contentSize.height - collectionView.bounds.height + collectionView.safeAreaInsets.bottom + base
-        var space: CGFloat = 0
-        if let id = anchoredMessageId, let index = dataSource.indexPath(for: Item(id: id)),
-           let frame = collectionView.layoutAttributesForItem(at: index)?.frame {
-            space = max(0, frame.minY - collectionView.adjustedContentInset.top - naturalBottom)
-        }
-        if let minimumBottomOffset {
-            space = max(space, minimumBottomOffset - naturalBottom)
-        }
-        let bottom = base + space
+        let bottom = base + (minimumBottomOffset.map { max(0, $0 - naturalBottom) } ?? 0)
         guard collectionView.contentInset.bottom != bottom else { return }
         collectionView.contentInset.bottom = bottom
         collectionView.verticalScrollIndicatorInsets.bottom = base
@@ -161,13 +154,17 @@ final class ChatViewController: UIViewController {
     // Offscreen rows only have estimated heights; they self-size once scrolled into view and grow contentSize, so repeat until the offset settles.
     private func scrollToBottom() {
         for _ in 0..<4 {
-            let inset = collectionView.adjustedContentInset
-            let y = max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
+            let y = bottomOffset
             guard abs(collectionView.contentOffset.y - y) > 0.5 else { return }
             collectionView.preservedOffset = nil
             collectionView.setContentOffset(CGPoint(x: 0, y: y), animated: false)
             collectionView.layoutIfNeeded()
         }
+    }
+
+    private var bottomOffset: CGFloat {
+        let inset = collectionView.adjustedContentInset
+        return max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
     }
 
     private func configureViews() {
@@ -188,6 +185,7 @@ final class ChatViewController: UIViewController {
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+        configureJumpButton()
         if composer.window == nil { mountComposer() }
         composer.targetMenu = nil
         composer.onTextChange = nil
@@ -227,6 +225,38 @@ final class ChatViewController: UIViewController {
         composer.onModelTap = nil
     }
 
+    private func configureJumpButton() {
+        jumpButton.configuration?.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(textStyle: .body, scale: .medium))
+        jumpButton.configuration?.cornerStyle = .capsule
+        jumpButton.accessibilityLabel = String(localized: "Scroll to Bottom")
+        jumpButton.accessibilityIdentifier = "chat-scroll-bottom"
+        jumpButton.alpha = 0
+        jumpButton.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
+        jumpButton.addAction(UIAction { [weak self] _ in self?.jumpToBottom() }, for: .primaryActionTriggered)
+        jumpButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(jumpButton)
+        jumpBottom = jumpButton.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        NSLayoutConstraint.activate([jumpButton.centerXAnchor.constraint(equalTo: view.centerXAnchor), jumpBottom])
+    }
+
+    private func jumpToBottom() {
+        pinnedToBottom = true
+        updateBottomInset()
+        collectionView.preservedOffset = nil
+        collectionView.setContentOffset(CGPoint(x: 0, y: bottomOffset), animated: true)
+    }
+
+    private func updateJumpButton() {
+        let distance = bottomOffset - collectionView.contentOffset.y
+        let shows = !pinnedToBottom && distance > collectionView.bounds.height / 4
+        guard shows != (jumpButton.alpha > 0) else { return }
+        jumpButton.isUserInteractionEnabled = shows
+        UIView.animate(springDuration: 0.3, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            self.jumpButton.alpha = shows ? 1 : 0
+            self.jumpButton.transform = shows ? .identity : CGAffineTransform(scaleX: 0.8, y: 0.8)
+        }
+    }
+
     private func mountComposer() {
         guard composer.superview !== view else { return }
         composer.translatesAutoresizingMaskIntoConstraints = false
@@ -256,30 +286,38 @@ final class ChatViewController: UIViewController {
         loadViewIfNeeded()
         minimumBottomOffset = nil
         let id = try session.send(text, images: images)
-        anchoredMessageId = id
         if let origin {
-            pendingSend = (id, origin)
+            // A send from another screen lands while this chat is pushed; the arc doubles as the page transition.
+            pendingSend = (id, origin, view.window == nil)
             refreshStatus()
         }
         pinnedToBottom = true
     }
 
     private func finishSendAnimation() {
-        guard view.window != nil, let (id, origin) = pendingSend,
+        guard view.window != nil, let (id, origin, arcs) = pendingSend,
               let index = dataSource.indexPath(for: Item(id: id)) else { return }
         collectionView.layoutIfNeeded()
         updateBottomInset()
+        let start = collectionView.contentOffset
         scrollToBottom()
         collectionView.layoutIfNeeded()
         collectionView.alpha = 1
         guard let cell = collectionView.cellForItem(at: index) else { return }
         pendingSend = nil
-        cancelSendAnimation = animateMessageSend(from: origin, to: cell.contentView) { [weak self] in
+        cancelSendAnimation = animateMessageSend(from: origin, to: cell.contentView, arcs: arcs) { [weak self] in
             self?.cancelSendAnimation = nil
             self?.refreshStatus()
             self?.scrollToBottomIfPinned()
         }
-        if cancelSendAnimation == nil { refreshStatus() }
+        if cancelSendAnimation == nil { return refreshStatus() }
+        // The list rises on the bubble's spring from where it was; a long way down still jumps.
+        let end = collectionView.contentOffset
+        guard !arcs, end.y - start.y < collectionView.bounds.height / 2 else { return }
+        collectionView.contentOffset = start
+        UIView.animate(springDuration: ChatRiseCurve.perceptualDuration, bounce: ChatRiseCurve.bounce, options: [.allowUserInteraction]) {
+            self.collectionView.contentOffset = end
+        }
     }
 
     private func configureDataSource() {
@@ -506,6 +544,7 @@ final class ChatViewController: UIViewController {
             dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
                 if followsReply { self?.scrollToBottomIfPinned() }
                 self?.finishSendAnimation()
+                self?.updateJumpButton()
             }
         }
         if animated, !settling.isEmpty {
@@ -766,7 +805,7 @@ final class ChatViewController: UIViewController {
     }
 
     private func scrollToBottomIfPinned() {
-        guard cancelSendAnimation == nil, pinnedToBottom else { return }
+        guard cancelSendAnimation == nil, pendingSend == nil, pinnedToBottom else { return }
         updateBottomInset()
         scrollToBottom()
     }
@@ -809,9 +848,16 @@ extension ChatViewController: UICollectionViewDelegate {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard scrollView.isDragging || scrollView.isDecelerating else { return }
-        let distance = scrollView.contentSize.height - scrollView.bounds.height - scrollView.contentOffset.y + scrollView.adjustedContentInset.bottom
-        pinnedToBottom = distance < 24
+        if scrollView.isDragging || scrollView.isDecelerating {
+            let distance = scrollView.contentSize.height - scrollView.bounds.height - scrollView.contentOffset.y + scrollView.adjustedContentInset.bottom
+            pinnedToBottom = distance < 24
+        }
+        updateJumpButton()
+    }
+
+    // Offscreen rows only have estimated heights, so the animated jump can stop short of the real bottom.
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        scrollToBottomIfPinned()
     }
 }
 

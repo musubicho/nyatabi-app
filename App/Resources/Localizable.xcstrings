@@ -14813,6 +14813,22 @@
         }
       }
     },
+    "Scroll to Bottom": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一番下へ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到底部"
+          }
+        }
+      }
+    },
     "Search for Place Again": {
       "localizations": {
         "ja": {

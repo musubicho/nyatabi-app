@@ -110,6 +110,21 @@ enum ChatThrowCurve {
 }
 
 
+enum ChatRiseCurve {
+  static let perceptualDuration: CFTimeInterval = 0.4
+  static let bounce: CGFloat = 0.15
+  static let fadeDuration: CFTimeInterval = 0.2
+
+  static func positionAnimation(from source: CGPoint, to destination: CGPoint) -> CASpringAnimation {
+    let spring = CASpringAnimation(perceptualDuration: perceptualDuration, bounce: bounce)
+    spring.keyPath = "position"
+    spring.fromValue = NSValue(cgPoint: source)
+    spring.toValue = NSValue(cgPoint: destination)
+    spring.duration = spring.settlingDuration
+    return spring
+  }
+}
+
 struct ChatSendOrigin {
     var frame: CGRect
     var snapshot: UIView
@@ -129,7 +144,7 @@ private func sendBubble(in view: UIView) -> UIView? {
 
 @MainActor
 @discardableResult
-func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, completion: @escaping () -> Void) -> (() -> Void)? {
+func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, arcs: Bool, completion: @escaping () -> Void) -> (() -> Void)? {
     guard let window = target.window, !UIAccessibility.isReduceMotionEnabled,
           let bubble = sendBubble(in: target) else { return nil }
     let bubbleRect = bubble.convert(bubble.bounds, to: target)
@@ -143,8 +158,10 @@ func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, completi
     target.alpha = 0
     let destination = UIImageView(image: image)
     let frame = target.convert(bubbleRect, to: window)
-    let track = ChatThrowCurve.positionTrack(from: CGPoint(x: origin.frame.midX, y: origin.frame.midY),
-                                            to: CGPoint(x: frame.midX, y: frame.midY))
+    let start = CGPoint(x: origin.frame.midX, y: origin.frame.midY), end = CGPoint(x: frame.midX, y: frame.midY)
+    let position: CAAnimation = arcs
+        ? ChatThrowCurve.positionAnimation(ChatThrowCurve.positionTrack(from: start, to: end))
+        : ChatRiseCurve.positionAnimation(from: start, to: end)
     let source = origin.snapshot
     destination.frame = frame
     source.frame = origin.frame
@@ -166,15 +183,15 @@ func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, completi
     for copy in [source, destination] {
         copy.isUserInteractionEnabled = false
         copy.isAccessibilityElement = false
-        copy.layer.position = CGPoint(x: frame.midX, y: frame.midY)
-        copy.layer.add(ChatThrowCurve.positionAnimation(track), forKey: "send.position")
-        copy.layer.add(ChatThrowCurve.scaleAnimation(), forKey: "send.scale")
+        copy.layer.position = end
+        copy.layer.add(position, forKey: "send.position")
+        if arcs { copy.layer.add(ChatThrowCurve.scaleAnimation(), forKey: "send.scale") }
     }
     let size = CABasicAnimation(keyPath: "bounds.size")
     size.fromValue = NSValue(cgSize: origin.frame.size)
     size.toValue = NSValue(cgSize: frame.size)
     size.duration = ChatThrowCurve.duration
-    size.speed = ChatThrowCurve.boundsSpeed
+    size.speed = arcs ? ChatThrowCurve.boundsSpeed : 1
     size.timingFunction = CAMediaTimingFunction(controlPoints: 0.54195118, 0, 0.58, 1)
     destination.layer.add(size, forKey: "send.bounds")
     for (copy, start, end) in [(source, Float(1), Float(0)), (destination, Float(0), Float(1))] {
@@ -182,7 +199,7 @@ func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, completi
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = start
         fade.toValue = end
-        fade.duration = ChatThrowCurve.duration * 0.3
+        fade.duration = arcs ? ChatThrowCurve.duration * 0.3 : ChatRiseCurve.fadeDuration
         copy.layer.add(fade, forKey: "send.opacity")
     }
     CATransaction.commit()
