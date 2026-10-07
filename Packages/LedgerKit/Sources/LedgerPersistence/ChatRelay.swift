@@ -92,32 +92,50 @@ extension LedgerStore {
     public func chatUploads(limit: Int = 20) throws -> [ChatTurnUpload] {
         let directory = attachmentDirectory
         return try writer.read { db in
-            let pending = try Row.fetchAll(db, sql: """
-                SELECT t.messageId, t.version, m.conversationId FROM chatTurn t JOIN message m ON m.id = t.messageId
+            try Row.fetchAll(db, sql: """
+                SELECT messageId, version FROM chatTurn t
                 WHERE t.version > t.uploaded AND NOT EXISTS (SELECT 1 FROM agentRun r WHERE r.userMessageId = t.messageId AND r.status = 'running')
                 ORDER BY t.messageId LIMIT ?
-                """, arguments: [limit])
-            return try pending.compactMap { row in
-                let turnId: EntityID = row["messageId"], conversationId: EntityID = row["conversationId"]
-                guard let conversation = try Conversation.fetchOne(db, key: conversationId.description) else { return nil }
-                let turn = turnId.description, runs = "SELECT id FROM agentRun WHERE userMessageId = ?"
-                let transcript = try Row.fetchAll(db, sql: "SELECT * FROM agentTranscript WHERE runId IN (\(runs)) ORDER BY sequence", arguments: [turn])
-                let sources = transcript.map { $0["id"] as String }
-                let images = try Row.fetchAll(db, sql: "SELECT * FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [turn])
-                let rows: [String: [Row]] = [
-                    "message": try Row.fetchAll(db, sql: "SELECT * FROM message WHERE id = ? OR agentRunId IN (\(runs)) ORDER BY createdAt, id", arguments: [turn, turn]),
-                    "agentRun": try Row.fetchAll(db, sql: "SELECT * FROM agentRun WHERE userMessageId = ? ORDER BY rowid", arguments: [turn]),
-                    "agentTranscript": transcript,
-                    "agentToolExecution": try Row.fetchAll(db, sql: "SELECT * FROM agentToolExecution WHERE conversationId = ? AND assistantMessageId IN (SELECT value FROM json_each(?))",
-                                                           arguments: [conversationId.description, try AgentJSON.encode(sources)]),
-                    "messageImage": images,
-                ]
-                let payload = try JSONSerialization.data(withJSONObject: ["rows": rows.mapValues { $0.map(ChatRelayRows.encode) }], options: [.sortedKeys])
-                let uploadable = images.filter { ($0["removedAt"] as Date?) == nil && FileManager.default.fileExists(atPath: MessageImageFile.url(directory, ($0["id"] as EntityID).description).path) }
-                return ChatTurnUpload(conversation: Self.chatKey(conversation), turnId: turnId, version: row["version"], payload: payload,
-                                      images: uploadable.map { ChatImage(id: $0["id"], sha256: $0["sha256"], mimeType: $0["mimeType"]) })
-            }
+                """, arguments: [limit]).compactMap { try Self.chatTurnUpload(db, directory, turnId: $0["messageId"], version: $0["version"]) }
         }
+    }
+
+    public func chatHistoryUploads(after: EntityID?, limit: Int) throws -> [ChatTurnUpload] {
+        let directory = attachmentDirectory
+        return try writer.read { db in
+            try EntityID.fetchAll(db, sql: """
+                SELECT m.id FROM message m WHERE m.role = 'user' AND m.id > ?
+                  AND EXISTS (SELECT 1 FROM agentRun r WHERE r.userMessageId = m.id)
+                  AND NOT EXISTS (SELECT 1 FROM agentRun r WHERE r.userMessageId = m.id AND r.status = 'running')
+                ORDER BY m.id LIMIT ?
+                """, arguments: [after?.description ?? "0", limit]).compactMap { try Self.chatTurnUpload(db, directory, turnId: $0, version: 0) }
+        }
+    }
+
+    public func hasChatHistory() throws -> Bool {
+        try writer.read { try Bool.fetchOne($0, sql: "SELECT EXISTS(SELECT 1 FROM message)")! }
+    }
+
+    private static func chatTurnUpload(_ db: Database, _ directory: URL, turnId: EntityID, version: Int) throws -> ChatTurnUpload? {
+        guard let user = try Message.fetchOne(db, key: turnId.description),
+              let conversation = try Conversation.fetchOne(db, key: user.conversationId.description) else { return nil }
+        let conversationId = user.conversationId
+        let turn = turnId.description, runs = "SELECT id FROM agentRun WHERE userMessageId = ?"
+        let transcript = try Row.fetchAll(db, sql: "SELECT * FROM agentTranscript WHERE runId IN (\(runs)) ORDER BY sequence", arguments: [turn])
+        let sources = transcript.map { $0["id"] as String }
+        let images = try Row.fetchAll(db, sql: "SELECT * FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [turn])
+        let rows: [String: [Row]] = [
+            "message": try Row.fetchAll(db, sql: "SELECT * FROM message WHERE id = ? OR agentRunId IN (\(runs)) ORDER BY createdAt, id", arguments: [turn, turn]),
+            "agentRun": try Row.fetchAll(db, sql: "SELECT * FROM agentRun WHERE userMessageId = ? ORDER BY rowid", arguments: [turn]),
+            "agentTranscript": transcript,
+            "agentToolExecution": try Row.fetchAll(db, sql: "SELECT * FROM agentToolExecution WHERE conversationId = ? AND assistantMessageId IN (SELECT value FROM json_each(?))",
+                                                   arguments: [conversationId.description, try AgentJSON.encode(sources)]),
+            "messageImage": images,
+        ]
+        let payload = try JSONSerialization.data(withJSONObject: ["rows": rows.mapValues { $0.map(ChatRelayRows.encode) }], options: [.sortedKeys])
+        let uploadable = images.filter { ($0["removedAt"] as Date?) == nil && FileManager.default.fileExists(atPath: MessageImageFile.url(directory, ($0["id"] as EntityID).description).path) }
+        return ChatTurnUpload(conversation: chatKey(conversation), turnId: turnId, version: version, payload: payload,
+                              images: uploadable.map { ChatImage(id: $0["id"], sha256: $0["sha256"], mimeType: $0["mimeType"]) })
     }
 
     public func observeChatUploads() -> ValueObservation<ValueReducers.RemoveDuplicates<ValueReducers.Fetch<Int>>> {

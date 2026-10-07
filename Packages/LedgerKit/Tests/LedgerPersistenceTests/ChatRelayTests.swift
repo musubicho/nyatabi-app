@@ -276,3 +276,23 @@ private func transcriptIds(_ store: LedgerStore, _ conversation: EntityID) throw
     try tablet.receiveChat([])
     #expect(try tablet.chatCursor() == 1)
 }
+
+@Test func historyHoldsEveryFinishedTurnOldestFirst() throws {
+    let (phone, tablet) = (try LedgerStore.inMemory(), try LedgerStore.inMemory())
+    let home = try phone.openConversation(scope: .home).id
+    #expect(try !phone.hasChatHistory())
+    let local = try phone.beginAgentRun(conversationId: home, text: "local")
+    try answer(phone, local, "kept on device")
+    let cloud = try cloudTurn(phone, home, "cloud", reply: "synced")
+    _ = try phone.beginAgentRun(conversationId: home, text: "still running")
+    #expect(try phone.hasChatHistory())
+    let first = try phone.chatHistoryUploads(after: nil, limit: 1)
+    #expect(first.map(\.turnId) == [local.run.userMessageId])
+    let rest = try phone.chatHistoryUploads(after: first.last?.turnId, limit: 10)
+    #expect(rest.map(\.turnId) == [cloud.run.userMessageId])
+    try tablet.receiveChat((first + rest).enumerated().map { index, upload in
+        ChatIncoming(seq: Int64(index + 1), conversation: upload.conversation, turnId: upload.turnId, deviceId: phone.actorId, payload: upload.payload)
+    })
+    #expect(try tablet.applyChatInbox() == 2)
+    #expect(try messages(tablet, tablet.openConversation(scope: .home).id).map(\.text) == ["local", "kept on device", "cloud", "synced"])
+}
