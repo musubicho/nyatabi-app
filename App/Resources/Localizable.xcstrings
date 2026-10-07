@@ -5280,6 +5280,7 @@
       }
     },
     "Couldn't finish. Please try again.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -10303,6 +10304,23 @@
         }
       }
     },
+    "Musubi finished replying. Open Nyatabi to see it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが返信しました。にゃ旅を開いて確認しましょう。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团回复好了，打开喵旅查看。"
+          }
+        }
+      }
+    },
     "Musubi plans trips and records expenses, with a free quota every month": {
       "localizations": {
         "ja": {
@@ -13965,6 +13983,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复方式"
+          }
+        }
+      }
+    },
+    "Reply ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信が届きました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复好了"
           }
         }
       }

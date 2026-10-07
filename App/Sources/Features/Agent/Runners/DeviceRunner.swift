@@ -3,6 +3,7 @@ import Foundation
 import GRDB
 import LedgerDomain
 import LedgerPersistence
+import UIKit
 
 @MainActor
 final class DeviceRunner: AgentRunner {
@@ -19,6 +20,10 @@ final class DeviceRunner: AgentRunner {
     private var task: Task<Void, Never>?
     private var runtime: HarnessSession?
     private var currentRunId: EntityID?
+    private var currentRun: AgentRunRecord?
+    private var handingOff = false
+    private var stopReason: String?
+    private var settled: Task<Void, Never>?
     private var activeTextId: String?
     private var activeText = ""
     private var toolName: String?
@@ -33,9 +38,21 @@ final class DeviceRunner: AgentRunner {
         self.requestLocation = requestLocation
         self.report = report
         conversation = try store.openConversation(scope: scope.conversationScope)
+        settled = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: .capsuleSettled) { self?.onChange?() }
+        }
     }
 
-    var isRunning: Bool { task != nil }
+    private var remoteRun: AgentRunRecord? { try? store.handedOffRuns().first { $0.conversationId == conversation.id } }
+
+    var isRunning: Bool { task != nil || remoteRun != nil }
+
+    private var harnessScope: HarnessScope {
+        switch scope {
+        case .ledger(let ledger): .ledger(id: ledger.id.description)
+        case .home: .home(defaultTargetId: defaultTargetId?.description)
+        }
+    }
 
     var status: AgentStatus? {
         guard isRunning else { return nil }
@@ -81,9 +98,49 @@ final class DeviceRunner: AgentRunner {
         run(try store.restartTurn(conversationId: conversation.id, userMessageId: user.id, text: text))
     }
 
-    func stop() { task?.cancel() }
+    func stop() {
+        if task == nil, let remote = remoteRun {
+            Task { await CloudCapsules.cancel(remote) }
+            return
+        }
+        task?.cancel()
+    }
+
+    func enterBackground() {
+        guard task != nil else { return }
+        let background = BackgroundTask(name: "reply") { [weak self] in self?.stopForBackground() }
+        Task {
+            if await !handOff() { await task?.value }
+            background.end()
+        }
+    }
+
+    private func stopForBackground() {
+        stopReason = "backgroundStopped"
+        task?.cancel()
+    }
+
+    // The server finishes the turn from a capsule; the run stays `running` here until CloudCapsules replays the result.
+    private func handOff() async -> Bool {
+        guard let cloud, let run = currentRun, task != nil, (try? store.canHandOff(conversationId: conversation.id)) == true else { return false }
+        handingOff = true
+        defer { handingOff = false }
+        await runtime?.cancel()
+        await task?.value
+        do {
+            try await cloud.handOff(run: run, scope: harnessScope, snapshot: store.handOff(runId: run.id))
+            onChange?()
+            return true
+        } catch {
+            try? store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "failed", reason: "backgroundStopped")
+            try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
+            onChange?()
+            return false
+        }
+    }
 
     func shutdown() async {
+        settled?.cancel()
         task?.cancel()
         await runtime?.cancel()
         await task?.value
@@ -92,7 +149,9 @@ final class DeviceRunner: AgentRunner {
     private func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
         let runId = prepared.run.id
         currentRunId = runId
-        task = Task { [self, store, conversation, scope, defaultTargetId, requestLocation, cloud] in
+        currentRun = prepared.run
+        stopReason = nil
+        task = Task { [self, store, conversation, scope, requestLocation, cloud] in
             let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
             defer { AIPrivacy.shared.unregister(permission) }
             var status: AgentRunStatus = .failed
@@ -133,10 +192,6 @@ final class DeviceRunner: AgentRunner {
                     }, onEvent: onEvent)
                 }
                 self.runtime = runtime
-                let harnessScope: HarnessScope = switch scope {
-                case .ledger(let ledger): .ledger(id: ledger.id.description)
-                case .home: .home(defaultTargetId: defaultTargetId?.description)
-                }
                 let location = recover ? nil : await ChatLocationProvider.shared.automatic()
                 try Task.checkCancellation()
                 let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
@@ -155,6 +210,16 @@ final class DeviceRunner: AgentRunner {
             }
             await runtime?.close()
             runtime = nil
+            if handingOff {
+                currentRunId = nil; currentRun = nil; task = nil
+                activeTextId = nil; activeText = ""; toolName = nil; compacting = false
+                onToolDraft?(nil)
+                return
+            }
+            if let stopReason {
+                status = .failed
+                errorText = stopReason
+            }
             if let cloud, let text = errorText { errorText = cloud.failure(text) }
             LocalAgent.recover(from: errorText)
             do {
@@ -169,6 +234,7 @@ final class DeviceRunner: AgentRunner {
                 Task { await cloud.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId) }
             }
             currentRunId = nil
+            currentRun = nil
             task = nil
             activeTextId = nil
             activeText = ""

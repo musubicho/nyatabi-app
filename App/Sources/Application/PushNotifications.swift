@@ -50,6 +50,8 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound])
+        guard notification.request.content.userInfo["kind"] as? String == "replyReady" else { return completionHandler([.banner, .sound]) }
+        Task { @MainActor in CloudCapsules.resume() }
+        completionHandler([])
     }
 }

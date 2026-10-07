@@ -27,6 +27,12 @@ public struct CloudMemory: Decodable, Sendable, Identifiable {
     public var mine: Bool
 }
 
+public struct CloudCapsule: Sendable {
+    public var status: String
+    public var reason: String?
+    public var ops: Data
+}
+
 public struct CloudMemoryDetail: Decodable, Sendable {
     public struct Source: Decodable, Sendable, Hashable {
         public var evidence: String
@@ -58,6 +64,26 @@ extension RelayClient {
         let data = try await unwrapped("POST", "agent/turns/\(turnId.description)/finish", body: try JSONSerialization.data(withJSONObject: body), token: sessionToken)
         let notices = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["notices"] ?? []
         return try JSONSerialization.data(withJSONObject: notices)
+    }
+
+    public func handOff(sessionToken: String, body: Data) async throws {
+        _ = try await load("POST", "agent/capsules", body: body, token: sessionToken)
+    }
+
+    public func capsule(sessionToken: String, runId: EntityID) async throws -> CloudCapsule? {
+        do {
+            let data = try await unwrapped("GET", "agent/capsules/\(runId.description)", body: nil, token: sessionToken)
+            let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+            return CloudCapsule(status: object["status"] as? String ?? "failed", reason: object["reason"] as? String,
+                                ops: try JSONSerialization.data(withJSONObject: object["ops"] ?? []))
+        } catch RelayError.rejected(404, _) {
+            return nil
+        }
+    }
+
+    public func dropCapsule(sessionToken: String, runId: EntityID) async throws {
+        do { _ = try await load("DELETE", "agent/capsules/\(runId.description)", body: nil, token: sessionToken) }
+        catch RelayError.rejected(404, _) {}
     }
 
     private func unwrapped(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String) async throws -> Data {

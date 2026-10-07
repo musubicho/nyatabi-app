@@ -46,6 +46,20 @@ final class CloudAgent {
         return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, memoryEnabled: config.memoryEnabled, ports: ports, onEvent: onEvent)
     }
 
+    func handOff(run: AgentRunRecord, scope: HarnessScope, snapshot: Data) async throws {
+        guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
+        let environment = try JSONSerialization.jsonObject(with: JSONEncoder().encode(HarnessEnvironment(actorId: store.actorId.description, locale: .reply)))
+        let scope: [String: Any] = switch scope {
+        case .ledger(let id): ["kind": "ledger", "ledgerId": id, "defaultTargetId": NSNull()]
+        case .home(let target): ["kind": "home", "ledgerId": NSNull(), "defaultTargetId": target ?? NSNull()]
+        }
+        let body = try JSONSerialization.data(withJSONObject: [
+            "runId": run.id.description, "turnId": run.userMessageId.description, "conversationId": run.conversationId.description,
+            "deviceId": store.actorId.description, "env": environment, "scope": scope, "snapshot": JSONSerialization.jsonObject(with: snapshot),
+        ])
+        try await AppServices.relay.handOff(sessionToken: token, body: body)
+    }
+
     func port(target: String, method: String, arguments: Data, runId: EntityID, ledgerId: EntityID?) async throws -> Data? {
         guard let token = AISource.sessionToken else { return nil }
         let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] ?? []

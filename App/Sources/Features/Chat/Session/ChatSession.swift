@@ -18,6 +18,10 @@ final class ChatSession {
     static func shutdownAll() async {
         for session in sessions.allObjects { await session.runner.shutdown() }
     }
+
+    static func enterBackground() {
+        for session in sessions.allObjects { (session.runner as? DeviceRunner)?.enterBackground() }
+    }
     let scope: ChatScope
     let store: LedgerStore
     private(set) var runner: AgentRunner

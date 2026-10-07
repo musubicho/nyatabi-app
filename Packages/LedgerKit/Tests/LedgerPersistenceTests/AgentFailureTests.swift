@@ -16,5 +16,6 @@ import Testing
     #expect(AgentFailure.text("ledgerUnavailable") == "The target ledger was deleted or marked done")
     #expect(AgentFailure.text("failed") == "Couldn't finish. Please try again.")
     #expect(AgentFailure.text("chatBusy") == "This chat is replying on another device. Try again when it finishes.")
+    #expect(AgentFailure.text("backgroundStopped") == "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry.")
     #expect(AgentFailure.text(nil) == "Couldn't finish. Please try again.")
 }

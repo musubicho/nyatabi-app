@@ -107,6 +107,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task {
             await connection?.value
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+            CloudCapsules.resume()
             await BackupModel.shared.start()
             await PushNotifications.shared.refresh()
         }
@@ -123,6 +124,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+        ChatSession.enterBackground()
         let background = BackgroundTask(name: "backup")
         Task {
             await connection?.value
@@ -153,12 +155,15 @@ final class NavigationController: UINavigationController {
 }
 
 @MainActor
-private final class BackgroundTask {
+final class BackgroundTask {
     private var id = UIBackgroundTaskIdentifier.invalid
 
-    init(name: String) {
+    init(name: String, onExpire: (@MainActor () -> Void)? = nil) {
         id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
-            MainActor.assumeIsolated { self?.end() }
+            MainActor.assumeIsolated {
+                onExpire?()
+                self?.end()
+            }
         }
     }
 
