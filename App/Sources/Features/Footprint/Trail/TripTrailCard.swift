@@ -20,7 +20,13 @@ struct TripTrailCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHidden(true)
-                Button(action: onReplay) { Label("Replay", systemImage: "play.fill") }
+                Button(action: onReplay) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill").font(.subheadline)
+                        Text("Replay")
+                    }
+                    .foregroundStyle(.white)
+                }
                     .buttonStyle(.glassProminent)
                     .padding(Spacing.m)
                     .accessibilityIdentifier("trail-card-replay")
