@@ -1,7 +1,6 @@
 # /// script
-# dependencies = ["numpy", "scipy", "pyloudnorm"]
+# dependencies = ["numpy", "scipy", "pyloudnorm", "soundfile", "pedalboard", "mido"]
 # ///
-import bisect
 import importlib
 import subprocess
 import sys
@@ -14,48 +13,31 @@ from scipy.ndimage import minimum_filter1d
 from scipy.signal import lfilter, butter, fftconvolve, resample_poly, sosfilt
 
 from sampler import SR, Instrument, Kit
+from sfz import Sfz
+from surge import Surge
 
 PASSES = 4
 TARGET_LUFS = -16.0
 TRUE_PEAK_CEILING = -1.0
+SEAM = 0.25
 
 
-def instruments(root: Path) -> dict[str, Instrument | Kit]:
-    strings = root / "VSCO-2-CE/Strings"
-    percussion = root / "VSCO-2-CE/VSCO 1 Percussion"
+def instruments(root: Path) -> dict[str, Instrument | Kit | Sfz]:
+    struck = root / "VCSL/Idiophones/Struck Idiophones"
+    drums = root / "sfz/virtuosity_drums/Programs"
     return {
-        "piano": Instrument(
-            root / "VCSL/Chordophones/Zithers/Grand Piano, Kawai/Sustains",
-            r"_sus_(?P<note>[A-G]#?)(?P<octave>-?\d)_(?P<layer>v\d)_",
-            ["v1", "v2", "v3", "v4"], 30, 100,
+        "rhodes": Sfz(root / "sfz/jlearman.jRhodes3d/jRhodes3d-mono-no-xfade.sfz"),
+        "double_bass": Sfz(root / "sfz/dsmolken.double-bass/d_smolken_rubner_bass_pizz.sfz"),
+        "vibes": Instrument(
+            struck / "Vibraphone/Soft Mallets",
+            r"Vibes_soft_(?P<note>[A-G]#?)(?P<octave>-?\d)_(?P<layer>v\d)_rr", ["v1", "v2"],
         ),
-        "violin": Instrument(
-            strings / "Violin Section/susVib",
-            r"_susVib_(?P<note>[A-G]#?)(?P<octave>-?\d)_(?P<layer>v\d)",
-            ["v1", "v2"], 55, 100,
-        ),
-        "cello": Instrument(
-            strings / "Cello Section/susvib",
-            r"susvib_(?P<note>[A-G]#?)(?P<octave>-?\d)_(?P<layer>v\d)_",
-            ["v1", "v3"], 36, 76,
-        ),
-        "pizz_violin": Instrument(
-            strings / "Violin Section/Pizz",
-            r"_Pizz_(?P<note>[A-G]#?)(?P<octave>-?\d)_(?P<layer>v\d)_",
-            ["v1", "v2"], 55, 90,
-        ),
-        "pizz_cello": Instrument(
-            strings / "Cello Section/pizzT",
-            r"pizzT_(?P<note>[A-G]#?)(?P<octave>-?\d)_(?P<layer>v\d)_",
-            ["v1", "v2"], 36, 72,
-        ),
-        "glock": Instrument(
-            root / "VSCO-2-CE/Percussion/Glock",
-            r"glock_(?P<layer>medium)_(?P<note>[A-G]#?)(?P<octave>-?\d)\.",
-            ["medium"], 79, 108,
-        ),
-        "shaker": Kit(percussion / "varWood/Camo's Shaker", r"^shake\d"),
-        "kick": Kit(percussion / "drums/bass", r"^bdrum_muted_m[pf]_"),
+        "kick": Sfz(drums / "mappings/mid/kick_snoff_map.sfz", drums, pitched=False),
+        "snare": Sfz(drums / "mappings/mid/snare_center_map.sfz", drums, pitched=False),
+        "cross_stick": Sfz(drums / "mappings/mid/snare_crossstick_map.sfz", drums, pitched=False),
+        "hat": Sfz(drums / "mappings/mid/hh_closed_map.sfz", drums, pitched=False),
+        "clap": Kit(struck / "Claps", r"^Clap_rr"),
+        "shaker": Kit(struck / "Shaker, Small", r"ShakerDouble"),
     }
 
 
@@ -86,37 +68,58 @@ def place(bus: np.ndarray, audio: np.ndarray, start: int, gain: float, pan: floa
     bus[start:end, 1] += audio[: end - start, 1] * gain * right * 2 ** 0.5
 
 
-def render(piece, kit: dict[str, Instrument | Kit]) -> tuple[np.ndarray, int]:
+def playing_level(audio: np.ndarray) -> float:
+    window = int(0.05 * SR)
+    frames = audio[: len(audio) // window * window].reshape(-1, window, 2)
+    rms = np.sqrt(np.mean(frames ** 2, axis=(1, 2)))
+    active = rms[rms > rms.max() * 10 ** (-30 / 20)]
+    return 20 * np.log10(max(np.percentile(active, 90), 1e-9))
+
+
+def stems(piece, kit: dict, total: int, loop: int) -> dict[str, np.ndarray]:
     seconds_per_beat = 60 / piece.BPM
-    loop = int(round(piece.BARS * 4 * seconds_per_beat * SR))
+    spread = getattr(piece, "TIMING_SPREAD", 0.006)
+    notes = piece.score()
+    result = {}
+    synth = None
+    for name, voice in piece.VOICES.items():
+        mine = [(index, note) for index, note in enumerate(notes) if note.voice == name]
+        if voice.patch:
+            synth = synth or Surge()
+            result[name] = synth.stem(voice.patch, [note for _, note in mine], seconds_per_beat, piece.BARS * 4, PASSES, total, voice.transpose)
+            continue
+        stem = np.zeros((total, 2))
+        for index, note in mine:
+            jitter = np.random.default_rng(index)
+            drift = float(np.clip(jitter.normal(0, spread), -0.004, 0.012))
+            velocity = float(np.clip(note.velocity + jitter.normal(0, 0.025), 0.05, 1))
+            audio = kit[voice.instrument].note(note.midi + voice.transpose, velocity, note.length * seconds_per_beat, voice.release, voice.attack, variant=index)
+            for k in range(PASSES):
+                start = k * loop + int(round((note.beat * seconds_per_beat + drift) * SR))
+                place(stem, audio, max(start, 0), velocity ** voice.curve, voice.pan)
+        result[name] = stem
+    return result
+
+
+def render(piece, kit: dict) -> tuple[np.ndarray, int]:
+    loop = int(round(piece.BARS * 4 * 60 / piece.BPM * SR))
     total = loop * PASSES
     buses = {name: np.zeros((total, 2)) for name in piece.BUSES}
-    pedals = piece.pedal_changes() if hasattr(piece, "pedal_changes") else []
-    spread = getattr(piece, "TIMING_SPREAD", 0.006)
-
-    for index, note in enumerate(piece.score()):
-        voice = piece.VOICES[note.voice]
-        jitter = np.random.default_rng(index)
-        drift = float(np.clip(jitter.normal(0, spread), -0.004, 0.012))
-        velocity = float(np.clip(note.velocity + jitter.normal(0, 0.025), 0.05, 1))
-        if voice.pedal:
-            lift = pedals[bisect.bisect_right(pedals, note.beat + 1e-6)]
-            hold = (lift - note.beat) * seconds_per_beat + 0.05
-        else:
-            hold = note.length * seconds_per_beat
-        audio = kit[voice.instrument].note(note.midi, velocity, hold, voice.release, voice.attack, variant=index)
-        gain = voice.gain * velocity ** voice.curve
-        for k in range(PASSES):
-            start = k * loop + int(round((note.beat * seconds_per_beat + drift) * SR))
-            place(buses[voice.bus], audio, max(start, 0), gain, voice.pan)
+    for name, stem in stems(piece, kit, total, loop).items():
+        voice = piece.VOICES[name]
+        level = playing_level(stem[loop:2 * loop])
+        print(f"  {name:12s} {level:6.1f} dB -> {voice.level:6.1f} dB")
+        buses[voice.bus] += stem * 10 ** ((voice.level - level) / 20)
 
     ir = impulse_response()
     mix = np.zeros((total, 2))
     for name, bus in buses.items():
         dry, wet = piece.BUSES[name]
         mix += dry * bus + wet * fftconvolve(bus, ir, axes=0)[:total]
-    warmth = butter(1, 9000, "low", fs=SR, output="sos")
-    return sosfilt(warmth, mix, axis=0), loop
+    mix = sosfilt(butter(1, 9000, "low", fs=SR, output="sos"), mix, axis=0)
+    if hasattr(piece, "LOWPASS"):
+        mix = sosfilt(butter(2, piece.LOWPASS, "low", fs=SR, output="sos"), mix, axis=0)
+    return mix, loop
 
 
 def limit(audio: np.ndarray, ceiling: float, lookahead: float = 0.004, release: float = 0.12) -> tuple[np.ndarray, np.ndarray]:
@@ -143,6 +146,15 @@ def main() -> None:
     samples, out, preview = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
     out.mkdir(parents=True, exist_ok=True)
     mix, loop = render(piece, instruments(samples))
+    mismatch = np.abs(mix[2 * loop:3 * loop] - mix[loop:2 * loop]).max() / np.abs(mix[loop:2 * loop]).max()
+    print(f"periodicity error {20 * np.log10(max(mismatch, 1e-12)):.1f} dB (pass 3 vs pass 2)")
+    # Synth modulation (free LFOs, random sources) does not repeat per pass, so the loop's ending is blended into the
+    # head's ending: what follows either one is then the same natural continuation, the loop's own start.
+    if mismatch > 10 ** (-60 / 20):
+        n = int(SEAM * SR)
+        blend = np.sin(np.linspace(0, np.pi / 2, n))[:, None] ** 2
+        mix[2 * loop - n:2 * loop] = mix[2 * loop - n:2 * loop] * (1 - blend) + mix[loop - n:loop] * blend
+        print(f"blended the last {SEAM * 1000:.0f} ms of the loop into the head's ending")
     meter = pyloudnorm.Meter(SR)
     ceiling = 10 ** ((TRUE_PEAK_CEILING - 0.3) / 20)
     gain = 1.0
@@ -150,11 +162,11 @@ def main() -> None:
         limited, _ = limit(mix * gain, ceiling)
         gain *= 10 ** ((TARGET_LUFS - meter.integrated_loudness(limited[loop:2 * loop])) / 20)
     mix, reduction = limit(mix * gain, ceiling)
-    head, body, check = mix[:loop], mix[loop:2 * loop], mix[2 * loop:3 * loop]
-    seam = np.abs(check - body).max() / np.abs(body).max()
+    head, body = mix[:loop], mix[loop:2 * loop]
+    seam = np.abs(body[-1] - head[-1]).max() / np.abs(body).max()
     print(f"loop {loop} samples = {loop / SR:.3f}s")
     print(f"loudness {meter.integrated_loudness(body):.1f} LUFS, true peak {max(true_peak_db(head), true_peak_db(body)):.1f} dBTP")
-    print(f"periodicity error {20 * np.log10(max(seam, 1e-12)):.1f} dB (pass 3 vs pass 2)")
+    print(f"seam error {20 * np.log10(max(seam, 1e-12)):.1f} dB (loop end vs head end)")
     body_reduction = -20 * np.log10(reduction[loop:2 * loop])
     print(f"limiter max {body_reduction.max():.1f} dB, active {np.mean(body_reduction > 0.5) * 100:.1f}% of the loop")
 

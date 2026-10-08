@@ -3,35 +3,45 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from scipy.io import wavfile
-from scipy.signal import resample
+import soundfile
+from scipy.signal import resample, resample_poly
 
 SR = 44_100
 PITCH_CLASS = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
 
 
+@lru_cache(maxsize=None)
+def read(path: Path) -> np.ndarray:
+    audio, sr = soundfile.read(path, always_2d=True, dtype="float64")
+    if audio.shape[1] == 1:
+        audio = np.repeat(audio, 2, axis=1)
+    if sr != SR:
+        audio = resample_poly(audio, SR // 100, sr // 100, axis=0)
+    return audio
+
+
 def load_wav(path: Path) -> np.ndarray:
-    sr, data = wavfile.read(path)
-    assert sr == SR, f"{path} is {sr} Hz"
-    scale = {np.dtype("int16"): 32768.0, np.dtype("int32"): 2147483648.0}.get(data.dtype, 1.0)
-    audio = data.astype(np.float64) / scale
-    if audio.ndim == 1:
-        audio = np.stack([audio, audio], axis=1)
+    audio = read(path)
     peak = np.abs(audio).max()
     onset = int(np.argmax(np.abs(audio).max(axis=1) > peak * 0.02))
     return audio[max(0, onset - int(0.004 * SR)):]
 
 
+def repitch(audio: np.ndarray, semitones: float) -> np.ndarray:
+    if abs(semitones) < 1e-3:
+        return audio
+    return resample(audio, int(round(len(audio) / 2 ** (semitones / 12))), axis=0)
+
+
 class Instrument:
-    def __init__(self, folder: Path, pattern: str, layers: list[str], lowest: int, highest: int):
+    def __init__(self, folder: Path, pattern: str, layers: list[str], octave_offset: int = 2):
         self.zones: dict[str, dict[int, list[Path]]] = {layer: {} for layer in layers}
         for file in sorted(folder.glob("*.wav")):
             match = re.search(pattern, file.name)
             if not match or match.group("layer") not in self.zones:
                 continue
-            midi = 12 * (int(match.group("octave")) + 2) + PITCH_CLASS[match.group("note")]
-            if lowest <= midi <= highest:
-                self.zones[match.group("layer")].setdefault(midi, []).append(file)
+            midi = 12 * (int(match.group("octave")) + octave_offset) + PITCH_CLASS[match.group("note")]
+            self.zones[match.group("layer")].setdefault(midi, []).append(file)
         self.layers = layers
 
     def layer_for(self, velocity: float) -> str:
@@ -44,11 +54,7 @@ class Instrument:
     def render(self, midi: int, layer: str, variant: int) -> np.ndarray:
         zone = self.zones[layer]
         root = min(zone, key=lambda m: (abs(m - midi), m < midi))
-        audio = load_wav(zone[root][variant % len(zone[root])])
-        if root == midi:
-            return audio
-        ratio = 2 ** ((midi - root) / 12)
-        return resample(audio, int(round(len(audio) / ratio)), axis=0)
+        return repitch(load_wav(zone[root][variant % len(zone[root])]), midi - root)
 
     def note(self, midi: int, velocity: float, hold: float, release: float, attack: float = 0.0, variant: int = 0) -> np.ndarray:
         return shape(self.render(midi, self.layer_for(velocity), variant), hold, release, attack)

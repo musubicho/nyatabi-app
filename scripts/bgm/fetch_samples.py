@@ -1,45 +1,39 @@
-import json
+import os
+import subprocess
 import sys
-import urllib.parse
-import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SOURCES = {
-    "VCSL": ["Chordophones/Zithers/Grand Piano, Kawai/Sustains/"],
-    "VSCO-2-CE": [
-        "Strings/Violin Section/susVib/",
-        "Strings/Cello Section/susvib/",
-        "Strings/Violin Section/Pizz/",
-        "Strings/Cello Section/pizzT/",
-        "Percussion/Glock/",
-        "VSCO 1 Percussion/varWood/Camo's Shaker/",
-        "VSCO 1 Percussion/drums/bass/bdrum_muted_",
-    ],
+    "VCSL": ("sgossner/VCSL", [
+        "/Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/",
+        "/Idiophones/Struck Idiophones/Claps/",
+        "/Idiophones/Struck Idiophones/Shaker, Small/",
+    ]),
+    "sfz/jlearman.jRhodes3d": ("sfzinstruments/jlearman.jRhodes3d", ["/jRhodes3d-mono/", "/jRhodes3d-mono-no-xfade.sfz", "/LICENSE"]),
+    "sfz/dsmolken.double-bass": ("sfzinstruments/dsmolken.double-bass", ["/pizz/*.wav", "/d_smolken_rubner_bass_pizz.sfz", "/LICENSE"]),
+    "sfz/virtuosity_drums": ("sfzinstruments/virtuosity_drums", [
+        "/Samples/mid/kick/", "/Samples/mid/snare/", "/Samples/mid/hh/",
+        "/Programs/mappings/mid/kick_snoff_map.sfz", "/Programs/mappings/mid/snare_center_map.sfz",
+        "/Programs/mappings/mid/snare_crossstick_map.sfz", "/Programs/mappings/mid/hh_closed_map.sfz", "/LICENSE",
+    ]),
 }
 
 
-def files(repo: str, prefixes: list[str]) -> list[str]:
-    url = f"https://api.github.com/repos/sgossner/{repo}/git/trees/HEAD?recursive=1"
-    tree = json.load(urllib.request.urlopen(url))["tree"]
-    return [item["path"] for item in tree if item["type"] == "blob" and item["path"].endswith(".wav") and any(item["path"].startswith(p) for p in prefixes)]
-
-
-def download(root: Path, repo: str, path: str) -> None:
-    target = root / repo / path
-    if target.exists():
-        return
-    target.parent.mkdir(parents=True, exist_ok=True)
-    url = f"https://raw.githubusercontent.com/sgossner/{repo}/HEAD/" + urllib.parse.quote(path)
-    urllib.request.urlretrieve(url, target)
+# Plain HTTP downloads from GitHub get cut off mid-file on large responses, so everything goes through sparse git checkouts.
+def fetch(target: Path, repo: str, patterns: list[str]) -> None:
+    if not (target / ".git").exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", f"https://github.com/{repo}.git", target],
+                       check=True, env=os.environ | {"GIT_LFS_SKIP_SMUDGE": "1"})
+    subprocess.run(["git", "sparse-checkout", "set", "--no-cone", *patterns], cwd=target, check=True)
+    subprocess.run(["git", "lfs", "pull"], cwd=target, check=True)
 
 
 def main() -> None:
     root = Path(sys.argv[1])
-    jobs = [(repo, path) for repo, prefixes in SOURCES.items() for path in files(repo, prefixes)]
-    with ThreadPoolExecutor(16) as pool:
-        list(pool.map(lambda job: download(root, *job), jobs))
-    print(f"{len(jobs)} samples in {root}")
+    for folder, (repo, patterns) in SOURCES.items():
+        fetch(root / folder, repo, patterns)
+    print(f"{len(SOURCES)} sample sources in {root}")
 
 
 if __name__ == "__main__":

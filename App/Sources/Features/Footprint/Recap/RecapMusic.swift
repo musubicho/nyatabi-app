@@ -1,7 +1,8 @@
 import AVFoundation
 
 enum RecapMusic: String, CaseIterable, Identifiable {
-    case postcard, sunny
+    case aboveTheMap = "above-the-map"
+    case windowSeat = "window-seat"
 
     static let fadeOut: TimeInterval = 1.5
 
@@ -9,8 +10,8 @@ enum RecapMusic: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .postcard: String(localized: "Postcard")
-        case .sunny: String(localized: "Sunny Day")
+        case .aboveTheMap: String(localized: "Above the Map")
+        case .windowSeat: String(localized: "Window Seat")
         }
     }
 

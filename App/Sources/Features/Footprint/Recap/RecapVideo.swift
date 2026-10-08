@@ -24,7 +24,7 @@ struct RecapOptions: Hashable {
     var includesPhotos = true
     var watermark = true
     var style = TrailLineStyle.solid
-    var music: RecapMusic? = .postcard
+    var music: RecapMusic? = .aboveTheMap
 }
 
 struct RecapSummary {

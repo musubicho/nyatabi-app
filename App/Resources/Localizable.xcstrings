@@ -2192,6 +2192,22 @@
         }
       }
     },
+    "Above the Map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図の上で"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地图之上"
+          }
+        }
+      }
+    },
     "Account": {
       "localizations": {
         "ja": {
@@ -15401,22 +15417,6 @@
         }
       }
     },
-    "Postcard": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ポストカード"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "明信片"
-          }
-        }
-      }
-    },
     "Prepaid": {
       "localizations": {
         "ja": {
@@ -20024,22 +20024,6 @@
         }
       }
     },
-    "Sunny Day": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "晴れ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "晴天"
-          }
-        }
-      }
-    },
     "Switch to Nyatabi Cloud": {
       "localizations": {
         "ja": {
@@ -23277,6 +23261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间范围"
+          }
+        }
+      }
+    },
+    "Window Seat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "窓際の席"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "窗边座位"
           }
         }
       }
