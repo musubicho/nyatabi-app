@@ -36,6 +36,13 @@ import UIKit
     static func make(cachedEstimates: Bool = false) throws -> UIViewController? {
         guard DeveloperMode.isSandbox else { return nil }
         let store = AppServices.store
+        // Relaunch checks pass -debug.reuseFixture so per-ledger preferences (journey layers) apply to the same ledger again.
+        if UserDefaults.standard.bool(forKey: "debug.reuseFixture"),
+           let existing = try store.writer.read({ try Ledger.filter(Column("name") == "Journey Map QA" && Column("deletedAt") == nil).order(Column("createdAt").desc).fetchOne($0) }) {
+            let controller = LedgerViewController(ledger: existing)
+            controller.journeyTarget = "2026-10-13"
+            return controller
+        }
         let (ledger, me) = try store.createLedger(name: "Journey Map QA", currency: "JPY", startsOn: "2026-10-12", endsOn: "2026-11-12", myName: "QA")
         try store.setLedgerTimeZone(id: ledger.id, timeZone: "Asia/Tokyo")
         func place(_ name: String, _ lat: Double, _ lon: Double) -> Candidate { Candidate(name: name, latitude: lat, longitude: lon) }
