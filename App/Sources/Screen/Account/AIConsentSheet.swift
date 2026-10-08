@@ -26,7 +26,7 @@ struct AIConsentSheet: View {
                             String(localized: "Things you mention, like food restrictions or mobility needs, are saved through a memory service. Review or delete them in Settings."))
                     }
                     Divider().padding(.leading, 60)
-                    row("checkmark", .matcha, String(localized: "AI is optional"),
+                    row("checkmark.circle", .matcha, String(localized: "AI is optional"),
                         String(localized: "You can keep recording by hand. Turn AI off in Settings → Privacy; data already sent isn't recalled."))
                 }
                 .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
@@ -61,7 +61,7 @@ struct AIConsentSheet: View {
 
     private var syncCard: some View {
         HStack(spacing: Spacing.m) {
-            tile("icloud.fill", .accentColor)
+            tile("icloud", .accentColor)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Cloud Sync for Ledgers").font(.body.weight(.medium))
                 (cloudSync
@@ -110,7 +110,7 @@ struct AIConsentSheet: View {
     }
 
     private func tile(_ symbol: String, _ color: Color) -> some View {
-        Image(systemName: symbol)
+        MusubiIcon(symbol: symbol)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(color)
             .frame(width: 32, height: 32)

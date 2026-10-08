@@ -66,7 +66,7 @@ struct AccountSections: View {
     var body: some View {
         if model.isSignedIn {
             Section {
-                TileRow(model.providerTitle, subtitle: String(localized: "Ledgers are synced to your account"), symbol: "checkmark", color: .matcha) {
+                TileRow(model.providerTitle, subtitle: String(localized: "Ledgers are synced to your account"), symbol: "checkmark.circle", color: .matcha) {
                     if model.isBusy { ProgressView() }
                 }
                 Button { model.signOut() } label: {

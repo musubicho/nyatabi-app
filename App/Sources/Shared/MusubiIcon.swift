@@ -116,6 +116,21 @@ struct MusubiIcon: View {
         case "square.and.pencil": "musubi-edit"
         case "person.2.fill": "musubi-guest"
         case "doc.text": "musubi-ledger"
+        case "point.bottomleft.forward.to.point.topright.scurvepath": "musubi-footprint"
+        case "house": "musubi-home"
+        case "battery.75percent": "musubi-battery"
+        case "calendar.day.timeline.left": "musubi-timeline"
+        case "record.circle": "musubi-record"
+        case "location.slash": "musubi-location-off"
+        case "clock.badge.exclamationmark": "musubi-overlap"
+        case "film": "musubi-film"
+        case "scribble.variable": "musubi-line-style"
+        case "curlybraces": "musubi-code"
+        case "globe.asia.australia": "musubi-earth"
+        case "selection.pin.in.out": "musubi-select-text"
+        case "square.and.arrow.down": "musubi-download"
+        case "checkmark.circle": "musubi-done"
+        case "doc.questionmark": "musubi-failed"
         default: nil
         }
     }
@@ -154,6 +169,12 @@ struct MusubiIcon: View {
         guard maxX >= minX else { return nil }
         let unit = image.size.width / CGFloat(pixels)
         return CGRect(x: CGFloat(minX) * unit, y: CGFloat(minY) * unit, width: CGFloat(maxX - minX + 1) * unit, height: CGFloat(maxY - minY + 1) * unit)
+    }
+}
+
+extension Image {
+    init(musubiGlyph symbol: String, side: CGFloat) {
+        self.init(uiImage: MusubiIcon.glyph(for: symbol, side: side) ?? UIImage())
     }
 }
 

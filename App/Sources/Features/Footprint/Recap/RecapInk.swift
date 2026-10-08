@@ -52,8 +52,7 @@ struct RecapInk {
 
     func tile(_ symbol: String, _ tint: UIColor, in rect: CGRect) {
         card(rect, radius: rect.width * 0.27, color: color(tint).withAlphaComponent(0.16))
-        let configuration = UIImage.SymbolConfiguration(pointSize: rect.width * 0.5, weight: .semibold)
-        guard let image = UIImage(systemName: symbol, withConfiguration: configuration)?.withTintColor(color(tint), renderingMode: .alwaysOriginal) else { return }
+        guard let image = MusubiIcon.glyph(for: symbol, side: rect.width * 0.5)?.withTintColor(color(tint), renderingMode: .alwaysOriginal) else { return }
         image.draw(in: CGRect(x: rect.midX - image.size.width / 2, y: rect.midY - image.size.height / 2, width: image.size.width, height: image.size.height))
     }
 

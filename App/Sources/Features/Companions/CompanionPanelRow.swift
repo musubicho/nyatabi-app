@@ -20,7 +20,7 @@ struct CompanionPanelRow: View {
             Spacer(minLength: Spacing.s)
             if companion.fix != nil {
                 Button { onAction(.directions) } label: {
-                    Image(systemName: "arrow.triangle.turn.up.right.diamond")
+                    Image(musubiGlyph: "arrow.triangle.turn.up.right.diamond", side: 15)
                 }
                 .buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(.small)
                 .accessibilityLabel("Directions")

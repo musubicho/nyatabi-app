@@ -14,7 +14,7 @@ struct FootprintBeat: View {
         CGPoint(x: 0.08, y: 0.86), CGPoint(x: 0.2, y: 0.72), CGPoint(x: 0.24, y: 0.52), CGPoint(x: 0.38, y: 0.42),
         CGPoint(x: 0.5, y: 0.58), CGPoint(x: 0.62, y: 0.74), CGPoint(x: 0.72, y: 0.6), CGPoint(x: 0.78, y: 0.42), CGPoint(x: 0.9, y: 0.36),
     ]
-    private let pins: [(vertex: Int, symbol: String, amount: Int)] = [(2, "fork.knife", 2800), (5, "ticket", 1600), (7, "cup.and.saucer", 1900)]
+    private let pins: [(vertex: Int, symbol: String, amount: Int)] = [(2, "fork.knife", 2800), (5, "ticket", 1600), (7, "cup.and.saucer.fill", 1900)]
 
     var body: some View {
         let unit = size.width / 390
@@ -109,7 +109,7 @@ struct FootprintBeat: View {
 
     private func chip(_ symbol: String, _ amount: Int) -> some View {
         HStack(spacing: Spacing.xs) {
-            Image(systemName: symbol).font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor)
+            MusubiIcon(symbol: symbol, size: 14, monochrome: true).foregroundStyle(Color.accentColor)
             Text(yen(amount)).font(.system(.caption, design: .rounded, weight: .semibold)).monospacedDigit()
         }
         .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)

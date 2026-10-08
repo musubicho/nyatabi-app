@@ -24,12 +24,12 @@ struct ReceiptPreview: View {
                 Group {
                     if remote {
                         ContentUnavailableView {
-                            Label("The photo is on another member's device", systemImage: "doc")
+                            Label("The photo is on another member's device", musubi: "iphone", size: 56)
                         } description: {
                             Text("Receipt photos don't sync; the expense and split already have.")
                         }
                     } else if let error {
-                        ContentUnavailableView("Can't read the receipt", systemImage: "doc.questionmark", description: Text(error))
+                        ContentUnavailableView { Label("Can't read the receipt", musubi: "doc.questionmark", size: 56) } description: { Text(error) }
                     } else { ProgressView() }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -50,7 +50,7 @@ struct TrailReplayView: View {
                 playback.pause()
                 recap = RecapRequest(summary: summary())
             } label: {
-                Image(systemName: "film").font(.body.weight(.semibold)).frame(width: 28, height: 28)
+                Image(musubiGlyph: "film", side: 18).frame(width: 28, height: 28)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
@@ -200,7 +200,7 @@ struct TrailStyleMenu: View {
                 ForEach(TrailMotion.allCases) { option(option: $0.title, locked: $0.isPro).tag($0) }
             }
         } label: {
-            Image(systemName: "scribble.variable").font(.body.weight(.semibold)).frame(width: 28, height: 28)
+            Image(musubiGlyph: "scribble.variable", side: 18).frame(width: 28, height: 28)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)

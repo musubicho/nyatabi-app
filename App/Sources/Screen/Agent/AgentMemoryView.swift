@@ -58,7 +58,7 @@ struct AgentMemoryView: View {
                     Section {
                         ForEach(pending) { pendingRow($0) }
                     } header: {
-                        Label("Needs your review · \(pending.count)", systemImage: "sparkles").foregroundStyle(Color.kin)
+                        Label("Needs your review · \(pending.count)", musubi: "sparkles", size: 14, monochrome: true).foregroundStyle(Color.kin)
                     }
                 }
                 section("Always Used", footer: "Shared with Musubi in every chat, so recommendations and plans always take it into account.", confirmed.filter(\.resident))

@@ -149,8 +149,7 @@ extension RecentConversation {
 
     func icon(side: CGFloat) -> UIImage? {
         guard let ledger, let cover = UIImage(named: "cover-" + LedgerCovers.cover(type: ledger.type, name: ledger.name)) else {
-            return UIImage(systemName: "sparkles", withConfiguration: UIImage.SymbolConfiguration(pointSize: side * 0.45, weight: .semibold))?
-                .withTintColor(.accent, renderingMode: .alwaysOriginal)
+            return MusubiIcon.glyph(for: "sparkles", side: side * 0.5)?.withTintColor(.accent, renderingMode: .alwaysOriginal)
         }
         let scale = min(side / cover.size.width, side / cover.size.height)
         let size = CGSize(width: cover.size.width * scale, height: cover.size.height * scale)

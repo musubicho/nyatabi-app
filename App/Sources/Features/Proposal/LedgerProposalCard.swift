@@ -72,7 +72,7 @@ final class LedgerProposalCardContentView: ChatCardContentView<LedgerProposalCar
             note.bottomAnchor.constraint(equalTo: noteBubble.bottomAnchor, constant: -Spacing.s - 2),
         ])
 
-        let clock = UIImageView(image: UIImage(systemName: "clock", withConfiguration: UIImage.SymbolConfiguration(textStyle: .subheadline)))
+        let clock = UIImageView(image: MusubiIcon.glyph(for: "clock", side: 15))
         clock.tintColor = .secondaryLabel
         clock.setContentHuggingPriority(.required, for: .horizontal)
         zone.font = .preferredFont(forTextStyle: .subheadline)

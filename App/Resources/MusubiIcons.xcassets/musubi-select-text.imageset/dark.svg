@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#EFE4D7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <title>テキスト選択</title>
+  <desc>両端につまみのある選択範囲。</desc>
+  <rect x="10" y="16" width="28" height="16" rx="2" fill="#FF7A5C" fill-opacity=".12" stroke="none"/>
+  <path d="M14.5 20.5h19M14.5 27.5h13"/>
+  <path d="M10 15.4V32" stroke="#FF7A5C"/>
+  <circle cx="10" cy="12.8" r="2.6" fill="#FF7A5C" fill-opacity=".12" stroke="#FF7A5C"/>
+  <path d="M38 16v16.6" stroke="#FF7A5C"/>
+  <circle cx="38" cy="35.2" r="2.6" fill="#FF7A5C" fill-opacity=".12" stroke="#FF7A5C"/>
+</svg>

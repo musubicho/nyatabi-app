@@ -121,7 +121,7 @@ struct ProTicketView: View {
                         }
                         .monospacedDigit()
                     } icon: {
-                        Image(systemName: kind == .chat ? "bubble.left.and.text.bubble.right" : "viewfinder").foregroundStyle(Color.kin)
+                        MusubiIcon(symbol: kind == .chat ? "bubble.left.and.text.bubble.right" : "viewfinder", size: 14, monochrome: true).foregroundStyle(Color.kin)
                     }
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.xs + 2)

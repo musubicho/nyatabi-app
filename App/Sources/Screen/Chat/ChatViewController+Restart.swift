@@ -9,8 +9,8 @@ extension ChatViewController {
         guard let user = latestUserMessage, user.id == messageId, !session.isStreaming, session.fakeReply == nil, !isReadOnlyLedger,
               editingMessage == nil else { return [] }
         return [
-            UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil")) { [weak self] _ in self?.beginEdit(user) },
-            UIAction(title: String(localized: "Retry"), image: UIImage(systemName: "arrow.clockwise")) { [weak self] _ in
+            UIAction(title: String(localized: "Edit"), image: MusubiIcon.uiImage(for: "pencil")) { [weak self] _ in self?.beginEdit(user) },
+            UIAction(title: String(localized: "Retry"), image: MusubiIcon.uiImage(for: "arrow.clockwise")) { [weak self] _ in
                 self?.confirmRemoval(after: user) { self?.restart(user, text: nil) }
             },
         ]

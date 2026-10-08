@@ -40,11 +40,11 @@ struct JourneyTimelineEventRow: View {
             .buttonStyle(.plain).accessibilityIdentifier("journey-event-\(event.id)")
             Group {
                 if event.place == nil, event.instant != nil, !model.readOnly {
-                    Button("Add location", systemImage: "mappin.and.ellipse") { onEdit(event.plan) }
+                    Button { onEdit(event.plan) } label: { Label { Text("Add location") } icon: { Image(musubiGlyph: "mappin.and.ellipse", side: 17) } }
                         .buttonStyle(.glass).tint(.accentColor)
                 }
                 if day.conflicts.contains(event.id) {
-                    Label("Check overlapping times", systemImage: "clock.badge.exclamationmark").font(.caption).foregroundStyle(.secondary)
+                    Label("Check overlapping times", musubi: "clock.badge.exclamationmark", size: 14).font(.caption).foregroundStyle(.secondary)
                 }
                 if selected { JourneyPlanDetails(model: model, plan: event.plan, place: event.place, day: day, onEdit: onEdit, onExpense: onExpense, onReveal: onReveal) }
             }
@@ -118,7 +118,7 @@ struct JourneyTimelineLegRow: View {
             Color.clear.frame(width: 32, height: 1)
             if let transport = leg.transport {
                 if let seconds = leg.plannedDuration {
-                    Label("Scheduled \(TravelModeStyle.duration(seconds))", systemImage: PlanStyle.symbol(for: transport))
+                    Label("Scheduled \(TravelModeStyle.duration(seconds))", musubi: PlanStyle.symbol(for: transport), size: 14, monochrome: true)
                         .font(.footnote).foregroundStyle(.secondary).padding(.vertical, Spacing.s)
                 } else { Color.clear.frame(height: Spacing.s) }
             } else { JourneyLegMenu(model: model, leg: leg) }

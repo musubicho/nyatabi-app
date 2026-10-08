@@ -40,7 +40,7 @@ struct MemoryWrittenView: View {
             if !saved.isEmpty { card }
             ForEach(items.filter { $0.op == "delete" }) { forgotten($0) }
             ForEach(items.filter(\.isGuess)) { item in
-                Label("Inferred: \(item.label) · used once you mention it again", systemImage: "bookmark")
+                Label("Inferred: \(item.label) · used once you mention it again", musubi: "bookmark", size: 14, monochrome: true)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Spacing.m)

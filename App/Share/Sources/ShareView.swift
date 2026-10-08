@@ -29,7 +29,7 @@ struct ShareView: View {
                         LedgerPicker(model: model)
                     } label: {
                         HStack(spacing: 12) {
-                            ShareTile(symbol: model.ledger?.isTrip == false ? "house" : "airplane", color: model.ledger?.isTrip == false ? .kin : Color(.accent))
+                            ShareTile(icon: model.ledger?.isTrip == false ? "musubi-home" : "musubi-plane", color: model.ledger?.isTrip == false ? .kin : Color(.accent))
                             Text("Record in").font(.body.weight(.medium))
                             Spacer(minLength: 8)
                             Text(model.ledger?.name ?? String(localized: "Choose in Nyatabi")).foregroundStyle(.secondary).lineLimit(1)
@@ -37,7 +37,7 @@ struct ShareView: View {
                     }
                     .disabled(model.ledgers.isEmpty)
                     HStack(spacing: 12) {
-                        ShareTile(symbol: "pencil", color: Color(.accent))
+                        ShareTile(icon: "musubi-edit", color: Color(.accent))
                         TextField("Add a note, like “split with Kobayashi”", text: $model.note)
                     }
                 }
@@ -136,7 +136,7 @@ private struct LedgerPicker: View {
                         dismiss()
                     } label: {
                         HStack(spacing: 12) {
-                            ShareTile(symbol: ledger.isTrip ? "airplane" : "house", color: ledger.isTrip ? Color(.accent) : .kin)
+                            ShareTile(icon: ledger.isTrip ? "musubi-plane" : "musubi-home", color: ledger.isTrip ? Color(.accent) : .kin)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ledger.name).font(.body.weight(.medium)).foregroundStyle(.primary)
                                 if let detail = ledger.detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
@@ -157,13 +157,14 @@ private struct LedgerPicker: View {
 }
 
 private struct ShareTile: View {
-    var symbol: String
+    var icon: String
     var color: Color
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(color)
+        Image(decorative: icon)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 24, height: 24)
             .frame(width: 32, height: 32)
             .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityHidden(true)

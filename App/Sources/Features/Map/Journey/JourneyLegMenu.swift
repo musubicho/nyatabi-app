@@ -37,10 +37,10 @@ struct JourneyLegMenu: View {
             HStack(spacing: compact ? 3 : 6) {
                 Group {
                     if let mode, let seconds = estimate?.times[mode] {
-                        if compact { Label("About \(TravelModeStyle.duration(seconds))", systemImage: TravelModeStyle.symbol(mode)) }
-                        else { Label("\(TravelModeStyle.name(mode)) · about \(TravelModeStyle.duration(seconds))", systemImage: TravelModeStyle.symbol(mode)) }
+                        if compact { Label("About \(TravelModeStyle.duration(seconds))", musubi: TravelModeStyle.symbol(mode), size: 12, monochrome: true) }
+                        else { Label("\(TravelModeStyle.name(mode)) · about \(TravelModeStyle.duration(seconds))", musubi: TravelModeStyle.symbol(mode), size: 14, monochrome: true) }
                     } else if model.loadingDates.contains(leg.from.date) {
-                        Label("Estimating…", systemImage: "clock")
+                        Label("Estimating…", musubi: "clock", size: compact ? 12 : 14, monochrome: true)
                     } else {
                         Label("Estimate unavailable", systemImage: "questionmark.circle")
                     }

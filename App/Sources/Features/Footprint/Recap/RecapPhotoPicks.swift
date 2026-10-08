@@ -27,8 +27,11 @@ struct RecapPhotoPicks: View {
         .listSectionSpacing(Spacing.l)
         .overlay {
             if studio.picks.isEmpty {
-                ContentUnavailableView("No Photos", systemImage: "photo.on.rectangle",
-                                       description: Text("No photos were taken at the stops in this video."))
+                ContentUnavailableView {
+                    Label("No Photos", musubi: "photo.on.rectangle", size: 56)
+                } description: {
+                    Text("No photos were taken at the stops in this video.")
+                }
             }
         }
         .navigationTitle("Photos")
@@ -56,7 +59,7 @@ struct RecapPhotoPicks: View {
             Spacer(minLength: Spacing.s)
             Menu {
                 if others > 0, let photo = stop.photo {
-                    Button("Use Another Photo", systemImage: "arrow.triangle.2.circlepath") { studio.skip(photo) }
+                    Button { studio.skip(photo) } label: { Label("Use Another Photo", musubi: "arrow.2.squarepath") }
                 }
                 Button("Remove Photo", systemImage: "minus.circle", role: .destructive) { studio.remove(stop) }
             } label: {

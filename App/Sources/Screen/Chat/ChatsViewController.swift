@@ -95,7 +95,7 @@ private struct ChatsRowIcon: View {
         if chat.ledger != nil, let cover = chat.icon(side: 32) {
             Image(uiImage: cover)
         } else {
-            Image(systemName: "sparkles")
+            MusubiIcon(symbol: "sparkles")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 32, height: 32)

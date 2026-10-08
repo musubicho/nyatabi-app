@@ -128,6 +128,7 @@ targets:
       - App/Share/Sources
       - App/Share/Shared
       - App/Share/Resources
+      - App/Resources/MusubiIcons.xcassets
     info:
       path: App/Share/Info.plist
       properties:

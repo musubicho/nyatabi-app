@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#EFE4D7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <title>日ごと</title>
+  <desc>縦の線に並ぶ一日ずつのカード。</desc>
+  <path d="M10 7v34"/>
+  <rect x="17" y="7" width="23" height="8" rx="3"/>
+  <rect x="17" y="20" width="23" height="8" rx="3" fill="#FF7A5C" fill-opacity=".12" stroke="#FF7A5C"/>
+  <rect x="17" y="33" width="23" height="8" rx="3"/>
+</svg>

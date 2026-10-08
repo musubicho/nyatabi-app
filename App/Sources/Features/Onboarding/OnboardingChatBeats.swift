@@ -50,7 +50,7 @@ struct PlanBeat: View {
             day("D1", "Kiyomizu-dera · Gion").appear(shown >= 4)
             day("D2", "Fushimi Inari · Nishiki Market").appear(shown >= 5)
             HStack(spacing: Spacing.m) {
-                IconTile(symbol: "building.2", color: .kin)
+                IconTile(symbol: "bed.double.fill", color: .kin)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Hotel from your screenshot").font(.subheadline)
                     Text("Oct 12 – 15").font(.caption).foregroundStyle(.secondary)
@@ -126,7 +126,7 @@ struct TalkBeat: View {
                     share("avatar-shiba", "Rin", split ? 3255 : 4605, highlighted: false)
                 }
             }
-            Label(String(localized: "Drinks \(yen(5400)) · only 2"), systemImage: "wineglass")
+            Label(String(localized: "Drinks \(yen(5400)) · only 2"), musubi: "wineglass.fill", size: 14, monochrome: true)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.kin)
                 .padding(.horizontal, Spacing.s + 2)

@@ -45,7 +45,7 @@ struct CompanionMemoriesView: View {
                     ForEach(group.memories) { row($0) }
                 } header: {
                     if index == 0 || byLedger[index - 1].ledger != group.ledger {
-                        Label(group.ledger, systemImage: "book.closed")
+                        Label(group.ledger, musubi: "book.closed", size: 14, monochrome: true)
                     }
                 }
             }

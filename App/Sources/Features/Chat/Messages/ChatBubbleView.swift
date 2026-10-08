@@ -67,8 +67,8 @@ final class ChatBubbleView: UIView, UIContextMenuInteractionDelegate {
         let extra = menuActions?() ?? []
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             let text: [UIMenuElement] = [
-                UIAction(title: String(localized: "Copy"), image: UIImage(systemName: "doc.on.doc")) { _ in self?.copyText() },
-                UIAction(title: String(localized: "Select Text"), image: UIImage(systemName: "selection.pin.in.out")) { _ in
+                UIAction(title: String(localized: "Copy"), image: MusubiIcon.uiImage(for: "doc.on.doc")) { _ in self?.copyText() },
+                UIAction(title: String(localized: "Select Text"), image: MusubiIcon.uiImage(for: "selection.pin.in.out")) { _ in
                     self?.selectsAfterMenu = true
                 },
             ]

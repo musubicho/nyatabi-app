@@ -39,7 +39,7 @@ struct UserBubbleView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Photo couldn't load. Retry")
                     case .removed:
-                        placeholder { Label("Photo deleted", systemImage: "photo").font(.footnote).foregroundStyle(.secondary) }
+                        placeholder { Label("Photo deleted", musubi: "photo", size: 14, monochrome: true).font(.footnote).foregroundStyle(.secondary) }
                     }
                 }
                 if !text.isEmpty {

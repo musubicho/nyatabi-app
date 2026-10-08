@@ -52,7 +52,7 @@ final class PlaceChooserViewController: UIViewController {
     private let searchField = UISearchTextField()
     private let searchBar = UIVisualEffectView(effect: UIGlassEffect())
     private let panelBackground = UIVisualEffectView(effect: UIGlassEffect())
-    private let pin = UIImageView(image: UIImage(systemName: "mappin"))
+    private let pin = UIImageView(image: MusubiIcon.uiImage(for: "mappin"))
     private let locateButton = UIButton(configuration: .glass())
     private let locationManager = CLLocationManager()
     private lazy var panel = UIHostingController(rootView: PlaceChooserPanel(
@@ -119,8 +119,6 @@ final class PlaceChooserViewController: UIViewController {
         searchBar.cornerConfiguration = .capsule()
         searchBar.contentView.addSubview(searchField)
 
-        pin.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 36, weight: .semibold)
-        pin.tintColor = .accent
         pin.layer.shadowColor = UIColor.black.cgColor
         pin.layer.shadowOpacity = 0.2
         pin.layer.shadowRadius = 2
@@ -154,7 +152,10 @@ final class PlaceChooserViewController: UIViewController {
             mapView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             mapView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             pin.centerXAnchor.constraint(equalTo: mapView.centerXAnchor),
-            pin.bottomAnchor.constraint(equalTo: mapView.centerYAnchor),
+            pin.widthAnchor.constraint(equalToConstant: 44),
+            pin.heightAnchor.constraint(equalToConstant: 44),
+            // The pin's tip sits at y 37 of the 48 canvas, above the ground ellipse.
+            pin.centerYAnchor.constraint(equalTo: mapView.centerYAnchor, constant: -44 * 13 / 48),
             searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Spacing.s),
             searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.l),
             searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.l),

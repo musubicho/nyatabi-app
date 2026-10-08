@@ -45,12 +45,12 @@ struct TrailDayRecapView: View {
         .toolbar {
             if trip.days.count > 7 {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { jumping = true } label: { Image(systemName: "calendar") }
+                    Button { jumping = true } label: { Image(musubiGlyph: "calendar", side: 18) }
                         .accessibilityLabel("Go to Day")
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { onExport(day.date) } label: { Image(systemName: "square.and.arrow.up") }
+                Button { onExport(day.date) } label: { Image(musubiGlyph: "square.and.arrow.up", side: 18) }
                     .accessibilityLabel("Export This Day")
             }
         }
@@ -89,7 +89,7 @@ private struct TrailEntryRow: View {
                 Text(detail).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                 ForEach(trip.expenses(from: entry.start, to: entry.end.addingTimeInterval(isStay ? 60 : 0))) { expense in
                     HStack(spacing: Spacing.s) {
-                        Image(systemName: CategoryStyle.symbol(for: expense.category))
+                        MusubiIcon(symbol: CategoryStyle.symbol(for: expense.category), size: 14, monochrome: true)
                             .font(.caption)
                             .foregroundStyle(Color(uiColor: CategoryStyle.color(for: expense.category)))
                         Text(expense.title).font(.footnote).lineLimit(1)

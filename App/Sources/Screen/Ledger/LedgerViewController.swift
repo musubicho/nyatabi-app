@@ -468,7 +468,7 @@ final class LedgerViewController: UIViewController {
             guard let self else { return [] }
             return [
                 UIAction(title: String(localized: "Scan Receipt"), image: MusubiIcon.uiImage(for: "doc.viewfinder")) { [weak self] _ in self?.scanReceipt(source: .camera) },
-                UIAction(title: String(localized: "Scan from Photos"), image: UIImage(systemName: "doc.text.image")) { [weak self] _ in self?.scanReceipt(source: .library) },
+                UIAction(title: String(localized: "Scan from Photos"), image: MusubiIcon.uiImage(for: "doc.text.image")) { [weak self] _ in self?.scanReceipt(source: .library) },
             ] + bottomBar.photoActions() + [
                 UIAction(title: String(localized: "Chat History"), image: MusubiIcon.uiImage(for: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
             ]

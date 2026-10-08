@@ -67,13 +67,17 @@ struct RecapResultView: View {
             }
             HStack(spacing: Spacing.m) {
                 Button(action: save) {
-                    Label(saved ? "Saved" : "Save to Photos", systemImage: saved ? "checkmark" : "square.and.arrow.down")
+                    Label {
+                        Text(saved ? "Saved" : "Save to Photos")
+                    } icon: {
+                        if saved { Image(systemName: "checkmark") } else { Image(musubiGlyph: "square.and.arrow.down", side: 17) }
+                    }
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)
                 .disabled(saved || saving)
                 ShareLink(item: url) {
-                    Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                    Label { Text("Share") } icon: { Image(musubiGlyph: "square.and.arrow.up", side: 17) }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
             }

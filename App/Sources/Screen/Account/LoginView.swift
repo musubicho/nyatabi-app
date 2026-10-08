@@ -119,7 +119,7 @@ struct LoginView: View {
 
     private func benefit(_ symbol: String, _ text: String, at step: LoginStage) -> some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor).frame(width: 20)
+            MusubiIcon(symbol: symbol, size: 20)
             Text(text).font(.subheadline)
             Spacer(minLength: 0)
         }

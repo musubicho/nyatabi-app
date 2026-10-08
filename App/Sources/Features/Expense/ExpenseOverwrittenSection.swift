@@ -13,7 +13,7 @@ struct ExpenseOverwrittenSection: View {
         if let overwritten = try? store.overwrittenExpense(id: expenseId) {
             Section {
                 HStack(spacing: Spacing.m) {
-                    Image(systemName: "person.2.wave.2")
+                    MusubiIcon(symbol: "person.2.wave.2")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.kin)
                         .frame(width: 32, height: 32)

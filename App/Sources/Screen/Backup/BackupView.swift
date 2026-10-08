@@ -42,7 +42,7 @@ struct BackupView: View {
                 Section {
                     if let progress = model.progress { ProgressView(phase, value: progress) }
                     else if model.busy { ProgressView(phase) }
-                    else { Label(phase, systemImage: "icloud.and.arrow.up") }
+                    else { Label(phase, musubi: "icloud.and.arrow.up") }
                     if model.busy && !model.installing { Button("Cancel", role: .cancel) { model.cancel() } }
                     if model.waitingToUpload && !model.busy { Button("Check Upload") { model.refresh() } }
                 }.listRowBackground(Color.cardBackground)

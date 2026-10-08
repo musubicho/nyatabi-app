@@ -190,8 +190,7 @@ final class JourneyLegChipView: MKAnnotationView {
     func configure(text: String, symbol: String, menu: UIMenu?) {
         var configuration = UIButton.Configuration.plain()
         configuration.title = text
-        configuration.image = UIImage(systemName: symbol)
-        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        configuration.image = MusubiIcon.glyph(for: symbol, side: 10)
         configuration.imagePadding = 3
         configuration.baseForegroundColor = .label
         configuration.background.backgroundColor = .cardBackground

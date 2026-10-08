@@ -41,7 +41,7 @@ struct PlaceChooserPanel: View {
             HStack {
                 Text("\(model.results.count) results").font(.footnote).foregroundStyle(.secondary)
                 Spacer()
-                Button("Pin on Map", systemImage: "mappin.and.ellipse", action: onPinMode)
+                Button(action: onPinMode) { Label { Text("Pin on Map") } icon: { Image(musubiGlyph: "mappin.and.ellipse", side: 17) } }
                     .buttonStyle(.glass).tint(.accentColor)
                     .accessibilityIdentifier("place-pin-mode")
             }
