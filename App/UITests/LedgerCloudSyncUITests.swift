@@ -51,7 +51,12 @@ final class LedgerCloudSyncUITests: XCTestCase {
 
     @MainActor private func setCloudSync(_ on: Bool) throws {
         let app = try launch(fresh: false, route: "open-agent-settings")
+        let notNow = app.buttons["Not Now"].firstMatch
+        if notNow.waitForExistence(timeout: 5) {
+            for _ in 0..<3 where notNow.exists { notNow.tap(); Thread.sleep(forTimeInterval: 1) }
+        }
         let privacy = app.buttons["settings-privacy"]
+        for _ in 0..<6 where !privacy.isHittable { app.swipeUp() }
         XCTAssertTrue(privacy.waitForExistence(timeout: 20))
         privacy.tap()
         let toggle = app.switches["privacy-cloud-sync"]

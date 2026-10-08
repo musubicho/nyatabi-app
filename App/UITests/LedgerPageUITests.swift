@@ -102,7 +102,7 @@ final class LedgerPageUITests: XCTestCase {
         createTrip(app, "石垣", member: "阿树")
 
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '出发前 · 还有 '")).firstMatch.waitForExistence(timeout: 10), "no 出发前 caption")
-        for cell in ["框架", "想去", "机票 · 酒店", "每天安排"] {
+        for cell in ["日期", "想去", "机票 · 酒店", "每天安排"] {
             XCTAssertTrue(any(app, "label BEGINSWITH %@", cell).exists, "the grid has no \(cell)")
         }
         XCTAssertTrue(app.staticTexts["下一步"].exists, "no 下一步 section")
@@ -147,7 +147,7 @@ final class LedgerPageUITests: XCTestCase {
         app.buttons["添加成员"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["小雨"].waitForExistence(timeout: 5), "the member was not added")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(waitFor(item(app, "checklist-invite"), "label CONTAINS '阿树、小雨还没加入'"), "invite row is \(item(app, "checklist-invite").label)")
+        XCTAssertTrue(waitFor(item(app, "checklist-invite"), "label CONTAINS '阿树和小雨还没加入'"), "invite row is \(item(app, "checklist-invite").label)")
 
         item(app, "checklist-invite").press(forDuration: 1.2)
         let dismiss = app.buttons["不需要"]
@@ -162,7 +162,7 @@ final class LedgerPageUITests: XCTestCase {
         XCTAssertTrue(secondDay.waitForExistence(timeout: 5), "no 2nd day header")
         secondDay.tap()
         addPlan(app, "本部住宿", kind: "住宿")
-        XCTAssertTrue(waitFor(item(app, "checklist-lodging"), "label CONTAINS '那霸住宿 1 晚、本部住宿 1 晚还没订'"), "lodging row is \(item(app, "checklist-lodging").label)")
+        XCTAssertTrue(waitFor(item(app, "checklist-lodging"), "label CONTAINS '那霸住宿 1 晚和本部住宿 1 晚还没订'"), "lodging row is \(item(app, "checklist-lodging").label)")
         XCTAssertTrue(any(app, "label BEGINSWITH %@", "机票 · 酒店").label.contains("2 项未订"))
         let lastRun = app.descendants(matching: .any)["journey-blank-run"].firstMatch
         for _ in 0..<5 where !lastRun.exists { app.swipeUp() }
@@ -185,7 +185,7 @@ final class LedgerPageUITests: XCTestCase {
         let app = launch(signedIn: true)
         createTrip(app, "石垣", member: nil)
         let ideas = item(app, "checklist-ideas")
-        XCTAssertTrue(ideas.label.contains("问 AI，或自己加"), "ideas row is \(ideas.label)")
+        XCTAssertTrue(ideas.label.contains("问饭团，或自己加"), "ideas row is \(ideas.label)")
         ideas.tap()
         let input = app.textViews.matching(NSPredicate(format: "value == '石垣还有哪些值得去？'")).firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 10), "the chat input is not prefilled")
@@ -342,7 +342,7 @@ final class LedgerPageUITests: XCTestCase {
 
         app.launchArguments = ["-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000", "-debug-open", "open-home-chat"] + (env["E2E_SESSION"].map { ["-account-session", $0] } ?? [])
         app.launch()
-        XCTAssertTrue(app.staticTexts["新旅行"].waitForExistence(timeout: 20), "the home chat subtitle is not 新旅行")
+        XCTAssertTrue(app.staticTexts["首页对话"].waitForExistence(timeout: 20), "the home chat subtitle is not 首页对话")
         app.terminate()
 
         app.launchArguments = ["-onboarded", "YES", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
