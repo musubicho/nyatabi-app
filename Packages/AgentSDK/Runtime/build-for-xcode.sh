@@ -17,3 +17,5 @@ out="../Sources/AgentClient/Resources/agent.js"
 if [ "$reinstall" -eq 1 ] || [ ! -f "$out" ] || [ -n "$(find src build.mjs package.json tsconfig.json ../../Harness/src ../../Harness/package.json "$root/pnpm-lock.yaml" -type f -newer "$out" -print)" ]; then
   corepack pnpm run build
 fi
+
+SOURCE_PACKAGES_DIR="${BUILD_DIR:+$BUILD_DIR/../../SourcePackages}" node "$root/scripts/generate-licenses.mjs"

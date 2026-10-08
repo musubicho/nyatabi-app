@@ -1,0 +1,9 @@
+[
+  {
+    "name": "payment_icons",
+    "version": null,
+    "license": "MIT",
+    "url": "https://github.com/activemerchant/payment_icons",
+    "file": "App/Resources/ThirdPartyNotices/payment_icons-LICENSE.txt"
+  }
+]

@@ -13,6 +13,7 @@ struct AgentSettingsView: View {
     var onOpenDeveloper: () -> Void
     var onOpenPrivacy: () -> Void
     var onOpenFootprint: () -> Void
+    var onOpenLicenses: () -> Void
     @State private var storageBytes: Int64?
     @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
 
@@ -33,12 +34,19 @@ struct AgentSettingsView: View {
                 }
                 .listRowBackground(Color.cardBackground)
             }
-            Section {
+            Section("General") {
                 Button(action: onOpenFootprint) {
                     TileRow(String(localized: "Footprint"), symbol: "point.bottomleft.forward.to.point.topright.scurvepath", color: .kin, chevron: true) {
                         Text(FootprintRecorder.shared.settings.global.title)
                     }
                 }.accessibilityIdentifier("settings-footprint")
+                Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
+                    TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
+                }
+                .accessibilityIdentifier("settings-language")
+            }
+            .listRowBackground(Color.cardBackground)
+            Section("Data & Privacy") {
                 Button(action: onOpenPrivacy) {
                     TileRow(String(localized: "Privacy"), symbol: "hand.raised", color: .secondary, chevron: true)
                 }.accessibilityIdentifier("settings-privacy")
@@ -50,11 +58,14 @@ struct AgentSettingsView: View {
                 Button(action: onOpenBackup) {
                     TileRow(String(localized: "iCloud Backup"), symbol: "icloud.and.arrow.up", color: .secondary, chevron: true)
                 }.accessibilityIdentifier("settings-backup")
-                Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
-                    TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
-                }
-                .accessibilityIdentifier("settings-language")
+            }
+            .listRowBackground(Color.cardBackground)
+            Section("About") {
                 TileRow(String(localized: "Version"), symbol: "info.circle", color: .secondary) { Text(Self.version) }
+                Button(action: onOpenLicenses) {
+                    TileRow(String(localized: "Open Source Licenses"), symbol: "text.alignleft", color: .secondary, chevron: true)
+                }
+                .accessibilityIdentifier("settings-licenses")
             }
             .listRowBackground(Color.cardBackground)
             if developerMode && DeveloperMode.isEnabled {
@@ -63,6 +74,8 @@ struct AgentSettingsView: View {
                         TileRow(String(localized: "Developer"), symbol: "hammer", color: .secondary, chevron: true)
                     }
                     .accessibilityIdentifier("settings-developer")
+                } header: {
+                    Text("Developer")
                 }
                 .listRowBackground(Color.cardBackground)
             }
@@ -89,7 +102,7 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenBackup: {}, onOpenDeveloper: {}, onOpenPrivacy: {}, onOpenFootprint: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenBackup: {}, onOpenDeveloper: {}, onOpenPrivacy: {}, onOpenFootprint: {}, onOpenLicenses: {}))
         title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
@@ -107,6 +120,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.navigationController?.pushViewController(AIPrivacyViewController(), animated: true)
         } onOpenFootprint: { [weak self] in
             self?.navigationController?.pushViewController(FootprintSettingsViewController(), animated: true)
+        } onOpenLicenses: { [weak self] in
+            self?.navigationController?.pushViewController(LicensesViewController(), animated: true)
         }
     }
 

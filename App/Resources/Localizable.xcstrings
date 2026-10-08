@@ -2286,6 +2286,22 @@
         }
       }
     },
+    "About": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "情報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于"
+          }
+        }
+      }
+    },
     "About %@": {
       "localizations": {
         "ja": {
@@ -7020,6 +7036,22 @@
         }
       }
     },
+    "Data & Privacy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データとプライバシー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据与隐私"
+          }
+        }
+      }
+    },
     "Data Recipients": {
       "localizations": {
         "ja": {
@@ -9658,6 +9690,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "玩家"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用"
           }
         }
       }
@@ -14216,6 +14264,22 @@
         }
       }
     },
+    "Nyatabi is built with these open source projects. Thank you to everyone who maintains them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅はこれらのオープンソースプロジェクトで作られています。メンテナーの皆さんに感謝します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅用到了这些开源项目，感谢每一位维护者。"
+          }
+        }
+      }
+    },
     "Nyatabi records the cities you reach during %@ and draws the route you take each day.": {
       "localizations": {
         "ja": {
@@ -14676,6 +14740,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开设置"
+          }
+        }
+      }
+    },
+    "Open Source Licenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オープンソースライセンス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开源软件许可"
           }
         }
       }
