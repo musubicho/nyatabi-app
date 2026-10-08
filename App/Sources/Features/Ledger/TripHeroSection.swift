@@ -20,14 +20,13 @@ extension LedgerHeaderCard {
             KnotCord(day: TripDay(index: day, count: count)).frame(height: 20)
             footer(leading: (String(localized: "Whole trip"), total.formatted))
         case .finished:
-            focus(trip, title: String(localized: "This trip"))
+            focus(trip, title: String(localized: "This trip"), stamped: participants.count > 1 && isSettled)
             if !trip.shares.isEmpty { ShareStrip(shares: trip.shares) }
-            if participants.count > 1 { settleRow }
-            KnotCord(day: TripDay(index: dayCount + 1, count: dayCount)).frame(height: 20)
+            if participants.count > 1 { settleFooter }
         }
     }
 
-    private func focus(_ trip: TripHero, title: String) -> some View {
+    private func focus(_ trip: TripHero, title: String, stamped: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             if let caption {
                 Text(caption).font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
@@ -53,6 +52,9 @@ extension LedgerHeaderCard {
             .accessibilityIdentifier("trip-hero-focus")
         }
         .padding(.trailing, 80)
+        .overlay(alignment: .bottomTrailing) {
+            if stamped { SettledStamp(size: 52).padding(.trailing, Spacing.s) }
+        }
     }
 
     private func nextStop(_ plan: Plan) -> some View {
@@ -74,33 +76,17 @@ extension LedgerHeaderCard {
         .accessibilityElement(children: .combine)
     }
 
-    private var settleRow: some View {
+    private var settleFooter: some View {
         HStack(spacing: Spacing.m) {
-            Button(action: onSettlement) {
-                VStack(alignment: .leading, spacing: 1) {
-                    if let pendingText { Text(verbatim: pendingText).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel)) }
-                    HStack(spacing: 6) {
-                        Text(verbatim: balanceTitle).font(.subheadline)
-                        if let balanceValue {
-                            Text(verbatim: balanceValue).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit().foregroundStyle(balanceColor)
-                        }
-                        if isSettled { SettledStamp(size: 22) }
-                    }
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("ledger-balance")
+            link(balanceTitle, value: balanceValue, tint: balanceColor, action: onSettlement)
+                .accessibilityIdentifier("ledger-balance")
             if !isSettled, !isReadOnly, balanceValue != nil {
                 Button("Settle Up", action: onSettlement)
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small)
+                    .buttonStyle(.glassProminent)
             }
         }
-        .padding(.horizontal, Spacing.m).padding(.vertical, 10)
-        .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.top, Spacing.m)
+        .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
     }
 
     private func footer(leading: (String, String)?) -> some View {
