@@ -206,7 +206,7 @@ struct JourneyPlanDetails: View {
         if !model.readOnly { round("Edit", symbol: "pencil") { onEdit(plan) } }
         if plan.startDate != nil, schedule == nil {
             Menu {
-                Button { onReveal(plan) } label: { Label("View in Journey", musubi: "list.bullet") }
+                Button { onReveal(plan) } label: { Label("View in Journey", menuMusubi: "list.bullet") }
             } label: {
                 Image(systemName: "ellipsis").frame(width: 22, height: 22)
             }

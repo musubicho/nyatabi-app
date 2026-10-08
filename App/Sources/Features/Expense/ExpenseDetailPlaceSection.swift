@@ -29,8 +29,8 @@ struct ExpensePlaceSection: View {
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Directions Here")
                         Menu {
-                            Button { onSearch(.name(place.name)) } label: { Label("Change Place", musubi: "arrow.2.squarepath") }
-                            Button(role: .destructive, action: onRemove) { Label("Remove Place", musubi: "trash") }
+                            Button { onSearch(.name(place.name)) } label: { Label("Change Place", menuMusubi: "arrow.2.squarepath") }
+                            Button(role: .destructive, action: onRemove) { Label("Remove Place", menuMusubi: "trash") }
                         } label: {
                             Image(systemName: "ellipsis")
                                 .foregroundStyle(.primary)

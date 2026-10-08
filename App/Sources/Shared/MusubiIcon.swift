@@ -178,6 +178,18 @@ extension Image {
     }
 }
 
+extension Label where Title == Text, Icon == Image {
+    // Menu items bridge to UIMenu: a resizable SwiftUI asset image there keeps its raw size and drops the item's accessibility and tap target.
+    init(_ title: LocalizedStringKey, menuMusubi symbol: String) {
+        self.init { Text(title) } icon: { Image(musubiGlyph: symbol, side: 17) }
+    }
+
+    @_disfavoredOverload
+    init(_ title: some StringProtocol, menuMusubi symbol: String) {
+        self.init { Text(title) } icon: { Image(musubiGlyph: symbol, side: 17) }
+    }
+}
+
 extension Label where Title == Text, Icon == MusubiIcon {
     init(_ title: LocalizedStringKey, musubi symbol: String, size: CGFloat = 20, monochrome: Bool = false) {
         self.init { Text(title) } icon: { MusubiIcon(symbol: symbol, size: size, monochrome: monochrome) }

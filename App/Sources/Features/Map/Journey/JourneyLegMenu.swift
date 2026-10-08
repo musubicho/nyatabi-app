@@ -13,11 +13,11 @@ struct JourneyLegMenu: View {
             ForEach([TravelMode.walk, .transit, .car], id: \.self) { option in
                 if let seconds = estimate?.times[option] {
                     Button { model.choose(option, for: leg) } label: {
-                        Label(TravelModeStyle.name(option), musubi: option == mode ? "checkmark" : TravelModeStyle.symbol(option))
+                        Label(TravelModeStyle.name(option), menuMusubi: option == mode ? "checkmark" : TravelModeStyle.symbol(option))
                         Text(TravelModeStyle.duration(seconds))
                     }
                 } else if estimate?.noRoute.contains(option) == true {
-                    Button {} label: { Label(TravelModeStyle.name(option), musubi: TravelModeStyle.symbol(option)); Text("No route") }.disabled(true)
+                    Button {} label: { Label(TravelModeStyle.name(option), menuMusubi: TravelModeStyle.symbol(option)); Text("No route") }.disabled(true)
                 }
             }
             if let directions = leg.directions(mode) {
@@ -32,7 +32,7 @@ struct JourneyLegMenu: View {
                 if !estimate.isFresh() { Text("Previous estimate — refresh when online") }
             }
             if let instant = leg.to.instant, instant <= .now { Text("General estimate, not historical travel time") }
-            Button { model.refresh(leg.from.date) } label: { Label("Refresh Estimates", musubi: "arrow.clockwise") }
+            Button { model.refresh(leg.from.date) } label: { Label("Refresh Estimates", menuMusubi: "arrow.clockwise") }
         } label: {
             HStack(spacing: compact ? 3 : 6) {
                 Group {
