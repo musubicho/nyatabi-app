@@ -5,6 +5,7 @@ import SwiftUI
 struct FootprintStrip: View {
     let ledger: Ledger
     let stage: TripStage?
+    var sharingOnly = false
     @State private var recorder = FootprintRecorder.shared
     @State private var showingIntro = false
     @State private var showingStore = false
@@ -51,11 +52,12 @@ struct FootprintStrip: View {
     }
 
     private var content: Content? {
-        if !BillingModel.shared.isPro {
+        if sharingOnly || !BillingModel.shared.isPro {
             if needsSharingPermission {
                 return Content(title: String(localized: "Share your location"), detail: String(localized: "So companions can find you"),
                                action: String(localized: "Turn On"), symbol: "location", color: .accentColor)
             }
+            if sharingOnly { return nil }
             if case .finished = stage { return nil }
             return Content(title: String(localized: "Footprint comes with Pro"), detail: String(localized: "Record the cities and routes of this trip"), action: String(localized: "Learn More"))
         }
@@ -79,7 +81,7 @@ struct FootprintStrip: View {
     }
 
     private func perform() {
-        guard BillingModel.shared.isPro else { return needsSharingPermission ? recorder.requestPermission() : (showingStore = true) }
+        guard BillingModel.shared.isPro, !sharingOnly else { return needsSharingPermission ? recorder.requestPermission() : (showingStore = true) }
         if recorder.isRecordingManually(ledgerId: ledger.id), recorder.authorization != .notDetermined { return recorder.stopManual(ledgerId: ledger.id) }
         switch recorder.authorization {
         case .notDetermined:

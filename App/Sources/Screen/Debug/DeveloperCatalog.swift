@@ -1,3 +1,5 @@
+import GRDB
+import LedgerDomain
 import LedgerPersistence
 import SwiftUI
 import UIKit
@@ -33,6 +35,10 @@ enum DeveloperCatalog {
             }
             return true
         }
+        if id.hasPrefix("open-trip-view:") {
+            openTrip(stage: String(id.dropFirst("open-trip-view:".count)), from: controller)
+            return true
+        }
         if id == "open-login" || id.hasPrefix("open-login:") {
             UserDefaults.standard.set(id.split(separator: ":").dropFirst().first.map(String.init), forKey: DeveloperMode.loginBackdropKey)
             controller.present(LoginViewController(), animated: true)
@@ -60,6 +66,26 @@ enum DeveloperCatalog {
         guard let pushed = pushed(id) else { return false }
         controller.navigationController?.pushViewController(pushed, animated: true)
         return true
+    }
+
+    private static func openTrip(stage: String, from controller: UIViewController) {
+        let now = Date()
+        let ledgers = (try? AppServices.store.writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }) ?? []
+        let match = ledgers.first { ledger in
+            switch TripStage(ledger: ledger, now: now) {
+            case .upcoming: stage == "upcoming"
+            case .inProgress: stage == "inProgress"
+            case .finished: stage == "finished"
+            case nil: false
+            }
+        }
+        guard let match else {
+            let alert = UIAlertController(title: "No \(stage) trip", message: "Open the sample dataset, or add a trip with these dates.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            controller.present(alert, animated: true)
+            return
+        }
+        controller.navigationController?.pushViewController(LedgerViewController(ledger: match), animated: true)
     }
 
     private static func pushed(_ id: String) -> UIViewController? {
@@ -95,6 +121,23 @@ struct DeveloperCatalogView: View {
         Form {
             Section("Components") {
                 ForEach(DebugGallery.allCases) { row($0.id, $0.title, $0.symbol) }
+            }
+            .listRowBackground(Color.cardBackground)
+            Section {
+                Menu {
+                    Button("In Progress") { onOpen("open-trip-view:inProgress") }
+                    Button("Upcoming") { onOpen("open-trip-view:upcoming") }
+                    Button("Finished") { onOpen("open-trip-view:finished") }
+                } label: {
+                    TileRow("Open a Trip", symbol: "suitcase", color: .accentColor) { Text("By stage") }
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("catalog-trip-view-open")
+                Button("Forget Chosen Views", role: .destructive) { TripView.forgetAll() }
+            } header: {
+                Text("Trip Views")
+            } footer: {
+                Text("Open a trip by stage to check the travel, ledger and overview views. Tap the trip title to switch; the choice is remembered per trip.")
             }
             .listRowBackground(Color.cardBackground)
             Section("Screens") {

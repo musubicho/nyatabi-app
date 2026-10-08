@@ -26,6 +26,7 @@ struct LedgerHeaderCard: View {
     var onDay: (Int) -> Void
     var onPlan: (Plan) -> Void
     var monthSwipe: MonthSwipe
+    var view: TripView?
     var companions: [Participant] { participants.filter { !$0.isGuest } }
 
     var body: some View {
@@ -35,9 +36,9 @@ struct LedgerHeaderCard: View {
                 DailyHeroPager(hero: daily, swipe: monthSwipe, onPickMonth: onPickMonth, onStats: onStats, onMonth: onMonth, onDay: onDay)
                 if participants.count > 1 { balancePill }
             } else if let trip, let stage {
-                tripSection(trip, stage: stage)
+                if let view { viewSection(view, trip: trip, stage: stage) } else { tripSection(trip, stage: stage) }
             }
-            if ledger.isTrip, !isReadOnly { FootprintStrip(ledger: ledger, stage: stage) }
+            if ledger.isTrip, !isReadOnly { FootprintStrip(ledger: ledger, stage: stage, sharingOnly: view != nil) }
             if let trail, stage == .finished {
                 TrailProLive {
                     TripTrailCard(trip: trail, embedded: true, onReplay: { onTrail(.replay) }, onDays: { onTrail(.days) }, onExport: { onTrail(.export) })
@@ -46,18 +47,7 @@ struct LedgerHeaderCard: View {
             if !missingRates.isEmpty {
                 Text(CurrencyPresets.missingRatesNotice(missingRates)).font(.caption).foregroundStyle(.orange)
             }
-            HStack(spacing: Spacing.s) {
-                HStack(spacing: -8) {
-                    ForEach(companions.prefix(5)) { person in
-                        AvatarView(name: person.name, avatar: person.avatar, size: 28)
-                            .overlay(Circle().strokeBorder(Color.cardBackground, lineWidth: 2))
-                    }
-                }
-                .accessibilityHidden(true)
-                Spacer(minLength: Spacing.s)
-                chip(String(localized: "Map"), primary: false, action: onMap)
-                if !isReadOnly { chip(String(localized: "Add Expense"), primary: true, action: onWrite) }
-            }
+            chipRow
         }
         .padding(18)
         .overlay(alignment: .topTrailing) {
@@ -70,6 +60,23 @@ struct LedgerHeaderCard: View {
             }
         }
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private var chipRow: some View {
+        HStack(spacing: Spacing.s) {
+            if view == nil {
+                HStack(spacing: -8) {
+                    ForEach(companions.prefix(5)) { person in
+                        AvatarView(name: person.name, avatar: person.avatar, size: 28)
+                            .overlay(Circle().strokeBorder(Color.cardBackground, lineWidth: 2))
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            Spacer(minLength: Spacing.s)
+            chip(String(localized: "Map"), primary: false, action: onMap)
+            if !isReadOnly { chip(String(localized: "Add Expense"), primary: true, action: onWrite) }
+        }
     }
 
     var showsName: Bool {

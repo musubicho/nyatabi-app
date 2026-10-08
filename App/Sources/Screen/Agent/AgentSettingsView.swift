@@ -16,6 +16,7 @@ struct AgentSettingsView: View {
     var onOpenLicenses: () -> Void
     @State private var storageBytes: Int64?
     @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
+    @AppStorage(TripView.defaultKey) private var tripView = ""
 
     var body: some View {
         Form {
@@ -40,6 +41,16 @@ struct AgentSettingsView: View {
                         Text(FootprintRecorder.shared.settings.global.title)
                     }
                 }.accessibilityIdentifier("settings-footprint")
+                Menu {
+                    Picker(selection: $tripView) {
+                        Text("Automatic").tag("")
+                        ForEach(TripView.allCases) { Text(verbatim: $0.title).tag($0.rawValue) }
+                    } label: { EmptyView() }
+                } label: {
+                    TileRow(String(localized: "Trip Home"), symbol: "suitcase", color: .secondary, chevron: true) { Text(TripView.defaultTitle(tripView)) }
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("settings-trip-view")
                 Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
                     TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
                 }

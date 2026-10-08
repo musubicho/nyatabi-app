@@ -4277,6 +4277,22 @@
         }
       }
     },
+    "By stage": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "段階別"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按阶段"
+          }
+        }
+      }
+    },
     "CREDIT": {
       "shouldTranslate": false
     },
@@ -8590,6 +8606,22 @@
         }
       }
     },
+    "Everything at once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "什么都放"
+          }
+        }
+      }
+    },
     "Everything here renders from an in-memory sample ledger, never your data.": {
       "localizations": {
         "ja": {
@@ -9198,6 +9230,22 @@
         }
       }
     },
+    "Finished": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已结束"
+          }
+        }
+      }
+    },
     "First time in %@": {
       "localizations": {
         "ja": {
@@ -9466,6 +9514,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "忘记 %@"
+          }
+        }
+      }
+    },
+    "Forget Chosen Views": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ表示をリセット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除记住的视图"
           }
         }
       }
@@ -10161,6 +10225,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "参与 %1$lld 笔 · %2$@"
+          }
+        }
+      }
+    },
+    "In Progress": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中"
           }
         }
       }
@@ -13665,6 +13745,22 @@
         }
       }
     },
+    "No plans today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定はありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天没有安排"
+          }
+        }
+      }
+    },
     "No record": {
       "localizations": {
         "ja": {
@@ -14772,6 +14868,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开旅行"
+          }
+        }
+      }
+    },
+    "Open a trip by stage to check the travel, ledger and overview views. Tap the trip title to switch; the choice is remembered per trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "段階ごとに旅行を開いて、旅行・家計簿・概要の表示を確認します。旅行のタイトルをタップして切り替え、選択は旅行ごとに保存されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按阶段打开一趟旅行，检查旅行、账本、概览三种视图。点旅行标题切换，每趟旅行会记住选择。"
           }
         }
       }
@@ -19987,6 +20099,22 @@
         }
       }
     },
+    "Spending and balances first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出と精算を優先"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花费和结算优先"
+          }
+        }
+      }
+    },
     "Spending per person": {
       "localizations": {
         "ja": {
@@ -22065,6 +22193,22 @@
         }
       }
     },
+    "Today and next stop first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日と次の行き先を優先"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天和下一站优先"
+          }
+        }
+      }
+    },
     "Today's choice in the map menu comes first, then this trip, then Settings › Footprint. Only affects this iPhone.": {
       "localizations": {
         "ja": {
@@ -22157,6 +22301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "东京 5 日"
+          }
+        }
+      }
+    },
+    "Tomorrow": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天"
           }
         }
       }
@@ -22401,6 +22561,22 @@
         }
       }
     },
+    "Travel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行"
+          }
+        }
+      }
+    },
     "Travel Companions": {
       "localizations": {
         "ja": {
@@ -22561,6 +22737,22 @@
         }
       }
     },
+    "Trip Home": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行のホーム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行首页"
+          }
+        }
+      }
+    },
     "Trip Recap": {
       "localizations": {
         "ja": {
@@ -22589,6 +22781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行设置"
+          }
+        }
+      }
+    },
+    "Trip Views": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行の表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行视图"
           }
         }
       }
@@ -22957,6 +23165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最多 %lld 张，每个停留点一张。个人收藏优先，小票和截图不会选入。"
+          }
+        }
+      }
+    },
+    "Upcoming": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発前"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将出发"
           }
         }
       }

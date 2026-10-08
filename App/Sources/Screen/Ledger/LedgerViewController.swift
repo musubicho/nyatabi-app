@@ -122,6 +122,7 @@ final class LedgerViewController: UIViewController {
 
     private func configureNavigationMenu() {
         let ledger = self.ledger
+        navigationItem.titleMenuProvider = canSwitchTripView ? { [weak self] _ in self?.tripViewMenu() } : nil
         let invite = UIAction(title: String(localized: "Invite"), image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
             self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
         }
@@ -183,7 +184,8 @@ final class LedgerViewController: UIViewController {
             onPickMonth: { [weak self] in self?.pickMonth() },
             onDay: { [weak self] in self?.selectDay($0) },
             onPlan: { [weak self] in self?.openHeroPlan($0) },
-            monthSwipe: monthSwipe
+            monthSwipe: monthSwipe,
+            view: tripView
         )
     }
 
@@ -193,6 +195,11 @@ final class LedgerViewController: UIViewController {
         let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
         let cardBottom = collectionView.layoutAttributesForItem(at: indexPath)?.frame.maxY ?? 0
         let card = makeHeaderCard(withSections: false)
+        if let view = tripView {
+            navigationItem.attributedTitle = AttributedString(ledger.name)
+            navigationItem.attributedSubtitle = AttributedString([canSwitchTripView ? view.title : nil, card.caption].compactMap { $0 }.joined(separator: " · "))
+            return
+        }
         // Keep the title in the bar so its scroll-edge backdrop doesn't appear/disappear at a threshold.
         let opacity = min(1, max(0, (visibleTop - (cardBottom - 40)) / 40))
         var title = AttributedString(ledger.name)
@@ -561,7 +568,7 @@ final class LedgerViewController: UIViewController {
 
             case .expense(let id), .transfer(let id):
                 guard let row = rows[id] else { return }
-                if journey != nil, !filter.isActive {
+                if journey != nil, !filter.isActive, tripView != .ledger {
                     cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row, leadsWithTime: true) }.margins(.vertical, 10).margins(.leading, Spacing.m)
                 } else {
                     cell.contentConfiguration = UIHostingConfiguration { ExpenseRowView(row: row) }.margins(.vertical, 10).margins(.leading, Spacing.m)
@@ -642,7 +649,7 @@ final class LedgerViewController: UIViewController {
 
     func applyFilter(animated: Bool = true) {
         refreshJourney(rows: allRows)
-        let shown = filter.isActive ? allRows.filter { filter.matches($0, me: myParticipantId) } : rowsInSelectedMonth(allRows)
+        let shown = filter.isActive ? allRows.filter { filter.matches($0, me: myParticipantId) } : tripView == .ledger ? allRows : rowsInSelectedMonth(allRows)
         rows = Dictionary(uniqueKeysWithValues: shown.map { ($0.id, $0) })
         filterBar.options = ExpenseFilterBar.Options(
             members: settlement.rows.map { ($0.participantId, $0.participantName) },
@@ -651,7 +658,7 @@ final class LedgerViewController: UIViewController {
             days: Array(Set(allRows.map(\.day))).sorted { ($0.year!, $0.month!, $0.day!) > ($1.year!, $1.month!, $1.day!) },
             hasMe: myParticipantId != nil
         )
-        filterBar.layers = ledger.isTrip ? layers : nil
+        filterBar.layers = ledger.isTrip && tripView != .ledger ? layers : nil
         applySnapshot(shown, animated: animated)
     }
 
@@ -667,6 +674,7 @@ final class LedgerViewController: UIViewController {
             snapshot.appendSections([.receipts])
             snapshot.appendItems(unprocessed, toSection: .receipts)
         }
+        let journey = tripView == .ledger ? nil : journey
         let status: [Item] = filter.isActive ? (rows.isEmpty ? [.filterResult, .empty] : [.filterResult]) : journey == nil && rows.isEmpty ? [.empty] : []
         if !status.isEmpty {
             snapshot.appendSections([.status])

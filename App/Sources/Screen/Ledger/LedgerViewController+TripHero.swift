@@ -31,13 +31,23 @@ extension LedgerViewController {
                 String(localized: "\(Money(minor: spent.minor / days, currency: currency).formatted) daily average"),
             ].compactMap { $0 }.joined(separator: " · ")
         }
-        let byCategory = Dictionary(grouping: focusRows) { $0.category?.isEmpty == false ? $0.category! : CategoryPresets.other }
+        let shares = { (rows: [LedgerRow]) in
+            HomeRow.shares(Dictionary(grouping: rows) { $0.category?.isEmpty == false ? $0.category! : CategoryPresets.other }.map { ($0.key, sum($0.value)) })
+        }
         return TripHero(
             focus: sum(focusRows),
             count: focusRows.count,
             detail: detail,
-            shares: HomeRow.shares(byCategory.map { ($0.key, sum($0.value)) }),
+            shares: shares(focusRows),
+            tripShares: shares(expenses),
             next: TripProgress.nextPlan(Array(plans.values), now: now, timeZone: zone),
+            later: plans.values
+                .filter { $0.canceledAt == nil && $0.deletedAt == nil && ($0.startDate ?? "") > today }
+                .min { ($0.startDate ?? "", $0.startTime ?? "~") < ($1.startDate ?? "", $1.startTime ?? "~") }
+                .map { plan in
+                    let date = plan.startDate ?? ""
+                    return (plan, LocalClock.days(from: today, to: date) == 1 ? String(localized: "Tomorrow") : DayFormat.monthDay(date) ?? date)
+                },
             prepaid: sum(expenses.filter { day($0) < start })
         )
     }

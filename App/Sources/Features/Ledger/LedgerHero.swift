@@ -39,7 +39,9 @@ struct TripHero {
     var count: Int
     var detail: String?
     var shares: [HomeRow.Share]
+    var tripShares: [HomeRow.Share] = []
     var next: Plan?
+    var later: (plan: Plan, day: String)?
     var prepaid: Money
 }
 

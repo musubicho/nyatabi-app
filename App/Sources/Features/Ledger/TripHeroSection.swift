@@ -58,7 +58,7 @@ extension LedgerHeaderCard {
         }
     }
 
-    private func nextStop(_ plan: Plan) -> some View {
+    func nextStop(_ plan: Plan) -> some View {
         Button { onPlan(plan) } label: {
             HStack(spacing: Spacing.m) {
                 PlanTile(kind: plan.kind)
@@ -86,8 +86,7 @@ extension LedgerHeaderCard {
                     .buttonStyle(.glassProminent)
             }
         }
-        .padding(.top, Spacing.m)
-        .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+        .modifier(HeroDivider())
     }
 
     private func footer(leading: (String, String)?) -> some View {
@@ -98,11 +97,10 @@ extension LedgerHeaderCard {
                     .accessibilityIdentifier("ledger-balance")
             }
         }
-        .padding(.top, Spacing.m)
-        .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+        .modifier(HeroDivider())
     }
 
-    private func link(_ title: String, value: String?, tint: Color, action: @escaping () -> Void) -> some View {
+    func link(_ title: String, value: String?, tint: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 3) {
