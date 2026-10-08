@@ -72,10 +72,12 @@ private extension UIFont {
 
 extension UIButton {
     @MainActor func showProfile(name: String, avatar: String?) {
-        let renderer = ImageRenderer(content: AvatarBadge(name: name, avatar: avatar, size: 30)
+        // 44pt glass platter; 36 leaves a 4pt gap around the avatar.
+        let side: CGFloat = 36
+        let renderer = ImageRenderer(content: AvatarBadge(name: name, avatar: avatar, size: side)
             .environment(\.colorScheme, traitCollection.userInterfaceStyle == .dark ? .dark : .light))
         renderer.scale = traitCollection.displayScale
         setImage(renderer.uiImage?.withRenderingMode(.alwaysOriginal), for: .normal)
-        frame.size = CGSize(width: 30, height: 30)
+        frame.size = CGSize(width: side, height: side)
     }
 }
