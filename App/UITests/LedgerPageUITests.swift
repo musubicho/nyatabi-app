@@ -7,37 +7,39 @@ final class LedgerPageUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    @MainActor func testComposerKeepsItsHeightAfterReturningFromChat() {
+    @MainActor func testComposerKeepsItsHeightAfterLeavingTheLedger() {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-debug-seed", "-onboarded", "YES", "-account-signed-out", "-developer.sandbox", "YES", "-ai.source", "local", "-debug-open", "open-ledger:春节聚餐", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let input = app.textViews["Ask about expenses and balances…"]
         XCTAssertTrue(input.waitForExistence(timeout: 20), app.debugDescription)
         let collapsedHeight = input.frame.height
+        let listSpace = app.staticTexts["Tue, Feb 17"].firstMatch
         input.tap()
-        let chat = app.buttons["春节聚餐"]
-        XCTAssertTrue(chat.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         let expandedHeight = input.frame.height
         XCTAssertGreaterThan(expandedHeight, collapsedHeight)
         keep(app, "composer-before-chat")
-        chat.tap()
-        XCTAssertTrue(app.staticTexts["Local AI isn't set up. Tap to set it up."].waitForExistence(timeout: 5), app.debugDescription)
-        app.buttons["composer-notice"].tap()
+        input.typeText("How much did we spend?")
+        app.buttons["Send to Musubi"].tap()
+        let allow = app.buttons["ai-consent-allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        let alert = app.alerts["Couldn't send"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), app.debugDescription)
+        alert.buttons["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Local AI"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.buttons["composer-notice"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Completed · Read-only analysis"].waitForExistence(timeout: 5))
         keep(app, "composer-returned")
         XCTAssertEqual(input.frame.height, collapsedHeight, accuracy: 1)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        listSpace.tap()
         XCTAssertEqual(input.frame.height, collapsedHeight, accuracy: 1)
         keep(app, "composer-returned-collapsed")
         input.tap()
-        XCTAssertTrue(chat.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(input.frame.height, expandedHeight, accuracy: 1)
         keep(app, "composer-returned-focused")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        listSpace.tap()
         XCTAssertEqual(input.frame.height, collapsedHeight, accuracy: 1)
     }
 

@@ -87,6 +87,7 @@ final class LedgerCloudSyncUITests: XCTestCase {
     }
 
     @MainActor func testSwitchDecidesWhichLedgersFollowTheAccountToNewDevices() throws {
+        try setCloudSync(true)
         let a = try newDevice()
         create(a, ledger: "Synced Trip", expense: "Synced Lunch")
         settle(a)
