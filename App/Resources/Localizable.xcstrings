@@ -2364,6 +2364,22 @@
         }
       }
     },
+    "Add Cashback": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュバックを追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加返现"
+          }
+        }
+      }
+    },
     "Add Dates and Convert to Trip": {
       "localizations": {
         "ja": {
@@ -3001,6 +3017,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "去设置里允许定位"
+          }
+        }
+      }
+    },
+    "Already part of the amount; shown for reference only.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額に含まれています。表示のみです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已包含在金额里，只用来展示。"
           }
         }
       }
@@ -4470,6 +4502,22 @@
         }
       }
     },
+    "Card Network": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードブランド"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡组织"
+          }
+        }
+      }
+    },
     "Carp Streamer": {
       "localizations": {
         "ja": {
@@ -4498,6 +4546,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "现金"
+          }
+        }
+      }
+    },
+    "Cashback": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュバック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返现"
+          }
+        }
+      }
+    },
+    "Cashback · not split": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュバック · 割り勘対象外"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返现 · 不参与分账"
           }
         }
       }
@@ -8203,6 +8283,22 @@
         }
       }
     },
+    "Enter all 4 digits of the card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カード番号の下4桁をすべて入力してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入完整的 4 位卡尾号"
+          }
+        }
+      }
+    },
     "Enter an amount for at least one person": {
       "localizations": {
         "ja": {
@@ -9852,6 +9948,7 @@
       }
     },
     "How to settle up · %lld": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -10079,6 +10176,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "标价金额无效"
+          }
+        }
+      }
+    },
+    "Invalid tax amount": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "税額が正しくありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "税额无效"
           }
         }
       }
@@ -10742,6 +10855,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "语言"
+          }
+        }
+      }
+    },
+    "Last 4 Digits": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下4桁"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尾号"
           }
         }
       }
@@ -14180,6 +14309,22 @@
         }
       }
     },
+    "Only %@'s; not split. Clear it and save to remove.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ さんだけのもので、割り勘には入りません。空にして保存すると削除されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只算 %@ 自己的，不影响分账。清空后保存即移除。"
+          }
+        }
+      }
+    },
     "Only Ken and I had the drinks": {
       "localizations": {
         "ja": {
@@ -14635,6 +14780,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "页面"
+          }
+        }
+      }
+    },
+    "Paid %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Paid %1$@ · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払い %1$@ · %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付款 %1$@ · %2$@"
           }
         }
       }
@@ -16338,6 +16505,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "近期"
+          }
+        }
+      }
+    },
+    "Recently used by %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ さんが最近使ったカード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 最近用过"
           }
         }
       }
@@ -19736,6 +19919,22 @@
         }
       }
     },
+    "Split by each person's share": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各自の注文額に応じて割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按每人消费额分摊"
+          }
+        }
+      }
+    },
     "Split evenly by %lld": {
       "localizations": {
         "ja": {
@@ -20396,6 +20595,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "口味"
+          }
+        }
+      }
+    },
+    "Tax": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "税"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "税"
+          }
+        }
+      }
+    },
+    "Tax (added)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消費税（外税）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消费税（外加）"
+          }
+        }
+      }
+    },
+    "Tax Included": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "うち消費税"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其中含税"
+          }
+        }
+      }
+    },
+    "Tax can't be more than the amount": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "税額は金額を超えられません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "税额不能大于金额"
+          }
+        }
+      }
+    },
+    "Tax included %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "うち税 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含税 %@"
           }
         }
       }
@@ -22310,6 +22589,22 @@
         }
       }
     },
+    "UnionPay": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "銀聯"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "银联"
+          }
+        }
+      }
+    },
     "Unlimited ledgers": {
       "localizations": {
         "ja": {
@@ -24206,6 +24501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "压缩"
+          }
+        }
+      }
+    },
+    "ending in %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "末尾 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尾号 %@"
           }
         }
       }

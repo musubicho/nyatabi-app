@@ -40,6 +40,7 @@ extension LedgerStore {
             expense.currency = draft.currency
             expense.originalCurrency = draft.original?.currency
             expense.originalMinor = draft.original?.minor
+            expense.includedTaxMinor = draft.includedTaxMinor
             if draft.planId != expense.planId {
                 try Self.validatePlan(db, draft.planId, ledgerId: expense.ledgerId)
                 expense.planId = draft.planId
@@ -73,6 +74,45 @@ extension LedgerStore {
         }
     }
 
+    @discardableResult
+    public func setCashback(expenseId: EntityID, participantId: EntityID, cashback: Money?) throws -> Int64 {
+        if let cashback, cashback.minor <= 0 { throw DomainError.invalidAmount }
+        return try syncWrite { db in
+            guard var expense = try Expense.fetchOne(db, key: expenseId.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+            try db.execute(
+                sql: "UPDATE expensePayment SET cashbackMinor = ?, cashbackCurrency = ? WHERE expenseId = ? AND participantId = ?",
+                arguments: [cashback?.minor, cashback?.currency, expenseId.description, participantId.description]
+            )
+            guard db.changesCount == 1 else { throw ExpenseStoreError.notFound }
+            expense.updatedAt = Date()
+            expense.updatedBy = actorId
+            expense.version += 1
+            try expense.update(db)
+            try SyncLog.touch(db, .expense, expenseId)
+            return expense.version
+        }
+    }
+
+    public static func fetchRecentCards(_ db: Database, participantId: EntityID, limit: Int = 3) throws -> [PaymentCard] {
+        struct Row: Decodable, FetchableRecord {
+            var network: CardNetwork?
+            var last4: String
+        }
+        return try Row.fetchAll(db, sql: """
+            SELECT ep.cardNetwork AS network, ep.cardLast4 AS last4
+            FROM expensePayment ep JOIN expense e ON e.id = ep.expenseId
+            WHERE ep.cardLast4 IS NOT NULL AND e.deletedAt IS NULL AND ep.participantId IN (
+                SELECT ? UNION
+                SELECT other.participantId FROM member mine JOIN member other ON other.actorId = mine.actorId
+                WHERE mine.participantId = ? AND mine.deletedAt IS NULL AND other.deletedAt IS NULL
+            )
+            GROUP BY ep.cardNetwork, ep.cardLast4
+            ORDER BY MAX(e.occurredAt) DESC
+            LIMIT ?
+            """, arguments: [participantId.description, participantId.description, limit])
+            .map { PaymentCard(network: $0.network, last4: $0.last4) }
+    }
+
     static func storedDraft(_ db: Database, _ expense: Expense) throws -> ExpenseDraft {
         let lines = try ExpenseLine.filter(Column("expenseId") == expense.id.description).order(Column("sortOrder")).fetchAll(db)
         let consumers = try LineConsumer.filter(lines.map(\.id.description).contains(Column("lineId"))).fetchAll(db)
@@ -89,8 +129,9 @@ extension LedgerStore {
                           splitRule: line.splitRule,
                           consumers: consumers.filter { $0.lineId == line.id }.map { ConsumerDraft($0.participantId, weight: $0.weight, exactMinor: $0.exactMinor) })
             },
-            payments: payments.map { PaymentDraft($0.participantId, amountMinor: $0.amountMinor, method: $0.method) },
-            planId: expense.planId
+            payments: payments.map { PaymentDraft($0.participantId, amountMinor: $0.amountMinor, method: $0.method, cardNetwork: $0.cardNetwork, cardLast4: $0.cardLast4, cashback: $0.cashback) },
+            planId: expense.planId,
+            includedTaxMinor: expense.includedTaxMinor
         )
     }
 

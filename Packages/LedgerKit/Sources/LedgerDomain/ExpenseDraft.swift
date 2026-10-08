@@ -36,11 +36,17 @@ public struct PaymentDraft: Hashable, Sendable {
     public var participantId: EntityID
     public var amountMinor: Int64
     public var method: String?
+    public var cardNetwork: CardNetwork?
+    public var cardLast4: String?
+    public var cashback: Money?
 
-    public init(_ participantId: EntityID, amountMinor: Int64, method: String? = nil) {
+    public init(_ participantId: EntityID, amountMinor: Int64, method: String? = nil, cardNetwork: CardNetwork? = nil, cardLast4: String? = nil, cashback: Money? = nil) {
         self.participantId = participantId
         self.amountMinor = amountMinor
         self.method = method
+        self.cardNetwork = cardNetwork
+        self.cardLast4 = cardLast4
+        self.cashback = cashback
     }
 }
 
@@ -60,8 +66,9 @@ public struct ExpenseDraft: Hashable, Sendable {
     public var payments: [PaymentDraft]
     public var planId: EntityID?
     public var newGuests: [GuestDraft]
+    public var includedTaxMinor: Int64?
 
-    public init(ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft], planId: EntityID? = nil, newGuests: [GuestDraft] = []) {
+    public init(ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String = TimeZone.current.identifier, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource = .manual, lines: [LineDraft], payments: [PaymentDraft], planId: EntityID? = nil, newGuests: [GuestDraft] = [], includedTaxMinor: Int64? = nil) {
         self.ledgerId = ledgerId
         self.merchant = merchant
         self.note = note
@@ -77,6 +84,7 @@ public struct ExpenseDraft: Hashable, Sendable {
         self.payments = payments
         self.planId = planId
         self.newGuests = newGuests
+        self.includedTaxMinor = includedTaxMinor
     }
 
     public var totalMinor: Int64 { lines.reduce(0) { $0 + $1.amountMinor } }
@@ -99,12 +107,18 @@ public enum ExpenseBuilder {
         guard draft.payments.allSatisfy({ $0.amountMinor > 0 }) else { throw DomainError.invalidAmount }
         if let endsAt = draft.endsAt, endsAt < draft.occurredAt { throw DomainError.invalidDateRange }
         if let original = draft.original, original.minor <= 0 || original.currency == draft.currency { throw DomainError.invalidAmount }
+        guard draft.payments.allSatisfy({ ($0.cashback?.minor ?? 1) > 0 }) else { throw DomainError.invalidAmount }
+        guard draft.payments.allSatisfy({ $0.cardLast4.map { $0.count == 4 && $0.allSatisfy { $0.isASCII && $0.isNumber } } ?? true }) else { throw DomainError.invalidCard }
+        if let tax = draft.includedTaxMinor {
+            let items = draft.lines.filter { $0.kind == .item }.reduce(0) { $0 + $1.amountMinor }
+            guard tax >= 0, tax <= items else { throw DomainError.invalidAmount }
+        }
         let referenced = Set(draft.payments.map(\.participantId) + draft.lines.flatMap { $0.consumers.map(\.participantId) })
         if let outsider = referenced.first(where: { !ledgerParticipantIds.contains($0) }) {
             throw DomainError.participantNotInLedger(outsider)
         }
 
-        let expense = Expense(id: expenseId, ledgerId: draft.ledgerId, merchant: draft.merchant, note: draft.note, category: draft.category, occurredAt: draft.occurredAt, endsAt: draft.endsAt, timeZone: draft.timeZone, currency: draft.currency, original: draft.original, location: draft.location, source: draft.source, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId, planId: draft.planId)
+        let expense = Expense(id: expenseId, ledgerId: draft.ledgerId, merchant: draft.merchant, note: draft.note, category: draft.category, occurredAt: draft.occurredAt, endsAt: draft.endsAt, timeZone: draft.timeZone, currency: draft.currency, original: draft.original, location: draft.location, source: draft.source, createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId, planId: draft.planId, includedTaxMinor: draft.includedTaxMinor)
 
         var lines: [ExpenseLine] = []
         var consumers: [LineConsumer] = []
@@ -113,7 +127,7 @@ public enum ExpenseBuilder {
             lines.append(line)
             consumers += lineDraft.consumers.map { LineConsumer(lineId: line.id, participantId: $0.participantId, weight: $0.weight, exactMinor: $0.exactMinor) }
         }
-        let payments = draft.payments.map { ExpensePayment(expenseId: expenseId, participantId: $0.participantId, amountMinor: $0.amountMinor, method: $0.method) }
+        let payments = draft.payments.map { ExpensePayment(expenseId: expenseId, participantId: $0.participantId, amountMinor: $0.amountMinor, method: $0.method, cardNetwork: $0.cardNetwork, cardLast4: $0.cardLast4, cashback: $0.cashback) }
 
         let (tx, entries) = try journal(for: expense, lines: lines, consumers: consumers, payments: payments)
         return ExpenseAggregate(expense: expense, lines: lines, consumers: consumers, payments: payments, journalTx: tx, entries: entries)

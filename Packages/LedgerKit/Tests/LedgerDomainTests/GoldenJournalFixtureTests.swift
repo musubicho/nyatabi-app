@@ -96,6 +96,7 @@ private func caseName(_ error: DomainError) -> String {
     case .invalidAmount: "invalidAmount"
     case .invalidDateRange: "invalidDateRange"
     case .sameParticipant: "sameParticipant"
+    case .invalidCard: "invalidCard"
     }
 }
 

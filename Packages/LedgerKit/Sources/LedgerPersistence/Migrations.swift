@@ -348,6 +348,15 @@ enum Migrations {
                 try db.execute(sql: "CREATE TRIGGER backup_visit_\(event) AFTER \(event) ON visit BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
             }
         }
+        migrator.registerMigration("payment-card-tax-v1") { db in
+            try db.execute(sql: """
+                ALTER TABLE expense ADD COLUMN includedTaxMinor INTEGER;
+                ALTER TABLE expensePayment ADD COLUMN cardNetwork TEXT;
+                ALTER TABLE expensePayment ADD COLUMN cardLast4 TEXT;
+                ALTER TABLE expensePayment ADD COLUMN cashbackMinor INTEGER;
+                ALTER TABLE expensePayment ADD COLUMN cashbackCurrency TEXT;
+                """)
+        }
         return migrator
     }
 

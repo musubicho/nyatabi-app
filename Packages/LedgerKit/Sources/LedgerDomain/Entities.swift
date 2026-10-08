@@ -176,8 +176,9 @@ public struct Expense: Hashable, Sendable, Codable, Identifiable {
     public var originalCurrency: String?
     public var originalMinor: Int64?
     public var planId: EntityID?
+    public var includedTaxMinor: Int64?
 
-    public init(id: EntityID, ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID, placeId: EntityID? = nil, placeQuery: String? = nil, planId: EntityID? = nil) {
+    public init(id: EntityID, ledgerId: EntityID, merchant: String, note: String? = nil, category: String? = nil, occurredAt: Date, endsAt: Date? = nil, timeZone: String, currency: String, original: Money? = nil, location: Location? = nil, source: ExpenseSource, createdAt: Date, updatedAt: Date, deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID, placeId: EntityID? = nil, placeQuery: String? = nil, planId: EntityID? = nil, includedTaxMinor: Int64? = nil) {
         self.id = id
         self.ledgerId = ledgerId
         self.merchant = merchant
@@ -203,6 +204,7 @@ public struct Expense: Hashable, Sendable, Codable, Identifiable {
         self.originalCurrency = original?.currency
         self.originalMinor = original?.minor
         self.planId = planId
+        self.includedTaxMinor = includedTaxMinor
     }
 
     public var original: Money? {
@@ -289,17 +291,44 @@ public struct LineConsumer: Hashable, Sendable, Codable {
     }
 }
 
+public enum CardNetwork: String, Sendable, Codable, CaseIterable {
+    case visa, mastercard, amex, jcb, unionpay
+}
+
+public struct PaymentCard: Hashable, Sendable, Codable {
+    public var network: CardNetwork?
+    public var last4: String
+
+    public init(network: CardNetwork?, last4: String) {
+        self.network = network
+        self.last4 = last4
+    }
+}
+
 public struct ExpensePayment: Hashable, Sendable, Codable {
     public var expenseId: EntityID
     public var participantId: EntityID
     public var amountMinor: Int64
     public var method: String?
+    public var cardNetwork: CardNetwork?
+    public var cardLast4: String?
+    public var cashbackMinor: Int64?
+    public var cashbackCurrency: String?
 
-    public init(expenseId: EntityID, participantId: EntityID, amountMinor: Int64, method: String? = nil) {
+    public init(expenseId: EntityID, participantId: EntityID, amountMinor: Int64, method: String? = nil, cardNetwork: CardNetwork? = nil, cardLast4: String? = nil, cashback: Money? = nil) {
         self.expenseId = expenseId
         self.participantId = participantId
         self.amountMinor = amountMinor
         self.method = method
+        self.cardNetwork = cardNetwork
+        self.cardLast4 = cardLast4
+        self.cashbackMinor = cashback?.minor
+        self.cashbackCurrency = cashback?.currency
+    }
+
+    public var cashback: Money? {
+        guard let cashbackMinor, let cashbackCurrency else { return nil }
+        return Money(minor: cashbackMinor, currency: cashbackCurrency)
     }
 }
 

@@ -4,10 +4,20 @@ import LedgerDomain
 
 public struct ExpenseDetail: Hashable, Sendable {
     public struct Payment: Hashable, Sendable, Decodable, FetchableRecord {
+        public var participantId: EntityID
         public var participantName: String
         public var participantAvatar: String?
         public var amountMinor: Int64
         public var method: String?
+        public var cardNetwork: CardNetwork?
+        public var cardLast4: String?
+        public var cashbackMinor: Int64?
+        public var cashbackCurrency: String?
+
+        public var cashback: Money? {
+            guard let cashbackMinor, let cashbackCurrency else { return nil }
+            return Money(minor: cashbackMinor, currency: cashbackCurrency)
+        }
     }
 
     public struct Share: Hashable, Sendable, Decodable, FetchableRecord {
@@ -33,6 +43,11 @@ public struct ExpenseDetail: Hashable, Sendable {
 
     public var total: Money { Money(minor: lines.reduce(0) { $0 + $1.amountMinor }, currency: expense.currency) }
 
+    public var tax: Money? {
+        let minor = lines.filter { $0.kind == .tax }.reduce(0) { $0 + $1.amountMinor } + (expense.includedTaxMinor ?? 0)
+        return minor > 0 ? money(minor) : nil
+    }
+
     public func money(_ minor: Int64) -> Money { Money(minor: minor, currency: expense.currency) }
 
     public func settled(_ minor: Int64) -> Money? {
@@ -51,7 +66,8 @@ extension LedgerStore {
             .filter(Column("ledgerId") == ledger.id.description && Column("deletedAt") == nil)
             .fetchCount(db)
         let payments = try ExpenseDetail.Payment.fetchAll(db, sql: """
-                SELECT p.name AS participantName, p.avatar AS participantAvatar, ep.amountMinor, ep.method
+                SELECT ep.participantId, p.name AS participantName, p.avatar AS participantAvatar, ep.amountMinor, ep.method,
+                       ep.cardNetwork, ep.cardLast4, ep.cashbackMinor, ep.cashbackCurrency
                 FROM expensePayment ep JOIN participant p ON p.id = ep.participantId
                 WHERE ep.expenseId = ?
                 ORDER BY ep.amountMinor DESC, p.name

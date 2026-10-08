@@ -44,6 +44,9 @@ struct ExpenseFormView: View {
     @State private var categoryTouched = false
     @State private var planId: EntityID?
     @State private var choosingCurrency = false
+    @State private var payment: FormPayment
+    @State private var recentCards: [PaymentCard] = []
+    @State private var includedTax: String
     @FocusState private var amountFocused: Bool
 
     init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
@@ -67,7 +70,7 @@ struct ExpenseFormView: View {
         self.onCancel = onCancel
         self.onSave = onSave
         _itemLines = State(initialValue: base.lines.map { line in
-            guard visible.count == 1 else { return line }
+            guard visible.count == 1, line.splitRule != .proportional else { return line }
             var line = line
             line.splitRule = .weighted
             line.consumers = [ConsumerDraft(visible[0].id)]
@@ -92,6 +95,8 @@ struct ExpenseFormView: View {
         _hasOriginal = State(initialValue: base.original != nil)
         _originalAmount = State(initialValue: base.original?.plainText ?? "")
         _originalCurrency = State(initialValue: base.original?.currency ?? currencies.first { $0 != base.currency } ?? "JPY")
+        _payment = State(initialValue: FormPayment(base.payments.first))
+        _includedTax = State(initialValue: base.includedTaxMinor.map { Money(minor: $0, currency: base.currency).plainText } ?? "")
     }
 
     private var isItemized: Bool { base.lines.count > 1 || base.lines.first.map { $0.name != base.merchant || $0.quantity > 1 } == true }
@@ -143,7 +148,11 @@ struct ExpenseFormView: View {
                 category = CategoryPresets.preset(for: name)?.id ?? ""
             }
             .navigationDestination(isPresented: $choosingCurrency) { CurrencyPickerView(selection: $currency) }
-            .onChange(of: payer) { _, id in split.setPayer(id, order: participants.map(\.id)) }
+            .onChange(of: payer) { _, id in
+                split.setPayer(id, order: participants.map(\.id))
+                payment.payerChanged()
+            }
+            .task(id: payer) { recentCards = (try? AppServices.store.writer.read { try LedgerStore.fetchRecentCards($0, participantId: payer) }) ?? [] }
             .onAppear { if base.totalMinor == 0 { amountFocused = true } }
             .alert("Couldn't save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) { error = nil }
@@ -178,16 +187,18 @@ struct ExpenseFormView: View {
                     let line = itemLines[index]
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         HStack {
-                            Text(line.name)
+                            Text(line.kind == .tax ? String(localized: "Tax (added)") : line.name)
                             if line.quantity > 1 { Text("× \(line.quantity)").foregroundStyle(Color(uiColor: .secondaryLabel)) }
                             Spacer()
                             Text(Money(minor: line.amountMinor, currency: currency).formatted).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
                         }
                         if canSplit {
-                            PeoplePicker(participants: visibleParticipants, selected: Set(line.consumers.map(\.participantId)), dimsUnselected: true, size: 30) { id in
-                                var ids = Set(itemLines[index].consumers.map(\.participantId))
-                                if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
-                                setItemConsumers(index, ids: ids)
+                            if line.splitRule != .proportional {
+                                PeoplePicker(participants: visibleParticipants, selected: Set(line.consumers.map(\.participantId)), dimsUnselected: true, size: 30) { id in
+                                    var ids = Set(itemLines[index].consumers.map(\.participantId))
+                                    if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
+                                    setItemConsumers(index, ids: ids)
+                                }
                             }
                             Text(itemSplitLabel(line)).font(.caption)
                                 .foregroundStyle(line.consumers.isEmpty && line.splitRule != .proportional ? Color.orange : Color(uiColor: .secondaryLabel))
@@ -198,7 +209,7 @@ struct ExpenseFormView: View {
                 }
                 if canSplit {
                     Button(includedGuests.isEmpty ? "Split All Evenly" : "Split Evenly by \(visibleParticipants.count)") {
-                        for index in itemLines.indices { setItemConsumers(index, ids: Set(visibleParticipants.map(\.id))) }
+                        for index in itemLines.indices where itemLines[index].splitRule != .proportional { setItemConsumers(index, ids: Set(visibleParticipants.map(\.id))) }
                     }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
                     .padding(.horizontal, 14).padding(.vertical, 7)
@@ -278,6 +289,8 @@ struct ExpenseFormView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
+            FormSectionTitle(text: String(localized: "Payment Method"))
+            ExpensePaymentCard(payment: $payment, recent: recentCards, payerName: participants.first { $0.id == payer }?.name ?? "")
             FormSectionTitle(text: String(localized: "Category"))
             FormCard { CategoryGrid(category: pickedCategory) }
             FormCard {
@@ -304,6 +317,8 @@ struct ExpenseFormView: View {
                 }
                 Text("For example, Alipay charges in CNY while the receipt is in JPY.").font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
             }
+            FormSectionTitle(text: String(localized: "Tax"))
+            IncludedTaxCard(text: $includedTax)
             FormCard {
                 TextField("Note", text: $note, axis: .vertical)
             }
@@ -392,8 +407,17 @@ struct ExpenseFormView: View {
                 draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, consumers: consumers)]
             }
         }
-        let method = base.payments.first { $0.participantId == payer }?.method
-        draft.payments = [PaymentDraft(payer, amountMinor: total, method: method)]
+        let tax = includedTax.trimmingCharacters(in: .whitespaces)
+        if tax.isEmpty || tax.range(of: #"^0+(\.0+)?$"#, options: .regularExpression) != nil {
+            draft.includedTaxMinor = nil
+        } else {
+            guard let money = Money(parsing: tax, currency: currency) else { throw FormError("Invalid tax amount") }
+            let items = draft.lines.filter { $0.kind == .item }.reduce(0) { $0 + $1.amountMinor }
+            guard money.minor <= items else { throw FormError("Tax can't be more than the amount") }
+            draft.includedTaxMinor = money.minor
+        }
+        do { draft.payments = [try payment.draft(payer: payer, amountMinor: total, base: base.payments.first)] }
+        catch { throw FormError("Enter all 4 digits of the card") }
         return draft
     }
 

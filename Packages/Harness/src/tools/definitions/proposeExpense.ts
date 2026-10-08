@@ -35,17 +35,22 @@ export const expenseSchema = {
         },
       },
     },
+    added_tax: text('Tax printed as added on top of the item prices (外税), decimal string; items plus added_tax must equal amount. Omit when prices include tax.'),
     amount: text('Total actually paid, decimal string in the currency major unit, e.g. "9700" or "12.50".'),
+    card_last4: text('Last four digits of the card printed on the receipt; omit when not shown.'),
+    card_network: { type: 'string', enum: ['visa', 'mastercard', 'amex', 'jcb', 'unionpay'], description: 'Card brand printed on the receipt; omit when not shown or another brand.' },
     category: { type: 'string', enum: CATEGORY_IDS, description: 'Category id; prefer the ones listed first in <categories>.' },
     consumers: names('People sharing the bill; default for items. Omit for regular companions.'),
     guests: names('Guest names to create or reuse; participation is selected separately in consumers or shares.'),
     currency: text('ISO 4217 currency actually paid, e.g. JPY, CNY, USD.'),
     ends_at: text('End time yyyy-MM-ddTHH:mm for multi-day expenses such as lodging or car rental; omit otherwise.'),
     merchant: text('Merchant or what the money was for.'),
+    included_tax: text('Tax printed as already included in the prices (内税), decimal string; informational, never added to amount or items.'),
     note: text('Note.'),
     occurred_at: text('Local time yyyy-MM-ddTHH:mm; omit for now.'),
     original_amount: text('Listed price when the paid currency differs from the listed currency; amount and currency stay what was paid.'),
     original_currency: text('ISO 4217 code of the listed price; set together with original_amount.'),
+    payment_method: { type: 'string', enum: ['cash', 'card', 'alipay', 'wechat'], description: 'How the bill was paid, when the receipt shows it.' },
     payer: text('Person who paid; must be an existing participant or a guest declared in guests.'),
     place: {
       type: 'object',
@@ -89,7 +94,7 @@ export const tripExpenseSchema = {
 };
 
 const expenseInstructions = `Create one pending card per bill. Ask for an unclear amount or a missing payer in text entries. Default to the ledger currency and an even split among the named participants, or regular companions when nobody is named; mention that split briefly.
-For receipts, extract every identifiable item, tax, discount and the total actually paid. Flag unreadable digits. Use the current user as payer unless another payer is specified; ask if the current user is unknown. Subtotal, total, cash and change are not items. Keep discounts negative and avoid adding tax already included in prices. Copy receipt_id from <receipts> and retain it through clarifications.
+For receipts, extract every identifiable item, tax, discount and the total actually paid. Flag unreadable digits. Use the current user as payer unless another payer is specified; ask if the current user is unknown. Subtotal, total, cash and change are not items. Use the price actually charged on each line; add a negative discount line only for a discount the line prices do not already include. Tax is never an item: put tax added on top of the prices in added_tax and tax already inside the prices in included_tax; sum several tax rates into one amount. Copy the payment method, card brand and last four digits when printed; never record cashback. Copy receipt_id from <receipts> and retain it through clarifications.
 Payer is who paid; consumers are who shared. Paying alone does not imply treating. For a treat, retain the consumers and set treat.by; default payer to the treater unless specified otherwise. Use treat.for when covering particular people, item-level treat for particular items, and shares when multiple people cover others on the same line.
 Resolve names and references from context. Clarify ambiguous item ownership before creating a card, including after a receipt arrives; an earlier assistant guess is not evidence. Explicitly named participants limit the split to those people. Shared items use the established meal participants.
 Regular companions are the default participants. Past guests join only when explicitly included. Declare a new outsider in guests and select them separately as a consumer if they share; a payer can be a non-consumer. If a new person's status is unclear, ask whether they are a trip companion or joining only this meal. Guests stay out of later default splits and trip headcounts.

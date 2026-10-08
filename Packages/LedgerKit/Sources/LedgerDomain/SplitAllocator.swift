@@ -11,6 +11,7 @@ public enum DomainError: Error, Equatable, Sendable {
     case invalidAmount
     case invalidDateRange
     case sameParticipant
+    case invalidCard
 }
 
 public struct LineAllocation: Hashable, Sendable {

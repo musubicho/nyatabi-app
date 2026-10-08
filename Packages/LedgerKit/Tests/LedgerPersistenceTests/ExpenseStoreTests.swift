@@ -106,3 +106,83 @@ private func net(_ store: LedgerStore, _ ledger: EntityID) throws -> [EntityID: 
     #expect(try detail() == after)
     #expect(try net(store, ledger.id)[b.id] == -4000)
 }
+
+@Test func cardCashbackAndIncludedTaxSurviveEditsAndCashbackCanBeSetLater() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "L", currency: "JPY", myName: "nuka")
+    var draft = ExpenseDraft(
+        ledgerId: ledger.id, merchant: "ローソン", occurredAt: Date(), currency: "JPY",
+        lines: [LineDraft(name: "ローソン", amountMinor: 606, consumers: [ConsumerDraft(me.id)])],
+        payments: [PaymentDraft(me.id, amountMinor: 606, method: "card", cardNetwork: .jcb, cardLast4: "8812")]
+    )
+    draft.includedTaxMinor = 51
+    let expense = try store.createExpense(draft)
+
+    let version = try store.setCashback(expenseId: expense.id, participantId: me.id, cashback: Money(minor: 300, currency: "CNY"))
+    var editable = try store.editableExpense(id: expense.id)
+    #expect(editable.version == version)
+    #expect(editable.draft.includedTaxMinor == 51)
+    #expect(editable.draft.payments.first?.cardNetwork == .jcb)
+    #expect(editable.draft.payments.first?.cardLast4 == "8812")
+    #expect(editable.draft.payments.first?.cashback == Money(minor: 300, currency: "CNY"))
+
+    editable.draft.merchant = "ローソン 四条"
+    try store.updateExpense(id: expense.id, editable.draft, expectedVersion: editable.version)
+    #expect(try store.editableExpense(id: expense.id).draft.payments.first?.cashback == Money(minor: 300, currency: "CNY"))
+
+    try store.setCashback(expenseId: expense.id, participantId: me.id, cashback: nil)
+    #expect(try store.editableExpense(id: expense.id).draft.payments.first?.cashback == nil)
+}
+
+@Test func recentCardsAreThePayersLatestDistinctCardsAcrossTheirLedgers() throws {
+    let store = try LedgerStore.inMemory()
+    let (kyoto, me) = try store.createLedger(name: "京都", currency: "JPY", myName: "nuka")
+    let (tokyo, meAgain) = try store.createLedger(name: "東京", currency: "JPY", myName: "nuka")
+    let friend = try store.addParticipant(ledgerId: tokyo.id, name: "willow")
+    func pay(_ ledger: EntityID, _ payer: EntityID, _ network: CardNetwork?, _ last4: String?, daysAgo: Double) throws {
+        try store.createExpense(ExpenseDraft(
+            ledgerId: ledger, merchant: "x", occurredAt: Date().addingTimeInterval(-daysAgo * 86400), currency: "JPY",
+            lines: [LineDraft(name: "x", amountMinor: 100, consumers: [ConsumerDraft(payer)])],
+            payments: [PaymentDraft(payer, amountMinor: 100, method: last4 == nil ? "cash" : "card", cardNetwork: network, cardLast4: last4)]
+        ))
+    }
+    try pay(kyoto.id, me.id, .visa, "1234", daysAgo: 9)
+    try pay(kyoto.id, me.id, .jcb, "8812", daysAgo: 5)
+    try pay(tokyo.id, meAgain.id, .visa, "1234", daysAgo: 1)
+    try pay(tokyo.id, meAgain.id, nil, "0007", daysAgo: 3)
+    try pay(tokyo.id, meAgain.id, nil, nil, daysAgo: 0)
+    try pay(kyoto.id, me.id, .amex, "3005", daysAgo: 20)
+    try pay(tokyo.id, friend.id, .mastercard, "5555", daysAgo: 0)
+
+    let cards = try store.writer.read { try LedgerStore.fetchRecentCards($0, participantId: meAgain.id) }
+    #expect(cards == [
+        PaymentCard(network: .visa, last4: "1234"),
+        PaymentCard(network: nil, last4: "0007"),
+        PaymentCard(network: .jcb, last4: "8812"),
+    ])
+    #expect(try store.writer.read { try LedgerStore.fetchRecentCards($0, participantId: friend.id) } == [PaymentCard(network: .mastercard, last4: "5555")])
+}
+
+@Test func expenseDetailShowsTheCardCashbackAndAllTax() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "L", currency: "JPY", myName: "nuka")
+    var draft = ExpenseDraft(
+        ledgerId: ledger.id, merchant: "鳥貴族", occurredAt: Date(), currency: "JPY",
+        lines: [
+            LineDraft(name: "焼き鳥", amountMinor: 2500, consumers: [ConsumerDraft(me.id)]),
+            LineDraft(kind: .tax, name: "Tax", amountMinor: 250, splitRule: .proportional),
+        ],
+        payments: [PaymentDraft(me.id, amountMinor: 2750, method: "card", cardNetwork: .visa, cardLast4: "1234")]
+    )
+    draft.includedTaxMinor = 10
+    let expense = try store.createExpense(draft)
+    try store.setCashback(expenseId: expense.id, participantId: me.id, cashback: Money(minor: 1500, currency: "CNY"))
+
+    let detail = try #require(try store.writer.read { try LedgerStore.fetchExpenseDetail($0, expenseId: expense.id) })
+    let payment = try #require(detail.payments.first)
+    #expect(payment.participantId == me.id)
+    #expect(payment.cardNetwork == .visa)
+    #expect(payment.cardLast4 == "1234")
+    #expect(payment.cashback == Money(minor: 1500, currency: "CNY"))
+    #expect(detail.tax == Money(minor: 260, currency: "JPY"))
+}

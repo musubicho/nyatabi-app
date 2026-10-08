@@ -14,6 +14,7 @@ struct ExpenseDetailView: View {
     @State private var searchRequest: PlaceSearchRequest?
     @State private var selectedReceipt: Receipt?
     @State private var placeError: String?
+    @State private var cashbackPayment: ExpenseDetail.Payment?
 
     var body: some View {
         Group {
@@ -36,6 +37,11 @@ struct ExpenseDetailView: View {
                         setPlace(candidate)
                     }
                 )
+            }
+        }
+        .sheet(item: $cashbackPayment) { payment in
+            if let detail {
+                CashbackSheet(store: store, expenseId: detail.expense.id, payment: payment, paid: detail.money(payment.amountMinor), occurredAt: detail.expense.occurredAt)
             }
         }
         .fullScreenCover(item: $selectedReceipt) { receipt in
@@ -66,7 +72,11 @@ struct ExpenseDetailView: View {
             if detail.participantCount > 1 {
                 Section("Balances") {
                     ForEach(detail.payments, id: \.self) { payment in
-                        PersonRow(name: String(localized: "\(payment.participantName) paid"), initial: payment.participantName, avatar: payment.participantAvatar, subtitle: payment.method.map(Self.methodName), amount: detail.money(payment.amountMinor))
+                        VStack(alignment: .leading, spacing: 0) {
+                            PersonRow(name: String(localized: "\(payment.participantName) paid"), initial: payment.participantName, avatar: payment.participantAvatar,
+                                      subtitle: payment.method.map(PaymentMethodLabel.name), cardNetwork: payment.cardNetwork, cardLast4: payment.cardLast4, amount: detail.money(payment.amountMinor))
+                            cashbackRow(payment, detail, indent: 28 + Spacing.m)
+                        }
                     }
                     ForEach(detail.shares, id: \.self) { share in
                         PersonRow(
@@ -87,9 +97,18 @@ struct ExpenseDetailView: View {
                         )
                     }
                 }
-            } else if let method = detail.payments.first?.method {
+            } else if let payment = detail.payments.first, let method = payment.method {
                 Section {
-                    LabeledContent("Payment Method", value: Self.methodName(method))
+                    VStack(alignment: .leading, spacing: 0) {
+                        LabeledContent("Payment Method") {
+                            HStack(spacing: Spacing.s) {
+                                Text(PaymentMethodLabel.name(method))
+                                if method == "card" { CardSummaryText(network: payment.cardNetwork, last4: payment.cardLast4) }
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        cashbackRow(payment, detail)
+                    }
                 }
             }
             if detail.lines.count > 1 || detail.lines.first?.name != detail.expense.merchant {
@@ -97,10 +116,13 @@ struct ExpenseDetailView: View {
                     ForEach(detail.lines) { line in
                         VStack(alignment: .leading, spacing: Spacing.xs) {
                             HStack(spacing: Spacing.s) {
-                                Text(line.name)
+                                Text(line.kind == .tax ? String(localized: "Tax (added)") : line.name)
                                 Spacer(minLength: Spacing.xs)
                                 if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
                                 Text(detail.money(line.amountMinor).formatted).monospacedDigit()
+                            }
+                            if line.kind == .tax, detail.participantCount > 1 {
+                                Text("Split by each person's share").font(.caption).foregroundStyle(.secondary)
                             }
                             if detail.participantCount > 1 {
                                 ForEach(detail.lineShares.filter { $0.lineId == line.id }, id: \.participantId) { share in
@@ -179,6 +201,12 @@ struct ExpenseDetailView: View {
                         .monospacedDigit()
                 }
             }
+            if let tax = detail.tax {
+                Text("Tax included \(tax.formatted)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
             if let original = detail.expense.original {
                 Text("Listed price \(original.formatted)")
                     .font(.footnote)
@@ -206,13 +234,11 @@ struct ExpenseDetailView: View {
         return "\(label) · \(name)"
     }
 
-    private static func methodName(_ method: String) -> String {
-        switch method {
-        case "cash": String(localized: "Cash")
-        case "card": String(localized: "Credit Card")
-        case "alipay": String(localized: "Alipay")
-        case "wechat": String(localized: "WeChat Pay")
-        default: method
+    @ViewBuilder
+    private func cashbackRow(_ payment: ExpenseDetail.Payment, _ detail: ExpenseDetail, indent: CGFloat = 0) -> some View {
+        if payment.method == "card", payment.cashback != nil || !detail.isReadOnly {
+            CashbackRow(cashback: payment.cashback, indent: indent) { cashbackPayment = payment }
+                .disabled(detail.isReadOnly)
         }
     }
 }
@@ -222,6 +248,8 @@ private struct PersonRow: View {
     var initial: String
     var avatar: String?
     var subtitle: String?
+    var cardNetwork: CardNetwork?
+    var cardLast4: String?
     var amount: Money
 
     var body: some View {
@@ -230,7 +258,14 @@ private struct PersonRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    HStack(spacing: Spacing.xs) {
+                        Text(subtitle)
+                        if cardNetwork != nil || cardLast4 != nil {
+                            Text(verbatim: "·")
+                            CardSummaryText(network: cardNetwork, last4: cardLast4)
+                        }
+                    }
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
             }
             Spacer(minLength: Spacing.s)

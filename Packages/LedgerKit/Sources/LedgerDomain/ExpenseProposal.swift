@@ -36,10 +36,20 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
     public var place: PlaceHint?
     public var plan: String?
     public var planDate: String?
+    public var addedTax: String?
+    public var includedTax: String?
+    public var paymentMethod: String?
+    public var cardNetwork: String?
+    public var cardLast4: String?
 
     enum CodingKeys: String, CodingKey {
         case merchant, amount, currency, payer, consumers, guests, shares, treat, items, category, note, place, plan
         case planDate = "plan_date"
+        case addedTax = "added_tax"
+        case includedTax = "included_tax"
+        case paymentMethod = "payment_method"
+        case cardNetwork = "card_network"
+        case cardLast4 = "card_last4"
         case receiptId = "receipt_id"
         case occurredAt = "occurred_at"
         case endsAt = "ends_at"
@@ -90,6 +100,9 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             return money.minor
         }
         let minor = try minorUnits(amount)
+        let addedMinor = try addedTax.map { try minorUnits($0.trimmingCharacters(in: .whitespaces)) }
+        let includedMinor = try includedTax.map { try minorUnits($0.trimmingCharacters(in: .whitespaces)) }
+        var includedTaxMinor: Int64?
 
         let payerId = try resolve(payer)
         func consumerIds(_ names: [String]?) throws -> [EntityID] {
@@ -133,8 +146,12 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
                 paid = built.reduce(0) { $0 + $1.amountMinor }
                 guard built.count > 1, paid > 0 else { throw ProposalError.itemTotalMismatch }
             } else {
-                guard total == minor else { throw ProposalError.itemTotalMismatch }
+                guard total + (addedMinor ?? 0) == minor else { throw ProposalError.itemTotalMismatch }
+                if let addedMinor, addedMinor > 0 {
+                    built.append(LineDraft(kind: .tax, name: "Tax", amountMinor: addedMinor, splitRule: .proportional))
+                }
             }
+            includedTaxMinor = partial ? nil : includedMinor
             lines = built
         } else if let shares {
             guard treat == nil else { throw ProposalError.invalidTreat }
@@ -149,6 +166,9 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             lines = [LineDraft(name: merchant, amountMinor: minor, splitRule: .exact, consumers: exact)]
         } else {
             lines = [try LineDraft(name: merchant, amountMinor: minor, consumers: lineConsumers(consumers, treat))]
+        }
+        if items == nil, addedMinor != nil || includedMinor != nil {
+            includedTaxMinor = (addedMinor ?? 0) + (includedMinor ?? 0)
         }
         let referenced = Set([payerId] + lines.flatMap { $0.consumers.map(\.participantId) })
         for name in guestNames {
@@ -176,9 +196,19 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
             ledgerId: ledgerId, merchant: merchant, note: note, category: category,
             occurredAt: occurred, endsAt: ends, timeZone: timeZone.identifier, currency: code, original: original, source: .agent,
             lines: lines,
-            payments: [PaymentDraft(payerId, amountMinor: paid)],
-            newGuests: newGuests
+            payments: [payment(payerId, amountMinor: paid)],
+            newGuests: newGuests,
+            includedTaxMinor: includedTaxMinor
         )
+    }
+
+    private func payment(_ payerId: EntityID, amountMinor: Int64) -> PaymentDraft {
+        let network = cardNetwork.flatMap { CardNetwork(rawValue: $0.lowercased()) }
+        let last4 = cardLast4.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.count == 4 && $0.allSatisfy { $0.isASCII && $0.isNumber } ? $0 : nil }
+        let method = paymentMethod.map { $0.lowercased() }.flatMap { ["cash", "card", "alipay", "wechat"].contains($0) ? $0 : nil }
+            ?? (network != nil || last4 != nil ? "card" : nil)
+        guard method == "card" else { return PaymentDraft(payerId, amountMinor: amountMinor, method: method) }
+        return PaymentDraft(payerId, amountMinor: amountMinor, method: method, cardNetwork: network, cardLast4: last4)
     }
 }
 

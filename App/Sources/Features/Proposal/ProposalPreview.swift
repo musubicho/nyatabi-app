@@ -56,7 +56,7 @@ struct ProposalPreview {
         }
         let total = total ?? Money(minor: draft.totalMinor, currency: draft.currency)
         let lines = draft.lines.map { line in
-            Line(name: line.name, quantity: line.quantity, amount: Money(minor: line.amountMinor, currency: draft.currency),
+            Line(name: line.kind == .tax ? String(localized: "Tax (added)") : line.name, quantity: line.quantity, amount: Money(minor: line.amountMinor, currency: draft.currency),
                  consumers: line.consumers.compactMap { consumer in
                      names[consumer.participantId].map { name in
                          consumer.exactMinor.map { "\(name) \(Money(minor: $0, currency: draft.currency).formatted)" } ?? name

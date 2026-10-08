@@ -146,6 +146,9 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const endsAt = optionalString(proposal, 'ends_at');
   const originalAmount = optionalString(proposal, 'original_amount');
   const originalCurrency = optionalString(proposal, 'original_currency');
+  const addedTax = optionalString(proposal, 'added_tax');
+  const includedTax = optionalString(proposal, 'included_tax');
+  for (const key of ['payment_method', 'card_network', 'card_last4']) optionalString(proposal, key);
   optionalString(proposal, 'note');
   const category = optionalString(proposal, 'category');
   if (category !== undefined && !CATEGORY_IDS.includes(category)) fail(`category must be one of: ${CATEGORY_IDS.join(', ')}`);
@@ -167,6 +170,9 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   if (graphemeCount(currencyCode) !== 3) invalidCurrency(currency);
   const minorUnits = (text: string, unit = currencyCode) => parseMinor(text, unit) ?? invalidAmount(text);
   const minor = minorUnits(amount);
+  const addedMinor = addedTax !== undefined ? minorUnits(trimSwift(addedTax, 'whitespaces')) : 0n;
+  const includedMinor = includedTax !== undefined ? minorUnits(trimSwift(includedTax, 'whitespaces')) : 0n;
+  let itemMinor = minor;
   const resolve = resolver(participants);
   const referenced = new Set([resolve(payer)]);
   const consumerIds = (names: string[] | undefined) => {
@@ -185,6 +191,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   if (items !== undefined) {
     if (!items.length) fail('账单项目不能为空');
     let total = 0n;
+    itemMinor = 0n;
     for (const item of items) {
       if (!trimSwift(item.name, 'whitespacesAndNewlines')) fail('项目名称不能为空');
       if ((item.quantity ?? 1) <= 0) fail('商品数量必须大于零');
@@ -192,9 +199,11 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
       const discount = value.startsWith('-');
       const magnitude = /^0+(\.0+)?$/.test(value) ? 0n : minorUnits(discount ? value.slice(1) : value);
       total += discount ? -magnitude : magnitude;
+      if (!discount) itemMinor += magnitude;
       checkTreat(consumerIds(item.consumers ?? consumers), item.treat ?? treat);
     }
-    if (total !== minor) fail('项目金额合计与账单总额不符');
+    if (total + addedMinor !== minor) fail('项目金额合计与账单总额不符');
+    if (includedMinor > itemMinor) fail('Tax cannot exceed the items');
   } else if (shares !== undefined) {
     if (treat) invalidTreat();
     if (!shares.length) fail('账单项目不能为空');
@@ -211,6 +220,7 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   } else {
     checkTreat(consumerIds(consumers), treat);
   }
+  if (items === undefined && addedMinor + includedMinor > minor) fail('Tax cannot exceed the items');
   for (const name of guestNames) {
     if (!referenced.has(resolve(name))) fail(`来宾「${name}」还没有选择付款或分摊`);
   }

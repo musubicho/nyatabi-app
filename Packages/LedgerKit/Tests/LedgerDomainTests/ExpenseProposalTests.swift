@@ -149,3 +149,58 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         try ExpenseProposal.decode(single).draft(ledgerId: ledger, participants: members, partial: true)
     }
 }
+
+@Test func itemizedReceiptWithAddedTaxGetsAProportionalTaxLine() throws {
+    let proposal = try ExpenseProposal.decode(#"{"merchant":"鳥貴族","amount":"2750","currency":"JPY","payer":"innei","added_tax":"250","items":[{"name":"生ビール","amount":"1100","consumers":["willow"]},{"name":"焼き鳥","amount":"980","consumers":["innei"]},{"name":"枝豆","amount":"420","consumers":["willow"]}]}"#)
+    let draft = try proposal.draft(ledgerId: ledger, participants: members)
+    #expect(draft.totalMinor == 2750)
+    let tax = try #require(draft.lines.last)
+    #expect(tax.kind == .tax)
+    #expect(tax.splitRule == .proportional)
+    #expect(tax.amountMinor == 250)
+    #expect(draft.includedTaxMinor == nil)
+    #expect(throws: ProposalError.itemTotalMismatch) {
+        try ExpenseProposal.decode(#"{"merchant":"x","amount":"2700","currency":"JPY","payer":"innei","added_tax":"250","items":[{"name":"a","amount":"2500"}]}"#)
+            .draft(ledgerId: ledger, participants: members)
+    }
+    #expect(throws: ProposalError.invalidAmount("-5")) {
+        try ExpenseProposal.decode(#"{"merchant":"x","amount":"100","currency":"JPY","payer":"innei","added_tax":"-5"}"#)
+            .draft(ledgerId: ledger, participants: members)
+    }
+}
+
+@Test func taxAlreadyInsideTheLineAmountsBecomesIncludedTax() throws {
+    let single = try ExpenseProposal.decode(#"{"merchant":"居酒屋","amount":"1100","currency":"JPY","payer":"innei","added_tax":"100"}"#)
+        .draft(ledgerId: ledger, participants: members)
+    #expect(single.lines.map(\.kind) == [.item])
+    #expect(single.totalMinor == 1100)
+    #expect(single.includedTaxMinor == 100)
+    let itemized = try ExpenseProposal.decode(#"{"merchant":"ローソン","amount":"606","currency":"JPY","payer":"innei","included_tax":"51","items":[{"name":"おにぎり","amount":"323"},{"name":"ビール","amount":"283"}]}"#)
+        .draft(ledgerId: ledger, participants: members)
+    #expect(itemized.lines.map(\.kind) == [.item, .item])
+    #expect(itemized.includedTaxMinor == 51)
+}
+
+@Test func paymentCardComesFromTheReceiptAndDropsAMalformedLast4() throws {
+    func payment(_ fields: String) throws -> PaymentDraft {
+        try #require(ExpenseProposal.decode("{\"merchant\":\"x\",\"amount\":\"100\",\"currency\":\"JPY\",\"payer\":\"innei\"\(fields)}")
+            .draft(ledgerId: ledger, participants: members).payments.first)
+    }
+    let card = try payment(#","payment_method":"card","card_network":"jcb","card_last4":"8812""#)
+    #expect(card.method == "card")
+    #expect(card.cardNetwork == .jcb)
+    #expect(card.cardLast4 == "8812")
+    let inferred = try payment(#","card_network":"visa","card_last4":"12""#)
+    #expect(inferred.method == "card")
+    #expect(inferred.cardNetwork == .visa)
+    #expect(inferred.cardLast4 == nil)
+    #expect(try payment(#","payment_method":"cash""#).method == "cash")
+    #expect(try payment("").method == nil)
+}
+
+@Test func includedTaxWaitsUntilTheStreamedItemsAreComplete() throws {
+    let proposal = try ExpenseProposal.decode(#"{"merchant":"ローソン","amount":"606","currency":"JPY","payer":"innei","included_tax":"400","items":[{"name":"おにぎり","amount":"172"},{"name":"緑茶","amount":"151"},{"name":"ビール","amount":"283"}]}"#)
+    let partial = try proposal.draft(ledgerId: ledger, participants: members, partial: true)
+    #expect(partial.includedTaxMinor == nil)
+    #expect(try proposal.draft(ledgerId: ledger, participants: members).includedTaxMinor == 400)
+}

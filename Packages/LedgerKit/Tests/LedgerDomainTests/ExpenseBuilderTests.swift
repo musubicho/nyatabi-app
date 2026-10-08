@@ -47,3 +47,44 @@ private func draft(lines: [LineDraft], payments: [PaymentDraft]) -> ExpenseDraft
         try ExpenseBuilder.build(d, ledgerParticipantIds: [me], actorId: actor)
     }
 }
+
+@Test func cardAndCashbackRideOnThePaymentWithoutTouchingTheJournal() throws {
+    let lines = [LineDraft(name: "入場券", amountMinor: 18400, consumers: [me, a].map { ConsumerDraft($0) })]
+    let plain = try ExpenseBuilder.build(draft(lines: lines, payments: [PaymentDraft(me, amountMinor: 18400)]), ledgerParticipantIds: [me, a], actorId: actor)
+    let carded = try ExpenseBuilder.build(draft(lines: lines, payments: [
+        PaymentDraft(me, amountMinor: 18400, method: "card", cardNetwork: .visa, cardLast4: "1234", cashback: Money(minor: 1500, currency: "CNY")),
+    ]), ledgerParticipantIds: [me, a], actorId: actor)
+    let payment = try #require(carded.payments.first)
+    #expect(payment.cardNetwork == .visa)
+    #expect(payment.cardLast4 == "1234")
+    #expect(payment.cashback == Money(minor: 1500, currency: "CNY"))
+    #expect(carded.entries.map(\.amountMinor).sorted() == plain.entries.map(\.amountMinor).sorted())
+}
+
+@Test func malformedCardOrCashbackIsRejected() {
+    let lines = [LineDraft(name: "x", amountMinor: 100, consumers: [ConsumerDraft(me)])]
+    for payment in [
+        PaymentDraft(me, amountMinor: 100, cardLast4: "12a4"),
+        PaymentDraft(me, amountMinor: 100, cardLast4: "123"),
+    ] {
+        #expect(throws: DomainError.invalidCard) { try ExpenseBuilder.build(draft(lines: lines, payments: [payment]), ledgerParticipantIds: [me], actorId: actor) }
+    }
+    let zeroCashback = PaymentDraft(me, amountMinor: 100, cashback: Money(minor: 0, currency: "JPY"))
+    #expect(throws: DomainError.invalidAmount) { try ExpenseBuilder.build(draft(lines: lines, payments: [zeroCashback]), ledgerParticipantIds: [me], actorId: actor) }
+}
+
+@Test func includedTaxIsStoredAndMustFitInsideTheItems() throws {
+    var d = draft(
+        lines: [
+            LineDraft(name: "おにぎり", amountMinor: 500, consumers: [ConsumerDraft(me)]),
+            LineDraft(kind: .tax, name: "外税", amountMinor: 50, splitRule: .proportional),
+        ],
+        payments: [PaymentDraft(me, amountMinor: 550)]
+    )
+    d.includedTaxMinor = 37
+    #expect(try ExpenseBuilder.build(d, ledgerParticipantIds: [me], actorId: actor).expense.includedTaxMinor == 37)
+    for invalid: Int64 in [-1, 501] {
+        d.includedTaxMinor = invalid
+        #expect(throws: DomainError.invalidAmount) { try ExpenseBuilder.build(d, ledgerParticipantIds: [me], actorId: actor) }
+    }
+}
