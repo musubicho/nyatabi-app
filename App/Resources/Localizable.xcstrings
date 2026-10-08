@@ -6874,6 +6874,22 @@
         }
       }
     },
+    "Custom": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义"
+          }
+        }
+      }
+    },
     "D%lld": {
       "localizations": {
         "ja": {
@@ -8471,6 +8487,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "大家都结清了"
+          }
+        }
+      }
+    },
+    "Everything": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
           }
         }
       }
@@ -10330,6 +10362,38 @@
         }
       }
     },
+    "Itinerary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程"
+          }
+        }
+      }
+    },
+    "Itinerary Only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程のみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看行程"
+          }
+        }
+      }
+    },
     "Its records stay available for viewing and analysis. Reopen it to make changes.": {
       "localizations": {
         "ja": {
@@ -11949,6 +12013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地图图层"
+          }
+        }
+      }
+    },
+    "Map Only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図のみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看地图"
           }
         }
       }
@@ -19058,6 +19138,7 @@
       }
     },
     "Show · %lld/%lld": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -19723,6 +19804,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "消费"
+          }
+        }
+      }
+    },
+    "Spending Only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出のみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看记账"
           }
         }
       }

@@ -17,6 +17,42 @@ struct JourneyLayers: OptionSet, Hashable {
          (.lodging, String(localized: "Lodging")), (.spending, String(localized: "Spending"))]
     }
 
+    enum Preset: CaseIterable {
+        case all, spending, itinerary, map
+
+        init?(matching layers: JourneyLayers) {
+            guard let preset = Self.allCases.first(where: { $0.layers == layers }) else { return nil }
+            self = preset
+        }
+
+        var layers: JourneyLayers {
+            switch self {
+            case .all: .all
+            case .spending: [.spending]
+            case .itinerary: [.transport, .places, .lodging]
+            case .map: [.maps, .places, .transport]
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .all: String(localized: "Everything")
+            case .spending: String(localized: "Spending Only")
+            case .itinerary: String(localized: "Itinerary Only")
+            case .map: String(localized: "Map Only")
+            }
+        }
+
+        var chipTitle: String {
+            switch self {
+            case .all: String(localized: "Show")
+            case .spending: String(localized: "Spending")
+            case .itinerary: String(localized: "Itinerary")
+            case .map: String(localized: "Map")
+            }
+        }
+    }
+
     static func layer(for kind: PlanKind) -> JourneyLayers {
         kind.isTransport ? .transport : kind == .lodging ? .lodging : .places
     }
@@ -137,14 +173,16 @@ final class ExpenseFilterBar: UIView {
         dayChip.menu = dayMenu()
 
         style(mineChip, title: String(localized: "Involves Me"), active: filter.mineOnly, menu: false)
-        mineChip.isHidden = !options.hasMe
+        let showsSpending = layers?.contains(.spending) ?? true
+        memberChip.isHidden = !showsSpending
+        categoryChip.isHidden = !showsSpending
+        mineChip.isHidden = !options.hasMe || !showsSpending
 
         if search.text != filter.query { search.text = filter.query }
 
         layersChip.isHidden = layers == nil
         if let layers {
-            let shown = JourneyLayers.choices.count { layers.contains($0.0) }
-            style(layersChip, title: layers == .all ? String(localized: "Show") : String(localized: "Show · \(shown)/\(JourneyLayers.choices.count)"), active: layers != .all, menu: true)
+            style(layersChip, title: JourneyLayers.Preset(matching: layers)?.chipTitle ?? String(localized: "Custom"), active: layers != .all, menu: true)
             layersChip.menu = layersMenu(layers)
         }
 
@@ -169,15 +207,26 @@ final class ExpenseFilterBar: UIView {
     }
 
     private func layersMenu(_ layers: JourneyLayers) -> UIMenu {
-        UIMenu(children: JourneyLayers.choices.map { layer, title in
+        let presets = JourneyLayers.Preset.allCases.map { preset in
+            UIAction(title: preset.title, state: layers == preset.layers ? .on : .off) { [weak self] _ in self?.setLayers(preset.layers) }
+        }
+        let custom = JourneyLayers.choices.map { layer, title in
             UIAction(title: title, attributes: .keepsMenuPresented, state: layers.contains(layer) ? .on : .off) { [weak self] _ in
                 guard let self, var current = self.layers else { return }
                 current.formSymmetricDifference(layer)
-                self.layers = current
-                onLayersChange?(current)
+                setLayers(current)
                 layersChip.contextMenuInteraction?.updateVisibleMenu { [weak self] _ in self?.layersChip.menu ?? UIMenu() }
             }
-        })
+        }
+        return UIMenu(children: [
+            UIMenu(options: [.displayInline, .singleSelection], children: presets),
+            UIMenu(title: String(localized: "Custom"), image: MusubiIcon.uiImage(for: "square.3.layers.3d"), children: custom),
+        ])
+    }
+
+    private func setLayers(_ layers: JourneyLayers) {
+        self.layers = layers
+        onLayersChange?(layers)
     }
 
     private func categoryMenu() -> UIMenu {
