@@ -1,4 +1,5 @@
-import SwiftUI
+import LedgerPersistence
+import UIKit
 
 struct MemoryNotice: Decodable, Hashable, Identifiable {
     var id: String
@@ -18,6 +19,7 @@ struct MemoryNotice: Decodable, Hashable, Identifiable {
     }
 
     var isGuess: Bool { op == "add" && source == "inferred" && (observations ?? 1) < 2 }
+    var isForget: Bool { op == "delete" }
 
     static func decode(_ payload: String?) -> [MemoryNotice] {
         struct Body: Decodable { var items: [MemoryNotice] }
@@ -25,58 +27,56 @@ struct MemoryNotice: Decodable, Hashable, Identifiable {
     }
 }
 
-private let hairline = Color.primary.opacity(0.08)
+struct MemoryCardState {
+    var expanded = false
+    var flipped: Set<String> = []
+    var error: String?
+}
 
-struct MemoryWrittenView: View {
+struct MemoryCardConfiguration: UIContentConfiguration {
+    var used: Bool
     var items: [MemoryNotice]
-    var onManage: () -> Void
-    @State private var restored: Set<String> = []
-    @State private var error: String?
+    var state: MemoryCardState
+    var onToggle: @MainActor (Bool) -> Void
+    var onFlip: @MainActor (MemoryNotice) -> Void
+    var onManage: @MainActor () -> Void
 
-    private var saved: [MemoryNotice] { items.filter { $0.op != "delete" && !$0.isGuess } }
+    func makeContentView() -> UIView & UIContentView { ChatCardParts.unanimated { MemoryCardContentView(configuration: self) } }
+    func updated(for state: UIConfigurationState) -> MemoryCardConfiguration { self }
 
-    var body: some View {
-        VStack(alignment: .trailing, spacing: Spacing.s) {
-            if !saved.isEmpty { card }
-            ForEach(items.filter { $0.op == "delete" }) { forgotten($0) }
-            ForEach(items.filter(\.isGuess)) { item in
-                Label("Inferred: \(item.label) · used once you mention it again", musubi: "bookmark", size: 14, monochrome: true)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, Spacing.m)
-                    .frame(minHeight: 32)
-                    .overlay(Capsule().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(Color.primary.opacity(0.2)))
-            }
-            if let error { Text(error).font(.caption).foregroundStyle(.red) }
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+    private var saved: [MemoryNotice] { items.filter { !$0.isForget && !$0.isGuess } }
+
+    var rows: [MemoryNotice] { used ? items : saved + items.filter(\.isForget) + items.filter(\.isGuess) }
+
+    var title: String {
+        if used { return String(localized: "Used \(items.count) memories") }
+        let forgot = items.filter(\.isForget).count
+        let guessed = items.filter(\.isGuess).count
+        return [
+            saved.isEmpty ? nil : String(localized: "Saved \(saved.count) memories"),
+            forgot == 0 ? nil : String(localized: "Forgot \(forgot)"),
+            guessed == 0 ? nil : String(localized: "Guessed \(guessed)"),
+        ].compactMap { $0 }.joined(separator: " · ")
     }
 
-    private var card: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: Spacing.s) {
-                MusubiIcon(symbol: "bookmark.fill", size: 18)
-                    .frame(width: 24, height: 24)
-                    .background(Color.kin.opacity(0.16), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text("Saved \(saved.count) memories").font(.footnote.weight(.semibold))
-                Spacer()
-                Button("Manage", action: onManage).font(.footnote)
-            }
-            ForEach(saved) { item in
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                    Text(item.label).font(.subheadline)
-                    Spacer(minLength: Spacing.s)
-                    Text(detail(item)).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .padding(Spacing.m)
-        .frame(width: 272, alignment: .leading)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous).strokeBorder(hairline))
+    func struck(_ item: MemoryNotice) -> Bool {
+        state.flipped.contains(item.id) != item.isForget
     }
 
-    private func detail(_ item: MemoryNotice) -> String {
+    func action(_ item: MemoryNotice) -> String? {
+        let flipped = state.flipped.contains(item.id)
+        if used { return flipped ? String(localized: "Undo") : String(localized: "Not Right") }
+        return item.isForget && !flipped ? String(localized: "Undo") : nil
+    }
+
+    func detail(_ item: MemoryNotice) -> String {
+        let flipped = state.flipped.contains(item.id)
+        if used {
+            if flipped { return String(localized: "Forgotten") }
+            return item.resident == true ? String(localized: "Always used") : String(localized: "Used for this question")
+        }
+        if item.isForget { return flipped ? String(localized: "Restored") : String(localized: "Forgotten") }
+        if item.isGuess { return String(localized: "Inferred · used once you mention it again") }
         switch item.op ?? "" {
         case "update": return String(localized: "Updated")
         case "reinforce": return String(localized: "Mentioned again")
@@ -89,105 +89,170 @@ struct MemoryWrittenView: View {
         default: String(localized: "Long-term")
         }
     }
+}
 
-    private func forgotten(_ item: MemoryNotice) -> some View {
-        let back = restored.contains(item.id)
-        return HStack(spacing: 6) {
-            MusubiIcon(symbol: back ? "bookmark" : "bookmark.slash", size: 14)
-            Text(back ? "Restored: \(item.label)" : "Forgot: \(item.label)")
-            if !back {
-                Button("Undo") {
-                    Task {
-                        error = await MemoryActions.run { try await $0.restoreMemory(sessionToken: $1, id: item.id) }
-                        if error == nil { restored.insert(item.id) }
-                    }
-                }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 28)
-                .background(Color.accentColor.opacity(0.1), in: Capsule())
-            }
+final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> {
+    private let header = UIButton(type: .system)
+    private let titleLabel = UILabel()
+    private let chevron = UIImageView()
+    private let body = UIStackView()
+    private var expanded = false
+
+    override init(configuration: MemoryCardConfiguration) {
+        super.init(configuration: configuration)
+        card.inset = 0
+        card.stack.spacing = 0
+        card.stack.isLayoutMarginsRelativeArrangement = true
+        card.stack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: Spacing.l, bottom: 0, trailing: Spacing.l)
+
+        let icon = UIImageView(image: MusubiIcon.uiImage(for: "bookmark"))
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        titleLabel.font = .preferredFont(.footnote, weight: .semibold)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = .secondaryLabel
+        titleLabel.numberOfLines = 0
+        titleLabel.setContentHuggingPriority(.required, for: .horizontal)
+        chevron.tintColor = .secondaryLabel
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .caption1, scale: .small).applying(UIImage.SymbolConfiguration(weight: .bold))
+        let iconColumn = UIView()
+        iconColumn.addSubview(icon)
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [iconColumn, titleLabel, chevron, spacer])
+        row.spacing = Spacing.s
+        row.setCustomSpacing(Spacing.m, after: iconColumn)
+        row.alignment = .center
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(row)
+        NSLayoutConstraint.activate([
+            iconColumn.widthAnchor.constraint(equalToConstant: 32),
+            iconColumn.heightAnchor.constraint(equalToConstant: 20),
+            icon.centerXAnchor.constraint(equalTo: iconColumn.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: iconColumn.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 18),
+            icon.heightAnchor.constraint(equalToConstant: 18),
+            row.topAnchor.constraint(equalTo: header.topAnchor, constant: Spacing.s),
+            row.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -Spacing.s),
+            row.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+            header.heightAnchor.constraint(greaterThanOrEqualToConstant: 40),
+        ])
+        header.addAction(UIAction { [weak self] _ in self?.toggle() }, for: .primaryActionTriggered)
+
+        body.axis = .vertical
+        body.isLayoutMarginsRelativeArrangement = true
+        body.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: Spacing.m, trailing: 0)
+        card.stack.addArrangedSubview(header)
+        card.stack.addArrangedSubview(body)
+        apply()
+    }
+
+    override func apply() {
+        titleLabel.text = current.title
+        header.accessibilityLabel = current.title
+        body.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, item) in current.rows.enumerated() {
+            if index > 0 { body.addArrangedSubview(ChatCardParts.divider(inset: 44)) }
+            let row = MemoryRowView()
+            row.show(item, detail: current.detail(item), struck: current.struck(item), action: current.action(item), prominent: item.isForget)
+            row.onAction = { [weak self] in self?.current.onFlip(item) }
+            body.addArrangedSubview(row)
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .padding(.leading, Spacing.m)
-        .padding(.trailing, back ? Spacing.m : 4)
-        .frame(minHeight: 32)
-        .background(Color.cardBackground, in: Capsule())
-        .overlay(Capsule().strokeBorder(hairline))
+        if let error = current.state.error {
+            let label = UILabel()
+            label.text = error
+            label.font = .preferredFont(forTextStyle: .footnote)
+            label.textColor = .systemRed
+            label.numberOfLines = 0
+            body.addArrangedSubview(label)
+        }
+        if !current.used {
+            let manage = ChatCardParts.trailing([ChatCardParts.button(String(localized: "Manage")) { [weak self] in self?.current.onManage() }])
+            body.addArrangedSubview(manage)
+            body.arrangedSubviews.dropLast().last.map { body.setCustomSpacing(Spacing.s, after: $0) }
+        }
+        setExpanded(current.state.expanded, animated: false)
+    }
+
+    private func toggle() {
+        setExpanded(!expanded, animated: true)
+        current.onToggle(expanded)
+    }
+
+    private func setExpanded(_ value: Bool, animated: Bool) {
+        expanded = value
+        chevron.image = UIImage(systemName: value ? "chevron.up" : "chevron.right")
+        header.accessibilityValue = value ? String(localized: "Expanded") : String(localized: "Collapsed")
+        card.layer.borderWidth = value ? 1 : 0
+        let change = {
+            self.body.isHidden = !value
+            self.body.alpha = value ? 1 : 0
+            self.card.backgroundColor = value ? .cardBackground : .clear
+        }
+        guard animated else { return change() }
+        guard window != nil, !UIAccessibility.isReduceMotionEnabled else {
+            change()
+            return resizeCell()
+        }
+        layoutIfNeeded()
+        UIView.animate(springDuration: 0.4, bounce: 0, options: [.allowUserInteraction]) {
+            change()
+            self.resizeCell()
+            self.layoutIfNeeded()
+        }
     }
 }
 
-struct MemoryUsedView: View {
-    var items: [MemoryNotice]
-    @State private var expanded = false
-    @State private var forgotten: Set<String> = []
-    @State private var error: String?
+private final class MemoryRowView: UIView {
+    var onAction: (() -> Void)?
+    private let tile = IconTileView()
+    private let title = UILabel()
+    private let detail = UILabel()
+    private let row = UIStackView()
 
-    var body: some View {
-        if !items.isEmpty { card }
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        title.font = .preferredFont(forTextStyle: .body)
+        title.adjustsFontForContentSizeCategory = true
+        title.numberOfLines = 0
+        detail.font = .preferredFont(forTextStyle: .footnote)
+        detail.adjustsFontForContentSizeCategory = true
+        detail.textColor = .secondaryLabel
+        detail.numberOfLines = 0
+        let text = UIStackView(arrangedSubviews: [title, detail])
+        text.axis = .vertical
+        text.spacing = 2
+        row.addArrangedSubview(tile)
+        row.addArrangedSubview(text)
+        row.alignment = .center
+        row.spacing = Spacing.m
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.s),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.s),
+        ])
     }
 
-    private var card: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.snappy) { expanded.toggle() }
-            } label: {
-                HStack(spacing: Spacing.s) {
-                    MusubiIcon(symbol: "bookmark.fill", size: 18)
-                    Text("Used \(items.count) memories")
-                    Spacer()
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, Spacing.m)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
-            if expanded {
-                Divider().overlay(hairline)
-                VStack(spacing: 0) {
-                    ForEach(items) { row($0) }
-                }
-                .padding(.horizontal, Spacing.m)
-                .padding(.vertical, 4)
-                if let error { Text(error).font(.caption).foregroundStyle(.red).padding([.horizontal, .bottom], Spacing.m) }
-            }
-        }
-        .frame(width: 300, alignment: .leading)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous).strokeBorder(hairline))
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
 
-    private func row(_ item: MemoryNotice) -> some View {
-        let gone = forgotten.contains(item.id)
-        return HStack(spacing: Spacing.s) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.label).font(.subheadline).strikethrough(gone).foregroundStyle(gone ? .secondary : .primary)
-                Text(verbatim: "\(MemoryLabels.title(item.dimension)) · \(item.resident == true ? String(localized: "Always used") : String(localized: "Used for this question"))")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: Spacing.s)
-            Button(gone ? "Undo" : "Not Right") {
-                Task {
-                    error = await MemoryActions.run { relay, token in
-                        if gone { try await relay.restoreMemory(sessionToken: token, id: item.id) }
-                        else { try await relay.forgetMemory(sessionToken: token, id: item.id) }
-                    }
-                    if error == nil { if gone { forgotten.remove(item.id) } else { forgotten.insert(item.id) } }
-                }
-            }
-            .font(.footnote)
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.small)
-            .tint(.secondary)
-        }
-        .frame(minHeight: 44)
+    func show(_ item: MemoryNotice, detail text: String, struck: Bool, action: String?, prominent: Bool) {
+        tile.show(symbol: MemoryLabels.symbol(item.dimension))
+        title.attributedText = NSAttributedString(string: item.label, attributes: struck
+            ? [.strikethroughStyle: NSUnderlineStyle.single.rawValue, .foregroundColor: UIColor.secondaryLabel]
+            : [.foregroundColor: UIColor.label])
+        detail.text = text
+        guard let action else { return }
+        let button = UIButton.capsule(prominent || struck ? .tint : .neutral)
+        button.configuration?.title = action
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        button.addAction(UIAction { [weak self] _ in self?.onAction?() }, for: .primaryActionTriggered)
+        row.addArrangedSubview(button)
     }
 }

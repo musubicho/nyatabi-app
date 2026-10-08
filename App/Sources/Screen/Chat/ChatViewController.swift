@@ -38,6 +38,7 @@ final class ChatViewController: UIViewController {
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     var cardErrors: [EntityID: String] = [:]
+    var memoryCards: [EntityID: MemoryCardState] = [:]
     private var acceptingProposal: EntityID?
     private var images: [EntityID: [BubblePhoto]] = [:]
     private var shownStatus: AgentStatus?
@@ -427,8 +428,9 @@ final class ChatViewController: UIViewController {
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
             if message.payload == nil { cell.contentConfiguration = DraftShellConfiguration() } else { configures[message.kind]?(cell, path, message) }
         }
+        let memory = memoryCardRegistration()
         let cards = configures.mapValues { UICollectionView.CellRegistration(handler: $0) }
-            .merging([.compaction: divider, .memoryWritten: memoryWrittenRegistration(), .memoryUsed: memoryUsedRegistration()]) { card, _ in card }
+            .merging([.compaction: divider, .memoryWritten: memory, .memoryUsed: memory]) { card, _ in card }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, item in
             let cell = dequeue(collectionView, indexPath, item)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()

@@ -9454,18 +9454,34 @@
         }
       }
     },
-    "Forgot: %@": {
+    "Forgot %lld": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "忘れました：%@"
+            "value": "%lld 件を忘れました"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已忘记：%@"
+            "value": "忘记了 %lld 条"
+          }
+        }
+      }
+    },
+    "Forgotten": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘れました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已忘记"
           }
         }
       }
@@ -9786,6 +9802,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "多人 / 个人 / 外币"
+          }
+        }
+      }
+    },
+    "Guessed %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を推測"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "猜了 %lld 条"
           }
         }
       }
@@ -10163,22 +10195,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "推测 · 再提到一次才会用"
-          }
-        }
-      }
-    },
-    "Inferred: %@ · used once you mention it again": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "推測：%@ · もう一度話すと使われます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "推测：%@ · 再提到一次才会用"
           }
         }
       }
@@ -17679,18 +17695,18 @@
         }
       }
     },
-    "Restored: %@": {
+    "Restored": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元しました：%@"
+            "value": "復元しました"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已恢复：%@"
+            "value": "已恢复"
           }
         }
       }

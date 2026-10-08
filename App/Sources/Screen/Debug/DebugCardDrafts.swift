@@ -39,7 +39,7 @@ final class DebugCardDraftChat: UIViewController {
         chat.didMove(toParent: self)
         let actions = DraftSample.all.map { sample in
             UIAction(title: sample.title, image: UIImage(systemName: sample.symbol)) { [weak self] _ in self?.play(sample) }
-        }
+        } + [UIAction(title: "Memories", image: UIImage(systemName: "bookmark")) { [weak self] _ in self?.insertMemories() }]
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Insert", image: UIImage(systemName: "plus"), menu: UIMenu(children: actions))
     }
 
@@ -47,6 +47,23 @@ final class DebugCardDraftChat: UIViewController {
         super.viewWillDisappear(animated)
         replay?.cancel()
         PlanRouteLoader.debugPlaces = nil
+    }
+
+    private func insertMemories() {
+        let conversationId = session.conversation.id
+        let notices: [(MessageKind, String)] = [
+            (.memoryUsed, #"{"items":[{"id":"f","op":"use","text":"很能吃辣","feature":"diet.taste","dimension":"diet","resident":false},{"id":"g","op":"use","text":"不吃香菜","feature":"diet.avoid","dimension":"diet","resident":true}]}"#),
+            (.memoryWritten, #"{"items":[{"id":"a","op":"add","text":"不吃牛肉","feature":"diet.avoid","dimension":"diet","lifetime":"long","source":"stated"},{"id":"b","op":"add","text":"不吃牛肉","feature":"diet.avoid","dimension":"diet","lifetime":"long","source":"stated","subject":"Alice"},{"id":"c","op":"add","text":"这次行程不要排太早","feature":"travel.pace","dimension":"travel","lifetime":"trip","source":"stated"},{"id":"d","op":"delete","text":"不吃香菜","feature":"diet.avoid","dimension":"diet"},{"id":"e","op":"add","text":"喜欢安静的地方","feature":"travel.lodging","dimension":"travel","source":"inferred","observations":1}]}"#),
+        ]
+        try? session.store.writer.write { db in
+            for (kind, payload) in notices {
+                var message = Message.draft(conversationId: conversationId, kind: kind, payload: payload, targetLedgerId: nil)
+                message.id = EntityID()
+                message.status = .complete
+                message.proposalState = nil
+                try message.insert(db)
+            }
+        }
     }
 
     private func play(_ sample: DraftSample) {

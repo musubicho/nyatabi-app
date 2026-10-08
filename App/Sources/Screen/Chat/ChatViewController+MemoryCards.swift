@@ -1,25 +1,31 @@
+import LedgerDomain
 import LedgerPersistence
-import SwiftUI
 import UIKit
 
 extension ChatViewController {
-    func memoryWrittenRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
+    func memoryCardRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
         UICollectionView.CellRegistration { [unowned self] cell, _, message in
-            cell.contentConfiguration = UIHostingConfiguration {
-                MemoryWrittenView(items: MemoryNotice.decode(message.payload)) { [weak self] in self?.showMemories() }
-                    .id(message.id)
-            }
-            .margins(.vertical, 2)
+            let id = message.id
+            cell.contentConfiguration = MemoryCardConfiguration(
+                used: message.kind == .memoryUsed, items: MemoryNotice.decode(message.payload), state: memoryCards[id] ?? MemoryCardState(),
+                onToggle: { [weak self] expanded in self?.memoryCards[id, default: MemoryCardState()].expanded = expanded },
+                onFlip: { [weak self] item in self?.flipMemory(item, in: id) },
+                onManage: { [weak self] in self?.showMemories() })
         }
     }
 
-    func memoryUsedRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
-        UICollectionView.CellRegistration { cell, _, message in
-            cell.contentConfiguration = UIHostingConfiguration {
-                MemoryUsedView(items: MemoryNotice.decode(message.payload))
-                    .id(message.id)
+    private func flipMemory(_ item: MemoryNotice, in messageId: EntityID) {
+        let flipped = memoryCards[messageId]?.flipped.contains(item.id) == true
+        let restore = item.isForget || flipped
+        Task {
+            let error = await MemoryActions.run { relay, token in
+                if restore { try await relay.restoreMemory(sessionToken: token, id: item.id) } else { try await relay.forgetMemory(sessionToken: token, id: item.id) }
             }
-            .margins(.vertical, 2)
+            var state = memoryCards[messageId] ?? MemoryCardState()
+            state.error = error
+            if error == nil { if flipped { state.flipped.remove(item.id) } else { state.flipped.insert(item.id) } }
+            memoryCards[messageId] = state
+            refreshPlaceRow(for: messageId)
         }
     }
 

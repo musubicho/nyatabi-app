@@ -13,7 +13,7 @@ final class MemoryUITests: XCTestCase {
         var app = launch("open-home-chat")
         send(app, "我很能吃辣，越辣越好")
         waitForReply(app)
-        XCTAssertTrue(text(app, "记下了").waitForExistence(timeout: 90), "the home chat never showed what it remembered")
+        XCTAssertTrue(row(app, "记下了").waitForExistence(timeout: 90), "the home chat never showed what it remembered")
         keep(app, "1-home-remembered")
 
         app = launch(nil)
@@ -32,8 +32,10 @@ final class MemoryUITests: XCTestCase {
         app = launch("open-ledger-chat:\(ledger)")
         send(app, "我不吃牛肉，\(companion) 也是。晚饭推荐一家")
         waitForReply(app)
-        XCTAssertTrue(text(app, "记下了").waitForExistence(timeout: 90), "the ledger chat never showed what it remembered")
-        XCTAssertTrue(text(app, "\(companion) 不吃牛肉").exists, "the companion's memory is missing from the card")
+        let remembered = row(app, "记下了")
+        XCTAssertTrue(remembered.waitForExistence(timeout: 90), "the ledger chat never showed what it remembered")
+        remembered.tap()
+        XCTAssertTrue(text(app, "\(companion) 不吃牛肉").waitForExistence(timeout: 5), "the companion's memory is missing from the card")
         let used = app.buttons.matching(NSPredicate(format: "label CONTAINS '参考了'")).firstMatch
         XCTAssertTrue(used.waitForExistence(timeout: 30), "the reply does not say which memories it used")
         used.tap()
@@ -42,11 +44,13 @@ final class MemoryUITests: XCTestCase {
 
         send(app, "其实我现在吃牛肉了")
         waitForReply(app)
-        let forgotten = text(app, "已忘记：不吃牛肉")
+        let forgotten = row(app, "忘记了")
         XCTAssertTrue(forgotten.waitForExistence(timeout: 90), "the correction did not forget the beef memory")
+        forgotten.tap()
+        XCTAssertTrue(text(app, "已忘记").waitForExistence(timeout: 5), "the forgotten memory is not listed in the card")
         keep(app, "3-forgotten")
         app.buttons["撤销"].firstMatch.tap()
-        XCTAssertTrue(text(app, "已恢复：不吃牛肉").waitForExistence(timeout: 15), "undo did not bring the memory back")
+        XCTAssertTrue(text(app, "已恢复").waitForExistence(timeout: 15), "undo did not bring the memory back")
         keep(app, "4-restored")
 
         app = launch("open-agent-settings")
