@@ -57,19 +57,29 @@ Image(systemName: symbol)
 
 ## Buttons
 
-Two sets. Pick by where the button sits, never draw a custom capsule (`.plain` + padding + `Capsule()` background).
+Two sets. Pick the set by **where the button sits**, then the variant by **what the action does**. Never draw a custom capsule (`.plain` + padding + `Capsule()` background), and never use the system `.bordered` / `.borderedProminent`.
 
-**A · Glass** — `.buttonStyle(.glass)` for the secondary action, `.glassProminent` for the primary one; default size, trailing, secondary left of primary.
+**A · Glass**: for buttons that float above content. `.buttonStyle(.glass)` for the secondary action, `.glassProminent` for the primary one (UIKit: `.glass()` / `.prominentGlass()` via `ChatCardParts.button`). Default size, trailing, secondary left of primary.
 - AI proposal cards in chat: 记账、行程建议、行程改动、还款、预订、新旅行 and their accepted-state 打开 buttons.
-- Buttons floating over an image, map or scene (小票放大, 登录页关闭, 地图选点「使用这个地点」) and the bottom full-width primary (`ReceiptPrimaryButton`, `.controlSize(.large)`).
-- Chrome that already floats: composer chip, Toast.
+- Buttons over an image, map or scene (小票放大, 登录页关闭, 地图选点「使用这个地点」).
+- **Every full-width button**, wherever it sits (bottom primary `ReceiptPrimaryButton`, Settings 登录 row, 清理缓存): `.glassProminent` + `.controlSize(.large)`, label `.font(.body.weight(.semibold)).frame(maxWidth: .infinity)`. A capsule stretched to full width is too flat for its height.
+- Chrome that already floats: composer chip, Toast, nav bar items.
 
-**B · Solid capsule** — `.bordered` / `.borderedProminent` + `.buttonBorderShape(.capsule)`.
-- Inline actions inside content (重试, 不对 / 撤销, 记录还款, 小票 notice): add `.controlSize(.small)`.
-- Quick actions on home / ledger cards and empty-state CTAs: default size; a neutral one uses `.tint(.primary)` or `.tint(.secondary)`.
-- Settings 登录 rows.
+**B · Capsule**: for buttons that sit inside content (a card row, a list row, an empty state, a sheet body). `.buttonStyle(.capsule(_:))` from `Shared/CapsuleButtonStyle.swift`; UIKit `UIButton.capsule(_:small:)`. A solid fill with a soft sheen over the top half and a spring press; no border and no shadow. Size follows `.controlSize`: `.small` is 28pt high with subheadline text, default is 34pt with body text.
 
-Outside both: Apple / LobeHub provider buttons, form selection chips, the ledger filter bar, the black composer 登录 pill. Never make an inline button 44pt tall with a tinted pill background.
+| Variant | Use for | Examples |
+|---|---|---|
+| `.primary` (accent fill, `OnAccent` text) | The one action the content is asking for, at its natural width. At most one per card or screen. | Empty-state 重试 / 登录 / 切到云端, 记住它, 再试一次 |
+| `.tint` (accent 10% fill, accent text) | A single inline action that should be noticed but isn't the main ask, including undo and destructive inline actions. | Chat 重试, 撤销, 足迹条「记录」, 同行 定位, 照片 删除 |
+| `.neutral` (ink 6% fill, label text) | The dismissive or secondary choice, or one next to a `.primary`. | 不对, 忘掉它, 取消, 足迹条「停止」, 倍速 |
+
+- Inline actions inside a row or card use `.controlSize(.small)`; empty-state CTAs use the default size.
+- Never stretch a capsule to full width; that is set A (see above).
+- A pair is `.neutral` on the left, `.primary` on the right, trailing.
+- Icon-only buttons pass `circle: true` (the label sets the size: a 15pt glyph gives a 28pt circle).
+- Disabled state comes from `.disabled(_:)`; don't fade the button yourself.
+
+Outside both sets: Apple / LobeHub provider buttons, form selection chips, the ledger filter bar, the black composer 登录 pill, and media transport controls other than play. Never make an inline button 44pt tall.
 
 ## Checklist before shipping a screen
 
@@ -77,4 +87,4 @@ Outside both: Apple / LobeHub provider buttons, form selection chips, the ledger
 2. At most one accent-colored element per row.
 3. Row icons are 32pt tiles at 16% tint.
 4. Check dark mode once: the assets flip, hardcoded colors don't.
-5. Every button is set A or set B (see Buttons); no hand-drawn capsules.
+5. Every button is set A (Glass) or set B (Capsule) with a variant picked by the table in Buttons; no system `.bordered` and no hand-drawn capsules.

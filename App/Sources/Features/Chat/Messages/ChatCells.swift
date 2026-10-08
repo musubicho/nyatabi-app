@@ -93,10 +93,8 @@ struct FailedMessageView: View {
                 }
                 Spacer(minLength: 0)
                 Button("Retry", action: onRetry)
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.capsule(.tint))
                     .controlSize(.small)
-                    .tint(.accentColor)
             }
             .padding(.vertical, Spacing.m)
             .padding(.leading, Spacing.l)

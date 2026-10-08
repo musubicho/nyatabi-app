@@ -28,8 +28,7 @@ struct RecapVideoSheet: View {
                         Text(message)
                     } actions: {
                         Button("Try Again") { studio.generate() }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
+                            .buttonStyle(.capsule(.primary))
                     }
                 }
             }

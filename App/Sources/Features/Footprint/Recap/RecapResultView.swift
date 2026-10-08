@@ -31,9 +31,7 @@ struct RecapProgressView: View {
             .padding(.horizontal, Spacing.xl)
             Spacer()
             Button("Cancel", role: .cancel, action: onCancel)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(.secondary)
+                .buttonStyle(.capsule(.neutral))
                 .padding(.bottom, Spacing.l)
         }
         .frame(maxWidth: .infinity)

@@ -46,8 +46,7 @@ struct HomeEmptyView: View {
                     Image("state-offline").resizable().scaledToFit().frame(width: 120, height: 120).accessibilityHidden(true)
                 }
                 Button("Retry", action: onRetry)
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.capsule(.primary))
                 Button("Start on This iPhone", action: onStartLocally).font(.system(size: 15)).foregroundStyle(.secondary)
             }
             .statusCard()

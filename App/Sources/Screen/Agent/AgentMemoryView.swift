@@ -29,16 +29,14 @@ struct AgentMemoryView: View {
                 Section {
                     emptyState("Sign in and Musubi will remember you", detail: "Food restrictions, allergies, and travel habits you mention in chats are saved and taken into account in recommendations and plans.") {
                         Button("Sign In") { showsLogin = true }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
+                            .buttonStyle(.capsule(.primary))
                     }
                 }
             } else if !AISource.isCloud {
                 Section {
                     emptyState("This AI source doesn't save memories", detail: "Switch to Nyatabi Cloud and preferences you mention in chats will be remembered.") {
                         Button("Switch to Nyatabi Cloud") { choice = AISource.cloud.rawValue }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
+                            .buttonStyle(.capsule(.primary))
                     }
                 }
             } else {
@@ -169,12 +167,10 @@ struct AgentMemoryView: View {
             HStack(spacing: Spacing.s) {
                 Spacer()
                 Button("No, Forget It") { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
-                    .buttonStyle(.bordered)
-                    .tint(.secondary)
+                    .buttonStyle(.capsule(.neutral))
                 Button("Yes, Remember") { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.capsule(.primary))
             }
-            .buttonBorderShape(.capsule)
             .controlSize(.small)
         }
         .padding(.vertical, Spacing.xs)

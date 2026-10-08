@@ -118,11 +118,11 @@ struct StorageView: View {
                 }
                 Button { confirmsClear = true } label: {
                     Text(pickedBytes > 0 ? "Clear \(pickedBytes.byteText)" : "Select Caches to Clear")
+                        .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
                 .disabled(pickedBytes == 0 || isClearing)
             } header: {
                 Text("Cache")

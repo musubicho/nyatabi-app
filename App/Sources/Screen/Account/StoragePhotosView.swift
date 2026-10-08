@@ -90,8 +90,7 @@ struct StoragePhotosView: View {
             Text("\(selected.count) selected · \(selectedBytes.byteText)").monospacedDigit()
             Spacer()
             Button(role: .destructive) { confirmsDelete = true } label: { Label("Delete", musubi: "trash") }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.capsule(.tint))
                 .disabled(isDeleting)
         }
         .padding(.leading, Spacing.l)

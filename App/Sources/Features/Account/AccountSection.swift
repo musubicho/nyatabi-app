@@ -33,10 +33,10 @@ struct ProfileCard: View {
             .accessibilityLabel("Profile, \(name)")
             if !model.isSignedIn && !DeveloperMode.isSandbox {
                 Button(action: onLogin) {
-                    Text("Sign In").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                    Text("Sign In").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
                 .accessibilityIdentifier("settings-login")
             }
         } footer: {
@@ -107,10 +107,10 @@ struct AccountSections: View {
         } else {
             Section {
                 Button(action: onLogin) {
-                    Text("Sign In").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                    Text("Sign In").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
                 .accessibilityIdentifier("account-login")
             } header: {
                 Text("Account")

@@ -19,10 +19,8 @@ struct FootprintStrip: View {
                 }
                 Spacer(minLength: Spacing.s)
                 Button(content.action, action: perform)
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.capsule(content.stops ? .neutral : .tint))
                     .controlSize(.small)
-                    .tint(content.stops ? .secondary : .accentColor)
                     .accessibilityIdentifier("footprint-strip-action")
             }
             .padding(.horizontal, Spacing.m).padding(.vertical, 10)

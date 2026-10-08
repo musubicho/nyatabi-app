@@ -22,13 +22,13 @@ struct CompanionPanelRow: View {
                 Button { onAction(.directions) } label: {
                     Image(musubiGlyph: "arrow.triangle.turn.up.right.diamond", side: 15)
                 }
-                .buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(.small)
+                .buttonStyle(.capsule(.neutral, circle: true)).controlSize(.small)
                 .accessibilityLabel("Directions")
             }
             Button { onAction(.locate) } label: {
                 if state == .waiting { ProgressView().controlSize(.small) } else { Text("Locate") }
             }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
+            .buttonStyle(.capsule(.tint)).controlSize(.small)
             .disabled(state == .waiting)
             .accessibilityIdentifier("companion-row-locate")
         }

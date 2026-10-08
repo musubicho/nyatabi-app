@@ -136,8 +136,7 @@ private struct TrailReplayControls: View {
                 Button { playback.toggle() } label: {
                     PlayPauseIcon(playing: playback.isPlaying).frame(width: 20, height: 22).frame(width: 44, height: 44)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.circle)
+                .buttonStyle(.capsule(.primary, circle: true))
                 .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
                 .accessibilityIdentifier("trail-replay-play")
                 Button { playback.skip(forward: true) } label: {
@@ -154,10 +153,8 @@ private struct TrailReplayControls: View {
                 } label: {
                     Text(Self.speedLabel(playback.speed)).monospacedDigit()
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.capsule(.neutral))
                 .controlSize(.small)
-                .tint(.secondary)
                 Spacer()
             }
         }

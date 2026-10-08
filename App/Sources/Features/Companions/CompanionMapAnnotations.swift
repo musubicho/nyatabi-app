@@ -21,8 +21,8 @@ final class CompanionAnnotation: NSObject, MKAnnotation {
 final class CompanionPinView: MKAnnotationView {
     static let reuseIdentifier = "companion-pin"
     private let host = UIHostingController(rootView: CompanionPin(companion: nil, locating: false))
-    let locateButton = UIButton(configuration: .borderedProminent())
-    let directionsButton = UIButton(configuration: .bordered())
+    let locateButton = UIButton.capsule(.primary)
+    let directionsButton = UIButton.capsule(.neutral)
 
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
@@ -33,12 +33,9 @@ final class CompanionPinView: MKAnnotationView {
         displayPriority = .required
         zPriority = .max
         locateButton.configuration?.title = String(localized: "Locate")
-        locateButton.configuration?.cornerStyle = .capsule
-        locateButton.configuration?.buttonSize = .small
         locateButton.accessibilityIdentifier = "companion-locate"
         directionsButton.configuration?.image = MusubiIcon.glyph(for: "arrow.triangle.turn.up.right.diamond", side: 16)
-        directionsButton.configuration?.cornerStyle = .capsule
-        directionsButton.configuration?.buttonSize = .small
+        directionsButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 6)
         directionsButton.accessibilityLabel = String(localized: "Directions")
         locateButton.sizeToFit()
         directionsButton.sizeToFit()
