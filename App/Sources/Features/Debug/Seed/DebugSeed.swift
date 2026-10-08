@@ -61,6 +61,8 @@ enum DebugSeed {
             var category: String? = nil
             var place: Candidate? = nil
             var lines: [LineDraft]? = nil
+            var includedTax: Int64? = nil
+            var card: PaymentCard? = nil
         }
 
         let shared: [Row] = [
@@ -79,7 +81,7 @@ enum DebugSeed {
             Row(date: date(9, 21, 19), merchant: "麺屋 猪一", payer: willow, amount: 9700, currency: "JPY", consumers: four, note: "京都・四条", category: "food", place: seedPlace("menya-inoichi", "麺屋 猪一", 35.0036, 135.7663, category: "food")),
             Row(date: date(9, 22, 18, 59), merchant: "新潟カツ丼タレカツ 京都本店", payer: innei, amount: 1950, currency: "JPY", consumers: two, note: "猪排饭，与百合 2人分", category: "food", place: seedPlace("tarekatsu", "新潟カツ丼 タレカツ 京都本店", 35.0065, 135.7678, category: "food")),
             Row(date: date(9, 21, 12, 43), merchant: "新干线 热海→京都", payer: nuka, amount: 49960, currency: "JPY", consumers: four, note: "こだま823 熱海12:43発 + のぞみ259 名古屋14:41発", category: "transit", place: seedPlace("atami-station", "新幹線 熱海駅", 35.1037, 139.0778, category: "transit")),
-            Row(date: date(9, 17, 15), merchant: "teamLab Planets TOKYO", payer: nuka, amount: 18400, currency: "JPY", consumers: four, note: "nuka 信用卡垫付", method: "card", category: "tickets", place: seedPlace("teamlab-planets", "teamLab Planets TOKYO", 35.6491, 139.7898, category: "tickets")),
+            Row(date: date(9, 17, 15), merchant: "teamLab Planets TOKYO", payer: nuka, amount: 18400, currency: "JPY", consumers: four, note: "nuka 信用卡垫付", method: "card", category: "tickets", place: seedPlace("teamlab-planets", "teamLab Planets TOKYO", 35.6491, 139.7898, category: "tickets"), card: PaymentCard(network: .visa, last4: "1234")),
             Row(date: date(9, 23, 12), merchant: "北極星 四条河原町店", payer: innei, amount: 4190, currency: "JPY", consumers: two, note: "カレーオムライス+ビーフオムライス+エビフライセット+フルーツミックスアイス；现金¥10,200 找零¥6,010", method: "cash", category: "food"),
             Row(date: date(9, 23, 10), merchant: "白狐守", payer: innei, amount: 2000, currency: "JPY", consumers: two, note: "御守 2 个，各 ¥1,000", category: "shopping"),
             Row(date: date(9, 23, 15, 59), merchant: "伏見稲荷 参道茶屋", payer: innei, amount: 2620, currency: "JPY", consumers: [], note: "手写小票；innei 现金垫付", method: "cash", category: "food",
@@ -89,6 +91,12 @@ enum DebugSeed {
                 lines: [LineDraft(name: "鶏白湯らーめん", amountMinor: 1250, consumers: [ConsumerDraft(innei.id)]),
                         LineDraft(name: "淡竹", amountMinor: 900, consumers: [ConsumerDraft(willow.id)]),
                         LineDraft(name: "餃子", amountMinor: 430, consumers: two)]),
+            Row(date: date(9, 22, 20, 30), merchant: "鳥貴族 四条河原町店", payer: innei, amount: 2750, currency: "JPY", consumers: [], note: "外税 10%", method: "card", category: "food",
+                lines: [LineDraft(name: "生ビール", quantity: 2, amountMinor: 1100, consumers: [ConsumerDraft(willow.id)]),
+                        LineDraft(name: "焼き鳥盛り合わせ", amountMinor: 980, consumers: [ConsumerDraft(innei.id)]),
+                        LineDraft(name: "枝豆", amountMinor: 420, consumers: two),
+                        LineDraft(kind: .tax, name: "Tax", amountMinor: 250, splitRule: .proportional)],
+                card: PaymentCard(network: .jcb, last4: "8812")),
         ]
 
         let mine = [ConsumerDraft(innei.id)]
@@ -101,13 +109,14 @@ enum DebugSeed {
             Row(date: date(9, 22, 15), merchant: "高島屋 京都", payer: innei, amount: 1804, currency: "JPY", consumers: mine, note: "カードラッピング 500+520 + クリスマスカード 620", category: "shopping", place: seedPlace("takashimaya-kyoto", "高島屋 京都店", 35.0035, 135.7690, phone: "075-221-8811", category: "shopping")),
             Row(date: date(9, 22, 12, 30), merchant: "麺や 鳥の鶏次 KYOTO 四条河原町店", payer: innei, amount: 1360, currency: "JPY", consumers: mine, note: "鶏白湯ラーメン 午餐", category: "food", place: seedPlace("torinokeiji", "麺や 鳥の鶏次 KYOTO 四条河原町店", 35.0045, 135.7695, category: "food")),
             Row(date: date(9, 22, 16), merchant: "マツモトキヨシ 京都四条河原町店", payer: innei, amount: 1389, currency: "JPY", consumers: mine, note: "オフテクス ティアージェW 657 + ソフトサンティア 627 + キレートレモン 105", category: "shopping", place: seedPlace("matsukiyo-kyoto", "マツモトキヨシ 京都四条河原町店", 35.0038, 135.7686, phone: "075-253-6160", category: "shopping")),
-            Row(date: date(9, 22, 17), merchant: "京都まるん 祇園店", payer: innei, amount: 660, currency: "JPY", consumers: mine, note: "ピンズ 1点，含税10%", category: "shopping", place: seedPlace("kyoto-marun", "京都まるん 祇園店", 35.0037, 135.7751, address: "〒605-0073 京都市東山区祇園町北側244", category: "shopping")),
+            Row(date: date(9, 22, 17), merchant: "京都まるん 祇園店", payer: innei, amount: 660, currency: "JPY", consumers: mine, note: "ピンズ 1点，含税10%", category: "shopping", place: seedPlace("kyoto-marun", "京都まるん 祇園店", 35.0037, 135.7751, address: "〒605-0073 京都市東山区祇園町北側244", category: "shopping"), includedTax: 60),
             Row(date: date(9, 22, 17, 30), merchant: "なわーど ラッシュ", payer: innei, amount: 540, currency: "JPY", consumers: mine, note: "レモン風味（果汁1%・ガラス瓶）", category: "food"),
             Row(date: date(9, 22, 18), merchant: "ごちそう焼むすび おにまる 京都四条河原町店", payer: innei, amount: 1703, currency: "CNY", consumers: mine, note: "焼むすび，支付宝实付", original: Money(minor: 399, currency: "JPY"), method: "alipay", category: "food", place: seedPlace("onimaru", "ごちそう焼むすび おにまる 京都四条河原町店", 35.0031, 135.7679, category: "food")),
-            Row(date: date(9, 23, 9), merchant: "ダイコクドラッグ 伏見稲荷参道店", payer: innei, amount: 85, currency: "JPY", consumers: mine, note: "メンソレータム 薬用リップ スティックXD，¥78+税", category: "shopping"),
+            Row(date: date(9, 23, 9), merchant: "ダイコクドラッグ 伏見稲荷参道店", payer: innei, amount: 85, currency: "JPY", consumers: mine, note: "メンソレータム 薬用リップ スティックXD，¥78+税", category: "shopping",
+                lines: [LineDraft(name: "メンソレータム 薬用リップ", amountMinor: 78, consumers: mine), LineDraft(kind: .tax, name: "Tax", amountMinor: 7, splitRule: .proportional)]),
             Row(date: date(9, 15, 12), endsAt: date(9, 24, 12), merchant: "Suica 充值", payer: innei, amount: 8000, currency: "JPY", consumers: mine, note: "本次日本行程本地交通，地铁/巴士", category: "transit"),
             Row(date: date(9, 23, 15), merchant: "モンベル トレッキング サンブロック アンブレラ 55", payer: innei, amount: 6380, currency: "JPY", consumers: mine, note: "折りたたみ傘，SV シルバー，品番 1128560", category: "shopping"),
-            Row(date: date(9, 22, 18, 30), merchant: "Sanrio Gallery 京都店", payer: innei, amount: 1100, currency: "JPY", consumers: mine, note: "サンリオ グッズ，含税10%", category: "shopping", place: seedPlace("sanrio-kyoto", "Sanrio Gallery 京都店", 35.0033, 135.7672, phone: "075-229-6955", category: "shopping")),
+            Row(date: date(9, 22, 18, 30), merchant: "Sanrio Gallery 京都店", payer: innei, amount: 1100, currency: "JPY", consumers: mine, note: "サンリオ グッズ，含税10%", category: "shopping", place: seedPlace("sanrio-kyoto", "Sanrio Gallery 京都店", 35.0033, 135.7672, phone: "075-229-6955", category: "shopping"), includedTax: 100),
         ]
 
         var linked: [String: DebugSeedTrip.Linked] = [:]
@@ -116,7 +125,8 @@ enum DebugSeed {
                 ledgerId: ledger.id, merchant: row.merchant, note: row.note, category: row.category,
                 occurredAt: row.date, endsAt: row.endsAt, timeZone: tokyo.identifier, currency: row.currency, original: row.original,
                 lines: row.lines ?? [LineDraft(name: row.merchant, amountMinor: row.amount, consumers: row.consumers)],
-                payments: [PaymentDraft(row.payer.id, amountMinor: row.amount, method: row.method)]
+                payments: [PaymentDraft(row.payer.id, amountMinor: row.amount, method: row.method, cardNetwork: row.card?.network, cardLast4: row.card?.last4)],
+                includedTaxMinor: row.includedTax
             ))
             linked[row.merchant] = (expense.id, row.place)
             if let place = row.place {
