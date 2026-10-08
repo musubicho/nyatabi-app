@@ -16,6 +16,8 @@
 | `memory-v2.ts` | Memory v2 live: Jev routing (which on-demand features a message touches, who it states or retracts facts about) over 14 messages, then the whole background write — Jev classify plus the LLM operator — over 5 add / update / reinforce / delete cases | `JEV_API_KEY=… DEEPSEEK_API_KEY=… node evals/memory-v2.ts` → `results/2026-10-01-memory-v2/` |
 | ~~`../../../Server/test/memory-chain.live.spec.ts`~~ | Retired 2026-10-07 with the stateless Cloud server: it drove turns through the server runner, which no longer exists. Results stay in `results/2026-10-01-memory-chain/`. Port the 7-turn 京都 scenario to the phone-side harness before the next memory change | — |
 | `cache-bench.ts` | 20-turn trip conversation: new characters per request, prefix rewrites, and with `--live` the real DeepSeek cache hit | `node evals/cache-bench.ts [--live]` → `results/<date>-cache-bench-*/` |
+| `cache-bench-speed.ts` | TTFT, call duration, output tok/s, token mix and list-price cost from one or more `cache-bench.ts --live` raw files (web-search calls excluded) | `node evals/cache-bench-speed.ts <raw.json>...` |
+| `latency-split.ts` | Where first-token time goes: thinking off vs default over `RUNS` (default 4) short requests; on OpenRouter also router vs upstream latency and the client hop | `[ARMS=off,default,adaptive,low,medium] node evals/latency-split.ts [raw.json]` → `results/2026-10-08-haiku55-latency-split/` |
 | `delta-accuracy.ts` | Whether list sections sent as changes (`<added>`/`<removed>`) stay accurate over 60 turns, against full resends and periodic full copies | `node evals/delta-accuracy.ts <arm> <seed> <out.json>` → `results/<date>-delta-accuracy-60*/`; arms: `delta` (current code), `changes-only`, `full`, `cp` (`CP_N`, `CP_KB`) |
 | `compaction.ts` | Append-only compaction on a live model: prefix reuse, cache hits, summary quality, recall after compaction | `node evals/compaction.ts <out.json>` → `results/<date>-compaction/` |
 | `thinking-cache.ts` | Whether switching DeepSeek thinking on/off between two requests breaks the prefix cache | `node evals/thinking-cache.ts <out.json>` → `results/<date>-thinking-cache/` |
@@ -33,7 +35,7 @@
 
 ## Model and rerunning
 
-Live evals read the model from the environment (`support.ts`, load env from \`.env\`): `EVAL_API_KEY` (or `DEEPSEEK_API_KEY`), `EVAL_MODEL` (default `deepseek-flash`), `EVAL_BASE_URL` (default `https://api.deepseek.com/anthropic`), `EVAL_API`, `EVAL_PROVIDER`, `EVAL_CONTEXT_WINDOW`, `EVAL_MAX_TOKENS` (default 32768; OpenAI mini models need ≤ 16384). After a model, prompt or context change, rerun the evals it touches into a new `results/<date>-<name>/` directory and compare with the previous one. Each results directory has a `summary.md` with the date, model, command and table, next to the raw JSON.
+Live evals read the model from the environment (`support.ts`, load env from \`.env\`): `EVAL_API_KEY` (or `DEEPSEEK_API_KEY`), `EVAL_MODEL` (default `deepseek-flash`), `EVAL_BASE_URL` (default `https://api.deepseek.com/anthropic`), `EVAL_API`, `EVAL_PROVIDER`, `EVAL_CONTEXT_WINDOW`, `EVAL_MAX_TOKENS` (default 32768; OpenAI mini models need ≤ 16384), `EVAL_THINKING=off|low|medium|high` (rewrites each `/v1/messages` body: `thinking: disabled`, or adaptive with that effort; unset = provider default). After a model, prompt or context change, rerun the evals it touches into a new `results/<date>-<name>/` directory and compare with the previous one. Each results directory has a `summary.md` with the date, model, command and table, next to the raw JSON.
 
 ## Result directories added with 06 / 08c
 
@@ -200,3 +202,13 @@ All runs use `deepseek-flash` on 2026-10-03 after adding the treat rule and the 
 - `local-first.py` + native `LocalFirstUITests`: isolated local Server/Postgres and iOS Simulator, real model configured by `EVAL_MODEL`, `EVAL_BASE_URL`, `EVAL_API_KEY`.
 - [Results and complete commands](results/2026-10-05-local-first/summary.md): empty-local restore and AI pass; two-way merge, last-writer conflict convergence and AI pass. Wiping all 34 server tables preserves local data but marks ledgers removed, blocking writes and ledger AI; reauthentication does not repair it. Raw snapshots, model usage, initial test-harness failures and UI evidence retained. No production implementation change.
 - [Recovery fix and rerun](results/2026-10-05-local-first-fixed/summary.md): explicit revocation is separate from missing server state; generation changes replay original local actions. Adds business-only wipe, full wipe with continued local writes, reauthenticated AI, and `verify` assertions for unchanged history, amounts, authors and cloud replica contents.
+
+## Haiku 5.5 vs deepseek-flash (2026-10-08)
+
+Decision: stay on deepseek-flash. Write-up: [docs/technical/2026-10-08-haiku55-vs-deepseek-flash.md](../../../docs/technical/2026-10-08-haiku55-vs-deepseek-flash.md).
+
+- [Summary and commands](results/2026-10-08-haiku55-vs-dsflash/summary.md): same suite on both models, Haiku 5.5 through OpenRouter. Haiku 29% cheaper per cache-bench session without web search, TTFT 2.1 s vs 0.6 s; fails expense-plan (8/12), booking (tool 6/7) and one reply-language case; better on business-scope (33/33).
+- [Latency split](results/2026-10-08-haiku55-latency-split/summary.md): Haiku's slow first token is the model (~0.9 s first byte, +1.4 s default thinking), not OpenRouter (0–250 ms routing, ~0.1 s hop).
+- [Thinking off](results/2026-10-08-haiku55-nothink/summary.md): `EVAL_THINKING=off`; TTFT 1.3 s but receipt-pages 0/3, guests 5/8, treat 5/7, expense-plan 7/12 — not usable.
+- [Native web search](results/2026-10-08-haiku55-web-search/summary.md): Anthropic `web_search` works on Haiku 5.5 through OpenRouter; 2 searches = $0.022, 5–7 s.
+- [Effort low](results/2026-10-08-haiku55-effort-low/summary.md): not faster — TTFT 2.5 s vs 1.8 s default in alternating cache-bench runs; any explicit `thinking` field adds ~1.5 s before the first text on OpenRouter.

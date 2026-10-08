@@ -196,7 +196,7 @@ const host: HarnessHost = {
       if (process.env.BENCH_RAW) {
         const call = rows.length;
         response.clone().text().then(raw => {
-          const events = raw.split('\n').filter(line => line.startsWith('data: ')).map(line => JSON.parse(line.slice(6)));
+          const events = raw.split('\n').filter(line => line.startsWith('data: ') && line !== 'data: [DONE]').map(line => JSON.parse(line.slice(6)));
           const blocks = events.filter(e => e.type === 'content_block_start').map(e => e.content_block.type + (e.content_block.name ? `:${e.content_block.name}` : ''));
           const usage = events.filter(e => e.usage || e.message?.usage).map(e => JSON.stringify(e.usage ?? e.message.usage));
           console.error(`--- call ${call} thinking=${JSON.stringify(body.thinking)} blocks=${blocks.join(',')} usage=${usage.join(' ')}`);

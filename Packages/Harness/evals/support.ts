@@ -4,6 +4,20 @@ import type { ModelConfig } from '../src/configuration.ts';
 
 export const apiKey = process.env.EVAL_API_KEY ?? process.env.DEEPSEEK_API_KEY ?? '';
 
+const thinking = process.env.EVAL_THINKING;
+if (thinking) {
+  const send = globalThis.fetch;
+  // pi-ai can only request summarized thinking, which adds latency, so the eval pins thinking and effort on the wire.
+  globalThis.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (typeof init?.body !== 'string' || !new URL(url).pathname.endsWith('/v1/messages')) return send(input, init);
+    const body = JSON.parse(init.body);
+    body.thinking = thinking === 'off' ? { type: 'disabled' } : { type: 'adaptive' };
+    if (thinking !== 'off') body.output_config = { ...body.output_config, effort: thinking };
+    return send(input, { ...init, body: JSON.stringify(body) });
+  };
+}
+
 export const model: ModelConfig = {
   id: process.env.EVAL_MODEL ?? 'deepseek-flash',
   name: process.env.EVAL_MODEL ?? 'deepseek-flash',
