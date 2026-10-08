@@ -130,6 +130,22 @@
         }
       }
     },
+    "%@ days left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り%@日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还剩%@日"
+          }
+        }
+      }
+    },
     "%@ each": {
       "localizations": {
         "ja": {
@@ -1726,6 +1742,7 @@
       }
     },
     "%lld-day trip, finished": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "variations": {
@@ -1760,6 +1777,7 @@
       }
     },
     "%lld-day trip, not started": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "variations": {
@@ -1897,6 +1915,22 @@
         }
       }
     },
+    "1 day left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り一日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还剩一日"
+          }
+        }
+      }
+    },
     "12.4 km · %@": {
       "localizations": {
         "ja": {
@@ -1909,6 +1943,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "12.4 km · %@"
+          }
+        }
+      }
+    },
+    "2 days left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り二日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还剩两日"
           }
         }
       }
@@ -7099,6 +7149,7 @@
       }
     },
     "Day %lld of %lld": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -10967,6 +11018,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最后由 %@ 修改"
+          }
+        }
+      }
+    },
+    "Last day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最后一日"
           }
         }
       }

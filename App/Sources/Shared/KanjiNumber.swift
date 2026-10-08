@@ -1,4 +1,5 @@
 import Foundation
+import LedgerDomain
 
 enum KanjiNumber {
     static func string(_ number: Int) -> String {
@@ -35,5 +36,18 @@ enum TripDayText {
 
     static func length(_ count: Int) -> String {
         String(localized: "\(number(count))-day trip")
+    }
+
+    static func left(_ day: TripDay) -> String {
+        switch day.count - day.index {
+        case ...0: String(localized: "Last day")
+        case 1: String(localized: "1 day left")
+        case 2: String(localized: "2 days left")
+        case let left: String(localized: "\(number(left)) days left")
+        }
+    }
+
+    static func fraction(_ day: TripDay) -> CGFloat {
+        min(max(CGFloat(day.index) / CGFloat(max(day.count, 1)), 0), 1)
     }
 }

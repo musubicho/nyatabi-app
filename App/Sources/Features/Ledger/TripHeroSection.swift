@@ -13,11 +13,10 @@ extension LedgerHeaderCard {
                 footer(leading: trip.prepaid.minor > 0 ? (String(localized: "Prepaid"), trip.prepaid.formatted) : nil)
             }
         case .inProgress(let day, let count):
-            focus(trip, title: String(localized: "Spent today"))
+            focus(trip, title: String(localized: "Spent today"), day: TripDay(index: day, count: count))
             if !trip.shares.isEmpty { ShareStrip(shares: trip.shares) }
             if let next = trip.next { nextStop(next) }
             CompanionStrip(ledgerId: ledger.id, onOpen: onCompanions)
-            KnotCord(day: TripDay(index: day, count: count)).frame(height: 20)
             footer(leading: (String(localized: "Whole trip"), total.formatted))
         case .finished:
             focus(trip, title: String(localized: "This trip"), stamped: participants.count > 1 && isSettled)
@@ -26,9 +25,11 @@ extension LedgerHeaderCard {
         }
     }
 
-    private func focus(_ trip: TripHero, title: String, stamped: Bool = false) -> some View {
+    private func focus(_ trip: TripHero, title: String, stamped: Bool = false, day: TripDay? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            if let caption {
+            if let caption, let day {
+                TripDayLine(caption: caption, day: day).padding(.bottom, Spacing.xs)
+            } else if let caption {
                 Text(caption).font(.custom("Hiragino Mincho ProN", size: 13).weight(.heavy)).foregroundStyle(Color.accentColor)
                     .padding(.bottom, 6)
             }

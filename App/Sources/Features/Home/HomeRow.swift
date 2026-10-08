@@ -34,10 +34,11 @@ struct HomeRow: Identifiable {
     var id: EntityID { ledger.id }
 
     static func fetchAll(_ db: Database, actorId: EntityID, now: Date = Date()) throws -> [HomeRow] {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: now)
-        let today = dayStart..<(calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400))
-        return try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
+        try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
+            var calendar = Calendar.current
+            calendar.timeZone = HomePicker.zone(of: ledger)
+            let dayStart = calendar.startOfDay(for: now)
+            let today = dayStart..<(calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400))
             let stats = try LedgerStore.fetchStats(db, ledgerId: ledger.id)
             let settlement = try LedgerStore.fetchSettlement(db, ledgerId: ledger.id)
             let me = try Member.filter(Column("ledgerId") == ledger.id.description && Column("actorId") == actorId.description).fetchOne(db)?.participantId

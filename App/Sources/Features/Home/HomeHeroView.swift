@@ -44,7 +44,9 @@ final class HomeHeroView: UIView, UIContentView {
     private let todayBlock = UIView()
 
     private let progress = ProgressGrid()
-    private let cord = KnotCordView()
+    private let dayLine = DayLineView()
+    private let daysLeft = UILabel()
+    private let captionRow = FitRow()
     private let upNext = UpNextRow()
     private let stats = StatsRow()
     private let balanceCaption = UILabel()
@@ -96,10 +98,22 @@ final class HomeHeroView: UIView, UIContentView {
         caption.accessibilityIdentifier = "hero-caption"
         name.numberOfLines = 2
         meta.numberOfLines = 2
-        let titles = UIStackView(arrangedSubviews: [caption, name, meta])
+        daysLeft.textAlignment = .right
+        daysLeft.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        daysLeft.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        caption.setContentHuggingPriority(.required, for: .horizontal)
+        caption.setContentCompressionResistancePriority(.required, for: .horizontal)
+        [caption, daysLeft].forEach(captionRow.addArrangedSubview)
+        captionRow.alignment = .lastBaseline
+        captionRow.spacing = Spacing.s
+        let titles = UIStackView(arrangedSubviews: [captionRow, dayLine, name, meta])
         titles.axis = .vertical
         titles.alignment = .leading
         titles.spacing = Spacing.xs
+        // Hiragino Mincho draws descenders below the label's frame, so the line needs more room than the 4pt it looks like.
+        titles.setCustomSpacing(6, after: captionRow)
+        captionRow.widthAnchor.constraint(equalTo: titles.widthAnchor).isActive = true
+        dayLine.widthAnchor.constraint(equalTo: titles.widthAnchor).isActive = true
         titles.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let gap = UIView()
         gap.widthAnchor.constraint(equalToConstant: Self.coverSide).isActive = true
@@ -168,7 +182,6 @@ final class HomeHeroView: UIView, UIContentView {
         ledger.addArrangedSubview(todayBlock)
         column.addArrangedSubview(ledger)
         column.addArrangedSubview(progress)
-        column.addArrangedSubview(cord)
         column.addArrangedSubview(upNext)
         column.addArrangedSubview(stats)
 
@@ -264,7 +277,8 @@ final class HomeHeroView: UIView, UIContentView {
         let mode: Mode = !row.ledger.isTrip ? .ledger : upcoming ? .upcoming : model.returned ? .back : .live
         ledger.isHidden = mode != .ledger
         progress.isHidden = mode != .upcoming
-        cord.isHidden = mode != .live || model.day == nil
+        dayLine.isHidden = mode != .live || model.day == nil
+        daysLeft.isHidden = dayLine.isHidden
         upNext.isHidden = mode != .live || model.day == nil || model.next == nil
         stats.isHidden = mode != .live
         balanceBlock.isHidden = mode != .back
@@ -274,7 +288,10 @@ final class HomeHeroView: UIView, UIContentView {
         if mode == .upcoming, let start = row.ledger.startsOn, let end = row.ledger.endsOn {
             progress.set(TripProgress(plans: row.plans, startsOn: start, endsOn: end))
         }
-        if let day = model.day { cord.day = day }
+        if let day = model.day {
+            dayLine.day = day
+            daysLeft.text = TripDayText.left(day)
+        }
         if let next = model.next { upNext.set(next) }
         if mode == .live { stats.set(today: row.today.formatted, count: row.todayCount, balance: Self.balanceLabel(row.tone), amount: Self.balanceAmount(row), tint: row.tone.uiColor) }
         if mode == .back {
@@ -379,6 +396,8 @@ final class HomeHeroView: UIView, UIContentView {
 
     private func applyFonts() {
         caption.font = Self.mincho(13)
+        daysLeft.font = .preferredFont(forTextStyle: .caption2)
+        daysLeft.textColor = .secondaryLabel
         name.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .title2).pointSize, weight: .bold)
         meta.font = .preferredFont(forTextStyle: .footnote)
         monthTitle.font = .preferredFont(forTextStyle: .caption1)
@@ -605,83 +624,38 @@ private final class ProgressGrid: UIView {
     }
 }
 
-private final class KnotCordView: UIView {
-    var day = TripDay(index: 1, count: 1) { didSet { setNeedsDisplay(); accessibilityLabel = Self.label(day) } }
+private final class FitRow: UIStackView {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let first = arrangedSubviews.first, let last = arrangedSubviews.last, first !== last else { return }
+        // A long caption at large text sizes squeezes the trailing label to nothing; hide it instead of showing a truncated count.
+        last.alpha = first.intrinsicContentSize.width + spacing + last.intrinsicContentSize.width <= bounds.width ? 1 : 0
+    }
+}
+
+private final class DayLineView: UIView {
+    var day = TripDay(index: 1, count: 1) { didSet { setNeedsLayout() } }
+    private let fill = UIView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        isOpaque = false
         backgroundColor = .clear
-        contentMode = .redraw
-        isAccessibilityElement = true
+        fill.backgroundColor = .accent
+        fill.layer.cornerRadius = 1
+        let track = UIView(frame: CGRect(x: 0, y: 0.5, width: 0, height: 1))
+        track.backgroundColor = UIColor.label.withAlphaComponent(0.08)
+        track.autoresizingMask = .flexibleWidth
+        addSubview(track)
+        addSubview(fill)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 28) }
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 2) }
 
-    override func draw(_ rect: CGRect) {
-        let size = bounds.size
-        let y = size.height / 2
-        let inset: CGFloat = 9
-        let width = size.width - inset * 2
-        func x(_ index: Int) -> CGFloat { inset + (day.count == 1 ? width / 2 : width * CGFloat(index - 1) / CGFloat(max(day.count - 1, 1))) }
-        let tied = min(day.index, day.count + 1)
-        let today = tied > day.count ? size.width - inset : tied < 1 ? inset : x(tied)
-        let base = UIBezierPath()
-        base.move(to: CGPoint(x: inset, y: y))
-        base.addLine(to: CGPoint(x: size.width - inset, y: y))
-        UIColor.label.withAlphaComponent(0.1).setStroke()
-        base.lineWidth = 3
-        base.stroke()
-        for (offset, color) in [(-1.3, UIColor.accent), (1.3, UIColor.kin)] {
-            let strand = UIBezierPath()
-            strand.move(to: CGPoint(x: inset, y: y + offset))
-            strand.addLine(to: CGPoint(x: today, y: y + offset))
-            color.setStroke()
-            strand.lineWidth = 2.2
-            strand.stroke()
-        }
-        if day.count <= 14 {
-            for index in stride(from: 1, to: tied, by: 1) { knot(at: x(index), y: y, done: true) }
-            for index in stride(from: max(tied, 0) + 1, through: day.count, by: 1) { knot(at: x(index), y: y, done: false) }
-        } else {
-            knot(at: size.width - inset, y: y, done: false)
-        }
-        guard (1...day.count).contains(tied) else { return }
-        UIColor.accent.setFill()
-        UIBezierPath(ovalIn: CGRect(x: today - 9, y: y - 9, width: 18, height: 18)).fill()
-        let mark = "今" as NSString // verbatim: knot mark, same glyph as KnotCord
-        let font = UIFont(name: "Hiragino Mincho ProN", size: 11).map {
-            UIFont(descriptor: $0.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.heavy]]), size: 11)
-        } ?? .systemFont(ofSize: 11, weight: .heavy)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.cardBackground]
-        let markSize = mark.size(withAttributes: attrs)
-        mark.draw(at: CGPoint(x: today - markSize.width / 2, y: y - markSize.height / 2), withAttributes: attrs)
-    }
-
-    private func knot(at x: CGFloat, y: CGFloat, done: Bool) {
-        if done {
-            UIColor.accent.setStroke()
-            let outer = UIBezierPath(ovalIn: CGRect(x: x - 4.5, y: y - 4.5, width: 9, height: 9))
-            outer.lineWidth = 2
-            outer.stroke()
-            UIColor.kin.setStroke()
-            let inner = UIBezierPath(ovalIn: CGRect(x: x - 2, y: y - 2, width: 4, height: 4))
-            inner.lineWidth = 1.6
-            inner.stroke()
-        } else {
-            let dot = UIBezierPath(ovalIn: CGRect(x: x - 3.2, y: y - 3.2, width: 6.4, height: 6.4))
-            UIColor.cardBackground.setFill()
-            dot.fill()
-            UIColor.secondaryLabel.withAlphaComponent(0.6).setStroke()
-            dot.lineWidth = 1.4
-            dot.stroke()
-        }
-    }
-
-    private static func label(_ day: TripDay) -> String {
-        day.index > day.count ? "\(day.count)-day trip, finished" : day.index < 1 ? "\(day.count)-day trip, not started" : "Day \(day.index) of \(day.count)"
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        fill.frame = CGRect(x: 0, y: 0, width: bounds.width * TripDayText.fraction(day), height: 2)
     }
 }
 
