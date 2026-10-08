@@ -24,3 +24,11 @@ import Testing
     #expect(AmountInput.symbol(for: "JPY", locale: Locale(identifier: "ja")) == "¥")
     #expect(AmountInput.symbol(for: "XTS", locale: zh) == nil)
 }
+
+@Test func currencySymbolFallsBackToTheNarrowSymbol() {
+    let zh = Locale(identifier: "zh-Hans")
+    #expect(AmountInput.symbol(for: "THB", locale: zh) == "฿")
+    #expect(AmountInput.symbol(for: "MYR", locale: zh) == "RM")
+    #expect(AmountInput.symbol(for: "PHP", locale: zh) == "₱")
+    #expect(AmountInput.symbol(for: "CHF", locale: zh) == nil)
+}

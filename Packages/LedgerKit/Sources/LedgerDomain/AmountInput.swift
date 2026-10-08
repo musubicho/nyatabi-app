@@ -22,6 +22,10 @@ public enum AmountInput {
         formatter.locale = locale
         formatter.currencyCode = currency
         let symbol = formatter.currencySymbol ?? ""
-        return symbol.isEmpty || symbol == currency ? nil : symbol
+        if !symbol.isEmpty, symbol != currency { return symbol }
+        let narrow = Decimal(0)
+            .formatted(.currency(code: currency).presentation(.narrow).locale(locale).precision(.fractionLength(0)))
+            .filter { !$0.isNumber && !$0.isWhitespace }
+        return narrow.isEmpty || narrow == currency ? nil : narrow
     }
 }
