@@ -344,9 +344,18 @@ final class LedgerViewController: UIViewController {
             }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
+            .contentMargins(.top, Spacing.s, for: .scrollContent)
+            .scrollEdgeEffectStyle(.hard, for: .bottom)
+            .safeAreaBar(edge: .bottom, spacing: Spacing.l) {
+                if !isReadOnly {
+                    SettleActionButton(settlement: settlement, myParticipantId: myParticipantId) { [weak self] transfer in
+                        self?.confirmSettle(transfer)
+                    }
+                }
+            }
             .navigationTitle("Balances")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) {
+            .toolbar { ToolbarItem(placement: .topBarTrailing) {
                 Button("Done", systemImage: "checkmark") { [weak self] in self?.dismiss(animated: true) }
             } }
         })

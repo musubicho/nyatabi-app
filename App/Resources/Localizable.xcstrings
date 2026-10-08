@@ -146,6 +146,28 @@
         }
       }
     },
+    "%@ gets back %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ gets back %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ の受け取り %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 应收回 %2$@"
+          }
+        }
+      }
+    },
     "%@ invited you to join": {
       "localizations": {
         "ja": {
@@ -282,6 +304,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "超出 %@"
+          }
+        }
+      }
+    },
+    "%@ owes %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ owes %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ の支払い %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 应付 %2$@"
           }
         }
       }
@@ -822,6 +866,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@，来宾"
+          }
+        }
+      }
+    },
+    "%@, settled": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@、精算済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，已结清"
           }
         }
       }
@@ -1613,6 +1673,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 笔待结清"
+          }
+        }
+      }
+    },
+    "%lld transfers settle everyone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 回の送金で全員精算"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 笔转账即可全部结清"
           }
         }
       }
@@ -9423,6 +9499,22 @@
         }
       }
     },
+    "Gets back": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受け取り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应收"
+          }
+        }
+      }
+    },
     "Glow": {
       "localizations": {
         "ja": {
@@ -14464,6 +14556,22 @@
         }
       }
     },
+    "Owes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払い"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应付"
+          }
+        }
+      }
+    },
     "Owes %@": {
       "localizations": {
         "ja": {
@@ -16278,6 +16386,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "记账 %@"
+          }
+        }
+      }
+    },
+    "Record %@ from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Record %1$@ from %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ からの %1$@ を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录收到 %2$@ 的 %1$@"
+          }
+        }
+      }
+    },
+    "Record %@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Record %1$@ to %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ への %1$@ を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录付给 %2$@ 的 %1$@"
           }
         }
       }
@@ -18322,6 +18474,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "结算币种 %@"
+          }
+        }
+      }
+    },
+    "Settled": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精算済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已结清"
           }
         }
       }
