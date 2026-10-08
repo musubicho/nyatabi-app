@@ -3,14 +3,17 @@ import SwiftUI
 
 struct TrailReplayView: View {
     let trip: TrailTrip
+    var summary: @MainActor () -> RecapSummary = { RecapSummary() }
     @State private var playback: TrailPlayback
+    @State private var recap: RecapRequest?
     @AppStorage("trail.lineStyle") private var style = TrailLineStyle.solid
     @AppStorage("trail.motion") private var motion = TrailMotion.drawOn
     @Environment(\.dismiss) private var dismiss
     @Environment(\.trailPro) private var pro
 
-    init(trip: TrailTrip) {
+    init(trip: TrailTrip, summary: @escaping @MainActor () -> RecapSummary = { RecapSummary() }) {
         self.trip = trip
+        self.summary = summary
         _playback = State(initialValue: TrailPlayback(trip: trip))
     }
 
@@ -29,10 +32,13 @@ struct TrailReplayView: View {
         }
         .onDisappear { playback.pause() }
         .onChange(of: motion) { playback.motion = motion.available(pro: pro) }
+        .sheet(item: $recap, onDismiss: { playback.play() }) { request in
+            RecapVideoSheet(trip: trip, summary: request.summary, style: style.available(pro: pro), pro: pro)
+        }
     }
 
     private var topBar: some View {
-        HStack {
+        HStack(spacing: Spacing.s) {
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 28, height: 28)
             }
@@ -40,15 +46,33 @@ struct TrailReplayView: View {
             .buttonBorderShape(.circle)
             .accessibilityLabel("Close")
             Spacer()
+            Button {
+                playback.pause()
+                recap = RecapRequest(summary: summary())
+            } label: {
+                Image(systemName: "film").font(.body.weight(.semibold)).frame(width: 28, height: 28)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .accessibilityLabel("Make Recap Video")
+            .accessibilityIdentifier("trail-replay-recap")
+            TrailStyleMenu(style: $style, motion: $motion)
+        }
+        .overlay {
             Text(trip.title)
                 .font(.headline)
+                .lineLimit(1)
                 .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
                 .glassEffect()
-            Spacer()
-            TrailStyleMenu(style: $style, motion: $motion)
+                .padding(.horizontal, 96)
         }
         .padding(.horizontal, Spacing.l)
     }
+}
+
+private struct RecapRequest: Identifiable {
+    let id = UUID()
+    var summary: RecapSummary
 }
 
 private struct TrailReplayPanel: View {

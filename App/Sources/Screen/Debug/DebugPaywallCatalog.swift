@@ -22,6 +22,7 @@ enum PaywallCatalog {
         ("open-paywall:export", "Excel Export", .export),
         ("open-paywall:track-export", "Track Export", .trackExport),
         ("open-paywall:trail-style", "Replay Styles", .trailStyle),
+        ("open-paywall:recap-watermark", "Recap Watermark", .recapWatermark),
         ("open-paywall:backup", "iCloud Backup", .backup),
     ]
 

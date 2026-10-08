@@ -27,7 +27,10 @@ enum RecapWriter {
                 try Task.checkCancellation()
                 let time = Double(frame) / Double(RecapVideo.fps)
                 await renderer.prepare(at: time)
-                while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+                while !input.isReadyForMoreMediaData {
+                    audio?.feed(until: time + 1)
+                    try await Task.sleep(for: .milliseconds(5))
+                }
                 guard let pool = adaptor.pixelBufferPool else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
                 var buffer: CVPixelBuffer?
                 CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
@@ -39,17 +42,16 @@ enum RecapWriter {
                 audio?.feed(until: time + 1)
                 progress(Double(frame + 1) / Double(count))
             }
-            while var feed = audio, !feed.finished {
+            while var feed = audio, !feed.closed {
                 feed.feed(until: materials.board.duration + 1)
                 audio = feed
-                if !feed.finished { try await Task.sleep(for: .milliseconds(5)) }
+                if !feed.closed { try await Task.sleep(for: .milliseconds(5)) }
             }
         } catch {
             writer.cancelWriting()
             throw error
         }
         input.markAsFinished()
-        audio?.input.markAsFinished()
         await writer.finishWriting()
         if writer.status != .completed { throw writer.error ?? CocoaError(.fileWriteUnknown) }
     }

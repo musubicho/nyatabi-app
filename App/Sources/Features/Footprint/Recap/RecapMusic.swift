@@ -52,6 +52,7 @@ struct RecapAudioFeed {
     let buffer: AVAudioPCMBuffer
     let input: AVAssetWriterInput
     private(set) var position: AVAudioFramePosition = 0
+    private(set) var closed = false
     private let description: CMAudioFormatDescription
 
     init?(_ buffer: AVAudioPCMBuffer) {
@@ -70,13 +71,20 @@ struct RecapAudioFeed {
 
     var finished: Bool { position >= AVAudioFramePosition(buffer.frameLength) }
 
+    // The writer interleaves tracks, so the audio input has to be closed as soon as it runs out;
+    // left open, the video input stops accepting frames while it waits for audio that never comes.
     mutating func feed(until time: TimeInterval) {
+        guard !closed else { return }
         let sampleRate = buffer.format.sampleRate
         let limit = min(AVAudioFramePosition(buffer.frameLength), AVAudioFramePosition(time * sampleRate))
         while position < limit, input.isReadyForMoreMediaData {
             let count = Int(min(8_192, limit - position))
             guard let sample = sample(from: Int(position), count: count), input.append(sample) else { return }
             position += AVAudioFramePosition(count)
+        }
+        if finished {
+            input.markAsFinished()
+            closed = true
         }
     }
 

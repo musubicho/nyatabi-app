@@ -77,16 +77,20 @@ enum RecapVideo {
 }
 
 extension RecapVideo {
+    @MainActor private static var geocoded: [String: String] = [:]
+
     @MainActor static func names(_ board: RecapStoryboard, trip: TrailTrip) async -> [[String]] {
         var names: [[String]] = []
         for chapter in board.chapters {
             var row: [String] = []
             for stop in chapter.stops {
                 let latitude = stop.stay.latitude, longitude = stop.stay.longitude
-                if let known = trip.placeName(latitude, longitude) {
+                let key = String(format: "%.4f,%.4f", latitude, longitude)
+                if let known = trip.placeName(latitude, longitude) ?? geocoded[key] {
                     row.append(known)
                 } else if let request = MKReverseGeocodingRequest(location: CLLocation(latitude: latitude, longitude: longitude)),
                           let item = try? await request.mapItems.first, let name = item.name ?? item.addressRepresentations?.cityName {
+                    geocoded[key] = name
                     row.append(name)
                 } else {
                     row.append(String(localized: "Unnamed stop"))

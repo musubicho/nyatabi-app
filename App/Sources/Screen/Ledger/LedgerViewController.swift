@@ -724,7 +724,8 @@ final class LedgerViewController: UIViewController {
         guard let trail else { return }
         switch action {
         case .replay:
-            let replay = UIHostingController(rootView: TrailProLive { TrailReplayView(trip: trail) })
+            let ledger = ledger
+            let replay = UIHostingController(rootView: TrailProLive { TrailReplayView(trip: trail) { RecapVideo.summary(ledger) } })
             replay.modalPresentationStyle = .fullScreen
             present(replay, animated: true)
         case .days:

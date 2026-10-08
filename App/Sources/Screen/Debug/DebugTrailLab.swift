@@ -87,7 +87,7 @@ struct DebugTrailFinishedTrip: View {
         }
         .background(Color.pageBackground)
         .navigationTitle(trip.title)
-        .fullScreenCover(isPresented: $replaying) { TrailReplayView(trip: trip) }
+        .fullScreenCover(isPresented: $replaying) { TrailReplayView(trip: trip) { .kyotoSample } }
         .trailExportGate(trip: trip, request: $export)
         .environment(\.trailPro, access.allows)
     }
@@ -123,6 +123,7 @@ struct DebugTrailHub: View {
                 row("trail-export", "Export Sheet", "square.and.arrow.up", "Skips the Pro check")
                 row("trail-recap", "Recap Video", "film", "Renders the sample, portrait")
                 row("trail-recap-wide", "Recap Video · Landscape", "film", nil)
+                row("trail-recap-sheet", "Recap Video Sheet", "slider.horizontal.3", "Settings, progress and result")
             } header: {
                 Text(verbatim: "Screens")
             }
@@ -178,7 +179,7 @@ final class DebugTrailLabController: UIHostingController<DebugTrailHub> {
         case "trail-finished":
             push(DebugTrailFinishedTrip(trip: trip) { [weak self] in self?.openDays() }, title: trip.title)
         case "trail-replay":
-            let replay = UIHostingController(rootView: TrailProScope { TrailReplayView(trip: trip) })
+            let replay = UIHostingController(rootView: TrailProScope { TrailReplayView(trip: trip) { .kyotoSample } })
             replay.modalPresentationStyle = .fullScreen
             present(replay, animated: true)
         case "trail-days":
@@ -187,6 +188,12 @@ final class DebugTrailLabController: UIHostingController<DebugTrailHub> {
             present(UIHostingController(rootView: TrailExportSheet(trip: trip)), animated: true)
         case "trail-recap", "trail-recap-wide":
             push(DebugRecapRender(trip: trip, aspect: id == "trail-recap" ? .portrait : .landscape), title: "Recap Video")
+        case "trail-recap-sheet":
+            let pro = UserDefaults.standard.string(forKey: "debug.trail.exportAccess").flatMap(TrailExportAccess.init)?.allows ?? BillingModel.shared.isPro
+            let style = UserDefaults.standard.string(forKey: "trail.lineStyle").flatMap(TrailLineStyle.init) ?? .solid
+            present(UIHostingController(rootView: TrailProScope {
+                RecapVideoSheet(trip: trip, summary: .kyotoSample, style: style.available(pro: pro), pro: pro)
+            }), animated: true)
         case "trail-lab":
             push(TrailProScope { TrailStyleLab(trip: trip) }, title: String(localized: "Line & Motion"))
         default:

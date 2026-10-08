@@ -15,7 +15,7 @@ extension RecapRenderer {
         let textX: CGFloat = portrait ? 24 : artRect.maxX + 36
         let textWidth = canvas.width - textX - 24
         let label = "\(Brand.name) · \(String(localized: "Trip Recap"))"
-        let titleFont = fitted(trip.title, size: portrait ? 44 : 40, width: textWidth, ink: ink)
+        let titleFont = fitted(trip.title, size: portrait ? 44 : 40, width: textWidth, kern: -1, ink: ink)
         let range = "\(dateRange) · \(String(localized: "\(trip.days.count) days"))"
         let lines: [(String, UIFont, UIColor, CGFloat, CGFloat)] = [
             (label, RecapInk.font(13, .bold), .kin, 4, 0),
@@ -38,9 +38,9 @@ extension RecapRenderer {
         return (first..<max(first, last)).formatted(Date.IntervalFormatStyle(date: .abbreviated, time: .omitted, timeZone: trip.timeZone))
     }
 
-    private func fitted(_ text: String, size: CGFloat, width: CGFloat, ink: RecapInk) -> UIFont {
+    private func fitted(_ text: String, size: CGFloat, width: CGFloat, kern: CGFloat = 0, ink: RecapInk) -> UIFont {
         var size = size
-        while size > 16, ink.measure(text, RecapInk.font(size, .heavy), kern: -1).width > width { size -= 2 }
+        while size > 16, ink.measure(text, RecapInk.font(size, .heavy), kern: kern).width > width - 2 { size -= 2 }
         return RecapInk.font(size, .heavy)
     }
 
@@ -76,8 +76,8 @@ extension RecapRenderer {
         let money = options.showsAmounts ? summary.total : nil
         var cells = [(TrailTrip.distance(trip.meters), String(localized: "Distance")), ("\(trip.checkIns.count)", String(localized: "Cities"))]
         if let money {
-            cells.append((money.formatted, String(localized: "Spent in total")))
-            if let each = summary.perPerson { cells.append((each.formatted, String(localized: "Per person"))) }
+            cells.append((money.narrow, String(localized: "Spent in total")))
+            if let each = summary.perPerson { cells.append((each.narrow, String(localized: "Per person"))) }
         } else {
             cells.append(("\(trip.days.count)", String(localized: "Days")))
         }
@@ -108,8 +108,8 @@ extension RecapRenderer {
                 ink.color(.accent).setStroke()
                 ring.stroke()
                 let font = UIFont(name: "HiraMinProN-W6", size: 36) ?? RecapInk.font(36, .heavy, rounded: false)
-                let size = ink.measure("清", font)
-                ink.text("清", font, .accent, at: CGPoint(x: center.x - size.width / 2, y: center.y - font.lineHeight / 2))
+                let size = ink.measure(SettledStamp.glyph, font)
+                ink.text(SettledStamp.glyph, font, .accent, at: CGPoint(x: center.x - size.width / 2, y: center.y - font.lineHeight / 2))
             }
         }
     }
@@ -117,7 +117,7 @@ extension RecapRenderer {
     private func drawHighlights(_ ink: RecapInk, top: CGFloat, x: CGFloat, width: CGFloat, shown: CGFloat) {
         let summary = materials.summary
         var rows: [(String, String)] = []
-        if let priciest = summary.priciest { rows.append((String(localized: "Priciest"), "\(priciest.title) \(priciest.amount.formatted)")) }
+        if let priciest = summary.priciest { rows.append((String(localized: "Priciest"), "\(priciest.title) \(priciest.amount.narrow)")) }
         if let category = summary.topCategory {
             rows.append((String(localized: "Spent most on"), "\(CategoryPresets.displayName(for: category.id) ?? category.id) · \(Int((category.share * 100).rounded()))%"))
         }
@@ -139,5 +139,11 @@ extension RecapRenderer {
             ink.card(bar, radius: 4, color: UIColor.kin.withAlphaComponent(0.14))
             ink.card(CGRect(x: bar.minX, y: bar.minY, width: bar.width * CGFloat(share) * shown, height: 8), radius: 4, color: .kin)
         }
+    }
+}
+
+private extension Money {
+    var narrow: String {
+        decimal.formatted(.currency(code: currency).presentation(.narrow).precision(.fractionLength(exponent)))
     }
 }

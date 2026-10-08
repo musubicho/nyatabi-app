@@ -120,6 +120,16 @@ public struct RecapStoryboard: Hashable, Sendable {
         return RecapStoryboard(chapters: chapters, cues: cues(chapters))
     }
 
+    public static func placed(_ photos: [RecapPhoto], points: [TrackPoint], zone: TimeZone) -> [RecapPhoto] {
+        let stays = TrailRecap.days(points, in: zone).flatMap { TrailRecap.stays(points, in: $0.points) }
+        var ids: Set<String> = []
+        for stay in stays {
+            let window = stay.start.addingTimeInterval(-photoWindow)...stay.end.addingTimeInterval(photoWindow)
+            ids.formUnion(matches(photos.filter { window.contains($0.at) && !ids.contains($0.id) }, stay: stay, points: points, keepsBursts: true).map(\.id))
+        }
+        return photos.filter { ids.contains($0.id) }
+    }
+
     public static let lodgingRadius: Double = 400
 
     public static func lodgings(_ points: [TrackPoint], zone: TimeZone) -> [TrailStay] {
@@ -147,7 +157,7 @@ public struct RecapStoryboard: Hashable, Sendable {
         return RecapStop(stay: stay, expenses: spent, photos: candidates.map(\.id), photo: candidates.first?.id, score: score)
     }
 
-    private static func matches(_ photos: [RecapPhoto], stay: TrailStay, points: [TrackPoint]) -> [RecapPhoto] {
+    private static func matches(_ photos: [RecapPhoto], stay: TrailStay, points: [TrackPoint], keepsBursts: Bool = false) -> [RecapPhoto] {
         let center = TrackPoint(at: stay.start, latitude: stay.latitude, longitude: stay.longitude, accuracy: 0, source: .fine)
         let placed = photos.filter { photo in
             guard !photo.utility, let track = nearest(points, to: photo.at) else { return false }
@@ -157,6 +167,7 @@ public struct RecapStoryboard: Hashable, Sendable {
             let spot = TrackPoint(at: photo.at, latitude: latitude, longitude: longitude, accuracy: 0, source: .fine)
             return TrailRecap.meters(spot, center) <= photoRadius && TrailRecap.meters(spot, track) <= photoStray
         }
+        if keepsBursts { return placed }
         var kept: [RecapPhoto] = []
         for photo in placed.sorted(by: { $0.at < $1.at }) {
             if let last = kept.last, photo.at.timeIntervalSince(last.at) < burstWindow {

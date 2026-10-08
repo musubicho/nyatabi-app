@@ -78,6 +78,10 @@
 	<string>During a trip, Nyatabi records the cities you reach and the route you take while the app is open. When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save trip recap videos to your photo library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To make a trip recap video, Nyatabi looks for photos you took at the places you stopped during the trip. Photos are picked and rendered on this iPhone and are never uploaded.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.dev.innei.musubicho</key>

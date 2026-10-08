@@ -22,6 +22,7 @@ enum PaywallContext: Equatable {
     case export
     case trackExport
     case trailStyle
+    case recapWatermark
     case backup
 
     var page: PaywallPage {
@@ -29,7 +30,7 @@ enum PaywallContext: Equatable {
         case .settings(let page): page
         case .chatQuota: .chat
         case .imageQuota: .images
-        case .ledgerLimit, .export, .trackExport, .trailStyle, .backup: .pro
+        case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup: .pro
         }
     }
 
@@ -132,6 +133,9 @@ struct PaywallContextCard: View {
         case .trailStyle:
             return ("scribble.variable", String(localized: "More replay styles come with Pro"),
                     String(localized: "Time gradient, glow, comet trail and a camera that rides along."))
+        case .recapWatermark:
+            return ("film", String(localized: "Pro removes the recap watermark"),
+                    String(localized: "Recap videos you make leave out the mascot badge."))
         case .backup:
             return ("icloud.and.arrow.up", String(localized: "iCloud Backup needs Pro"), String(localized: "Back up this iPhone and restore on a new one"))
         }

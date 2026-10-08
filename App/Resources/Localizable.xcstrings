@@ -1529,6 +1529,22 @@
         }
       }
     },
+    "%lld selected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld枚を選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %lld 张"
+          }
+        }
+      }
+    },
     "%lld selected · %@": {
       "localizations": {
         "en": {
@@ -2336,6 +2352,22 @@
         }
       }
     },
+    "Add Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を入れる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入照片"
+          }
+        }
+      }
+    },
     "Add Place": {
       "localizations": {
         "ja": {
@@ -2829,6 +2861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "允许这次"
+          }
+        }
+      }
+    },
+    "Allow access to Photos in Settings to add them": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を入れるには、設定で写真へのアクセスを許可してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在设置里允许访问照片后才能加入"
           }
         }
       }
@@ -4470,6 +4518,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "更换地点"
+          }
+        }
+      }
+    },
+    "Change Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改设置"
           }
         }
       }
@@ -6142,6 +6206,22 @@
         }
       }
     },
+    "Couldn't make the video": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画を作成できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频没能生成"
+          }
+        }
+      }
+    },
     "Couldn't open": {
       "localizations": {
         "ja": {
@@ -6362,6 +6442,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这次回复没能保存：%@"
+          }
+        }
+      }
+    },
+    "Couldn't save to Photos. Check Nyatabi's photo access in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真に保存できませんでした。設定でにゃ旅の写真へのアクセスを確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能存到相册。请在设置里检查喵旅的照片权限。"
           }
         }
       }
@@ -6798,6 +6894,22 @@
         }
       }
     },
+    "Day %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld日目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 天"
+          }
+        }
+      }
+    },
     "Day %lld of %lld": {
       "localizations": {
         "en": {
@@ -6854,6 +6966,44 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %lld 天 · 已经过去"
+          }
+        }
+      }
+    },
+    "Days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日数"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天数"
+          }
+        }
+      }
+    },
+    "Days %lld–%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Days %1$lld–%2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld〜%lld日目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld–%lld 天"
           }
         }
       }
@@ -7490,6 +7640,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已忽略"
+          }
+        }
+      }
+    },
+    "Distance": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "距離"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里程"
           }
         }
       }
@@ -10199,6 +10365,22 @@
         }
       }
     },
+    "Keep Nyatabi open until it's done. Everything is rendered on this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了するまでにゃ旅を開いたままにしてください。動画はすべてこのiPhone上で作成されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成前请保持喵旅在前台。视频全程在这台 iPhone 上合成。"
+          }
+        }
+      }
+    },
     "Keep chatting when the quota runs out": {
       "localizations": {
         "ja": {
@@ -10420,6 +10602,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "京都 3 日"
+          }
+        }
+      }
+    },
+    "Landscape 16:9": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横 16:9"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横屏 16:9"
           }
         }
       }
@@ -11390,6 +11588,54 @@
         }
       }
     },
+    "Make Recap Video": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "振り返り動画を作成"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成回顾视频"
+          }
+        }
+      }
+    },
+    "Make Video": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画を作成"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成视频"
+          }
+        }
+      }
+    },
+    "Making your recap…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "振り返り動画を作成中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在生成回顾视频…"
+          }
+        }
+      }
+    },
     "Manage": {
       "localizations": {
         "ja": {
@@ -12084,6 +12330,22 @@
         }
       }
     },
+    "Music": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音楽"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音乐"
+          }
+        }
+      }
+    },
     "Musubi can help you a bit more": {
       "localizations": {
         "ja": {
@@ -12523,6 +12785,38 @@
         }
       }
     },
+    "No Music": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音楽なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无音乐"
+          }
+        }
+      }
+    },
+    "No Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真がありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有照片"
+          }
+        }
+      }
+    },
     "No Pro subscription needed. This only adds chat AI, without member benefits.": {
       "localizations": {
         "ja": {
@@ -12823,6 +13117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "网络不可用，请联网后重试"
+          }
+        }
+      }
+    },
+    "No photos were taken at the stops in this video.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この動画の立ち寄り先で撮った写真はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频里的停留点没有拍过照片。"
           }
         }
       }
@@ -13938,6 +14248,22 @@
         }
       }
     },
+    "Open Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开设置"
+          }
+        }
+      }
+    },
     "Open Trip": {
       "localizations": {
         "ja": {
@@ -14435,6 +14761,22 @@
         }
       }
     },
+    "Per person": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1人あたり"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人均"
+          }
+        }
+      }
+    },
     "Personal": {
       "localizations": {
         "ja": {
@@ -14495,6 +14837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "照片图库"
+          }
+        }
+      }
+    },
+    "Photo Options": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真のオプション"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片选项"
           }
         }
       }
@@ -14611,6 +14969,22 @@
         }
       }
     },
+    "Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片"
+          }
+        }
+      }
+    },
     "Photos as taken": {
       "localizations": {
         "ja": {
@@ -14639,6 +15013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本机照片"
+          }
+        }
+      }
+    },
+    "Photos you took at these stops, picked on this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立ち寄り先で撮った写真を、このiPhone上で選びます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从相册取你在这些停留点拍的照片，在本机挑选"
           }
         }
       }
@@ -14995,6 +15385,38 @@
         }
       }
     },
+    "Portrait 9:16": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縦 9:16"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "竖屏 9:16"
+          }
+        }
+      }
+    },
+    "Postcard": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポストカード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明信片"
+          }
+        }
+      }
+    },
     "Prepaid": {
       "localizations": {
         "ja": {
@@ -15204,6 +15626,22 @@
         }
       }
     },
+    "Priciest": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いちばん高かった支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最贵的一笔"
+          }
+        }
+      }
+    },
     "Privacy": {
       "localizations": {
         "ja": {
@@ -15280,6 +15718,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已开通"
+          }
+        }
+      }
+    },
+    "Pro removes the recap watermark": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proで振り返り動画のウォーターマークを外す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 去掉回顾视频水印"
           }
         }
       }
@@ -15424,6 +15878,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "推迟 30 分钟"
+          }
+        }
+      }
+    },
+    "Put the amount in each spending bubble": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出の吹き出しに金額を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消费气泡里带上金额"
           }
         }
       }
@@ -15600,6 +16070,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一条消息时重新整理"
+          }
+        }
+      }
+    },
+    "Recap videos you make leave out the mascot badge.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作成する振り返り動画からマスコットのバッジがなくなります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成的回顾视频不再带吉祥物徽章。"
           }
         }
       }
@@ -16214,6 +16700,22 @@
         }
       }
     },
+    "Remove Photo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を外す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去掉照片"
+          }
+        }
+      }
+    },
     "Remove Place": {
       "localizations": {
         "ja": {
@@ -16679,6 +17181,22 @@
         }
       }
     },
+    "Restore Removed Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外した写真を戻す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复去掉的照片"
+          }
+        }
+      }
+    },
     "Restored: %@": {
       "localizations": {
         "ja": {
@@ -17063,6 +17581,22 @@
         }
       }
     },
+    "Save to Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真に保存"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存到相册"
+          }
+        }
+      }
+    },
     "Save to Want to Go": {
       "localizations": {
         "ja": {
@@ -17075,6 +17609,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "先放进「想去」"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
           }
         }
       }
@@ -18092,6 +18642,22 @@
         }
       }
     },
+    "Show Amounts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示金额"
+          }
+        }
+      }
+    },
     "Show My Location": {
       "localizations": {
         "ja": {
@@ -18826,6 +19392,38 @@
         }
       }
     },
+    "Spent in total": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合計支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "总花费"
+          }
+        }
+      }
+    },
+    "Spent most on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いちばん使ったのは"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花得最多"
+          }
+        }
+      }
+    },
     "Spent this month": {
       "localizations": {
         "ja": {
@@ -19266,6 +19864,22 @@
         }
       }
     },
+    "Stops": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立ち寄り先"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停留点"
+          }
+        }
+      }
+    },
     "Stops take as long as they did": {
       "localizations": {
         "ja": {
@@ -19406,6 +20020,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅年付 · %@"
+          }
+        }
+      }
+    },
+    "Sunny Day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晴れ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晴天"
           }
         }
       }
@@ -19906,6 +20536,22 @@
         }
       }
     },
+    "The free plan keeps the mascot watermark on the whole video. Pro removes it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無料プランでは動画全体にマスコットのウォーターマークが入ります。Proで外せます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费版全程带吉祥物水印，升级 Pro 去掉"
+          }
+        }
+      }
+    },
     "The ledger and its %lld expenses will be removed. You can undo this.": {
       "localizations": {
         "en": {
@@ -20194,6 +20840,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前的 AI 来源不保存记忆"
+          }
+        }
+      }
+    },
+    "This Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回の旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟旅行"
           }
         }
       }
@@ -21192,6 +21854,38 @@
         }
       }
     },
+    "Trip Footprints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅の足あと"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行足迹"
+          }
+        }
+      }
+    },
+    "Trip Recap": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅の振り返り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行回顾"
+          }
+        }
+      }
+    },
     "Trip Settings": {
       "localizations": {
         "ja": {
@@ -21544,6 +22238,22 @@
         }
       }
     },
+    "Up to %lld photos, one per stop. Favorites come first, receipts and screenshots are left out.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大%lld枚、立ち寄り先ごとに1枚。お気に入りを優先し、レシートやスクリーンショットは入りません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 %lld 张，每个停留点一张。个人收藏优先，小票和截图不会选入。"
+          }
+        }
+      }
+    },
     "Update Rates": {
       "localizations": {
         "ja": {
@@ -21716,6 +22426,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "此处无法获取用量。"
+          }
+        }
+      }
+    },
+    "Use Another Photo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別の写真にする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换一张"
           }
         }
       }

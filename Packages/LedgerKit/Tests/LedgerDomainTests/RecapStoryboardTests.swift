@@ -119,3 +119,13 @@ private func day(_ day: Int, stops: Int) -> [TrackPoint] {
     let board = RecapStoryboard.make(points: hidden, zone: tokyo, expenses: [])
     #expect(board.chapters.allSatisfy { $0.stops.allSatisfy { abs($0.stay.latitude - hotel.0) > 0.003 } })
 }
+
+@Test func onlyPhotosTakenAtAStayAreWorthScoring() {
+    let photos = [
+        RecapPhoto(id: "stop", at: at(20, 8, 20)),
+        RecapPhoto(id: "walking", at: at(20, 9, 40)),
+        RecapPhoto(id: "elsewhere", at: at(20, 10, 10), latitude: 35.68, longitude: 139.76),
+        RecapPhoto(id: "night", at: at(20, 23)),
+    ]
+    #expect(RecapStoryboard.placed(photos, points: day(20, stops: 2), zone: tokyo).map(\.id) == ["stop"])
+}
