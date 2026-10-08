@@ -59,6 +59,8 @@
 		<string>comgooglemaps</string>
 		<string>iosamap</string>
 	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

@@ -61,6 +61,7 @@ targets:
         CFBundleName: Nyatabi
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSSupportsOpeningDocumentsInPlace: false
         NSUbiquitousContainers:
           iCloud.dev.innei.musubicho:
             NSUbiquitousContainerIsDocumentScopePublic: true
