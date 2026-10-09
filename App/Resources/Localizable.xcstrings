@@ -17700,6 +17700,22 @@
         }
       }
     },
+    "Replying…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在回复…"
+          }
+        }
+      }
+    },
     "Requires an HTTPS URL; HTTP is only allowed for localhost.": {
       "localizations": {
         "ja": {

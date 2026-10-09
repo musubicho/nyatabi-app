@@ -30,6 +30,16 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
         await upload(enabled: settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional)
     }
 
+    func replyReady() async {
+        let status = await center.notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Reply ready")
+        content.body = String(localized: "Musubi finished replying. Open Nyatabi to see it.")
+        content.sound = .default
+        try? await center.add(UNNotificationRequest(identifier: "reply-ready", content: content, trigger: nil))
+    }
+
     func registered(_ token: Data) {
         UserDefaults.standard.set(token.map { String(format: "%02x", $0) }.joined(), forKey: "push.apnsToken")
         Task {

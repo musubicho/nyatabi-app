@@ -4,6 +4,10 @@
 <dict>
 	<key>APNsEnvironment</key>
 	<string>$(APNS_ENVIRONMENT)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>dev.innei.musubicho.reply.*</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

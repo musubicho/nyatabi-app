@@ -30,6 +30,7 @@ final class DeviceRunner: AgentRunner {
     private var toolName: String?
     private var compacting = false
     private var reconnecting = false
+    private var replyTask: ReplyBackgroundTask?
 
     init(scope: ChatScope, defaultTargetId: EntityID?, store: LedgerStore, cloud: CloudAgent? = nil,
          requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext, report: @escaping (String) -> Void) throws {
@@ -110,7 +111,7 @@ final class DeviceRunner: AgentRunner {
     }
 
     func enterBackground() {
-        guard task != nil else { return }
+        guard task != nil, replyTask?.isActive != true else { return }
         let background = BackgroundTask(name: "reply") { [weak self] in self?.stopForBackground() }
         Task {
             if await !handOff() { await task?.value }
@@ -164,6 +165,7 @@ final class DeviceRunner: AgentRunner {
         currentRunId = runId
         currentRun = prepared.run
         stopReason = nil
+        replyTask = ReplyBackgroundTask.begin(title: scope.ledger?.name ?? String(localized: "Home chat")) { [weak self] in self?.stop() }
         task = Task { [self, store, conversation, scope, requestLocation, cloud] in
             let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
             defer { AIPrivacy.shared.unregister(permission) }
@@ -227,6 +229,8 @@ final class DeviceRunner: AgentRunner {
             await runtime?.close()
             runtime = nil
             if handingOff {
+                replyTask?.finish(success: false)
+                replyTask = nil
                 currentRunId = nil; currentRun = nil; task = nil
                 activeTextId = nil; activeText = ""; toolName = nil; compacting = false; reconnecting = false
                 onToolDraft?(nil)
@@ -245,9 +249,14 @@ final class DeviceRunner: AgentRunner {
                                           error: error.localizedDescription)
                 report(String(localized: "Couldn't save this reply: \(error.localizedDescription)"))
             }
-            if let cloud {
-                let run = prepared.run, ledgerId = scope.ledger?.id, final = status
-                Task { await cloud.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId) }
+            let run = prepared.run, ledgerId = scope.ledger?.id, final = status, reply = replyTask
+            replyTask = nil
+            Task {
+                if final == .complete, UIApplication.shared.applicationState != .active { await PushNotifications.shared.replyReady() }
+                let finishing = cloud.map { _ in BackgroundTask(name: "finish-turn") }
+                reply?.finish(success: final == .complete)
+                await cloud?.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId)
+                finishing?.end()
             }
             currentRunId = nil
             currentRun = nil
@@ -265,11 +274,13 @@ final class DeviceRunner: AgentRunner {
     private func setReconnecting(_ value: Bool) {
         guard reconnecting != value else { return }
         reconnecting = value
+        replyTask?.advance(status ?? .thinking)
         onChange?()
     }
 
     private func setCompacting(_ started: Bool) {
         compacting = started
+        replyTask?.advance(status ?? .thinking)
         onChange?()
     }
 
@@ -295,6 +306,7 @@ final class DeviceRunner: AgentRunner {
             onToolDraft?(nil)
         case .messageStarted, .messageEnded, .settled: break
         }
+        replyTask?.advance(status ?? .thinking)
     }
 }
 

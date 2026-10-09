@@ -5,11 +5,11 @@ final class DeviceRelayUITests: XCTestCase {
     private var tag: String { env["E2E_TAG"] ?? "E2E" }
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(fresh: Bool) throws -> XCUIApplication {
+    private func launch(fresh: Bool, arguments: [String] = []) throws -> XCUIApplication {
         let session = try XCTUnwrap(env["E2E_SESSION"], "needs E2E_SESSION; run through scripts/device-e2e.sh")
         let app = XCUIApplication()
         app.launchArguments = ["-onboarded", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-relayBaseURL", try XCTUnwrap(env["E2E_RELAY"]),
-                               "-account-session", session, "-debug-open", "open-home-chat"] + (fresh ? ["-debug-fresh"] : [])
+                               "-account-session", session, "-debug-open", "open-home-chat"] + (fresh ? ["-debug-fresh"] : []) + arguments
         app.launch()
         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 30))
         return app
@@ -68,7 +68,7 @@ final class DeviceRelayUITests: XCTestCase {
     }
 
     func testA3FinishesTheReplyOnTheServerAfterTheAppIsClosed() throws {
-        let app = try launch(fresh: false)
+        let app = try launch(fresh: false, arguments: ["-debug-no-continued-processing"])
         send(app, "\(tag) three: In about 400 words, plan a relaxed day in Nara, hour by hour.")
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 30), "the reply never started")
         XCUIDevice.shared.press(.home)
@@ -79,6 +79,20 @@ final class DeviceRelayUITests: XCTestCase {
         XCTAssertTrue(shows(reopened, "\(tag) three", timeout: 10))
         finish(reopened)
         XCTAssertGreaterThanOrEqual(reopened.staticTexts.matching(identifier: "assistant-bubble").count, 3)
+    }
+
+    func testA5FinishesTheReplyOnThePhoneInTheBackground() throws {
+        let app = try launch(fresh: false)
+        send(app, "\(tag) five: In about 400 words, plan a relaxed day in Kyoto, hour by hour.")
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 30), "the reply never started")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 60)
+        app.activate()
+        XCTAssertFalse(app.buttons["Stop"].waitForExistence(timeout: 3), "the reply did not finish in the background")
+        XCTAssertFalse(app.buttons["Retry"].exists, "the reply failed")
+        let stopped = app.staticTexts.matching(NSPredicate(format: "label == 'Stopped' OR label BEGINSWITH 'The reply'")).firstMatch
+        XCTAssertFalse(stopped.exists, "the reply was stopped or interrupted")
+        XCTAssertTrue(shows(app, "\(tag) five", timeout: 10))
     }
 
     func testB2ReceivesTheHistoryAsANewDevice() throws {
