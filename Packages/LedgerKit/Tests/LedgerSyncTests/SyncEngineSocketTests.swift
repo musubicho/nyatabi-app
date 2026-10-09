@@ -303,3 +303,15 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     #expect(try await eventually { try pair.b.store.syncLedgers().first?.state == .removed })
     #expect(seen.withLock { $0 } == ["reset all", "location", "reset ledger"])
 }
+
+@Test func aJoinCalledBeforeTheEngineRunsWaitsForTheCallerToStartIt() async throws {
+    let pair = try await Pair()
+    let late = try Peer(pair.relay)
+    let token = try await pair.a.client.createInvite(ledgerId: pair.ledgerId, kind: .link).token
+    let joining = Task { try await late.engine.join(token: token) }
+    try await Task.sleep(for: .milliseconds(50))
+    let task = run(late)
+    defer { task.cancel() }
+    #expect(try await joining.value == pair.ledgerId)
+    #expect(try merchants(late.store) == ["晚饭"])
+}

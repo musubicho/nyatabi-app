@@ -18,6 +18,7 @@ extension SyncEngine {
         }
         client.onRateLimited { [weak self] delay in Task { await self?.coolDown(for: delay) } }
         running = true
+        started = true
         defer {
             running = false
             signal()

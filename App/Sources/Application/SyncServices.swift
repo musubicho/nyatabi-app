@@ -27,8 +27,12 @@ extension AppServices {
     }
 
     @MainActor static func startSyncIfNeeded() {
-        guard !DeveloperMode.isSandbox, !isRestoring, !needsDataRecovery, syncTask == nil, (try? store.backupRecoveryPending()) == false,
-              AccountModel.shared.isSignedIn || !((try? store.syncLedgers()) ?? []).isEmpty,
+        guard AccountModel.shared.isSignedIn || !((try? store.syncLedgers()) ?? []).isEmpty else { return }
+        startSync()
+    }
+
+    @MainActor static func startSync() {
+        guard !DeveloperMode.isSandbox, !isRestoring, !needsDataRecovery, syncTask == nil,
               !ProcessInfo.processInfo.arguments.contains("-debug-hold-sync") else { return }
         let engine = sync
         syncTask = Task.detached {

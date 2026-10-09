@@ -28,6 +28,7 @@ public actor SyncEngine {
     public internal(set) var status: Status = .idle
     var stopped = false
     var running = false
+    var started = false
     var authenticatingBackup = false
     var connection: Connection = .disconnected
     var transport: (any SyncTransport)?

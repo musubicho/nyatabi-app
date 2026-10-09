@@ -49,8 +49,8 @@ final class InviteModel {
         loading = true
         defer { loading = false }
         await attempt(String(localized: "Couldn't prepare the invitation")) {
+            AppServices.startSync()
             try await AppServices.sync.share(ledgerId: ledger.id)
-            AppServices.startSyncIfNeeded()
             inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
             try await reloadMembers()
         }

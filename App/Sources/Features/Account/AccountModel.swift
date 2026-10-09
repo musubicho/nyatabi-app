@@ -148,9 +148,9 @@ final class AccountModel {
     }
 
     func setCloudSync(_ enabled: Bool) async throws {
+        AppServices.startSync()
         try await AppServices.sync.setCloudSync(enabled)
         cloudSync = enabled
-        if enabled { await AppServices.startSyncIfNeeded() }
     }
 
     private static var resuming: Task<Bool, Never>?
@@ -218,6 +218,7 @@ final class AccountModel {
         await MainActor.run { shared.cloudSync = account.cloudSync }
         guard !DeveloperMode.isSandbox else { return }
         if AppServices.needsDataRecovery { await BillingModel.shared.refresh(); return }
+        await AppServices.startSync()
         let store = AppServices.store, sync = AppServices.sync
         let restoredAuthors = try store.backupAuthors(accountId: account.userId)
         try store.setBillingActors(account.deviceIds + restoredAuthors)
@@ -229,7 +230,6 @@ final class AccountModel {
         }
         try Task.checkCancellation()
         guard !AppServices.isRestoring else { throw CancellationError() }
-        await AppServices.startSyncIfNeeded()
         await ChatHistoryTransfer.requestIfNew(account)
         await BillingModel.shared.refresh()
     }

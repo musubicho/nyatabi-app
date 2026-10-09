@@ -20,7 +20,7 @@ extension SyncEngine {
         while true {
             try Task.checkCancellation()
             if stopped { throw CancellationError() }
-            guard running else { throw RelayError.offline }
+            guard running || !started else { throw RelayError.offline }
             if let value = try check() { return value }
             if progress() != mark {
                 mark = progress()
@@ -39,7 +39,7 @@ extension SyncEngine {
     func waitOnline() async throws {
         if connection == .identityLost { throw RelayError.identityLost }
         if connection == .online { return }
-        guard running else { throw RelayError.offline }
+        guard running || !started else { throw RelayError.offline }
         let attempt = connection == .disconnected ? epoch + 1 : epoch
         if connection == .disconnected { wake() }
         _ = try await waitFor(progress: { epoch + handshakeFrames }) { () throws -> Bool? in
