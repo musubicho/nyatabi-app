@@ -36,7 +36,8 @@ public actor SyncEngine {
     var replies: [EntityID: (count: Int, state: SyncLedgerState)] = [:]
     var readyAt: ContinuousClock.Instant?
     var progress: [EntityID: Int] = [:]
-    var acks = 0
+    var syncFrames = 0
+    var handshakeFrames = 0
     var retryDelay: Duration = .seconds(1)
     var cooldownUntil: ContinuousClock.Instant?
     var backoff: Task<Void, Error>?

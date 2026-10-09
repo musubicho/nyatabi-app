@@ -42,7 +42,7 @@ extension SyncEngine {
         guard running else { throw RelayError.offline }
         let attempt = connection == .disconnected ? epoch + 1 : epoch
         if connection == .disconnected { wake() }
-        _ = try await waitFor(progress: { epoch }) { () throws -> Bool? in
+        _ = try await waitFor(progress: { epoch + handshakeFrames }) { () throws -> Bool? in
             switch connection {
             case .online: return true
             case .identityLost: throw RelayError.identityLost
@@ -58,11 +58,16 @@ extension SyncEngine {
             try await waitOnline()
             let mine = epoch
             let sent = hellos
-            let seen = replies[ledgerId]?.count ?? 0
+            var seen = replies[ledgerId]?.count ?? 0
             if awaitingRegister.insert(ledgerId).inserted || shared { try await send(.register(ledgerId: ledgerId, shared: shared)) }
             let answered = try await waitFor(progress: { progress[ledgerId] ?? 0 }) { () throws -> Bool? in
                 guard epoch == mine, connection == .handshaking || connection == .online else { throw RelayError.offline }
-                if (replies[ledgerId]?.count ?? 0) > seen || confirmed(ledgerId) { return true }
+                if let reply = replies[ledgerId], reply.count > seen {
+                    // A handshake can answer `unknown` while the engine is already registering the ledger again; that answer is not ours.
+                    guard reply.state == .unknown, awaitingRegister.contains(ledgerId) else { return true }
+                    seen = reply.count
+                }
+                if confirmed(ledgerId) { return true }
                 return hellos == sent ? nil : false
             }
             guard answered else { continue }

@@ -161,11 +161,11 @@ extension SyncEngine {
                 refused[msgId] = nil
             }
             try await send(.push(msgId: msgId, restore: false, actions: []))
-            let done = try await waitFor(progress: { acks + (progress[ledgerId] ?? 0) }) { () throws -> Bool? in
+            let done = try await waitFor(progress: { syncFrames }) { () throws -> Bool? in
                 guard epoch == mine, connection == .handshaking || connection == .online else { throw RelayError.offline }
                 if acked.contains(msgId) { return true }
                 if let code = refused[msgId] {
-                    guard code == "RATE_LIMITED" else { throw RelayError.server(500) }
+                    guard code == "RATE_LIMITED" || code == "BAD_MESSAGE" else { throw RelayError.server(500) }
                     return false
                 }
                 return hellos == sent ? nil : false

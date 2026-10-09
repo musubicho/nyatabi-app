@@ -4,6 +4,7 @@ import LedgerPersistence
 
 extension SyncEngine {
     func handle(_ message: SyncInbound) async throws {
+        if connection == .handshaking, !message.isPing { handshakeFrames += 1 }
         switch message {
         case .ready:
             connection = .online
@@ -14,14 +15,16 @@ extension SyncEngine {
         case .ping:
             break
         case let .ack(msgId, accepted, rejected):
-            acks += 1
+            syncFrames += 1
             try await acknowledged(msgId, accepted, rejected)
         case let .actions(ledgerId, actions, hasMore):
             progress[ledgerId, default: 0] += 1
+            syncFrames += 1
             try await receive(ledgerId, actions, hasMore: hasMore)
         case let .ledger(ledgerId, state, generation, shared):
             awaitingRegister.remove(ledgerId)
             progress[ledgerId, default: 0] += 1
+            syncFrames += 1
             replies[ledgerId] = ((replies[ledgerId]?.count ?? 0) + 1, state)
             try await ledger(ledgerId, state, generation: generation, shared: shared)
         case .chat:
@@ -95,6 +98,7 @@ extension SyncEngine {
             if local?.state == .active { try store.setSyncState(ledgerId: ledgerId, .removed) }
             companionResetHandler?(ledgerId)
         case .unknown:
+            feeds[ledgerId] = nil
             guard let local, local.state == .active, registering.insert(ledgerId).inserted else { return }
             awaitingRegister.insert(ledgerId)
             try await send(.register(ledgerId: ledgerId, shared: local.shared))
@@ -102,5 +106,11 @@ extension SyncEngine {
             feeds[ledgerId] = nil
             try store.detachAccount(soloLedgerIds: [ledgerId])
         }
+    }
+}
+
+private extension SyncInbound {
+    var isPing: Bool {
+        if case .ping = self { true } else { false }
     }
 }

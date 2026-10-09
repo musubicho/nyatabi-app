@@ -265,3 +265,49 @@ private func lonePhone(_ relay: FakeRelay) async throws -> (SyncDevice, EntityID
     #expect(try await eventually { try merchants(b.store) == ["便利店", "晚饭"] })
     #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
 }
+
+@Test func aRehelloAnsweringUnknownMidRestoreStillRegistersTheLedger() async throws {
+    let relay = FakeRelay()
+    let (phone, _) = try await lonePhone(relay)
+    _ = try await phone.signIn("alice")
+    try await phone.engine.setCloudSync(true)
+    let ledgerId = try phone.store.createLedger(name: "日常", currency: "CNY", myName: "innei").0.id
+    relay.withState { relay in
+        relay.rateLimitedMessages = 1
+        relay.anonymousRateLimits = true
+    }
+    let failure = Mutex<String?>(nil)
+    let done = Mutex(false)
+    let restore = Task {
+        do {
+            try await phone.engine.restore(ledgerIds: [ledgerId], claimingFrom: [])
+            done.withLock { $0 = true }
+        } catch { failure.withLock { $0 = "\(error)" } }
+    }
+    defer { restore.cancel() }
+    #expect(await eventually { phone.time.naps.contains(.seconds(1)) })
+    phone.time.advance(.seconds(1))
+    #expect(await eventually { done.withLock { $0 } || failure.withLock { $0 } != nil })
+    #expect(failure.withLock { $0 } == nil)
+    #expect(try phone.store.syncLedgers().first { $0.ledgerId == ledgerId }?.generation != nil)
+    #expect(messages(relay)["register", default: 0] >= 2)
+}
+
+@Test func aLedgerTheServerKeepsRefusingStopsBeingPushed() async throws {
+    let relay = FakeRelay()
+    let (a, _, ledgerId, me) = try await sharedPair(relay)
+    try await settled(a)
+    let device = a.store.actorId.description.lowercased()
+    relay.withState { $0.members[ledgerId.description.lowercased()]?[device] = nil }
+    let pushes = messages(relay)["push", default: 0]
+    let naps = a.time.naps.count
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
+    #expect(await windowOpens(a, after: naps))
+    for _ in 0..<15 {
+        a.time.advance(SyncEngine.outboxWindow)
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(messages(relay)["push", default: 0] - pushes == 1)
+    #expect(messages(relay)["register", default: 0] >= 1)
+    #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
+}
