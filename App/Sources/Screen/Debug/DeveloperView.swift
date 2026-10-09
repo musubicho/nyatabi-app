@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum DeveloperPage {
-    case catalog, data, checks, usage, debug, localAI
+    case catalog, data, checks, usage, socket, debug, localAI
 }
 
 struct DeveloperView: View {
@@ -13,6 +13,7 @@ struct DeveloperView: View {
     @State private var restartPending = DeveloperMode.restartPending
     @State private var sandbox = DeveloperMode.sandboxRequested
     @State private var enabled = true
+    @AppStorage(SocketOverlay.key) private var socketOverlay = false
 
     private var aiSource: Binding<AISource> {
         Binding(
@@ -45,6 +46,11 @@ struct DeveloperView: View {
                 page("Data", "Database, sync, storage", "cylinder", .data)
                 page("Checks", "Integrity and sync verification", "checkmark.shield", .checks)
                 page("Usage", "Cloud spend, cache hit, speed", "chart.bar", .usage)
+                page("Sync Socket", "Frames, HTTP, connection", "dot.radiowaves.left.and.right", .socket)
+                Toggle(isOn: $socketOverlay) {
+                    TileRow("Socket Overlay", symbol: "pip", color: .accentColor)
+                }
+                .accessibilityIdentifier("developer-socket-overlay")
                 #if DEBUG
                 page("Debug Tools", "Seed data, fixture shortcuts", "ladybug", .debug, color: .kin)
                 #endif
@@ -93,6 +99,7 @@ struct DeveloperView: View {
             DeveloperMode.sandboxRequested = on
             restartPending = DeveloperMode.restartPending
         }
+        .onChange(of: socketOverlay) { SocketOverlay.shared.update() }
         .onChange(of: enabled) { _, on in
             if !on { onDisable() }
         }
@@ -153,6 +160,7 @@ final class DeveloperViewController: UIHostingController<DeveloperView> {
         case .data: DeveloperDataViewController()
         case .checks: DeveloperChecksViewController()
         case .usage: UsageSummaryViewController()
+        case .socket: SyncInspectorViewController()
         case .localAI: LocalAISettingsViewController()
         case .debug: Self.debugTools()
         }

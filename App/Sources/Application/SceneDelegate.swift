@@ -67,6 +67,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         _ = AppServices.store
         let navigation = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
         window.rootViewController = navigation
+        SyncInspection.refresh()
         AppServices.startSyncIfNeeded()
         Task { await BackupModel.shared.start() }
         guard !AppServices.needsDataRecovery else { return }

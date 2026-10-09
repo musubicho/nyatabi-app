@@ -911,6 +911,22 @@
         }
       }
     },
+    "%@ · ↑%lld sent · ↓%lld received · %lld HTTP": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · ↑%2$lld 送信 · ↓%3$lld 受信 · %4$lld HTTP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · ↑%2$lld 发送 · ↓%3$lld 接收 · %4$lld HTTP"
+          }
+        }
+      }
+    },
     "%@ → %@": {
       "localizations": {
         "en": {
@@ -3171,6 +3187,22 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        }
+      }
+    },
     "All Chats": {
       "localizations": {
         "ja": {
@@ -4859,6 +4891,22 @@
         }
       }
     },
+    "Capture is paused.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャを一時停止中です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停捕获。"
+          }
+        }
+      }
+    },
     "Car": {
       "localizations": {
         "ja": {
@@ -6315,6 +6363,22 @@
         }
       }
     },
+    "Connecting": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接中"
+          }
+        }
+      }
+    },
     "Connecting…": {
       "localizations": {
         "ja": {
@@ -6327,6 +6391,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在连接…"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接"
+          }
+        }
+      }
+    },
+    "Connection event": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続イベント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接事件"
           }
         }
       }
@@ -6391,6 +6487,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "转成账本"
+          }
+        }
+      }
+    },
+    "Cooldown": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クールダウン中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冷却中"
           }
         }
       }
@@ -6461,6 +6573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷贝"
+          }
+        }
+      }
+    },
+    "Copy JSON": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON をコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 JSON"
           }
         }
       }
@@ -8283,6 +8411,22 @@
         }
       }
     },
+    "Direction": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向"
+          }
+        }
+      }
+    },
     "Directions": {
       "localizations": {
         "ja": {
@@ -8507,6 +8651,22 @@
         }
       }
     },
+    "Drop Socket": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Socket を切断"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断开 Socket"
+          }
+        }
+      }
+    },
     "Drop to attach places": {
       "localizations": {
         "ja": {
@@ -8519,6 +8679,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "松开以添加地点"
+          }
+        }
+      }
+    },
+    "Duration": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所要時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "耗时"
           }
         }
       }
@@ -8843,6 +9019,22 @@
         }
       }
     },
+    "Entry Dropped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録が削除されました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录已移除"
+          }
+        }
+      }
+    },
     "Environment": {
       "localizations": {
         "ja": {
@@ -8855,6 +9047,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "环境"
+          }
+        }
+      }
+    },
+    "Errors": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エラー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "错误"
           }
         }
       }
@@ -10059,6 +10267,22 @@
         }
       }
     },
+    "Frame": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレーム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帧"
+          }
+        }
+      }
+    },
     "Free": {
       "localizations": {
         "ja": {
@@ -10443,6 +10667,38 @@
         }
       }
     },
+    "HTTP": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTP"
+          }
+        }
+      }
+    },
+    "HTTP request": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTP リクエスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTP 请求"
+          }
+        }
+      }
+    },
     "Hamster": {
       "localizations": {
         "ja": {
@@ -10503,6 +10759,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "先说清楚哪些东西会离开这台手机"
+          }
+        }
+      }
+    },
+    "Hide Ping": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping を隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 Ping"
           }
         }
       }
@@ -10615,6 +10887,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@的参与方式"
+          }
+        }
+      }
+    },
+    "Identity Lost": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID が無効"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份失效"
           }
         }
       }
@@ -11013,6 +11301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂时无法自动获取。请输入 1 %2$@ 等于多少 %1$@，填写后继续记账。"
+          }
+        }
+      }
+    },
+    "It left the 1,000-entry buffer or was cleared.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1,000 件のバッファから外れたか、消去されました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它已超出 1,000 条缓冲区，或已被清空。"
           }
         }
       }
@@ -14077,6 +14381,38 @@
         }
       }
     },
+    "No frames on this screen yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この画面のフレームはまだありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此页面还没有帧"
+          }
+        }
+      }
+    },
+    "No frames yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレームはまだありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有帧。"
+          }
+        }
+      }
+    },
     "No iCloud backups found.": {
       "localizations": {
         "ja": {
@@ -15012,6 +15348,22 @@
         }
       }
     },
+    "Offline": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフライン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线"
+          }
+        }
+      }
+    },
     "Old links revoked": {
       "localizations": {
         "ja": {
@@ -15188,6 +15540,22 @@
         }
       }
     },
+    "Online": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンライン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在线"
+          }
+        }
+      }
+    },
     "Only %@'s; not split. Clear it and save to remove.": {
       "localizations": {
         "ja": {
@@ -15360,6 +15728,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开"
+          }
+        }
+      }
+    },
+    "Open Inspector": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インスペクタを開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开检查器"
           }
         }
       }
@@ -15895,6 +16279,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂停"
+          }
+        }
+      }
+    },
+    "Pause Capture": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャを一時停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停捕获"
           }
         }
       }
@@ -17435,6 +17835,38 @@
         }
       }
     },
+    "Received": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收"
+          }
+        }
+      }
+    },
+    "Received ↓": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信 ↓"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收 ↓"
+          }
+        }
+      }
+    },
     "Recent": {
       "localizations": {
         "ja": {
@@ -18233,6 +18665,22 @@
         }
       }
     },
+    "Reply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "応答"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复"
+          }
+        }
+      }
+    },
     "Reply Style": {
       "localizations": {
         "ja": {
@@ -18245,6 +18693,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复方式"
+          }
+        }
+      }
+    },
+    "Reply To": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "応答元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复对象"
           }
         }
       }
@@ -18614,6 +19078,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在恢复你的旅行和账本…"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再開"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
+    "Resume Capture": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャを再開"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续捕获"
           }
         }
       }
@@ -19219,6 +19715,22 @@
         }
       }
     },
+    "Screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面"
+          }
+        }
+      }
+    },
     "Screens": {
       "localizations": {
         "ja": {
@@ -19443,6 +19955,22 @@
         }
       }
     },
+    "Send Hello": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hello を送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送 hello"
+          }
+        }
+      }
+    },
     "Send Invite Link": {
       "localizations": {
         "ja": {
@@ -19551,6 +20079,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发给 %@ 生成回复"
+          }
+        }
+      }
+    },
+    "Sent ↑": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信 ↑"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送 ↑"
           }
         }
       }
@@ -20591,6 +21135,22 @@
         }
       }
     },
+    "Socket": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Socket"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Socket"
+          }
+        }
+      }
+    },
     "Solid": {
       "localizations": {
         "ja": {
@@ -21471,6 +22031,22 @@
         }
       }
     },
+    "Summary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "概要"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摘要"
+          }
+        }
+      }
+    },
     "Switch to Nyatabi Cloud": {
       "localizations": {
         "ja": {
@@ -21535,6 +22111,22 @@
         }
       }
     },
+    "Sync Socket": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同期 Socket"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步 Socket"
+          }
+        }
+      }
+    },
     "Sync log compares each entity's latest action with its rows. Discarded ledgers are skipped.": {
       "localizations": {
         "ja": {
@@ -21547,6 +22139,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "同步日志会把每个实体最新的 action 和数据行对比，已丢弃的账本会跳过。"
+          }
+        }
+      }
+    },
+    "Sync socket: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同期 Socket：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步 Socket：%@"
           }
         }
       }
@@ -22351,6 +22959,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "此地图链接未指向单个地点。"
+          }
+        }
+      }
+    },
+    "This Screen · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この画面 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此页面 · %@"
           }
         }
       }
@@ -25776,6 +26400,22 @@
         }
       }
     },
+    "epoch %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続 %lld 回目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 次连接"
+          }
+        }
+      }
+    },
     "first token %@ · %lld out · %@": {
       "localizations": {
         "en": {
@@ -26010,6 +26650,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "计划 %@"
+          }
+        }
+      }
+    },
+    "since %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ から"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 起"
           }
         }
       }

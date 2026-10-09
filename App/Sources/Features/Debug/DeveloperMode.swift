@@ -38,19 +38,22 @@ enum DeveloperMode {
         #endif
     }
 
-    static func enable() {
+    @MainActor static func enable() {
         guard isAvailable else { return }
         UserDefaults.standard.set(true, forKey: enabledKey)
+        SyncInspection.refresh()
     }
 
-    static func disable() {
+    @MainActor static func disable() {
         let defaults = UserDefaults.standard
         setServer(nil)
         defaults.removeObject(forKey: AISource.debugKey)
         defaults.removeObject(forKey: loginBackdropKey)
         defaults.removeObject(forKey: sandboxKey)
+        defaults.removeObject(forKey: SocketOverlay.key)
         defaults.set(false, forKey: enabledKey)
         try? AppServices.store.clearUsage()
+        SyncInspection.refresh()
     }
 
     static var serverOverride: String? {
