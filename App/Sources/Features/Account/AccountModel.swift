@@ -85,7 +85,7 @@ final class AccountModel {
         run {
             try await AppServices.relay.signOut(sessionToken: Keychain.read(account: Self.sessionKey))
             await Self.forgetSession()
-            await AppServices.sync.syncAll()
+            await AppServices.sync.refresh()
         }
     }
 
@@ -121,7 +121,7 @@ final class AccountModel {
             }
             try AppServices.store.detachAccount(soloLedgerIds: soloLedgerIds)
             await Self.forgetSession()
-            await AppServices.sync.syncAll()
+            await AppServices.sync.refresh()
         }
     }
 

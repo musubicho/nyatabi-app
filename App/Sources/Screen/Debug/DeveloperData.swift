@@ -59,7 +59,7 @@ struct DeveloperDataView: View {
                 LabeledContent("Rejected actions", value: "\(rejected)")
                 Button("Sync Now") {
                     Task {
-                        await AppServices.sync.syncAll()
+                        await AppServices.sync.refresh()
                         try? await Task.sleep(for: .milliseconds(800))
                         await reload()
                     }
