@@ -97,6 +97,9 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
     private let chevron = UIImageView()
     private let body = UIStackView()
     private var expanded = false
+    private var rowTop: NSLayoutConstraint!
+    private var rowBottom: NSLayoutConstraint!
+    private var headerMinHeight: NSLayoutConstraint!
 
     override init(configuration: MemoryCardConfiguration) {
         super.init(configuration: configuration)
@@ -126,6 +129,9 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
         row.isUserInteractionEnabled = false
         row.translatesAutoresizingMaskIntoConstraints = false
         header.addSubview(row)
+        rowTop = row.topAnchor.constraint(equalTo: header.topAnchor)
+        rowBottom = row.bottomAnchor.constraint(equalTo: header.bottomAnchor)
+        headerMinHeight = header.heightAnchor.constraint(greaterThanOrEqualToConstant: 40)
         NSLayoutConstraint.activate([
             iconColumn.widthAnchor.constraint(equalToConstant: 32),
             iconColumn.heightAnchor.constraint(equalToConstant: 20),
@@ -133,11 +139,10 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
             icon.centerYAnchor.constraint(equalTo: iconColumn.centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 18),
             icon.heightAnchor.constraint(equalToConstant: 18),
-            row.topAnchor.constraint(equalTo: header.topAnchor, constant: Spacing.s),
-            row.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -Spacing.s),
+            rowTop,
+            rowBottom,
             row.leadingAnchor.constraint(equalTo: header.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: header.trailingAnchor),
-            header.heightAnchor.constraint(greaterThanOrEqualToConstant: 40),
         ])
         header.addAction(UIAction { [weak self] _ in self?.toggle() }, for: .primaryActionTriggered)
 
@@ -188,6 +193,9 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
         header.accessibilityValue = value ? String(localized: "Expanded") : String(localized: "Collapsed")
         card.layer.borderWidth = value ? 1 : 0
         let change = {
+            self.rowTop.constant = value ? Spacing.s : Spacing.s + 2
+            self.rowBottom.constant = value ? -Spacing.s : 0
+            self.headerMinHeight.isActive = value
             self.body.isHidden = !value
             self.body.alpha = value ? 1 : 0
             self.card.backgroundColor = value ? .cardBackground : .clear
