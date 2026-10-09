@@ -151,6 +151,7 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
 
     override func apply() {
         titleLabel.text = current.title
+        header.accessibilityIdentifier = "memory-card-toggle"
         header.accessibilityLabel = current.title
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for (index, item) in current.rows.enumerated() {
@@ -177,8 +178,8 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
     }
 
     private func toggle() {
+        current.onToggle(!expanded)
         setExpanded(!expanded, animated: true)
-        current.onToggle(expanded)
     }
 
     private func setExpanded(_ value: Bool, animated: Bool) {

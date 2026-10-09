@@ -8,7 +8,10 @@ extension ChatViewController {
             let id = message.id
             cell.contentConfiguration = MemoryCardConfiguration(
                 used: message.kind == .memoryUsed, items: MemoryNotice.decode(message.payload), state: memoryCards[id] ?? MemoryCardState(),
-                onToggle: { [weak self] expanded in self?.memoryCards[id, default: MemoryCardState()].expanded = expanded },
+                onToggle: { [weak self] expanded in
+                    self?.retainVisibleBottom()
+                    self?.memoryCards[id, default: MemoryCardState()].expanded = expanded
+                },
                 onFlip: { [weak self] item in self?.flipMemory(item, in: id) },
                 onManage: { [weak self] in self?.showMemories() })
         }

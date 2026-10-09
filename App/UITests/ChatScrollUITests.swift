@@ -10,6 +10,31 @@ final class ChatScrollUITests: XCTestCase {
     @MainActor func testScrolledCardConfirmation() { check("scrolled-card") }
     @MainActor func testLongCardConfirmationKeepsTheCollapsedCardInView() { check("long-card") }
 
+    @MainActor func testMemoryExpansionKeepsReadingPosition() {
+        let app = XCUIApplication(bundleIdentifier: "dev.innei.musubicho")
+        app.launchArguments = ["-debug-open", "open-chat-scroll:memory-card", "-onboarded", "YES"]
+        app.launch()
+        let probe = app.staticTexts["scroll-probe"]
+        XCTAssertTrue(probe.waitForExistence(timeout: 15))
+        XCTAssertTrue(wait(probe, "value == 'ready'"))
+        let header = app.buttons["memory-card-toggle"]
+        for _ in 0..<6 where !header.isHittable { app.collectionViews.firstMatch.swipeDown(velocity: .slow) }
+        app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+        for _ in 0..<6 where !header.isHittable { app.collectionViews.firstMatch.swipeDown(velocity: .slow) }
+        XCTAssertTrue(header.isHittable)
+        for index in 0..<4 {
+            app.buttons["Measure"].tap()
+            if index < 2 { header.tap() } else { header.doubleTap() }
+            XCTAssertTrue(wait(probe, "value BEGINSWITH 'done:'"))
+            let parts = (probe.value as? String ?? "").split(separator: ":")
+            XCTAssertEqual(parts.count, 5)
+            guard parts.count == 5, let drift = Double(parts[1]), let frames = Int(parts[2]) else { return }
+            print("MEMORY_SCROLL_QA \(parts.joined(separator: ":"))")
+            XCTAssertGreaterThan(frames, 20)
+            XCTAssertLessThanOrEqual(drift, 2, "Memory header moved during expansion/collapse")
+        }
+    }
+
     @MainActor private func check(_ scenario: String) {
         let app = XCUIApplication(bundleIdentifier: "dev.innei.musubicho")
         app.launchArguments = ["-debug-open", "open-chat-scroll:\(scenario)", "-onboarded", "YES"]

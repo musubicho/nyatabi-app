@@ -826,7 +826,7 @@ final class ChatViewController: UIViewController {
         scrollToBottom()
     }
 
-    private func retainVisibleBottom() {
+    func retainVisibleBottom() {
         guard view.window != nil, !dataSource.snapshot().itemIdentifiers.isEmpty else { return }
         // Consecutive snapshots can arrive before layout restores the offset. Reuse the
         // original reading position instead of capturing UIKit's intermediate adjustment.

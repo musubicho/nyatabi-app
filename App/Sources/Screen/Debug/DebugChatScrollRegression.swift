@@ -52,6 +52,12 @@ final class DebugChatScrollRegression: UIViewController {
         super.viewDidAppear(animated)
         guard assistantId == nil else { return }
         do {
+            if scenario == "memory-card" {
+                for index in 0..<5 {
+                    let turn = try session.store.appendUserTurn(conversationId: session.conversation.id, text: "Earlier preference \(index)")
+                    try session.store.updateAssistantTurn(messageId: turn.assistant.id, text: "An earlier reply with enough history to scroll before expanding the memory.", status: .complete)
+                }
+            }
             try chat.startMessage("Keep this message in place")
             guard let assistantId else { return }
             if scenario == "long-reply-usage" {
@@ -68,7 +74,20 @@ final class DebugChatScrollRegression: UIViewController {
                                               requestInput: 100, requestCacheRead: 0, requestCacheWrite: 0, searches: 0, cold: false,
                                               costUSD: 0.01, ttftMs: 200, durationMs: 1200)
             }
-            if scenario.contains("card") {
+            if scenario == "memory-card" {
+                let payload = #"{"items":[{"id":"qa-memory","op":"add","text":"Vegetarian, no meat","feature":"diet","dimension":"diet","lifetime":"long"}]}"#
+                try session.store.writer.write { db in
+                    try db.execute(sql: "UPDATE message SET kind = 'memoryWritten', payload = ?, status = 'complete' WHERE id = ?", arguments: [payload, assistantId.description])
+                }
+                session.finishMockReply()
+                try session.store.writer.write { db in
+                    for index in 0..<2 {
+                        let at = Date().addingTimeInterval(Double(index + 1))
+                        try db.execute(sql: "INSERT INTO message (id, conversationId, role, text, status, createdAt, updatedAt) VALUES (?, ?, 'assistant', ?, 'complete', ?, ?)",
+                                       arguments: [EntityID().description, session.conversation.id.description, "I will keep this preference in mind when planning meals. Vegetarian meals without cilantro, and no peanuts for your partner.", at, at])
+                    }
+                }
+            } else if scenario.contains("card") {
                 let items = (1...24).map { #"{"name":"Grocery item \#($0)","amount":"3"}"# }.joined(separator: ",")
                 let payload = scenario == "long-card"
                     ? #"{"merchant":"Scroll QA Market","amount":"72","currency":"CNY","payer":"Tester","category":"groceries","items":[\#(items)]}"#
@@ -116,7 +135,7 @@ final class DebugChatScrollRegression: UIViewController {
         heights = []
         geometry = []
         if scenario.contains("card") {
-            anchor = IndexPath(item: 1, section: 0)
+            anchor = IndexPath(item: scenario == "memory-card" ? 11 : 1, section: 0)
         } else if scenario.hasPrefix("long-reply") {
             anchor = collection.indexPathsForVisibleItems.sorted().last { $0.item < collection.numberOfItems(inSection: 0) - 1 }
         } else { anchor = IndexPath(item: 0, section: 0) }
