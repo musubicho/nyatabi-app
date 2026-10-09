@@ -127,16 +127,16 @@ private struct Rig {
     #expect(try await secure.socketRequest().url?.scheme == "wss")
 }
 
-@Test func reportsHttpRateLimitsToTheSyncLayer() async throws {
+@Test func onlyRateLimitedHttp429sReachTheSyncLayer() async throws {
     let relay = FakeRelay()
     let client = makeClient(relay)
     let ledger = EntityID()
     _ = try await client.ensureLedger(ledger, shared: true)
     let delays = Mutex<[Duration]>([])
     client.onRateLimited { delay in delays.withLock { $0.append(delay) } }
-    relay.withState { $0.forcedPushStatus = 429 }
-    await #expect(throws: RelayError.rejected(429, "FORCED")) {
-        try await client.push(ledgerId: ledger, actions: [action(client.actorId, ledger: ledger)])
+    for code in ["LOCATE_THROTTLED", "LOCATE_LIMIT_REACHED", "RATE_LIMITED"] {
+        relay.withState { $0.locateReply = (429, code, false) }
+        _ = try? await client.locate(ledgerId: ledger, deviceId: EntityID())
     }
     #expect(delays.withLock { $0 } == [.seconds(10)])
 }

@@ -187,7 +187,7 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     let client = makeClient(relay, actorId: store.actorId)
     let ledger = EntityID()
     _ = try await client.ensureLedger(ledger, shared: true)
-    relay.withState { $0.locateReply = (429, "LOCATE_THROTTLED", false) }
+    relay.withState { $0.locateReply = (429, "RATE_LIMITED", false) }
     for _ in 0..<2 {
         let engine = SyncEngine(store: store, client: client, transport: { relay.transport(for: client) }, timing: ManualTime().timing)
         let task = Task { await engine.run() }

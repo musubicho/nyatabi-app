@@ -406,7 +406,10 @@ public final class RelayClient: Sendable {
             throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)
         }
         guard let http = response as? HTTPURLResponse else { throw RelayError.server(0) }
-        if http.statusCode == 429 { rateLimited.withLock { $0 }?(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10)) }
+        // Business 429s (LOCATE_THROTTLED, LOCATE_LIMIT_REACHED) concern one feature; only a real rate limit, or a proxy's bare 429, pauses sync.
+        if http.statusCode == 429, ["RATE_LIMITED", nil].contains((try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code) {
+            rateLimited.withLock { $0 }?(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10))
+        }
         switch http.statusCode {
         case 200..<300: return (data, http)
         case 401: throw RelayError.unauthorized
