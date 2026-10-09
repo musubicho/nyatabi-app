@@ -93,6 +93,7 @@ extension SyncEngine {
             try store.prepareSync(ledgerId: ledgerId, generation: generation, shared: shared)
             let kept = local.flatMap { $0.generation == generation ? $0.cursor : nil }
             if kept == nil || feeds[ledgerId] == nil { feeds[ledgerId] = Feed(position: kept ?? 0) }
+            scheduleOutbox()
         case .removed:
             feeds[ledgerId] = nil
             if local?.state == .active { try store.setSyncState(ledgerId: ledgerId, .removed) }

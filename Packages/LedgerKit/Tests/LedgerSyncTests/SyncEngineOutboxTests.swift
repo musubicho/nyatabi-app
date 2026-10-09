@@ -311,3 +311,25 @@ private func lonePhone(_ relay: FakeRelay) async throws -> (SyncDevice, EntityID
     #expect(messages(relay)["register", default: 0] >= 1)
     #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
 }
+
+@Test func pendingWritesGoUpOnceAHandshakeUnknownLedgerIsRegisteredAgain() async throws {
+    let relay = FakeRelay()
+    let (a, _, ledgerId, me) = try await sharedPair(relay)
+    try await settled(a)
+    relay.dropSockets()
+    #expect(await eventually { await a.engine.connection == .disconnected })
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
+    a.time.advance(SyncEngine.outboxWindow)
+    try await Task.sleep(for: .milliseconds(50))
+    relay.eraseReplica(ledgerId)
+    let pushes = messages(relay)["push", default: 0]
+    let registers = messages(relay)["register", default: 0]
+    #expect(await a.reconnect())
+    #expect(try await eventually {
+        a.time.advance(SyncEngine.outboxWindow)
+        return try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty
+    })
+    #expect(messages(relay)["register"] == registers + 1)
+    #expect(messages(relay)["push", default: 0] > pushes)
+    #expect(relay.withState { $0.log[ledgerId.description.lowercased()]?.isEmpty == false })
+}

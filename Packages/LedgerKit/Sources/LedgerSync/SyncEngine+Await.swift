@@ -9,7 +9,7 @@ extension SyncEngine {
         ready.forEach { $0.resume() }
     }
 
-    // The timeout restarts only on progress of the awaited work; pings, chat or other ledgers' frames do not keep a stuck wait alive.
+    // The timeout restarts only when the caller's progress counter moves, so traffic the caller does not count cannot keep a stuck wait alive.
     func waitFor<T>(progress: () -> Int, _ check: () throws -> T?) async throws -> T {
         var mark = progress()
         var since = timing.now()

@@ -149,7 +149,8 @@ extension SyncEngine {
     }
 
     // An empty push is answered in order after everything sent before it, so its ack means earlier pushes and catch-ups have arrived.
-    func barrier(for ledgerId: EntityID) async throws {
+    func barrier() async throws {
+        var retry: Duration = .seconds(1)
         while true {
             let msgId = UUID().uuidString
             let mine = epoch
@@ -161,16 +162,22 @@ extension SyncEngine {
                 refused[msgId] = nil
             }
             try await send(.push(msgId: msgId, restore: false, actions: []))
+            var unparsed = false
             let done = try await waitFor(progress: { syncFrames }) { () throws -> Bool? in
                 guard epoch == mine, connection == .handshaking || connection == .online else { throw RelayError.offline }
                 if acked.contains(msgId) { return true }
                 if let code = refused[msgId] {
                     guard code == "RATE_LIMITED" || code == "BAD_MESSAGE" else { throw RelayError.server(500) }
+                    unparsed = code == "BAD_MESSAGE"
                     return false
                 }
                 return hellos == sent ? nil : false
             }
             if done { return }
+            if unparsed {
+                try await timing.sleep(retry)
+                retry = min(retry * 2, .seconds(60))
+            }
             try await waitOnline()
         }
     }
@@ -181,7 +188,7 @@ extension SyncEngine {
         while try await ensureRegistered(ledgerId) {
             let pending = try store.pendingActions(ledgerId: ledgerId, limit: Self.drainLimit)
             await upload(pending.filter { !uploading($0.id) })
-            try await barrier(for: ledgerId)
+            try await barrier()
             guard !pending.isEmpty else { return }
             let left = Set(try store.pendingActions(ledgerId: ledgerId, limit: Self.drainLimit).map(\.id))
             if left.isEmpty { return }
