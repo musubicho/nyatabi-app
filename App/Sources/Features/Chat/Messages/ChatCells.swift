@@ -1,3 +1,4 @@
+import LedgerDomain
 import LedgerPersistence
 import SwiftUI
 import UIKit
@@ -12,14 +13,26 @@ enum BubblePhoto {
 struct UserBubbleView: View {
     var text: String
     var photos: [BubblePhoto] = []
+    var places: [Candidate] = []
     var isEditing = false
     var menuActions: (() -> [UIMenuElement])?
     var onRetryPhotos: () -> Void = {}
+    var onOpenPlaces: ([Candidate]) -> Void = { _ in }
 
     var body: some View {
         HStack {
             Spacer(minLength: 60)
             VStack(alignment: .trailing, spacing: 4) {
+                if !places.isEmpty {
+                    ChatPlacesView(places: places, onOpen: onOpenPlaces)
+                        .contextMenu {
+                            ForEach(Array((menuActions?() ?? []).enumerated()), id: \.offset) { _, element in
+                                if let action = element as? UIAction {
+                                    Button(action.title) { UIButton(type: .system, primaryAction: action).sendActions(for: .primaryActionTriggered) }
+                                }
+                            }
+                        }
+                }
                 ForEach(photos.indices, id: \.self) { index in
                     switch photos[index] {
                     case .image(let image):

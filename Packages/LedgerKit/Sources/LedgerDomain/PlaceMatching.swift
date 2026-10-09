@@ -20,6 +20,12 @@ public struct Candidate: Hashable, Sendable, Codable {
         self.category = category
         self.provider = provider
     }
+
+    public func representsSamePlace(as other: Candidate) -> Bool {
+        if let providerId, let otherId = other.providerId, provider == other.provider { return providerId == otherId }
+        return name.trimmingCharacters(in: .whitespacesAndNewlines).localizedCaseInsensitiveCompare(other.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            && abs(latitude - other.latitude) < 0.000001 && abs(longitude - other.longitude) < 0.000001
+    }
 }
 
 public enum ProposalPlaceChoice: Equatable, Sendable {

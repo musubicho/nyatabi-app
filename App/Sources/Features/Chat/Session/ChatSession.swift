@@ -122,12 +122,12 @@ final class ChatSession {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = []) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = []) throws -> EntityID {
         if fake == nil {
             try requireAvailable()
             try followSource()
         }
-        return try runner.send(text, images: images)
+        return try runner.send(text, images: images, places: places)
     }
 
     func recognizeReceipt(_ receipt: ReceiptStatus, note: String = "") throws {
@@ -142,10 +142,10 @@ final class ChatSession {
         try runner.retry(assistant)
     }
 
-    func restart(_ user: Message, text: String? = nil) throws {
+    func restart(_ user: Message, text: String? = nil, places: [Candidate]? = nil) throws {
         try requireAvailable()
         try followSource()
-        try runner.restart(user, text: text)
+        try runner.restart(user, text: text, places: places)
     }
 
     func stop() {

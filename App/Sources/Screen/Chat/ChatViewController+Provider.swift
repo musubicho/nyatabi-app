@@ -66,6 +66,9 @@ extension ChatViewController {
         }
         let completed = currentLedger?.archivedAt != nil
         composer.showsAttachments = !isReadOnlyLedger
+        composer.attachmentActions = editingMessage == nil ? composer.attachmentMenuActions : { [weak composer] in
+            composer.map { [$0.placesPicker.action] } ?? []
+        }
         composer.showsLocation = !isReadOnlyLedger
         composer.placeholder = currentLedger.map { ChatScope.ledger($0).placeholder } ?? session.scope.placeholder
         composer.canSend = !quotaExceeded
@@ -91,7 +94,6 @@ extension ChatViewController {
         if editingMessage != nil {
             composer.notice = String(localized: "Editing · Sending replaces the reply below")
             composer.noticeAction = String(localized: "Cancel")
-            composer.showsAttachments = false
         }
         if AISource.current == .lobehub {
             navigationItem.subtitle = "LobeHub · \(LobeHub.storedModel?.name ?? "LobeHub")"

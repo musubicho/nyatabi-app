@@ -256,6 +256,9 @@ extension LedgerStore {
               transcript.allSatisfy({ runIds.contains($0["runId"] as? String ?? "") }),
               tools.allSatisfy({ entryIds.contains($0["assistantMessageId"] as? String ?? "") }),
               images.allSatisfy({ $0["messageId"] as? String == turn }) else { return .rejected }
+        for message in messages where message["role"] as? String == "user" {
+            guard (try? MessagePlaces.decode(message["payload"] as? String)) != nil else { return .rejected }
+        }
 
         let expired = now.timeIntervalSince(receivedAt) > ChatRelayRows.referenceWait
         for index in messages.indices {

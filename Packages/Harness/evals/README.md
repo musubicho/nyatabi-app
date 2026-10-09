@@ -33,6 +33,7 @@
 | `reply-language.ts` | Replies follow `<response_language>`: 3 messages (two Chinese, one English) on a trip, each under `en-US` and `ja-JP`. Pass per reply: ja has kana; en is under 5% CJK characters | `node evals/reply-language.ts [out.json]` → `results/<date>-reply-language/` |
 | `capture-requests.ts` | Offline: the exact request bodies for every scenario in the message-assembly doc (no model call) | `node evals/capture-requests.ts <out.json>` |
 | `location.ts` | Current/updated/removed GPS, coarse accuracy, explicit other area, one-time consent and expiry, stale GPS, missing opening hours; canonical prefix retention (10 synthetic cases) | `node evals/location.ts <out.json>` |
+| `place-attachments.ts` | Exact supplied coordinates, retention in later turns, place-only input, separation from current GPS and route order, same-name distinct venues (6 synthetic cases); reads the native input prefix | `node --env-file=evals/.env evals/place-attachments.ts <out.json>` |
 
 ## Model and rerunning
 
@@ -220,3 +221,8 @@ Decision: stay on deepseek-flash. Write-up: [docs/technical/2026-10-08-haiku55-v
 - [Final prompt, tax](results/2026-10-08-receipt-tax-v2/summary.md): 9/9. [Final prompt, receipt-pages](results/2026-10-08-receipt-pages-tax-v2/summary.md): 5/5 + 3/3 shuffled, same as the baseline.
 - [Nine receipt cases](results/2026-10-08-receipt-tax-cases/summary.md): 24/27 fully correct; the 3 misses are replies with no card, which the pre-tax prompt does more often (6/27). Per-item tax receipts use 税込 prices + included_tax.
 - [Always a card](results/2026-10-08-receipt-card-always/summary.md): "create the card in the same turn instead of describing the receipt" takes the nine receipts to 27/27 with no text-only replies; [receipt-pages](results/2026-10-08-receipt-pages-card-always/summary.md) stays 5/5 + 3/3.
+
+## Location attachments (2026-10-09)
+
+- [Attachment context](results/2026-10-09-place-attachments-final/summary.md): deepseek-flash 6/6; exact coordinates survive the next turn, attachment-only messages ask for intent, and attachments imply neither current GPS nor route order. The initial 6/6 run is retained; final place-only input omits the empty text block to match the native app.
+- [Location regression](results/2026-10-09-location-attachments/summary.md): 10/10, zero prefix rewrites; matches the business-scope-final baseline. Both suites retain commands and original model requests/responses.

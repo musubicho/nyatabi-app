@@ -86,10 +86,22 @@ enum JourneyMapCamera {
     static func rect(for coordinates: [CLLocationCoordinate2D]) -> MKMapRect? {
         guard let first = coordinates.first else { return nil }
         let minimum = MKMapPointsPerMeterAtLatitude(first.latitude) * (coordinates.count == 1 ? 750 : 300)
+        let world = MKMapRect.world.width
+        let points = coordinates.map {
+            let point = MKMapPoint($0)
+            return MKMapPoint(x: point.x.truncatingRemainder(dividingBy: world), y: point.y)
+        }
+        let xs = points.map(\.x).sorted()
+        var start = xs[0]
+        var largestGap = 0.0
+        for index in xs.indices {
+            let next = index + 1 < xs.count ? xs[index + 1] : xs[0] + world
+            if next - xs[index] > largestGap { largestGap = next - xs[index]; start = xs[(index + 1) % xs.count] }
+        }
         var rect = MKMapRect.null
-        for coordinate in coordinates {
-            let point = MKMapPoint(coordinate)
-            rect = rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+        for point in points {
+            let x = point.x < start ? point.x + world : point.x
+            rect = rect.union(MKMapRect(x: x, y: point.y, width: 1, height: 1))
         }
         return rect.insetBy(dx: -max(rect.width * 0.15, minimum), dy: -max(rect.height * 0.15, minimum))
     }

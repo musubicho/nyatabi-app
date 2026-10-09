@@ -64,9 +64,9 @@ final class DeviceRunner: AgentRunner {
         return .thinking
     }
 
-    func send(_ text: String, images: [AgentImage]) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage], places: [Candidate] = []) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy }
-        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images)
+        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images, places: places)
         run(prepared)
         return prepared.run.userMessageId
     }
@@ -89,16 +89,16 @@ final class DeviceRunner: AgentRunner {
                     .order(Column("createdAt").desc).fetchOne(db)
             }
             guard let user else { throw AgentStoreError.cannotResume }
-            _ = try send(user.text, images: [])
+            _ = try send(user.text, images: [], places: user.places)
             _ = try? store.writer.write { try assistant.delete($0) }
             return
         }
         if let prepared = try store.resumeAgentRun(runId: runId) { run(prepared, recover: true) }
     }
 
-    func restart(_ user: Message, text: String?) throws {
+    func restart(_ user: Message, text: String?, places: [Candidate]?) throws {
         guard task == nil else { throw AgentStoreError.busy }
-        run(try store.restartTurn(conversationId: conversation.id, userMessageId: user.id, text: text))
+        run(try store.restartTurn(conversationId: conversation.id, userMessageId: user.id, text: text, places: places))
     }
 
     func stop() {

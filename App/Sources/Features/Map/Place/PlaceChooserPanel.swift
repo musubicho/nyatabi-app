@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor @Observable
 final class PlaceChooserModel {
-    enum Mode { case pin, searching, results, empty }
+    enum Mode { case pin, searching, results, empty, preview }
 
     var mode: Mode = .pin
     var results: [Candidate] = []
@@ -13,6 +13,10 @@ final class PlaceChooserModel {
     var nearby: [Candidate] = []
     var chosenNearby: Candidate?
     var nameEdited = false
+    var preview: Candidate?
+    var selected: [Candidate] = []
+    var selectionLimit: Int?
+    var added = false
 }
 
 struct PlaceChooserPanel: View {
@@ -21,6 +25,7 @@ struct PlaceChooserPanel: View {
     var onPinMode: () -> Void
     var onNearby: (Candidate) -> Void
     var onUse: () -> Void
+    var onRemove: (Int) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -30,6 +35,36 @@ struct PlaceChooserPanel: View {
             case .results: results
             case .empty: empty
             case .pin: pin
+            case .preview:
+                if let place = model.preview {
+                    CandidateRow(candidate: place)
+                    useButton
+                }
+            }
+            if !model.selected.isEmpty {
+                Text("\(model.selected.count) places selected").font(.footnote).foregroundStyle(.secondary)
+                ScrollView(.horizontal) {
+                    HStack(spacing: Spacing.s) {
+                        ForEach(Array(model.selected.enumerated()), id: \.offset) { index, place in
+                            Button { onRemove(index) } label: {
+                                HStack(spacing: 6) {
+                                    Text("\(index + 1)")
+                                        .font(.caption2.weight(.bold)).monospacedDigit()
+                                        .foregroundStyle(.white)
+                                        .frame(width: 18, height: 18)
+                                        .background(Color.accentColor, in: Circle())
+                                    Text(place.name).lineLimit(1)
+                                    MusubiIcon(symbol: "xmark", size: 9, monochrome: true).foregroundStyle(.secondary)
+                                }
+                            }
+                            .buttonStyle(.capsule(.neutral)).controlSize(.small)
+                            .accessibilityLabel(String(localized: "Remove place \(place.name)"))
+                            .accessibilityIdentifier("place-selected-\(index)")
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
             }
         }
         .padding(.horizontal, Spacing.l).padding(.top, Spacing.l).padding(.bottom, Spacing.m)
@@ -117,12 +152,17 @@ struct PlaceChooserPanel: View {
             }
             .scrollIndicators(.hidden)
         }
+        useButton
+    }
+
+    private var useButton: some View {
         Button(action: onUse) {
-            Text("Use This Place").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
+            Text(model.selectionLimit == nil ? String(localized: "Use This Place") : model.added ? String(localized: "Added") : String(localized: "Add Place"))
+                .font(.body.weight(.semibold)).frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .disabled(model.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .disabled(model.added || model.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.selectionLimit.map { model.selected.count >= $0 } == true)
         .accessibilityIdentifier("place-use")
     }
 }

@@ -130,6 +130,7 @@ extension RecentConversation {
             .map { String($0.characters) } ?? lastMessage.text
         let line = plain.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         if !line.isEmpty { return line }
+        if !lastMessage.places.isEmpty { return lastMessage.places.map(\.name).joined(separator: " · ") }
         return switch lastMessage.kind {
         case .proposal: String(localized: "Expense")
         case .repayment: String(localized: "Repayment")

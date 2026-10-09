@@ -24,7 +24,7 @@ extension LedgerStore {
             FROM conversation c
             JOIN message m ON m.id = (
                 SELECT id FROM message
-                WHERE conversationId = c.id AND kind NOT IN ('compaction', 'memoryUsed', 'memoryWritten') AND NOT (kind = 'text' AND text = '')
+                WHERE conversationId = c.id AND kind NOT IN ('compaction', 'memoryUsed', 'memoryWritten') AND NOT (kind = 'text' AND text = '' AND payload IS NULL)
                 ORDER BY createdAt DESC LIMIT 1)
             LEFT JOIN ledger l ON l.id = c.ledgerId
             WHERE c.source = ? AND (c.scope = 'home' OR (l.id IS NOT NULL AND l.deletedAt IS NULL)) AND (? IS NULL OR c.ledgerId = ?)

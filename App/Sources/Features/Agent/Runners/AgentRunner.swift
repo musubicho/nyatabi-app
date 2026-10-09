@@ -36,10 +36,10 @@ protocol AgentRunner: AnyObject {
     var onConversationChange: (() -> Void)? { get set }
     var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)? { get set }
 
-    func send(_ text: String, images: [AgentImage]) throws -> EntityID
+    func send(_ text: String, images: [AgentImage], places: [Candidate]) throws -> EntityID
     func recognizeReceipt(_ receipt: ReceiptStatus, note: String) throws
     func retry(_ assistant: Message) throws
-    func restart(_ user: Message, text: String?) throws
+    func restart(_ user: Message, text: String?, places: [Candidate]?) throws
     func stop()
     func shutdown() async
     func resume()
@@ -85,9 +85,9 @@ final class FakeRunner: AgentRunner {
         onChange?()
     }
 
-    func send(_ text: String, images: [AgentImage]) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage], places: [Candidate]) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy }
-        let turn = try store.appendUserTurn(conversationId: conversation.id, text: text)
+        let turn = try store.appendUserTurn(conversationId: conversation.id, text: text, places: places)
         if let mockReply {
             mockStreaming = true
             onChange?()
@@ -106,6 +106,6 @@ final class FakeRunner: AgentRunner {
 
     func recognizeReceipt(_ receipt: ReceiptStatus, note: String) throws {}
     func retry(_ assistant: Message) throws {}
-    func restart(_ user: Message, text: String?) throws { throw AgentStoreError.cannotResume }
+    func restart(_ user: Message, text: String?, places: [Candidate]?) throws { throw AgentStoreError.cannotResume }
     func stop() { task?.cancel() }
 }

@@ -24,7 +24,7 @@ extension ChatViewController {
     func sendEdit(_ text: String) {
         guard let user = editingMessage else { return }
         confirmRemoval(after: user) { [weak self] in
-            guard let self, restart(user, text: text) else { return }
+            guard let self, restart(user, text: text, places: composer.agentPlaces) else { return }
             endEdit()
         }
     }
@@ -32,8 +32,12 @@ extension ChatViewController {
     func endEdit() {
         guard editingMessage != nil else { return }
         editingMessage = nil
+        composer.retainedPhotoCount = 0
         composer.text = draftBeforeEdit
+        composer.restoreAttachments(attachmentsBeforeEdit)
+        composer.input.selectedRange = selectionBeforeEdit
         draftBeforeEdit = ""
+        attachmentsBeforeEdit = []
         reconfigureAll()
         setNeedsUpdateProperties()
     }
@@ -44,17 +48,21 @@ extension ChatViewController {
 
     private func beginEdit(_ user: Message) {
         draftBeforeEdit = composer.text
+        attachmentsBeforeEdit = composer.attachments
+        selectionBeforeEdit = composer.input.selectedRange
         editingMessage = user
+        composer.retainedPhotoCount = (try? session.store.messagePhotos(messageId: user.id).count) ?? 0
         composer.text = user.text
+        composer.restoreAttachments(user.places.map { ComposerAttachment(content: .place($0)) })
         composer.focusInput(true)
         reconfigureAll()
         setNeedsUpdateProperties()
     }
 
     @discardableResult
-    private func restart(_ user: Message, text: String?) -> Bool {
+    private func restart(_ user: Message, text: String?, places: [Candidate]? = nil) -> Bool {
         do {
-            try session.restart(user, text: text)
+            try session.restart(user, text: text, places: places)
             pinnedToBottom = true
             return true
         } catch {

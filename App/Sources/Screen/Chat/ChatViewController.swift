@@ -19,6 +19,8 @@ final class ChatViewController: UIViewController {
     private(set) var messages: [EntityID: Message] = [:]
     var editingMessage: Message?
     var draftBeforeEdit = ""
+    var attachmentsBeforeEdit: [ComposerAttachment] = []
+    var selectionBeforeEdit = NSRange(location: 0, length: 0)
     private var observation: AnyDatabaseCancellable?
     private var ledgerObservation: AnyDatabaseCancellable?
     private var collectionView: ChatCollectionView!
@@ -148,8 +150,10 @@ final class ChatViewController: UIViewController {
         let naturalBottom = collectionView.contentSize.height - collectionView.bounds.height + collectionView.safeAreaInsets.bottom + base
         let bottom = base + (minimumBottomOffset.map { max(0, $0 - naturalBottom) } ?? 0)
         guard collectionView.contentInset.bottom != bottom else { return }
+        let pinned = minimumBottomOffset == nil && !collectionView.isTracking && collectionView.contentOffset.y >= bottomOffset - 1
         collectionView.contentInset.bottom = bottom
         collectionView.verticalScrollIndicatorInsets.bottom = base
+        if pinned, bottomOffset > collectionView.contentOffset.y { collectionView.contentOffset.y = bottomOffset }
     }
 
     // Offscreen rows only have estimated heights; they self-size once scrolled into view and grow contentSize, so repeat until the offset settles.
@@ -194,8 +198,12 @@ final class ChatViewController: UIViewController {
         composer.leadingChip = nil
         composer.onAttachmentsChange = { [weak self] in self?.setNeedsUpdateProperties() }
         composer.showsAttachments = true
-        composer.attachmentActions = composer.photoActions
-        composer.attachmentLabel = String(localized: "Add Photo")
+        composer.attachmentActions = composer.attachmentMenuActions
+        composer.attachmentLabel = String(localized: "Add Attachment")
+        composer.placeRegion = { [weak self] in
+            guard let ledger = self?.session.scope.ledger else { return nil }
+            return await PlaceSearch.destinationRegion(ledgerId: ledger.id, date: .now)
+        }
         composer.showsLocation = true
         composer.sharesLocation = ChatLocationProvider.shared.isEnabled
         composer.onLocationChange = { ChatLocationProvider.shared.isEnabled = $0 }
@@ -212,10 +220,10 @@ final class ChatViewController: UIViewController {
                 }
             }
             if session.fakeReply != nil {
-                if send(text, images: composer.agentImages) { composer.clear() }
+                if send(text, images: composer.agentImages, places: composer.agentPlaces) { composer.clear() }
             } else {
                 withAIConsent { [self] in
-                    if send(text, images: composer.agentImages) { composer.clear() }
+                    if send(text, images: composer.agentImages, places: composer.agentPlaces) { composer.clear() }
                 }
             }
         }
@@ -270,9 +278,9 @@ final class ChatViewController: UIViewController {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = []) -> Bool {
+    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = []) -> Bool {
         do {
-            try startMessage(text, images: images, origin: images.isEmpty ? composer.sendOrigin() : nil)
+            try startMessage(text, images: images, places: places, origin: images.isEmpty && places.isEmpty ? composer.sendOrigin() : nil)
             pinnedToBottom = true
             return true
         } catch {
@@ -283,10 +291,10 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    func startMessage(_ text: String, images: [AgentImage] = [], origin: ChatSendOrigin? = nil) throws {
+    func startMessage(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], origin: ChatSendOrigin? = nil) throws {
         loadViewIfNeeded()
         minimumBottomOffset = nil
-        let id = try session.send(text, images: images)
+        let id = try session.send(text, images: images, places: places)
         if let origin {
             // A send from another screen lands while this chat is pushed; the arc doubles as the page transition.
             pendingSend = (id, origin, view.window == nil)
@@ -325,8 +333,10 @@ final class ChatViewController: UIViewController {
         let user = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
             cell.contentConfiguration = UIHostingConfiguration {
-                UserBubbleView(text: message.text, photos: photos, isEditing: editingMessage?.id == message.id,
-                               menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] }) { [weak self] in self?.retryPhotos(message.id) }
+                UserBubbleView(text: message.text, photos: photos, places: message.places, isEditing: editingMessage?.id == message.id,
+                               menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
+                               onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
+                               onOpenPlaces: { [weak self] in self?.openPlaces($0) })
             }.margins(.vertical, 2)
         }
         let assistant = UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { [unowned self] cell, _, item in
@@ -463,6 +473,10 @@ final class ChatViewController: UIViewController {
                 return collectionView.dequeueConfiguredReusableCell(using: assistant, for: indexPath, item: (message, item.bubble))
             }
         }
+    }
+
+    private func openPlaces(_ places: [Candidate]) {
+        composer.placesPicker.show(places)
     }
 
     private func bindSession() {

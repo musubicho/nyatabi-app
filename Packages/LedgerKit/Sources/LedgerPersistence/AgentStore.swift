@@ -66,8 +66,9 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
 }
 
 extension LedgerStore {
-    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], receiptId: EntityID? = nil) throws -> PreparedAgentRun {
-        guard receiptId != nil || images.count > 0 || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
+    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], receiptId: EntityID? = nil) throws -> PreparedAgentRun {
+        let attachments = try MessagePlaces(places)
+        guard receiptId != nil || images.count > 0 || !places.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
         var images = images
         if let receiptId {
             guard let pages = try? receiptImages(id: receiptId, original: false), !pages.isEmpty else { throw AgentStoreError.invalidMessage }
@@ -86,7 +87,7 @@ extension LedgerStore {
             guard try Self.pendingCalls(history).isEmpty else { throw AgentStoreError.needsRecovery }
             let now = Date()
             let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text,
-                               status: .complete, createdAt: now, updatedAt: now)
+                               status: .complete, createdAt: now, updatedAt: now, payload: try attachments.payload)
             try user.insert(db)
             if let receiptId {
                 try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [user.id.description, receiptId.description])
@@ -97,7 +98,7 @@ extension LedgerStore {
     }
 
     // Expenses already recorded from the removed cards stay in the ledger; only the conversation is rewound.
-    public func restartTurn(conversationId: EntityID, userMessageId: EntityID, text: String?) throws -> PreparedAgentRun {
+    public func restartTurn(conversationId: EntityID, userMessageId: EntityID, text: String?, places: [Candidate]? = nil) throws -> PreparedAgentRun {
         let directory = attachmentDirectory
         return try writer.write { db in
             try Self.requireIdle(db, conversationId)
@@ -106,11 +107,14 @@ extension LedgerStore {
                                         arguments: [conversationId.description]) == userMessageId else { throw AgentStoreError.cannotResume }
             let images = try Row.fetchAll(db, sql: "SELECT id, mimeType FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [userMessageId.description])
                 .map { (id: $0["id"] as EntityID, mimeType: $0["mimeType"] as String) }
+            let attachments = try places.map(MessagePlaces.init) ?? MessagePlaces.decode(user.payload)
+            user.payload = try attachments.payload
             if let text {
-                guard !images.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
                 user.text = text
                 user.updatedAt = Date()
             }
+            if places != nil { user.updatedAt = Date() }
+            guard !images.isEmpty || !attachments.places.isEmpty || !user.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
             try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
             let runs = "SELECT id FROM agentRun WHERE userMessageId = ?"
             let id = userMessageId.description
@@ -133,9 +137,11 @@ extension LedgerStore {
         let now = Date()
         var content: [[String: Any]] = images.map { ["type": "image", "mimeType": $0.mimeType, "imageId": $0.id.description] }
         if !user.text.isEmpty { content.append(["type": "text", "text": user.text]) }
+        let places = try MessagePlaces.decode(user.payload)
+        if !places.places.isEmpty { content.append(["type": "text", "text": try places.modelText]) }
         let run = AgentRunRecord(id: EntityID(), conversationId: user.conversationId, userMessageId: user.id, status: .running, createdAt: now, updatedAt: now)
         try run.insert(db)
-        let payload = try AgentJSON.encode(["role": "user", "content": images.isEmpty ? user.text as Any : content, "timestamp": user.createdAt.timeIntervalSince1970 * 1000])
+        let payload = try AgentJSON.encode(["role": "user", "content": images.isEmpty && places.places.isEmpty ? user.text as Any : content, "timestamp": user.createdAt.timeIntervalSince1970 * 1000])
         try insertTranscript(db, user.conversationId, id: user.id.description, runId: run.id, payload: payload)
         try db.execute(sql: "UPDATE message SET agentRunId = ?, agentMessageId = ? WHERE id = ?",
                        arguments: [run.id.description, user.id.description, user.id.description])

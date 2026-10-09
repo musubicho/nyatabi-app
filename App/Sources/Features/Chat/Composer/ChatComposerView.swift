@@ -1,14 +1,16 @@
+import LedgerDomain
 import LedgerPersistence
+import MapKit
 import UIKit
 
 final class ChatComposerView: UIView, UITextViewDelegate {
     private static let maximumInputHeight: CGFloat = 140
-    static let attachmentLimit = 4
+    static let attachmentLimit = MessagePlaces.limit
     private let container = UIVisualEffectView(effect: nil)
     private let edgeFade = ComposerEdgeFade()
     private let inputSurface = UIVisualEffectView(effect: nil)
     private let attachSurface = UIVisualEffectView(effect: nil)
-    private let input = UITextView()
+    let input = ComposerTextView()
     private let hint = UILabel()
     private let noticeView = ComposerNoticeView()
     private let send = UIButton(type: .system)
@@ -25,6 +27,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private let trailingSlot = UIView()
     private var chipRowHeight: NSLayoutConstraint!
     private lazy var photoPicker = ComposerPhotoPicker(composer: self)
+    private(set) lazy var placesPicker = ComposerPlaces(composer: self)
     private(set) var attachments: [ComposerAttachment] = []
     private var inputHeight: NSLayoutConstraint!
     private var accessoryHeight: NSLayoutConstraint!
@@ -35,6 +38,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private var focusedLayout: [NSLayoutConstraint] = []
     private var attachPlacement: [NSLayoutConstraint] = []
     private var expanded = false
+    private var dropPlaceholder: String?
     private var measuredWidth: CGFloat = 0
     private lazy var dismissOnOutsideTouch = ComposerDismissGesture { [weak self] in
         self?.focusInput(false)
@@ -56,8 +60,29 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         set { attach.accessibilityLabel = newValue }
     }
     var photoActions: () -> [UIAction] { { [weak self] in self?.photoPicker.actions ?? [] } }
-    var agentImages: [AgentImage] { attachments.map { AgentImage(mimeType: "image/jpeg", data: $0.jpeg) } }
+    var attachmentMenuActions: () -> [UIAction] { { [weak self] in
+        guard let self else { return [] }
+        return photoPicker.actions + [placesPicker.action]
+    } }
+    var placeRegion: (() async -> MKCoordinateRegion?)?
+    var agentImages: [AgentImage] { attachments.compactMap {
+        guard case .photo(_, let jpeg, _) = $0.content else { return nil }
+        return AgentImage(mimeType: "image/jpeg", data: jpeg)
+    } }
+    var agentPlaces: [Candidate] { attachments.compactMap {
+        guard case .place(let place) = $0.content else { return nil }
+        return place
+    } }
+    var isLoadingPlaces: Bool { attachments.contains { if case .resolving = $0.content { true } else { false } } }
+    var hasUnresolvedPlaces: Bool { attachments.contains {
+        switch $0.content { case .resolving, .failed: true; default: false }
+    } }
+    var presenter: UIViewController? {
+        sequence(first: self as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? UIViewController }.first
+    }
     var onAttachmentsChange: (() -> Void)?
+    var retainedPhotoCount = 0 { didSet { update() } }
+    var attachmentCount: Int { attachments.count + retainedPhotoCount }
     var onLocationChange: ((Bool) -> Void)?
     var sharesLocation = false { didSet { update() } }
     var showsLocation = false { didSet { update() } }
@@ -162,6 +187,10 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         input.textColor = .label
         input.autocorrectionType = .no
         input.delegate = self
+        input.accessibilityIdentifier = "composer.input"
+        input.onPaste = { [weak self] providers, text in self?.placesPicker.paste(providers, text: text) ?? false }
+        addInteraction(UIDropInteraction(delegate: placesPicker))
+        input.addInteraction(UIDropInteraction(delegate: placesPicker))
         hint.text = "Ask Agent…"
         hint.font = input.font
         hint.textColor = .placeholderText
@@ -327,27 +356,117 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
     func clear() {
         input.text = ""
-        attachments = []
+        restoreAttachments([])
+        input.undoManager?.removeAllActions()
+    }
+
+    func restoreAttachments(_ saved: [ComposerAttachment]) {
+        placesPicker.cancelAll()
+        attachments = saved.filter { switch $0.content { case .resolving, .failed: false; default: true } }
         chipStack.arrangedSubviews.filter { $0 is ComposerAttachmentChip }.forEach { $0.removeFromSuperview() }
-        update()
+        for attachment in attachments { insertChip(attachment) }
+        attachmentsChanged()
     }
 
     func addAttachment(_ image: UIImage, capturedAt: Date) {
-        guard attachments.count < Self.attachmentLimit, let attachment = ComposerAttachment(image, capturedAt: capturedAt) else { return }
-        attachments.append(attachment)
-        let chip = ComposerAttachmentChip(attachment) { [weak self] in self?.removeAttachment(attachment.id) }
-        chipStack.addArrangedSubview(chip)
-        update()
-        onAttachmentsChange?()
-        chipRow.layoutIfNeeded()
-        chipRow.scrollRectToVisible(chip.convert(chip.bounds, to: chipRow), animated: true)
+        guard attachmentCount < Self.attachmentLimit, let attachment = ComposerAttachment(image, capturedAt: capturedAt) else { return }
+        _ = addAttachment(attachment)
     }
 
-    private func removeAttachment(_ id: UUID) {
+    @discardableResult
+    func addAttachment(_ attachment: ComposerAttachment) -> Bool {
+        guard attachmentCount < Self.attachmentLimit else {
+            Toast.show(String(localized: "You can attach up to \(Self.attachmentLimit) items."), style: .failure)
+            return false
+        }
+        if case .place(let place) = attachment.content,
+           let existing = attachments.first(where: { if case .place(let other) = $0.content { other.representsSamePlace(as: place) } else { false } }) {
+            highlightAttachment(existing.id)
+            Toast.show(String(localized: "\(place.name) is already attached."))
+            return false
+        }
+        attachments.append(attachment)
+        insertChip(attachment)
+        if case .resolving = attachment.content {} else { registerAddedAttachment(attachment) }
+        attachmentsChanged()
+        chipRow.layoutIfNeeded()
+        guard let chip = chipStack.arrangedSubviews.last else { return true }
+        chipRow.scrollRectToVisible(chip.convert(chip.bounds, to: chipRow), animated: true)
+        return true
+    }
+
+    func replaceAttachment(_ attachment: ComposerAttachment) {
+        guard let index = attachments.firstIndex(where: { $0.id == attachment.id }) else { return }
+        let previous = attachments[index]
+        if case .place = previous.content {
+            input.undoManager?.registerUndo(withTarget: self) { $0.replaceAttachment(previous) }
+        }
+        attachments[index] = attachment
+        (chipStack.arrangedSubviews.first { ($0 as? ComposerAttachmentChip)?.attachmentId == attachment.id } as? ComposerAttachmentChip)?.configure(attachment)
+        attachmentsChanged()
+    }
+
+    func removeAttachment(_ id: UUID) {
+        placesPicker.cancel(id)
+        if let index = attachments.firstIndex(where: { $0.id == id }) {
+            let attachment = attachments[index]
+            switch attachment.content {
+            case .photo, .place:
+                input.undoManager?.registerUndo(withTarget: self) { $0.reinsertAttachment(attachment, at: index) }
+            default: break
+            }
+        }
         attachments.removeAll { $0.id == id }
         chipStack.arrangedSubviews.first { ($0 as? ComposerAttachmentChip)?.attachmentId == id }?.removeFromSuperview()
+        attachmentsChanged()
+    }
+
+    func registerAddedAttachment(_ attachment: ComposerAttachment) {
+        input.undoManager?.registerUndo(withTarget: self) { $0.removeAttachment(attachment.id) }
+    }
+
+    private func reinsertAttachment(_ attachment: ComposerAttachment, at index: Int) {
+        guard !attachments.contains(where: { $0.id == attachment.id }) else { return }
+        let index = min(index, attachments.count)
+        attachments.insert(attachment, at: index)
+        insertChip(attachment)
+        if let chip = chipStack.arrangedSubviews.last {
+            chipStack.insertArrangedSubview(chip, at: index + (leadingChip == nil ? 0 : 1))
+        }
+        registerAddedAttachment(attachment)
+        attachmentsChanged()
+    }
+
+    private func insertChip(_ attachment: ComposerAttachment) {
+        let chip = ComposerAttachmentChip(attachment, onOpen: { [weak self] in self?.placesPicker.open(attachment.id) },
+                                          onRemove: { [weak self] in self?.removeAttachment(attachment.id) })
+        chipStack.addArrangedSubview(chip)
+    }
+
+    private func attachmentsChanged() {
         update()
         onAttachmentsChange?()
+    }
+
+    func highlightAttachment(_ id: UUID) {
+        guard let chip = chipStack.arrangedSubviews.first(where: { ($0 as? ComposerAttachmentChip)?.attachmentId == id }) else { return }
+        chipRow.scrollRectToVisible(chip.convert(chip.bounds, to: chipRow), animated: !UIAccessibility.isReduceMotionEnabled)
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        UIView.animate(withDuration: 0.15, animations: { chip.alpha = 0.45 }) { _ in
+            UIView.animate(withDuration: 0.2) { chip.alpha = 1 }
+        }
+    }
+
+    func showPlaceDropTarget(_ visible: Bool) {
+        inputSurface.layer.borderWidth = visible ? 2 : 0
+        inputSurface.layer.borderColor = UIColor.accent.cgColor
+        if visible, dropPlaceholder == nil {
+            dropPlaceholder = hint.text
+            hint.text = String(localized: "Drop to attach places")
+        } else if !visible, let dropPlaceholder {
+            hint.text = dropPlaceholder
+            self.dropPlaceholder = nil
+        }
     }
 
     func textViewDidChange(_ textView: UITextView) { update(); onTextChange?(input.text) }
@@ -383,7 +502,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             onStop?()
         } else {
             let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty || !attachments.isEmpty else { return }
+            guard !hasUnresolvedPlaces, !text.isEmpty || attachmentCount > 0 else { return }
             sendFeedback.impactOccurred()
             onSend?(text)
         }
@@ -416,7 +535,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         send.accessibilityLabel = isStreaming ? String(localized: "Stop") : String(localized: "Send to Musubi")
-        send.isEnabled = isEnabled && (isStreaming || (canSend && (hasContent || !attachments.isEmpty)))
+        send.isEnabled = isEnabled && (isStreaming || (canSend && !hasUnresolvedPlaces && (hasContent || attachmentCount > 0)))
         if send.isEnabled && !isStreaming { sendFeedback.prepare() }
         sendVisual.render(isStreaming ? .stop : .send)
         sendVisual.alpha = send.isEnabled ? 1 : 0.35

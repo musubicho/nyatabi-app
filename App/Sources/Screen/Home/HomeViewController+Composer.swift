@@ -54,8 +54,12 @@ extension HomeViewController {
         recentChats.composerFocused = false
         updateRecentChatsDraft()
         composer.leadingChip = targetButton
-        composer.attachmentActions = composer.photoActions
-        composer.attachmentLabel = String(localized: "Add Photo")
+        composer.attachmentActions = composer.attachmentMenuActions
+        composer.attachmentLabel = String(localized: "Add Attachment")
+        composer.placeRegion = { [weak self] in
+            guard let ledger = self?.target?.ledger else { return nil }
+            return await PlaceSearch.destinationRegion(ledgerId: ledger.id, date: .now)
+        }
         composer.showsLocation = true
         composer.sharesLocation = ChatLocationProvider.shared.isEnabled
         composer.onLocationChange = { ChatLocationProvider.shared.isEnabled = $0 }
@@ -84,8 +88,9 @@ extension HomeViewController {
                         composer.frame = frame
                     }
                     let images = composer.agentImages
-                    try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images,
-                                          origin: images.isEmpty ? origin : nil)
+                    let places = composer.agentPlaces
+                    try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images, places: places,
+                                          origin: images.isEmpty && places.isEmpty ? origin : nil)
                     composer.clear()
                     if !targetChosenExplicitly || targetChoice == .newTrip {
                         targetChoice = nil

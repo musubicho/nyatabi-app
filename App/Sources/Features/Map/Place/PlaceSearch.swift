@@ -173,7 +173,7 @@ enum PlaceSearch {
         return MKCoordinateRegion(center: center, span: span)
     }
 
-    static func makeCandidate(_ item: MKMapItem) -> Candidate? {
+    nonisolated static func makeCandidate(_ item: MKMapItem) -> Candidate? {
         guard let name = item.name, !name.isEmpty else { return nil }
         let coordinate = item.location.coordinate
         return Candidate(
@@ -187,7 +187,7 @@ enum PlaceSearch {
         )
     }
 
-    private static func categoryLabel(_ category: MKPointOfInterestCategory) -> String? {
+    nonisolated private static func categoryLabel(_ category: MKPointOfInterestCategory) -> String? {
         switch category {
         case .restaurant, .foodMarket: "food"
         case .cafe, .bakery, .brewery, .winery: "food"
