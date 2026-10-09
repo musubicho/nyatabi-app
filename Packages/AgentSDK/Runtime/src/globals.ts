@@ -71,6 +71,15 @@ let timerId = 0;
 export function fireTimer(id: number) { const fn = timers.get(id); timers.delete(id); fn?.(); }
 export function clearTimers() { for (const id of timers.keys()) native.nativeClearTimer(id); timers.clear(); }
 
+// The polyfill predates AbortSignal.timeout, which the harness relies on; without it memory routing throws and is skipped silently.
+Object.assign(AbortSignal, {
+  timeout(milliseconds: number) {
+    const controller = new AbortController();
+    globalThis.setTimeout(() => controller.abort(), milliseconds);
+    return controller.signal;
+  },
+});
+
 Object.assign(globalThis, {
   AbortController, AbortSignal, ReadableStream, Headers, Request, Response, Blob, File, FileReader,
   TextEncoder: UTF8Encoder, TextDecoder: UTF8Decoder,
