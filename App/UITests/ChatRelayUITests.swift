@@ -32,6 +32,31 @@ final class ChatRelayUITests: XCTestCase {
         return (result.0, result.1.flatMap { try? JSONSerialization.jsonObject(with: $0) })
     }
 
+    private func relayedEvents(_ token: String) -> [[String: Any]] {
+        var components = URLComponents(url: relay.appending(path: "api/sync/socket"), resolvingAgainstBaseURL: false)!
+        components.scheme = "ws"
+        var request = URLRequest(url: components.url!)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let socket = URLSession.shared.webSocketTask(with: request)
+        socket.resume()
+        defer { socket.cancel(with: .goingAway, reason: nil) }
+        socket.send(.string(#"{"type":"hello","ledgers":[],"chatCursor":0}"#)) { _ in }
+        var events: [[String: Any]] = []
+        while true {
+            let received = expectation(description: "frame")
+            nonisolated(unsafe) var message: URLSessionWebSocketTask.Message?
+            socket.receive { result in
+                message = try? result.get()
+                received.fulfill()
+            }
+            wait(for: [received], timeout: 30)
+            guard case let .string(text)? = message,
+                  let frame = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any],
+                  frame["type"] as? String != "ready" else { return events }
+            if frame["type"] as? String == "chat" { events += frame["events"] as? [[String: Any]] ?? [] }
+        }
+    }
+
     private func newId() -> String {
         String((Int64(Date().timeIntervalSince1970 * 1000) - 1_790_553_600_000) << 22 | Int64.random(in: 0..<(1 << 22)))
     }
@@ -53,9 +78,7 @@ final class ChatRelayUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Stop"].waitForNonExistence(timeout: 120))
         let deadline = Date().addingTimeInterval(30)
         while Date() < deadline {
-            let (_, body) = try call("GET", "chat/events", token: peer)
-            let events = ((body as? [String: Any])?["data"] as? [String: Any])?["events"] as? [[String: Any]] ?? []
-            let texts = events.flatMap { (($0["payload"] as? [String: Any])?["rows"] as? [String: Any])?["message"] as? [[String: Any]] ?? [] }.compactMap { $0["text"] as? String }
+            let texts = relayedEvents(peer).flatMap { (($0["payload"] as? [String: Any])?["rows"] as? [String: Any])?["message"] as? [[String: Any]] ?? [] }.compactMap { $0["text"] as? String }
             if texts.contains(question), texts.count >= 2 { return }
             Thread.sleep(forTimeInterval: 1)
         }
