@@ -8,10 +8,11 @@ public struct Receipt: Codable, FetchableRecord, PersistableRecord, Identifiable
     public var createdAt: Date
     public var expenseId: EntityID?
     public var planId: EntityID?
+    public var dismissedAt: Date?
 
-    public var isUnprocessed: Bool { expenseId == nil && planId == nil }
+    public var isUnprocessed: Bool { expenseId == nil && planId == nil && dismissedAt == nil }
 
-    public static let unprocessedSQL = "expenseId IS NULL AND planId IS NULL"
+    public static let unprocessedSQL = "expenseId IS NULL AND planId IS NULL AND dismissedAt IS NULL"
     static let payloadReceiptSQL = "COALESCE(json_extract(m.payload, '$.receipt_id'), json_extract(m.payload, '$.payment.receipt_id'))"
 
     static func pendingCardSQL(_ receiptId: String) -> String {
@@ -156,6 +157,22 @@ extension LedgerStore {
                 WHERE i.receiptId = receipt.id ORDER BY ar.rowid DESC LIMIT 1)
             WHERE receipt.ledgerId = ? ORDER BY receipt.createdAt DESC
             """, arguments: [ledgerId.description])
+    }
+
+    public func dismissReceipt(id: EntityID) throws {
+        try setReceiptDismissed(id: id, at: Date())
+    }
+
+    public func restoreReceipt(id: EntityID) throws {
+        try setReceiptDismissed(id: id, at: nil)
+    }
+
+    private func setReceiptDismissed(id: EntityID, at date: Date?) throws {
+        try syncWrite { db in
+            guard let receipt = try Receipt.fetchOne(db, key: id.description), receipt.expenseId == nil, receipt.planId == nil else { return }
+            try db.execute(sql: "UPDATE receipt SET dismissedAt = ? WHERE id = ?", arguments: [date, id.description])
+            try SyncLog.touch(db, .receipt, id)
+        }
     }
 
     public func expenseReceipts(expenseId: EntityID) throws -> [Receipt] {

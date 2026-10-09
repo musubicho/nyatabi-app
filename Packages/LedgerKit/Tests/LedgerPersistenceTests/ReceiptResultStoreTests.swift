@@ -127,3 +127,20 @@ private func proposal(_ fixture: Fixture) throws -> Message? {
     #expect(try detail("failed", "TypeError: x is undefined") == "看不清这张图")
     #expect(try detail("complete", nil) == "看不清这张图")
 }
+
+@Test func discardingAReceiptClosesItOnEveryDeviceAndUndoReopensIt() throws {
+    let fixture = try fixture()
+    let peer = try replica(of: fixture.store)
+    func open(_ store: LedgerStore) throws -> Int { try store.writer.read { try LedgerStore.openReceiptCount($0, ledgerId: fixture.ledger.id) } }
+
+    try fixture.store.dismissReceipt(id: fixture.receipt.id)
+    #expect(try open(fixture.store) == 0)
+    #expect(try fixture.store.harnessPendingReceiptIds(conversationId: fixture.conversation.id.description).isEmpty)
+    #expect(try peer.applyRemote(delivered(try actions(fixture.store))).isEmpty)
+    #expect(try open(peer) == 0)
+
+    try fixture.store.restoreReceipt(id: fixture.receipt.id)
+    #expect(try open(fixture.store) == 1)
+    _ = try peer.applyRemote(delivered(try actions(fixture.store)))
+    #expect(try open(peer) == 1)
+}

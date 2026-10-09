@@ -35,6 +35,9 @@ final class ReceiptResultViewController: UIViewController {
     private var placeSearch: EntityID?
     private var placeChoice: ProposalPlaceChoice?
     private var planChoice: ProposalPlanChoice?
+    private lazy var discardItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
+        UIAction(title: String(localized: "Discard Receipt"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in self?.discard() },
+    ]))
 
     private var hasOriginal: Bool {
         FileManager.default.fileExists(atPath: store.receiptDirectory.appending(path: "\(receiptId.description)/original").path)
@@ -121,6 +124,7 @@ final class ReceiptResultViewController: UIViewController {
         state.planRow = nil
         state.placeRow = nil
         state.phase = phase(into: &state)
+        navigationItem.rightBarButtonItem = !readOnly && snapshot.status?.receipt.isUnprocessed == true ? discardItem : nil
         // The run ends a moment before its failure reaches the database; keep the retry text until the card changes.
         state.reconnecting = session?.status == .reconnecting || (state.reconnecting && session?.isStreaming != true)
         page.state = state
@@ -299,6 +303,12 @@ final class ReceiptResultViewController: UIViewController {
         navigationController?.pushViewController(controller, animated: true)
     }
 
+    private func discard() {
+        if session?.isStreaming == true { session?.stop() }
+        guard discardReceipt(id: receiptId) else { return }
+        navigationController?.popViewController(animated: true)
+    }
+
     private func zoom() {
         guard let image = page.state.image else { return }
         let data = (try? store.receiptImages(id: receiptId)) ?? (try? store.receiptImages(id: receiptId, original: false)) ?? []
@@ -312,5 +322,23 @@ final class ReceiptResultViewController: UIViewController {
         let alert = UIAlertController(title: String(localized: "Couldn't record the expense"), message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)
+    }
+}
+
+extension UIViewController {
+    @discardableResult
+    func discardReceipt(id: EntityID) -> Bool {
+        do {
+            try AppServices.store.dismissReceipt(id: id)
+        } catch {
+            let alert = UIAlertController(title: String(localized: "Couldn't discard"), message: NetworkFailure.message(error), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+            present(alert, animated: true)
+            return false
+        }
+        Toast.show(String(localized: "Receipt discarded")) {
+            try AppServices.store.restoreReceipt(id: id)
+        }
+        return true
     }
 }

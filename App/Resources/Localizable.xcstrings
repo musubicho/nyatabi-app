@@ -6427,6 +6427,22 @@
         }
       }
     },
+    "Couldn't discard": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能丢弃"
+          }
+        }
+      }
+    },
     "Couldn't export": {
       "localizations": {
         "ja": {
@@ -8081,6 +8097,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导航到%@"
+          }
+        }
+      }
+    },
+    "Discard Receipt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを破棄"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃小票"
           }
         }
       }
@@ -16961,6 +16993,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "小票原图"
+          }
+        }
+      }
+    },
+    "Receipt discarded": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを破棄しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已丢弃小票"
           }
         }
       }

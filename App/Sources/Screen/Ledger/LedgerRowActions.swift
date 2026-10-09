@@ -55,4 +55,12 @@ extension LedgerViewController {
             try AppServices.store.restoreExpense(id: id)
         }
     }
+
+    func receiptMenu(id: EntityID) -> UIMenu {
+        UIMenu(children: [
+            UIAction(title: String(localized: "Discard Receipt"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in
+                self?.discardReceipt(id: id)
+            },
+        ])
+    }
 }

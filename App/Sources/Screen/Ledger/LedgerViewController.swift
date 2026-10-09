@@ -795,6 +795,8 @@ extension LedgerViewController: UICollectionViewDelegate {
             return isReadOnly ? nil : UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.planMenu(id: id) })
         case .checklist(let item):
             return checklistMenu(item)
+        case .receipt(let id):
+            return isReadOnly ? nil : UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.receiptMenu(id: id) })
         default: return nil
         }
     }

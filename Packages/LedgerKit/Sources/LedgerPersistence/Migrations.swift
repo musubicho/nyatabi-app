@@ -357,6 +357,9 @@ enum Migrations {
                 ALTER TABLE expensePayment ADD COLUMN cashbackCurrency TEXT;
                 """)
         }
+        migrator.registerMigration("receipt-dismissed-v1") { db in
+            try db.execute(sql: "ALTER TABLE receipt ADD COLUMN dismissedAt DATETIME")
+        }
         return migrator
     }
 
