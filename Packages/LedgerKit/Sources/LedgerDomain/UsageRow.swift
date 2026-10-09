@@ -17,10 +17,11 @@ public struct UsageRow: Hashable, Sendable, Codable {
     public var durationMs: Int?
     public var createdAt: Date
     public var prompt: String?
+    public var response: String?
 
     public init(runId: String?, kind: String, input: Int, cacheRead: Int, cacheWrite: Int, output: Int,
                 requestInput: Int, requestCacheRead: Int, requestCacheWrite: Int, searches: Int, cold: Bool,
-                costMicros: Int?, ttftMs: Int?, durationMs: Int?, createdAt: Date, prompt: String? = nil) {
+                costMicros: Int?, ttftMs: Int?, durationMs: Int?, createdAt: Date, prompt: String? = nil, response: String? = nil) {
         self.runId = runId
         self.kind = kind
         self.input = input
@@ -37,6 +38,7 @@ public struct UsageRow: Hashable, Sendable, Codable {
         self.durationMs = durationMs
         self.createdAt = createdAt
         self.prompt = prompt
+        self.response = response
     }
 
     public var requestTokens: Int { requestInput + requestCacheRead + requestCacheWrite }

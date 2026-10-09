@@ -360,6 +360,9 @@ enum Migrations {
         migrator.registerMigration("receipt-dismissed-v1") { db in
             try db.execute(sql: "ALTER TABLE receipt ADD COLUMN dismissedAt DATETIME")
         }
+        migrator.registerMigration("usage-response-v1") { db in
+            try db.execute(sql: "ALTER TABLE usage ADD COLUMN response TEXT")
+        }
         return migrator
     }
 

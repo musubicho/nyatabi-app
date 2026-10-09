@@ -59,6 +59,7 @@ export interface UsageRecord {
   ttftMs: number | null;
   durationMs: number | null;
   prompt?: string;
+  response?: string;
 }
 
 const tokens = ({ input, cacheRead, cacheWrite }: RequestUsage) => input + cacheRead + cacheWrite;
@@ -92,7 +93,8 @@ async function reportUsage(host: HarnessHost, kind: UsageKind, runId: string | n
   const usage = { input: raw.input ?? 0, cacheRead: raw.cacheRead ?? 0, cacheWrite: raw.cacheWrite ?? 0, output: raw.output ?? 0 };
   const request = raw.request ?? { input: usage.input, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite };
   await host.usage({ kind, runId, usage, request, searches: raw.searches ?? 0, cold: cold(),
-    cost: raw.costUsd ?? null, ttftMs: raw.ttftMs ?? null, durationMs: raw.durationMs ?? null, prompt });
+    cost: raw.costUsd ?? null, ttftMs: raw.ttftMs ?? null, durationMs: raw.durationMs ?? null, prompt,
+    response: JSON.stringify((entry.message as { content?: unknown }).content ?? []) });
 }
 
 export interface Credentials {

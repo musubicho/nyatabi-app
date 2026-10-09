@@ -5,6 +5,7 @@ enum UsageFormat {
     static func seconds(_ value: TimeInterval?) -> String { value.map { String(format: "%.1fs", $0) } ?? "—" }
     static func millis(_ value: Int?) -> String { seconds(value.map { Double($0) / 1000 }) }
     static func speed(_ value: Double?) -> String { value.map { String(format: "%.0f/s", $0) } ?? "—" }
+    static func tokenSpeed(_ value: Double?) -> String { value.map { String(format: "%.0f tok/s", $0) } ?? "—" }
     static func percent(_ value: Double?) -> String { value.map { String(format: "%.0f%%", $0 * 100) } ?? "—" }
     static func cost(_ micros: Int?) -> String { micros.map { String(format: "$%.4f", Double($0) / 1_000_000) } ?? "—" }
     static func tokens(_ count: Int) -> String { count >= 1000 ? String(format: "%.1fk", Double(count) / 1000) : "\(count)" }

@@ -27,13 +27,14 @@ final class ChatUsage {
 
     // ponytail: pairs server and device requests by order within (run, kind); a request only one side recorded shifts the rest of that run's prompts.
     static func withPrompts(_ rows: [UsageRow], from local: [UsageRow]) -> [UsageRow] {
-        var prompts = Dictionary(grouping: local) { "\($0.runId ?? "")|\($0.kind)" }.mapValues { $0.compactMap(\.prompt) }
+        var recorded = Dictionary(grouping: local.filter { $0.prompt != nil }) { "\($0.runId ?? "")|\($0.kind)" }
         return rows.map { row in
             var row = row
             let key = "\(row.runId ?? "")|\(row.kind)"
-            if row.prompt == nil, let next = prompts[key]?.first {
-                row.prompt = next
-                prompts[key]?.removeFirst()
+            if row.prompt == nil, let next = recorded[key]?.first {
+                row.prompt = next.prompt
+                row.response = next.response
+                recorded[key]?.removeFirst()
             }
             return row
         }

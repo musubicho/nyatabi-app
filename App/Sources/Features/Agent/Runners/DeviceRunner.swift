@@ -202,7 +202,7 @@ final class DeviceRunner: AgentRunner {
                                                requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
                                                requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
                                                costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
-                                               prompt: record.prompt.map(UsagePrompt.withoutSystem))
+                                               prompt: record.prompt.map(UsagePrompt.withoutSystem), response: record.response)
                     }
                     let runtime: HarnessSession
                     if let cloud {

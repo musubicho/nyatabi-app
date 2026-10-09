@@ -97,8 +97,9 @@ private func row(_ run: String?, kind: String = "chat", input: Int = 100, cacheR
     let first = try run(store)
     try store.recordUsage(runId: first.run, kind: "turn", input: 1, cacheRead: 0, cacheWrite: 0, output: 1, requestInput: 1,
                           requestCacheRead: 0, requestCacheWrite: 0, searches: 0, cold: false, costUSD: nil, ttftMs: nil,
-                          durationMs: nil, prompt: "{}")
+                          durationMs: nil, prompt: "{}", response: "[]")
     #expect(try store.usage(runId: first.run).map(\.prompt) == ["{}"])
+    #expect(try store.usage(runId: first.run).map(\.response) == ["[]"])
     try store.clearUsage()
     #expect(try store.usage(runId: first.run).isEmpty)
 }

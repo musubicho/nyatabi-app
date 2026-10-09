@@ -165,7 +165,7 @@ struct ConversationUsageView: View {
 
     private func caption(_ reply: UsageReply) -> String {
         let hit = reply.cold ? String(localized: "cold") : String(localized: "hit \(UsageFormat.percent(reply.hitRate))")
-        return String(localized: "\(reply.rows.count) req") + " · \(hit) · " + UsageFormat.speed(reply.outputSpeed).replacingOccurrences(of: "/s", with: " tok/s")
+        return String(localized: "\(reply.rows.count) req") + " · \(hit) · " + UsageFormat.tokenSpeed(reply.outputSpeed)
     }
 
     private func copy() {
@@ -194,7 +194,8 @@ final class ConversationUsageViewController: UIHostingController<ConversationUsa
             load: {
                 guard isCloud else { return try store.usage(conversationId: id) }
                 guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
-                return try await AppServices.relay.conversationUsage(sessionToken: token, conversationId: id.description)
+                let rows = try await AppServices.relay.conversationUsage(sessionToken: token, conversationId: id.description)
+                return ChatUsage.withPrompts(rows, from: (try? store.usage(conversationId: id)) ?? [])
             },
             onSelect: { _ in }
         ))

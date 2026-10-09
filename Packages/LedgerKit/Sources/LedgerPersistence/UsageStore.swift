@@ -5,15 +5,15 @@ import LedgerDomain
 extension LedgerStore {
     public func recordUsage(runId: EntityID, kind: String, input: Int, cacheRead: Int, cacheWrite: Int, output: Int,
                             requestInput: Int, requestCacheRead: Int, requestCacheWrite: Int, searches: Int, cold: Bool,
-                            costUSD: Double?, ttftMs: Int?, durationMs: Int?, prompt: String? = nil) throws {
+                            costUSD: Double?, ttftMs: Int?, durationMs: Int?, prompt: String? = nil, response: String? = nil) throws {
         let costMicros = costUSD.map { Int(($0 * 1_000_000).rounded()) }
         let now = clock()
         try writer.write {
             try $0.execute(sql: """
-                INSERT INTO usage (id, runId, kind, input, cacheRead, cacheWrite, output, requestInput, requestCacheRead, requestCacheWrite, searches, cold, costMicros, ttftMs, durationMs, createdAt, prompt)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO usage (id, runId, kind, input, cacheRead, cacheWrite, output, requestInput, requestCacheRead, requestCacheWrite, searches, cold, costMicros, ttftMs, durationMs, createdAt, prompt, response)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [EntityID().description, runId.description, kind, input, cacheRead, cacheWrite, output,
-                                 requestInput, requestCacheRead, requestCacheWrite, searches, cold, costMicros, ttftMs, durationMs, now, prompt])
+                                 requestInput, requestCacheRead, requestCacheWrite, searches, cold, costMicros, ttftMs, durationMs, now, prompt, response])
         }
     }
 
@@ -36,7 +36,7 @@ extension LedgerStore {
                          cacheWrite: row["cacheWrite"], output: row["output"], requestInput: row["requestInput"],
                          requestCacheRead: row["requestCacheRead"], requestCacheWrite: row["requestCacheWrite"],
                          searches: row["searches"], cold: row["cold"], costMicros: row["costMicros"], ttftMs: row["ttftMs"],
-                         durationMs: row["durationMs"], createdAt: row["createdAt"], prompt: row["prompt"])
+                         durationMs: row["durationMs"], createdAt: row["createdAt"], prompt: row["prompt"], response: row["response"])
             }
         }
     }
