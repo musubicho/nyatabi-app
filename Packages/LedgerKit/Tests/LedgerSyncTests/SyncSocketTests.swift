@@ -2,6 +2,7 @@ import Foundation
 import LedgerDomain
 import LedgerPersistence
 @testable import LedgerSync
+import Synchronization
 import Testing
 
 private func object(_ text: String) throws -> NSDictionary {
@@ -131,12 +132,13 @@ private struct Rig {
     let client = makeClient(relay)
     let ledger = EntityID()
     _ = try await client.ensureLedger(ledger, shared: true)
+    let delays = Mutex<[Duration]>([])
+    client.onRateLimited { delay in delays.withLock { $0.append(delay) } }
     relay.withState { $0.forcedPushStatus = 429 }
     await #expect(throws: RelayError.rejected(429, "FORCED")) {
         try await client.push(ledgerId: ledger, actions: [action(client.actorId, ledger: ledger)])
     }
-    var iterator = client.rateLimits.makeAsyncIterator()
-    #expect(await iterator.next() == .seconds(10))
+    #expect(delays.withLock { $0 } == [.seconds(10)])
 }
 
 @Test func handshakeAnswersReadyOnlyAfterCatchingUp() async throws {

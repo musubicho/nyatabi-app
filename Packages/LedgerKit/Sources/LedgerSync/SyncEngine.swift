@@ -37,6 +37,8 @@ public actor SyncEngine {
     var cooldownUntil: ContinuousClock.Instant?
     var backoff: Task<Void, Error>?
     var resending = false
+    var epoch = 0
+    var rehelloEpoch: Int?
 
     var companionHandler: (@Sendable (CompanionUpdate) -> Void)?
 

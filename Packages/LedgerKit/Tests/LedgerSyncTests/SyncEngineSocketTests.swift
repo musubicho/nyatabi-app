@@ -141,6 +141,7 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     try await pair.write(["一", "二", "三"])
     #expect(try await eventually { try merchants(pair.b.store).count == 4 })
     #expect(try await eventually { try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq() })
+    try await Task.sleep(for: .milliseconds(50))
     #expect(pair.messages() == before)
 }
 
@@ -153,7 +154,48 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     try await pair.write(["seen"])
     #expect(try await eventually { try merchants(pair.b.store) == ["missed", "seen", "晚饭"] })
     #expect(try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq())
+    try await Task.sleep(for: .milliseconds(50))
     #expect(pair.messages()["fetch"] == 1)
+}
+
+@Test func aFetchDroppedByTheRateLimitIsRecoveredWithOneHelloAfterTheCooldown() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    let hellos = pair.messages()["hello", default: 0]
+    try await pair.write(["missed"], announce: false)
+    pair.relay.withState { $0.rateLimitedMessages = 1 }
+    try await pair.write(["seen"])
+    #expect(await eventually { pair.b.time.naps == [.seconds(1)] })
+    pair.relay.injectSocketError(code: "RATE_LIMITED", retryAfter: 1)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(try merchants(pair.b.store) == ["晚饭"])
+    #expect(pair.messages()["hello"] == hellos)
+    pair.b.time.advance(.seconds(1))
+    #expect(try await eventually { try merchants(pair.b.store) == ["missed", "seen", "晚饭"] })
+    #expect(try await eventually { try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq() })
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(pair.messages()["hello"] == hellos + 1)
+    #expect(pair.messages()["fetch"] == 1)
+}
+
+@Test func aReplacementEngineOnTheSameClientStillCoolsDownOnHTTPRateLimits() async throws {
+    let relay = FakeRelay()
+    let store = try LedgerStore.inMemory()
+    let client = makeClient(relay, actorId: store.actorId)
+    let ledger = EntityID()
+    _ = try await client.ensureLedger(ledger, shared: true)
+    relay.withState { $0.locateReply = (429, "LOCATE_THROTTLED", false) }
+    for _ in 0..<2 {
+        let engine = SyncEngine(store: store, client: client, transport: { relay.transport(for: client) }, timing: ManualTime().timing)
+        let task = Task { await engine.run() }
+        #expect(await eventually { await engine.connection == .online })
+        _ = try? await client.locate(ledgerId: ledger, deviceId: EntityID())
+        #expect(await eventually { await engine.cooldownUntil != nil })
+        task.cancel()
+        await task.value
+    }
 }
 
 @Test func refreshingWhileOnlineSendsOneHello() async throws {
@@ -182,6 +224,8 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     #expect(pair.messages() == before)
     pair.b.time.advance(.seconds(5))
     await refresh.value
+    #expect(await eventually { pair.messages()["hello"] == before["hello", default: 0] + 1 })
+    try await Task.sleep(for: .milliseconds(50))
     #expect(pair.messages()["hello"] == before["hello", default: 0] + 1)
 }
 

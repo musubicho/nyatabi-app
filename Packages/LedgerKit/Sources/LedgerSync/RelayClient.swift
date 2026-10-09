@@ -2,6 +2,7 @@ import Foundation
 import AppDiagnostics
 import LedgerDomain
 import LedgerPersistence
+import Synchronization
 
 public enum RelayError: Error, Equatable, Sendable, LocalizedError {
     case network(Int)
@@ -205,8 +206,7 @@ public final class RelayClient: Sendable {
     nonisolated(unsafe) let defaults: UserDefaults
     let session: URLSession
     private let registration = Registration()
-    public let rateLimits: AsyncStream<Duration>
-    private let rateLimitContinuation: AsyncStream<Duration>.Continuation
+    private let rateLimited = Mutex<(@Sendable (Duration) -> Void)?>(nil)
 
     public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared, isSandbox: Bool = false) {
         self.isSandbox = isSandbox
@@ -214,7 +214,10 @@ public final class RelayClient: Sendable {
         self.actorId = actorId
         self.defaults = defaults
         self.session = session
-        (rateLimits, rateLimitContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+    }
+
+    public func onRateLimited(_ handler: @escaping @Sendable (Duration) -> Void) {
+        rateLimited.withLock { $0 = handler }
     }
 
     public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
@@ -432,7 +435,7 @@ public final class RelayClient: Sendable {
             throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)
         }
         guard let http = response as? HTTPURLResponse else { throw RelayError.server(0) }
-        if http.statusCode == 429 { rateLimitContinuation.yield(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10)) }
+        if http.statusCode == 429 { rateLimited.withLock { $0 }?(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10)) }
         switch http.statusCode {
         case 200..<300: return (data, http)
         case 401: throw RelayError.unauthorized

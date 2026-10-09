@@ -16,6 +16,7 @@ extension SyncEngine {
             continuation.onTermination = { _ in monitor.cancel() }
             monitor.start(queue: DispatchQueue(label: "SyncEngine.path"))
         }
+        client.onRateLimited { [weak self] delay in Task { await self?.coolDown(for: delay) } }
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 var satisfied = true
@@ -24,7 +25,6 @@ extension SyncEngine {
                     satisfied = now
                 }
             }
-            group.addTask { for await delay in self.client.rateLimits { await self.coolDown(for: delay) } }
             group.addTask { await self.maintain() }
             if let chat { group.addTask { await chat.run() } }
         }
@@ -35,7 +35,7 @@ extension SyncEngine {
             if connection == .disconnected { wake() }
             return
         }
-        guard !resending else { return }
+        guard !resending, rehelloEpoch != epoch else { return }
         resending = true
         defer { resending = false }
         try? await hello()
@@ -48,6 +48,23 @@ extension SyncEngine {
     func coolDown(for delay: Duration) {
         let until = timing.now() + delay
         if cooldownUntil.map({ $0 < until }) ?? true { cooldownUntil = until }
+    }
+
+    // The server drops any message over its rate limit without saying which, so the handshake is redone once the cooldown ends.
+    func rehandshake() {
+        guard rehelloEpoch != epoch else { return }
+        let mine = epoch
+        rehelloEpoch = mine
+        Task {
+            await self.coolingOff()
+            await self.rehello(mine)
+        }
+    }
+
+    private func rehello(_ mine: Int) async {
+        if rehelloEpoch == mine { rehelloEpoch = nil }
+        guard epoch == mine, !resending, connection == .handshaking || connection == .online else { return }
+        try? await hello()
     }
 
     func send(_ message: SyncOutbound) async throws {
@@ -89,6 +106,7 @@ extension SyncEngine {
     private func connect() async throws {
         let transport = makeTransport()
         self.transport = transport
+        epoch += 1
         connection = .connecting
         status = .syncing
         try await transport.connect()

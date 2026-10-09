@@ -22,8 +22,10 @@ extension SyncEngine {
             if let chat { Task { await chat.transferRequested(transfer) } }
         case let .location(update):
             companionHandler?(update)
-        case let .error(code, retryAfter, _):
-            if code == "RATE_LIMITED" { coolDown(for: .seconds(retryAfter ?? 10)) }
+        case let .error(code, retryAfter, msgId):
+            guard code == "RATE_LIMITED" else { break }
+            coolDown(for: .seconds(retryAfter ?? 10))
+            if msgId == nil { rehandshake() }
         }
     }
 
