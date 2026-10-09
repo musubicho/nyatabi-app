@@ -48,7 +48,7 @@ struct ReceiptPreview: View {
                 let decoded = pages.compactMap(UIImage.init(data:))
                 guard !decoded.isEmpty, decoded.count == pages.count else { throw AgentStoreError.invalidMessage }
                 images = decoded
-            } catch { self.error = error.localizedDescription }
+            } catch { self.error = NetworkFailure.message(error) }
         }
     }
 }
@@ -82,7 +82,7 @@ struct ExpenseReceiptSection: View {
             _error = State(initialValue: nil)
         } catch {
             _receipts = State(initialValue: [])
-            _error = State(initialValue: error.localizedDescription)
+            _error = State(initialValue: NetworkFailure.message(error))
         }
     }
 

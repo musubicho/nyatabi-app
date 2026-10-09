@@ -1,3 +1,4 @@
+import LedgerPersistence
 import SwiftUI
 
 struct WelcomeView: View {
@@ -105,7 +106,7 @@ struct WelcomeView: View {
             picked = choice
             nameFocused = false
         } catch {
-            self.error = error.localizedDescription
+            self.error = NetworkFailure.message(error)
         }
     }
 }

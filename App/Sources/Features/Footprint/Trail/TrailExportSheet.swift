@@ -1,3 +1,4 @@
+import LedgerPersistence
 import LedgerDomain
 import SwiftUI
 import UIKit
@@ -240,7 +241,7 @@ struct TrailExportSheet: View {
                 }.value
                 exported = ExportedFile(url: url)
             } catch {
-                failed = error.localizedDescription
+                failed = NetworkFailure.message(error)
             }
         }
     }

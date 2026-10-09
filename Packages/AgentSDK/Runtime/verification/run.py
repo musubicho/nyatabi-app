@@ -80,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
                 for event in events: write(f'event: {event["type"]}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n')
                 return
             if self.path.startswith('/slow'):
-                chunk({'content': 'waiting'})
+                chunk({'content': 'waiting<next/>'})
                 time.sleep(1)
                 chunk({'content': 'LATE'})
                 chunk({}, 'stop')
@@ -105,6 +105,7 @@ try:
     binary = RUNTIME / 'dist' / ('verify-ios' if ios else 'verify-mac')
     subprocess.run(['xcrun', '--sdk', sdk_name, 'swiftc', '-swift-version', '6', '-parse-as-library',
                     '-sdk', sdk, '-target', 'arm64-apple-ios26.0-simulator' if ios else 'arm64-apple-macosx26.0',
+                    str(ROOT / 'Packages/AgentSDK/Sources/AppDiagnostics/NetworkDiagnostics.swift'),
                     *[str(p) for p in sorted((ROOT / 'Packages/AgentSDK/Sources/AgentClient').glob('*.swift'))],
                     str(RUNTIME / 'verification/SDKProbe.swift'),
                     str(RUNTIME / 'verification/Probe.swift'), '-o', str(binary)], check=True)

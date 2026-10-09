@@ -271,7 +271,7 @@ struct PlanFormView: View {
         Task { @MainActor in
             defer { saving = false }
             do { try await onSave(makeDraft(), place, endPlace) }
-            catch { self.error = error.localizedDescription }
+            catch { self.error = NetworkFailure.message(error) }
         }
     }
 

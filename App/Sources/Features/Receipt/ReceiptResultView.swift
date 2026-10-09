@@ -240,7 +240,7 @@ final class ReceiptResultView: UIView {
                          onSelectPlan: { _ in }, onSelectPlace: { _ in }, onZoom: { [weak self] in self?.onZoom() }, onEdit: nil, onRevise: nil)
             return expense
         case .expense(.failure(let error)), .booking(.failure(let error), _):
-            notice.show(title: error.localizedDescription, primary: revise)
+            notice.show(title: NetworkFailure.message(error), primary: revise)
             return notice
         case .booking(.success(let proposal), let payment):
             booking.show(proposal, payment: payment, myName: state.myName, onRevise: canAct ? { [weak self] in self?.onRevise() } : nil)

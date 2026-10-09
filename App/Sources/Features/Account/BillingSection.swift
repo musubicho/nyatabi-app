@@ -28,9 +28,11 @@ struct BillingSection: View {
                 }
                 LabeledContent("Active ledgers you created", value: model.isPro ? String(localized: "\(ledgerCount) · unlimited") : String(localized: "\(ledgerCount) of 2"))
                 if showsCloudUsage {
-                LabeledContent(status.plan == .pro ? "Photo recognitions left this period" : "Photo recognitions left today", value: String(localized: "\(status.images.remaining) of \(status.images.limit)"))
+                LabeledContent(status.plan == .pro ? "Photo recognitions left this period" : "Photo recognitions left today", value: status.images.limit == 9_007_199_254_740_991 ? String(localized: "Unlimited") : String(localized: "\(status.images.remaining) of \(status.images.limit)"))
+                if status.images.limit != 9_007_199_254_740_991 {
                 Text("Resets \(status.images.resetsAt.formatted(.dateTime.month().day().hour().minute()))")
                     .font(.footnote).foregroundStyle(.secondary)
+                }
                 Button { purchase = .images; showsStore = true } label: {
                     TileRow(String(localized: "Buy More Recognitions"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "viewfinder", color: .kin, chevron: true) {
                         Text("\(status.imageCredits) photos").monospacedDigit()
@@ -54,14 +56,36 @@ struct BillingSection: View {
                     }
                 }
                 }
-            } else {
+            } else if !model.refreshFailed {
                 ProgressView().frame(maxWidth: .infinity)
+            }
+            if model.refreshFailed {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Text("Couldn't update subscription information").font(.subheadline.weight(.medium))
+                    if let message = model.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                    if model.status != nil {
+                        Text("Showing previously updated information.").font(.footnote).foregroundStyle(.secondary)
+                        if let date = model.lastUpdated {
+                            Text("Last updated \(date.formatted(date: .abbreviated, time: .shortened))")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button { Task { await model.refresh() } } label: {
+                        HStack {
+                            Text("Retry")
+                            if model.refreshing { ProgressView() }
+                        }
+                    }
+                    .disabled(model.refreshing)
+                    .accessibilityIdentifier("billing-retry")
+                }
+                .accessibilityIdentifier("billing-refresh-error")
             }
             if showsCloudUsage { Button(action: onShowMemory) { TileRow(String(localized: "Saved Memories"), symbol: "bookmark", color: .kin, chevron: true) } }
         } header: {
             if showsHeader { Text("Nyatabi Pro") }
         } footer: {
-            if let message = model.message { Text(message).foregroundStyle(.red) }
+            if let message = model.message, !model.refreshFailed { Text(message).foregroundStyle(.red) }
             else if showsCloudUsage { Text("Photo recognition and chat AI are counted separately. Chats run in the cloud and keep going after you leave the app.") }
             else { Text("LobeHub photos and chats use your LobeHub quota; ledgers and export use your Nyatabi plan.") }
         }

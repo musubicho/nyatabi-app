@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerDomain
 import Network
@@ -29,8 +30,11 @@ final class NearbyChannel: NSObject {
         var inviterName: String
     }
 
-    enum ChannelError: Error {
+    enum ChannelError: LocalizedError {
         case notConnected
+        var errorDescription: String? {
+            String(localized: "Couldn't connect to a nearby iPhone. Keep the phones nearby, check local network access in Settings, and try again.")
+        }
     }
 
     static let serviceType = "_nyatabi-join._tcp"
@@ -46,6 +50,7 @@ final class NearbyChannel: NSObject {
     #endif
     private(set) var peers: [Peer] = []
     var offer: Offer?
+    private(set) var message: String?
     @ObservationIgnored var onTouch: ((String) -> Void)?
 
     @ObservationIgnored private let role: Role
@@ -79,6 +84,16 @@ final class NearbyChannel: NSObject {
         case .inviter: startBrowsing()
         case .joiner: startListening()
         }
+    }
+
+    func retry() {
+        message = nil
+        resume()
+    }
+
+    private func fail(_ error: Error) {
+        message = ChannelError.notConnected.errorDescription
+        Task { await NetworkDiagnostics.shared.record(.init("nearby"), phase: "failed", error: error) }
     }
 
     func stop() {
@@ -123,6 +138,16 @@ final class NearbyChannel: NSObject {
                 self.browsed(results)
             }
         }
+        browser.stateUpdateHandler = { [weak self, weak browser] state in
+            MainActor.assumeIsolated {
+                guard let self, let browser, self.browser === browser else { return }
+                switch state {
+                case .failed(let error), .waiting(let error): self.fail(error)
+                case .ready: self.message = nil
+                default: break
+                }
+            }
+        }
         browser.start(queue: .main)
         self.browser = browser
     }
@@ -158,12 +183,25 @@ final class NearbyChannel: NSObject {
     }
 
     private func startListening() {
-        guard let identity = Self.identity, let listener = try? NWListener(using: Self.parameters(identity: identity)) else { return }
+        guard let identity = Self.identity else { fail(ChannelError.notConnected); return }
+        let listener: NWListener
+        do { listener = try NWListener(using: Self.parameters(identity: identity)) }
+        catch { fail(error); return }
         listener.service = NWListener.Service(name: UUID().uuidString, type: Self.serviceType, txtRecord: NWTXTRecord(["name": displayName]))
         listener.newConnectionHandler = { [weak self, weak listener] connection in
             MainActor.assumeIsolated {
                 guard let self, let listener, self.listener === listener else { connection.cancel(); return }
                 self.accepted(connection)
+            }
+        }
+        listener.stateUpdateHandler = { [weak self, weak listener] state in
+            MainActor.assumeIsolated {
+                guard let self, let listener, self.listener === listener else { return }
+                switch state {
+                case .failed(let error), .waiting(let error): self.fail(error)
+                case .ready: self.message = nil
+                default: break
+                }
             }
         }
         listener.start(queue: .main)
@@ -187,11 +225,13 @@ final class NearbyChannel: NSObject {
         guard connections[id] === connection else { return }
         switch state {
         case .ready:
+            message = nil
             if let index = peers.firstIndex(where: { $0.id == id }) { peers[index].connected = true }
             receive(on: connection, id: id)
             if case let .joiner(deviceId) = role { try? send(["kind": "hello", "device": deviceId.description], to: id) }
             startRanging(id)
-        case .waiting, .failed:
+        case .waiting(let error), .failed(let error):
+            fail(error)
             connection.cancel()
             connections.removeValue(forKey: id)
             ranging.removeValue(forKey: id)?.invalidate()
@@ -213,17 +253,25 @@ final class NearbyChannel: NSObject {
         let body = try JSONEncoder().encode(message)
         var frame = withUnsafeBytes(of: UInt32(body.count).bigEndian) { Data($0) }
         frame.append(body)
-        connection.send(content: frame, completion: .contentProcessed { _ in })
+        connection.send(content: frame, completion: .contentProcessed { [weak self] error in
+            guard let error else { return }
+            Task { @MainActor in
+                self?.releaseInvite(for: peer)
+                self?.fail(error)
+            }
+        })
     }
 
     private func receive(on connection: NWConnection, id: String) {
         connection.receive(minimumIncompleteLength: 4, maximumLength: 4) { header, _, _, error in
             MainActor.assumeIsolated {
+                if let error { self.fail(error) }
                 guard self.connections[id] === connection, error == nil, let header, header.count == 4 else { return }
                 let length = Int(header.reduce(0) { $0 << 8 | UInt32($1) })
                 guard length > 0, length <= 64 * 1024 else { return connection.cancel() }
                 connection.receive(minimumIncompleteLength: length, maximumLength: length) { body, _, _, error in
                     MainActor.assumeIsolated {
+                        if let error { self.fail(error) }
                         guard self.connections[id] === connection, error == nil, let body else { return }
                         self.received(body, from: id)
                         self.receive(on: connection, id: id)

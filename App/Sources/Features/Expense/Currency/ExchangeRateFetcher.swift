@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 
 enum ExchangeRateFetcher {
@@ -38,7 +39,7 @@ enum ExchangeRateFetcher {
             URLQueryItem(name: "symbols", value: currencies.joined(separator: ",")),
         ]
         let request = URLRequest(url: components.url!, timeoutInterval: 12)
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await NetworkDiagnostics.data(for: request, session: session, operation: "exchangeRates")
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { throw FetchError.unsupportedBase(settlement) }
         guard status == 200 else { throw FetchError.http(status) }

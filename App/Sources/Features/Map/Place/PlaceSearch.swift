@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import GRDB
 import LedgerDomain
@@ -45,8 +46,11 @@ enum PlaceSearch {
         }
         logger.debug("search query=\(query, privacy: .private) region=\(region.map { "\($0.center.latitude),\($0.center.longitude) span=\($0.span.latitudeDelta)x\($0.span.longitudeDelta)" } ?? "none", privacy: .private)")
 
+        let trace = NetworkDiagnostics.Request("maps.search")
+        await NetworkDiagnostics.shared.record(trace, phase: "started")
         do {
             let response = try await MKLocalSearch(request: request).start()
+            await NetworkDiagnostics.shared.record(trace, phase: "completed")
             // A trip abroad never matches a same-named shop in another time zone (usually the phone's home city).
             let local = response.mapItems.filter { item in
                 guard let zone = trip.timeZone, let itemZone = item.timeZone else { return true }
@@ -58,8 +62,10 @@ enum PlaceSearch {
             logger.debug("search query=\(query, privacy: .public) mapItems=\(response.mapItems.count) ranked=\(ranked.count)")
             if !ranked.isEmpty { return ranked }
         } catch let error as MKError where error.code == .placemarkNotFound {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
             logger.info("search no results query=\(query, privacy: .public) error=\(error as NSError, privacy: .public)")
         } catch {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
             logger.error("search failed query=\(query, privacy: .public) error=\(error as NSError, privacy: .public)")
             return []
         }
@@ -116,7 +122,16 @@ enum PlaceSearch {
 
     private static func geocode(_ text: String?) async -> MKMapItem? {
         guard let text, !text.trimmingCharacters(in: .whitespaces).isEmpty, let request = MKGeocodingRequest(addressString: text) else { return nil }
-        return try? await request.mapItems.first
+        let trace = NetworkDiagnostics.Request("maps.geocode")
+        await NetworkDiagnostics.shared.record(trace, phase: "started")
+        do {
+            let result = try await request.mapItems.first
+            await NetworkDiagnostics.shared.record(trace, phase: "completed")
+            return result
+        } catch {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
+            return nil
+        }
     }
 
     private static func addressCandidate(_ item: MKMapItem, hint: PlaceHint) -> Candidate {

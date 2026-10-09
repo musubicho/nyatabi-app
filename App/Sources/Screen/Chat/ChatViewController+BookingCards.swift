@@ -42,7 +42,7 @@ extension ChatViewController {
             } catch PlanError.notFound {
                 cardErrors[message.id] = String(localized: "The plans have changed. Please send it again.")
             } catch {
-                cardErrors[message.id] = error.localizedDescription
+                cardErrors[message.id] = NetworkFailure.message(error)
             }
             refreshPlaceRow(for: message.id)
         }

@@ -1,4 +1,5 @@
 import Foundation
+import AppDiagnostics
 import LedgerDomain
 
 public enum SyncEvent: Hashable, Sendable {
@@ -87,9 +88,14 @@ extension RelayClient {
     public func events() -> AsyncThrowingStream<SyncEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
+                var trace: NetworkDiagnostics.Request?
                 do {
                     let request = try await eventsRequest()
+                    let connection = NetworkDiagnostics.Request("sync.events", request: request)
+                    trace = connection
+                    await NetworkDiagnostics.shared.record(connection, phase: "started")
                     let (bytes, response) = try await session.bytes(for: request)
+                    await NetworkDiagnostics.shared.record(connection, phase: "headers", response: response)
                     switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
                     case 200: break
                     case 401:
@@ -101,10 +107,14 @@ extension RelayClient {
                     for try await line in bytes.lines {
                         if let event = parser.feed(line) { continuation.yield(event) }
                     }
+                    await NetworkDiagnostics.shared.record(connection, phase: "completed")
                     continuation.finish()
-                } catch is URLError {
-                    continuation.finish(throwing: RelayError.offline)
+                } catch let error as URLError {
+                    if let trace { await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error) }
+                    if error.code == .cancelled { continuation.finish(); return }
+                    continuation.finish(throwing: error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue))
                 } catch {
+                    if let trace { await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error) }
                     continuation.finish(throwing: error)
                 }
             }

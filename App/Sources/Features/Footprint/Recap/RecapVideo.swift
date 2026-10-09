@@ -1,3 +1,4 @@
+import AppDiagnostics
 import LedgerDomain
 import LedgerPersistence
 import MapKit
@@ -89,7 +90,7 @@ extension RecapVideo {
                 if let known = trip.placeName(latitude, longitude) ?? geocoded[key] {
                     row.append(known)
                 } else if let request = MKReverseGeocodingRequest(location: CLLocation(latitude: latitude, longitude: longitude)),
-                          let item = try? await request.mapItems.first, let name = item.name ?? item.addressRepresentations?.cityName {
+                          let item = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems.first }), let name = item.name ?? item.addressRepresentations?.cityName {
                     geocoded[key] = name
                     row.append(name)
                 } else {

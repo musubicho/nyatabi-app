@@ -159,7 +159,7 @@ final class ReceiptResultViewController: UIViewController {
             state.placeRow = place.map { .fixed(name: [$0.name, $0.branch].compactMap { $0 }.joined(separator: " "), subtitle: $0.address) }
             return .recorded(preview)
         } catch {
-            return .notice(error.localizedDescription)
+            return .notice(NetworkFailure.message(error))
         }
     }
 
@@ -216,7 +216,7 @@ final class ReceiptResultViewController: UIViewController {
                 render()
             } catch {
                 starting = false
-                let alert = UIAlertController(title: String(localized: "Receipt saved but can't be read right now"), message: error.localizedDescription, preferredStyle: .alert)
+                let alert = UIAlertController(title: String(localized: "Receipt saved but can't be read right now"), message: NetworkFailure.message(error), preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: String(localized: "Try Later"), style: .cancel))
                 alert.addLocalAISettings(from: self)
                 present(alert, animated: true)
@@ -253,7 +253,7 @@ final class ReceiptResultViewController: UIViewController {
             } catch PlanError.notFound {
                 fail(message: String(localized: "The plans have changed. Please send it again."))
             } catch {
-                fail(message: error.localizedDescription)
+                fail(message: NetworkFailure.message(error))
             }
         }
     }
@@ -270,7 +270,7 @@ final class ReceiptResultViewController: UIViewController {
             }
             writeExpense(draft, cardId: card.id)
         } catch {
-            fail(message: error.localizedDescription)
+            fail(message: NetworkFailure.message(error))
         }
     }
 

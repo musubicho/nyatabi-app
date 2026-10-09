@@ -70,7 +70,7 @@ struct ClaimParticipantView: View {
         do {
             onDone(try action())
         } catch {
-            self.error = error.localizedDescription
+            self.error = NetworkFailure.message(error)
         }
     }
 }

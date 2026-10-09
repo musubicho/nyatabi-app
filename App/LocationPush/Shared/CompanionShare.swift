@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import Security
 
@@ -85,7 +86,7 @@ enum CompanionShare {
         let body: [String: Any] = ["latitude": latitude, "longitude": longitude, "accuracy": accuracy,
                                    "at": at.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        let status = (try? await URLSession.shared.data(for: request))?.1 as? HTTPURLResponse
+        let status = (try? await NetworkDiagnostics.data(for: request, session: .shared, operation: "locationPush.upload"))?.1 as? HTTPURLResponse
         return status?.statusCode == 204
     }
 }

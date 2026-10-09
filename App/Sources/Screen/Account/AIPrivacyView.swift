@@ -1,3 +1,4 @@
+import LedgerPersistence
 import SwiftUI
 import UIKit
 
@@ -25,7 +26,7 @@ struct AIPrivacyView: View {
                             busy = true
                             Task {
                                 do { try await onAllow(); await refresh() }
-                                catch { message = error.localizedDescription }
+                                catch { message = NetworkFailure.message(error) }
                                 busy = false
                             }
                         }.accessibilityIdentifier("privacy-ai-allow")
@@ -49,7 +50,7 @@ struct AIPrivacyView: View {
                         busy = true
                         Task {
                             do { try await AIPrivacy.shared.revoke(); await refresh() }
-                            catch { message = error.localizedDescription }
+                            catch { message = NetworkFailure.message(error) }
                             busy = false
                         }
                     }.accessibilityIdentifier("privacy-ai-revoke")
@@ -70,14 +71,14 @@ struct AIPrivacyView: View {
         busy = true
         Task {
             do { try await AccountModel.shared.setCloudSync(enabled); message = nil }
-            catch { message = error.localizedDescription }
+            catch { message = NetworkFailure.message(error) }
             busy = false
         }
     }
 
     private func refresh() async {
         do { disclosure = try await AIPrivacy.shared.disclosure(); message = nil }
-        catch { message = error.localizedDescription }
+        catch { message = NetworkFailure.message(error) }
     }
 }
 

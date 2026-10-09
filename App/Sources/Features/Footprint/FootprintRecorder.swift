@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CoreLocation
 import GRDB
 import LedgerDomain
@@ -255,7 +256,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         }
         guard let request = MKReverseGeocodingRequest(location: location) else { return nil }
         request.preferredLocale = Locale(identifier: "en_US")
-        guard let address = try? await request.mapItems.first?.addressRepresentations,
+        guard let address = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems.first?.addressRepresentations }),
               let city = address.cityName, let country = address.region?.identifier else { return nil }
         return (city, country)
     }

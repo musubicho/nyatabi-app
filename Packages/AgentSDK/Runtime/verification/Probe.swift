@@ -41,8 +41,8 @@ private actor Evidence {
             try await Task.sleep(for: .milliseconds(5))
             return try json(["content": [["type": "text", "text": "pending_confirmation 東京"]], "details": ["proposalId": "p1"]])
         case "event":
-            if object["type"] as? String == "text" {
-                text += object["delta"] as? String ?? ""
+            if object["type"] as? String == "segment" {
+                text += object["text"] as? String ?? ""
                 if cancelOnText { runtime?.abort(id: object["runId"] as! String) }
             }
         default: preconditionFailure("Unknown bridge operation")

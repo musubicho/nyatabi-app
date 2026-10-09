@@ -28,6 +28,7 @@ final class FakeRelay: @unchecked Sendable {
     var subscriptions: [String: String] = [:]
     var sandboxPurchaseSkipped = false
     var offline = false
+    var transportError: URLError.Code?
     var rejectedIds: Set<String> = []
     var forcedPushStatus: Int?
     var requests: [String] = []
@@ -86,6 +87,7 @@ final class FakeRelay: @unchecked Sendable {
         try lock.withLock {
             requests.append("\(request.httpMethod ?? "GET") \(request.url!.path)")
             if offline { throw URLError(.notConnectedToInternet) }
+            if let transportError { throw URLError(transportError) }
             let parts = request.url!.path.split(separator: "/").map(String.init)
             let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
             let method = request.httpMethod ?? "GET"

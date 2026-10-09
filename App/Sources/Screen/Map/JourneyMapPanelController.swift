@@ -309,7 +309,7 @@ final class JourneyMapPanelController: UIViewController {
     }
 
     private func perform(_ action: () throws -> Void) {
-        do { try action(); actionError = nil } catch { actionError = error.localizedDescription }
+        do { try action(); actionError = nil } catch { actionError = NetworkFailure.message(error) }
         setNeedsUpdateProperties()
     }
 }

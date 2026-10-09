@@ -1,3 +1,4 @@
+import LedgerPersistence
 import LedgerDomain
 import Observation
 import UIKit
@@ -94,7 +95,7 @@ final class RecapStudio {
             } catch is CancellationError {
                 phase = .editing
             } catch {
-                phase = .failed(error.localizedDescription)
+                phase = .failed(NetworkFailure.message(error))
             }
         }
     }

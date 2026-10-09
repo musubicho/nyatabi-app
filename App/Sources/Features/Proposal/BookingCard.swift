@@ -77,7 +77,7 @@ final class BookingCardContentView: ChatCardContentView<BookingCardConfiguration
         case .success(let proposal):
             render(proposal)
         case .failure(let error):
-            fill(headerSlot, key: "failure-\(error.localizedDescription)") { ChatCardParts.warning(error.localizedDescription) }
+            fill(headerSlot, key: "failure-\(NetworkFailure.message(error))") { ChatCardParts.warning(NetworkFailure.message(error)) }
             rows.isHidden = true
             fill(errorSlot, key: nil) { UIView() }
             fill(footerSlot, key: nil) { UIView() }
@@ -100,7 +100,7 @@ final class BookingCardContentView: ChatCardContentView<BookingCardConfiguration
             fill(paymentWarningSlot, key: nil) { UIView() }
         case .failure(let error):
             paymentRow.isHidden = true
-            fill(paymentWarningSlot, key: error.localizedDescription) { ChatCardParts.warning(error.localizedDescription) }
+            fill(paymentWarningSlot, key: NetworkFailure.message(error)) { ChatCardParts.warning(NetworkFailure.message(error)) }
         case nil:
             paymentRow.isHidden = true
             fill(paymentWarningSlot, key: nil) { UIView() }

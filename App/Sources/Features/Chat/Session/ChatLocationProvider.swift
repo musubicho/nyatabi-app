@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CoreLocation
 import LedgerDomain
 import MapKit
@@ -97,8 +98,11 @@ final class ChatLocationProvider: NSObject, @preconcurrency CLLocationManagerDel
             search.cancel()
         }
         defer { timeout.cancel() }
+        let trace = NetworkDiagnostics.Request("maps.nearby")
+        await NetworkDiagnostics.shared.record(trace, phase: "started")
         do {
             let response = try await search.start()
+            await NetworkDiagnostics.shared.record(trace, phase: "completed")
             result.nearbyPlaces = response.mapItems.compactMap { item -> UserLocationContext.Place? in
                 guard let name = item.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
                 let coordinate = item.location.coordinate
@@ -118,6 +122,7 @@ final class ChatLocationProvider: NSObject, @preconcurrency CLLocationManagerDel
             result.radiusM = radius
             result.fetchedAt = Date().timeIntervalSince1970 * 1000
         } catch {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
             let error = error as NSError
             Logger(subsystem: "dev.innei.musubicho", category: "location").notice("Nearby lookup failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
         }

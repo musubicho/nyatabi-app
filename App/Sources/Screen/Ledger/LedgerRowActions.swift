@@ -46,7 +46,7 @@ extension LedgerViewController {
         do {
             try AppServices.store.deleteExpense(id: id)
         } catch {
-            let alert = UIAlertController(title: String(localized: "Couldn't delete"), message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: String(localized: "Couldn't delete"), message: NetworkFailure.message(error), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             present(alert, animated: true)
             return

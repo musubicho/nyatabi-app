@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CryptoKit
 import Foundation
 import GRDB
@@ -225,7 +226,10 @@ final class BackupModel: NSObject {
                         phase = percent.map { $0 > 0 && $0 < 1 } == true ? String(localized: "Uploading backup") : String(localized: "Waiting for iCloud upload…")
                         progress = percent.flatMap { $0 > 0 && $0 < 1 ? $0 : nil }
                     }
-                } catch { message = error.localizedDescription }
+                } catch {
+                    await NetworkDiagnostics.shared.record(.init("icloud.upload"), phase: "failed", error: error)
+                    message = NetworkFailure.message(error)
+                }
             }
             if saved.pending != nil, poll == nil {
                 poll = Task { [weak self] in
@@ -240,7 +244,7 @@ final class BackupModel: NSObject {
 
     func setAutomatic(_ enabled: Bool) {
         if enabled {
-            do { try authorize() } catch { message = error.localizedDescription; return }
+            do { try authorize() } catch { message = NetworkFailure.message(error); return }
         }
         saved.automatic = enabled
         persist()
@@ -291,9 +295,17 @@ final class BackupModel: NSObject {
                 progress = nil
                 if !waitingToUpload { phase = nil }
             }
-            do { try await work() }
-            catch is CancellationError {}
-            catch { message = error.localizedDescription }
+            let trace = NetworkDiagnostics.Request("icloud.backup")
+            await NetworkDiagnostics.shared.record(trace, phase: "started")
+            do {
+                try await work()
+                await NetworkDiagnostics.shared.record(trace, phase: "completed")
+            } catch is CancellationError {
+                await NetworkDiagnostics.shared.record(trace, phase: "cancelled")
+            } catch {
+                await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
+                message = NetworkFailure.message(error)
+            }
         }
     }
     private func background<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {
@@ -393,7 +405,7 @@ final class BackupModel: NSObject {
             defer { self.discardPrepared(); Task { await self.start() } }
             do { try await AppServices.installBackup(prepared: prepared.url, accountId: prepared.account) }
             catch {
-                Toast.show(error.localizedDescription, style: .failure)
+                Toast.show(NetworkFailure.message(error), style: .failure)
                 throw error
             }
         }
@@ -432,7 +444,7 @@ final class BackupModel: NSObject {
                 guard let manifest = item.manifest, manifest.deviceId == deviceId else { continue }
                 let url = item.url
                 if try await background({ try BackupCloudFiles.uploaded(url, manifest: manifest) }) { successful.append(item) }
-            } catch { message = error.localizedDescription; return }
+            } catch { message = NetworkFailure.message(error); return }
         }
         let excess = Set(BackupArchive.excessBackups(successful.compactMap(\.manifest), deviceId: deviceId))
         for item in successful where item.manifest.map({ excess.contains($0.id) }) == true {
@@ -440,7 +452,7 @@ final class BackupModel: NSObject {
             do {
                 try await background { try BackupCloudFiles.coordinated(item.url, deleting: true) { try FileManager.default.removeItem(at: $0) } }
                 items.removeAll { $0.url == item.url }
-            } catch { message = error.localizedDescription; return }
+            } catch { message = NetworkFailure.message(error); return }
         }
     }
 }

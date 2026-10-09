@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -87,7 +88,7 @@ enum AppleMapsLink {
             configuration.timeoutIntervalForResource = 12
             let session = URLSession(configuration: configuration, delegate: MapsRedirectStopper(), delegateQueue: nil)
             defer { session.invalidateAndCancel() }
-            let (_, response) = try await session.data(from: url)
+            let (_, response) = try await NetworkDiagnostics.data(for: URLRequest(url: url), session: session, operation: "maps.resolveLink")
             guard let response = response as? HTTPURLResponse, [301, 302, 303, 307, 308].contains(response.statusCode),
                   let location = response.value(forHTTPHeaderField: "Location"), let expanded = URL(string: location, relativeTo: url)?.absoluteURL,
                   case .place(let result) = try parse(expanded) else { throw Failure.unavailable }
@@ -99,7 +100,7 @@ enum AppleMapsLink {
             var name = place.name
             var address = place.address
             if name == nil {
-                let item = try? await MKReverseGeocodingRequest(location: CLLocation(latitude: latitude, longitude: longitude))?.mapItems.first
+                let item = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await MKReverseGeocodingRequest(location: CLLocation(latitude: latitude, longitude: longitude))?.mapItems.first })
                 name = item?.name
                 address = address ?? item?.address?.fullAddress
             }
@@ -112,7 +113,7 @@ enum AppleMapsLink {
         if let raw = place.identifier, let identifier = MKMapItem.Identifier(rawValue: raw) {
             items = [try await MKMapItemRequest(mapItemIdentifier: identifier).mapItem]
         } else if let address = place.address, let request = MKGeocodingRequest(addressString: address) {
-            items = try await request.mapItems
+            items = try await NetworkDiagnostics.measure("maps.geocode") { try await request.mapItems }
         } else {
             throw Failure.unavailable
         }

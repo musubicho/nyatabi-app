@@ -23,7 +23,11 @@ struct JoinNearbyView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Spacing.xl)
-            ProgressView()
+            if let message = channel.message {
+                Text(message).font(.footnote).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).padding(.horizontal, Spacing.xl)
+                Button("Retry") { channel.retry() }
+            } else { ProgressView() }
             Spacer()
         }
         .frame(maxWidth: .infinity)

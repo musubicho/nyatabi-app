@@ -134,7 +134,7 @@ struct StoragePhotosView: View {
             error = nil
             selected = []
         } catch {
-            self.error = error.localizedDescription
+            self.error = NetworkFailure.message(error)
         }
         await load()
     }

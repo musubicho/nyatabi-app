@@ -1,3 +1,4 @@
+import AppDiagnostics
 import AgentClient
 import Foundation
 import GRDB
@@ -167,106 +168,117 @@ final class DeviceRunner: AgentRunner {
         stopReason = nil
         replyTask = ReplyBackgroundTask.begin(title: scope.ledger?.name ?? String(localized: "Home chat")) { [weak self] in self?.stop() }
         task = Task { [self, store, conversation, scope, requestLocation, cloud] in
-            let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
-            defer { AIPrivacy.shared.unregister(permission) }
-            var status: AgentRunStatus = .failed
-            var errorText: String?
-            do {
-                let ports: HarnessSession.Ports = { target, method, arguments in
-                    if target == "location", method == "request" {
-                        return try JSONEncoder().encode(await requestLocation())
+            await NetworkDiagnostics.$operationID.withValue(runId.description) {
+                let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
+                defer { AIPrivacy.shared.unregister(permission) }
+                var status: AgentRunStatus = .failed
+                var errorText: String?
+                do {
+                    let ports: HarnessSession.Ports = { target, method, arguments in
+                        try await NetworkDiagnostics.$operationID.withValue(runId.description) {
+                            if target == "location", method == "request" {
+                                return try JSONEncoder().encode(await requestLocation())
+                            }
+                            if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId, ledgerId: scope.ledger?.id) {
+                                return answer
+                            }
+                            return try store.harnessCall(target: target, method: method, arguments: arguments)
+                        }
                     }
-                    if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId, ledgerId: scope.ledger?.id) {
-                        return answer
+                    let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in
+                        guard let self else { throw CancellationError() }
+                        switch event {
+                        case .agent(let agentEvent): try await self.handleEvent(agentEvent)
+                        case .compaction(let started): await self.setCompacting(started)
+                        case .memoryUsed(let memories): await cloud?.memoriesUsed(memories)
+                        case .retrying: await self.setReconnecting(true)
+                        case .ledgerDraft, .planDraft: break
+                        }
                     }
-                    return try store.harnessCall(target: target, method: method, arguments: arguments)
-                }
-                let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in
-                    guard let self else { throw CancellationError() }
-                    switch event {
-                    case .agent(let agentEvent): try await self.handleEvent(agentEvent)
-                    case .compaction(let started): await self.setCompacting(started)
-                    case .memoryUsed(let memories): await cloud?.memoriesUsed(memories)
-                    case .retrying: await self.setReconnecting(true)
-                    case .ledgerDraft, .planDraft: break
+                    let onUsage: @Sendable (HarnessUsage) async -> Void = { record in
+                        guard DeveloperMode.isEnabled else { return }
+                        try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
+                                               cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
+                                               requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
+                                               requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
+                                               costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
+                                               prompt: record.prompt.map(UsagePrompt.withoutSystem))
+                    }
+                    let runtime: HarnessSession
+                    if let cloud {
+                        runtime = try await cloud.session(runId: runId, conversationId: conversation.id, turnId: prepared.run.userMessageId, ports: ports,
+                                                          onUsage: onUsage, onEvent: onEvent)
+                    } else {
+                        let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
+                        runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: ports,
+                                                     onUsage: onUsage, onEvent: onEvent)
+                    }
+                    self.runtime = runtime
+                    let location = recover ? nil : await ChatLocationProvider.shared.automatic()
+                    try Task.checkCancellation()
+                    let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
+                                                           scope: harnessScope, recover: recover,
+                                                           environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
+                                                           location: try location.map { try JSONEncoder().encode($0) })
+                    switch result {
+                    case .complete: status = .complete
+                    case .aborted: status = .aborted
+                    case .failed(let message): errorText = message
+                    }
+                } catch is CancellationError {
+                    status = .aborted
+                } catch {
+                    switch error {
+                    case RelayError.network(let code): errorText = "transportError:\(code)"
+                    case RelayError.offline: errorText = "transportError:-1009"
+                    case let error as NetworkFailure: errorText = "transportError:\(error.code)"
+                    case let error as URLError: errorText = "transportError:\(error.code.rawValue)"
+                    case RelayError.unauthorized: errorText = "unauthorized"
+                    default: errorText = NetworkFailure.message(error)
                     }
                 }
-                let onUsage: @Sendable (HarnessUsage) async -> Void = { record in
-                    guard DeveloperMode.isEnabled else { return }
-                    try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
-                                           cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
-                                           requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
-                                           requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
-                                           costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
-                                           prompt: record.prompt.map(UsagePrompt.withoutSystem))
+                await runtime?.close()
+                runtime = nil
+                if handingOff {
+                    replyTask?.finish(success: true)
+                    replyTask = nil
+                    currentRunId = nil; currentRun = nil; task = nil
+                    activeTextId = nil; activeText = ""; toolName = nil; compacting = false; reconnecting = false
+                    onToolDraft?(nil)
+                    return
                 }
-                let runtime: HarnessSession
-                if let cloud {
-                    runtime = try await cloud.session(runId: runId, conversationId: conversation.id, turnId: prepared.run.userMessageId, ports: ports,
-                                                      onUsage: onUsage, onEvent: onEvent)
-                } else {
-                    let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
-                    runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: ports,
-                                                 onUsage: onUsage, onEvent: onEvent)
+                if let stopReason {
+                    status = .failed
+                    errorText = stopReason
                 }
-                self.runtime = runtime
-                let location = recover ? nil : await ChatLocationProvider.shared.automatic()
-                try Task.checkCancellation()
-                let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
-                                                       scope: harnessScope, recover: recover,
-                                                       environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
-                                                       location: try location.map { try JSONEncoder().encode($0) })
-                switch result {
-                case .complete: status = .complete
-                case .aborted: status = .aborted
-                case .failed(let message): errorText = message
+                if let cloud, let text = errorText { errorText = cloud.failure(text) }
+                LocalAgent.recover(from: errorText)
+                do {
+                    try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
+                } catch {
+                    try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
+                                              error: NetworkFailure.message(error))
+                    report(String(localized: "Couldn't save this reply: \(NetworkFailure.message(error))"))
                 }
-            } catch is CancellationError {
-                status = .aborted
-            } catch {
-                errorText = error.localizedDescription
-            }
-            await runtime?.close()
-            runtime = nil
-            if handingOff {
-                replyTask?.finish(success: true)
+                let run = prepared.run, ledgerId = scope.ledger?.id, final = status, reply = replyTask
                 replyTask = nil
-                currentRunId = nil; currentRun = nil; task = nil
-                activeTextId = nil; activeText = ""; toolName = nil; compacting = false; reconnecting = false
+                Task {
+                    if final == .complete, UIApplication.shared.applicationState != .active { await PushNotifications.shared.replyReady() }
+                    let finishing = cloud.map { _ in BackgroundTask(name: "finish-turn") }
+                    reply?.finish(success: ReplyBackgroundTask.succeeded(final))
+                    await cloud?.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId)
+                    finishing?.end()
+                }
+                currentRunId = nil
+                currentRun = nil
+                task = nil
+                activeTextId = nil
+                activeText = ""
+                toolName = nil
+                compacting = false
+                reconnecting = false
                 onToolDraft?(nil)
-                return
             }
-            if let stopReason {
-                status = .failed
-                errorText = stopReason
-            }
-            if let cloud, let text = errorText { errorText = cloud.failure(text) }
-            LocalAgent.recover(from: errorText)
-            do {
-                try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
-            } catch {
-                try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
-                                          error: error.localizedDescription)
-                report(String(localized: "Couldn't save this reply: \(error.localizedDescription)"))
-            }
-            let run = prepared.run, ledgerId = scope.ledger?.id, final = status, reply = replyTask
-            replyTask = nil
-            Task {
-                if final == .complete, UIApplication.shared.applicationState != .active { await PushNotifications.shared.replyReady() }
-                let finishing = cloud.map { _ in BackgroundTask(name: "finish-turn") }
-                reply?.finish(success: ReplyBackgroundTask.succeeded(final))
-                await cloud?.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId)
-                finishing?.end()
-            }
-            currentRunId = nil
-            currentRun = nil
-            task = nil
-            activeTextId = nil
-            activeText = ""
-            toolName = nil
-            compacting = false
-            reconnecting = false
-            onToolDraft?(nil)
         }
         onChange?()
     }

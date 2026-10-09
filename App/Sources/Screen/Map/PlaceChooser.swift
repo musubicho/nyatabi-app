@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CoreLocation
 import LedgerDomain
 import LedgerPersistence
@@ -266,8 +267,8 @@ final class PlaceChooserViewController: UIViewController {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
             let location = CLLocation(latitude: center.latitude, longitude: center.longitude)
-            let item = try? await MKReverseGeocodingRequest(location: location)?.mapItems.first
-            let nearby = try? await MKLocalSearch(request: MKLocalPointsOfInterestRequest(center: center, radius: 150)).start().mapItems
+            let item = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await MKReverseGeocodingRequest(location: location)?.mapItems.first })
+            let nearby = try? await NetworkDiagnostics.measure("maps.nearby", { try await MKLocalSearch(request: MKLocalPointsOfInterestRequest(center: center, radius: 150)).start().mapItems })
             guard !Task.isCancelled, let self else { return }
             model.address = item?.address?.fullAddress
             if !model.nameEdited, model.chosenNearby == nil { model.name = item?.name ?? (onFinish == nil ? "" : String(localized: "Pinned spot")) }

@@ -5493,6 +5493,22 @@
         }
       }
     },
+    "Clear Diagnostics": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断記録を消去"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除诊断记录"
+          }
+        }
+      }
+    },
     "Clear Filters": {
       "localizations": {
         "ja": {
@@ -5521,6 +5537,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除这台 iPhone 上的所有足迹？"
+          }
+        }
+      }
+    },
+    "Clear diagnostics on this device?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスの診断記録を消去しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除此设备上的诊断记录？"
           }
         }
       }
@@ -6331,6 +6363,22 @@
         }
       }
     },
+    "Couldn't connect to a nearby iPhone. Keep the phones nearby, check local network access in Settings, and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くの iPhone に接続できませんでした。端末を近づけ、設定でローカルネットワークへのアクセスを確認して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法连接附近的 iPhone。请将两台手机靠近，检查设置中的本地网络权限后重试。"
+          }
+        }
+      }
+    },
     "Couldn't create the ledger": {
       "localizations": {
         "ja": {
@@ -6825,6 +6873,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能发送邀请"
+          }
+        }
+      }
+    },
+    "Couldn't update subscription information": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプション情報を更新できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法更新订阅信息"
           }
         }
       }
@@ -7851,6 +7915,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "设备"
+          }
+        }
+      }
+    },
+    "Diagnostics & Feedback": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断とフィードバック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断与反馈"
+          }
+        }
+      }
+    },
+    "Diagnostics cleared.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断記録を消去しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断记录已清除。"
+          }
+        }
+      }
+    },
+    "Diagnostics stay on this device for up to 7 days, within a 5 MB limit. Nothing is uploaded automatically. You choose where to share the exported file.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断記録はこのデバイスに最大 7 日間、合計 5 MB まで保存されます。自動的にアップロードされることはありません。書き出したファイルの共有先は自分で選べます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断记录仅保存在本机，最多保留 7 天，总容量不超过 5 MB。不会自动上传，导出后由你选择分享方式。"
           }
         }
       }
@@ -8945,6 +9057,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出数据库…"
+          }
+        }
+      }
+    },
+    "Export Diagnostics": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断情報を書き出す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出诊断信息"
           }
         }
       }
@@ -10069,6 +10197,22 @@
         }
       }
     },
+    "Help & Support": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルプとサポート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮助与支持"
+          }
+        }
+      }
+    },
     "Here's what leaves this iPhone": {
       "localizations": {
         "ja": {
@@ -10213,6 +10357,22 @@
         }
       }
     },
+    "If something goes wrong, export diagnostics to help us understand what happened. Include the approximate time and what you were doing when sharing the file.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題が起きたときは、診断情報を書き出すと原因の調査に役立ちます。共有する際は、おおよその発生時刻と操作内容をお知らせください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遇到问题时，可以导出诊断信息，帮助我们了解发生了什么。分享时请说明大致时间和当时的操作。"
+          }
+        }
+      }
+    },
     "In %lld expenses · %@": {
       "localizations": {
         "en": {
@@ -10279,6 +10439,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "附带"
+          }
+        }
+      }
+    },
+    "Includes app and system versions, request timing and error codes. Does not include ledger entries, chat content, photos, precise locations or sign-in credentials. Server host names are included.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリとシステムのバージョン、リクエストの所要時間、エラーコード、サーバーのホスト名が含まれます。帳簿の明細、チャット内容、写真、正確な位置情報、ログイン認証情報は含まれません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含应用和系统版本、请求耗时、错误码及服务器主机名。不包含账目、聊天内容、照片、精确位置或登录凭证。"
           }
         }
       }
@@ -11184,6 +11360,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最后一日"
+          }
+        }
+      }
+    },
+    "Last updated %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終更新 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次更新于 %@"
           }
         }
       }
@@ -17683,6 +17875,22 @@
         }
       }
     },
+    "Reply interrupted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信が中断されました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复已中断"
+          }
+        }
+      }
+    },
     "Reply ready": {
       "extractionState": "manual",
       "localizations": {
@@ -19493,6 +19701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示还没走到的路线"
+          }
+        }
+      }
+    },
+    "Showing previously updated information.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回更新した情報を表示しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前显示上次更新的信息。"
           }
         }
       }
@@ -23147,6 +23371,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "银联"
+          }
+        }
+      }
+    },
+    "Unlimited": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無制限"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无限"
           }
         }
       }

@@ -78,7 +78,7 @@ final class RepaymentCardContentView: ChatCardContentView<RepaymentCardConfigura
         case .failure(let error):
             amountRow.isHidden = true
             note.isHidden = true
-            showWarning(error.localizedDescription)
+            showWarning(NetworkFailure.message(error))
         }
         renderFooter()
     }

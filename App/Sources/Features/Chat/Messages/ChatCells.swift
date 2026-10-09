@@ -78,6 +78,7 @@ struct UserBubbleView: View {
 }
 
 struct FailedMessageView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var segments: [String]
     var error: String
     var onRetry: () -> Void
@@ -89,7 +90,7 @@ struct FailedMessageView: View {
             ForEach(segments.indices, id: \.self) { index in
                 AssistantBubbleView(text: segments[index], isFirst: index == 0, isLast: index == segments.count - 1)
             }
-            HStack(spacing: Spacing.m) {
+            (dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: Spacing.m))) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.orange)
@@ -97,17 +98,17 @@ struct FailedMessageView: View {
                     .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Couldn't reply")
+                    Text(segments.isEmpty ? "Couldn't reply" : "Reply interrupted")
                         .font(.subheadline.weight(.medium))
                     Text(compaction ? String(localized: "The conversation is still here. Tap Retry to try again.") : AgentFailure.text(error))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .lineLimit(3)
                 }
-                Spacer(minLength: 0)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 Button("Retry", action: onRetry)
                     .buttonStyle(.capsule(.tint))
                     .controlSize(.small)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.vertical, Spacing.m)
             .padding(.leading, Spacing.l)

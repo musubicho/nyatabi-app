@@ -55,7 +55,7 @@ extension ChatViewController {
 
     func showFailure(_ title: String, _ error: Error) {
         if showLedgerLimit(error) { return }
-        let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
+        let alert = UIAlertController(title: title, message: NetworkFailure.message(error), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)
     }

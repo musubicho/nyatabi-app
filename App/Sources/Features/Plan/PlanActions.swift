@@ -46,13 +46,13 @@ enum PlanForm {
             try AppServices.store.deletePlan(id: plan.id)
             Toast.show(String(localized: "Deleted “\(plan.title)”")) { try AppServices.store.restorePlan(id: plan.id) }
         } catch {
-            Toast.show(error.localizedDescription)
+            Toast.show(NetworkFailure.message(error))
         }
     }
 
     @MainActor
     static func fail(_ error: Error, on presenter: UIViewController) {
-        let alert = UIAlertController(title: String(localized: "Couldn't save"), message: error.localizedDescription, preferredStyle: .alert)
+        let alert = UIAlertController(title: String(localized: "Couldn't save"), message: NetworkFailure.message(error), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         (presenter.presentedViewController ?? presenter).present(alert, animated: true)
     }

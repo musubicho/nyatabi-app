@@ -1,3 +1,6 @@
+#if canImport(AppDiagnostics)
+import AppDiagnostics
+#endif
 import Foundation
 import CryptoKit
 import JavaScriptCore
@@ -266,7 +269,9 @@ private final class PiRuntimeWorker: @unchecked Sendable {
             }
             let requestToSend = request
             let deadline = awaitsRelayHeaders ? ResponseDeadline() : nil
+            let trace = NetworkDiagnostics.Request("chat.stream", request: requestToSend, operationID: currentRun?.id)
             requests[id] = Task { [weak self, session, authorizeHTTPRequest] in
+                await NetworkDiagnostics.shared.record(trace, phase: "started")
                 do {
                     try await authorizeHTTPRequest?()
                     try Task.checkCancellation()
@@ -274,11 +279,12 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                     do {
                         started = try await session.bytes(for: requestToSend, delegate: deadline)
                     } catch {
-                        if deadline?.didExpire == true { throw PiRuntimeError.message("serverNoResponse") }
+                        if deadline?.didExpire == true { throw URLError(.timedOut) }
                         throw error
                     }
                     deadline?.disarm()
                     let (bytes, response) = started
+                    await NetworkDiagnostics.shared.record(trace, phase: "headers", response: response)
                     guard let http = response as? HTTPURLResponse else { throw PiRuntimeError.message("Invalid HTTP response") }
                     let headers = http.allHeaderFields.reduce(into: [String: String]()) { result, entry in
                         result[String(describing: entry.key)] = String(describing: entry.value)
@@ -297,8 +303,14 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                     }
                     if !chunk.isEmpty { try await self?.deliverHTTP(id, kind: "chunk", json: jsonString(chunk), task: bytes.task) }
                     try await self?.deliverHTTP(id, kind: "end", json: "null")
+                    await NetworkDiagnostics.shared.record(trace, phase: "completed", response: response)
                 } catch {
-                    try? await self?.deliverHTTP(id, kind: "error", json: (try? jsonString(error.localizedDescription)) ?? "\"Network error\"")
+                    await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
+                    // Keep the existing retry classifier's text; the suffix preserves the cause for presentation.
+                    let message = (error as? URLError).map {
+                        "\(deadline?.didExpire == true ? "serverNoResponse" : $0.localizedDescription) [transportError:\($0.code.rawValue)]"
+                    } ?? error.localizedDescription
+                    try? await self?.deliverHTTP(id, kind: "error", json: (try? jsonString(message)) ?? "\"Network error\"")
                 }
                 self?.queue.async { [weak self] in self?.requests.removeValue(forKey: id) }
             }

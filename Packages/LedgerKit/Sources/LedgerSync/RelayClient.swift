@@ -1,8 +1,10 @@
 import Foundation
+import AppDiagnostics
 import LedgerDomain
 import LedgerPersistence
 
-public enum RelayError: Error, Equatable, Sendable {
+public enum RelayError: Error, Equatable, Sendable, LocalizedError {
+    case network(Int)
     case offline
     case unauthorized
     case identityLost
@@ -398,7 +400,13 @@ public final class RelayClient: Sendable {
     func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
         let (data, response) = try await load(method, path, query: query, body: body, token: token)
         if T.self == Ignored.self { return (Ignored() as! T, response.statusCode) }
-        return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode)
+        do { return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode) }
+        catch {
+            var request = URLRequest(url: baseURL.appending(path: "api/\(path)"))
+            request.httpMethod = method
+            await NetworkDiagnostics.shared.record(.init("relay.decode", request: request), phase: "failed", response: response, error: error)
+            throw error
+        }
     }
 
     func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
@@ -415,9 +423,10 @@ public final class RelayClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
-        } catch is URLError {
-            throw RelayError.offline
+            (data, response) = try await NetworkDiagnostics.data(for: request, session: session, operation: "relay")
+        } catch let error as URLError {
+            if error.code == .cancelled { throw CancellationError() }
+            throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)
         }
         guard let http = response as? HTTPURLResponse else { throw RelayError.server(0) }
         switch http.statusCode {

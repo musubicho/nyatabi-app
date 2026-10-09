@@ -87,7 +87,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
         let callback = finished;finished = nil;callback?()
     }
     private func showError(_ error: Error) {
-        let alert = UIAlertController(title: String(localized: "Couldn't export"), message: error.localizedDescription, preferredStyle: .alert)
+        let alert = UIAlertController(title: String(localized: "Couldn't export"), message: NetworkFailure.message(error), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         presenter?.present(alert,animated:true)
     }

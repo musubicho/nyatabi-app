@@ -33,7 +33,7 @@ struct PaywallLedgerList: View {
                     try AppServices.store.archiveLedger(id: ledger.id)
                     onDone()
                 } catch {
-                    self.error = error.localizedDescription
+                    self.error = NetworkFailure.message(error)
                 }
             }
         } message: { _ in
@@ -62,7 +62,7 @@ struct PaywallLedgerList: View {
 
     private func refresh() {
         do { ledgers = try AppServices.store.ownedActiveLedgers(); error = nil }
-        catch { self.error = error.localizedDescription }
+        catch { self.error = NetworkFailure.message(error) }
     }
 }
 

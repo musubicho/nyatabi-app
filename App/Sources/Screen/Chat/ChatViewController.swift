@@ -284,7 +284,7 @@ final class ChatViewController: UIViewController {
             pinnedToBottom = true
             return true
         } catch {
-            let alert = UIAlertController(title: String(localized: "Couldn't send"), message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: String(localized: "Couldn't send"), message: NetworkFailure.message(error), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             present(alert, animated: true)
             return false
@@ -425,7 +425,7 @@ final class ChatViewController: UIViewController {
                     self?.withAIConsent { [weak self] in
                         do { try self?.session.retry(message) }
                         catch {
-                            let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: error.localizedDescription, preferredStyle: .alert)
+                            let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: NetworkFailure.message(error), preferredStyle: .alert)
                             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                             self?.present(alert, animated: true)
                         }

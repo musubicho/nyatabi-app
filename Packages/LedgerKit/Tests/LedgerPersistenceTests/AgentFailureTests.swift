@@ -5,7 +5,7 @@ import Testing
     #expect(AgentFailure.text("Aborted") == "Stopped")
     #expect(AgentFailure.text("aborted") == "Stopped")
     #expect(AgentFailure.text("interrupted") == "The reply was interrupted")
-    #expect(AgentFailure.text("The request timed out.") == "No network connection. Connect and try again.")
+    #expect(AgentFailure.text("The request timed out.") == "The connection timed out. Please try again.")
     #expect(AgentFailure.text("lobehubAuth") == "Your LobeHub sign-in expired. Please sign in again.")
     #expect(AgentFailure.text("lobehubQuota") == "Your LobeHub quota is used up")
     #expect(AgentFailure.text("quotaExceeded") == "This month's free AI quota is used up")

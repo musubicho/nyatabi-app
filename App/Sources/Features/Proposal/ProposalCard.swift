@@ -114,10 +114,10 @@ final class ProposalCardContentView: ChatCardContentView<ProposalCardConfigurati
                          onSelectPlan: { [weak self] in self?.current.onSelectPlan($0) })
             show(details, footerSlot)
         case .failure(let error):
-            if warningText != error.localizedDescription {
-                warningText = error.localizedDescription
+            if warningText != NetworkFailure.message(error) {
+                warningText = NetworkFailure.message(error)
                 warningSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
-                warningSlot.addArrangedSubview(ChatCardParts.warning(error.localizedDescription))
+                warningSlot.addArrangedSubview(ChatCardParts.warning(NetworkFailure.message(error)))
             }
             show(warningSlot, footerSlot)
         }

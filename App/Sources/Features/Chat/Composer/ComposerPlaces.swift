@@ -1,3 +1,4 @@
+import AppDiagnostics
 import LedgerDomain
 import LedgerPersistence
 import MapKit
@@ -38,7 +39,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
         request.naturalLanguageQuery = hint.name
         request.resultTypes = [.pointOfInterest, .address]
         if let region = chooser?.visibleRegion { request.region = region }
-        let items = try? await MKLocalSearch(request: request).start().mapItems
+        let items = try? await NetworkDiagnostics.measure("maps.search", { try await MKLocalSearch(request: request).start().mapItems })
         return (items ?? []).compactMap(PlaceSearch.makeCandidate)
     }
 
@@ -209,7 +210,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
                 guard !Task.isCancelled, let composer, composer.attachments.contains(where: { $0.id == request.id }) else { return }
                 failed[request.id] = request
                 composer.replaceAttachment(ComposerAttachment(id: request.id, content: .failed))
-                Toast.show(error.localizedDescription, style: .failure)
+                Toast.show(NetworkFailure.message(error), style: .failure)
             }
         }
     }

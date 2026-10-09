@@ -1,3 +1,4 @@
+import AppDiagnostics
 import LedgerDomain
 import MapKit
 import SwiftUI
@@ -85,7 +86,7 @@ final class FootprintPlaceNames {
         if !pending.contains(key), let request = MKReverseGeocodingRequest(location: CLLocation(latitude: city.latitude, longitude: city.longitude)) {
             pending.insert(key)
             Task {
-                if let name = try? await request.mapItems.first?.addressRepresentations?.cityName { names[key] = name }
+                if let name = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems.first?.addressRepresentations?.cityName }) { names[key] = name }
             }
         }
         return city.city

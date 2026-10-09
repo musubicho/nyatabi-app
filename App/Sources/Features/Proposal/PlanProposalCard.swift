@@ -79,7 +79,7 @@ final class PlanProposalCardContentView: ChatCardContentView<PlanProposalCardCon
         case .success(let proposal):
             render(proposal)
         case .failure(let error):
-            replace(&header, with: ChatCardParts.warning(error.localizedDescription))
+            replace(&header, with: ChatCardParts.warning(NetworkFailure.message(error)))
             rowsStack.isHidden = true
             footerSlot.isHidden = true
         }

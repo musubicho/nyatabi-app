@@ -62,7 +62,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
         reply = ""
         proposal = nil
         let form: Data
-        do { form = try JSONEncoder().encode(current) } catch { return settleFailed(error.localizedDescription) }
+        do { form = try JSONEncoder().encode(current) } catch { return settleFailed(NetworkFailure.message(error)) }
         let cloud = AISource.isCloud ? CloudAgent(store: AppServices.store) : nil
         let runId = EntityID(), turnId = EntityID()
         task = Task {
@@ -112,7 +112,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                 settleStopped()
             } catch {
                 status = "failed"
-                settleFailed(error.localizedDescription)
+                settleFailed(NetworkFailure.message(error))
             }
             await session?.close()
             // Photos are reserved per turn; settling releases them when the model never answered instead of holding them for 15 minutes.

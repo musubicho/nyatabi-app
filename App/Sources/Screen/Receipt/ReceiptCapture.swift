@@ -61,7 +61,7 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
                     pages.append((image, data))
                 }
                 sendReceipt(pages)
-            } catch { receiptFailure(error.localizedDescription) }
+            } catch { receiptFailure(NetworkFailure.message(error)) }
         }
     }
 
@@ -78,7 +78,7 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
             let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, pages: Self.receiptPages(pages, location: location, capturedAt: capturedAt))
             openReceipt(receipt.id, recognize: Self.readsNewReceipts)
         } catch {
-            let alert = UIAlertController(title: String(localized: "Couldn't save the receipt"), message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: String(localized: "Couldn't save the receipt"), message: NetworkFailure.message(error), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "Try Saving Again"), style: .default) { [weak self] _ in self?.sendReceipt(pages, location: location, capturedAt: capturedAt) })
             alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
             present(alert, animated: true)

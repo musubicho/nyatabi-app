@@ -50,6 +50,8 @@ targets:
         product: LedgerSync
       - package: AgentSDK
         product: AgentClient
+      - package: AgentSDK
+        product: AppDiagnostics
       - target: NyatabiShare
       - target: NyatabiLocationPush
     info:
@@ -157,6 +159,9 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
   NyatabiLocationPush:
+    dependencies:
+      - package: AgentSDK
+        product: AppDiagnostics
     type: app-extension
     platform: iOS
     sources:

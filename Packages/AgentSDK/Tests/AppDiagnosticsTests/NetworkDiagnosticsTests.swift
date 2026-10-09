@@ -1,0 +1,72 @@
+import Foundation
+import Testing
+@testable import AppDiagnostics
+
+@Test func diagnosticsRedactSecretsAndKeepFailureEvidence() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let log = NetworkDiagnostics(directory: directory)
+    var request = URLRequest(url: URL(string: "https://example.com/api/invites/secret-token?query=private-message")!)
+    request.setValue("Bearer private-credential", forHTTPHeaderField: "Authorization")
+    request.httpBody = Data("private-body".utf8)
+    let trace = NetworkDiagnostics.Request("relay", request: request)
+    await log.record(trace, phase: "started")
+    let response = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: ["x-request-id": "server-id"])!
+    await log.record(trace, phase: "headers", response: response)
+    await log.record(trace, phase: "failed", error: NSError(domain: NSURLErrorDomain, code: -1001, userInfo: [NSLocalizedDescriptionKey: "private-error"]))
+    let exported = try await log.export()
+    let text = try String(contentsOf: exported, encoding: .utf8)
+    for secret in ["secret-token", "private-message", "private-credential", "private-body", "private-error"] { #expect(!text.contains(secret)) }
+    #expect(text.contains("-1001"))
+    #expect(text.contains("503"))
+    #expect(text.contains("server-id"))
+    #expect(text.components(separatedBy: trace.id).count == 4)
+    try await log.clear()
+}
+
+@Test func diagnosticsRotateAndSurviveReopening() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let log = NetworkDiagnostics(directory: directory, maxBytes: 1800)
+    for _ in 0..<30 { await log.record(.init("test"), phase: "completed") }
+    let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])
+    let bytes = try files.reduce(0) { try $0 + $1.resourceValues(forKeys: [.fileSizeKey]).fileSize! }
+    #expect(bytes <= 1800)
+    let reopened = NetworkDiagnostics(directory: directory, maxBytes: 1800)
+    let text = try String(contentsOf: await reopened.export(), encoding: .utf8)
+    #expect(text.contains("completed"))
+    #expect(text.components(separatedBy: "requestID").count < 31)
+    try await reopened.clear()
+    #expect(!FileManager.default.fileExists(atPath: directory.path))
+}
+
+@Test func diagnosticsExpireOldEntries() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let past = Date(timeIntervalSince1970: 1000)
+    let old = NetworkDiagnostics(directory: directory, now: { past })
+    let trace = NetworkDiagnostics.Request("old")
+    await old.record(trace, phase: "failed")
+    let current = NetworkDiagnostics(directory: directory, now: { past.addingTimeInterval(8 * 86400) })
+    await current.record(.init("new"), phase: "completed")
+    let text = try String(contentsOf: await current.export(), encoding: .utf8)
+    #expect(!text.contains(trace.id))
+    #expect(text.contains("completed"))
+    try await current.clear()
+}
+
+@Test func diagnosticsCorrelateChatOperationsWithoutArbitraryText() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let log = NetworkDiagnostics(directory: directory)
+    await NetworkDiagnostics.$operationID.withValue("123456789012345678") {
+        await log.record(.init("chat.upload"), phase: "started")
+        await log.record(.init("chat.stream"), phase: "failed", error: URLError(.cancelled))
+    }
+    await log.record(.init("chat.stream", operationID: "private-conversation-text"), phase: "started")
+    let text = try String(contentsOf: await log.export(), encoding: .utf8)
+    #expect(text.components(separatedBy: "123456789012345678").count == 3)
+    #expect(!text.contains("private-conversation-text"))
+    #expect(text.contains("cancelled"))
+    try await log.clear()
+}

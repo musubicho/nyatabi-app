@@ -114,7 +114,7 @@ struct CashbackSheet: View {
             }
             dismiss()
         } catch {
-            self.error = error.localizedDescription
+            self.error = NetworkFailure.message(error)
         }
     }
 }

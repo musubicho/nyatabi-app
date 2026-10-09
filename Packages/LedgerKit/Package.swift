@@ -25,7 +25,7 @@ let package = Package(
             ],
             resources: [.process("Resources")]
         ),
-        .target(name: "LedgerSync", dependencies: ["LedgerPersistence"], resources: [.process("Resources")]),
+        .target(name: "LedgerSync", dependencies: ["LedgerPersistence", .product(name: "AppDiagnostics", package: "AgentSDK")], resources: [.process("Resources")]),
         .testTarget(name: "LedgerDomainTests", dependencies: ["LedgerDomain"]),
         .testTarget(name: "LedgerSyncTests", dependencies: ["LedgerSync", "LedgerPersistence"]),
         .testTarget(name: "LedgerPersistenceTests", dependencies: ["LedgerPersistence", .product(name: "AgentClient", package: "AgentSDK")]),

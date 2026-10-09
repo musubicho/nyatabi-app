@@ -66,7 +66,7 @@ extension ChatViewController {
             pinnedToBottom = true
             return true
         } catch {
-            let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: NetworkFailure.message(error), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             present(alert, animated: true)
             return false

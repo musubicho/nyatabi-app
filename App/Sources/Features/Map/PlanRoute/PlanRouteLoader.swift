@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CoreLocation
 import LedgerDomain
 import LedgerPersistence
@@ -86,15 +87,21 @@ enum PlanRouteLoader {
         }
         if let arrival { request.arrivalDate = arrival }
         let pending = ETARequest(request: request)
+        let trace = NetworkDiagnostics.Request("maps.route")
+        await NetworkDiagnostics.shared.record(trace, phase: "started")
         do {
-            return .time(try await withTaskCancellationHandler {
+            let time = try await withTaskCancellationHandler {
                 try await pending.time()
             } onCancel: {
                 Task { @MainActor in pending.cancel() }
-            })
+            }
+            await NetworkDiagnostics.shared.record(trace, phase: "completed")
+            return .time(time)
         } catch let error as MKError where error.code == .directionsNotFound || error.code == .placemarkNotFound {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
             return .noRoute
         } catch {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
             return .failed
         }
     }

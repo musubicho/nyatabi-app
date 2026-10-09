@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerPersistence
 
@@ -27,15 +28,17 @@ enum BackupCloudFiles {
     }
 
     static func download(_ url: URL) async throws {
-        try FileManager.default.startDownloadingUbiquitousItem(at: url)
-        for _ in 0..<120 {
-            try Task.checkCancellation()
-            let info = try url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey, .ubiquitousItemDownloadingErrorKey])
-            if let error = info.ubiquitousItemDownloadingError { throw error }
-            if info.ubiquitousItemDownloadingStatus == .current { return }
-            try await Task.sleep(for: .seconds(1))
+        try await NetworkDiagnostics.measure("icloud.download") {
+            try FileManager.default.startDownloadingUbiquitousItem(at: url)
+            for _ in 0..<120 {
+                try Task.checkCancellation()
+                let info = try url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey, .ubiquitousItemDownloadingErrorKey])
+                if let error = info.ubiquitousItemDownloadingError { throw error }
+                if info.ubiquitousItemDownloadingStatus == .current { return }
+                try await Task.sleep(for: .seconds(1))
+            }
+            throw BackupCloudError.waiting
         }
-        throw BackupCloudError.waiting
     }
 }
 

@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CoreLocation
 import LedgerDomain
 import LedgerPersistence
@@ -47,7 +48,7 @@ final class TrailStopNames {
         guard !pending.contains(key), let request = MKReverseGeocodingRequest(location: CLLocation(latitude: latitude, longitude: longitude)) else { return nil }
         pending.insert(key)
         Task {
-            if let item = try? await request.mapItems.first {
+            if let item = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems.first }) {
                 names[key] = item.name ?? item.addressRepresentations?.cityName
             }
         }

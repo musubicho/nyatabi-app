@@ -276,7 +276,7 @@ final class ReceiptBookingCardView: ReceiptCardView {
             paymentError.isHidden = false
             let text = NSMutableAttributedString(attachment: NSTextAttachment(image: UIImage(systemName: "exclamationmark.triangle")?
                 .withTintColor(.systemOrange, renderingMode: .alwaysOriginal) ?? UIImage()))
-            text.append(NSAttributedString(string: " " + error.localizedDescription))
+            text.append(NSAttributedString(string: " " + NetworkFailure.message(error)))
             paymentError.attributedText = text
         case nil:
             break

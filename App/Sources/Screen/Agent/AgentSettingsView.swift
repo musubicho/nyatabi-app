@@ -14,6 +14,7 @@ struct AgentSettingsView: View {
     var onOpenPrivacy: () -> Void
     var onOpenFootprint: () -> Void
     var onOpenLicenses: () -> Void
+    var onOpenDiagnostics: () -> Void = {}
     @State private var storageBytes: Int64?
     @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
     @AppStorage(TripView.defaultKey) private var tripView = ""
@@ -69,6 +70,12 @@ struct AgentSettingsView: View {
                 Button(action: onOpenBackup) {
                     TileRow(String(localized: "iCloud Backup"), symbol: "icloud.and.arrow.up", color: .secondary, chevron: true)
                 }.accessibilityIdentifier("settings-backup")
+            }
+            .listRowBackground(Color.cardBackground)
+            Section("Help & Support") {
+                Button(action: onOpenDiagnostics) {
+                    TileRow(String(localized: "Diagnostics & Feedback"), symbol: "info.circle", color: .secondary, chevron: true)
+                }.accessibilityIdentifier("settings-diagnostics")
             }
             .listRowBackground(Color.cardBackground)
             Section("About") {
@@ -133,6 +140,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.navigationController?.pushViewController(FootprintSettingsViewController(), animated: true)
         } onOpenLicenses: { [weak self] in
             self?.navigationController?.pushViewController(LicensesViewController(), animated: true)
+        } onOpenDiagnostics: { [weak self] in
+            self?.navigationController?.pushViewController(DiagnosticsViewController(), animated: true)
         }
     }
 

@@ -198,7 +198,7 @@ struct CreateLedgerView: View {
     private func create() {
         addMember()
         do { try onCreate(currentInput) } catch {
-            self.error = error.localizedDescription
+            self.error = NetworkFailure.message(error)
             if error as? BillingAccessError == .ledgerLimit { showsLedgerLimit = true }
         }
     }

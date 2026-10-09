@@ -55,6 +55,7 @@ sdk_name = 'iphonesimulator' if args.ios else 'macosx'
 sdk = subprocess.check_output(['xcrun', '--sdk', sdk_name, '--show-sdk-path'], text=True).strip()
 binary = RUNTIME / f'dist/memory-{sdk_name}'
 subprocess.run(['xcrun', '--sdk', sdk_name, 'swiftc', '-O', '-swift-version', '6', '-parse-as-library',
+                str(ROOT / 'Packages/AgentSDK/Sources/AppDiagnostics/NetworkDiagnostics.swift'),
                 '-sdk', sdk, '-target', 'arm64-apple-ios26.0-simulator' if args.ios else 'arm64-apple-macosx26.0',
                 str(host), str(RUNTIME / 'verification/MemoryProbe.swift'), '-o', str(binary)], check=True)
 subprocess.run(['codesign', '--force', '--sign', '-', str(binary)], check=True)

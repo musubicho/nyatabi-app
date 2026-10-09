@@ -1,3 +1,4 @@
+import AppDiagnostics
 import LedgerDomain
 import MapKit
 import UIKit
@@ -50,7 +51,7 @@ enum RecapMaps {
         options.traitCollection = UITraitCollection(userInterfaceStyle: .light)
         options.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         options.pointOfInterestFilter = .excludingAll
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
+        guard let snapshot = try? await NetworkDiagnostics.measure("maps.snapshot", { try await MKMapSnapshotter(options: options).start() }) else { return nil }
         let a = snapshot.point(for: MKMapPoint(x: rect.minX, y: rect.minY).coordinate)
         let b = snapshot.point(for: MKMapPoint(x: rect.maxX, y: rect.maxY).coordinate)
         let span = CGSize(width: b.x - a.x, height: b.y - a.y)

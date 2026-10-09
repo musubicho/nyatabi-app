@@ -55,7 +55,7 @@ struct ExpenseDetailView: View {
     private func setPlace(_ candidate: Candidate?) {
         guard let detail else { return }
         do { try store.setExpensePlace(expenseId: detail.expense.id, candidate: candidate) }
-        catch { placeError = error.localizedDescription }
+        catch { placeError = NetworkFailure.message(error) }
     }
 
     private func content(_ detail: ExpenseDetail) -> some View {
@@ -336,7 +336,7 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
             do {
                 try AppServices.store.deleteExpense(id: id)
             } catch {
-                let failure = UIAlertController(title: String(localized: "Couldn't delete"), message: error.localizedDescription, preferredStyle: .alert)
+                let failure = UIAlertController(title: String(localized: "Couldn't delete"), message: NetworkFailure.message(error), preferredStyle: .alert)
                 failure.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 present(failure, animated: true)
                 return

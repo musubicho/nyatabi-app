@@ -35,7 +35,7 @@ struct ExpenseOverwrittenSection: View {
         do {
             try store.restoreMyVersion(expenseId: expenseId)
         } catch {
-            self.error = error.localizedDescription
+            self.error = NetworkFailure.message(error)
         }
     }
 }

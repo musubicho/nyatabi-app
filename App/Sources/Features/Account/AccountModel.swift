@@ -1,3 +1,4 @@
+import AppDiagnostics
 import AuthenticationServices
 import CryptoKit
 import Foundation
@@ -28,7 +29,7 @@ final class AccountModel {
         run {
             let request = ASAuthorizationAppleIDProvider().createRequest()
             let nonce = Self.prepare(request)
-            let idToken = try Self.credential(try await AppleAuthorization().perform(request)).idToken
+            let idToken = try Self.credential(try await NetworkDiagnostics.measure("auth.apple") { try await AppleAuthorization().perform(request) }).idToken
             try await self.complete(session: try await AppServices.relay.signIn(appleIdToken: idToken, nonce: nonce), as: .apple)
         }
     }
@@ -113,7 +114,7 @@ final class AccountModel {
             } else {
                 let request = ASAuthorizationAppleIDProvider().createRequest()
                 let nonce = Self.prepare(request)
-                let credential = try Self.credential(try await AppleAuthorization().perform(request))
+                let credential = try Self.credential(try await NetworkDiagnostics.measure("auth.apple") { try await AppleAuthorization().perform(request) })
                 let session = try await AppServices.relay.signIn(appleIdToken: credential.idToken, nonce: nonce)
                 _ = try await Self.bind(session, conflict: AccountError.otherAppleID)
                 soloLedgerIds = try await AppServices.relay.deleteAccount(sessionToken: session, authorizationCode: credential.code)
@@ -203,7 +204,9 @@ final class AccountModel {
         message = nil
         self.work = Task {
             defer { isBusy = false; self.work = nil }
-            do { try await work() } catch { message = Self.message(for: error) }
+            do { try await work() }
+            catch is CancellationError {}
+            catch { message = Self.message(for: error) }
         }
     }
 

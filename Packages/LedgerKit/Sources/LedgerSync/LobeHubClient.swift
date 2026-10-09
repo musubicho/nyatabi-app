@@ -1,4 +1,6 @@
 import Foundation
+import AppDiagnostics
+import LedgerPersistence
 
 public struct LobeHubDeviceLogin: Sendable {
     public let deviceCode: String
@@ -187,9 +189,10 @@ public actor LobeHubClient {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
-        } catch is URLError {
-            throw LobeHubError.offline
+            (data, response) = try await NetworkDiagnostics.data(for: request, session: session, operation: "lobehub")
+        } catch let error as URLError {
+            if error.code == .cancelled { throw CancellationError() }
+            throw NetworkFailure(code: error.code.rawValue)
         }
         let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0

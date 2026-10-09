@@ -1,3 +1,4 @@
+import AppDiagnostics
 import LedgerDomain
 import LedgerPersistence
 import MapKit
@@ -143,7 +144,7 @@ private struct PlaceSnapshotView: View {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(center: coordinate, latitudinalMeters: 400, longitudinalMeters: 400)
         options.size = CGSize(width: 360, height: 280)
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else {
+        guard let snapshot = try? await NetworkDiagnostics.measure("maps.snapshot", { try await MKMapSnapshotter(options: options).start() }) else {
             if !Task.isCancelled { failed = true }
             return
         }

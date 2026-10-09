@@ -1,3 +1,4 @@
+import LedgerPersistence
 import CryptoKit
 import Foundation
 import LedgerSync
@@ -242,7 +243,7 @@ extension UIViewController {
             do { if try await AIPrivacy.shared.authorize(from: self) { work() } }
             catch is CancellationError { }
             catch {
-                let alert = UIAlertController(title: String(localized: "Couldn't check AI permission"), message: error.localizedDescription, preferredStyle: .alert)
+                let alert = UIAlertController(title: String(localized: "Couldn't check AI permission"), message: NetworkFailure.message(error), preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
                 present(alert, animated: true)
             }

@@ -78,7 +78,7 @@ final class LedgerSettingsModel {
             try AppServices.store.setLedgerDates(id: ledgerId, startsOn: dates.map { Self.day($0.start) }, endsOn: dates.map { Self.day(max($0.start, $0.end)) })
             message = nil
         } catch {
-            message = error.localizedDescription
+            message = NetworkFailure.message(error)
         }
     }
 
@@ -89,7 +89,7 @@ final class LedgerSettingsModel {
             try AppServices.store.setLedgerTimeZone(id: ledgerId, timeZone: identifier)
             message = nil
         } catch {
-            message = error.localizedDescription
+            message = NetworkFailure.message(error)
         }
     }
 
@@ -121,7 +121,7 @@ final class LedgerSettingsModel {
             let skipped = wanted.filter { result.rates[$0] == nil }
             message = skipped.isEmpty ? nil : String(localized: "The European Central Bank has no rate for \(skipped.formatted(.list(type: .and))). Please enter it manually.")
         } catch {
-            message = error.localizedDescription
+            message = NetworkFailure.message(error)
         }
     }
 }
@@ -148,7 +148,7 @@ struct LedgerSettingsView: View {
                         participantName = ""
                         participantError = nil
                     } catch {
-                        participantError = error.localizedDescription
+                        participantError = NetworkFailure.message(error)
                     }
                 }
                 .disabled(participantName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -265,7 +265,7 @@ struct LedgerSettingsView: View {
                         do {
                             try AppServices.store.setParticipantGuest(id: participant.id, isGuest: false)
                             participantError = nil
-                        } catch { participantError = error.localizedDescription }
+                        } catch { participantError = NetworkFailure.message(error) }
                     }
                 } label: {
                     Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44)

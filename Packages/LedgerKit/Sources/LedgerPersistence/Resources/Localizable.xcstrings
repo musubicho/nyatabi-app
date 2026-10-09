@@ -327,6 +327,22 @@
         }
       }
     },
+    "Cancelled": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセルしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消"
+          }
+        }
+      }
+    },
     "Check your input": {
       "localizations": {
         "ja": {
@@ -355,6 +371,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "云端照片空间已满，请到「设置 › 存储空间」清理。"
+          }
+        }
+      }
+    },
+    "Couldn't complete this action. Please try again. If it keeps happening, export diagnostics from Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作を完了できませんでした。もう一度お試しください。問題が続く場合は、設定から診断情報を書き出してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法完成操作，请重试。如果问题持续出现，请在设置中导出诊断信息。"
+          }
+        }
+      }
+    },
+    "Couldn't connect to the service. Please try again later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サービスに接続できませんでした。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法连接服务，请稍后重试。"
           }
         }
       }
@@ -728,18 +776,18 @@
         }
       }
     },
-    "No network connection. Connect and try again.": {
+    "No internet connection. Check your connection and try again.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ネットワークに接続できません。接続してからもう一度お試しください。"
+            "value": "インターネットに接続されていません。接続を確認して、もう一度お試しください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "网络不可用，请联网后重试"
+            "value": "无法连接网络，请检查网络连接后重试。"
           }
         }
       }
@@ -1376,6 +1424,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI 服务已变更，请查看数据共享说明后重试。"
+          }
+        }
+      }
+    },
+    "The connection timed out. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続がタイムアウトしました。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接超时，请重试。"
+          }
+        }
+      }
+    },
+    "The connection was interrupted. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続が中断されました。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接已中断，请重试。"
           }
         }
       }

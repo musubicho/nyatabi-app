@@ -38,7 +38,7 @@ final class JourneyMapModel {
                  LedgerStore.fetchPlaces(db, ledgerId: ledgerId), LedgerStore.fetchLedgerRows(db, ledgerId: ledgerId),
                  LedgerStore.isLedgerReadOnly(db, ledgerId: ledgerId))
         }.start(in: store.writer, scheduling: .immediate, onError: { [weak self] error in
-            self?.error = error.localizedDescription
+            self?.error = NetworkFailure.message(error)
         }) { [weak self] ledger, plans, places, rows, readOnly in
             guard let self else { return }
             guard let ledger, ledger.deletedAt == nil else {

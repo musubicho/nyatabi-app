@@ -500,7 +500,7 @@ final class LedgerViewController: UIViewController {
                     navigationController.pushViewController(chat, animated: false)
                 } catch {
                     configureBottomBar()
-                    let alert = UIAlertController(title: String(localized: "Couldn't send"), message: error.localizedDescription, preferredStyle: .alert)
+                    let alert = UIAlertController(title: String(localized: "Couldn't send"), message: NetworkFailure.message(error), preferredStyle: .alert)
                     alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
                     alert.addLocalAISettings(from: self)
                     present(alert, animated: true)
@@ -710,7 +710,7 @@ final class LedgerViewController: UIViewController {
             do {
                 try AppServices.store.recordTransfer(ledgerId: ledger.id, from: transfer.from, to: transfer.to, amount: amount)
             } catch {
-                let failure = UIAlertController(title: String(localized: "Couldn't record"), message: error.localizedDescription, preferredStyle: .alert)
+                let failure = UIAlertController(title: String(localized: "Couldn't record"), message: NetworkFailure.message(error), preferredStyle: .alert)
                 failure.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 (presentedViewController ?? self).present(failure, animated: true)
             }

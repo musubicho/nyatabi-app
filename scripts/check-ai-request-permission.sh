@@ -72,5 +72,5 @@ actor Permission {
     }
 }
 SWIFT
-xcrun swiftc -parse-as-library "$ROOT/Packages/AgentSDK/Sources/AgentClient/PiAgentRuntime.swift" "$WORK/probe.swift" -o "$WORK/proof"
+xcrun swiftc -parse-as-library "$ROOT/Packages/AgentSDK/Sources/AppDiagnostics/NetworkDiagnostics.swift" "$ROOT/Packages/AgentSDK/Sources/AgentClient/PiAgentRuntime.swift" "$WORK/probe.swift" -o "$WORK/proof"
 "$WORK/proof" "http://127.0.0.1:$(cat "$WORK/port")" "$WORK/bridge.js"

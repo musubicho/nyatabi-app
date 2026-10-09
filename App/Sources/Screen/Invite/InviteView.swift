@@ -11,7 +11,10 @@ struct InviteView: View {
     var body: some View {
         List {
             Section {
-                if model.nearby.peers.isEmpty {
+                if let message = model.nearby.message {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                    Button("Retry") { model.nearby.retry() }
+                } else if model.nearby.peers.isEmpty {
                     HStack(spacing: Spacing.m) {
                         ProgressView()
                         Text("Looking for nearby iPhones…").foregroundStyle(.secondary)

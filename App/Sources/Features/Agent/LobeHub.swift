@@ -1,3 +1,4 @@
+import LedgerPersistence
 import AgentClient
 import Foundation
 import LedgerDomain
@@ -117,7 +118,7 @@ final class LobeHubAccount {
             } catch is CancellationError {
             } catch {
                 verificationURL = nil
-                message = error.localizedDescription
+                message = NetworkFailure.message(error)
             }
         }
     }

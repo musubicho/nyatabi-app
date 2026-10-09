@@ -57,7 +57,7 @@ extension AppServices {
         case .membershipRemoved: String(localized: "You're no longer a member.")
         case .forbidden: String(localized: "Sign-in expired. Please sign in again.")
         case .sandbox: String(localized: "Not available with sample data.")
-        default: error.localizedDescription
+        default: NetworkFailure.message(error)
         }
     }
 }

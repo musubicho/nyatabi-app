@@ -1,3 +1,4 @@
+import LedgerPersistence
 import SwiftUI
 import UIKit
 
@@ -64,7 +65,7 @@ struct ProfileView: View {
             try AppServices.store.setProfileName(name)
             nameError = nil
         } catch {
-            nameError = error.localizedDescription
+            nameError = NetworkFailure.message(error)
         }
     }
 
@@ -74,7 +75,7 @@ struct ProfileView: View {
             try AppServices.store.setProfileAvatar(key)
             avatar = key
         } catch {
-            nameError = error.localizedDescription
+            nameError = NetworkFailure.message(error)
         }
     }
 }

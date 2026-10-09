@@ -152,6 +152,9 @@ public actor SyncEngine {
         } catch RelayError.offline {
             status = .offline
             throw RelayError.offline
+        } catch RelayError.network(let code) {
+            status = .offline
+            throw RelayError.network(code)
         } catch RelayError.identityLost {
             status = .identityLost
             throw RelayError.identityLost

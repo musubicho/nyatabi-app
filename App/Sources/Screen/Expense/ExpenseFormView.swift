@@ -360,7 +360,7 @@ struct ExpenseFormView: View {
         Task { @MainActor in
             defer { saving = false }
             do { try await onSave(makeDraft()) }
-            catch { self.error = error.localizedDescription }
+            catch { self.error = NetworkFailure.message(error) }
         }
     }
 
@@ -483,7 +483,7 @@ enum ExpenseForm {
             controller = UIHostingController(rootView: form)
             presenter.present(controller!, animated: true)
         } catch {
-            let alert = UIAlertController(title: String(localized: "Couldn't open"), message: error.localizedDescription, preferredStyle: .alert)
+            let alert = UIAlertController(title: String(localized: "Couldn't open"), message: NetworkFailure.message(error), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
             presenter.present(alert, animated: true)
         }

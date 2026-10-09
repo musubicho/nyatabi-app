@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerSync
 import LedgerPersistence
@@ -23,7 +24,11 @@ final class BillingModel {
     private static let cacheKey = "billing.status"
     private(set) var status: BillingStatus? = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? JSONDecoder().decode(BillingStatus.self, from: $0) }
     var message: String?
+    var refreshing: Bool { refreshTask != nil }
+    private(set) var refreshFailed = false
+    private(set) var lastUpdated = UserDefaults.standard.object(forKey: "billing.updatedAt") as? Date
     private var updates: Task<Void, Never>?
+    private var refreshTask: (session: String, task: Task<Void, Never>)?
 
     var isPro: Bool {
         if DeveloperMode.isSandbox { return true }
@@ -38,12 +43,19 @@ final class BillingModel {
         try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt)
         UserDefaults.standard.set(try JSONEncoder().encode(status), forKey: Self.cacheKey)
         self.status = status
+        lastUpdated = Date()
+        UserDefaults.standard.set(lastUpdated, forKey: "billing.updatedAt")
+        refreshFailed = false
         message = nil
     }
 
     func signedOut() throws {
         if !DeveloperMode.isSandbox { try AppServices.store.setBillingAccess(proExpiresAt: nil) }
         status = nil
+        lastUpdated = nil
+        refreshFailed = false
+        message = nil
+        UserDefaults.standard.removeObject(forKey: "billing.updatedAt")
         UserDefaults.standard.removeObject(forKey: Self.cacheKey)
     }
 
@@ -62,11 +74,25 @@ final class BillingModel {
     func refresh() async {
         guard !DeveloperMode.isSandbox else { return }
         guard let session else { return status = nil }
+        if let pending = refreshTask, pending.session == session { await pending.task.value; return }
+        let task = Task { await refreshStatus(session: session) }
+        refreshTask = (session, task)
+        await task.value
+        if refreshTask?.session == session { refreshTask = nil }
+    }
+
+    private func refreshStatus(session: String) async {
+        guard self.session == session else { return }
         do {
             let current = try await AppServices.relay.billingStatus(sessionToken: session)
             guard self.session == session else { return }
             try remember(current)
-        } catch { message = error.localizedDescription }
+        } catch is CancellationError { return }
+        catch {
+            guard self.session == session else { return }
+            refreshFailed = true
+            message = NetworkFailure.message(error)
+        }
         for await result in Transaction.unfinished { await record(result) }
     }
 
@@ -82,7 +108,7 @@ final class BillingModel {
         } catch RelayError.rejected(409, _) {
             message = String(localized: "This purchase already belongs to another Nyatabi account.")
         } catch {
-            message = error.localizedDescription
+            message = NetworkFailure.message(error)
         }
         return nil
     }
@@ -94,10 +120,14 @@ final class BillingModel {
     func loadProducts() async {
         guard Self.incomplete(products.keys) else { return }
         productsFailed = false
+        let trace = NetworkDiagnostics.Request("storekit.products")
+        await NetworkDiagnostics.shared.record(trace, phase: "started")
         do {
             products = Dictionary(uniqueKeysWithValues: try await Product.products(for: Self.allProductIds).map { ($0.id, $0) })
             productsFailed = Self.incomplete(products.keys)
+            await NetworkDiagnostics.shared.record(trace, phase: productsFailed ? "incomplete" : "completed")
         } catch {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
             productsFailed = true
         }
     }
@@ -119,8 +149,12 @@ final class BillingModel {
     }
 
     private func perform(_ product: Product, token: UUID) async -> PurchaseOutcome {
+        let trace = NetworkDiagnostics.Request("storekit.purchase")
+        await NetworkDiagnostics.shared.record(trace, phase: "started")
         do {
-            switch try await product.purchase(options: [.appAccountToken(token)]) {
+            let result = try await product.purchase(options: [.appAccountToken(token)])
+            await NetworkDiagnostics.shared.record(trace, phase: "completed")
+            switch result {
             case .success(let result):
                 guard case .verified = result else { return .failed(String(localized: "Apple couldn't verify this purchase.")) }
                 guard let recorded = await record(result) else { return .paidNotRecorded }
@@ -133,12 +167,13 @@ final class BillingModel {
                 return .cancelled
             }
         } catch {
-            return .failed(error.localizedDescription)
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
+            return .failed(NetworkFailure.message(error))
         }
     }
 
     func restore() async {
-        do { try await AppStore.sync() } catch { return message = error.localizedDescription }
+        do { try await NetworkDiagnostics.measure("storekit.restore") { try await AppStore.sync() } } catch { return message = NetworkFailure.message(error) }
         var failure: String?
         for await result in Transaction.all {
             if await record(result) == nil { failure = message }

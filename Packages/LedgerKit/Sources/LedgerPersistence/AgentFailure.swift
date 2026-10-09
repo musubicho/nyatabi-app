@@ -9,6 +9,10 @@ public enum AgentFailure {
     }
 
     static func known(_ error: String?) -> String? {
+        if let error, let range = error.range(of: "transportError:"),
+           let code = Int(error[range.upperBound...].prefix(while: { $0 == "-" || $0.isNumber })) {
+            return NetworkFailure(code: code).localizedDescription
+        }
         switch error {
         case "aiConsentRequired": return String(localized: "Allow AI data sharing in Settings → Privacy before using AI. You can still record expenses manually.", bundle: .module)
         case "aiConsentChanged": return String(localized: "The AI service changed. Review its data sharing details and try again.", bundle: .module)
@@ -32,7 +36,9 @@ public enum AgentFailure {
         }
         let code = (error ?? "").lowercased()
         if ["servernoresponse", "connection error", "could not connect"].contains(where: code.contains) { return String(localized: "Can't reach the server. Try again later.", bundle: .module) }
-        if ["network", "offline", "internet", "timed out", "-1009", "-1001"].contains(where: code.contains) { return String(localized: "No network connection. Connect and try again.", bundle: .module) }
+        if code.contains("timed out") || code.contains("-1001") { return NetworkFailure(code: -1001).localizedDescription }
+        if code.contains("offline") || code.contains("-1009") { return NetworkFailure(code: -1009).localizedDescription }
+        if code.contains("network") || code.contains("internet") { return NetworkFailure(code: -1005).localizedDescription }
         if ["unauthorized", "401", "expired"].contains(where: code.contains) { return String(localized: "Sign-in expired. Please sign in again.", bundle: .module) }
         if code.contains("quota") { return String(localized: "The AI quota is used up", bundle: .module) }
         if ["relay", "forbidden", "disabled", "unavailable", "server", "503", "502", "500"].contains(where: code.contains) { return String(localized: "AI is temporarily unavailable", bundle: .module) }
