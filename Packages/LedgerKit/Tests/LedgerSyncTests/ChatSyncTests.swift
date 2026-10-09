@@ -16,7 +16,7 @@ private struct Device {
         sync = ChatSync(store: store, client: client)
         relay.bind(store.actorId, to: user)
         node = try await SyncDevice(relay, store: store, client: client, chat: sync)
-        _ = await eventually { await node.engine.status == .idle }
+        _ = await eventually { await node.engine.connection == .online }
     }
 
     func texts(is expected: [String]) async throws -> Bool {
