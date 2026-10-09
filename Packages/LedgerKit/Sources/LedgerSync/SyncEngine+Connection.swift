@@ -48,6 +48,11 @@ extension SyncEngine {
     }
 
     public func refresh() async {
+        if connection == .identityLost {
+            connection = .disconnected
+            wake()
+            return
+        }
         guard connection == .online else {
             if connection == .disconnected { wake() }
             return
@@ -118,7 +123,8 @@ extension SyncEngine {
                 disconnect()
                 connection = .identityLost
                 status = .identityLost
-                return
+                while connection == .identityLost, !stopped, !Task.isCancelled { await pause(.seconds(3600)) }
+                continue
             } catch {
                 status = .offline
             }

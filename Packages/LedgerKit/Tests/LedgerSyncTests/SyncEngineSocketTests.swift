@@ -315,3 +315,17 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     #expect(try await joining.value == pair.ledgerId)
     #expect(try merchants(late.store) == ["晚饭"])
 }
+
+@Test func refreshLeavesIdentityLostAndTriesOnce() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    pair.relay.dropSockets(with: RelayError.identityLost)
+    #expect(await eventually { await pair.b.engine.status == .identityLost })
+    await #expect(throws: RelayError.identityLost) { try await pair.b.engine.sync(ledgerId: pair.ledgerId) }
+    await pair.b.engine.refresh()
+    #expect(await eventually { await pair.b.online() })
+    pair.relay.dropSockets(with: RelayError.identityLost)
+    #expect(await eventually { await pair.b.engine.connection == .identityLost })
+}
