@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH:-}"
+export PATH="${N_PREFIX:-$HOME/.n}/bin:/opt/homebrew/bin:/usr/local/bin:${PATH:-}"
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 cd "$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 root="../../.."
