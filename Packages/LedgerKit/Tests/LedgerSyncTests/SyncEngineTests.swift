@@ -46,6 +46,7 @@ private func sharedPair(_ relay: FakeRelay) async throws -> (SyncDevice, SyncDev
     let (a, b, ledgerId, me) = try await sharedPair(relay)
     relay.withState { $0.offline = true }
     relay.dropSockets()
+    #expect(await eventually { await a.engine.connection == .disconnected })
     try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
     await #expect(throws: RelayError.offline) { try await a.engine.sync(ledgerId: ledgerId) }
     relay.withState { $0.offline = false }
@@ -285,4 +286,37 @@ private func sharedPair(_ relay: FakeRelay) async throws -> (SyncDevice, SyncDev
         #expect(try store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
         #expect(try store.rejectedActionCount() == 0)
     }
+}
+
+@Test func stoppingTheEngineLeavesNothingThatHoldsOrWritesTheStore() async throws {
+    let relay = FakeRelay()
+    let folder = FileManager.default.temporaryDirectory.appending(path: EntityID().description)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appending(path: "ledger.sqlite")
+    weak var oldStore: LedgerStore?
+    weak var oldEngine: SyncEngine?
+    let time: ManualTime
+    do {
+        let store = try LedgerStore.onDisk(at: file, actorId: EntityID())
+        let device = try await SyncDevice(relay, store: store)
+        #expect(await eventually { await device.engine.connection == .online })
+        let (ledger, me) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+        try await device.engine.share(ledgerId: ledger.id)
+        relay.withState { relay in
+            relay.rateLimitedMessages = 1
+            relay.anonymousRateLimits = true
+        }
+        await device.engine.refresh()
+        try store.createExpense(draft(ledger.id, payer: me.id, merchant: "便利店"))
+        #expect(await eventually { device.time.naps.contains(.seconds(1)) && device.time.naps.contains(SyncEngine.outboxWindow) })
+        await device.stop()
+        oldStore = store
+        oldEngine = device.engine
+        time = device.time
+    }
+    #expect(oldEngine == nil)
+    #expect(oldStore == nil)
+    time.advance(.seconds(120))
+    let reopened = try LedgerStore.onDisk(at: file, actorId: EntityID())
+    #expect(try reopened.syncLedgers().count == 1)
 }

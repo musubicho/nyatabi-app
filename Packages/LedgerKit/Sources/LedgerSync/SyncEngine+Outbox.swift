@@ -13,8 +13,6 @@ extension SyncEngine {
         do {
             for try await count in store.observePendingUploads().values(in: store.writer) { pendingChanged(count) }
         } catch {}
-        window?.cancel()
-        window = nil
     }
 
     private func pendingChanged(_ count: Int) {
@@ -24,11 +22,11 @@ extension SyncEngine {
     }
 
     func scheduleOutbox() {
-        guard pendingCount > 0, window == nil else { return }
+        guard !stopped, pendingCount > 0, window == nil else { return }
         let delay = outboxRetry ?? Self.outboxWindow
-        window = Task { [timing] in
+        window = Task { [weak self, timing] in
             guard (try? await timing.sleep(delay)) != nil else { return }
-            await self.closeWindow()
+            await self?.closeWindow()
         }
     }
 
@@ -47,7 +45,7 @@ extension SyncEngine {
     }
 
     func drainOutbox() async {
-        guard connection == .online, inFlight.isEmpty, let pending = try? store.pendingUploads(limit: Self.drainLimit) else { return }
+        guard !stopped, connection == .online, inFlight.isEmpty, let pending = try? store.pendingUploads(limit: Self.drainLimit) else { return }
         await upload(pending.filter { confirmed($0.ledgerId) })
     }
 

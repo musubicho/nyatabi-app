@@ -34,6 +34,16 @@ extension SyncEngine {
             group.addTask { await self.watchOutbox() }
             if let chat { group.addTask { await chat.run() } }
         }
+        await settleSpawned()
+    }
+
+    // The store may be closed or replaced as soon as the engine stops, so nothing the engine started may still hold or use it.
+    func settleSpawned() async {
+        let spawned = [window, rehelloTask].compactMap { $0 }
+        window = nil
+        rehelloTask = nil
+        spawned.forEach { $0.cancel() }
+        for task in spawned { await task.value }
     }
 
     public func refresh() async {
@@ -58,10 +68,10 @@ extension SyncEngine {
 
     // The server drops any message over its rate limit without saying which, so the handshake is redone once the cooldown ends.
     func rehandshake() {
-        guard rehelloEpoch != epoch else { return }
+        guard !stopped, rehelloEpoch != epoch else { return }
         let mine = epoch
         rehelloEpoch = mine
-        Task {
+        rehelloTask = Task {
             await self.coolingOff()
             await self.rehello(mine)
         }
@@ -69,7 +79,7 @@ extension SyncEngine {
 
     private func rehello(_ mine: Int) async {
         if rehelloEpoch == mine { rehelloEpoch = nil }
-        guard epoch == mine, !resending, connection == .handshaking || connection == .online else { return }
+        guard !stopped, epoch == mine, !resending, connection == .handshaking || connection == .online else { return }
         try? await hello()
     }
 

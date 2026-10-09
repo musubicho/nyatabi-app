@@ -31,7 +31,7 @@ extension SyncEngine {
             await withTaskCancellationHandler {
                 await withCheckedContinuation { waiters.append($0) }
             } onCancel: {
-                Task { await self.signal() }
+                Task { [weak self] in await self?.signal() }
             }
         }
     }

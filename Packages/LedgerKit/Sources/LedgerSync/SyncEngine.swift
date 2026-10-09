@@ -55,6 +55,7 @@ public actor SyncEngine {
     var pendingCount = 0
     var outboxRetry: Duration?
     var window: Task<Void, Never>?
+    var rehelloTask: Task<Void, Never>?
 
     var companionHandler: (@Sendable (CompanionUpdate) -> Void)?
 
@@ -88,9 +89,9 @@ public actor SyncEngine {
     public func shutdown() async {
         stopped = true
         backoff?.cancel()
-        window?.cancel()
         transport?.close()
         signal()
+        await settleSpawned()
     }
 
     func requireRunning() throws {
