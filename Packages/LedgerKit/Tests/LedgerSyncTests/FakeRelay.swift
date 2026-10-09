@@ -155,8 +155,9 @@ final class FakeRelay: @unchecked Sendable {
             if parts.count >= 3, parts[1] == "chat" { return try handleChat(method, parts, body, request, device: device) }
             if method == "POST", parts.count == 4, parts[1] == "invites", parts[3] == "redeem" {
                 guard let ledger = invites[parts[2]] else { return error(410, "INVITE_GONE") }
+                let joined = members[ledger]?[principal(device)] != true
                 members[ledger, default: [:]][principal(device)] = true
-                announce(ledger, to: principal(device))
+                if joined { announce(ledger, to: principal(device)) }
                 return ok(200, ["ledgerId": ledger])
             }
             guard parts.count >= 3, parts[1] == "ledgers" else { return error(404, "NOT_FOUND") }

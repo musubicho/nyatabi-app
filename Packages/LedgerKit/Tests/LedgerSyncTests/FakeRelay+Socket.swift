@@ -10,6 +10,7 @@ final class FakeSocket: SyncTransport, @unchecked Sendable {
     private let client: RelayClient
     var device: String?
     var subscribed = false
+    var following: Set<String> = []
     var delivered: [String: Int] = [:]
 
     init(relay: FakeRelay, client: RelayClient) {
@@ -162,6 +163,7 @@ extension FakeRelay {
             socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
             sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
         }
+        socket.following = Set(members.keys.filter { isMember(device, $0) })
         sendChat(after: (frame["chatCursor"] as? NSNumber)?.int64Value ?? 0, to: socket, drain: true)
         let user = owners[device]
         for (id, transfer) in chatTransfers where transfer.user == user && transfer.to != device && transfer.claimedBy == nil {
@@ -228,11 +230,12 @@ extension FakeRelay {
             return sendMembershipState(ledger, to: socket)
         }
         socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
-        sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
+        if socket.following.insert(ledger).inserted { sendActions(ledger, after: 0, limit: nil, to: socket, drain: true) }
     }
 
     func announce(_ ledger: String, to principal: String) {
         for socket in sockets where self.principal(socket.device!) == principal && isMember(socket.device!, ledger) {
+            socket.following.insert(ledger)
             socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
             sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
         }
