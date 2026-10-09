@@ -33,6 +33,7 @@ public actor SyncEngine {
     var connection: Connection = .disconnected
     var transport: (any SyncTransport)?
     var feeds: [EntityID: Feed] = [:]
+    var settled: Set<EntityID> = []
     var registering: Set<EntityID> = []
     var awaitingRegister: Set<EntityID> = []
     var replies: [EntityID: (count: Int, state: SyncLedgerState)] = [:]

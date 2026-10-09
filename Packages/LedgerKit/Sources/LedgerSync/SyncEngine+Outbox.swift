@@ -44,6 +44,12 @@ extension SyncEngine {
         connection == .online && feeds[ledgerId] != nil && !awaitingRegister.contains(ledgerId)
     }
 
+    // Only the handshake vouches that a ledger is caught up; a later `ledger` frame may still be followed by catch-up pages.
+    private func caughtUp(_ ledgerId: EntityID) -> Bool {
+        guard settled.contains(ledgerId), confirmed(ledgerId), let feed = feeds[ledgerId] else { return false }
+        return feed.held.isEmpty && feed.fetching == nil
+    }
+
     func drainOutbox() async {
         guard !stopped, connection == .online, inFlight.isEmpty, let pending = try? store.pendingUploads(limit: Self.drainLimit) else { return }
         await upload(pending.filter { confirmed($0.ledgerId) })
@@ -185,6 +191,7 @@ extension SyncEngine {
         var stalls = 0
         while try await ensureRegistered(ledgerId) {
             let pending = try store.pendingActions(ledgerId: ledgerId, limit: Self.drainLimit)
+            if pending.isEmpty, caughtUp(ledgerId) { return }
             await upload(pending.filter { !uploading($0.id) })
             try await barrier()
             guard !pending.isEmpty else { return }

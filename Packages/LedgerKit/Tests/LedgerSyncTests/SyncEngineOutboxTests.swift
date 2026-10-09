@@ -136,6 +136,22 @@ private func windowOpens(_ device: SyncDevice, after naps: Int) async -> Bool {
     #expect(try merchants(tablet.store).count == 5)
 }
 
+@Test func anIdleForegroundSendsOneHelloAndNoPush() async throws {
+    let relay = FakeRelay()
+    let phone = try await SyncDevice(relay)
+    let (ledger, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    let (other, _) = try phone.store.createLedger(name: "Other", currency: "JPY", myName: "innei")
+    try phone.store.createExpense(draft(ledger.id, payer: me.id, merchant: "晚饭"))
+    let (_, account) = try await phone.signIn("alice")
+    try await phone.engine.setCloudSync(true)
+    try await settled(phone)
+    let before = messages(relay)
+    await phone.engine.refresh()
+    try await phone.engine.restore(ledgerIds: [ledger.id, other.id], claimingFrom: account.deviceIds)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(messages(relay).filter { $0.value != before[$0.key] } == ["hello": before["hello", default: 0] + 1])
+}
+
 @Test func ownWritesDoNotCostAGapFetchWhenAPeerWritesNext() async throws {
     let relay = FakeRelay()
     let (a, b, ledgerId, me) = try await sharedPair(relay)

@@ -8,6 +8,7 @@ extension SyncEngine {
         switch message {
         case .ready:
             connection = .online
+            settled = Set(feeds.keys)
             updateStatus()
             if readyAt == nil { readyAt = timing.now() }
             for ledgerId in Array(feeds.keys) { try await fetchIfNeeded(ledgerId, more: false) }
@@ -86,6 +87,7 @@ extension SyncEngine {
 
     func ledger(_ ledgerId: EntityID, _ state: SyncLedgerState, generation: String?, shared: Bool?) async throws {
         let local = try store.syncLedgers().first { $0.ledgerId == ledgerId }
+        settled.remove(ledgerId)
         switch state {
         case .registered, .reset:
             guard let generation, let shared, local.map({ $0.state == .active }) ?? true else {

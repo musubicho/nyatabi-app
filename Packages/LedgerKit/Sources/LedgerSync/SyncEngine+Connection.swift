@@ -93,6 +93,7 @@ extension SyncEngine {
     func hello() async throws {
         let ledgers = try store.syncLedgers().filter { $0.state == .active }
         feeds = Dictionary(uniqueKeysWithValues: ledgers.map { ($0.ledgerId, Feed(position: $0.cursor)) })
+        settled = []
         registering = []
         awaitingRegister = []
         inFlight = [:]
@@ -150,6 +151,7 @@ extension SyncEngine {
         readyAt = nil
         connection = .disconnected
         feeds = [:]
+        settled = []
         registering = []
         awaitingRegister = []
         inFlight = [:]
