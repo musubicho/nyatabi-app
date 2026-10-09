@@ -20,3 +20,4 @@
 ## 图标
 
 - `App/Resources/MusubiIcons.xcassets` 由 icon-workshop 仓库导出，不在这里手改或新画。改图标先在 icon-workshop 改源文件，遵守它的 `docs/icon-guidelines.md`，再同步过来。
+- 新 UI 要用图标时，先查 `MusubiIcon.assetName(for:)` 有没有对应的 Musubi 图标。没有就不要直接用 SF Symbol 顶上（系统控件 glyph 和跟在文字里的状态 glyph 除外）：在 icon-workshop 画一个，导出新的 imageset 同步过来，再在 `assetName(for:)` 里加映射。拿不准画成什么样，先问用户。

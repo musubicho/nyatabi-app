@@ -71,6 +71,8 @@ struct MusubiIcon: View {
         case "globe": "musubi-language"
         case "info.circle": "musubi-info"
         case "hammer": "musubi-developer"
+        case "testtube.2": "musubi-experiments"
+        case "suitcase", "suitcase.fill": "musubi-suitcase"
         case "square.and.arrow.up": "musubi-share"
         case "folder": "musubi-folder"
         case "chart.pie": "musubi-stats"
