@@ -1,3 +1,4 @@
+import LedgerPersistence
 import XCTest
 @testable import Nyatabi
 
@@ -9,6 +10,12 @@ final class ReplyBackgroundTaskTests: XCTestCase {
         XCTAssertTrue(zip(units, units.dropFirst()).allSatisfy { $0 <= $1 })
         XCTAssertTrue(zip(units.prefix(21), units.prefix(21).dropFirst()).allSatisfy { $0 < $1 })
         XCTAssertLessThan(ReplyBackgroundTask.completedUnits(afterEvents: 1_000_000), ReplyBackgroundTask.totalUnits)
+    }
+
+    func testOnlyAFailedRunEndsTheTaskAsFailed() {
+        XCTAssertTrue(ReplyBackgroundTask.succeeded(.complete))
+        XCTAssertTrue(ReplyBackgroundTask.succeeded(.aborted))
+        XCTAssertFalse(ReplyBackgroundTask.succeeded(.failed))
     }
 
     @MainActor

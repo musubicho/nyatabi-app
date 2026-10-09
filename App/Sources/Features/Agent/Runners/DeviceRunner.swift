@@ -229,7 +229,7 @@ final class DeviceRunner: AgentRunner {
             await runtime?.close()
             runtime = nil
             if handingOff {
-                replyTask?.finish(success: false)
+                replyTask?.finish(success: true)
                 replyTask = nil
                 currentRunId = nil; currentRun = nil; task = nil
                 activeTextId = nil; activeText = ""; toolName = nil; compacting = false; reconnecting = false
@@ -254,7 +254,7 @@ final class DeviceRunner: AgentRunner {
             Task {
                 if final == .complete, UIApplication.shared.applicationState != .active { await PushNotifications.shared.replyReady() }
                 let finishing = cloud.map { _ in BackgroundTask(name: "finish-turn") }
-                reply?.finish(success: final == .complete)
+                reply?.finish(success: ReplyBackgroundTask.succeeded(final))
                 await cloud?.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId)
                 finishing?.end()
             }

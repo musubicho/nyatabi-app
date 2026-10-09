@@ -1,5 +1,6 @@
 import BackgroundTasks
 import Foundation
+import LedgerPersistence
 
 final class ReplyBackgroundTask: @unchecked Sendable {
     static let totalUnits: Int64 = 1000
@@ -17,6 +18,8 @@ final class ReplyBackgroundTask: @unchecked Sendable {
     static func completedUnits(afterEvents events: Int) -> Int64 {
         min(totalUnits - 1, totalUnits * Int64(events) / Int64(events + 20))
     }
+
+    static func succeeded(_ status: AgentRunStatus) -> Bool { status != .failed }
 
     static func subtitle(for status: AgentStatus) -> String {
         switch status {
