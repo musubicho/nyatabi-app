@@ -76,6 +76,21 @@ extension SyncEngine {
         }
     }
 
+    func fetchChat() async throws {
+        while true {
+            try await waitOnline()
+            let mine = epoch
+            let seen = chatFrames
+            let before = try store.chatCursor()
+            try await send(.chatFetch(after: before))
+            let more = try await waitFor(progress: { chatFrames }) { () throws -> Bool? in
+                guard epoch == mine, connection == .online else { throw RelayError.offline }
+                return chatFrames > seen ? chatMore : nil
+            }
+            guard more, try store.chatCursor() > before else { return }
+        }
+    }
+
     func ensureRegistered(_ ledgerId: EntityID) async throws -> Bool {
         guard try activeLedger(ledgerId) != nil else { return false }
         try await waitOnline()

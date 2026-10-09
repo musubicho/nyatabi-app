@@ -57,12 +57,12 @@ final class SyncDevice: Sendable {
     let time = ManualTime()
     private let task: Task<Void, Never>
 
-    init(_ relay: FakeRelay, store: LedgerStore? = nil, client: RelayClient? = nil) async throws {
+    init(_ relay: FakeRelay, store: LedgerStore? = nil, client: RelayClient? = nil, chat: ChatSync? = nil) async throws {
         let store = try store ?? LedgerStore.inMemory(actorId: EntityID())
         let client = client ?? makeClient(relay, actorId: store.actorId)
         self.store = store
         self.client = client
-        engine = SyncEngine(store: store, client: client, transport: { relay.transport(for: client) }, timing: time.timing)
+        engine = SyncEngine(store: store, client: client, chat: chat, transport: { relay.transport(for: client) }, timing: time.timing)
         task = Task { [engine] in await engine.run() }
         _ = await eventually { await engine.running }
     }

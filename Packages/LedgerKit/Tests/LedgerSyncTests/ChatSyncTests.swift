@@ -8,11 +8,19 @@ import Testing
 private struct Device {
     let store: LedgerStore
     let sync: ChatSync
+    let node: SyncDevice
 
-    init(_ relay: FakeRelay, user: String = "alice") throws {
+    init(_ relay: FakeRelay, user: String = "alice") async throws {
         store = try LedgerStore.inMemory()
-        sync = ChatSync(store: store, client: makeClient(relay, actorId: store.actorId))
+        let client = makeClient(relay, actorId: store.actorId)
+        sync = ChatSync(store: store, client: client)
         relay.bind(store.actorId, to: user)
+        node = try await SyncDevice(relay, store: store, client: client, chat: sync)
+        _ = await eventually { await node.engine.status == .idle }
+    }
+
+    func texts(is expected: [String]) async throws -> Bool {
+        await eventually { (try? texts()) == expected }
     }
 
     var home: EntityID { get throws { try store.openConversation(scope: .home).id } }
@@ -40,56 +48,78 @@ private func turn(_ device: Device, _ text: String, answer: String, images: [Age
 
 @Test func turnTravelsToTheOtherDeviceOfTheAccount() async throws {
     let relay = FakeRelay()
-    let (phone, tablet) = (try Device(relay), try Device(relay))
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
     try await turn(phone, "hi", answer: "hello")
     try await phone.sync.sync()
-    try await tablet.sync.sync()
-    #expect(try tablet.texts() == ["hi", "hello"])
-    #expect(relay.withState { $0.chatCursors[tablet.store.actorId.description] } == 1)
+    #expect(try await tablet.texts(is: ["hi", "hello"]))
+    #expect(await eventually { relay.withState { $0.chatCursors[tablet.store.actorId.description] } == 1 })
     try await phone.sync.sync()
     #expect(relay.withState { $0.chatEvents.count } == 1)
 }
 
 @Test func photoTravelsWithItsTurn() async throws {
     let relay = FakeRelay()
-    let (phone, tablet) = (try Device(relay), try Device(relay))
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
     let photo = Data("jpeg bytes".utf8)
     try await turn(phone, "this", answer: "a receipt", images: [AgentImage(mimeType: "image/jpeg", data: photo)])
     try await phone.sync.sync()
     try await phone.sync.sync()
     #expect(relay.withState { $0.requests.filter { $0.hasPrefix("PUT /api/chat/blobs/") }.count } == 1)
-    try await tablet.sync.sync()
+    #expect(try await tablet.texts(is: ["this", "a receipt"]))
+    #expect(await eventually { (try? await tablet.store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM messageImage") }) == 1 })
     let images = try await tablet.store.writer.read { try String.fetchAll($0, sql: "SELECT CAST(id AS TEXT) FROM messageImage") }
-    #expect(images.count == 1)
     #expect(try await tablet.store.writer.read { try MessageImageFile.read($0, tablet.store.attachmentDirectory, id: images[0]) } == photo)
 }
 
 @Test func photoMissingFromTheRelayShowsUnavailable() async throws {
     let relay = FakeRelay()
-    let (phone, tablet) = (try Device(relay), try Device(relay))
+    let phone = try await Device(relay)
     try await turn(phone, "this", answer: "a receipt", images: [AgentImage(mimeType: "image/jpeg", data: Data("jpeg".utf8))])
     try await phone.sync.sync()
     relay.withState { $0.chatBlobs.removeAll() }
-    try await tablet.sync.sync()
-    #expect(try tablet.texts() == ["this", "a receipt"])
-    #expect(try await tablet.store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM messageImage WHERE removedAt IS NOT NULL") } == 1)
+    let tablet = try await Device(relay)
+    #expect(try await tablet.texts(is: ["this", "a receipt"]))
+    #expect(await eventually { (try? await tablet.store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM messageImage WHERE removedAt IS NOT NULL") }) == 1 })
 }
 
 @Test func startingATurnCatchesUpWithNewerTurnsFirst() async throws {
     let relay = FakeRelay()
-    let (phone, tablet) = (try Device(relay), try Device(relay))
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
     try await turn(phone, "first", answer: "one")
     try await phone.sync.sync()
     try await turn(tablet, "second", answer: "two")
-    #expect(try tablet.texts() == ["first", "one", "second", "two"])
+    #expect(try await tablet.texts(is: ["first", "one", "second", "two"]))
     try await tablet.sync.sync()
+    #expect(try await phone.texts(is: ["first", "one", "second", "two"]))
+}
+
+@Test func aStaleClaimFetchesOnceOverTheSocket() async throws {
+    let relay = FakeRelay()
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
+    relay.dropSockets()
+    #expect(await eventually { await tablet.node.engine.connection == .disconnected })
+    try await turn(phone, "first", answer: "one")
     try await phone.sync.sync()
-    #expect(try phone.texts() == ["first", "one", "second", "two"])
+    let before = relay.withState { $0.clientMessages["chat.fetch"] ?? 0 }
+    try await turn(tablet, "second", answer: "two")
+    #expect(relay.withState { $0.clientMessages["chat.fetch"] ?? 0 } == before + 1)
+    #expect(try await tablet.texts(is: ["first", "one", "second", "two"]))
+}
+
+@Test func chatIsAcknowledgedOnlyAfterItIsStored() async throws {
+    let relay = FakeRelay()
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
+    try await tablet.store.writer.write { try $0.execute(sql: "CREATE TRIGGER refuseChat BEFORE INSERT ON chatInbox BEGIN SELECT RAISE(ABORT, 'full'); END") }
+    try await turn(phone, "hi", answer: "hello")
+    try await phone.sync.sync()
+    #expect(await eventually { await tablet.node.engine.connection == .disconnected })
+    #expect(relay.withState { $0.clientMessages["chat.ack"] ?? 0 } == 0)
+    #expect(try tablet.store.chatCursor() == 0)
 }
 
 @Test func startingATurnWhileAnotherDeviceRepliesFails() async throws {
     let relay = FakeRelay()
-    let (phone, tablet) = (try Device(relay), try Device(relay))
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
     let running = try phone.store.beginAgentRun(conversationId: try phone.home, text: "hi")
     try await phone.sync.prepareTurn(conversation: "home", turnId: running.run.userMessageId)
     await #expect(throws: ChatSyncError.busy) { try await tablet.sync.prepareTurn(conversation: "home", turnId: EntityID()) }
@@ -97,10 +127,10 @@ private func turn(_ device: Device, _ text: String, answer: String, images: [Age
 
 @Test func turnsOfOtherAccountsStayApart() async throws {
     let relay = FakeRelay()
-    let (phone, stranger) = (try Device(relay), try Device(relay, user: "bob"))
+    let (phone, stranger) = (try await Device(relay), try await Device(relay, user: "bob"))
     try await turn(phone, "hi", answer: "hello")
     try await phone.sync.sync()
-    try await stranger.sync.sync()
+    try await Task.sleep(for: .milliseconds(100))
     #expect(try stranger.texts().isEmpty)
 }
 
@@ -125,37 +155,35 @@ private func localTurn(_ device: Device, _ text: String, answer: String) throws 
 
 @Test func historyMovesToANewDeviceOfTheAccount() async throws {
     let relay = FakeRelay()
-    let (phone, other) = (try Device(relay), try Device(relay))
+    let (phone, other) = (try await Device(relay), try await Device(relay))
     try localTurn(phone, "on device", answer: "kept")
     try await turn(phone, "in cloud", answer: "synced")
     try await phone.sync.sync()
-    try await other.sync.sync()
-    let fresh = try Device(relay)
+    #expect(try await other.texts(is: ["in cloud", "synced"]))
+    let fresh = try await Device(relay)
     let transfer = try await fresh.sync.requestHistory()
     #expect(transfer.deviceId == fresh.store.actorId)
     try await phone.sync.sendHistory(transfer)
-    try await fresh.sync.sync()
-    #expect(try fresh.texts() == ["in cloud", "synced"])
-    try await other.sync.sync()
-    #expect(try other.texts() == ["in cloud", "synced"])
+    #expect(try await fresh.texts(is: ["in cloud", "synced"]))
+    #expect(try await other.texts(is: ["in cloud", "synced"]))
 }
 
 @Test func onlyTheFirstDeviceSendsTheHistory() async throws {
     let relay = FakeRelay()
-    let (phone, tablet, fresh) = (try Device(relay), try Device(relay), try Device(relay))
+    let (phone, tablet, fresh) = (try await Device(relay), try await Device(relay), try await Device(relay))
     try await turn(phone, "a", answer: "b")
     try await phone.sync.sync()
+    #expect(try await tablet.texts(is: ["a", "b"]))
     try await turn(tablet, "c", answer: "d")
     let transfer = try await fresh.sync.requestHistory()
     try await phone.sync.sendHistory(transfer)
     try await tablet.sync.sendHistory(transfer)
-    try await fresh.sync.sync()
-    #expect(try fresh.texts() == ["a", "b"])
+    #expect(try await fresh.texts(is: ["a", "b", "c", "d"]))
 }
 
 @Test func aTurnTheRelayRefusesIsSkippedAndSyncGoesOn() async throws {
     let relay = FakeRelay()
-    let (phone, tablet) = (try Device(relay), try Device(relay))
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
     try await turn(tablet, "from tablet", answer: "ok")
     try await tablet.sync.sync()
     try await turn(phone, "too big", answer: "refused")
@@ -167,7 +195,7 @@ private func localTurn(_ device: Device, _ text: String, answer: String) throws 
 
 @Test func aTransferThatFailedIsOfferedAgain() async throws {
     let relay = FakeRelay()
-    let (phone, fresh) = (try Device(relay), try Device(relay))
+    let (phone, fresh) = (try await Device(relay), try await Device(relay))
     try await turn(phone, "hi", answer: "hello")
     try await phone.sync.sync()
     let transfer = try await fresh.sync.requestHistory()
@@ -178,8 +206,7 @@ private func localTurn(_ device: Device, _ text: String, answer: String) throws 
     relay.withState { $0.offline = false }
     await phone.sync.transferRequested(transfer)
     #expect(await asked.value == 2)
-    try await fresh.sync.sync()
-    #expect(try fresh.texts() == ["hi", "hello"])
+    #expect(try await fresh.texts(is: ["hi", "hello"]))
 }
 
 private actor Counter {
@@ -189,7 +216,7 @@ private actor Counter {
 
 @Test func overlappingSyncsAllFinishAndLeaveTheActorFree() async throws {
     let relay = FakeRelay()
-    let (phone, tablet) = (try Device(relay), try Device(relay))
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
     try await turn(phone, "hi", answer: "hello")
     try await phone.sync.sync()
     let finished = try await withThrowingTaskGroup(of: Bool.self) { group in

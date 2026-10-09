@@ -1,6 +1,7 @@
 import Foundation
 import LedgerDomain
 import LedgerPersistence
+import Synchronization
 
 public enum ChatSyncError: Error, Equatable, LocalizedError {
     case busy
@@ -14,6 +15,7 @@ public actor ChatSync {
     private var queued = false
     private var transfers: Set<String> = []
     private var confirm: (@Sendable (ChatTransfer) async -> Bool?)?
+    nonisolated let catchUp = Mutex<(@Sendable () async throws -> Void)?>(nil)
 
     public init(store: LedgerStore, client: RelayClient) {
         self.store = store
@@ -24,7 +26,8 @@ public actor ChatSync {
         do {
             try await client.claimChat(conversation: conversation, turnId: turnId)
         } catch RelayError.rejected(409, "CHAT_STALE") {
-            try await sync()
+            guard let catchUp = catchUp.withLock({ $0 }) else { throw RelayError.offline }
+            try await catchUp()
             try await claim(conversation, turnId)
         } catch RelayError.rejected(409, "CHAT_BUSY") {
             throw ChatSyncError.busy
@@ -109,10 +112,14 @@ public actor ChatSync {
         } catch {}
     }
 
+    func receive(_ events: [ChatIncoming]) throws {
+        try store.receiveChat(events)
+        schedule()
+    }
+
     private func drain() async throws {
         var failure: Error?
         do { try await upload() } catch { failure = error }
-        try await pull()
         try await apply()
         if let failure { throw failure }
     }
@@ -129,15 +136,6 @@ public actor ChatSync {
                 }
                 try store.chatUploaded(turnId: upload.turnId, version: upload.version)
             }
-        }
-    }
-
-    private func pull() async throws {
-        while true {
-            let page = try await client.pullChat(after: try store.chatCursor())
-            try store.receiveChat(page.events)
-            if let last = page.events.last?.seq { try await client.ackChat(seq: last) }
-            if !page.hasMore || page.events.isEmpty { return }
         }
     }
 

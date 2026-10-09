@@ -254,7 +254,10 @@ extension FakeRelay {
         var cursor = after
         while true {
             let visible = chatEvents.filter { $0.user == user && $0.seq > cursor && ($0.event["toDevice"] as? String).map { $0 == device } != false }
-            guard !visible.isEmpty else { return }
+            guard !visible.isEmpty else {
+                if !drain { socket.deliver("chat", ["events": [], "hasMore": false]) }
+                return
+            }
             let page = Array(visible.prefix(chatPageSize))
             let more = visible.count > chatPageSize
             socket.deliver("chat", ["events": page.map { $0.event.filter { $0.key != "toDevice" } }, "hasMore": more])

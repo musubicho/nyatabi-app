@@ -27,8 +27,12 @@ extension SyncEngine {
             syncFrames += 1
             replies[ledgerId] = ((replies[ledgerId]?.count ?? 0) + 1, state)
             try await ledger(ledgerId, state, generation: generation, shared: shared)
-        case .chat:
-            await chat?.schedule()
+        case let .chat(events, hasMore):
+            guard let chat else { break }
+            try await chat.receive(events)
+            if let last = events.last?.seq { try await send(.chatAck(seq: last)) }
+            chatMore = hasMore
+            chatFrames += 1
         case let .transfer(transfer):
             if let chat { Task { await chat.transferRequested(transfer) } }
         case let .location(update):

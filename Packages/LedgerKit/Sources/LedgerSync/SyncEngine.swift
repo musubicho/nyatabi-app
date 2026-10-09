@@ -37,6 +37,8 @@ public actor SyncEngine {
     var readyAt: ContinuousClock.Instant?
     var progress: [EntityID: Int] = [:]
     var syncFrames = 0
+    var chatFrames = 0
+    var chatMore = false
     var handshakeFrames = 0
     var retryDelay: Duration = .seconds(1)
     var cooldownUntil: ContinuousClock.Instant?
@@ -77,6 +79,7 @@ public actor SyncEngine {
         self.chat = chat
         self.makeTransport = transport
         self.timing = timing
+        chat?.catchUp.withLock { $0 = { [weak self] in try await self?.fetchChat() } }
     }
 
     public func shutdown() async {

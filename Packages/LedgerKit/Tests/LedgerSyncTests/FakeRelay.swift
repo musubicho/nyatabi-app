@@ -335,10 +335,6 @@ final class FakeRelay: @unchecked Sendable {
             let key = "\(user)/\(body["conversation"] as! String)"
             if chatHolds[key]?.device == device, chatHolds[key]?.turn == body["turnId"] as? String { chatHolds[key] = nil }
             return ok(200, ["seq": seq])
-        case ("GET", ["events"]):
-            let after = Int64(URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "after" }?.value ?? "0") ?? 0
-            let visible = chatEvents.filter { $0.user == user && $0.seq > after && ($0.event["toDevice"] as? String).map { $0 == device } != false }
-            return ok(200, ["events": visible.map { $0.event.filter { $0.key != "toDevice" } }, "hasMore": false])
         case ("POST", ["transfers"]):
             let id = UUID().uuidString.lowercased()
             chatTransfers[id] = (user, device, nil)
@@ -350,9 +346,6 @@ final class FakeRelay: @unchecked Sendable {
             chatTransfers[path[1]]?.claimedBy = device
             return (204, Data(), [:])
         case ("POST", let path) where path.count == 3 && path[0] == "transfers" && path[2] == "finish":
-            return (204, Data(), [:])
-        case ("POST", ["cursor"]):
-            chatCursors[device] = max(chatCursors[device] ?? 0, (body["seq"] as! NSNumber).int64Value)
             return (204, Data(), [:])
         case ("POST", ["blobs", "missing"]):
             return ok(200, ["missing": (body["sha256"] as! [String]).filter { chatBlobs["\(user)/\($0)"] == nil }])
