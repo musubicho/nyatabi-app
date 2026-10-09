@@ -17,11 +17,12 @@
 ## Features
 
 - **A trip is a journey.** Each day runs from the first morning to the last night. Flights, stays, meals and places sit on the day they happen and on a map, and every expense hangs under the plan it belongs to.
-- **Say it or snap it.** Tell the assistant what happened, or show it a receipt or a booking, and it drafts the expense or plan for you to confirm. Every screen has its own AI entry, not just a chat tab.
+- **Say it, snap it, or share it.** Tell the assistant what happened, show it a receipt or a booking, or share screenshots from Photos. It drafts the expense or plan for you to confirm. Every screen has its own AI entry, not just a chat tab.
 - **Fair splits in any currency.** Split equally, by amount, by item, or treat someone. Balances and settlement are computed on the device.
-- **Together, offline.** The ledger lives in SQLite on your iPhone. Friends join with a link or by touching iPhones, and changes sync through a lightweight relay.
+- **On this phone first.** The ledger lives in SQLite on your iPhone. Private books stay there unless you turn on cloud sync. Shared ledgers sync through a lightweight relay; friends join with a link or by touching iPhones.
 - **Daily ledgers too.** Housemates and family can keep a monthly shared ledger without any travel features.
-- **Pro.** More ledgers, photo recognition, Excel export and iCloud backups.
+- **The days you walked.** During a trip the phone can record a trail, and companions can share where they last were. Afterwards you can replay the route, export a track, and render a recap video.
+- **Pro.** Unlimited ledgers you create, extra photo recognition and chat quota, Excel export, iCloud backups, footprint recording, extra replay styles, and recap videos without the watermark.
 
 ## How it works
 
@@ -37,26 +38,28 @@ flowchart LR
   Relay --- Cloud[Cloud agent]
 ```
 
-- **Local first.** The device database is the source of truth. Every write appends an action to a log ordered by a hybrid logical clock; members merge with last-writer-wins. The relay only forwards actions and keeps a read-only replica for the cloud agent.
-- **One agent harness, two places to run it.** `Packages/Harness` is a TypeScript agent (tools, context pipeline, memory, compaction). The server runs it for Nyatabi Cloud; the app runs the same bundle in JavaScriptCore when the user connects LobeHub.
+- **Local first.** The device database is the source of truth. Every write appends an action to a log ordered by a hybrid logical clock; members merge with last-writer-wins. Cloud sync is off by default for private ledgers. Turning it on — or sharing the ledger — uploads the action log so a new device can restore it and the cloud agent can read a replica. GPS tracks stay in a separate on-device store and never enter the action log.
+- **One agent harness, two places to run it.** `Packages/Harness` is a TypeScript agent (tools, context pipeline, memory, compaction). The app runs it in JavaScriptCore. For Nyatabi Cloud the server relays the model and, when cloud sync is on, can continue a run after the app leaves the foreground. LobeHub stays on the device.
 
 | AI source | Runs on | Account and quota |
 |---|---|---|
-| Nyatabi Cloud (default) | Server | Sign in with Apple; free and Pro tiers |
+| Nyatabi Cloud (default) | Device; the server continues in the background when cloud sync is on | Sign in with Apple; free and Pro tiers |
 | LobeHub | Device | The user's LobeHub quota |
 | Own API key | Device | Debug builds only |
 
 ## Repository layout
 
 ```text
-App/                 iOS app: Application (entry, scenes, services), Screen/<flow> (presented entry screens), Features/<domain> (their views, state and services), Shared, Resources, Tests, UITests
-Packages/LedgerKit/  Swift package: LedgerDomain (models, money, categories), LedgerPersistence (GRDB, stats, export, backup), LedgerSync (relay, cloud chat)
+App/                 iOS app (Application, Screen/<flow>, Features/<domain>), Share and Location Push extensions, Tests
+Packages/LedgerKit/  Swift package: LedgerDomain (models), LedgerPersistence (GRDB, stats, export, backup), LedgerSync
 Packages/AgentSDK/   Swift client for the on-device agent; Runtime/ is the JavaScriptCore host in TypeScript
 Packages/Harness/    TypeScript agent harness shared by device and server, plus evals
 Server/              Relay and cloud server (Tsuki + Postgres)
 scripts/             Localization checks and end-to-end runners
 docs/                Product, technical and design specs
 ```
+
+`Screen/` holds presented entry screens. `Features/` holds the views, state and services those screens use.
 
 ## Getting started
 
@@ -76,10 +79,10 @@ xcodegen generate
 open Nyatabi.xcodeproj
 ```
 
-Before building, Xcode runs `Packages/AgentSDK/Runtime/build-for-xcode.sh`, which installs the pnpm workspace and bundles the harness into `agent.js` for the app.
+The Xcode project is generated and gitignored. Before building, Xcode runs `Packages/AgentSDK/Runtime/build-for-xcode.sh`, which installs the pnpm workspace and bundles the harness into `agent.js` for the app.
 
 > [!IMPORTANT]
-> The app uses iCloud and Keychain entitlements, so it must be signed. To build under your own Apple account, set `DEVELOPMENT_TEAM`, the bundle identifiers and the iCloud container in `project.yml`, then run `xcodegen generate` again. Do not hand-edit `Nyatabi.xcodeproj`.
+> The app uses iCloud, Keychain, App Groups and push entitlements, so it must be signed. To build under your own Apple account, set `DEVELOPMENT_TEAM`, the bundle identifiers and the iCloud container in `project.yml`, then run `xcodegen generate` again. Do not hand-edit `Nyatabi.xcodeproj`.
 
 ### Run the server locally
 
@@ -125,7 +128,8 @@ Repeat until it prints `l10n ok`. The pre-commit hook in `.githooks` normalizes 
 
 - [Roadmap](ROADMAP.md): from a shared ledger toward a full travel OS
 - [Product spec](docs/product/product-spec-v0.2.md) and [technical spec](docs/technical/technical-spec-v0.1.md)
-- Architecture: [cloud](docs/superpowers/specs/2026-09-29-cloud-architecture.md), [collaboration](docs/superpowers/specs/2026-09-28-collaboration-architecture.md), [local schema](docs/superpowers/specs/2026-09-23-local-schema-design.md)
+- Architecture: [cloud](docs/superpowers/specs/2026-09-29-cloud-architecture.md), [collaboration](docs/superpowers/specs/2026-09-28-collaboration-architecture.md), [local schema](docs/superpowers/specs/2026-09-23-local-schema-design.md), [optional cloud sync](docs/superpowers/specs/2026-10-07-ledger-cloud-sync-design.md)
+- Travel: [journey](docs/superpowers/specs/2026-09-30-journey-plan-design.md), [map](docs/superpowers/specs/2026-10-04-journey-map-design.md), [footprint](docs/superpowers/specs/2026-10-07-footprint-design.md)
 - [Swift Agent SDK](docs/technical/swift-agent-sdk.md)
 - All design specs: [docs/superpowers/specs](docs/superpowers/specs/)
 - Agent and contributor rules: [AGENTS.md](AGENTS.md)
