@@ -1,8 +1,10 @@
 import StoreKit
 import SwiftUI
 
-enum PaywallPage: Hashable {
+enum PaywallPage: Hashable, Identifiable {
     case pro, images, chat
+
+    var id: Self { self }
 
     func stillWanted(isPro: Bool) -> Bool { self != .pro || !isPro }
 

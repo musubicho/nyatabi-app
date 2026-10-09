@@ -1,5 +1,6 @@
 import GRDB
 import LedgerPersistence
+import StoreKit
 import SwiftUI
 import UIKit
 
@@ -15,6 +16,8 @@ struct AgentSettingsView: View {
     var onOpenFootprint: () -> Void
     var onOpenLicenses: () -> Void
     var onOpenDiagnostics: () -> Void = {}
+    @State private var purchase: PaywallPage?
+    @State private var managesSubscription = false
     @State private var storageBytes: Int64?
     @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
     @AppStorage(TripView.defaultKey) private var tripView = ""
@@ -23,7 +26,7 @@ struct AgentSettingsView: View {
         Form {
             ProfileCard(profile: profile, onOpen: onOpenProfile, onLogin: onLogin)
             if AISource.current != .local {
-                AIAssistantSection(onLogin: onLogin, onShowMemory: onOpenMemory)
+                AIAssistantSection(onLogin: onLogin, onShowMemory: onOpenMemory, purchase: $purchase, managesSubscription: $managesSubscription)
             } else {
                 Section {
                     Button(action: onOpenMemory) {
@@ -99,6 +102,8 @@ struct AgentSettingsView: View {
             }
         }
         .settingsStyle()
+        .sheet(item: $purchase) { PaywallSheet(context: .settings($0)) }
+        .manageSubscriptionsSheet(isPresented: $managesSubscription)
         .onAppear { Task { storageBytes = await StorageSnapshot.load().total } }
         .task {
             let actorId = AppServices.actorId

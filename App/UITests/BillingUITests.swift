@@ -1,6 +1,33 @@
 import XCTest
 
 final class BillingUITests: XCTestCase {
+    @MainActor func testChatPackKeepsSettingsPresented() throws {
+        let env = ProcessInfo.processInfo.environment
+        let session = try XCTUnwrap(env["E2E_SESSION"], "Run with scripts/sim-e2e.sh")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarded", "YES", "-account-session", session,
+                               "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let profile = app.buttons["home-profile"]
+        XCTAssertTrue(profile.waitForExistence(timeout: 15))
+        profile.tap()
+        let chat = app.buttons.containing(.staticText, identifier: "Buy More Chat AI").firstMatch
+        XCTAssertTrue(chat.waitForExistence(timeout: 15))
+        for _ in 0..<4 where !chat.isHittable { app.swipeUp() }
+        for _ in 0..<2 {
+            chat.tap()
+            let close = app.buttons["pro-close"]
+            XCTAssertTrue(close.waitForExistence(timeout: 5))
+            XCTAssertFalse(close.waitForNonExistence(timeout: 3), "Opening a pack must not dismiss the presentation stack")
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Settings"].exists)
+            XCTAssertTrue(chat.isHittable, "Closing the pack must return to Settings")
+        }
+    }
+
     @MainActor func testSwitchingBetweenSubscriptionAndPacks() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false

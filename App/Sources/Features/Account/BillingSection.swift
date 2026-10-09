@@ -4,9 +4,8 @@ import SwiftUI
 
 struct BillingSection: View {
     @State private var model = BillingModel.shared
-    @State private var showsStore = false
-    @State private var managesSubscription = false
-    @State private var purchase: PaywallPage = .pro
+    @Binding var purchase: PaywallPage?
+    @Binding var managesSubscription: Bool
     var showsHeader = true
     var showsCloudUsage = true
     var onShowMemory: () -> Void
@@ -15,7 +14,7 @@ struct BillingSection: View {
     var body: some View {
         Section {
             if let status = model.status {
-                Button { if model.isPro { managesSubscription = true } else { purchase = .pro; showsStore = true } } label: {
+                Button { if model.isPro { managesSubscription = true } else { purchase = .pro } } label: {
                     TileRow(Brand.pro, subtitle: model.isPro ? nil : String(localized: "More ledgers, photo recognition, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         if model.isPro {
                             Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
@@ -33,7 +32,7 @@ struct BillingSection: View {
                 Text("Resets \(status.images.resetsAt.formatted(.dateTime.month().day().hour().minute()))")
                     .font(.footnote).foregroundStyle(.secondary)
                 }
-                Button { purchase = .images; showsStore = true } label: {
+                Button { purchase = .images } label: {
                     TileRow(String(localized: "Buy More Recognitions"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "viewfinder", color: .kin, chevron: true) {
                         Text("\(status.imageCredits) photos").monospacedDigit()
                     }
@@ -50,7 +49,7 @@ struct BillingSection: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.leading, 32 + Spacing.m)
-                Button { purchase = .chat; showsStore = true } label: {
+                Button { purchase = .chat } label: {
                     TileRow(String(localized: "Buy More Chat AI"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "bubble.left.and.text.bubble.right", color: .kin, chevron: true) {
                         Text(status.chatCredits, format: .percent).monospacedDigit()
                     }
@@ -95,7 +94,5 @@ struct BillingSection: View {
             await model.refresh()
             ledgerCount = (try? AppServices.store.ownedActiveLedgers().count) ?? 0
         }
-        .sheet(isPresented: $showsStore) { PaywallSheet(context: .settings(purchase)) }
-        .manageSubscriptionsSheet(isPresented: $managesSubscription)
     }
 }
