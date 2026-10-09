@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import type { ModelConfig } from '../src/configuration.ts';
 
@@ -43,3 +45,55 @@ export function save(path: string, value: unknown): void {
 
 export const tokyo = (iso: string) => Date.parse(`${iso}+09:00`);
 export const stored = (ms: number) => new Date(ms).toISOString().replace('T', ' ').replace('Z', '');
+
+export interface SyncPushAction {
+  id: string;
+  ledgerId: string;
+  entity: string;
+  entityId: string;
+  payload: unknown;
+}
+
+export async function syncPush(baseURL: string, deviceToken: string, actions: SyncPushAction[], register: string[] = []) {
+  const WebSocket = createRequire(new URL('../../../Server/package.json', import.meta.url))('ws');
+  const ws = new WebSocket(`${baseURL.replace(/^http/, 'ws')}/api/sync/socket`, { headers: { authorization: `Bearer ${deviceToken}` } });
+  const frames: any[] = [];
+  let wake = () => {};
+  ws.on('message', (raw: Buffer) => {
+    frames.push(JSON.parse(raw.toString()));
+    wake();
+  });
+  const next = async (match: (frame: any) => boolean) => {
+    const deadline = Date.now() + 30_000;
+    for (;;) {
+      const index = frames.findIndex(match);
+      if (index >= 0) return frames.splice(index, 1)[0];
+      if (Date.now() > deadline || ws.readyState > 1) throw new Error(`sync socket closed or timed out; last frames ${JSON.stringify(frames.slice(-3))}`);
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+        setTimeout(resolve, 500);
+      });
+    }
+  };
+  await new Promise((resolve, reject) => {
+    ws.once('open', resolve);
+    ws.once('error', reject);
+  });
+  try {
+    ws.send(JSON.stringify({ type: 'hello', ledgers: [], chatCursor: 0 }));
+    await next((frame) => frame.type === 'ready');
+    frames.length = 0;
+    for (const ledgerId of register) {
+      ws.send(JSON.stringify({ type: 'register', ledgerId, shared: false }));
+      const reply = await next((frame) => frame.type === 'ledger' && frame.ledgerId === ledgerId);
+      if (reply.state !== 'registered') throw new Error(`register ${ledgerId}: ${reply.state}`);
+    }
+    const msgId = randomUUID();
+    ws.send(JSON.stringify({ type: 'push', msgId, actions }));
+    const ack = await next((frame) => (frame.type === 'ack' && frame.msgId === msgId) || frame.type === 'error');
+    if (ack.type === 'error') throw new Error(`push: ${JSON.stringify(ack)}`);
+    return { accepted: ack.accepted as Array<{ id: string; seq: number }>, rejected: ack.rejected as Array<{ id: string; code: string }> };
+  } finally {
+    ws.close();
+  }
+}
