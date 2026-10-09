@@ -114,12 +114,12 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
     }
 
     private func end(throwing error: Error?, cause: Error) async {
-        let (already, connection, tasks, task, cause) = lock.withLock { () -> (Bool, NetworkDiagnostics.Request?, [Task<Void, Never>], URLSessionWebSocketTask?, Error?) in
+        let (already, connection, tasks, task, timeout) = lock.withLock { () -> (Bool, NetworkDiagnostics.Request?, [Task<Void, Never>], URLSessionWebSocketTask?, Error?) in
             defer { finished = true }
             return (finished, trace, [readLoop, watchdog].compactMap { $0 }, self.task, timeoutCause)
         }
         guard !already else { return }
-        let error = cause ?? error
+        let error = timeout ?? error
         tasks.forEach { $0.cancel() }
         task?.cancel(with: .goingAway, reason: nil)
         if let connection { await NetworkDiagnostics.shared.record(connection, phase: "failed", error: cause) }
