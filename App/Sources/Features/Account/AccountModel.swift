@@ -78,6 +78,7 @@ final class AccountModel {
         self.provider = provider
         Keychain.write(account.userId, account: Self.userIdKey)
         try await Self.syncAccount(account)
+        await AppServices.sync.refresh()
         await PushNotifications.shared.refresh()
     }
 
