@@ -8,8 +8,17 @@ enum Brand {
 
 struct BrandWordmark: View {
     var height: CGFloat
+    var accentDot = true
 
     var body: some View {
-        Image("Wordmark", label: Text(Brand.name)).resizable().scaledToFit().frame(height: height)
+        Image("Wordmark", label: Text(Brand.name)).resizable().scaledToFit()
+            .overlay {
+                if accentDot { dot.foregroundStyle(Color.accentColor) } else { dot }
+            }
+            .frame(height: height)
+    }
+
+    private var dot: some View {
+        Image(decorative: "WordmarkDot").resizable().scaledToFit()
     }
 }

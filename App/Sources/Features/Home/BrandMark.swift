@@ -10,12 +10,22 @@ final class BrandMark: UIView {
         word.contentMode = .scaleAspectFit
         word.translatesAutoresizingMaskIntoConstraints = false
         addSubview(word)
+        let dot = UIImageView(image: UIImage(named: "WordmarkDot"))
+        dot.tintColor = .accent
+        dot.contentMode = .scaleAspectFit
+        dot.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(dot)
         NSLayoutConstraint.activate([
+            dot.leadingAnchor.constraint(equalTo: word.leadingAnchor),
+            dot.trailingAnchor.constraint(equalTo: word.trailingAnchor),
+            dot.topAnchor.constraint(equalTo: word.topAnchor),
+            dot.bottomAnchor.constraint(equalTo: word.bottomAnchor),
             word.leadingAnchor.constraint(equalTo: leadingAnchor),
-            word.topAnchor.constraint(equalTo: topAnchor),
-            word.bottomAnchor.constraint(equalTo: bottomAnchor),
-            word.heightAnchor.constraint(equalToConstant: 20),
-            word.widthAnchor.constraint(equalTo: word.heightAnchor, multiplier: mark.map { $0.size.width / max($0.size.height, 1) } ?? 3.64),
+            // Optical lift: the lowercase mass sits in the x-height and reads low next to the 44pt glass buttons.
+            word.topAnchor.constraint(equalTo: topAnchor, constant: -1.5),
+            word.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -1.5),
+            word.heightAnchor.constraint(equalToConstant: 26),
+            word.widthAnchor.constraint(equalTo: word.heightAnchor, multiplier: mark.map { $0.size.width / max($0.size.height, 1) } ?? 3.27),
         ])
         if DeveloperMode.isSandbox {
             let chip = SampleChip()

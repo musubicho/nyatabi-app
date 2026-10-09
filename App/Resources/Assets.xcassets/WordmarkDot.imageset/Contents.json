@@ -1,0 +1,27 @@
+{
+  "images" : [
+    {
+      "filename" : "wordmark-dot.svg",
+      "idiom" : "universal"
+    },
+    {
+      "filename" : "wordmark-dot-ja.svg",
+      "idiom" : "universal",
+      "locale" : "ja"
+    },
+    {
+      "filename" : "wordmark-dot-zh-Hans.svg",
+      "idiom" : "universal",
+      "locale" : "zh-Hans"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  },
+  "properties" : {
+    "localizable" : true,
+    "preserves-vector-representation" : true,
+    "template-rendering-intent" : "template"
+  }
+}
