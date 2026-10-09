@@ -112,6 +112,7 @@ private struct Rig {
 @Test func ignoresUnknownMessageTypes() throws {
     guard try SyncInbound.decode(#"{"type":"future.thing","x":1}"#) == nil, try SyncInbound.decode(#"{"nope":true}"#) == nil else { Issue.record("decoded unknown"); return }
     #expect(throws: SyncFrameError.self) { try SyncInbound.decode(#"{"type":"actions"}"#) }
+    #expect(throws: SyncFrameError.self) { try SyncInbound.decode(#"{"type":"chat","hasMore":false,"events":[{"seq":2}]}"#) }
 }
 
 @Test func socketRequestUsesWebSocketSchemeAndBearerToken() async throws {

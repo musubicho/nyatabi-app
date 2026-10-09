@@ -141,7 +141,7 @@ extension SyncInbound {
             guard let ledgerId = entityID(frame["ledgerId"]), let state = (frame["state"] as? String).flatMap(SyncLedgerState.init(rawValue:)) else { throw malformed }
             return .ledger(ledgerId: ledgerId, state: state, generation: frame["generation"] as? String, shared: frame["shared"] as? Bool)
         case "chat":
-            return .chat(events: try (frame["events"] as? [[String: Any]] ?? []).compactMap(chatEvent), hasMore: frame["hasMore"] as? Bool ?? false)
+            return .chat(events: try (frame["events"] as? [[String: Any]] ?? []).map { try chatEvent($0, malformed) }, hasMore: frame["hasMore"] as? Bool ?? false)
         case "transfer":
             guard let id = frame["id"] as? String, let deviceId = entityID(frame["deviceId"]) else { throw malformed }
             return .transfer(ChatTransfer(id: id, deviceId: deviceId))
@@ -170,9 +170,9 @@ extension SyncInbound {
                                  payload: String(decoding: try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]), as: UTF8.self), seq: seq)
     }
 
-    private static func chatEvent(_ event: [String: Any]) throws -> ChatIncoming? {
+    private static func chatEvent(_ event: [String: Any], _ malformed: SyncFrameError) throws -> ChatIncoming {
         guard let seq = int64(event["seq"]), let conversation = event["conversation"] as? String,
-              let turnId = entityID(event["turnId"]), let deviceId = entityID(event["deviceId"]), let payload = event["payload"] else { return nil }
+              let turnId = entityID(event["turnId"]), let deviceId = entityID(event["deviceId"]), let payload = event["payload"] else { throw malformed }
         return ChatIncoming(seq: seq, conversation: conversation, turnId: turnId, deviceId: deviceId, payload: try JSONSerialization.data(withJSONObject: payload))
     }
 }

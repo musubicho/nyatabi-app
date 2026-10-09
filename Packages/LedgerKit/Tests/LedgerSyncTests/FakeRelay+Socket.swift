@@ -27,7 +27,7 @@ final class FakeSocket: SyncTransport, @unchecked Sendable {
                 throw RelayError.unauthorized
             }
             self.device = device
-            relay.sockets.append(self)
+            if !relay.sockets.contains(where: { $0 === self }) { relay.sockets.append(self) }
         }
     }
 

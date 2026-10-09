@@ -21,6 +21,7 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
     private var watchdog: Task<Void, Never>?
     private var lastFrame = ContinuousClock.now
     private var finished = false
+    private var timeoutCause: Error?
 
     public init(client: RelayClient, silenceLimit: Duration = .seconds(45)) {
         self.client = client
@@ -104,7 +105,7 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
         while !Task.isCancelled {
             let quiet = lock.withLock { ContinuousClock.now - lastFrame }
             if quiet >= silenceLimit {
-                task.cancel(with: .goingAway, reason: nil)
+                lock.withLock { timeoutCause = RelayError.network(URLError.timedOut.rawValue) }
                 await end(throwing: RelayError.network(URLError.timedOut.rawValue), cause: URLError(.timedOut))
                 return
             }
@@ -113,12 +114,14 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
     }
 
     private func end(throwing error: Error?, cause: Error) async {
-        let (already, connection, tasks) = lock.withLock { () -> (Bool, NetworkDiagnostics.Request?, [Task<Void, Never>]) in
+        let (already, connection, tasks, task, cause) = lock.withLock { () -> (Bool, NetworkDiagnostics.Request?, [Task<Void, Never>], URLSessionWebSocketTask?, Error?) in
             defer { finished = true }
-            return (finished, trace, [readLoop, watchdog].compactMap { $0 })
+            return (finished, trace, [readLoop, watchdog].compactMap { $0 }, self.task, timeoutCause)
         }
         guard !already else { return }
+        let error = cause ?? error
         tasks.forEach { $0.cancel() }
+        task?.cancel(with: .goingAway, reason: nil)
         if let connection { await NetworkDiagnostics.shared.record(connection, phase: "failed", error: cause) }
         if let error { continuation.finish(throwing: error) } else { continuation.finish() }
     }
