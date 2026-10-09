@@ -2,7 +2,7 @@ import LedgerDomain
 import UIKit
 
 enum CategoryStyle {
-    private static let topUpWords = ["充值", "储值", "チャージ", "top up", "top-up", "topup", "recharge"]
+    private static let topUpWords = ["充值", "储值", "チャージ", "top up", "top-up", "topup", "recharge"] // verbatim: merchant matching terms, never shown as UI copy.
 
     static func symbol(for category: String?, merchant: String? = nil) -> String {
         let preset = CategoryPresets.preset(for: category)
