@@ -9,8 +9,10 @@ extension SyncEngine {
         ready.forEach { $0.resume() }
     }
 
-    func waitFor<T>(_ check: () throws -> T?) async throws -> T {
-        let since = timing.now()
+    // The timeout restarts only on progress of the awaited work; pings, chat or other ledgers' frames do not keep a stuck wait alive.
+    func waitFor<T>(progress: () -> Int, _ check: () throws -> T?) async throws -> T {
+        var mark = progress()
+        var since = timing.now()
         let timer = Task { [weak self, timing] in
             while (try? await timing.sleep(Self.replyTimeout)) != nil { await self?.signal() }
         }
@@ -18,8 +20,14 @@ extension SyncEngine {
         while true {
             try Task.checkCancellation()
             if stopped { throw CancellationError() }
+            guard running else { throw RelayError.offline }
             if let value = try check() { return value }
-            if timing.now() - max(since, lastInbound ?? since) >= Self.replyTimeout { throw RelayError.offline }
+            if progress() != mark {
+                mark = progress()
+                since = timing.now()
+            } else if timing.now() - since >= Self.replyTimeout {
+                throw RelayError.offline
+            }
             await withTaskCancellationHandler {
                 await withCheckedContinuation { waiters.append($0) }
             } onCancel: {
@@ -34,7 +42,7 @@ extension SyncEngine {
         guard running else { throw RelayError.offline }
         let attempt = connection == .disconnected ? epoch + 1 : epoch
         if connection == .disconnected { wake() }
-        _ = try await waitFor { () throws -> Bool? in
+        _ = try await waitFor(progress: { epoch }) { () throws -> Bool? in
             switch connection {
             case .online: return true
             case .identityLost: throw RelayError.identityLost
@@ -46,14 +54,20 @@ extension SyncEngine {
 
     // A ledger the server creates on `register` is answered through its join announcement, so any `ledger` frame for it counts as the reply.
     func register(_ ledgerId: EntityID, shared: Bool) async throws -> SyncLedgerState {
-        try await waitOnline()
-        let mine = epoch
-        let seen = replies[ledgerId]?.count ?? 0
-        if awaitingRegister.insert(ledgerId).inserted || shared { try await send(.register(ledgerId: ledgerId, shared: shared)) }
-        return try await waitFor { () throws -> SyncLedgerState? in
-            guard epoch == mine else { throw RelayError.offline }
+        while true {
+            try await waitOnline()
+            let mine = epoch
+            let sent = hellos
+            let seen = replies[ledgerId]?.count ?? 0
+            if awaitingRegister.insert(ledgerId).inserted || shared { try await send(.register(ledgerId: ledgerId, shared: shared)) }
+            let answered = try await waitFor(progress: { progress[ledgerId] ?? 0 }) { () throws -> Bool? in
+                guard epoch == mine, connection == .handshaking || connection == .online else { throw RelayError.offline }
+                if (replies[ledgerId]?.count ?? 0) > seen || confirmed(ledgerId) { return true }
+                return hellos == sent ? nil : false
+            }
+            guard answered else { continue }
             if let reply = replies[ledgerId], reply.count > seen { return reply.state }
-            return confirmed(ledgerId) ? .registered : nil
+            return .registered
         }
     }
 

@@ -313,7 +313,7 @@ extension LedgerStore {
                 guard seq == cursor + 1, !deferred.contains(action.id) else { break }
                 cursor = seq
             }
-            try db.execute(sql: "UPDATE syncLedger SET cursor = ? WHERE ledgerId = ?", arguments: [cursor, ledgerId.description])
+            try Self.moveCursor(db, ledgerId: ledgerId.description, from: cursor)
         }
     }
 

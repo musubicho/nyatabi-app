@@ -35,7 +35,8 @@ public actor SyncEngine {
     var awaitingRegister: Set<EntityID> = []
     var replies: [EntityID: (count: Int, state: SyncLedgerState)] = [:]
     var readyAt: ContinuousClock.Instant?
-    var lastInbound: ContinuousClock.Instant?
+    var progress: [EntityID: Int] = [:]
+    var acks = 0
     var retryDelay: Duration = .seconds(1)
     var cooldownUntil: ContinuousClock.Instant?
     var backoff: Task<Void, Error>?
@@ -49,6 +50,7 @@ public actor SyncEngine {
     var acked: Set<String> = []
     var refused: [String: String] = [:]
     var pendingCount = 0
+    var outboxRetry: Duration?
     var window: Task<Void, Never>?
 
     var companionHandler: (@Sendable (CompanionUpdate) -> Void)?

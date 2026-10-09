@@ -25,8 +25,9 @@ extension SyncEngine {
 
     func scheduleOutbox() {
         guard pendingCount > 0, window == nil else { return }
+        let delay = outboxRetry ?? Self.outboxWindow
         window = Task { [timing] in
-            guard (try? await timing.sleep(Self.outboxWindow)) != nil else { return }
+            guard (try? await timing.sleep(delay)) != nil else { return }
             await self.closeWindow()
         }
     }
@@ -56,7 +57,7 @@ extension SyncEngine {
     func upload(_ actions: [SyncAction]) async {
         var fitting: [SyncAction] = []
         for action in actions {
-            if Self.pushOverhead + Self.size(action) > Self.pushBytes { try? store.markRejected(action.id) } else { fitting.append(action) }
+            if Self.sendable(action) { fitting.append(action) } else { try? store.markRejected(action.id) }
         }
         let restoring = Set(fitting.filter { $0.actorId != client.actorId }.map(\.ledgerId))
         for restore in [false, true] {
@@ -92,6 +93,10 @@ extension SyncEngine {
 
     private static func size(_ action: SyncAction) -> Int { action.payload.utf8.count + 256 }
 
+    private static func sendable(_ action: SyncAction) -> Bool {
+        pushOverhead + size(action) <= pushBytes && (try? JSONSerialization.jsonObject(with: Data(action.payload.utf8))) is [String: Any]
+    }
+
     func acknowledged(_ msgId: String, _ accepted: [SyncAccepted], _ rejected: [SyncRejected]) async throws {
         let batch = inFlight.removeValue(forKey: msgId) ?? [:]
         if barriers.contains(msgId) { acked.insert(msgId) }
@@ -109,17 +114,42 @@ extension SyncEngine {
         for item in accepted { if let ledgerId = batch[item.id] { own[ledgerId, default: []].insert(item.seq) } }
         for (ledgerId, seqs) in own { try await advance(ledgerId, over: seqs) }
         for (ledgerId, state) in lost { try await ledger(ledgerId, state, generation: nil, shared: nil) }
-        updateStatus()
+        if !batch.isEmpty {
+            let settled = !accepted.isEmpty || rejected.contains { ["VALIDATION_FAILED", "NOT_MEMBER", "MEMBERSHIP_REMOVED"].contains($0.code) }
+            if settled { outboxRetry = nil } else { backOffOutbox() }
+        }
+        roundEnded()
     }
 
     func pushFailed(_ msgId: String, _ code: String) {
-        inFlight[msgId] = nil
         if barriers.contains(msgId) { refused[msgId] = code }
+        guard inFlight.removeValue(forKey: msgId) != nil else { return }
+        if code != "RATE_LIMITED" { backOffOutbox() }
+        roundEnded()
+    }
+
+    // The server names no message when it cannot parse one, so the whole round is given up and retried later.
+    func dropRound(_ code: String) {
+        for msgId in barriers { refused[msgId] = code }
+        guard !inFlight.isEmpty else { return }
+        inFlight = [:]
+        backOffOutbox()
+        roundEnded()
+    }
+
+    private func backOffOutbox() {
+        outboxRetry = min((outboxRetry ?? .milliseconds(500)) * 2, .seconds(60))
+        window?.cancel()
+        window = nil
+    }
+
+    private func roundEnded() {
         updateStatus()
+        if inFlight.isEmpty { scheduleOutbox() }
     }
 
     // An empty push is answered in order after everything sent before it, so its ack means earlier pushes and catch-ups have arrived.
-    func barrier() async throws {
+    func barrier(for ledgerId: EntityID) async throws {
         while true {
             let msgId = UUID().uuidString
             let mine = epoch
@@ -131,7 +161,7 @@ extension SyncEngine {
                 refused[msgId] = nil
             }
             try await send(.push(msgId: msgId, restore: false, actions: []))
-            let done = try await waitFor { () throws -> Bool? in
+            let done = try await waitFor(progress: { acks + (progress[ledgerId] ?? 0) }) { () throws -> Bool? in
                 guard epoch == mine, connection == .handshaking || connection == .online else { throw RelayError.offline }
                 if acked.contains(msgId) { return true }
                 if let code = refused[msgId] {
@@ -151,7 +181,7 @@ extension SyncEngine {
         while try await ensureRegistered(ledgerId) {
             let pending = try store.pendingActions(ledgerId: ledgerId, limit: Self.drainLimit)
             await upload(pending.filter { !uploading($0.id) })
-            try await barrier()
+            try await barrier(for: ledgerId)
             guard !pending.isEmpty else { return }
             let left = Set(try store.pendingActions(ledgerId: ledgerId, limit: Self.drainLimit).map(\.id))
             if left.isEmpty { return }

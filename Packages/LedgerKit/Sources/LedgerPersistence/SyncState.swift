@@ -108,7 +108,23 @@ extension LedgerStore {
     public func markUploaded(_ accepted: [(id: String, seq: Int64)]) throws {
         try writer.write { db in
             for (id, seq) in accepted { try db.execute(sql: "UPDATE action SET serverSeq = ? WHERE id = ?", arguments: [seq, id]) }
+            let ledgerIds = try String.fetchAll(db, SyncAction.select(Column("ledgerId"), as: String.self).filter(accepted.map(\.id).contains(Column("id"))).distinct())
+            for ledgerId in ledgerIds {
+                guard let cursor = try Int64.fetchOne(db, sql: "SELECT cursor FROM syncLedger WHERE ledgerId = ?", arguments: [ledgerId]) else { continue }
+                try Self.moveCursor(db, ledgerId: ledgerId, from: cursor)
+            }
         }
+    }
+
+    // Moves only across seqs this device has stored, so an action that failed to apply still stops the cursor.
+    static func moveCursor(_ db: Database, ledgerId: String, from cursor: Int64) throws {
+        var cursor = cursor
+        let stored = try Int64.fetchAll(db, sql: "SELECT serverSeq FROM action WHERE ledgerId = ? AND serverSeq > ? ORDER BY serverSeq", arguments: [ledgerId, cursor])
+        for seq in stored {
+            guard seq == cursor + 1 else { break }
+            cursor = seq
+        }
+        try db.execute(sql: "UPDATE syncLedger SET cursor = ? WHERE ledgerId = ?", arguments: [cursor, ledgerId])
     }
 
     public func markRejected(_ id: String) throws {

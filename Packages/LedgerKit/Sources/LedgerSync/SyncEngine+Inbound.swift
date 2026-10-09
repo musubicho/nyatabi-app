@@ -4,8 +4,6 @@ import LedgerPersistence
 
 extension SyncEngine {
     func handle(_ message: SyncInbound) async throws {
-        if case .ping = message { return }
-        lastInbound = timing.now()
         switch message {
         case .ready:
             connection = .online
@@ -16,11 +14,14 @@ extension SyncEngine {
         case .ping:
             break
         case let .ack(msgId, accepted, rejected):
+            acks += 1
             try await acknowledged(msgId, accepted, rejected)
         case let .actions(ledgerId, actions, hasMore):
+            progress[ledgerId, default: 0] += 1
             try await receive(ledgerId, actions, hasMore: hasMore)
         case let .ledger(ledgerId, state, generation, shared):
             awaitingRegister.remove(ledgerId)
+            progress[ledgerId, default: 0] += 1
             replies[ledgerId] = ((replies[ledgerId]?.count ?? 0) + 1, state)
             try await ledger(ledgerId, state, generation: generation, shared: shared)
         case .chat:
@@ -30,10 +31,10 @@ extension SyncEngine {
         case let .location(update):
             companionHandler?(update)
         case let .error(code, retryAfter, msgId):
-            if let msgId { pushFailed(msgId, code) }
+            if let msgId { pushFailed(msgId, code) } else if code == "BAD_MESSAGE" { dropRound(code) }
             guard code == "RATE_LIMITED" else { break }
             coolDown(for: .seconds(retryAfter ?? 10))
-            if msgId == nil { rehandshake() } else { scheduleOutbox() }
+            if msgId == nil { rehandshake() }
         }
     }
 

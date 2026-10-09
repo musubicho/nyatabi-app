@@ -10,6 +10,7 @@ final class FakeSocket: SyncTransport, @unchecked Sendable {
     private let client: RelayClient
     var device: String?
     var subscribed = false
+    var delivered: [String: Int] = [:]
 
     init(relay: FakeRelay, client: RelayClient) {
         self.relay = relay
@@ -45,6 +46,7 @@ final class FakeSocket: SyncTransport, @unchecked Sendable {
     }
 
     func deliver(_ type: String, _ fields: [String: Any] = [:]) {
+        delivered[type, default: 0] += 1
         do {
             let data = try JSONSerialization.data(withJSONObject: fields.merging(["type": type]) { $1 })
             if let message = try SyncInbound.decode(String(decoding: data, as: UTF8.self)) { continuation.yield(message) }
@@ -84,7 +86,11 @@ extension FakeRelay {
         }
         switch type {
         case "hello": hello(frame, from: socket)
+        case "push" where badMessagePushes > 0 && !(frame["actions"] as? [Any] ?? []).isEmpty:
+            badMessagePushes -= 1
+            socket.deliver("error", ["code": "BAD_MESSAGE"])
         case "push": push(frame, from: socket)
+        case "register" where silentRegisters: break
         case "register": register(frame, from: socket)
         case "fetch":
             let ledger = (frame["ledgerId"] as! String).lowercased()

@@ -55,6 +55,8 @@ final class FakeRelay: @unchecked Sendable {
     var chatPageSize = 100
     var rateLimitedMessages = 0
     var anonymousRateLimits = false
+    var silentRegisters = false
+    var badMessagePushes = 0
     var sharedLocations: [[String: Any]] = []
 
     private static let registry = NSLock()

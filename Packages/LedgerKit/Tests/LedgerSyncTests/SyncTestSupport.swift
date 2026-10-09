@@ -75,6 +75,8 @@ final class SyncDevice: Sendable {
         await task.value
     }
 
+    func halt() { task.cancel() }
+
     func reconnect() async -> Bool {
         await eventually {
             if await engine.connection == .disconnected { await engine.wake() }
