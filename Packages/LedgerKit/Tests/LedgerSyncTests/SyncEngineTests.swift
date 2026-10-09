@@ -100,16 +100,6 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     #expect(try b.store.syncLedgers().first?.cursor == before)
 }
 
-@Test func eventStreamParsesSeqAndRemovedEvents() {
-    var parser = SyncEventParser()
-    let lines = ["event: seq", #"data: {"ledgerId":"123456789","seq":7}"#, "", "event: ping", "data: {}", "",
-                 "event: removed", #"data: {"ledgerId":"123456789"}"#]
-    let events = lines.compactMap { parser.feed($0) }
-    let id = EntityID("123456789")!
-    #expect(events == [.seq(ledgerId: id, seq: 7), .removed(ledgerId: id)])
-}
-
-
 @Test func unexpectedClientErrorsRetryInsteadOfRejecting() async throws {
     let relay = FakeRelay()
     let (a, _, ledgerId, me) = try await sharedPair(relay)
@@ -159,17 +149,6 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
         try await group.waitForAll()
     }
     #expect(a.client.hasToken)
-}
-
-@Test func offlineRetriesDoNotPileUp() async throws {
-    let relay = FakeRelay()
-    let (a, _, ledgerId, _) = try await sharedPair(relay)
-    relay.withState { $0.offline = true; $0.requests.removeAll() }
-    for _ in 0..<6 {
-        await a.engine.schedule(ledgerId)
-        try await Task.sleep(for: .milliseconds(60))
-    }
-    #expect(relay.withState { $0.requests.count } <= 2)
 }
 
 @Test func leavingPushesPendingEditsFirst() async throws {

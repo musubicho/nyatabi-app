@@ -15,7 +15,7 @@ import Testing
     await #expect(throws: RelayError.sandbox) { try await client.geocode(name: "x", address: nil, area: nil) }
     await #expect(throws: RelayError.sandbox) { try await client.conversationUsage(sessionToken: "s", conversationId: "1") }
     await #expect(throws: RelayError.sandbox) { try await client.usageSummary(sessionToken: "s") }
-    await #expect(throws: RelayError.sandbox) { try await client.eventsRequest() }
+    await #expect(throws: RelayError.sandbox) { try await client.socketRequest() }
     await client.endSession("s")
     #expect(relay.withState { $0.requests }.isEmpty)
 }

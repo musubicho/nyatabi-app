@@ -1,11 +1,20 @@
 import Foundation
 import LedgerDomain
 import LedgerPersistence
-import Network
 
 public actor SyncEngine {
     public enum Status: Equatable, Sendable {
         case idle, syncing, offline, identityLost
+    }
+
+    enum Connection: Equatable {
+        case disconnected, connecting, handshaking, online, identityLost
+    }
+
+    struct Feed {
+        var position: Int64
+        var held: [Int64: SyncInboundAction] = [:]
+        var fetching: Int64?
     }
 
     static let batchBytes = 7 * 1024 * 1024
@@ -14,43 +23,52 @@ public actor SyncEngine {
     public let client: RelayClient
     let chat: ChatSync?
     let pageSize: Int
-    public private(set) var status: Status = .idle
-    private var running: Set<EntityID> = []
-    private var rerun: Set<EntityID> = []
-    private var retryScheduled: Set<EntityID> = []
-    private var retryDelay: Duration = .seconds(1)
-    private var stopped = false
+    let makeTransport: @Sendable () -> any SyncTransport
+    let timing: SyncTiming
+    public internal(set) var status: Status = .idle
+    var stopped = false
     private var authenticatingBackup = false
-    private var jobs: [EntityID: Task<Void, Never>] = [:]
-    private var retries: [EntityID: Task<Void, Never>] = [:]
+    var connection: Connection = .disconnected
+    var transport: (any SyncTransport)?
+    var feeds: [EntityID: Feed] = [:]
+    var registering: Set<EntityID> = []
+    var readyAt: ContinuousClock.Instant?
+    var retryDelay: Duration = .seconds(1)
+    var cooldownUntil: ContinuousClock.Instant?
+    var backoff: Task<Void, Error>?
+    var resending = false
 
-    private var companionHandler: (@Sendable (CompanionUpdate) -> Void)?
+    var companionHandler: (@Sendable (CompanionUpdate) -> Void)?
 
     public func onCompanionLocation(_ handler: @escaping @Sendable (CompanionUpdate) -> Void) {
         companionHandler = handler
     }
 
-    private var companionResetHandler: (@Sendable (EntityID?) -> Void)?
+    var companionResetHandler: (@Sendable (EntityID?) -> Void)?
 
-    // A new stream replays every position that is still shared, so positions kept from before the reconnect are dropped first.
+    // A new connection replays every position that is still shared, so positions kept from before the reconnect are dropped first.
     public func onCompanionReset(_ handler: @escaping @Sendable (EntityID?) -> Void) {
         companionResetHandler = handler
     }
 
     public init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil, pageSize: Int = 500) {
+        self.init(store: store, client: client, chat: chat, pageSize: pageSize, transport: { SyncSocket(client: client) }, timing: SyncTiming())
+    }
+
+    init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil, pageSize: Int = 500,
+         transport: @escaping @Sendable () -> any SyncTransport, timing: SyncTiming) {
         self.store = store
         self.client = client
         self.chat = chat
         self.pageSize = pageSize
+        self.makeTransport = transport
+        self.timing = timing
     }
 
     public func shutdown() async {
         stopped = true
-        let tasks = Array(jobs.values) + Array(retries.values)
-        tasks.forEach { $0.cancel() }
-        for task in tasks { await task.value }
-        jobs.removeAll()
-        retries.removeAll()
+        backoff?.cancel()
+        transport?.close()
     }
 
     private func requireRunning() throws {
@@ -103,7 +121,7 @@ public actor SyncEngine {
         if enabled {
             for ledgerId in try store.unsharedLedgerIds() {
                 try store.markShared(ledgerId: ledgerId)
-                schedule(ledgerId)
+                try? await sync(ledgerId: ledgerId)
             }
         } else {
             try store.detachAccount(soloLedgerIds: deleted)
@@ -135,7 +153,7 @@ public actor SyncEngine {
         }
     }
 
-    public func sync(ledgerId: EntityID) async throws {
+    func sync(ledgerId: EntityID) async throws {
         try requireRunning()
         guard let ledger = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }), ledger.state == .active else { return }
         do {
@@ -144,131 +162,14 @@ public actor SyncEngine {
             try store.prepareSync(ledgerId: ledgerId, generation: registered.generation, shared: registered.shared)
             try await push(ledgerId)
             try await pull(ledgerId)
-            status = .idle
         } catch RelayError.membershipRemoved {
             try store.setSyncState(ledgerId: ledgerId, .removed)
         } catch RelayError.cloudSyncOff {
             try store.detachAccount(soloLedgerIds: [ledgerId])
-        } catch RelayError.offline {
-            status = .offline
-            throw RelayError.offline
-        } catch RelayError.network(let code) {
-            status = .offline
-            throw RelayError.network(code)
         } catch RelayError.identityLost {
             status = .identityLost
             throw RelayError.identityLost
         }
-    }
-
-    public func syncAll() async {
-        for ledger in (try? store.syncLedgers()) ?? [] where ledger.state == .active {
-            schedule(ledger.ledgerId)
-        }
-    }
-
-    public func schedule(_ ledgerId: EntityID) {
-        guard !stopped else { return }
-        guard !retryScheduled.contains(ledgerId) else { return }
-        guard !running.contains(ledgerId) else {
-            rerun.insert(ledgerId)
-            return
-        }
-        running.insert(ledgerId)
-        status = .syncing
-        jobs[ledgerId] = Task { await self.drain(ledgerId) }
-    }
-
-    public func run() async {
-        let monitor = NWPathMonitor()
-        let online = AsyncStream<Void> { continuation in
-            monitor.pathUpdateHandler = { path in if path.status == .satisfied { continuation.yield() } }
-            continuation.onTermination = { _ in monitor.cancel() }
-            monitor.start(queue: DispatchQueue(label: "SyncEngine.path"))
-        }
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { for await _ in online { await self.syncAll() } }
-            group.addTask { await self.listen() }
-            if let chat { group.addTask { await chat.run() } }
-            group.addTask {
-                do {
-                    for try await _ in self.store.observePendingCount().values(in: self.store.writer) { await self.syncAll() }
-                } catch {}
-            }
-        }
-    }
-
-    private func listen() async {
-        while !Task.isCancelled {
-            do {
-                var fresh = true
-                for try await event in client.events() {
-                    retryDelay = .seconds(1)
-                    if fresh {
-                        fresh = false
-                        companionResetHandler?(nil)
-                    }
-                    switch event {
-                    case let .seq(ledgerId, seq):
-                        if let ledger = try? store.syncLedgers().first(where: { $0.ledgerId == ledgerId }), ledger.state == .active, seq > ledger.cursor {
-                            schedule(ledgerId)
-                        }
-                    case let .removed(ledgerId):
-                        // A notification may also mean sign-out or lost server state; verify actual revocation.
-                        companionResetHandler?(ledgerId)
-                        schedule(ledgerId)
-                    case .chat:
-                        await chat?.schedule()
-                    case let .transfer(transfer):
-                        if let chat { Task { await chat.transferRequested(transfer) } }
-                    case let .location(update):
-                        companionHandler?(update)
-                    }
-                }
-            } catch RelayError.identityLost {
-                status = .identityLost
-                return
-            } catch {}
-            try? await Task.sleep(for: nextDelay())
-        }
-    }
-
-    private func drain(_ ledgerId: EntityID) async {
-        defer { jobs[ledgerId] = nil }
-        repeat {
-            rerun.remove(ledgerId)
-            do {
-                try await sync(ledgerId: ledgerId)
-                retryDelay = .seconds(1)
-            } catch {
-                guard !stopped, !Task.isCancelled else { break }
-                guard status == .offline || error is RelayError else { break }
-                if status == .identityLost { break }
-                let delay = nextDelay()
-                running.remove(ledgerId)
-                retryScheduled.insert(ledgerId)
-                retries[ledgerId] = Task {
-                    try? await Task.sleep(for: delay)
-                    guard !Task.isCancelled else { return }
-                    await self.retry(ledgerId)
-                }
-                return
-            }
-        } while rerun.contains(ledgerId)
-        running.remove(ledgerId)
-        if running.isEmpty, status == .syncing { status = .idle }
-    }
-
-    private func retry(_ ledgerId: EntityID) {
-        retries[ledgerId] = nil
-        retryScheduled.remove(ledgerId)
-        schedule(ledgerId)
-    }
-
-    private func nextDelay() -> Duration {
-        let delay = retryDelay
-        retryDelay = min(retryDelay * 2, .seconds(60))
-        return delay + .milliseconds(Int.random(in: 0...500))
     }
 
     private func push(_ ledgerId: EntityID) async throws {
@@ -305,18 +206,12 @@ public actor SyncEngine {
 
     private func pull(_ ledgerId: EntityID) async throws {
         guard var after = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.cursor else { return }
-        var blocked = false
         while true {
             try requireRunning()
             let page = try await client.pull(ledgerId: ledgerId, after: after, limit: pageSize)
             try requireRunning()
             guard let last = page.actions.last?.serverSeq else { return }
-            let deferred = try store.applyRemote(page.actions)
-            if !blocked, let first = deferred.compactMap(\.serverSeq).min() {
-                blocked = true
-                try store.advanceCursor(ledgerId: ledgerId, to: first - 1)
-            }
-            if !blocked { try store.advanceCursor(ledgerId: ledgerId, to: last) }
+            try store.receive(ledgerId: ledgerId, actions: page.actions)
             after = last
             if !page.hasMore { return }
         }

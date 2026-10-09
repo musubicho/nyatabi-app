@@ -1,0 +1,260 @@
+import Foundation
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+@testable import LedgerSync
+import Synchronization
+import Testing
+
+final class ManualTime: @unchecked Sendable {
+    private let lock = NSLock()
+    private let start = ContinuousClock.now
+    private var elapsed: Duration = .zero
+    private var sleepers: [(id: Int, until: Duration, continuation: CheckedContinuation<Void, Error>)] = []
+    private var requests: [Duration] = []
+
+    var timing: SyncTiming { SyncTiming(now: { [self] in now }, sleep: { [self] in try await sleep($0) }) }
+    var now: ContinuousClock.Instant { lock.withLock { start + elapsed } }
+    var naps: [Duration] { lock.withLock { requests } }
+
+    func sleep(_ duration: Duration) async throws {
+        let id = lock.withLock { requests.append(duration); return requests.count }
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                let cancelled = lock.withLock {
+                    if Task.isCancelled { return true }
+                    sleepers.append((id, elapsed + duration, continuation))
+                    return false
+                }
+                if cancelled { continuation.resume(throwing: CancellationError()) }
+            }
+        } onCancel: {
+            let continuation = lock.withLock { () -> CheckedContinuation<Void, Error>? in
+                guard let index = sleepers.firstIndex(where: { $0.id == id }) else { return nil }
+                return sleepers.remove(at: index).continuation
+            }
+            continuation?.resume(throwing: CancellationError())
+        }
+    }
+
+    func advance(_ duration: Duration) {
+        let due = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+            elapsed += duration
+            let due = sleepers.filter { $0.until <= elapsed }
+            sleepers.removeAll { $0.until <= elapsed }
+            return due.map(\.continuation)
+        }
+        due.forEach { $0.resume() }
+    }
+}
+
+func eventually(_ condition: () async throws -> Bool) async rethrows -> Bool {
+    let deadline = ContinuousClock.now + .seconds(5)
+    while ContinuousClock.now < deadline {
+        if try await condition() { return true }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return try await condition()
+}
+
+private struct Peer {
+    let store: LedgerStore
+    let client: RelayClient
+    let engine: SyncEngine
+    let time = ManualTime()
+
+    init(_ relay: FakeRelay) throws {
+        let actor = EntityID()
+        store = try LedgerStore.inMemory(actorId: actor)
+        let client = makeClient(relay, actorId: actor)
+        self.client = client
+        engine = SyncEngine(store: store, client: client, transport: { relay.transport(for: client) }, timing: time.timing)
+    }
+
+    func online() async -> Bool { await engine.connection == .online }
+}
+
+private func draft(_ ledgerId: EntityID, payer: EntityID, merchant: String) -> ExpenseDraft {
+    ExpenseDraft(ledgerId: ledgerId, merchant: merchant, occurredAt: Date(), currency: "JPY",
+                 lines: [LineDraft(name: "x", amountMinor: 1200, consumers: [ConsumerDraft(payer)])],
+                 payments: [PaymentDraft(payer, amountMinor: 1200)])
+}
+
+private func merchants(_ store: LedgerStore) throws -> [String] {
+    try store.writer.read { try String.fetchAll($0, sql: "SELECT merchant FROM expense WHERE deletedAt IS NULL ORDER BY merchant") }
+}
+
+private struct Pair {
+    let relay = FakeRelay()
+    let a: Peer
+    let b: Peer
+    let ledgerId: EntityID
+    let me: Participant
+
+    init() async throws {
+        a = try Peer(relay)
+        b = try Peer(relay)
+        let (ledger, me) = try a.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+        try a.store.createExpense(draft(ledger.id, payer: me.id, merchant: "晚饭"))
+        try await a.engine.share(ledgerId: ledger.id)
+        try await b.engine.join(token: a.client.createInvite(ledgerId: ledger.id, kind: .link).token)
+        ledgerId = ledger.id
+        self.me = me
+    }
+
+    func messages() -> [String: Int] { relay.withState { $0.clientMessages } }
+
+    func write(_ merchants: [String], announce: Bool = true) async throws {
+        if !announce { relay.withState { $0.sockets.forEach { $0.subscribed = false } } }
+        for merchant in merchants { try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: merchant)) }
+        try await a.engine.sync(ledgerId: ledgerId)
+        if !announce { relay.withState { $0.sockets.forEach { $0.subscribed = true } } }
+    }
+
+    func serverSeq() -> Int64 { relay.withState { Int64($0.log[ledgerId.description.lowercased()]?.count ?? 0) } }
+}
+
+private func run(_ peer: Peer) -> Task<Void, Never> {
+    Task { await peer.engine.run() }
+}
+
+@Test func reconnectingWithNothingNewSendsOnlyOneHello() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    let before = pair.messages()
+    pair.relay.dropSockets()
+    #expect(await eventually { pair.b.time.naps.count == 1 })
+    pair.b.time.advance(.seconds(2))
+    #expect(await eventually { await pair.b.online() && pair.messages()["hello", default: 0] == before["hello", default: 0] + 1 })
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(pair.messages().filter { $0.value != before[$0.key] } == ["hello": before["hello", default: 0] + 1])
+}
+
+@Test func liveActionsAreAppliedWithoutAnyClientMessage() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    let before = pair.messages()
+    try await pair.write(["一", "二", "三"])
+    #expect(try await eventually { try merchants(pair.b.store).count == 4 })
+    #expect(try await eventually { try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq() })
+    #expect(pair.messages() == before)
+}
+
+@Test func aGapIsFilledWithExactlyOneFetch() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    try await pair.write(["missed"], announce: false)
+    try await pair.write(["seen"])
+    #expect(try await eventually { try merchants(pair.b.store) == ["missed", "seen", "晚饭"] })
+    #expect(try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq())
+    #expect(pair.messages()["fetch"] == 1)
+}
+
+@Test func refreshingWhileOnlineSendsOneHello() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    let hellos = pair.messages()["hello", default: 0]
+    await pair.b.engine.refresh()
+    #expect(await eventually { await pair.b.online() })
+    #expect(pair.messages()["hello"] == hellos + 1)
+    #expect(pair.messages().keys.sorted() == ["hello"])
+}
+
+@Test func aCooldownHoldsEveryMessageUntilItEnds() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    pair.relay.injectSocketError(code: "RATE_LIMITED", retryAfter: 5)
+    #expect(await eventually { await pair.b.engine.cooldownUntil != nil })
+    let before = pair.messages()
+    let refresh = Task { await pair.b.engine.refresh() }
+    #expect(await eventually { pair.b.time.naps == [.seconds(5)] })
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(pair.messages() == before)
+    pair.b.time.advance(.seconds(5))
+    await refresh.value
+    #expect(pair.messages()["hello"] == before["hello", default: 0] + 1)
+}
+
+@Test func backoffGrowsUntilAConnectionStaysUpForThirtySeconds() async throws {
+    let pair = try await Pair()
+    pair.relay.withState { $0.offline = true }
+    let task = run(pair.b)
+    defer { task.cancel() }
+    func nap(_ index: Int, _ base: Int) async -> Bool {
+        guard await eventually({ pair.b.time.naps.count > index }) else { return false }
+        let nap = pair.b.time.naps[index]
+        return nap >= .seconds(base) && nap <= .seconds(base) + .milliseconds(500)
+    }
+    #expect(await nap(0, 1))
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(pair.b.time.naps.count == 1)
+    pair.b.time.advance(.milliseconds(1500))
+    #expect(await nap(1, 2))
+    pair.relay.withState { $0.offline = false }
+    pair.b.time.advance(.milliseconds(2500))
+    #expect(await eventually { await pair.b.online() })
+    try await pair.write(["live"])
+    #expect(try await eventually { try merchants(pair.b.store).contains("live") })
+    pair.relay.dropSockets()
+    #expect(await nap(2, 4))
+    pair.b.time.advance(.milliseconds(4500))
+    #expect(await eventually { await pair.b.online() })
+    pair.b.time.advance(.seconds(30))
+    pair.relay.dropSockets()
+    #expect(await nap(3, 1))
+}
+
+@Test func anUnknownLedgerIsRegisteredOnce() async throws {
+    let pair = try await Pair()
+    let generation = try #require(try pair.b.store.syncLedgers().first?.generation)
+    pair.relay.eraseReplica(pair.ledgerId)
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    #expect(try await eventually { try pair.b.store.syncLedgers().first?.generation.map { $0 != generation } == true })
+    #expect(pair.messages()["register"] == 1)
+    #expect(try pair.b.store.syncLedgers().first?.state == .active)
+}
+
+@Test func anApplyThatNeverCommittedIsReceivedAgainOnTheNextHello() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    let cursor = try #require(try pair.b.store.syncLedgers().first?.cursor)
+    try await pair.b.store.writer.write { try $0.execute(sql: "CREATE TEMP TRIGGER killed BEFORE UPDATE OF cursor ON syncLedger BEGIN SELECT RAISE(ABORT, 'killed'); END") }
+    try await pair.write(["lost"])
+    #expect(await eventually { pair.b.time.naps.count == 1 })
+    #expect(try merchants(pair.b.store) == ["晚饭"])
+    #expect(try pair.b.store.syncLedgers().first?.cursor == cursor)
+    try await pair.b.store.writer.write { try $0.execute(sql: "DROP TRIGGER killed") }
+    pair.b.time.advance(.seconds(2))
+    #expect(try await eventually { try merchants(pair.b.store) == ["lost", "晚饭"] })
+    #expect(try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq())
+}
+
+@Test func companionsResetOnEachConnectionAndWhenTheLedgerIsRemoved() async throws {
+    let pair = try await Pair()
+    let seen = Mutex<[String]>([])
+    await pair.b.engine.onCompanionReset { ledgerId in seen.withLock { $0.append("reset \(ledgerId.map { _ in "ledger" } ?? "all")") } }
+    await pair.b.engine.onCompanionLocation { _ in seen.withLock { $0.append("location") } }
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    pair.relay.withState { relay in
+        relay.sockets.forEach { $0.deliver("location", ["ledgerId": pair.ledgerId.description, "deviceId": pair.a.store.actorId.description]) }
+    }
+    pair.relay.remove(device: pair.b.store.actorId, from: pair.ledgerId)
+    #expect(try await eventually { try pair.b.store.syncLedgers().first?.state == .removed })
+    #expect(seen.withLock { $0 } == ["reset all", "location", "reset ledger"])
+}

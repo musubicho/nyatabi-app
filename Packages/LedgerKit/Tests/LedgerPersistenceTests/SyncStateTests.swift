@@ -211,3 +211,38 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
     try named.autoClaim(ledgerId: ledger.id, deviceIds: [owner.actorId])
     #expect(try named.profile()?.displayName == "阿林")
 }
+
+@Test func receivingAppliesAndAdvancesTheCursorUntilTheFirstDeferredAction() throws {
+    let source = try LedgerStore.inMemory()
+    let (ledger, me) = try source.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    for merchant in ["一", "二"] { try source.createExpense(dinner(ledger.id, payer: me.id, merchant: merchant)) }
+    var log = delivered(try actions(source))
+    let target = try LedgerStore.inMemory()
+    try target.receive(ledgerId: ledger.id, actions: log)
+    #expect(try target.writer.read { try SyncAction.fetchCount($0) } == 0)
+
+    try target.markShared(ledgerId: ledger.id)
+    try target.receive(ledgerId: ledger.id, actions: Array(log.prefix(log.count - 1)))
+    #expect(try target.syncLedgers().first?.cursor == Int64(log.count - 1))
+
+    log[log.count - 1].id = HLC(physicalMs: 9_999_999_999_999, counter: 0, deviceId: source.actorId).id
+    try source.createExpense(dinner(ledger.id, payer: me.id, merchant: "三"))
+    var later = try #require(try actions(source).last)
+    later.serverSeq = Int64(log.count + 1)
+    try target.receive(ledgerId: ledger.id, actions: Array(log.suffix(1)) + [later])
+    try target.receive(ledgerId: ledger.id, actions: [later])
+    #expect(try target.syncLedgers().first?.cursor == Int64(log.count - 1))
+    #expect(try target.writer.read { try SyncAction.fetchOne($0, key: later.id) } != nil)
+}
+
+@Test func aFailedReceiveKeepsNeitherTheRowsNorTheCursor() throws {
+    let source = try LedgerStore.inMemory()
+    let (ledger, me) = try source.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    try source.createExpense(dinner(ledger.id, payer: me.id))
+    let target = try LedgerStore.inMemory()
+    try target.markShared(ledgerId: ledger.id)
+    try target.writer.write { try $0.execute(sql: "CREATE TEMP TRIGGER killed BEFORE UPDATE OF cursor ON syncLedger BEGIN SELECT RAISE(ABORT, 'killed'); END") }
+    #expect(throws: (any Error).self) { try target.receive(ledgerId: ledger.id, actions: delivered(try actions(source))) }
+    #expect(try target.writer.read { try SyncAction.fetchCount($0) } == 0)
+    #expect(try target.syncLedgers().first?.cursor == 0)
+}

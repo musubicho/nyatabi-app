@@ -1,0 +1,134 @@
+import Foundation
+import LedgerDomain
+import LedgerPersistence
+import Network
+
+struct SyncTiming: Sendable {
+    var now: @Sendable () -> ContinuousClock.Instant = { .now }
+    var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+}
+
+extension SyncEngine {
+    public func run() async {
+        let monitor = NWPathMonitor()
+        let paths = AsyncStream<Bool> { continuation in
+            monitor.pathUpdateHandler = { path in continuation.yield(path.status == .satisfied) }
+            continuation.onTermination = { _ in monitor.cancel() }
+            monitor.start(queue: DispatchQueue(label: "SyncEngine.path"))
+        }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                var satisfied = true
+                for await now in paths {
+                    if now, !satisfied { await self.wake() }
+                    satisfied = now
+                }
+            }
+            group.addTask { for await delay in self.client.rateLimits { await self.coolDown(for: delay) } }
+            group.addTask { await self.maintain() }
+            if let chat { group.addTask { await chat.run() } }
+        }
+    }
+
+    public func refresh() async {
+        guard connection == .online else {
+            if connection == .disconnected { wake() }
+            return
+        }
+        guard !resending else { return }
+        resending = true
+        defer { resending = false }
+        try? await hello()
+    }
+
+    func wake() {
+        backoff?.cancel()
+    }
+
+    func coolDown(for delay: Duration) {
+        let until = timing.now() + delay
+        if cooldownUntil.map({ $0 < until }) ?? true { cooldownUntil = until }
+    }
+
+    func send(_ message: SyncOutbound) async throws {
+        guard let transport else { throw RelayError.offline }
+        await coolingOff()
+        try await transport.send(message)
+    }
+
+    func hello() async throws {
+        let ledgers = try store.syncLedgers().filter { $0.state == .active }
+        feeds = Dictionary(uniqueKeysWithValues: ledgers.map { ($0.ledgerId, Feed(position: $0.cursor)) })
+        registering = []
+        connection = .handshaking
+        status = .syncing
+        let cursors = ledgers.map { SyncLedgerCursor(id: $0.ledgerId, cursor: $0.cursor, generation: $0.generation) }
+        try await send(.hello(ledgers: cursors, chatCursor: try store.chatCursor()))
+    }
+
+    private func maintain() async {
+        while !stopped, !Task.isCancelled {
+            await coolingOff()
+            guard !stopped, !Task.isCancelled else { return }
+            do {
+                try await connect()
+            } catch RelayError.identityLost {
+                disconnect()
+                connection = .identityLost
+                status = .identityLost
+                return
+            } catch {
+                status = .offline
+            }
+            disconnect()
+            guard !stopped, !Task.isCancelled else { return }
+            await pause(nextDelay())
+        }
+    }
+
+    private func connect() async throws {
+        let transport = makeTransport()
+        self.transport = transport
+        connection = .connecting
+        status = .syncing
+        try await transport.connect()
+        companionResetHandler?(nil)
+        try await hello()
+        for try await message in transport.messages { try await handle(message) }
+        status = .offline
+    }
+
+    private func disconnect() {
+        transport?.close()
+        transport = nil
+        if let readyAt, timing.now() - readyAt >= .seconds(30) { retryDelay = .seconds(1) }
+        readyAt = nil
+        connection = .disconnected
+        feeds = [:]
+        registering = []
+    }
+
+    private func pause(_ delay: Duration) async {
+        let sleep = Task { [timing] in try await timing.sleep(delay) }
+        backoff = sleep
+        _ = await withTaskCancellationHandler { await sleep.result } onCancel: { sleep.cancel() }
+        backoff = nil
+    }
+
+    private func nextDelay() -> Duration {
+        let delay = retryDelay
+        retryDelay = min(retryDelay * 2, .seconds(60))
+        return delay + .milliseconds(Int.random(in: 0...500))
+    }
+
+    private func coolingOff() async {
+        while let until = cooldownUntil {
+            let left = until - timing.now()
+            guard left > .zero else {
+                cooldownUntil = nil
+                return
+            }
+            do { try await timing.sleep(left) } catch { return }
+        }
+    }
+}

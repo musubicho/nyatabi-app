@@ -187,19 +187,6 @@ private actor Counter {
     func bump() { value += 1 }
 }
 
-@Test func parsesTransferEvents() {
-    var parser = SyncEventParser()
-    let device = EntityID()
-    #expect(parser.feed("event: transfer") == nil)
-    #expect(parser.feed(#"data: {"id":"t1","deviceId":"\#(device.description)"}"#) == .transfer(ChatTransfer(id: "t1", deviceId: device)))
-}
-
-@Test func parsesChatEvents() {
-    var parser = SyncEventParser()
-    #expect(parser.feed("event: chat") == nil)
-    #expect(parser.feed(#"data: {"seq":4}"#) == .chat(seq: 4))
-}
-
 @Test func overlappingSyncsAllFinishAndLeaveTheActorFree() async throws {
     let relay = FakeRelay()
     let (phone, tablet) = (try Device(relay), try Device(relay))

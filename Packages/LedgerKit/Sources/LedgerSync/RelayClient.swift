@@ -335,15 +335,6 @@ public final class RelayClient: Sendable {
         return try await request("DELETE", "account", body: body, token: sessionToken, as: Deleted.self).value.soloLedgerIds
     }
 
-    public func eventsRequest() async throws -> URLRequest {
-        if isSandbox { throw RelayError.sandbox }
-        var request = URLRequest(url: baseURL.appending(path: "api/sync/events"))
-        request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.timeoutInterval = 3600
-        return request
-    }
-
     public func socketRequest() async throws -> URLRequest {
         if isSandbox { throw RelayError.sandbox }
         var components = URLComponents(url: baseURL.appending(path: "api/sync/socket"), resolvingAgainstBaseURL: false)!

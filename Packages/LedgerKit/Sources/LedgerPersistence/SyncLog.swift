@@ -300,26 +300,42 @@ extension LedgerStore {
     }
 
     public func applyRemote(_ actions: [SyncAction]) throws -> [SyncAction] {
+        try writer.write { db in try apply(db, actions) }
+    }
+
+    // The cursor only moves through contiguous seqs and stops before the first deferred action, so the next handshake resends it.
+    public func receive(ledgerId: EntityID, actions: [SyncAction]) throws {
         try writer.write { db in
-            var deferred: [SyncAction] = []
+            guard var cursor = try Int64.fetchOne(db, sql: "SELECT cursor FROM syncLedger WHERE ledgerId = ?", arguments: [ledgerId.description]) else { return }
+            let deferred = Set(try apply(db, actions).map(\.id))
             for action in actions {
-                do {
-                    try db.inSavepoint {
-                        try SyncLog.apply(db, action, now: clock())
-                        return .commit
-                    }
-                } catch let error as DatabaseError where error.extendedResultCode == .SQLITE_CONSTRAINT_FOREIGNKEY {
-                    deferred.append(action)
-                } catch SyncError.fromFuture {
-                    deferred.append(action)
-                } catch let error as DatabaseError where error.resultCode != .SQLITE_CONSTRAINT && error.resultCode != .SQLITE_MISMATCH {
-                    throw error
-                } catch {
-                    // A payload this device cannot store (unknown enum from a newer app, broken peer) must not stall every later action.
-                    continue
-                }
+                guard let seq = action.serverSeq, seq > cursor else { continue }
+                guard seq == cursor + 1, !deferred.contains(action.id) else { break }
+                cursor = seq
             }
-            return deferred
+            try db.execute(sql: "UPDATE syncLedger SET cursor = ? WHERE ledgerId = ?", arguments: [cursor, ledgerId.description])
         }
+    }
+
+    private func apply(_ db: Database, _ actions: [SyncAction]) throws -> [SyncAction] {
+        var deferred: [SyncAction] = []
+        for action in actions {
+            do {
+                try db.inSavepoint {
+                    try SyncLog.apply(db, action, now: clock())
+                    return .commit
+                }
+            } catch let error as DatabaseError where error.extendedResultCode == .SQLITE_CONSTRAINT_FOREIGNKEY {
+                deferred.append(action)
+            } catch SyncError.fromFuture {
+                deferred.append(action)
+            } catch let error as DatabaseError where error.resultCode != .SQLITE_CONSTRAINT && error.resultCode != .SQLITE_MISMATCH {
+                throw error
+            } catch {
+                // A payload this device cannot store (unknown enum from a newer app, broken peer) must not stall every later action.
+                continue
+            }
+        }
+        return deferred
     }
 }
