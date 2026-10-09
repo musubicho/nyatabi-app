@@ -205,6 +205,8 @@ public final class RelayClient: Sendable {
     nonisolated(unsafe) let defaults: UserDefaults
     let session: URLSession
     private let registration = Registration()
+    public let rateLimits: AsyncStream<Duration>
+    private let rateLimitContinuation: AsyncStream<Duration>.Continuation
 
     public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared, isSandbox: Bool = false) {
         self.isSandbox = isSandbox
@@ -212,6 +214,7 @@ public final class RelayClient: Sendable {
         self.actorId = actorId
         self.defaults = defaults
         self.session = session
+        (rateLimits, rateLimitContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
 
     public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
@@ -341,6 +344,15 @@ public final class RelayClient: Sendable {
         return request
     }
 
+    public func socketRequest() async throws -> URLRequest {
+        if isSandbox { throw RelayError.sandbox }
+        var components = URLComponents(url: baseURL.appending(path: "api/sync/socket"), resolvingAgainstBaseURL: false)!
+        components.scheme = components.scheme == "https" ? "wss" : "ws"
+        var request = URLRequest(url: components.url!)
+        request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
+        return request
+    }
+
     func resetToken(ifStill failed: String) {
         if defaults.string(forKey: Self.tokenKey) == failed { defaults.removeObject(forKey: Self.tokenKey) }
     }
@@ -429,6 +441,7 @@ public final class RelayClient: Sendable {
             throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)
         }
         guard let http = response as? HTTPURLResponse else { throw RelayError.server(0) }
+        if http.statusCode == 429 { rateLimitContinuation.yield(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10)) }
         switch http.statusCode {
         case 200..<300: return (data, http)
         case 401: throw RelayError.unauthorized

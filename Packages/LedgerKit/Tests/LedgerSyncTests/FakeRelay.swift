@@ -13,18 +13,18 @@ final class FakeRelay: @unchecked Sendable {
         var seq: Int64
     }
 
-    private let lock = NSLock()
+    let lock = NSLock()
     let host = "relay-\(EntityID().description.lowercased()).test"
     var baseURL: URL { URL(string: "http://\(host)")! }
-    private var devices: [String: String] = [:]
-    private var members: [String: [String: Bool]] = [:]
-    private var log: [String: [StoredAction]] = [:]
-    private var generations: [String: String] = [:]
+    var devices: [String: String] = [:]
+    var members: [String: [String: Bool]] = [:]
+    var log: [String: [StoredAction]] = [:]
+    var generations: [String: String] = [:]
     private var invites: [String: String] = [:]
     private var sessions: [String: String] = [:]
-    private var owners: [String: String] = [:]
-    private var cloudSync: Set<String> = []
-    private var shared: Set<String> = []
+    var owners: [String: String] = [:]
+    var cloudSync: Set<String> = []
+    var shared: Set<String> = []
     var subscriptions: [String: String] = [:]
     var sandboxPurchaseSkipped = false
     var offline = false
@@ -47,6 +47,11 @@ final class FakeRelay: @unchecked Sendable {
     var refuseChatPublish = false
     var locateReply: (status: Int, code: String, sent: Bool) = (200, "", true)
     var refreshWoken = 0
+    var clientMessages: [String: Int] = [:]
+    var sockets: [FakeSocket] = []
+    var socketPageSize = 500
+    var chatPageSize = 100
+    var rateLimitedMessages = 0
     var sharedLocations: [[String: Any]] = []
 
     private static let registry = NSLock()
@@ -66,7 +71,7 @@ final class FakeRelay: @unchecked Sendable {
         return URLSession(configuration: configuration)
     }
 
-    func withState<T>(_ body: (FakeRelay) -> T) -> T { lock.withLock { body(self) } }
+    func withState<T>(_ body: (FakeRelay) throws -> T) rethrows -> T { try lock.withLock { try body(self) } }
 
     func revokeAllTokens() { withState { $0.devices.removeAll() } }
 
@@ -81,7 +86,13 @@ final class FakeRelay: @unchecked Sendable {
         withState { $0.members[ledger.description] = nil; $0.log[ledger.description] = nil; $0.generations[ledger.description] = nil }
     }
 
-    func remove(device: EntityID, from ledger: EntityID) { withState { $0.members[ledger.description.lowercased()]?[device.description.lowercased()] = false } }
+    func remove(device: EntityID, from ledger: EntityID) {
+        withState {
+            let id = ledger.description.lowercased(), device = device.description.lowercased()
+            $0.members[id]?[device] = false
+            $0.notifyRemoved(id, principal: device)
+        }
+    }
 
     func handle(_ request: URLRequest) throws -> (Int, Data, [String: String]) {
         try lock.withLock {
@@ -163,6 +174,7 @@ final class FakeRelay: @unchecked Sendable {
                 if !restoring, batch.contains(where: { HLC($0["id"] as! String)?.deviceId.description != device }) { return error(422, "VALIDATION_FAILED") }
                 if batch.contains(where: { rejectedIds.contains($0["id"] as! String) }) { return error(422, "VALIDATION_FAILED") }
                 var accepted: [[String: Any]] = []
+                var inserted: [StoredAction] = []
                 for item in batch {
                     let id = item["id"] as! String
                     if let known = log[ledger, default: []].first(where: { $0.id == id }) {
@@ -175,7 +187,9 @@ final class FakeRelay: @unchecked Sendable {
                                                                  entityId: (item["entityId"] as! String).lowercased(), payload: payload,
                                                                  actorId: restoring ? HLC(id)!.deviceId.description : device, seq: seq))
                     accepted.append(["id": id, "seq": seq])
+                    inserted.append(log[ledger]!.last!)
                 }
+                fanOut(ledger, inserted, except: device)
                 return ok(200, ["accepted": accepted])
             case ("GET", "actions"):
                 let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -206,6 +220,7 @@ final class FakeRelay: @unchecked Sendable {
                 return (204, Data(), [:])
             case ("DELETE", "members"):
                 members[ledger]?[principal(parts[4].lowercased())] = false
+                notifyRemoved(ledger, principal: principal(parts[4].lowercased()))
                 return (204, Data(), [:])
             default:
                 return error(404, "NOT_FOUND")
@@ -309,6 +324,7 @@ final class FakeRelay: @unchecked Sendable {
             var event: [String: Any] = ["seq": seq, "conversation": body["conversation"]!, "turnId": body["turnId"]!, "deviceId": device, "payload": body["payload"]!]
             if let to = body["toDevice"] as? String { event["toDevice"] = to }
             chatEvents.append((user, seq, event))
+            fanOutChat(user: user, event: event, except: device)
             let key = "\(user)/\(body["conversation"] as! String)"
             if chatHolds[key]?.device == device, chatHolds[key]?.turn == body["turnId"] as? String { chatHolds[key] = nil }
             return ok(200, ["seq": seq])
@@ -319,6 +335,7 @@ final class FakeRelay: @unchecked Sendable {
         case ("POST", ["transfers"]):
             let id = UUID().uuidString.lowercased()
             chatTransfers[id] = (user, device, nil)
+            fanOutTransfer(id: id, user: user, from: device)
             return ok(200, ["id": id])
         case ("POST", let path) where path.count == 3 && path[0] == "transfers" && path[2] == "claim":
             guard let transfer = chatTransfers[path[1]], transfer.user == user else { return error(404, "NOT_FOUND") }
@@ -343,11 +360,11 @@ final class FakeRelay: @unchecked Sendable {
         }
     }
 
-    private func principal(_ device: String) -> String { owners[device].map { "user:\($0)" } ?? device }
+    func principal(_ device: String) -> String { owners[device].map { "user:\($0)" } ?? device }
 
-    private func isMember(_ device: String, _ ledger: String) -> Bool { members[ledger]?[principal(device)] == true }
+    func isMember(_ device: String, _ ledger: String) -> Bool { members[ledger]?[principal(device)] == true }
 
-    private func devices(of principal: String) -> [String] {
+    func devices(of principal: String) -> [String] {
         principal.hasPrefix("user:") ? owners.filter { "user:\($0.value)" == principal }.map(\.key) : [principal]
     }
 

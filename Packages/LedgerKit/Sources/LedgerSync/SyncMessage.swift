@@ -1,0 +1,178 @@
+import Foundation
+import LedgerDomain
+import LedgerPersistence
+
+public struct SyncLedgerCursor: Hashable, Sendable {
+    public var id: EntityID
+    public var cursor: Int64
+    public var generation: String?
+
+    public init(id: EntityID, cursor: Int64, generation: String?) {
+        self.id = id
+        self.cursor = cursor
+        self.generation = generation
+    }
+}
+
+public enum SyncOutbound: Sendable {
+    case hello(ledgers: [SyncLedgerCursor], chatCursor: Int64)
+    case push(msgId: String, restore: Bool, actions: [SyncAction])
+    case register(ledgerId: EntityID, shared: Bool)
+    case fetch(ledgerId: EntityID, after: Int64, limit: Int?)
+    case chatFetch(after: Int64)
+    case chatAck(seq: Int64)
+
+    public var type: String {
+        switch self {
+        case .hello: "hello"
+        case .push: "push"
+        case .register: "register"
+        case .fetch: "fetch"
+        case .chatFetch: "chat.fetch"
+        case .chatAck: "chat.ack"
+        }
+    }
+
+    public func encoded() throws -> String {
+        switch self {
+        case let .hello(ledgers, chatCursor):
+            let items = ledgers.map { ["id": $0.id.description, "cursor": $0.cursor, "generation": $0.generation as Any? ?? NSNull()] as [String: Any] }
+            return try json(["ledgers": items, "chatCursor": chatCursor])
+        case let .push(msgId, restore, actions):
+            var head: [String: Any] = ["type": type, "msgId": msgId]
+            if restore { head["restore"] = true }
+            let items = try actions.map { action -> String in
+                let fields = ["id": action.id, "ledgerId": action.ledgerId.description, "entity": action.entity.rawValue, "entityId": action.entityId.description]
+                let object = String(decoding: try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]), as: UTF8.self)
+                return object.dropLast() + #","payload":"# + action.payload + "}"
+            }
+            let prefix = String(decoding: try JSONSerialization.data(withJSONObject: head, options: [.sortedKeys]), as: UTF8.self)
+            return prefix.dropLast() + #","actions":["# + items.joined(separator: ",") + "]}"
+        case let .register(ledgerId, shared):
+            return try json(["ledgerId": ledgerId.description, "shared": shared])
+        case let .fetch(ledgerId, after, limit):
+            var fields: [String: Any] = ["ledgerId": ledgerId.description, "after": after]
+            if let limit { fields["limit"] = limit }
+            return try json(fields)
+        case let .chatFetch(after):
+            return try json(["after": after])
+        case let .chatAck(seq):
+            return try json(["seq": seq])
+        }
+    }
+
+    private func json(_ fields: [String: Any]) throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: fields.merging(["type": type]) { $1 }, options: [.sortedKeys]), as: UTF8.self)
+    }
+}
+
+public struct SyncInboundAction: Hashable, Sendable {
+    public var id: String
+    public var entity: SyncEntity
+    public var entityId: EntityID
+    public var actorId: EntityID
+    public var payload: String
+    public var seq: Int64
+
+    public init(id: String, entity: SyncEntity, entityId: EntityID, actorId: EntityID, payload: String, seq: Int64) {
+        self.id = id
+        self.entity = entity
+        self.entityId = entityId
+        self.actorId = actorId
+        self.payload = payload
+        self.seq = seq
+    }
+
+    public func action(in ledgerId: EntityID) -> SyncAction {
+        SyncAction(id: id, ledgerId: ledgerId, entity: entity, entityId: entityId, payload: payload, actorId: actorId, serverSeq: seq)
+    }
+}
+
+public struct SyncAccepted: Hashable, Sendable {
+    public var id: String
+    public var seq: Int64
+}
+
+public struct SyncRejected: Hashable, Sendable {
+    public var id: String
+    public var code: String
+}
+
+public enum SyncLedgerState: String, Sendable {
+    case registered, reset, removed, unknown, cloudSyncOff
+}
+
+public enum SyncInbound: Sendable {
+    case ready
+    case ping
+    case actions(ledgerId: EntityID, actions: [SyncInboundAction], hasMore: Bool)
+    case ack(msgId: String, accepted: [SyncAccepted], rejected: [SyncRejected])
+    case ledger(ledgerId: EntityID, state: SyncLedgerState, generation: String?, shared: Bool?)
+    case chat(events: [ChatIncoming], hasMore: Bool)
+    case transfer(ChatTransfer)
+    case location(CompanionUpdate)
+    case error(code: String, retryAfter: Int?, msgId: String?)
+}
+
+struct SyncFrameError: Error, Equatable {
+    var type: String
+}
+
+extension SyncInbound {
+    static func decode(_ text: String) throws -> SyncInbound? {
+        guard let frame = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], let type = frame["type"] as? String else { return nil }
+        let malformed = SyncFrameError(type: type)
+        switch type {
+        case "ready": return .ready
+        case "ping": return .ping
+        case "actions":
+            guard let ledgerId = entityID(frame["ledgerId"]), let items = frame["actions"] as? [[String: Any]] else { throw malformed }
+            return .actions(ledgerId: ledgerId, actions: try items.map { try inboundAction($0, malformed) }, hasMore: frame["hasMore"] as? Bool ?? false)
+        case "ack":
+            guard let msgId = frame["msgId"] as? String else { throw malformed }
+            let accepted = (frame["accepted"] as? [[String: Any]] ?? []).compactMap { item in
+                (item["id"] as? String).flatMap { id in int64(item["seq"]).map { SyncAccepted(id: id, seq: $0) } }
+            }
+            let rejected = (frame["rejected"] as? [[String: Any]] ?? []).compactMap { item in
+                (item["id"] as? String).flatMap { id in (item["code"] as? String).map { SyncRejected(id: id, code: $0) } }
+            }
+            return .ack(msgId: msgId, accepted: accepted, rejected: rejected)
+        case "ledger":
+            guard let ledgerId = entityID(frame["ledgerId"]), let state = (frame["state"] as? String).flatMap(SyncLedgerState.init(rawValue:)) else { throw malformed }
+            return .ledger(ledgerId: ledgerId, state: state, generation: frame["generation"] as? String, shared: frame["shared"] as? Bool)
+        case "chat":
+            return .chat(events: try (frame["events"] as? [[String: Any]] ?? []).compactMap(chatEvent), hasMore: frame["hasMore"] as? Bool ?? false)
+        case "transfer":
+            guard let id = frame["id"] as? String, let deviceId = entityID(frame["deviceId"]) else { throw malformed }
+            return .transfer(ChatTransfer(id: id, deviceId: deviceId))
+        case "location":
+            guard let ledgerId = entityID(frame["ledgerId"]), let deviceId = entityID(frame["deviceId"]) else { throw malformed }
+            let fix = CompanionFix(latitude: frame["latitude"] as? Double, longitude: frame["longitude"] as? Double, accuracy: frame["accuracy"] as? Double,
+                                   at: frame["at"] as? String, live: frame["live"] as? Bool)
+            return .location(CompanionUpdate(ledgerId: ledgerId, deviceId: deviceId, fix: fix))
+        case "error":
+            guard let code = frame["code"] as? String else { throw malformed }
+            return .error(code: code, retryAfter: (frame["retryAfter"] as? NSNumber)?.intValue, msgId: frame["msgId"] as? String)
+        default:
+            return nil
+        }
+    }
+
+    private static func entityID(_ value: Any?) -> EntityID? { (value as? String).flatMap { EntityID($0) } }
+
+    private static func int64(_ value: Any?) -> Int64? { (value as? NSNumber)?.int64Value }
+
+    private static func inboundAction(_ item: [String: Any], _ malformed: SyncFrameError) throws -> SyncInboundAction {
+        guard let id = item["id"] as? String, let entity = (item["entity"] as? String).flatMap(SyncEntity.init(rawValue:)),
+              let entityId = entityID(item["entityId"]), let actorId = entityID(item["actorId"]), let seq = int64(item["seq"]),
+              let payload = item["payload"], JSONSerialization.isValidJSONObject(payload) else { throw malformed }
+        return SyncInboundAction(id: id, entity: entity, entityId: entityId, actorId: actorId,
+                                 payload: String(decoding: try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]), as: UTF8.self), seq: seq)
+    }
+
+    private static func chatEvent(_ event: [String: Any]) throws -> ChatIncoming? {
+        guard let seq = int64(event["seq"]), let conversation = event["conversation"] as? String,
+              let turnId = entityID(event["turnId"]), let deviceId = entityID(event["deviceId"]), let payload = event["payload"] else { return nil }
+        return ChatIncoming(seq: seq, conversation: conversation, turnId: turnId, deviceId: deviceId, payload: try JSONSerialization.data(withJSONObject: payload))
+    }
+}

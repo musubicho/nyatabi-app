@@ -27,6 +27,12 @@ public struct CompanionFix: Hashable, Sendable, Codable {
 }
 
 extension CompanionFix {
+    init?(latitude: Double?, longitude: Double?, accuracy: Double?, at: String?, live: Bool?) {
+        guard let latitude, let longitude, let at,
+              let date = try? Date(at, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)) else { return nil }
+        self.init(latitude: latitude, longitude: longitude, accuracy: accuracy ?? 0, at: date, live: live ?? false)
+    }
+
     public var wireTimestamp: String { at.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
 }
 
@@ -74,10 +80,7 @@ struct SyncEventParser {
         case "transfer": return payload.id.flatMap { id in payload.deviceId.map { .transfer(ChatTransfer(id: id, deviceId: $0)) } }
         case "location":
             guard let ledgerId = payload.ledgerId, let deviceId = payload.deviceId else { return nil }
-            let fix = payload.latitude.flatMap { latitude in payload.longitude.flatMap { longitude in
-                payload.at.flatMap { try? Date($0, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)) }
-                    .map { CompanionFix(latitude: latitude, longitude: longitude, accuracy: payload.accuracy ?? 0, at: $0, live: payload.live ?? false) }
-            } }
+            let fix = CompanionFix(latitude: payload.latitude, longitude: payload.longitude, accuracy: payload.accuracy, at: payload.at, live: payload.live)
             return .location(CompanionUpdate(ledgerId: ledgerId, deviceId: deviceId, fix: fix))
         default: return nil
         }
