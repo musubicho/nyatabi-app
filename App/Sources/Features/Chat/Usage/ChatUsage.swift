@@ -20,8 +20,22 @@ final class ChatUsage {
         let id = session.conversation.id
         fetch = Task { [weak self, weak session] in
             guard let rows = try? await AppServices.relay.conversationUsage(sessionToken: token, conversationId: id.description),
-                  !Task.isCancelled, session?.conversation.id == id else { return }
-            self?.set(rows)
+                  !Task.isCancelled, let session, session.conversation.id == id else { return }
+            self?.set(Self.withPrompts(rows, from: (try? session.store.usage(conversationId: id)) ?? []))
+        }
+    }
+
+    // ponytail: pairs server and device requests by order within (run, kind); a request only one side recorded shifts the rest of that run's prompts.
+    static func withPrompts(_ rows: [UsageRow], from local: [UsageRow]) -> [UsageRow] {
+        var prompts = Dictionary(grouping: local) { "\($0.runId ?? "")|\($0.kind)" }.mapValues { $0.compactMap(\.prompt) }
+        return rows.map { row in
+            var row = row
+            let key = "\(row.runId ?? "")|\(row.kind)"
+            if row.prompt == nil, let next = prompts[key]?.first {
+                row.prompt = next
+                prompts[key]?.removeFirst()
+            }
+            return row
         }
     }
 

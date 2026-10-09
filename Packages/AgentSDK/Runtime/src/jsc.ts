@@ -66,8 +66,7 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal) };
   if (harness?.relay) {
     const relay = harness.relay;
-    host.stream = kind => createRelayStream(relay, nativeFetch, kind);
-    host.usage = undefined;
+    host.stream = (kind, fetch) => createRelayStream(relay, fetch, kind);
     if (harness.memoryEnabled) host.routeMemory = (message, signal) => call('port', { target: 'memory', method: 'route', args: [message] }, signal);
   }
   const credentials = { model: harness!.model, apiKey: harness!.apiKey, env: input.request.env };

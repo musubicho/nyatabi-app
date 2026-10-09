@@ -189,21 +189,23 @@ final class DeviceRunner: AgentRunner {
                     case .ledgerDraft, .planDraft: break
                     }
                 }
+                let onUsage: @Sendable (HarnessUsage) async -> Void = { record in
+                    guard DeveloperMode.isEnabled else { return }
+                    try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
+                                           cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
+                                           requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
+                                           requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
+                                           costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
+                                           prompt: record.prompt.map(UsagePrompt.withoutSystem))
+                }
                 let runtime: HarnessSession
                 if let cloud {
-                    runtime = try await cloud.session(runId: runId, conversationId: conversation.id, turnId: prepared.run.userMessageId, ports: ports, onEvent: onEvent)
+                    runtime = try await cloud.session(runId: runId, conversationId: conversation.id, turnId: prepared.run.userMessageId, ports: ports,
+                                                      onUsage: onUsage, onEvent: onEvent)
                 } else {
                     let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
                     runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: ports,
-                                                 onUsage: { record in
-                        guard DeveloperMode.isEnabled else { return }
-                        try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
-                                               cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
-                                               requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
-                                               requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
-                                               costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
-                                               prompt: record.prompt.map(UsagePrompt.withoutSystem))
-                    }, onEvent: onEvent)
+                                                 onUsage: onUsage, onEvent: onEvent)
                 }
                 self.runtime = runtime
                 let location = recover ? nil : await ChatLocationProvider.shared.automatic()

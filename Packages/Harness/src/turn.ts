@@ -33,7 +33,7 @@ export interface HarnessHost {
   store: HarnessStore;
   reader: LedgerReader;
   fetch: typeof globalThis.fetch;
-  stream?(kind: RelayKind): StreamFn;
+  stream?(kind: RelayKind, fetch: typeof globalThis.fetch): StreamFn;
   routeMemory?(message: JevMessage, signal: AbortSignal): Promise<Routing>;
   emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }
     | { type: 'memory_used'; memories: MemoryUse[] }): void | Promise<void>;
@@ -137,7 +137,7 @@ async function promptOnce(host: HarnessHost, credentials: Credentials, options: 
     model: { ...credentials.model, maxTokens: options.maxTokens } as AiModel, apiKey: credentials.apiKey, tools: [], timeoutMs: options.timeoutMs,
   }, {
     fetch: usage.fetch,
-    stream: host.stream?.('compaction'),
+    stream: host.stream?.('compaction', usage.fetch),
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools'); },
     onEvent: usage.report,
@@ -165,7 +165,7 @@ async function compress(host: HarnessHost, request: TurnRequest, plan: Compactio
     model: { ...request.model, maxTokens: compactionLimits.maxTokens } as AiModel, apiKey: request.apiKey, timeoutMs: compactionLimits.timeoutMs,
   }, {
     fetch: usage.fetch,
-    stream: host.stream?.('compaction'),
+    stream: host.stream?.('compaction', usage.fetch),
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools while compacting'); },
     onEvent: usage.report,
@@ -264,7 +264,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         messageOffset: prepared.messageCounter,
       }, {
         fetch: usage.fetch,
-        stream: host.stream?.('turn'),
+        stream: host.stream?.('turn', usage.fetch),
         checkpoint: (identity, entry) => store.checkpoint(identity.conversationId, identity.runId, entry.id, JSON.stringify(entry.message)),
         executeTool: async call => {
           let committed;
@@ -375,7 +375,7 @@ export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest):
     tools: formToolDefinitions(request.kind ?? 'ledger').map(definition => ({ ...definition, label: form.tool.label, parameters: definition.parameters as never })),
   }, {
     fetch: usage.fetch,
-    stream: host.stream?.(form.usage),
+    stream: host.stream?.(form.usage, usage.fetch),
     checkpoint: async () => {},
     executeTool: async call => {
       let draft;

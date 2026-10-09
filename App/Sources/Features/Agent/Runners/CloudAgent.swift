@@ -28,6 +28,7 @@ final class CloudAgent {
     }
 
     func session(runId: EntityID, conversationId: EntityID, turnId: EntityID, ports: @escaping HarnessSession.Ports,
+                 onUsage: (@Sendable (HarnessUsage) async -> Void)? = nil,
                  onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void) async throws -> HarnessSession {
         guard !AppServices.isRestoring, try !store.backupRecoveryPending() else { throw RelayError.unauthorized }
         try await AIPrivacy.shared.require()
@@ -43,7 +44,8 @@ final class CloudAgent {
         quota = nil
         let transport = HarnessRelay(url: relay.baseURL.appending(path: "api/agent/model"), token: token, runId: runId.description,
                                      conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier)
-        return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, memoryEnabled: config.memoryEnabled, ports: ports, onEvent: onEvent)
+        return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, memoryEnabled: config.memoryEnabled, ports: ports,
+                                  onUsage: onUsage, onEvent: onEvent)
     }
 
     func handOff(run: AgentRunRecord, scope: HarnessScope, snapshot: Data) async throws {
