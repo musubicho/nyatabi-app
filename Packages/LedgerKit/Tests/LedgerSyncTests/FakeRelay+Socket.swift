@@ -97,6 +97,14 @@ extension FakeRelay {
             guard isMember(socket.device!, ledger) else { return sendMembershipState(ledger, to: socket) }
             sendActions(ledger, after: (frame["after"] as! NSNumber).int64Value, limit: (frame["limit"] as? NSNumber)?.intValue, to: socket, drain: false)
         case "chat.fetch":
+            if liveChatBeforeFetchReply, var live = chatEvents.last {
+                liveChatBeforeFetchReply = false
+                live.seq += 1
+                live.event["seq"] = live.seq
+                live.event["turnId"] = EntityID().description
+                chatEvents.append(live)
+                socket.deliver("chat", ["events": [live.event.filter { $0.key != "toDevice" }], "hasMore": false])
+            }
             sendChat(after: (frame["after"] as! NSNumber).int64Value, to: socket, drain: false)
         case "chat.ack":
             chatCursors[socket.device!] = max(chatCursors[socket.device!] ?? 0, (frame["seq"] as! NSNumber).int64Value)
@@ -115,6 +123,7 @@ extension FakeRelay {
     }
 
     func fanOutChat(user: String, event: [String: Any], except device: String) {
+        guard !suppressChatFanOut else { return }
         let target = event["toDevice"] as? String
         for socket in sockets where socket.subscribed && socket.device != device && owners[socket.device!] == user && target.map({ $0 == socket.device }) != false {
             socket.deliver("chat", ["events": [event.filter { $0.key != "toDevice" }], "hasMore": false])

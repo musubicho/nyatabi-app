@@ -106,6 +106,19 @@ private func turn(_ device: Device, _ text: String, answer: String, images: [Age
     #expect(try await tablet.texts(is: ["first", "one", "second", "two"]))
 }
 
+@Test func aLiveFrameAheadOfTheFetchReplyDoesNotEndTheCatchUp() async throws {
+    let relay = FakeRelay()
+    let (phone, tablet) = (try await Device(relay), try await Device(relay))
+    relay.withState { $0.suppressChatFanOut = true }
+    try await turn(phone, "first", answer: "one")
+    try await phone.sync.sync()
+    relay.withState { $0.liveChatBeforeFetchReply = true }
+    try await tablet.sync.prepareTurn(conversation: "home", turnId: try tablet.store.beginAgentRun(conversationId: try tablet.home, text: "x").run.userMessageId)
+    #expect(relay.withState { $0.clientMessages["chat.fetch"] ?? 0 } == 2)
+    #expect(try tablet.store.chatCursor() == 2)
+    #expect(try await tablet.texts(is: ["first", "one", "x"]))
+}
+
 @Test func chatIsAcknowledgedOnlyAfterItIsStored() async throws {
     let relay = FakeRelay()
     let (phone, tablet) = (try await Device(relay), try await Device(relay))

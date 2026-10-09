@@ -83,11 +83,11 @@ extension SyncEngine {
             let seen = chatFrames
             let before = try store.chatCursor()
             try await send(.chatFetch(after: before))
-            let more = try await waitFor(progress: { chatFrames }) { () throws -> Bool? in
+            try await waitFor(progress: { chatFrames }) { () throws -> Bool? in
                 guard epoch == mine, connection == .online else { throw RelayError.offline }
-                return chatFrames > seen ? chatMore : nil
+                return chatFrames > seen ? true : nil
             }
-            guard more, try store.chatCursor() > before else { return }
+            guard try store.chatCursor() > before else { return }
         }
     }
 

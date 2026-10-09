@@ -53,6 +53,8 @@ final class FakeRelay: @unchecked Sendable {
     var sockets: [FakeSocket] = []
     var socketPageSize = 500
     var chatPageSize = 100
+    var suppressChatFanOut = false
+    var liveChatBeforeFetchReply = false
     var rateLimitedMessages = 0
     var anonymousRateLimits = false
     var silentRegisters = false
