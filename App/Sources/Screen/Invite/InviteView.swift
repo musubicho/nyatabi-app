@@ -100,7 +100,7 @@ struct InviteView: View {
         .listSectionSpacing(Spacing.l)
         .task {
             await model.prepare()
-            // ponytail: polls the relay every 5 s while this page is open; switch to an SSE membership event if the relay grows one.
+            // ponytail: polls the relay every 5 s while this page is open; switch to a sync socket membership frame if the relay grows one.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
                 await model.refreshMembers()
