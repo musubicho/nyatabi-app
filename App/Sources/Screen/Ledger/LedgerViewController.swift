@@ -283,7 +283,7 @@ final class LedgerViewController: UIViewController {
             let section = NSCollectionLayoutSection.list(using: sectionConfig, layoutEnvironment: environment)
             section.contentInsets.top = kind == .summary ? Spacing.s : blank ? Spacing.m : 0
             section.contentInsets.bottom = kind == .summary || kind == .status ? 0 : Spacing.xs
-            return kind == .summary ? .unclippedList(placedLike: section, environment: environment) : section
+            return kind == .summary || kind == .status ? .unclippedList(placedLike: section, environment: environment) : section
         }
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]

@@ -63,9 +63,7 @@ struct ExpenseDetailView: View {
             Group {
             Section {
                 header(detail)
-                    .listRowBackground(Color.clear)
-                    .padding(.horizontal, Spacing.s)
-                    .listRowInsets(EdgeInsets())
+                    .listCaptionRow()
             }
             ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version, store: store)
                 .disabled(detail.isReadOnly)

@@ -31,8 +31,7 @@ struct AgentMemoryDetailView: View {
                             }
                         }
                     }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: Spacing.s, trailing: Spacing.xs))
+                    .listCaptionRow()
                 }
                 if !sources.isEmpty {
                     Section("Based On") {

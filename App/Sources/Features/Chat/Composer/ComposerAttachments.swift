@@ -163,7 +163,7 @@ final class ComposerAttachmentChip: UIVisualEffectView {
         switch attachment.content {
         case .photo(let thumbnail, _, let capturedAt):
             title = Self.title(capturedAt)
-            image = thumbnail.preparingThumbnail(of: CGSize(width: 24, height: 24))?.withRenderingMode(.alwaysOriginal)
+            image = Self.circleThumbnail(thumbnail, side: 24)
             leading = 4
             open.isUserInteractionEnabled = false
             remove.accessibilityLabel = String(localized: "Remove photo from \(title)")
@@ -200,6 +200,16 @@ final class ComposerAttachmentChip: UIVisualEffectView {
         open.configuration = configuration
         open.accessibilityLabel = title
         open.accessibilityIdentifier = "composer.attachment.\(title)"
+    }
+
+    private static func circleThumbnail(_ image: UIImage, side: CGFloat) -> UIImage {
+        let scale = side / min(image.size.width, image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        return UIGraphicsImageRenderer(bounds: bounds).image { _ in
+            UIBezierPath(ovalIn: bounds).addClip()
+            image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }.withRenderingMode(.alwaysOriginal)
     }
 
     static func title(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {

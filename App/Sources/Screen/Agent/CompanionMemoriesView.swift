@@ -19,8 +19,7 @@ struct CompanionMemoriesView: View {
         List {
             Text("When you mention a companion's food restrictions, allergies, or health in a ledger, it's saved in that ledger. All members can see it, and any member can delete it.")
                 .font(.footnote).foregroundStyle(.secondary)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
+                .listCaptionRow()
             if groups.isEmpty {
                 ContentUnavailableView {
                     Label {

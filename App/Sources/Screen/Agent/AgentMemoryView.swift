@@ -46,8 +46,7 @@ struct AgentMemoryView: View {
                         if let error { Text(error).foregroundStyle(.red) }
                     }
                     .font(.footnote)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
+                    .listCaptionRow()
                 }
                 if mine.isEmpty {
                     Section { emptyState("No saved memories yet", detail: "Mention food restrictions, allergies, or travel habits in a chat and Musubi will save them automatically.") }
