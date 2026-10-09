@@ -190,12 +190,6 @@ public struct UsageSummary: Sendable, Equatable, Decodable {
     public var quota: Quota
 }
 
-public struct PullPage: Sendable, Decodable {
-    public var actions: [SyncAction]
-    public var lastSeq: Int64
-    public var hasMore: Bool
-}
-
 public final class RelayClient: Sendable {
     public static let tokenKey = "relayToken"
 
@@ -221,29 +215,6 @@ public final class RelayClient: Sendable {
     }
 
     public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
-
-    @discardableResult
-    public func ensureLedger(_ ledgerId: EntityID, shared: Bool = false) async throws -> (generation: String, shared: Bool) {
-        struct Registered: Decodable { var generation: String; var shared: Bool }
-        let registered = try await send("PUT", "ledgers/\(ledgerId.description)", query: shared ? ["shared": "true"] : [:], as: Registered.self).value
-        return (registered.generation, registered.shared)
-    }
-
-    public func push(ledgerId: EntityID, actions: [SyncAction]) async throws -> [(id: String, seq: Int64)] {
-        struct Accepted: Decodable { var accepted: [Item] }
-        struct Item: Decodable { var id: String; var seq: Int64 }
-        let items = try actions.map { action -> String in
-            let head = String(decoding: try JSONEncoder().encode(["id": action.id, "entity": action.entity.rawValue, "entityId": action.entityId.description]), as: UTF8.self)
-            return head.dropLast() + #","payload":"# + action.payload + "}"
-        }
-        let body = Data(#"{"actions":["#.utf8) + Data(items.joined(separator: ",").utf8) + Data("]}".utf8)
-        let restoring = actions.contains { $0.actorId != actorId }
-        return try await send("POST", "ledgers/\(ledgerId.description)/actions\(restoring ? "/restore" : "")", body: body, as: Accepted.self).value.accepted.map { ($0.id, $0.seq) }
-    }
-
-    public func pull(ledgerId: EntityID, after: Int64, limit: Int) async throws -> PullPage {
-        try await send("GET", "ledgers/\(ledgerId.description)/actions", query: ["after": "\(after)", "limit": "\(limit)"], as: PullPage.self).value
-    }
 
     public func members(ledgerId: EntityID) async throws -> [RelayMember] {
         try await send("GET", "ledgers/\(ledgerId.description)/members", as: [RelayMember].self).value

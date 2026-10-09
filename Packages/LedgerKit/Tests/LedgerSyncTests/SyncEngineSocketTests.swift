@@ -96,8 +96,9 @@ private struct Pair {
         b = try Peer(relay)
         let (ledger, me) = try a.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
         try a.store.createExpense(draft(ledger.id, payer: me.id, merchant: "晚饭"))
-        try await a.engine.share(ledgerId: ledger.id)
-        try await b.engine.join(token: a.client.createInvite(ledgerId: ledger.id, kind: .link).token)
+        try await syncOverHTTP(a.store, a.client, ledger.id)
+        _ = try await b.client.redeem(token: a.client.createInvite(ledgerId: ledger.id, kind: .link).token)
+        try await syncOverHTTP(b.store, b.client, ledger.id)
         ledgerId = ledger.id
         self.me = me
     }
@@ -107,7 +108,7 @@ private struct Pair {
     func write(_ merchants: [String], announce: Bool = true) async throws {
         if !announce { relay.withState { $0.sockets.forEach { $0.subscribed = false } } }
         for merchant in merchants { try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: merchant)) }
-        try await a.engine.sync(ledgerId: ledgerId)
+        try await syncOverHTTP(a.store, a.client, ledgerId)
         if !announce { relay.withState { $0.sockets.forEach { $0.subscribed = true } } }
     }
 

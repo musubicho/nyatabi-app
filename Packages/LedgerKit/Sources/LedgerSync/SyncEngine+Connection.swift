@@ -17,6 +17,11 @@ extension SyncEngine {
             monitor.start(queue: DispatchQueue(label: "SyncEngine.path"))
         }
         client.onRateLimited { [weak self] delay in Task { await self?.coolDown(for: delay) } }
+        running = true
+        defer {
+            running = false
+            signal()
+        }
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 var satisfied = true
@@ -26,6 +31,7 @@ extension SyncEngine {
                 }
             }
             group.addTask { await self.maintain() }
+            group.addTask { await self.watchOutbox() }
             if let chat { group.addTask { await chat.run() } }
         }
     }
@@ -77,6 +83,9 @@ extension SyncEngine {
         let ledgers = try store.syncLedgers().filter { $0.state == .active }
         feeds = Dictionary(uniqueKeysWithValues: ledgers.map { ($0.ledgerId, Feed(position: $0.cursor)) })
         registering = []
+        awaitingRegister = []
+        inFlight = [:]
+        hellos += 1
         connection = .handshaking
         status = .syncing
         let cursors = ledgers.map { SyncLedgerCursor(id: $0.ledgerId, cursor: $0.cursor, generation: $0.generation) }
@@ -87,6 +96,10 @@ extension SyncEngine {
         while !stopped, !Task.isCancelled {
             await coolingOff()
             guard !stopped, !Task.isCancelled else { return }
+            if !authenticatingBackup, (try? store.backupRecoveryPending()) != false {
+                await pause(.seconds(60))
+                continue
+            }
             do {
                 try await connect()
             } catch RelayError.identityLost {
@@ -112,7 +125,10 @@ extension SyncEngine {
         try await transport.connect()
         companionResetHandler?(nil)
         try await hello()
-        for try await message in transport.messages { try await handle(message) }
+        for try await message in transport.messages {
+            try await handle(message)
+            signal()
+        }
         status = .offline
     }
 
@@ -124,6 +140,9 @@ extension SyncEngine {
         connection = .disconnected
         feeds = [:]
         registering = []
+        awaitingRegister = []
+        inFlight = [:]
+        signal()
     }
 
     private func pause(_ delay: Duration) async {

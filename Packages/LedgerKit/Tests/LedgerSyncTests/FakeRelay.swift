@@ -31,6 +31,8 @@ final class FakeRelay: @unchecked Sendable {
     var transportError: URLError.Code?
     var rejectedIds: Set<String> = []
     var forcedPushStatus: Int?
+    var failPushes = false
+    var dropBeforeAck = false
     var requests: [String] = []
     var cookie: String?
     var agentMessages: [[String: Any]] = []
@@ -52,6 +54,7 @@ final class FakeRelay: @unchecked Sendable {
     var socketPageSize = 500
     var chatPageSize = 100
     var rateLimitedMessages = 0
+    var anonymousRateLimits = false
     var sharedLocations: [[String: Any]] = []
 
     private static let registry = NSLock()
@@ -149,6 +152,7 @@ final class FakeRelay: @unchecked Sendable {
             if method == "POST", parts.count == 4, parts[1] == "invites", parts[3] == "redeem" {
                 guard let ledger = invites[parts[2]] else { return error(410, "INVITE_GONE") }
                 members[ledger, default: [:]][principal(device)] = true
+                announce(ledger, to: principal(device))
                 return ok(200, ["ledgerId": ledger])
             }
             guard parts.count >= 3, parts[1] == "ledgers" else { return error(404, "NOT_FOUND") }
@@ -160,6 +164,7 @@ final class FakeRelay: @unchecked Sendable {
                     if markShared { shared.insert(ledger) }
                     members[ledger] = [principal(device): true]
                     generations[ledger] = UUID().uuidString
+                    announce(ledger, to: principal(device))
                     return ok(201, ["ledgerId": ledger, "generation": generations[ledger]!, "shared": shared.contains(ledger)])
                 }
                 if markShared, isMember(device, ledger) { shared.insert(ledger) }

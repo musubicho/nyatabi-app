@@ -87,8 +87,22 @@ extension LedgerStore {
         }
     }
 
-    public func observePendingCount() -> ValueObservation<ValueReducers.Fetch<Int>> {
-        ValueObservation.tracking { try SyncAction.filter(Column("serverSeq") == nil).fetchCount($0) }
+    public func pendingUploads(limit: Int) throws -> [SyncAction] {
+        try writer.read { db in
+            try SyncAction.fetchAll(db, sql: """
+                SELECT action.* FROM action JOIN syncLedger ON syncLedger.ledgerId = action.ledgerId
+                WHERE action.serverSeq IS NULL AND syncLedger.state = 'active' ORDER BY action.id LIMIT ?
+                """, arguments: [limit])
+        }
+    }
+
+    public func observePendingUploads() -> ValueObservation<ValueReducers.Fetch<Int>> {
+        ValueObservation.tracking { db in
+            try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM action JOIN syncLedger ON syncLedger.ledgerId = action.ledgerId
+                WHERE action.serverSeq IS NULL AND syncLedger.state = 'active'
+                """) ?? 0
+        }
     }
 
     public func markUploaded(_ accepted: [(id: String, seq: Int64)]) throws {

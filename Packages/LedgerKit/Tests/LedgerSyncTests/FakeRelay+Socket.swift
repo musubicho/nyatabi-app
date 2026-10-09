@@ -78,7 +78,8 @@ extension FakeRelay {
         clientMessages[type, default: 0] += 1
         if rateLimitedMessages > 0 {
             rateLimitedMessages -= 1
-            socket.deliver("error", ["code": "RATE_LIMITED", "retryAfter": 1].merging((frame["msgId"] as? String).map { ["msgId": $0] } ?? [:]) { $1 })
+            let msgId = anonymousRateLimits ? nil : frame["msgId"] as? String
+            socket.deliver("error", ["code": "RATE_LIMITED", "retryAfter": 1].merging(msgId.map { ["msgId": $0] } ?? [:]) { $1 })
             return
         }
         switch type {
@@ -156,6 +157,7 @@ extension FakeRelay {
 
     private func push(_ frame: [String: Any], from socket: FakeSocket) {
         let device = socket.device!
+        if failPushes { return socket.deliver("error", ["code": "INTERNAL_ERROR", "msgId": frame["msgId"] as! String]) }
         let restoring = frame["restore"] as? Bool == true
         var accepted: [[String: Any]] = []
         var rejected: [[String: Any]] = []
@@ -183,7 +185,13 @@ extension FakeRelay {
             inserted[ledger, default: []].append(row)
             accepted.append(["id": id, "seq": seq])
         }
-        socket.deliver("ack", ["msgId": frame["msgId"] as! String, "accepted": accepted, "rejected": rejected])
+        if dropBeforeAck, !(frame["actions"] as? [Any] ?? []).isEmpty {
+            dropBeforeAck = false
+            sockets.removeAll { $0 === socket }
+            socket.fail(RelayError.network(URLError.networkConnectionLost.rawValue))
+        } else {
+            socket.deliver("ack", ["msgId": frame["msgId"] as! String, "accepted": accepted, "rejected": rejected])
+        }
         for (ledger, rows) in inserted { fanOut(ledger, rows, except: device) }
     }
 
@@ -198,6 +206,7 @@ extension FakeRelay {
             if markShared { shared.insert(ledger) }
             members[ledger] = [principal(device): true]
             generations[ledger] = UUID().uuidString
+            return announce(ledger, to: principal(device))
         } else if isMember(device, ledger) {
             if markShared { shared.insert(ledger) }
         } else {
@@ -205,6 +214,13 @@ extension FakeRelay {
         }
         socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
         sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
+    }
+
+    func announce(_ ledger: String, to principal: String) {
+        for socket in sockets where self.principal(socket.device!) == principal && isMember(socket.device!, ledger) {
+            socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
+            sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
+        }
     }
 
     private func sendMembershipState(_ ledger: String, to socket: FakeSocket) {

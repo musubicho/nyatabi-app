@@ -5,19 +5,6 @@ import LedgerPersistence
 @testable import LedgerSync
 import Testing
 
-private struct Device {
-    let store: LedgerStore
-    let client: RelayClient
-    let engine: SyncEngine
-
-    init(_ relay: FakeRelay, pageSize: Int = 500) throws {
-        let actor = EntityID()
-        store = try LedgerStore.inMemory(actorId: actor)
-        client = makeClient(relay, actorId: actor)
-        engine = SyncEngine(store: store, client: client, pageSize: pageSize)
-    }
-}
-
 private func draft(_ ledgerId: EntityID, payer: EntityID, merchant: String) -> ExpenseDraft {
     ExpenseDraft(ledgerId: ledgerId, merchant: merchant, occurredAt: Date(), currency: "JPY",
                  lines: [LineDraft(name: "x", amountMinor: 1200, consumers: [ConsumerDraft(payer)])],
@@ -28,9 +15,9 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     try store.writer.read { try String.fetchAll($0, sql: "SELECT merchant FROM expense WHERE deletedAt IS NULL ORDER BY merchant") }
 }
 
-private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws -> (Device, Device, EntityID, Participant) {
-    let a = try Device(relay, pageSize: pageSize)
-    let b = try Device(relay, pageSize: pageSize)
+private func sharedPair(_ relay: FakeRelay) async throws -> (SyncDevice, SyncDevice, EntityID, Participant) {
+    let a = try await SyncDevice(relay)
+    let b = try await SyncDevice(relay)
     let (ledger, me) = try a.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     try a.store.createExpense(draft(ledger.id, payer: me.id, merchant: "晚饭"))
     try await a.engine.share(ledgerId: ledger.id)
@@ -58,10 +45,12 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     let relay = FakeRelay()
     let (a, b, ledgerId, me) = try await sharedPair(relay)
     relay.withState { $0.offline = true }
+    relay.dropSockets()
     try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
     await #expect(throws: RelayError.offline) { try await a.engine.sync(ledgerId: ledgerId) }
     relay.withState { $0.offline = false }
     try await a.engine.sync(ledgerId: ledgerId)
+    #expect(await b.reconnect())
     try await b.engine.sync(ledgerId: ledgerId)
     #expect(try merchants(b.store) == ["便利店", "晚饭"])
 }
@@ -100,26 +89,37 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     #expect(try b.store.syncLedgers().first?.cursor == before)
 }
 
-@Test func unexpectedClientErrorsRetryInsteadOfRejecting() async throws {
+@Test func aFailedPushKeepsTheActionsPendingAndTheLedgerWritable() async throws {
     let relay = FakeRelay()
     let (a, _, ledgerId, me) = try await sharedPair(relay)
-    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
-    relay.withState { $0.forcedPushStatus = 404 }
-    await #expect(throws: (any Error).self) { try await a.engine.sync(ledgerId: ledgerId) }
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "Pending"))
+    relay.withState { $0.failPushes = true }
+    await #expect(throws: RelayError.server(500)) { try await a.engine.sync(ledgerId: ledgerId) }
     #expect(try a.store.rejectedActionCount() == 0)
     #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
+    #expect(try a.store.syncLedgers().first?.state == .active)
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "Still editable"))
+    relay.withState { $0.failPushes = false }
+    try await a.engine.sync(ledgerId: ledgerId)
+    #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
 }
 
 @Test func deferredActionDoesNotHideLaterPages() async throws {
     let relay = FakeRelay()
-    let (a, b, ledgerId, me) = try await sharedPair(relay, pageSize: 2)
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
     let before = try #require(try b.store.syncLedgers().first?.cursor)
+    relay.withState { relay in
+        relay.socketPageSize = 2
+        relay.sockets.forEach { $0.subscribed = false }
+    }
     let payload = try #require(try await a.store.writer.read { try SyncAction.filter(Column("entity") == "ledger").fetchOne($0)?.payload })
     _ = try await a.client.push(ledgerId: ledgerId, actions: [SyncAction(id: HLC(physicalMs: 9_999_999_999_999, counter: 0, deviceId: a.store.actorId).id,
                                                                          ledgerId: ledgerId, entity: .ledger, entityId: ledgerId, payload: payload,
                                                                          actorId: a.store.actorId, serverSeq: nil)])
     for name in ["一", "二", "三", "四", "五"] { try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: name)) }
     try await a.engine.sync(ledgerId: ledgerId)
+    #expect(try merchants(b.store).count == 1)
+    await b.engine.refresh()
     try await b.engine.sync(ledgerId: ledgerId)
     #expect(try merchants(b.store).count == 6)
     #expect(try b.store.syncLedgers().first?.cursor == before)
@@ -167,7 +167,7 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     defer { try? FileManager.default.removeItem(at: folder) }
     let actor = EntityID()
     let file = folder.appending(path: "ledger.sqlite")
-    let b = try Device(relay)
+    let b = try await SyncDevice(relay)
     let preferences = UserDefaults(suiteName: EntityID().description)!
     let ledgerId: EntityID
     let expenseId: EntityID
@@ -181,7 +181,8 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     do {
         let a = try LedgerStore.onDisk(at: file, actorId: actor)
         let client = RelayClient(baseURL: relay.baseURL, actorId: actor, defaults: preferences, session: relay.session)
-        let engine = SyncEngine(store: a, client: client)
+        let device = try await SyncDevice(relay, store: a, client: client)
+        let engine = device.engine
         let (ledger, me) = try a.createLedger(name: "Sync QA", currency: "JPY", members: ["B"], myName: "A")
         ledgerId = ledger.id
         payerId = me.id
@@ -194,17 +195,20 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
         try await b.engine.sync(ledgerId: ledgerId)
         try await engine.sync(ledgerId: ledgerId)
         relay.withState { $0.offline = true }
+        relay.dropSockets()
         try a.updateExpense(id: expenseId, split(2000), expectedVersion: a.editableExpense(id: expenseId).version)
         try await Task.sleep(for: .milliseconds(2)) // B edits later than A even when the test runs within one clock tick.
         try b.store.updateExpense(id: expenseId, split(3000), expectedVersion: b.store.editableExpense(id: expenseId).version)
         await #expect(throws: RelayError.offline) { try await engine.sync(ledgerId: ledgerId) }
         #expect(try a.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
+        await device.stop()
     }
     let reopened = try LedgerStore.onDisk(at: file, actorId: actor)
     #expect(try reopened.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
     #expect(try reopened.editableExpense(id: expenseId).draft.lines.first?.amountMinor == 2000)
-    let engine = SyncEngine(store: reopened, client: RelayClient(baseURL: relay.baseURL, actorId: actor, defaults: preferences, session: relay.session))
     relay.withState { $0.offline = false }
+    let device = try await SyncDevice(relay, store: reopened, client: RelayClient(baseURL: relay.baseURL, actorId: actor, defaults: preferences, session: relay.session))
+    let engine = device.engine
     try await b.engine.sync(ledgerId: ledgerId)
     try await engine.sync(ledgerId: ledgerId)
     try await b.engine.sync(ledgerId: ledgerId)
@@ -228,7 +232,8 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
 
 @Test func erasedServerRebuildsFromLocalHistoryIncludingOtherAuthors() async throws {
     let relay = FakeRelay()
-    let (a, b, ledgerId, _) = try await sharedPair(relay, pageSize: 2)
+    let (a, b, ledgerId, _) = try await sharedPair(relay)
+    relay.withState { $0.socketPageSize = 2 }
     let guest = try b.store.claimAsNew(ledgerId: ledgerId, name: "Guest")
     try b.store.createExpense(draft(ledgerId, payer: guest.id, merchant: "Remote meal"))
     try await b.engine.sync(ledgerId: ledgerId)
@@ -246,7 +251,7 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     let requirements = try a.store.cloudLedgerRead(method: "ledger", arguments: JSONEncoder().encode([ledgerId.description])).requirements
     #expect(try a.store.checkUploaded(requirements))
 
-    let fresh = try Device(relay, pageSize: 2)
+    let fresh = try await SyncDevice(relay)
     try await fresh.engine.join(token: a.client.createInvite(ledgerId: ledgerId, kind: .link).token)
     #expect(try merchants(fresh.store) == ["After reset", "Remote meal", "晚饭"])
     let restored = try await fresh.store.writer.read { try SyncAction.fetchAll($0) }
@@ -282,15 +287,129 @@ private func sharedPair(_ relay: FakeRelay, pageSize: Int = 500) async throws ->
     }
 }
 
-@Test func aGenericForbiddenResponseDoesNotRevokeLocalWriteAccess() async throws {
+private func messages(_ relay: FakeRelay) -> [String: Int] { relay.withState { $0.clientMessages } }
+
+private func settled(_ device: SyncDevice) async throws {
+    device.time.advance(SyncEngine.outboxWindow)
+    #expect(try await eventually { try device.store.pendingUploads(limit: 1).isEmpty })
+    try await Task.sleep(for: .milliseconds(50))
+}
+
+private func windowOpens(_ device: SyncDevice, after naps: Int) async -> Bool {
+    await eventually { device.time.naps.count > naps }
+}
+
+@Test func oneLocalWriteSendsExactlyOnePushAndTouchesNoOtherLedger() async throws {
     let relay = FakeRelay()
-    let (a, _, ledgerId, me) = try await sharedPair(relay)
-    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "Pending"))
-    relay.withState { $0.forcedPushStatus = 403 }
-    await #expect(throws: RelayError.forbidden) { try await a.engine.sync(ledgerId: ledgerId) }
-    #expect(try a.store.syncLedgers().first?.state == .active)
-    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "Still editable"))
-    relay.withState { $0.forcedPushStatus = nil }
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
+    let (other, _) = try a.store.createLedger(name: "Other", currency: "JPY", myName: "innei")
+    try await a.engine.share(ledgerId: other.id)
+    try await settled(a)
+    let before = messages(relay)
+    let naps = a.time.naps.count
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
+    #expect(await windowOpens(a, after: naps))
+    #expect(await a.engine.status == .syncing)
+    a.time.advance(SyncEngine.outboxWindow)
+    #expect(try await eventually { try merchants(b.store).contains("便利店") })
+    #expect(await eventually { await a.engine.status == .idle })
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(messages(relay).filter { $0.value != before[$0.key] } == ["push": before["push", default: 0] + 1])
+    #expect(try a.store.pendingUploads(limit: 10).isEmpty)
+}
+
+@Test func twoWritesInsideTheWindowShareOnePush() async throws {
+    let relay = FakeRelay()
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
+    try await settled(a)
+    let pushes = messages(relay)["push", default: 0]
+    let naps = a.time.naps.count
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "一"))
+    #expect(await windowOpens(a, after: naps))
+    a.time.advance(.milliseconds(100))
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "二"))
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(messages(relay)["push", default: 0] == pushes)
+    a.time.advance(.milliseconds(100))
+    #expect(try await eventually { try merchants(b.store) == ["一", "二", "晚饭"] })
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(messages(relay)["push"] == pushes + 1)
+}
+
+@Test func aPushDroppedBeforeItsAckIsResentAfterReconnectingWithoutADuplicateRow() async throws {
+    let relay = FakeRelay()
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
+    try await settled(a)
+    relay.withState { $0.dropBeforeAck = true }
+    let naps = a.time.naps.count
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
+    let id = try #require(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).first?.id)
+    #expect(await windowOpens(a, after: naps))
+    a.time.advance(SyncEngine.outboxWindow)
+    #expect(await eventually { await a.engine.connection != .online })
+    #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
+    #expect(await a.reconnect())
+    #expect(try await eventually { try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty })
+    let stored = relay.withState { $0.log[ledgerId.description.lowercased()]?.filter { $0.id == id } ?? [] }
+    #expect(stored.count == 1)
+    let seq = try await a.store.writer.read { try SyncAction.fetchOne($0, key: id)?.serverSeq }
+    #expect(seq == stored.first?.seq)
+    #expect(try merchants(b.store) == ["便利店", "晚饭"])
+}
+
+@Test func aPushTheRateLimitDroppedIsResentAfterTheHandshakeIsRedone() async throws {
+    let relay = FakeRelay()
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
+    try await settled(a)
+    relay.withState { relay in
+        relay.rateLimitedMessages = 1
+        relay.anonymousRateLimits = true
+    }
+    let hellos = messages(relay)["hello", default: 0]
+    let naps = a.time.naps.count
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
+    #expect(await windowOpens(a, after: naps))
+    a.time.advance(SyncEngine.outboxWindow)
+    #expect(await eventually { a.time.naps.contains(.seconds(1)) })
+    #expect(try merchants(b.store) == ["晚饭"])
+    a.time.advance(.seconds(1))
+    #expect(try await eventually { try merchants(b.store) == ["便利店", "晚饭"] })
+    #expect(try await eventually { try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty })
+    #expect(messages(relay)["hello"] == hellos + 1)
+}
+
+@Test func joinAndRestoreReturnOnlyAfterTheWholeCatchUp() async throws {
+    let relay = FakeRelay()
+    let phone = try await SyncDevice(relay)
+    let (ledger, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    for name in ["一", "二", "三", "四", "五"] { try phone.store.createExpense(draft(ledger.id, payer: me.id, merchant: name)) }
+    _ = try await phone.signIn("alice")
+    try await phone.engine.setCloudSync(true)
+    relay.withState { $0.socketPageSize = 1 }
+
+    let friend = try await SyncDevice(relay)
+    try await friend.engine.join(token: phone.client.createInvite(ledgerId: ledger.id, kind: .link).token)
+    #expect(try merchants(friend.store).count == 5)
+
+    let tablet = try await SyncDevice(relay)
+    let (_, account) = try await tablet.signIn("alice")
+    try await tablet.engine.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
+    #expect(try merchants(tablet.store).count == 5)
+}
+
+@Test func ownWritesDoNotCostAGapFetchWhenAPeerWritesNext() async throws {
+    let relay = FakeRelay()
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
+    let neko = try b.store.claimAsNew(ledgerId: ledgerId, name: "neko")
+    try await b.engine.sync(ledgerId: ledgerId)
     try await a.engine.sync(ledgerId: ledgerId)
-    #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
+    let fetches = messages(relay)["fetch", default: 0]
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "mine"))
+    try await a.engine.sync(ledgerId: ledgerId)
+    try b.store.createExpense(draft(ledgerId, payer: neko.id, merchant: "theirs"))
+    try await b.engine.sync(ledgerId: ledgerId)
+    try await a.engine.sync(ledgerId: ledgerId)
+    #expect(try merchants(a.store) == ["mine", "theirs", "晚饭"])
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(messages(relay)["fetch", default: 0] == fetches)
 }

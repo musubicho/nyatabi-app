@@ -5,24 +5,6 @@ import LedgerPersistence
 @testable import LedgerSync
 import Testing
 
-private struct Device {
-    let store: LedgerStore
-    let client: RelayClient
-    let engine: SyncEngine
-
-    init(_ relay: FakeRelay) throws {
-        let actor = EntityID()
-        store = try LedgerStore.inMemory(actorId: actor)
-        client = makeClient(relay, actorId: actor)
-        engine = SyncEngine(store: store, client: client)
-    }
-
-    func signIn(_ user: String) async throws -> (session: String, account: RelayAccount) {
-        let session = try await client.signIn(appleIdToken: user, nonce: "nonce")
-        return (session, try await client.bindDevice(sessionToken: session))
-    }
-}
-
 private func dinner(_ ledgerId: EntityID, payer: EntityID) -> ExpenseDraft {
     ExpenseDraft(ledgerId: ledgerId, merchant: "晚饭", occurredAt: Date(), currency: "JPY",
                  lines: [LineDraft(name: "x", amountMinor: 1200, consumers: [ConsumerDraft(payer)])],
@@ -35,7 +17,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
 
 @Test func accountCallsBindReadAndSignOutTheDevice() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
+    let phone = try await SyncDevice(relay)
     #expect(try await phone.client.account() == nil)
 
     let (session, account) = try await phone.signIn("alice")
@@ -55,14 +37,14 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
 
 @Test func signingInUploadsLocalLedgersAndRestoresTheAccountOnes() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
+    let phone = try await SyncDevice(relay)
     let (ledger, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     try phone.store.createExpense(dinner(ledger.id, payer: me.id))
     _ = try await phone.signIn("alice")
     try await phone.engine.setCloudSync(true)
     #expect(try phone.store.unsharedLedgerIds().isEmpty)
 
-    let tablet = try Device(relay)
+    let tablet = try await SyncDevice(relay)
     let (local, _) = try tablet.store.createLedger(name: "日常", currency: "CNY", myName: "innei")
     let (_, account) = try await tablet.signIn("alice")
     #expect(account.ledgerIds == [ledger.id])
@@ -84,8 +66,8 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
 
 @Test func joiningALedgerTheAccountIsInReusesItsParticipant() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
-    let tablet = try Device(relay)
+    let phone = try await SyncDevice(relay)
+    let tablet = try await SyncDevice(relay)
     let (ledger, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     try await phone.engine.share(ledgerId: ledger.id)
     _ = try await phone.signIn("alice")
@@ -100,8 +82,8 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
 
 @Test func deletingTheAccountKeepsSoloLedgersEditableAndSharedOnesReadOnly() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
-    let friend = try Device(relay)
+    let phone = try await SyncDevice(relay)
+    let friend = try await SyncDevice(relay)
     let (solo, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     try phone.store.createExpense(dinner(solo.id, payer: me.id))
     let (shared, other) = try phone.store.createLedger(name: "聚餐", currency: "CNY", myName: "innei")
@@ -113,20 +95,20 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     let soloLedgerIds = try await phone.client.deleteAccount(sessionToken: session, authorizationCode: "code")
     #expect(soloLedgerIds == [solo.id])
     try phone.store.detachAccount(soloLedgerIds: soloLedgerIds)
-    try await phone.engine.sync(ledgerId: shared.id)
-    #expect(try phone.store.syncLedgers().map(\.state) == [.removed])
+    await phone.engine.refresh()
+    #expect(try await eventually { try phone.store.syncLedgers().map(\.state) == [.removed] })
     #expect(throws: SyncWriteError.ledgerReadOnly) { try phone.store.createExpense(dinner(shared.id, payer: other.id)) }
 
     try phone.store.createExpense(dinner(solo.id, payer: me.id))
     try await phone.engine.share(ledgerId: solo.id)
-    let late = try Device(relay)
+    let late = try await SyncDevice(relay)
     try await late.engine.join(token: try await phone.client.createInvite(ledgerId: solo.id, kind: .link).token)
     #expect(try merchants(late.store) == ["晚饭", "晚饭"])
 }
 
 @Test func restoredBackupWaitsForAccountAndRecoversAfterRelayLossWithoutRevivingRemovedLedgers() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
+    let phone = try await SyncDevice(relay)
     let (ledger, me) = try phone.store.createLedger(name: "Backup", currency: "JPY", myName: "Alice")
     try phone.store.createExpense(dinner(ledger.id, payer: me.id))
     _ = try await phone.signIn("alice")
@@ -138,8 +120,9 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     let actor = EntityID(), destination = root.appendingPathComponent("restored")
     _ = try BackupArchive.prepareRestore(from: package, to: destination, accountId: "alice", actorId: actor)
     let store = try LedgerStore.onDisk(at: destination.appendingPathComponent("ledger.sqlite"), actorId: actor)
-    let client = makeClient(relay, actorId: actor), engine: SyncEngine
-    engine = SyncEngine(store: store, client: client)
+    let client = makeClient(relay, actorId: actor)
+    let device = try await SyncDevice(relay, store: store, client: client)
+    let engine = device.engine
     await #expect(throws: RelayError.unauthorized) { try await engine.sync(ledgerId: ledger.id) }
     #expect(try store.backupRecoveryPending())
     relay.eraseServer()
@@ -169,7 +152,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     for revoked in [false, true] {
         let relay = FakeRelay(), root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let phone = try Device(relay)
+        let phone = try await SyncDevice(relay)
         let (ledger, me) = try phone.store.createLedger(name: "Cloud changes", currency: "JPY", myName: "Alice")
         let expense = try phone.store.createExpense(dinner(ledger.id, payer: me.id))
         _ = try await phone.signIn("alice")
@@ -185,7 +168,8 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
         let token = try await client.signIn(appleIdToken: "alice", nonce: "nonce")
         let account = try await client.bindDevice(sessionToken: token)
         if revoked { try await phone.client.removeMember(ledgerId: ledger.id, deviceId: actor) }
-        let engine = SyncEngine(store: store, client: client)
+        let device = try await SyncDevice(relay, store: store, client: client)
+        let engine = device.engine
         try await engine.recoverBackup(accountId: account.userId, ledgerIds: account.ledgerIds, deviceIds: account.deviceIds, cloudSync: true)
         #expect(try !store.backupRecoveryPending())
         if revoked {
@@ -200,18 +184,18 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
 
 @Test func turningCloudSyncOnUploadsLocalLedgersWithTheirHistory() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
+    let phone = try await SyncDevice(relay)
     let (ledger, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     try phone.store.createExpense(dinner(ledger.id, payer: me.id))
     #expect(try await phone.signIn("alice").account.cloudSync == false)
     await #expect(throws: RelayError.cloudSyncOff) { try await phone.engine.shareLocalLedgers() }
 
-    relay.withState { $0.forcedPushStatus = 500 }
+    relay.withState { $0.failPushes = true }
     try await phone.engine.setCloudSync(true)
     #expect(try phone.store.unsharedLedgerIds().isEmpty)
-    relay.withState { $0.forcedPushStatus = nil }
+    relay.withState { $0.failPushes = false }
     try await phone.engine.sync(ledgerId: ledger.id)
-    let tablet = try Device(relay)
+    let tablet = try await SyncDevice(relay)
     let (_, account) = try await tablet.signIn("alice")
     #expect(account.cloudSync)
     try await tablet.engine.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
@@ -220,7 +204,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
 
 @Test func turningCloudSyncOffDetachesPrivateLedgersAndKeepsSharedOnes() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
+    let phone = try await SyncDevice(relay)
     let (solo, me) = try phone.store.createLedger(name: "日常", currency: "CNY", myName: "innei")
     try phone.store.createExpense(dinner(solo.id, payer: me.id))
     let (trip, _) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
@@ -237,30 +221,30 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
 
 @Test func aDeviceStillSyncingALedgerTheAccountStoppedSyncingDetachesIt() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
+    let phone = try await SyncDevice(relay)
     let (solo, _) = try phone.store.createLedger(name: "日常", currency: "CNY", myName: "innei")
     _ = try await phone.signIn("alice")
     try await phone.engine.setCloudSync(true)
-    let tablet = try Device(relay)
+    let tablet = try await SyncDevice(relay)
     let (_, account) = try await tablet.signIn("alice")
     try await tablet.engine.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
 
     try await phone.engine.setCloudSync(false)
-    try await tablet.engine.sync(ledgerId: solo.id)
-    #expect(try tablet.store.syncLedgers().isEmpty)
+    await tablet.engine.refresh()
+    #expect(try await eventually { try tablet.store.syncLedgers().isEmpty })
     #expect(try tablet.store.unsharedLedgerIds() == [solo.id])
     #expect(try await tablet.store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: solo.id) } == false)
 }
 
 @Test func turningCloudSyncOffFirstPullsEveryPrivateLedgerTheServerHolds() async throws {
     let relay = FakeRelay()
-    let phone = try Device(relay)
+    let phone = try await SyncDevice(relay)
     let (ledger, me) = try phone.store.createLedger(name: "日常", currency: "CNY", myName: "innei")
     try phone.store.createExpense(dinner(ledger.id, payer: me.id))
     _ = try await phone.signIn("alice")
     try await phone.engine.setCloudSync(true)
     try await phone.engine.sync(ledgerId: ledger.id)
-    let tablet = try Device(relay)
+    let tablet = try await SyncDevice(relay)
     _ = try await tablet.signIn("alice")
 
     relay.withState { $0.offline = true }

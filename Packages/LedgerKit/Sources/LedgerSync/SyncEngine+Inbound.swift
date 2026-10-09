@@ -4,17 +4,24 @@ import LedgerPersistence
 
 extension SyncEngine {
     func handle(_ message: SyncInbound) async throws {
+        if case .ping = message { return }
+        lastInbound = timing.now()
         switch message {
         case .ready:
             connection = .online
-            status = .idle
+            updateStatus()
             if readyAt == nil { readyAt = timing.now() }
             for ledgerId in Array(feeds.keys) { try await fetchIfNeeded(ledgerId, more: false) }
-        case .ping, .ack:
+            await drainOutbox()
+        case .ping:
             break
+        case let .ack(msgId, accepted, rejected):
+            try await acknowledged(msgId, accepted, rejected)
         case let .actions(ledgerId, actions, hasMore):
             try await receive(ledgerId, actions, hasMore: hasMore)
         case let .ledger(ledgerId, state, generation, shared):
+            awaitingRegister.remove(ledgerId)
+            replies[ledgerId] = ((replies[ledgerId]?.count ?? 0) + 1, state)
             try await ledger(ledgerId, state, generation: generation, shared: shared)
         case .chat:
             await chat?.schedule()
@@ -23,9 +30,10 @@ extension SyncEngine {
         case let .location(update):
             companionHandler?(update)
         case let .error(code, retryAfter, msgId):
+            if let msgId { pushFailed(msgId, code) }
             guard code == "RATE_LIMITED" else { break }
             coolDown(for: .seconds(retryAfter ?? 10))
-            if msgId == nil { rehandshake() }
+            if msgId == nil { rehandshake() } else { scheduleOutbox() }
         }
     }
 
@@ -35,14 +43,31 @@ extension SyncEngine {
         let reply = feed.fetching.map { after in actions.first.map { $0.seq == after + 1 } ?? true } ?? false
         if reply { feed.fetching = nil }
         for action in actions where action.seq > feed.position { feed.held[action.seq] = action }
-        var run: [SyncInboundAction] = []
-        while let next = feed.held.removeValue(forKey: feed.position + Int64(run.count) + 1) { run.append(next) }
-        if let last = run.last {
-            try store.receive(ledgerId: ledgerId, actions: run.map { $0.action(in: ledgerId) })
-            feed.position = last.seq
-        }
+        try applyHeld(ledgerId, &feed)
         feeds[ledgerId] = feed
         if connection == .online { try await fetchIfNeeded(ledgerId, more: reply && hasMore) }
+    }
+
+    // Fan-out skips the writer, so seqs taken by our own pushes are only known from their acks.
+    func advance(_ ledgerId: EntityID, over own: Set<Int64>) async throws {
+        guard var feed = feeds[ledgerId] else { return }
+        var moved = true
+        while moved {
+            let start = feed.position
+            while own.contains(feed.position + 1) { feed.position += 1 }
+            try applyHeld(ledgerId, &feed)
+            moved = feed.position != start
+        }
+        feeds[ledgerId] = feed
+        if connection == .online { try await fetchIfNeeded(ledgerId, more: false) }
+    }
+
+    private func applyHeld(_ ledgerId: EntityID, _ feed: inout Feed) throws {
+        var run: [SyncInboundAction] = []
+        while let next = feed.held.removeValue(forKey: feed.position + Int64(run.count) + 1) { run.append(next) }
+        guard let last = run.last else { return }
+        try store.receive(ledgerId: ledgerId, actions: run.map { $0.action(in: ledgerId) })
+        feed.position = last.seq
     }
 
     private func fetchIfNeeded(_ ledgerId: EntityID, more: Bool) async throws {
@@ -52,7 +77,7 @@ extension SyncEngine {
         try await send(.fetch(ledgerId: ledgerId, after: feed.position, limit: nil))
     }
 
-    private func ledger(_ ledgerId: EntityID, _ state: SyncLedgerState, generation: String?, shared: Bool?) async throws {
+    func ledger(_ ledgerId: EntityID, _ state: SyncLedgerState, generation: String?, shared: Bool?) async throws {
         let local = try store.syncLedgers().first { $0.ledgerId == ledgerId }
         switch state {
         case .registered, .reset:
@@ -70,6 +95,7 @@ extension SyncEngine {
             companionResetHandler?(ledgerId)
         case .unknown:
             guard let local, local.state == .active, registering.insert(ledgerId).inserted else { return }
+            awaitingRegister.insert(ledgerId)
             try await send(.register(ledgerId: ledgerId, shared: local.shared))
         case .cloudSyncOff:
             feeds[ledgerId] = nil
