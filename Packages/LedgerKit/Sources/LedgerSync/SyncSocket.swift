@@ -53,10 +53,13 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
         } catch {
             let mapped = map(error, task: task)
             await NetworkDiagnostics.shared.record(connection, phase: "failed", response: task.response, error: error)
+            lock.withLock { finished = true }
+            SyncInspector.shared.closed("connect failed · \(error.localizedDescription)", isError: true)
             task.cancel(with: .goingAway, reason: nil)
             throw mapped ?? CancellationError()
         }
         await NetworkDiagnostics.shared.record(connection, phase: "headers", response: task.response)
+        SyncInspector.shared.opened(request.url)
         lock.withLock {
             readLoop = Task { [weak self] in await self?.read(task) }
             watchdog = Task { [weak self] in await self?.watch(task) }
@@ -66,17 +69,18 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
     public func send(_ message: SyncOutbound) async throws {
         guard let task = lock.withLock({ self.task }) else { throw RelayError.offline }
         do {
-            try await task.send(.string(try message.encoded()))
+            try await task.send(.string(try SyncInspector.shared.encode(message)))
         } catch let error as URLError {
             throw map(error, task: task) ?? CancellationError()
         }
     }
 
     public func close() {
-        let (task, tasks, connection) = lock.withLock { () -> (URLSessionWebSocketTask?, [Task<Void, Never>], NetworkDiagnostics.Request?) in
-            finished = true
-            return (self.task, [readLoop, watchdog].compactMap { $0 }, trace)
+        let (task, tasks, connection, already) = lock.withLock { () -> (URLSessionWebSocketTask?, [Task<Void, Never>], NetworkDiagnostics.Request?, Bool) in
+            defer { finished = true }
+            return (self.task, [readLoop, watchdog].compactMap { $0 }, trace, finished)
         }
+        if !already, task != nil { SyncInspector.shared.closed("closed by app", isError: false) }
         tasks.forEach { $0.cancel() }
         task?.cancel(with: .goingAway, reason: nil)
         continuation.finish()
@@ -93,7 +97,7 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
                 case let .data(data): String(data: data, encoding: .utf8)
                 @unknown default: nil
                 }
-                if let text, let inbound = try SyncInbound.decode(text) { continuation.yield(inbound) }
+                if let text, let inbound = try SyncInspector.shared.decode(text) { continuation.yield(inbound) }
             } catch {
                 await end(throwing: map(error, task: task), cause: error)
                 return
@@ -120,10 +124,16 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
         }
         guard !already else { return }
         let error = timeout ?? error
+        SyncInspector.shared.closed(Self.closeReason(task, cause), isError: true)
         tasks.forEach { $0.cancel() }
         task?.cancel(with: .goingAway, reason: nil)
         if let connection { await NetworkDiagnostics.shared.record(connection, phase: "failed", error: cause) }
         if let error { continuation.finish(throwing: error) } else { continuation.finish() }
+    }
+
+    private static func closeReason(_ task: URLSessionWebSocketTask?, _ cause: Error) -> String {
+        guard let task, task.closeCode != .invalid else { return cause.localizedDescription }
+        return "code \(task.closeCode.rawValue) " + (task.closeReason.map { String(decoding: $0, as: UTF8.self) } ?? "")
     }
 
     private func map(_ error: Error, task: URLSessionWebSocketTask) -> Error? {

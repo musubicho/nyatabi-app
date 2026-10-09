@@ -30,7 +30,9 @@ public actor SyncEngine {
     var running = false
     var started = false
     var authenticatingBackup = false
-    var connection: Connection = .disconnected
+    var connection: Connection = .disconnected {
+        didSet { SyncInspector.shared.connection(connection, epoch: epoch) }
+    }
     var transport: (any SyncTransport)?
     var feeds: [EntityID: Feed] = [:]
     var settled: Set<EntityID> = []
@@ -43,7 +45,9 @@ public actor SyncEngine {
     var chatFrames = 0
     var handshakeFrames = 0
     var retryDelay: Duration = .seconds(1)
-    var cooldownUntil: ContinuousClock.Instant?
+    var cooldownUntil: ContinuousClock.Instant? {
+        didSet { if (oldValue == nil) != (cooldownUntil == nil) { SyncInspector.shared.cooldown(cooldownUntil != nil) } }
+    }
     var backoff: Task<Void, Error>?
     var resending = false
     var epoch = 0

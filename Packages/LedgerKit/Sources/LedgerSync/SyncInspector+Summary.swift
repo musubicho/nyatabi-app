@@ -1,0 +1,108 @@
+import Foundation
+import LedgerDomain
+
+extension SyncInspector {
+    func summary(_ message: SyncOutbound) -> String {
+        switch message {
+        case let .hello(ledgers, chatCursor):
+            return "\(Self.count(ledgers.count, "ledger")) · chatCursor \(chatCursor)"
+        case let .push(msgId, restore, actions):
+            let entities = Array(Set(actions.map(\.entity.rawValue))).sorted().joined(separator: ", ")
+            let ledger = actions.first.map { name(of: $0.ledgerId) } ?? ""
+            return ([Self.count(actions.count, "action"), entities, ledger, restore ? "restore" : "", "msg \(msgId.prefix(8))"])
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+        case let .register(ledgerId, shared):
+            return "\(name(of: ledgerId)) · \(shared ? "shared" : "solo")"
+        case let .fetch(ledgerId, after, limit):
+            return "\(name(of: ledgerId)) · after \(after)" + (limit.map { " · limit \($0)" } ?? "")
+        case let .chatFetch(after):
+            return "after \(after)"
+        case let .chatAck(seq):
+            return "seq \(seq)"
+        }
+    }
+
+    func summary(_ message: SyncInbound) -> String {
+        switch message {
+        case .ready:
+            return "handshake done"
+        case .ping:
+            return "keep-alive"
+        case let .actions(ledgerId, actions, hasMore):
+            let catchUp = isCatchUp(ledgerId)
+            let range = switch (actions.first?.seq, actions.last?.seq) {
+            case let (first?, last?) where first == last: "seq \(first)"
+            case let (first?, last?): "seq \(first)–\(last)"
+            default: "no actions"
+            }
+            return "\(name(of: ledgerId)) · \(range) · \(catchUp ? "catch-up" : "live")" + (hasMore ? " · more" : "")
+        case let .ack(msgId, accepted, rejected):
+            var parts = ["msg \(msgId.prefix(8))", "\(accepted.count) accepted"]
+            if let seq = accepted.map(\.seq).max() { parts.append("seq \(seq)") }
+            if !rejected.isEmpty { parts.append("\(rejected.count) rejected (\(Set(rejected.map(\.code)).sorted().joined(separator: ", ")))") }
+            return parts.joined(separator: " · ")
+        case let .ledger(ledgerId, state, generation, shared):
+            return ([name(of: ledgerId), state.rawValue, shared.map { $0 ? "shared" : "solo" } ?? "", generation.map { "gen \($0.prefix(6))" } ?? ""])
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+        case let .chat(events, hasMore):
+            return Self.count(events.count, "event") + (events.last.map { " · seq \($0.seq)" } ?? "") + (hasMore ? " · more" : "")
+        case let .transfer(transfer):
+            return "device …\(transfer.deviceId.description.suffix(6))"
+        case let .location(update):
+            return "\(name(of: update.ledgerId)) · device …\(update.deviceId.description.suffix(6))"
+        case let .error(code, retryAfter, msgId):
+            return ([code, retryAfter.map { "retry \($0)s" } ?? "", msgId.map { "msg \($0.prefix(8))" } ?? ""]).filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+    }
+
+    private func isCatchUp(_ ledgerId: EntityID) -> Bool {
+        state.withLock { $0.status.phase != .online || $0.awaiting[SyncOutbound.fetchKey(ledgerId)] != nil }
+    }
+
+    private static func count(_ value: Int, _ noun: String) -> String {
+        "\(value) \(noun)\(value == 1 ? "" : "s")"
+    }
+}
+
+extension SyncOutbound {
+    static func fetchKey(_ ledgerId: EntityID) -> String { "actions:\(ledgerId)" }
+
+    var replyKey: String? {
+        switch self {
+        case .hello: "ready"
+        case let .push(msgId, _, _): "ack:\(msgId)"
+        case let .register(ledgerId, _): "ledger:\(ledgerId)"
+        case let .fetch(ledgerId, _, _): Self.fetchKey(ledgerId)
+        case .chatFetch: "chat"
+        case .chatAck: nil
+        }
+    }
+}
+
+extension SyncInbound {
+    var type: String {
+        switch self {
+        case .ready: "ready"
+        case .ping: "ping"
+        case .actions: "actions"
+        case .ack: "ack"
+        case .ledger: "ledger"
+        case .chat: "chat"
+        case .transfer: "transfer"
+        case .location: "location"
+        case .error: "error"
+        }
+    }
+
+    var replyKey: String? {
+        switch self {
+        case .ready: "ready"
+        case let .ack(msgId, _, _): "ack:\(msgId)"
+        case let .error(_, _, msgId?): "ack:\(msgId)"
+        case let .ledger(ledgerId, _, _, _): "ledger:\(ledgerId)"
+        case let .actions(ledgerId, _, _): SyncOutbound.fetchKey(ledgerId)
+        case .chat: "chat"
+        default: nil
+        }
+    }
+}

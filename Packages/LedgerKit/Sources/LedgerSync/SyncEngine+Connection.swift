@@ -63,6 +63,10 @@ extension SyncEngine {
         try? await hello()
     }
 
+    public func dropConnection() {
+        transport?.close()
+    }
+
     func wake() {
         backoff?.cancel()
     }

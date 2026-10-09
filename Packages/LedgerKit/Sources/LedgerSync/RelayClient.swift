@@ -400,7 +400,7 @@ public final class RelayClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await NetworkDiagnostics.data(for: request, session: session, operation: "relay")
+            (data, response) = try await SyncInspector.shared.http(request) { try await NetworkDiagnostics.data(for: request, session: session, operation: "relay") }
         } catch let error as URLError {
             if error.code == .cancelled { throw CancellationError() }
             throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)
