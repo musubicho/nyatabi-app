@@ -18,6 +18,7 @@ public actor SyncEngine {
     }
 
     static let replyTimeout: Duration = .seconds(60)
+    static let chatFetchRounds = 10
 
     public let store: LedgerStore
     public let client: RelayClient

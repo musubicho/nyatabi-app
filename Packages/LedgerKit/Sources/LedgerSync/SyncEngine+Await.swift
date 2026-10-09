@@ -77,7 +77,7 @@ extension SyncEngine {
     }
 
     func fetchChat() async throws {
-        while true {
+        for _ in 0..<Self.chatFetchRounds {
             try await waitOnline()
             let mine = epoch
             let seen = chatFrames
