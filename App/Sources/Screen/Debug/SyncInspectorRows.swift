@@ -103,6 +103,7 @@ struct SyncCompactRow: View {
         HStack(spacing: Spacing.s) {
             Text(verbatim: entry.arrow).font(.footnote.weight(.bold)).foregroundStyle(entry.tint).frame(width: 16)
             Text(verbatim: entry.type).font(.system(.footnote, design: .monospaced, weight: .semibold)).lineLimit(1)
+                .truncationMode(.middle)
                 .frame(width: entry.kind == .http ? nil : 64, alignment: .leading)
                 .layoutPriority(1)
             Text(verbatim: entry.summary).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
