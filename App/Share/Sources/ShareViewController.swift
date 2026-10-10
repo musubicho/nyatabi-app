@@ -3,11 +3,14 @@ import UIKit
 
 final class ShareViewController: UIViewController {
     private let model = ShareModel()
+    private var autoClose: Task<Void, Never>?
+    private var submitted = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .pageBackground
-        let host = UIHostingController(rootView: ShareView(model: model, onCancel: { [weak self] in self?.cancel() }, onSubmit: { [weak self] in self?.submit() }))
+        let host = UIHostingController(rootView: ShareView(model: model, onCancel: { [weak self] in self?.cancel() }, onSubmit: { [weak self] in self?.submit() },
+                                                           onUndo: { [weak self] in self?.undo() }, onDone: { [weak self] in self?.finish() }))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -18,17 +21,43 @@ final class ShareViewController: UIViewController {
     }
 
     private func cancel() {
+        autoClose?.cancel()
         extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
     }
 
     private func submit() {
+        guard !submitted else { return }
+        submitted = true
         do {
             let id = try model.save()
+            if model.addsIdeaQuietly {
+                withAnimation(.snappy) { model.saved = id }
+                autoClose = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled else { return }
+                    self?.finish()
+                }
+                return
+            }
             openApp(ShareInbox.openURL(id))
-            extensionContext?.completeRequest(returningItems: nil)
+            finish()
         } catch {
+            submitted = false
             model.failed = error.localizedDescription
         }
+    }
+
+    private func undo() {
+        autoClose?.cancel()
+        guard let id = model.saved else { return }
+        submitted = false
+        model.discard(id)
+        withAnimation(.snappy) { model.saved = nil }
+    }
+
+    private func finish() {
+        autoClose?.cancel()
+        extensionContext?.completeRequest(returningItems: nil)
     }
 
     // Extensions have no supported way to open their app; the UIApplication found up the responder chain still opens it (iOS 26/27).

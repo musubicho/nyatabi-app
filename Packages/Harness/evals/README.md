@@ -34,6 +34,8 @@
 | `reply-language.ts` | Replies follow `<response_language>`: 3 messages (two Chinese, one English) on a trip, each under `en-US` and `ja-JP`. Pass per reply: ja has kana; en is under 5% CJK characters | `node evals/reply-language.ts [out.json]` → `results/<date>-reply-language/` |
 | `capture-requests.ts` | Offline: the exact request bodies for every scenario in the message-assembly doc (no model call) | `node evals/capture-requests.ts <out.json>` |
 | `location.ts` | Current/updated/removed GPS, coarse accuracy, explicit other area, one-time consent and expiry, stale GPS, missing opening hours; canonical prefix retention (10 synthetic cases) | `node evals/location.ts <out.json>` |
+| `share-intent.ts` | Jev (TypeSafe System One) intent for a page shared into the app: place / booking / expense / other over 25 synthetic page summaries written after real pages (8 places incl. unbooked listings, 7 confirmations, 5 paid orders, 5 unrelated), en/zh/ja. Reports accuracy per intent, how many fell back to `other` (safe: the chat still opens) and how many picked a wrong non-other intent (costly) | `JEV_API_KEY=… [JEV_MODEL=jev-latest] node evals/share-intent.ts [out.json]` → `results/<date>-share-intent/` |
+| `App/Tests/SharePDFGateEval.swift` | The shared-PDF quality gate on real local PDFs, each also rasterized into a scan: page count, visible characters, garbage and short-line ratios, whether the rules pass, and the production `SharePDF.read` decision (text vs pages). Writes numbers only, never document text; the PDFs stay outside the repo. Skipped unless both env vars are set | `TEST_RUNNER_SHARE_PDF_EVAL_FILES="/path/a.pdf\|/path/b.pdf" TEST_RUNNER_SHARE_PDF_EVAL_OUT=<abs path>/results/<date>-share-pdf-gate/raw.json` + `xcodebuild test -only-testing:NyatabiTests/SharePDFGateEval` (sim-e2e flags) |
 | `place-attachments.ts` | Exact supplied coordinates, retention in later turns, place-only input, separation from current GPS and route order, same-name distinct venues (6 synthetic cases); reads the native input prefix | `node --env-file=evals/.env evals/place-attachments.ts <out.json>` |
 
 ## Model and rerunning
@@ -227,3 +229,9 @@ Decision: stay on deepseek-flash. Write-up: [docs/technical/2026-10-08-haiku55-v
 
 - [Attachment context](results/2026-10-09-place-attachments-final/summary.md): deepseek-flash 6/6; exact coordinates survive the next turn, attachment-only messages ask for intent, and attachments imply neither current GPS nor route order. The initial 6/6 run is retained; final place-only input omits the empty text block to match the native app.
 - [Location regression](results/2026-10-09-location-attachments/summary.md): 10/10, zero prefix rewrites; matches the business-scope-final baseline. Both suites retain commands and original model requests/responses.
+
+## Shared links (2026-10-10)
+
+- [Share intent](results/2026-10-10-share-intent/summary.md): jev-latest 25/25 (place 8/8, booking 7/7, expense 5/5, other 5/5), no fallbacks and no wrong cards; lowest confidence 0.89, median 258 ms. Synthetic page summaries, not live fetches.
+- [PDF gate](results/2026-10-10-share-pdf-gate/summary.md): three real bank PDFs plus rasterized copies, 6/6 routed correctly after lowering the OCR key match from 0.8 to 0.5 (good text layers matched 73–79%, scans 0%; 0.8 sent all three good PDFs to the image path).
+- [Wrapped place attachments](results/2026-10-10-place-attachments-wrapped/summary.md): deepseek-flash 6/6 with attachment blocks inside `<attachment>…</attachment>`; same as the 2026-10-09 final run.

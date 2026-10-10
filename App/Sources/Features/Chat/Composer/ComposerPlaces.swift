@@ -222,7 +222,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
                     continuation.resume(returning: (item as? MKMapItem).flatMap(PlaceSearch.makeCandidate))
                 }
             }
-            if let place { _ = try MessagePlaces([place]); return [place] }
+            if let place { _ = try MessageAttachments(places: [place]); return [place] }
         }
         if provider.canLoadObject(ofClass: NSURL.self) {
             let url: URL? = await withCheckedContinuation { continuation in

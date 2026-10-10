@@ -1,49 +1,6 @@
 import type { MemoryLifetime, MemorySource, MemorySubjectHit } from '../ports.ts';
+import { askJev as ask, type JevAnswer as Answer, type JevCall, JEV_LIMITS, type JevQuestion as Question } from '../jev.ts';
 import { FEATURES, type Feature } from './catalog.ts';
-
-export interface JevConfig {
-  apiKey: string;
-  model: string;
-  baseUrl: string;
-}
-
-type Question = { type: 'noul'; instructions: string } | { type: 'choice'; instructions: string; criteria: Record<string, string> };
-type Answer = { type: string; noul?: number; choice?: string; confidence?: number };
-
-export class JevError extends Error {
-  readonly status: number;
-
-  constructor(status: number, detail: string) {
-    super(`jev ${status}: ${detail.slice(0, 300)}`);
-    this.status = status;
-  }
-
-  get retryable(): boolean {
-    return this.status === 429 || this.status >= 500;
-  }
-}
-
-export const JEV_LIMITS = { min: 0.7, metaMin: 0.3, routeTimeoutMs: 800, timeoutMs: 15_000 };
-
-export interface JevCall {
-  fetch: typeof globalThis.fetch;
-  config: JevConfig;
-  onTokens(tokens: number): void | Promise<void>;
-}
-
-async function ask(call: JevCall, state: string, questions: Record<string, Question>, signal: AbortSignal): Promise<Record<string, Answer>> {
-  const response = await call.fetch(`${call.config.baseUrl.replace(/\/$/, '')}/v1/systemone`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${call.config.apiKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: call.config.model, state, questions }),
-    signal,
-  });
-  const text = await response.text();
-  if (!response.ok) throw new JevError(response.status, text);
-  const body = JSON.parse(text) as { answers: Record<string, Answer>; usage?: { input_tokens?: number } };
-  await call.onTokens(body.usage?.input_tokens ?? 0);
-  return body.answers;
-}
 
 const yes = (answer: Answer | undefined) => (answer?.noul ?? 0) >= JEV_LIMITS.min;
 // Source and lifetime are asked only for facts that already passed JEV_LIMITS.min, and their choices split across up to seven options,

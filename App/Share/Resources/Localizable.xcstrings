@@ -1,6 +1,66 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ · %@\nShows up in your ideas next time you open Nyatabi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@\nShows up in your ideas next time you open Nyatabi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@\n次に Nyatabi を開くとアイデアに表示されます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@\n下次打开 Nyatabi 时出现在想法里"
+          }
+        }
+      }
+    },
+    "%lld characters": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 文字"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 字"
+          }
+        }
+      }
+    },
+    "%lld pages · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld pages · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld ページ · %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 页 · %2$@"
+          }
+        }
+      }
+    },
     "%lld selected. A receipt reads up to %lld, so only the first %lld are kept.": {
       "localizations": {
         "en": {
@@ -23,18 +83,98 @@
         }
       }
     },
-    "Add Expense": {
+    "1 page · %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "支出を記録"
+            "value": "1 ページ · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "记一笔"
+            "value": "1 页 · %@"
+          }
+        }
+      }
+    },
+    "Add a note, like “already paid”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひとこと追加（例：「支払い済み」）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补一句，比如「已经付过了」"
+          }
+        }
+      }
+    },
+    "Add a note, like “go early, before the crowds”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひとこと追加（例：「朝の空いている時間に」）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补一句，比如「早上人少的时候去」"
+          }
+        }
+      }
+    },
+    "Add a note, like “lunch, ¥3,200”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひとこと追加（例：「ランチ 3,200円」）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补一句，比如「午饭 3200 円」"
+          }
+        }
+      }
+    },
+    "Add a note, like “outbound, two people”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひとこと追加（例：「往路、2人分」）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补一句，比如「去程，两个人」"
+          }
+        }
+      }
+    },
+    "Add a note, like “return flight”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひとこと追加（例：「帰りの便」）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补一句，比如「回程机票」"
           }
         }
       }
@@ -51,6 +191,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "补一句，比如「和小林 AA」"
+          }
+        }
+      }
+    },
+    "Add to Ideas": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイデアに追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加到想法"
+          }
+        }
+      }
+    },
+    "Added to Ideas": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイデアに追加しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加到想法"
+          }
+        }
+      }
+    },
+    "Apple Maps place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple マップの場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 地图地点"
           }
         }
       }
@@ -87,6 +275,22 @@
         }
       }
     },
+    "Done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
     "Everyday": {
       "localizations": {
         "ja": {
@@ -103,18 +307,114 @@
         }
       }
     },
-    "No images to read": {
+    "From Apple Maps": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み取れる画像がありません"
+            "value": "Apple マップから"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有可读的图片"
+            "value": "来自 Apple 地图"
+          }
+        }
+      }
+    },
+    "From Google Maps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google マップから"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 Google 地图"
+          }
+        }
+      }
+    },
+    "Google Maps place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google マップの場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google 地图地点"
+          }
+        }
+      }
+    },
+    "No need to open Nyatabi. Keep picking places on the map.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi を開かずに、そのままマップで選び続けられます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用打开 Nyatabi，接着在地图里挑"
+          }
+        }
+      }
+    },
+    "Nothing here Nyatabi can read": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi が読める内容がありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里没有 Nyatabi 能读的内容"
+          }
+        }
+      }
+    },
+    "Nyatabi reads the page to tell a booking, an expense or a place to go.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi がページを読んで、予約・支出・行きたい場所のどれかを判断します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi 会读这个页面，判断是订单、消费还是想去的地方"
+          }
+        }
+      }
+    },
+    "Open Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi を開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Nyatabi"
           }
         }
       }
@@ -135,6 +435,22 @@
         }
       }
     },
+    "Open Nyatabi to Record": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi を開いて記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Nyatabi 记一笔"
+          }
+        }
+      }
+    },
     "Page %lld": {
       "localizations": {
         "ja": {
@@ -151,18 +467,66 @@
         }
       }
     },
-    "Record in": {
+    "Save to": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "記録先"
+            "value": "保存先"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "记到"
+            "value": "存到"
+          }
+        }
+      }
+    },
+    "Save to Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi に保存"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存到 Nyatabi"
+          }
+        }
+      }
+    },
+    "Saved in Nyatabi first, so nothing is lost offline.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に Nyatabi に保存されるので、オフラインでも消えません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先存进 Nyatabi，没网也不会丢"
+          }
+        }
+      }
+    },
+    "The place is attached to this expense.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この場所が支出に添付されます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个地点会挂在这笔消费上"
           }
         }
       }
@@ -195,6 +559,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
           }
         }
       }

@@ -14,6 +14,7 @@ struct UserBubbleView: View {
     var text: String
     var photos: [BubblePhoto] = []
     var places: [Candidate] = []
+    var sources: [SharedSource] = []
     var isEditing = false
     var menuActions: (() -> [UIMenuElement])?
     var onRetryPhotos: () -> Void = {}
@@ -23,6 +24,7 @@ struct UserBubbleView: View {
         HStack {
             Spacer(minLength: 60)
             VStack(alignment: .trailing, spacing: 4) {
+                ForEach(sources, id: \.self) { ChatSourceView(source: $0) }
                 if !places.isEmpty {
                     ChatPlacesView(places: places, onOpen: onOpenPlaces)
                         .contextMenu {

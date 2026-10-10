@@ -106,7 +106,7 @@ enum AppleMapsLink {
             }
             let candidate = Candidate(name: name ?? String(localized: "Pinned spot"), address: address, latitude: latitude, longitude: longitude,
                                       providerId: place.identifier)
-            _ = try MessagePlaces([candidate])
+            _ = try MessageAttachments(places: [candidate])
             return [candidate]
         }
         let items: [MKMapItem]
@@ -118,7 +118,7 @@ enum AppleMapsLink {
             throw Failure.unavailable
         }
         try Task.checkCancellation()
-        let candidates = items.compactMap(PlaceSearch.makeCandidate).filter { (try? MessagePlaces([$0])) != nil }
+        let candidates = items.compactMap(PlaceSearch.makeCandidate).filter { (try? MessageAttachments(places: [$0])) != nil }
         guard !candidates.isEmpty else { throw Failure.unavailable }
         return candidates
     }

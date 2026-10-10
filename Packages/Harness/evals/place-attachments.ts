@@ -5,7 +5,7 @@ import { MemoryStore } from '../test/support/memoryStore.ts';
 import { model, requireKey, save } from './support.ts';
 
 // Read the production prefix so this eval exercises the text the native app sends.
-const source = readFileSync(new URL('../../LedgerKit/Sources/LedgerPersistence/MessagePlaces.swift', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../LedgerKit/Sources/LedgerPersistence/MessageAttachments.swift', import.meta.url), 'utf8');
 const prefix = source.match(/"(Attached places selected[^"\n]+)\\n"/)?.[1];
 assert.ok(prefix, 'Missing native attachment context');
 const places = [{ name: 'Synthetic Tokyo station', latitude: 35.681234, longitude: 139.767123 },
@@ -23,7 +23,7 @@ async function turn(store: MemoryStore, id: string, text: string, attachments: t
   const now = Date.now();
   store.begin(id, text, undefined, now);
   if (attachments.length) store.transcript.at(-1)!.message.content = [
-    ...(text ? [{ type: 'text', text }] : []), { type: 'text', text: `${prefix}\n${JSON.stringify({ places: attachments })}` },
+    ...(text ? [{ type: 'text', text }] : []), { type: 'text', text: `<attachment>\n${prefix}\n${JSON.stringify({ places: attachments })}\n</attachment>` },
   ];
   const row: (typeof rows)[number] = { id, text, attachments, reply: '', tools: [], pass: false, result: null, requests: [], usage: [] };
   rows.push(row);

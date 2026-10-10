@@ -3,25 +3,87 @@ import LedgerDomain
 import LedgerPersistence
 import UIKit
 
+struct SharePage: Equatable, Sendable {
+    var title: String
+    var type: String
+    var text: String
+}
+
+@MainActor
+protocol ShareResolving {
+    func place(from url: URL, ledger: Ledger) async throws -> Candidate
+    func page(at url: URL) async -> SharePage?
+    func intent(of page: SharePage, url: URL, note: String, ledger: Ledger) async -> SharedSource.Hint?
+    func geocode(_ name: String, near ledger: Ledger) async -> Candidate?
+}
+
 enum ShareImport {
-    struct Imported {
-        var ledger: Ledger
-        var receiptId: EntityID
-        var note: String
+    enum Landing: Equatable {
+        case receipt(EntityID, note: String)
+        case chat(text: String, places: [Candidate], sources: [SharedSource])
+        case idea(EntityID, silent: Bool)
     }
 
-    enum ImportError: Error { case unreadablePage(String) }
+    struct Imported {
+        var ledger: Ledger
+        var landing: Landing
+        var directory: URL
+    }
+
+    enum ImportError: Error { case unreadablePage(String), unreadableDocument }
+
+    @MainActor private static var running = false
+    @MainActor private static var unsent: Set<String> = []
 
     @MainActor
     static func run(in navigation: UINavigationController?) {
-        guard let navigation, let home = navigation.viewControllers.first as? HomeViewController else { return }
-        var opened: Imported?
-        for directory in pending() {
-            if let imported = try? importItem(at: directory, store: AppServices.store, fallback: home.target?.ledger) { opened = imported }
+        guard !running, let navigation, let home = navigation.viewControllers.first as? HomeViewController, !pending().isEmpty else { return }
+        running = true
+        Task { @MainActor in
+            defer { running = false }
+            var screen: LedgerViewController?
+            var reading: Task<Void, any Error>?
+            let imported = await importNext(in: ShareInbox.inbox, store: AppServices.store, fallback: home.target?.ledger, resolver: LiveShareResolver(),
+                                            skipping: unsent) { ledger in
+                navigation.presentedViewController?.dismiss(animated: false)
+                let ledgerScreen = LedgerViewController(ledger: ledger)
+                navigation.setViewControllers([home, ledgerScreen], animated: true)
+                UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
+                screen = ledgerScreen
+                reading?.cancel()
+                reading = Task {
+                    try await Task.sleep(for: .milliseconds(600))
+                    Toast.show(String(localized: "Reading what you shared…"))
+                }
+            }
+            reading?.cancel()
+            guard let imported, let screen, navigation.topViewController === screen, navigation.presentedViewController == nil else { return }
+            if home.openShared(imported, from: screen) { finish(imported) } else { unsent.insert(imported.directory.lastPathComponent) }
         }
-        guard let opened else { return }
-        navigation.presentedViewController?.dismiss(animated: false)
-        home.openSharedReceipt(opened)
+    }
+
+    static func finish(_ imported: Imported) {
+        try? FileManager.default.removeItem(at: imported.directory)
+    }
+
+    @MainActor
+    static func importNext(in inbox: URL?, store: LedgerStore, fallback: Ledger?, resolver: some ShareResolving, skipping: Set<String> = [],
+                           willLand: (Ledger) -> Void) async -> Imported? {
+        for directory in pending(in: inbox) where !skipping.contains(directory.lastPathComponent) {
+            guard let item = try? read(directory), let ledger = try? ledger(for: item, store: store, fallback: fallback) else { continue }
+            let quiet = isQuiet(item, ledger: ledger)
+            if !quiet { willLand(ledger) }
+            do {
+                guard let imported = try await importItem(directory, item: item, ledger: ledger, store: store, resolver: resolver), !quiet else { continue }
+                return imported
+            } catch is ImportError {
+                try? FileManager.default.removeItem(at: directory)
+                Toast.show(String(localized: "Couldn't read what you shared"))
+            } catch {
+                continue
+            }
+        }
+        return nil
     }
 
     static func pending(in inbox: URL? = ShareInbox.inbox) -> [URL] {
@@ -33,17 +95,89 @@ enum ShareImport {
     }
 
     @MainActor
-    static func importItem(at directory: URL, store: LedgerStore, fallback: Ledger?) throws -> Imported? {
-        let item = try JSONDecoder().decode(ShareInbox.Item.self, from: Data(contentsOf: directory.appending(path: ShareInbox.itemFile)))
-        guard let ledger = try item.ledgerId.flatMap(EntityID.init).flatMap({ try writableLedger($0, store: store) }) ?? fallback else { return nil }
-        let pages = try item.pages.map { name in
-            let data = try Data(contentsOf: directory.appending(path: name))
-            guard let image = UIImage(data: data) else { throw ImportError.unreadablePage(name) }
-            return (image: image, original: Optional(data))
+    static func importItem(at directory: URL, store: LedgerStore, fallback: Ledger?, resolver: some ShareResolving) async throws -> Imported? {
+        let item = try read(directory)
+        guard let ledger = try ledger(for: item, store: store, fallback: fallback) else { return nil }
+        return try await importItem(directory, item: item, ledger: ledger, store: store, resolver: resolver)
+    }
+
+    @MainActor
+    private static func importItem(_ directory: URL, item: ShareInbox.Item, ledger: Ledger, store: LedgerStore, resolver: some ShareResolving) async throws -> Imported? {
+        guard let landing = try await land(item, in: directory, ledger: ledger, store: store, resolver: resolver) else { return nil }
+        if case .chat = landing {} else { try? FileManager.default.removeItem(at: directory) }
+        return Imported(ledger: ledger, landing: landing, directory: directory)
+    }
+
+    private static func read(_ directory: URL) throws -> ShareInbox.Item {
+        try JSONDecoder().decode(ShareInbox.Item.self, from: Data(contentsOf: directory.appending(path: ShareInbox.itemFile)))
+    }
+
+    private static func ledger(for item: ShareInbox.Item, store: LedgerStore, fallback: Ledger?) throws -> Ledger? {
+        try item.ledgerId.flatMap(EntityID.init).flatMap { try writableLedger($0, store: store) } ?? fallback
+    }
+
+    private static func isQuiet(_ item: ShareInbox.Item, ledger: Ledger) -> Bool {
+        guard ledger.isTrip, case .link(let raw, _) = item.content, let url = URL(string: raw) else { return false }
+        return ShareInbox.mapProvider(url) != nil
+    }
+
+    private static func source(_ kind: SharedSource.Kind, title: String, url: String?, excerpt: String = "", hint: SharedSource.Hint?) -> SharedSource {
+        SharedSource(kind: kind, title: String(title.prefix(512)), url: url.flatMap { $0.count <= 4096 ? $0 : nil },
+                     excerpt: String(excerpt.prefix(SharedSource.excerptLimit)), hint: hint)
+    }
+
+    @MainActor
+    private static func land(_ item: ShareInbox.Item, in directory: URL, ledger: Ledger, store: LedgerStore, resolver: some ShareResolving) async throws -> Landing? {
+        let note = item.note
+        func chat(places: [Candidate] = [], sources: [SharedSource] = []) -> Landing {
+            .chat(text: note.isEmpty ? String(localized: "Take a look at this") : note, places: places, sources: sources)
         }
-        let receipt = try store.saveReceipt(ledgerId: ledger.id, pages: LedgerViewController.receiptPages(pages, capturedAt: item.createdAt))
-        try? FileManager.default.removeItem(at: directory)
-        return Imported(ledger: ledger, receiptId: receipt.id, note: item.note)
+        switch item.content {
+        case .pages(let names):
+            let pages = try names.map { name in
+                let data = try Data(contentsOf: directory.appending(path: name))
+                guard let image = UIImage(data: data) else { throw ImportError.unreadablePage(name) }
+                return (image: image, original: Optional(data))
+            }
+            return try receipt(pages, item: item, ledger: ledger, store: store)
+        case .pdf(let file, let name):
+            switch try await SharePDF.read(directory.appending(path: file)) {
+            case .text(let text):
+                return chat(sources: [source(.document, title: name, url: nil, excerpt: text, hint: nil)])
+            case .pages(let images):
+                return try receipt(images.map { (image: $0, original: nil) }, item: item, ledger: ledger, store: store)
+            }
+        case .text(let text):
+            return .chat(text: [note, String(text.prefix(ShareInbox.textLimit))].filter { !$0.isEmpty }.joined(separator: "\n"), places: [], sources: [])
+        case .link(let raw, let title):
+            guard let url = URL(string: raw) else { return chat() }
+            if ShareInbox.mapProvider(url) != nil {
+                guard let place = try? await resolver.place(from: url, ledger: ledger) else {
+                    return ledger.isTrip ? nil : chat(sources: [source(.link, title: title ?? url.host() ?? raw, url: raw, hint: .place)])
+                }
+                guard ledger.isTrip else { return chat(places: [place]) }
+                return .idea(try idea(place, note: note, ledger: ledger, store: store), silent: true)
+            }
+            guard let page = await resolver.page(at: url) else {
+                return chat(sources: [source(.link, title: title ?? url.host() ?? raw, url: raw, hint: nil)])
+            }
+            let hint = await resolver.intent(of: page, url: url, note: note, ledger: ledger)
+            if hint == .place, ledger.isTrip, let place = await resolver.geocode(page.title, near: ledger) {
+                return .idea(try idea(place, note: note, ledger: ledger, store: store), silent: false)
+            }
+            return chat(sources: [source(.link, title: page.title.isEmpty ? title ?? url.host() ?? raw : page.title, url: raw, excerpt: page.text, hint: hint)])
+        }
+    }
+
+    @MainActor
+    private static func receipt(_ pages: [(image: UIImage, original: Data?)], item: ShareInbox.Item, ledger: Ledger, store: LedgerStore) throws -> Landing {
+        let receipt = try store.saveReceipt(ledgerId: ledger.id, pages: LedgerViewController.receiptPages(Array(pages.prefix(ShareInbox.pageLimit)), capturedAt: item.createdAt))
+        return .receipt(receipt.id, note: item.note)
+    }
+
+    private static func idea(_ place: Candidate, note: String, ledger: Ledger, store: LedgerStore) throws -> EntityID {
+        let draft = PlanDraft(ledgerId: ledger.id, kind: .sight, title: place.name, note: note.isEmpty ? nil : note)
+        return try store.savePlan(id: nil, draft, place: place, endPlace: nil).id
     }
 
     private static func writableLedger(_ id: EntityID, store: LedgerStore) throws -> Ledger? {

@@ -94,10 +94,10 @@ extension LedgerStore {
         return conversation
     }
 
-    public func appendUserTurn(conversationId: EntityID, text: String, places: [Candidate] = []) throws -> (user: Message, assistant: Message) {
+    public func appendUserTurn(conversationId: EntityID, text: String, places: [Candidate] = [], sources: [SharedSource] = []) throws -> (user: Message, assistant: Message) {
         let now = Date()
         let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text, status: .complete, createdAt: now, updatedAt: now,
-                           payload: try MessagePlaces(places).payload)
+                           payload: try MessageAttachments(places: places, sources: sources).payload)
         let assistant = Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .streaming, createdAt: now.addingTimeInterval(0.001), updatedAt: now)
         try writer.write { db in
             try user.insert(db)

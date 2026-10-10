@@ -312,7 +312,7 @@ final class PlaceChooserViewController: UIViewController {
     }
 
     private func addSelection(_ place: Candidate) {
-        guard (try? MessagePlaces([place])) != nil else { return }
+        guard (try? MessageAttachments(places: [place])) != nil else { return }
         guard !(attachedPlaces + model.selected).contains(where: { $0.representsSamePlace(as: place) }) else {
             Toast.show(String(localized: "\(place.name) is already attached."))
             return

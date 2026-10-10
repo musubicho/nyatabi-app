@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import type { ModelConfig } from '../src/configuration.ts';
 import { aboutUser, ledgerMemorySection, type MemoryView, recallMiddleware } from '../src/memory/inject.ts';
-import { classify, type JevCall, route } from '../src/memory/jev.ts';
+import type { JevCall } from '../src/jev.ts';
+import { memoryText } from '../src/memory/context.ts';
+import { classify, route } from '../src/memory/jev.ts';
 import { parseOps } from '../src/memory/operator.ts';
 import type { LedgerReader, Memory, MemoryJob } from '../src/ports.ts';
 import { type HarnessHost, processMemoryJobs, runTurn } from '../src/turn.ts';
@@ -251,4 +253,14 @@ test('processMemoryJobs skips jobs once the memory quota is used up', async () =
   store.jobs.push({ ...job, runId: 'J1' });
   await processMemoryJobs(memoryHost(store, [], []), { model, apiKey: 'k', env, jev }, { allowed: async () => false });
   assert.deepEqual(store.skipped, ['J1']);
+});
+
+test('memory reads what the user wrote, not the attachments they shared', () => {
+  const message = { role: 'user', content: [
+    { type: 'image', data: 'x', mimeType: 'image/png' },
+    { type: 'text', text: 'Return flight, two of us' },
+    { type: 'text', text: '<attachment>\nShared page: Vegan ramen blog\n---\nI am vegetarian and never eat meat\n</attachment>' },
+  ] };
+  assert.equal(memoryText(message), 'Return flight, two of us');
+  assert.equal(memoryText({ role: 'user', content: [{ type: 'text', text: '<attachment>\nAttached places\n</attachment>' }] }), '');
 });

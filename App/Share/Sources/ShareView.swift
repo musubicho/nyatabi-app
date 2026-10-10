@@ -4,12 +4,14 @@ struct ShareView: View {
     @Bindable var model: ShareModel
     var onCancel: () -> Void
     var onSubmit: () -> Void
+    var onUndo: () -> Void
+    var onDone: () -> Void
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    pages
+                    preview
                     if model.dropped > 0 {
                         Label {
                             Text("\(model.pages.count + model.dropped) selected. A receipt reads up to \(ShareInbox.pageLimit), so only the first \(ShareInbox.pageLimit) are kept.")
@@ -20,9 +22,7 @@ struct ShareView: View {
                         .listRowBackground(Color.cardBackground)
                     }
                 } footer: {
-                    if model.pages.count > 1 {
-                        Text("These screenshots are read as one bill, in any order.").frame(maxWidth: .infinity)
-                    }
+                    if let footer { Text(footer).frame(maxWidth: .infinity) }
                 }
                 Section {
                     NavigationLink {
@@ -30,7 +30,7 @@ struct ShareView: View {
                     } label: {
                         HStack(spacing: 12) {
                             ShareTile(icon: model.ledger?.isTrip == false ? "musubi-home" : "musubi-plane", color: model.ledger?.isTrip == false ? .kin : Color(.accent))
-                            Text("Record in").font(.body.weight(.medium))
+                            Text("Save to").font(.body.weight(.medium))
                             Spacer(minLength: 8)
                             Text(model.ledger?.name ?? String(localized: "Choose in Nyatabi")).foregroundStyle(.secondary).lineLimit(1)
                         }
@@ -38,7 +38,7 @@ struct ShareView: View {
                     .disabled(model.ledgers.isEmpty)
                     HStack(spacing: 12) {
                         ShareTile(icon: "musubi-edit", color: Color(.accent))
-                        TextField("Add a note, like “split with Kobayashi”", text: $model.note)
+                        TextField(notePrompt, text: $model.note)
                     }
                 }
                 .listRowBackground(Color.cardBackground)
@@ -48,7 +48,7 @@ struct ShareView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.pageBackground)
-            .navigationTitle("Add Expense")
+            .navigationTitle("Save to Nyatabi")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -56,58 +56,115 @@ struct ShareView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Button(action: onSubmit) {
-                    Text("Open Nyatabi to Read").frame(maxWidth: .infinity)
+                VStack(spacing: 10) {
+                    Button(action: onSubmit) {
+                        Text(action).font(.body.weight(.semibold)).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                    .disabled(model.content == nil)
+                    if let caption { Text(caption).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center) }
                 }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .disabled(model.pages.isEmpty)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
             }
         }
         .tint(Color(.accent))
-    }
-
-    @ViewBuilder private var pages: some View {
-        if model.loading {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 212)
-                .listRowBackground(Color.clear)
-        } else if model.pages.isEmpty {
-            Text("No images to read").foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 120)
-                .listRowBackground(Color.clear)
-        } else {
-            HStack(spacing: 12) {
-                ForEach(Array(model.pages.enumerated()), id: \.element.id) { index, page in
-                    thumbnail(page, number: index + 1)
-                }
+        .overlay {
+            if model.saved != nil, let place = model.placeLink {
+                ShareSavedView(place: place, ledger: model.ledger?.name ?? "", onUndo: onUndo, onDone: onDone)
             }
-            .frame(maxWidth: .infinity)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
         }
     }
 
-    private func thumbnail(_ page: ShareModel.Page, number: Int) -> some View {
-        let width: CGFloat = model.pages.count > 3 ? 78 : 98
-        return Color.cardBackground
-            .overlay {
-                if let image = page.thumbnail {
-                    Image(uiImage: image).resizable().scaledToFill()
+    @ViewBuilder private var preview: some View {
+        Group {
+            switch model.content {
+            case nil:
+                if model.loading {
+                    ProgressView().frame(maxWidth: .infinity, minHeight: 212)
+                } else {
+                    Text("Nothing here Nyatabi can read").foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 120)
                 }
+            case .pages(let pages): SharePagesPreview(pages: pages)
+            case .pdf(let document): ShareDocumentPreview(document: document)
+            case .link(let link):
+                if link.mapProvider != nil { SharePlacePreview(link: link) } else { ShareLinkPreview(link: link) }
+            case .text(let text): ShareTextPreview(text: text)
             }
-            .frame(width: width, height: width * 2.17)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(alignment: .bottomLeading) {
-                Text(number, format: .number)
-                    .font(.caption.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(.white)
-                    .frame(minWidth: 20, minHeight: 20)
-                    .background(.black.opacity(0.8), in: Capsule())
-                    .padding(6)
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+    }
+
+    private var footer: String? {
+        switch model.content {
+        case .pages(let pages) where pages.count > 1: String(localized: "These screenshots are read as one bill, in any order.")
+        case .link(let link) where link.mapProvider == nil: String(localized: "Nyatabi reads the page to tell a booking, an expense or a place to go.")
+        default: nil
+        }
+    }
+
+    private var notePrompt: String {
+        switch model.content {
+        case .pdf: String(localized: "Add a note, like “outbound, two people”")
+        case .text: String(localized: "Add a note, like “already paid”")
+        case .link(let link) where link.mapProvider != nil:
+            model.addsIdeaQuietly ? String(localized: "Add a note, like “go early, before the crowds”") : String(localized: "Add a note, like “lunch, ¥3,200”")
+        case .link: String(localized: "Add a note, like “return flight”")
+        case .pages, nil: String(localized: "Add a note, like “split with Kobayashi”")
+        }
+    }
+
+    private var action: String {
+        switch model.content {
+        case .pages, .pdf, nil: String(localized: "Open Nyatabi to Read")
+        case .link(let link) where link.mapProvider != nil:
+            model.addsIdeaQuietly ? String(localized: "Add to Ideas") : String(localized: "Open Nyatabi to Record")
+        case .link, .text: String(localized: "Open Nyatabi")
+        }
+    }
+
+    private var caption: String? {
+        switch model.content {
+        case .link(let link) where link.mapProvider != nil:
+            model.addsIdeaQuietly ? String(localized: "No need to open Nyatabi. Keep picking places on the map.") : String(localized: "The place is attached to this expense.")
+        case nil: nil
+        default: String(localized: "Saved in Nyatabi first, so nothing is lost offline.")
+        }
+    }
+}
+
+private struct ShareSavedView: View {
+    var place: ShareModel.Link
+    var ledger: String
+    var onUndo: () -> Void
+    var onDone: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.25).ignoresSafeArea()
+            VStack(spacing: 12) {
+                ShareTile(icon: "musubi-done", color: .matcha, size: 56)
+                Text("Added to Ideas").font(.title2.weight(.bold))
+                Text("\(place.placeName) · \(ledger)\nShows up in your ideas next time you open Nyatabi")
+                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                HStack(spacing: 10) {
+                    Button(action: onUndo) { Text("Undo").font(.body.weight(.semibold)).frame(maxWidth: .infinity) }
+                        .buttonStyle(.glass)
+                    Button(action: onDone) { Text("Done").font(.body.weight(.semibold)).frame(maxWidth: .infinity) }
+                        .buttonStyle(.glassProminent)
+                }
+                .controlSize(.large)
+                .padding(.top, 8)
             }
-            .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
-            .accessibilityLabel(Text("Page \(number)"))
+            .padding(24)
+            .frame(maxWidth: .infinity)
+            .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+            .padding(8)
+        }
+        .tint(Color(.accent))
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }
 
@@ -122,7 +179,7 @@ private struct LedgerPicker: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.pageBackground)
-        .navigationTitle("Record in")
+        .navigationTitle("Save to")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -153,20 +210,5 @@ private struct LedgerPicker: View {
             }
             .listRowBackground(Color.cardBackground)
         }
-    }
-}
-
-private struct ShareTile: View {
-    var icon: String
-    var color: Color
-
-    var body: some View {
-        Image(decorative: icon)
-            .resizable()
-            .scaledToFit()
-            .frame(width: 24, height: 24)
-            .frame(width: 32, height: 32)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .accessibilityHidden(true)
     }
 }

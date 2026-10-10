@@ -2,12 +2,15 @@ import { liveParticipants, myParticipantId } from '../ledger/facts.ts';
 import type { ChatScope } from '../context/middlewares.ts';
 import type { Env, HarnessStore, LedgerReader, MemoryJobInput } from '../ports.ts';
 import type { MemoryView } from './inject.ts';
-import { type JevCall, type JevMessage, type Routing, JEV_LIMITS, route } from './jev.ts';
+import { type JevCall, JEV_LIMITS } from '../jev.ts';
+import { type JevMessage, type Routing, route } from './jev.ts';
 
-const textOf = (message: Record<string, unknown> | undefined): string => {
+export const memoryText = (message: Record<string, unknown> | undefined): string => {
   const content = message?.content;
   if (typeof content === 'string') return content;
-  return Array.isArray(content) ? content.flatMap(b => (b?.type === 'text' ? [String(b.text)] : [])).join('\n') : '';
+  return Array.isArray(content)
+    ? content.flatMap(b => (b?.type === 'text' && !String(b.text).startsWith('<attachment>') ? [String(b.text)] : [])).join('\n')
+    : '';
 };
 
 async function currentMessage(store: HarnessStore, runId: string): Promise<Omit<MemoryJobInput, 'participants' | 'subjects'> | null> {
@@ -17,10 +20,10 @@ async function currentMessage(store: HarnessStore, runId: string): Promise<Omit<
   const ids = entries.slice(Math.max(0, index - 6), index + 1).map(e => e.id);
   const messages = await store.messages(run.conversationId, ids);
   const user = messages.at(-1)?.message;
-  const assistant = messages.slice(0, -1).findLast(m => m.message.role === 'assistant' && textOf(m.message))?.message;
+  const assistant = messages.slice(0, -1).findLast(m => m.message.role === 'assistant' && memoryText(m.message))?.message;
   return {
-    text: textOf(user),
-    assistantText: [...textOf(assistant)].slice(0, 1000).join(''),
+    text: memoryText(user),
+    assistantText: [...memoryText(assistant)].slice(0, 1000).join(''),
     sentAt: typeof user?.timestamp === 'number' ? user.timestamp : run.createdAt,
   };
 }

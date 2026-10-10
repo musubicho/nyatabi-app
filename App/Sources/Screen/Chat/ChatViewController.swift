@@ -278,9 +278,10 @@ final class ChatViewController: UIViewController {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = []) -> Bool {
+    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) -> Bool {
         do {
-            try startMessage(text, images: images, places: places, origin: images.isEmpty && places.isEmpty ? composer.sendOrigin() : nil)
+            try startMessage(text, images: images, places: places, sources: sources,
+                             origin: images.isEmpty && places.isEmpty && sources.isEmpty ? composer.sendOrigin() : nil)
             pinnedToBottom = true
             return true
         } catch {
@@ -291,10 +292,10 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    func startMessage(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], origin: ChatSendOrigin? = nil) throws {
+    func startMessage(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], origin: ChatSendOrigin? = nil) throws {
         loadViewIfNeeded()
         minimumBottomOffset = nil
-        let id = try session.send(text, images: images, places: places)
+        let id = try session.send(text, images: images, places: places, sources: sources)
         if let origin {
             // A send from another screen lands while this chat is pushed; the arc doubles as the page transition.
             pendingSend = (id, origin, view.window == nil)
@@ -333,7 +334,7 @@ final class ChatViewController: UIViewController {
         let user = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
             cell.contentConfiguration = UIHostingConfiguration {
-                UserBubbleView(text: message.text, photos: photos, places: message.places, isEditing: editingMessage?.id == message.id,
+                UserBubbleView(text: message.text, photos: photos, places: message.places, sources: message.sources, isEditing: editingMessage?.id == message.id,
                                menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
                                onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
                                onOpenPlaces: { [weak self] in self?.openPlaces($0) })

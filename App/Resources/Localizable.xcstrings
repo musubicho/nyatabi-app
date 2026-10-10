@@ -3107,6 +3107,22 @@
         }
       }
     },
+    "Added to ideas": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイデアに追加しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加到想法"
+          }
+        }
+      }
+    },
     "After each chat, local AI picks out clear long-term preferences in the background. You can review and delete them anytime.": {
       "localizations": {
         "ja": {
@@ -7087,6 +7103,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取所选照片"
+          }
+        }
+      }
+    },
+    "Couldn't read what you shared": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有された内容を読み込めませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不了分享的内容"
           }
         }
       }
@@ -16204,6 +16236,22 @@
         }
       }
     },
+    "PDF": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF"
+          }
+        }
+      }
+    },
     "PRO": {
       "shouldTranslate": false
     },
@@ -17767,6 +17815,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在翻首页对话…"
+          }
+        }
+      }
+    },
+    "Reading what you shared…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有された内容を読み込んでいます…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取分享的内容…"
           }
         }
       }
@@ -22363,6 +22427,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拍照"
+          }
+        }
+      }
+    },
+    "Take a look at this": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これを見てください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮我看看这个"
           }
         }
       }

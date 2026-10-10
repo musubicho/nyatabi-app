@@ -190,11 +190,23 @@ final class HomeViewController: UICollectionViewController {
         navigationController?.pushViewController(LedgerViewController(ledger: ledger, opensSettlement: opensSettlement), animated: true)
     }
 
-    func openSharedReceipt(_ shared: ShareImport.Imported) {
-        UserDefaults.standard.set(shared.ledger.id.description, forKey: "lastOpenedLedger")
-        let receipt = ReceiptResultViewController(ledger: shared.ledger, receiptId: shared.receiptId, recognize: LedgerViewController.readsNewReceipts,
-                                                  readOnly: false, note: shared.note)
-        navigationController?.setViewControllers([self, LedgerViewController(ledger: shared.ledger), receipt], animated: true)
+    func openShared(_ shared: ShareImport.Imported, from ledger: LedgerViewController) -> Bool {
+        switch shared.landing {
+        case .receipt(let receiptId, let note):
+            let receipt = ReceiptResultViewController(ledger: shared.ledger, receiptId: receiptId, recognize: LedgerViewController.readsNewReceipts,
+                                                      readOnly: false, note: note)
+            navigationController?.pushViewController(receipt, animated: true)
+            return true
+        case .chat(let text, let places, let sources):
+            guard let chat = try? ChatViewController(ledger: shared.ledger) else { return false }
+            navigationController?.pushViewController(chat, animated: true)
+            return chat.send(text, places: places, sources: sources)
+        case .idea(let planId, _):
+            Toast.show(String(localized: "Added to ideas")) {
+                try AppServices.store.deletePlan(id: planId)
+            }
+            return true
+        }
     }
 
     func askWhereTo() {

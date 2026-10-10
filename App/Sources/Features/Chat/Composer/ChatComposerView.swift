@@ -5,7 +5,7 @@ import UIKit
 
 final class ChatComposerView: UIView, UITextViewDelegate {
     private static let maximumInputHeight: CGFloat = 140
-    static let attachmentLimit = MessagePlaces.limit
+    static let attachmentLimit = MessageAttachments.placeLimit
     private let container = UIVisualEffectView(effect: nil)
     private let edgeFade = ComposerEdgeFade()
     private let inputSurface = UIVisualEffectView(effect: nil)

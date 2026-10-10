@@ -53,6 +53,11 @@ extension RelayClient {
         return try await unwrapped("POST", "agent/memory/route", body: body, token: sessionToken)
     }
 
+    public func routeShare(sessionToken: String, page: Data) async throws -> String? {
+        let data = try await unwrapped("POST", "agent/share/route", body: page, token: sessionToken)
+        return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["intent"] as? String
+    }
+
     public func memoryContext(sessionToken: String, ledgerId: EntityID?) async throws -> Data {
         try await unwrapped("GET", "agent/memory/context", query: ledgerId.map { ["ledgerId": $0.description] } ?? [:], body: nil, token: sessionToken)
     }

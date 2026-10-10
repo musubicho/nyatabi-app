@@ -66,9 +66,10 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
 }
 
 extension LedgerStore {
-    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], receiptId: EntityID? = nil) throws -> PreparedAgentRun {
-        let attachments = try MessagePlaces(places)
-        guard receiptId != nil || images.count > 0 || !places.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
+    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [],
+                              receiptId: EntityID? = nil) throws -> PreparedAgentRun {
+        let attachments = try MessageAttachments(places: places, sources: sources)
+        guard receiptId != nil || images.count > 0 || !attachments.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
         var images = images
         if let receiptId {
             guard let pages = try? receiptImages(id: receiptId, original: false), !pages.isEmpty else { throw AgentStoreError.invalidMessage }
@@ -107,14 +108,15 @@ extension LedgerStore {
                                         arguments: [conversationId.description]) == userMessageId else { throw AgentStoreError.cannotResume }
             let images = try Row.fetchAll(db, sql: "SELECT id, mimeType FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [userMessageId.description])
                 .map { (id: $0["id"] as EntityID, mimeType: $0["mimeType"] as String) }
-            let attachments = try places.map(MessagePlaces.init) ?? MessagePlaces.decode(user.payload)
+            let stored = try MessageAttachments.decode(user.payload)
+            let attachments = try places.map { try MessageAttachments(places: $0, sources: stored.sources) } ?? stored
             user.payload = try attachments.payload
             if let text {
                 user.text = text
                 user.updatedAt = Date()
             }
             if places != nil { user.updatedAt = Date() }
-            guard !images.isEmpty || !attachments.places.isEmpty || !user.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
+            guard !images.isEmpty || !attachments.isEmpty || !user.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
             try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
             let runs = "SELECT id FROM agentRun WHERE userMessageId = ?"
             let id = userMessageId.description
@@ -137,11 +139,11 @@ extension LedgerStore {
         let now = Date()
         var content: [[String: Any]] = images.map { ["type": "image", "mimeType": $0.mimeType, "imageId": $0.id.description] }
         if !user.text.isEmpty { content.append(["type": "text", "text": user.text]) }
-        let places = try MessagePlaces.decode(user.payload)
-        if !places.places.isEmpty { content.append(["type": "text", "text": try places.modelText]) }
+        let attachments = try MessageAttachments.decode(user.payload)
+        for text in try attachments.modelTexts { content.append(["type": "text", "text": text]) }
         let run = AgentRunRecord(id: EntityID(), conversationId: user.conversationId, userMessageId: user.id, status: .running, createdAt: now, updatedAt: now)
         try run.insert(db)
-        let payload = try AgentJSON.encode(["role": "user", "content": images.isEmpty && places.places.isEmpty ? user.text as Any : content, "timestamp": user.createdAt.timeIntervalSince1970 * 1000])
+        let payload = try AgentJSON.encode(["role": "user", "content": images.isEmpty && attachments.isEmpty ? user.text as Any : content, "timestamp": user.createdAt.timeIntervalSince1970 * 1000])
         try insertTranscript(db, user.conversationId, id: user.id.description, runId: run.id, payload: payload)
         try db.execute(sql: "UPDATE message SET agentRunId = ?, agentMessageId = ? WHERE id = ?",
                        arguments: [run.id.description, user.id.description, user.id.description])
