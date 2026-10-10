@@ -98,7 +98,11 @@ export function createRelayStream(transport: RelayTransport, fetch: typeof globa
             }
           }
           if (!finished) throw new Error('Model relay stream interrupted');
-        } finally { options?.signal?.removeEventListener('abort', abort); await reader.cancel().catch(() => {}); }
+        } finally {
+          options?.signal?.removeEventListener('abort', abort);
+          // A cancel after done races the native end and records a finished reply as cancelled.
+          if (!finished) await reader.cancel().catch(() => {});
+        }
       } catch (error) {
         if (!finished) {
           const reason = options?.signal?.aborted ? 'aborted' : 'error';

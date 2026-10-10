@@ -29,3 +29,31 @@ test('relay requests name the run, conversation and turn instead of an execution
   assert.deepEqual([sent.runId, sent.conversationId, sent.turnId, sent.timeZone, sent.kind], ['r', 'c', 'u', 'Asia/Tokyo', 'turn']);
   assert.equal('actorId' in sent || 'epoch' in sent, false);
 });
+
+test('a finished reply lets the body end instead of cancelling it', async () => {
+  let cancelled = false;
+  const done = 'data: {"type":"done","reason":"stop","message":{"role":"assistant","content":[]}}\n';
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new TextEncoder().encode(done)); setTimeout(() => { if (!cancelled) controller.close(); }, 10); },
+    cancel() { cancelled = true; },
+  });
+  const relay = createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'r', conversationId: 'c', turnId: 'u', timeZone: 'UTC' },
+    async () => new Response(body), 'turn');
+  const model = { api: 'openai-completions', provider: 'openai', id: 'fixture', maxTokens: 256 } as Model<'openai-completions'>;
+  for await (const _ of await relay(model, { messages: [] })) {}
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(cancelled, false);
+});
+
+test('a reply cut before done still cancels the body', async () => {
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new TextEncoder().encode('data: not json\n')); },
+    cancel() { cancelled = true; },
+  });
+  const relay = createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'r', conversationId: 'c', turnId: 'u', timeZone: 'UTC' },
+    async () => new Response(body), 'turn');
+  const model = { api: 'openai-completions', provider: 'openai', id: 'fixture', maxTokens: 256 } as Model<'openai-completions'>;
+  for await (const _ of await relay(model, { messages: [] })) {}
+  assert.equal(cancelled, true);
+});
