@@ -105,10 +105,12 @@ struct SyncCompactRow: View {
             Text(verbatim: entry.type).font(.system(.footnote, design: .monospaced, weight: .semibold)).lineLimit(1)
                 .truncationMode(.middle)
                 .frame(width: entry.kind == .http ? nil : 64, alignment: .leading)
-                .layoutPriority(1)
             Text(verbatim: entry.summary).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                .layoutPriority(1)
             Spacer(minLength: Spacing.xs)
             Text(verbatim: entry.time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 }
