@@ -120,7 +120,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task {
             await connection?.value
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
-            await AppServices.sync.refresh()
+            await AppServices.sync.refreshOnForeground()
             await AccountModel.resume()
         }
     }

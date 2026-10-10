@@ -211,6 +211,19 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     #expect(pair.messages().keys.sorted() == ["hello"])
 }
 
+@Test func foregroundRightAfterConnectingSkipsTheHello() async throws {
+    let pair = try await Pair()
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.b.online() })
+    let hellos = pair.messages()["hello", default: 0]
+    await pair.b.engine.refreshOnForeground()
+    #expect(pair.messages()["hello"] == hellos)
+    pair.b.time.advance(.seconds(5))
+    await pair.b.engine.refreshOnForeground()
+    #expect(await eventually { pair.messages()["hello"] == hellos + 1 })
+}
+
 @Test func aCooldownHoldsEveryMessageUntilItEnds() async throws {
     let pair = try await Pair()
     let task = run(pair.b)

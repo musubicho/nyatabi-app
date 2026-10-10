@@ -63,6 +63,12 @@ extension SyncEngine {
         try? await hello()
     }
 
+    // At launch the scene's first foreground lands right after connect()'s own handshake, so a fresh connection has nothing to catch up.
+    public func refreshOnForeground() async {
+        if connection == .online, let readyAt, timing.now() - readyAt < .seconds(5) { return }
+        await refresh()
+    }
+
     public func dropConnection() {
         transport?.close()
     }
