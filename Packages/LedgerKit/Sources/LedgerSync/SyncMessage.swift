@@ -21,6 +21,8 @@ public enum SyncOutbound: Sendable {
     case fetch(ledgerId: EntityID, after: Int64, limit: Int?)
     case chatFetch(after: Int64)
     case chatAck(seq: Int64)
+    case agentModel(streamId: String, delta: Bool, messages: Int, text: String)
+    case agentCancel(streamId: String)
 
     public var type: String {
         switch self {
@@ -30,6 +32,8 @@ public enum SyncOutbound: Sendable {
         case .fetch: "fetch"
         case .chatFetch: "chat.fetch"
         case .chatAck: "chat.ack"
+        case .agentModel: "agent.model"
+        case .agentCancel: "agent.cancel"
         }
     }
 
@@ -58,6 +62,10 @@ public enum SyncOutbound: Sendable {
             return try json(["after": after])
         case let .chatAck(seq):
             return try json(["seq": seq])
+        case let .agentModel(_, _, _, text):
+            return text
+        case let .agentCancel(streamId):
+            return try json(["streamId": streamId])
         }
     }
 
@@ -112,6 +120,8 @@ public enum SyncInbound: Sendable {
     case transfer(ChatTransfer)
     case location(CompanionUpdate)
     case error(code: String, retryAfter: Int?, msgId: String?)
+    case agentEvent(streamId: String, event: Data, kind: String)
+    case agentError(streamId: String, status: Int, body: Data)
 }
 
 struct SyncFrameError: Error, Equatable {
@@ -150,6 +160,12 @@ extension SyncInbound {
             let fix = CompanionFix(latitude: frame["latitude"] as? Double, longitude: frame["longitude"] as? Double, accuracy: frame["accuracy"] as? Double,
                                    at: frame["at"] as? String, live: frame["live"] as? Bool)
             return .location(CompanionUpdate(ledgerId: ledgerId, deviceId: deviceId, fix: fix))
+        case "agent.event":
+            guard let streamId = frame["streamId"] as? String, let event = frame["event"] as? [String: Any], let kind = event["type"] as? String else { throw malformed }
+            return .agentEvent(streamId: streamId, event: try JSONSerialization.data(withJSONObject: event), kind: kind)
+        case "agent.error":
+            guard let streamId = frame["streamId"] as? String, let status = (frame["status"] as? NSNumber)?.intValue, let body = frame["body"] else { throw malformed }
+            return .agentError(streamId: streamId, status: status, body: try JSONSerialization.data(withJSONObject: body))
         case "error":
             guard let code = frame["code"] as? String else { throw malformed }
             return .error(code: code, retryAfter: (frame["retryAfter"] as? NSNumber)?.intValue, msgId: frame["msgId"] as? String)

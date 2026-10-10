@@ -44,7 +44,7 @@ final class CloudAgent {
         quota = nil
         let transport = HarnessRelay(url: relay.baseURL.appending(path: "api/agent/model"), token: token, runId: runId.description,
                                      conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier)
-        return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, memoryEnabled: config.memoryEnabled, ports: ports,
+        return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, channel: AppServices.agentChannel, memoryEnabled: config.memoryEnabled, ports: ports,
                                   onUsage: onUsage, onEvent: onEvent)
     }
 

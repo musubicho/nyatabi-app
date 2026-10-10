@@ -1,0 +1,225 @@
+import AgentClient
+import CryptoKit
+import Foundation
+
+// Sends the harness's model requests over the sync socket. The relay keeps what this connection already delivered for a
+// conversation, so a chat turn whose context extends that prefix sends only the new messages; photos travel as chat blobs.
+public actor AgentRelayChannel: ModelRelayChannel {
+    private struct Held {
+        var epoch: Int
+        var count: Int
+        var head: String
+    }
+
+    private struct Photo {
+        var mimeType: String
+        var data: Data
+    }
+
+    private enum Opening {
+        case refused(Int, Data)
+        case streaming
+    }
+
+    static let maxFrameBytes = 8 * 1024 * 1024
+
+    private let engine: SyncEngine
+    private let client: RelayClient
+    private var held: [String: Held] = [:]
+    private var uploaded: Set<String> = []
+
+    public init(engine: SyncEngine, client: RelayClient) {
+        self.engine = engine
+        self.client = client
+    }
+
+    public func open(_ body: Data) async throws -> ModelRelayResponse {
+        guard var request = try JSONSerialization.jsonObject(with: body) as? [String: Any], let conversation = request["conversationId"] as? String,
+              var context = request["context"] as? [String: Any], let original = context["messages"] as? [[String: Any]] else {
+            throw URLError(.badURL)
+        }
+        let turn = request["kind"] as? String == "turn"
+        var photos: [String: Photo] = [:]
+        let messages = try original.map { try Self.reference($0, into: &photos) }
+        let chain = try Self.chain(context, messages)
+        try await upload(photos)
+        var whole = !turn
+        var reuploaded: Set<String> = []
+        while true {
+            let epoch = try await transport { try await self.engine.agentConnection() }
+            let base = whole ? nil : held[conversation].flatMap { held in
+                held.epoch == epoch && held.count >= 1 && held.count <= messages.count && chain[held.count] == held.head ? held : nil
+            }
+            context["messages"] = Array(messages[(base?.count ?? 0)...])
+            request["context"] = context
+            var frame: [String: Any] = ["type": "agent.model", "streamId": UUID().uuidString.lowercased(), "head": chain[messages.count], "request": request]
+            if let base { frame["base"] = ["count": base.count, "digest": base.head] }
+            if turn { held[conversation] = Held(epoch: epoch, count: messages.count, head: chain[messages.count]) }
+            let (status, response) = try await send(frame, delta: base != nil, messages: messages.count - (base?.count ?? 0))
+            guard let status else { return ModelRelayResponse(status: 200, chunks: response) }
+            if turn { held[conversation] = nil }
+            let refusal = try? JSONSerialization.jsonObject(with: try await Self.collect(response)) as? [String: Any]
+            if refusal?["code"] as? String == "contextMiss", base != nil {
+                whole = true
+                continue
+            }
+            if refusal?["code"] as? String == "blobMissing", let sha = refusal?["sha256"] as? String, let photo = photos[sha], reuploaded.insert(sha).inserted {
+                try await put(sha, photo)
+                continue
+            }
+            let body = try JSONSerialization.data(withJSONObject: refusal ?? [:])
+            return ModelRelayResponse(status: status, chunks: AsyncThrowingStream { $0.yield(body); $0.finish() })
+        }
+    }
+
+    private func send(_ frame: [String: Any], delta: Bool, messages: Int) async throws -> (Int?, AsyncThrowingStream<Data, Error>) {
+        let streamId = frame["streamId"] as! String
+        let text = String(decoding: try JSONSerialization.data(withJSONObject: frame), as: UTF8.self)
+        guard text.utf8.count <= Self.maxFrameBytes else { throw URLError(.dataLengthExceedsMaximum) }
+        let engine = engine
+        let frames = await engine.agentFrames(streamId)
+        do {
+            try await engine.sendAgent(.agentModel(streamId: streamId, delta: delta, messages: messages, text: text))
+        } catch {
+            await engine.endAgentStream(streamId)
+            throw Self.mapped(error)
+        }
+        let (output, sink) = AsyncThrowingStream<Data, Error>.makeStream()
+        let refused = Refusal()
+        let opening = Opened()
+        let forward = Task {
+            do {
+                for try await message in frames {
+                    switch message {
+                    case let .agentError(_, status, body):
+                        refused.set(status)
+                        sink.yield(body)
+                        sink.finish()
+                        opening.resolve(nil)
+                        return
+                    case let .agentEvent(_, event, kind):
+                        opening.resolve(nil)
+                        sink.yield(Data("data: ".utf8) + event + Data("\n\n".utf8))
+                        if kind == "done" || kind == "error" {
+                            sink.finish()
+                            return
+                        }
+                    default:
+                        continue
+                    }
+                }
+                throw URLError(.networkConnectionLost)
+            } catch {
+                if !opening.resolve(Self.mapped(error)) { sink.finish(throwing: Self.mapped(error)) }
+            }
+        }
+        let stop: @Sendable () -> Void = {
+            forward.cancel()
+            Task { await engine.endAgentStream(streamId) }
+        }
+        sink.onTermination = { termination in
+            if case .cancelled = termination { stop() }
+        }
+        try await withTaskCancellationHandler { try await opening.wait() } onCancel: { stop() }
+        return (refused.status, output)
+    }
+
+    private func upload(_ photos: [String: Photo]) async throws {
+        let pending = photos.keys.filter { !uploaded.contains($0) }.sorted()
+        guard !pending.isEmpty else { return }
+        let missing = try await transport { try await self.client.missingChatBlobs(pending) }
+        for sha in missing.sorted() { try await put(sha, photos[sha]!) }
+        uploaded.formUnion(pending)
+    }
+
+    private func put(_ sha: String, _ photo: Photo) async throws {
+        try await transport { try await self.client.putChatBlob(sha256: sha, mimeType: photo.mimeType, data: photo.data) }
+        uploaded.insert(sha)
+    }
+
+    private static func reference(_ message: [String: Any], into photos: inout [String: Photo]) throws -> [String: Any] {
+        guard let content = message["content"] as? [Any] else { return message }
+        var copy = message
+        copy["content"] = try content.map { item -> Any in
+            guard var block = item as? [String: Any], block["type"] as? String == "image", let base64 = block["data"] as? String else { return item }
+            guard let data = Data(base64Encoded: base64) else { throw URLError(.cannotDecodeContentData) }
+            let sha = hex(SHA256.hash(data: data))
+            photos[sha] = Photo(mimeType: block["mimeType"] as? String ?? "image/jpeg", data: data)
+            block["data"] = nil
+            block["sha256"] = sha
+            return block
+        }
+        return copy
+    }
+
+    private static func chain(_ context: [String: Any], _ messages: [[String: Any]]) throws -> [String] {
+        var link = hex(SHA256.hash(data: try canonical(["systemPrompt": context["systemPrompt"] ?? NSNull(), "tools": context["tools"] ?? NSNull()])))
+        var chain = [link]
+        for message in messages {
+            link = hex(SHA256.hash(data: Data(link.utf8) + (try canonical(message))))
+            chain.append(link)
+        }
+        return chain
+    }
+
+    private static func canonical(_ value: Any) throws -> Data {
+        try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .withoutEscapingSlashes])
+    }
+
+    private static func hex(_ digest: SHA256.Digest) -> String { digest.map { String(format: "%02x", $0) }.joined() }
+
+    private static func collect(_ chunks: AsyncThrowingStream<Data, Error>) async throws -> Data {
+        var data = Data()
+        for try await chunk in chunks { data.append(chunk) }
+        return data
+    }
+
+    private func transport<T>(_ body: () async throws -> T) async throws -> T {
+        do { return try await body() } catch { throw Self.mapped(error) }
+    }
+
+    // The harness retries on transport errors it recognises by URLError code, as it did when these requests went over HTTP.
+    private static func mapped(_ error: Error) -> Error {
+        switch error {
+        case RelayError.offline: URLError(.notConnectedToInternet)
+        case let RelayError.network(code): URLError(URLError.Code(rawValue: code))
+        default: error
+        }
+    }
+}
+
+private final class Opened: @unchecked Sendable {
+    private let lock = NSLock()
+    private var outcome: Result<Void, Error>?
+    private var waiter: CheckedContinuation<Void, Error>?
+
+    @discardableResult
+    func resolve(_ error: Error?) -> Bool {
+        let waiting = lock.withLock { () -> CheckedContinuation<Void, Error>?? in
+            guard outcome == nil else { return .none }
+            outcome = error.map { .failure($0) } ?? .success(())
+            defer { waiter = nil }
+            return .some(waiter)
+        }
+        guard let waiting else { return false }
+        if let error { waiting?.resume(throwing: error) } else { waiting?.resume() }
+        return true
+    }
+
+    func wait() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let settled = lock.withLock { () -> Result<Void, Error>? in
+                if outcome == nil { waiter = continuation }
+                return outcome
+            }
+            if let settled { continuation.resume(with: settled) }
+        }
+    }
+}
+
+private final class Refusal: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Int?
+    var status: Int? { lock.withLock { value } }
+    func set(_ status: Int) { lock.withLock { value = status } }
+}

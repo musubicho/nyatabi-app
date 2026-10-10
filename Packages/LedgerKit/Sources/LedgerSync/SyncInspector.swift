@@ -44,6 +44,7 @@ public final class SyncInspector: Sendable {
         var status = Status()
         var counts = Counts()
         var awaiting: [String: Int] = [:]
+        var streams: [String: (entry: Int, frames: Int, bytes: Int)] = [:]
         var revision = 0
         var publishing = false
     }
@@ -94,6 +95,7 @@ public final class SyncInspector: Sendable {
             $0.entries = []
             $0.counts = Counts()
             $0.awaiting = [:]
+            $0.streams = [:]
             $0.revision += 1
         }
         schedulePublish()
@@ -111,6 +113,10 @@ public final class SyncInspector: Sendable {
         guard isActive else { return try SyncInbound.decode(text) }
         do {
             let inbound = try SyncInbound.decode(text)
+            if case let .agentEvent(streamId, _, kind) = inbound {
+                stream(streamId, kind: kind, bytes: text.utf8.count, answers: inbound?.replyKey)
+                return inbound
+            }
             let type = inbound?.type ?? Self.frameType(text) ?? "unknown"
             record(.received, type, text: text, summary: inbound.map(summary) ?? "ignored", answers: inbound?.replyKey)
             return inbound
@@ -134,6 +140,27 @@ public final class SyncInspector: Sendable {
             record(.http, type, summary: "\(String(describing: error)) · \(Self.ms(since: start)) ms", isError: true, milliseconds: Self.ms(since: start))
             throw error
         }
+    }
+
+    // A reply streams hundreds of token frames; they are folded into one entry per stream so they do not push sync frames out.
+    private func stream(_ streamId: String, kind: String, bytes: Int, answers: String?) {
+        let terminal = kind == "done" || kind == "error"
+        let summary = { (frames: Int) in "\(streamId.prefix(8)) · \(Self.count(frames, "frame"))" + (terminal ? " · \(kind)" : "") }
+        let folded = state.withLock { state -> Bool in
+            guard var progress = state.streams[streamId] else { return false }
+            progress.frames += 1
+            progress.bytes += bytes
+            if let index = state.entries.lastIndex(where: { $0.id == progress.entry }) {
+                state.entries[index].summary = summary(progress.frames)
+                state.entries[index].size = progress.bytes
+            }
+            state.streams[streamId] = terminal ? nil : progress
+            state.revision += 1
+            return true
+        }
+        if folded { return schedulePublish() }
+        let entry = record(.received, "agent.stream", summary: summary(1), size: bytes, answers: answers)
+        if !terminal { state.withLock { $0.streams[streamId] = (entry, 1, bytes) } }
     }
 
     func connection(_ connection: SyncEngine.Connection, epoch: Int) {
@@ -181,12 +208,13 @@ public final class SyncInspector: Sendable {
         schedulePublish()
     }
 
+    @discardableResult
     private func record(_ kind: Entry.Kind, _ type: String, text: String? = nil, summary: String, size: Int? = nil, isError: Bool = false,
-                        milliseconds: Int? = nil, awaits: String? = nil, answers: String? = nil) {
+                        milliseconds: Int? = nil, awaits: String? = nil, answers: String? = nil) -> Int {
         let date = Date()
         let size = size ?? text?.utf8.count
         let text = text.map(Self.truncated)
-        state.withLock { state in
+        let id = state.withLock { state in
             var entry = Entry(id: state.nextId, kind: kind, type: type, date: date, epoch: state.status.epoch, summary: summary,
                               size: size, text: text, isError: isError, milliseconds: milliseconds)
             state.nextId += 1
@@ -206,8 +234,10 @@ public final class SyncInspector: Sendable {
             state.entries.append(entry)
             if state.entries.count > capacity { state.entries.removeFirst(state.entries.count - capacity) }
             state.revision += 1
+            return entry.id
         }
         schedulePublish()
+        return id
     }
 
     private func schedulePublish() {

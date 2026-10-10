@@ -62,6 +62,24 @@ final class FakeSocket: SyncTransport, @unchecked Sendable {
 extension FakeRelay {
     func transport(for client: RelayClient) -> FakeSocket { FakeSocket(relay: self, client: client) }
 
+    static var agentMessage: [String: Any] {
+        ["role": "assistant", "content": [["type": "text", "text": "ok"]], "api": "openai-completions", "provider": "openai", "model": "fixture",
+         "stopReason": "stop", "timestamp": 1,
+         "usage": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0, "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]]]
+    }
+    static var agentStart: (String, [String: Any]) { ("agent.event", ["event": ["type": "start", "partial": agentMessage.merging(["content": [Any]()]) { $1 }]]) }
+    static var agentDone: (String, [String: Any]) { ("agent.event", ["event": ["type": "done", "reason": "stop", "message": agentMessage]]) }
+    static func agentReply(_ frame: [String: Any]) -> [(String, [String: Any])] { [agentStart, agentDone] }
+    static func agentError(_ status: Int, _ body: [String: Any]) -> ([String: Any]) -> [(String, [String: Any])] {
+        { _ in [("agent.error", ["status": status, "body": body])] }
+    }
+
+    func scriptAgent(_ scripts: ([String: Any]) -> [(String, [String: Any])]...) { withState { $0.agentScripts.append(contentsOf: scripts) } }
+
+    var sentAgentFrames: [[String: Any]] { withState { $0.agentFrames } }
+
+    func deliverToSockets(_ type: String, _ fields: [String: Any]) { withState { relay in relay.sockets.forEach { $0.deliver(type, fields) } } }
+
     func dropSockets(with error: Error = RelayError.network(URLError.networkConnectionLost.rawValue)) {
         withState { relay in
             let dropped = relay.sockets
@@ -79,7 +97,7 @@ extension FakeRelay {
     func receive(_ frame: [String: Any], from socket: FakeSocket) {
         let type = frame["type"] as! String
         clientMessages[type, default: 0] += 1
-        if rateLimitedMessages > 0 {
+        if rateLimitedMessages > 0, !type.hasPrefix("agent.") {
             rateLimitedMessages -= 1
             let msgId = anonymousRateLimits ? nil : frame["msgId"] as? String
             socket.deliver("error", ["code": "RATE_LIMITED", "retryAfter": 1].merging(msgId.map { ["msgId": $0] } ?? [:]) { $1 })
@@ -107,6 +125,13 @@ extension FakeRelay {
                 socket.deliver("chat", ["events": [live.event.filter { $0.key != "toDevice" }], "hasMore": false])
             }
             sendChat(after: (frame["after"] as! NSNumber).int64Value, to: socket, drain: false)
+        case "agent.model":
+            agentFrames.append(frame)
+            let streamId = frame["streamId"] as! String
+            let script = agentScripts.isEmpty ? Self.agentReply : agentScripts.removeFirst()
+            for (type, fields) in script(frame) { socket.deliver(type, fields.merging(["streamId": streamId]) { $1 }) }
+        case "agent.cancel":
+            agentCancels.append(frame["streamId"] as! String)
         case "chat.ack":
             chatCursors[socket.device!] = max(chatCursors[socket.device!] ?? 0, (frame["seq"] as! NSNumber).int64Value)
         default:

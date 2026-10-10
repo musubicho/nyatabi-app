@@ -70,6 +70,37 @@ final class ScriptedModelServer: @unchecked Sendable {
     static func say(_ text: String) -> String { sse([["content": text]]) }
 }
 
+final class RecordingChannel: ModelRelayChannel, @unchecked Sendable {
+    private let lock = NSLock()
+    private var received: [Data] = []
+    private let events: [[String: Any]]
+
+    init(reply text: String) {
+        let message: [String: Any] = ["role": "assistant", "content": [["type": "text", "text": text]], "api": "openai-completions", "provider": "openai",
+                                      "model": "fixture", "stopReason": "stop", "timestamp": 1,
+                                      "usage": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0,
+                                                "cost": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0]]]
+        events = [
+            ["type": "start", "partial": message.merging(["content": [Any]()]) { $1 }],
+            ["type": "text_start", "contentIndex": 0, "block": ["type": "text", "text": ""]],
+            ["type": "text_delta", "contentIndex": 0, "delta": text],
+            ["type": "text_end", "contentIndex": 0, "content": text],
+            ["type": "done", "reason": "stop", "message": message],
+        ]
+    }
+
+    var bodies: [Data] { lock.withLock { received } }
+
+    func open(_ body: Data) async throws -> ModelRelayResponse {
+        lock.withLock { received.append(body) }
+        let chunks = try events.map { Data("data: \(String(decoding: try JSONSerialization.data(withJSONObject: $0), as: UTF8.self))\n\n".utf8) }
+        return ModelRelayResponse(status: 200, chunks: AsyncThrowingStream { continuation in
+            chunks.forEach { continuation.yield($0) }
+            continuation.finish()
+        })
+    }
+}
+
 struct HarnessSessionTests {
     @Test func analysisReadsRealLedgerFactsAndStoresResultsWithoutCards() async throws {
         let store = try LedgerStore.inMemory()
@@ -108,6 +139,29 @@ struct HarnessSessionTests {
         #expect(texts[2]["value"] as? String == "33.00")
         #expect(try await store.writer.read { try Message.filter(sql: "kind != 'text'").fetchCount($0) } == 0)
         #expect(server.bodies.count == 4)
+        await session.close()
+    }
+
+    @Test func aRelayedTurnGoesThroughTheModelChannelInsteadOfHTTP() async throws {
+        let store = try LedgerStore.inMemory()
+        let ledger = try store.createLedger(name: "京都", currency: "JPY", myName: "小明").ledger
+        let conversation = try store.openConversation(ledgerId: ledger.id).id
+        let prepared = try store.beginAgentRun(conversationId: conversation, text: "你好")
+        let channel = RecordingChannel(reply: "你好呀")
+        let relay = HarnessRelay(url: URL(string: "http://127.0.0.1:9/api/agent/model")!, token: "t", runId: prepared.run.id.description,
+                                 conversationId: conversation.description, turnId: prepared.run.userMessageId.description, timeZone: "UTC")
+        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:9/v1")!), apiKey: "cloud",
+                                         relay: relay, channel: channel, ports: { target, method, arguments in
+            try store.harnessCall(target: target, method: method, arguments: arguments)
+        }, onEvent: { _ in })
+        let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
+                                               scope: .ledger(id: ledger.id.description), recover: false,
+                                               environment: HarnessEnvironment(actorId: store.actorId.description))
+        #expect(result == .complete, "\(result)")
+        #expect(channel.bodies.count == 1)
+        let sent = try #require(channel.bodies.first.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        #expect(sent["conversationId"] as? String == conversation.description)
+        #expect(try store.agentTranscript(conversationId: conversation).last?.payload.contains("你好呀") == true)
         await session.close()
     }
 

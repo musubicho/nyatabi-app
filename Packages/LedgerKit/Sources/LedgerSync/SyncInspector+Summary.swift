@@ -19,6 +19,10 @@ extension SyncInspector {
             return "after \(after)"
         case let .chatAck(seq):
             return "seq \(seq)"
+        case let .agentModel(_, delta, messages, _):
+            return "\(delta ? "delta" : "full") · \(Self.count(messages, "message"))"
+        case let .agentCancel(streamId):
+            return String(streamId.prefix(8))
         }
     }
 
@@ -52,6 +56,11 @@ extension SyncInspector {
             return "\(name(of: update.ledgerId)) · device …\(update.deviceId.description.suffix(6))"
         case let .error(code, retryAfter, msgId):
             return ([code, retryAfter.map { "retry \($0)s" } ?? "", msgId.map { "msg \($0.prefix(8))" } ?? ""]).filter { !$0.isEmpty }.joined(separator: " · ")
+        case let .agentEvent(streamId, _, kind):
+            return "\(streamId.prefix(8)) · \(kind)"
+        case let .agentError(streamId, status, body):
+            let code = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["code"] as? String
+            return ([String(streamId.prefix(8)), "\(status)", code ?? ""]).filter { !$0.isEmpty }.joined(separator: " · ")
         }
     }
 
@@ -59,7 +68,7 @@ extension SyncInspector {
         state.withLock { $0.status.phase != .online || $0.awaiting[SyncOutbound.fetchKey(ledgerId)] != nil }
     }
 
-    private static func count(_ value: Int, _ noun: String) -> String {
+    static func count(_ value: Int, _ noun: String) -> String {
         "\(value) \(noun)\(value == 1 ? "" : "s")"
     }
 }
@@ -74,7 +83,8 @@ extension SyncOutbound {
         case let .register(ledgerId, _): "ledger:\(ledgerId)"
         case let .fetch(ledgerId, _, _): Self.fetchKey(ledgerId)
         case .chatFetch: "chat"
-        case .chatAck: nil
+        case .chatAck, .agentCancel: nil
+        case let .agentModel(streamId, _, _, _): "agent:\(streamId)"
         }
     }
 }
@@ -91,6 +101,8 @@ extension SyncInbound {
         case .transfer: "transfer"
         case .location: "location"
         case .error: "error"
+        case .agentEvent: "agent.event"
+        case .agentError: "agent.error"
         }
     }
 
@@ -102,6 +114,7 @@ extension SyncInbound {
         case let .ledger(ledgerId, _, _, _): "ledger:\(ledgerId)"
         case let .actions(ledgerId, _, _): SyncOutbound.fetchKey(ledgerId)
         case .chat: "chat"
+        case let .agentEvent(streamId, _, _), let .agentError(streamId, _, _): "agent:\(streamId)"
         default: nil
         }
     }

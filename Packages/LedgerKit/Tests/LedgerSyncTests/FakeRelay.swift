@@ -60,6 +60,9 @@ final class FakeRelay: @unchecked Sendable {
     var silentRegisters = false
     var badMessagePushes = 0
     var sharedLocations: [[String: Any]] = []
+    var agentFrames: [[String: Any]] = []
+    var agentCancels: [String] = []
+    var agentScripts: [([String: Any]) -> [(String, [String: Any])]] = []
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]

@@ -171,6 +171,7 @@ extension SyncEngine {
         registering = []
         awaitingRegister = []
         inFlight = [:]
+        dropAgentStreams()
         signal()
     }
 

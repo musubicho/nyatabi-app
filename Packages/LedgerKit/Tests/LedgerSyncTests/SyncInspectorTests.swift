@@ -52,6 +52,19 @@ struct SyncInspectorTests {
         #expect(entries[1].request == nil)
     }
 
+    @Test func foldsAnAgentStreamIntoOneEntry() throws {
+        let inspector = enabled()
+        _ = try inspector.encode(.agentModel(streamId: "s1", delta: true, messages: 2, text: #"{"type":"agent.model","streamId":"s1"}"#))
+        _ = try inspector.decode(#"{"type":"agent.event","streamId":"s1","event":{"type":"start"}}"#)
+        _ = try inspector.decode(#"{"type":"agent.event","streamId":"s1","event":{"type":"text_delta","delta":"hi"}}"#)
+        _ = try inspector.decode(#"{"type":"ping"}"#)
+        _ = try inspector.decode(#"{"type":"agent.event","streamId":"s1","event":{"type":"done"}}"#)
+        let entries = inspector.entries()
+        #expect(entries.map(\.type) == ["agent.model", "agent.stream", "ping"])
+        #expect(entries[0].summary == "delta · 2 messages")
+        #expect(entries[1].summary.hasPrefix("s1 · 3 frames · done"))
+    }
+
     @Test func recordsFramesThatFailToDecodeAsErrors() throws {
         let inspector = enabled()
         #expect(throws: (any Error).self) { try inspector.decode(#"{"type":"ack"}"#) }

@@ -62,6 +62,7 @@ public actor SyncEngine {
     var outboxRetry: Duration?
     var window: Task<Void, Never>?
     var rehelloTask: Task<Void, Never>?
+    var agentStreams: [String: AsyncThrowingStream<SyncInbound, Error>.Continuation] = [:]
 
     var companionHandler: (@Sendable (CompanionUpdate) -> Void)?
 

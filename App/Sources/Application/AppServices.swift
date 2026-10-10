@@ -25,18 +25,21 @@ enum AppServices {
         let store: LedgerStore
         let sync: SyncEngine
         let chat: ChatSync
+        let agent: AgentRelayChannel
 
         init(store: LedgerStore) {
             self.store = store
             chat = ChatSync(store: store, client: AppServices.relay)
             Task { [chat] in await chat.onTransferRequest { await ChatHistoryTransfer.confirm($0) } }
             sync = SyncEngine(store: store, client: AppServices.relay, chat: chat)
+            agent = AgentRelayChannel(engine: sync, client: AppServices.relay)
         }
     }
     private static let runtime = Mutex(Runtime(store: openStore()))
     static var store: LedgerStore { runtime.withLock { $0.store } }
     static var sync: SyncEngine { runtime.withLock { $0.sync } }
     static var chat: ChatSync { runtime.withLock { $0.chat } }
+    static var agentChannel: AgentRelayChannel { runtime.withLock { $0.agent } }
 
     static func openStore() -> LedgerStore {
         let dir = dataRoot

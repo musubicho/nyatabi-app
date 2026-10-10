@@ -37,6 +37,8 @@ extension SyncEngine {
             if let chat { Task { await chat.transferRequested(transfer) } }
         case let .location(update):
             companionHandler?(update)
+        case .agentEvent, .agentError:
+            routeAgent(message)
         case let .error(code, retryAfter, msgId):
             if let msgId { pushFailed(msgId, code) } else if code == "BAD_MESSAGE" { dropRound(code) }
             guard code == "RATE_LIMITED" else { break }

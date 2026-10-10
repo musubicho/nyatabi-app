@@ -11,7 +11,8 @@ final class PiAgentRuntime: Sendable {
     typealias Handler = @Sendable (_ operation: String, _ payloadJSON: String) async throws -> String
     private let worker: PiRuntimeWorker
 
-    init(configurationJSON: String, scriptURL: URL? = nil, authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil, handler: @escaping Handler) throws {
+    init(configurationJSON: String, scriptURL: URL? = nil, authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil,
+         channel: (any ModelRelayChannel)? = nil, handler: @escaping Handler) throws {
         #if SWIFT_PACKAGE
         let bundledScript = Bundle.module.url(forResource: "agent", withExtension: "js")
         #else
@@ -20,7 +21,8 @@ final class PiAgentRuntime: Sendable {
         guard let scriptURL = scriptURL ?? bundledScript else {
             throw PiRuntimeError.message("Agent runtime package resource is missing")
         }
-        worker = try PiRuntimeWorker(configurationJSON: configurationJSON, scriptURL: scriptURL, authorizeHTTPRequest: authorizeHTTPRequest, handler: handler)
+        worker = try PiRuntimeWorker(configurationJSON: configurationJSON, scriptURL: scriptURL, authorizeHTTPRequest: authorizeHTTPRequest, channel: channel,
+                                     handler: handler)
     }
 
     /// nil input continues a restored transcript. A new input contains { id, message: { role, content, timestamp } }.
@@ -97,6 +99,8 @@ private final class PiRuntimeWorker: @unchecked Sendable {
     private let handler: PiAgentRuntime.Handler
     private let allowedOrigin: String
     private let authorizeHTTPRequest: (@Sendable () async throws -> Void)?
+    private let channel: (any ModelRelayChannel)?
+    private let relayURL: URL?
     private let session: URLSession
     private let awaitsRelayHeaders: Bool
     private var context: JSContext?
@@ -110,9 +114,11 @@ private final class PiRuntimeWorker: @unchecked Sendable {
     private var suspended: [Int: URLSessionDataTask] = [:]
     private var timers: [Int: DispatchWorkItem] = [:]
 
-    init(configurationJSON: String, scriptURL: URL, authorizeHTTPRequest: (@Sendable () async throws -> Void)?, handler: @escaping PiAgentRuntime.Handler) throws {
+    init(configurationJSON: String, scriptURL: URL, authorizeHTTPRequest: (@Sendable () async throws -> Void)?, channel: (any ModelRelayChannel)?,
+         handler: @escaping PiAgentRuntime.Handler) throws {
         self.handler = handler
         self.authorizeHTTPRequest = authorizeHTTPRequest
+        self.channel = channel
         #if DEBUG
         // Physical-device development uses the configured LAN relay. Provider URLs still require HTTPS.
         let debugRelay = (try? JSONSerialization.jsonObject(with: Data(configurationJSON.utf8)) as? [String: Any])?["relay"] != nil
@@ -129,6 +135,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
         }
         allowedOrigin = origin(url)
         awaitsRelayHeaders = config["relay"] != nil
+        relayURL = ((config["relay"] as? [String: Any])?["url"] as? String).flatMap(URL.init(string:))
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
@@ -267,6 +274,9 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                 }
                 request.setValue(value, forHTTPHeaderField: name)
             }
+            if let channel, url == relayURL {
+                return startChannel(id, channel: channel, body: request.httpBody ?? Data(), address: address)
+            }
             let requestToSend = request
             let deadline = awaitsRelayHeaders ? ResponseDeadline() : nil
             let trace = NetworkDiagnostics.Request("chat.stream", request: requestToSend, operationID: currentRun?.id)
@@ -316,6 +326,35 @@ private final class PiRuntimeWorker: @unchecked Sendable {
             }
         } catch {
             notify("receiveHTTP", [id, "error", (try? jsonString(error.localizedDescription)) ?? "\"Invalid HTTP request\""])
+        }
+    }
+
+    private func startChannel(_ id: Int, channel: any ModelRelayChannel, body: Data, address: String) {
+        let trace = NetworkDiagnostics.Request("chat.stream", operationID: currentRun?.id)
+        requests[id] = Task { [weak self, authorizeHTTPRequest] in
+            await NetworkDiagnostics.shared.record(trace, phase: "started")
+            do {
+                try await authorizeHTTPRequest?()
+                try Task.checkCancellation()
+                let response = try await channel.open(body)
+                await NetworkDiagnostics.shared.record(trace, phase: "headers")
+                let type = response.status == 200 ? "text/event-stream" : "application/json"
+                try await self?.deliverHTTP(id, kind: "headers", json: jsonString(["status": response.status, "headers": ["content-type": type], "url": address]))
+                for try await chunk in response.chunks {
+                    for start in stride(from: 0, to: chunk.count, by: 16 * 1024) {
+                        try Task.checkCancellation()
+                        let piece = chunk[chunk.index(chunk.startIndex, offsetBy: start)..<chunk.index(chunk.startIndex, offsetBy: min(start + 16 * 1024, chunk.count))]
+                        try await self?.deliverHTTP(id, kind: "chunk", json: jsonString(Array(piece)))
+                    }
+                }
+                try await self?.deliverHTTP(id, kind: "end", json: "null")
+                await NetworkDiagnostics.shared.record(trace, phase: "completed")
+            } catch {
+                await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
+                let message = (error as? URLError).map { "\($0.localizedDescription) [transportError:\($0.code.rawValue)]" } ?? error.localizedDescription
+                try? await self?.deliverHTTP(id, kind: "error", json: (try? jsonString(message)) ?? "\"Network error\"")
+            }
+            self?.queue.async { [weak self] in self?.requests.removeValue(forKey: id) }
         }
     }
 
