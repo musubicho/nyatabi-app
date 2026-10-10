@@ -1,3 +1,4 @@
+import AgentClient
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -44,6 +45,7 @@ final class ChatViewController: UIViewController {
     private var acceptingProposal: EntityID?
     private var images: [EntityID: [BubblePhoto]] = [:]
     private var shownStatus: AgentStatus?
+    private var shownContinuing = false
     private let usage = ChatUsage()
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
@@ -424,6 +426,7 @@ final class ChatViewController: UIViewController {
             cell.contentConfiguration = UIHostingConfiguration {
                 FailedMessageView(segments: message.segments, error: message.error ?? String(localized: "Failed")) { [weak self] in
                     self?.withAIConsent { [weak self] in
+                        if message.error == "executionExpired" { self?.sendAgain(); return }
                         do { try self?.session.retry(message) }
                         catch {
                             let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: NetworkFailure.message(error), preferredStyle: .alert)
@@ -434,6 +437,19 @@ final class ChatViewController: UIViewController {
                 }
             }.margins(.vertical, 2)
         }
+        let execution = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
+            let boundary = try? JSONDecoder().decode(AgentExecutionBoundary.self, from: Data((message.payload ?? "").utf8))
+            let server = boundary?.location == "server"
+            let history = ["search_chat_history", "read_chat_history"].contains(boundary?.toolName ?? "")
+            cell.contentConfiguration = UIHostingConfiguration {
+                ExecutionLocationMessageView(server: server, history: history, continuing: session.isContinuing) { [weak self] in
+                    self?.withAIConsent { [weak self] in
+                        do { try self?.session.retry(message) }
+                        catch { Self.showContinueFailure(NetworkFailure.message(error)) }
+                    }
+                } onCancel: { [weak self] in self?.session.stop() }
+            }.margins(.vertical, 8)
+        }
         let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges, .booking: bookingConfigure()]
         // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
@@ -441,7 +457,7 @@ final class ChatViewController: UIViewController {
         }
         let memory = memoryCardRegistration()
         let cards = configures.mapValues { UICollectionView.CellRegistration(handler: $0) }
-            .merging([.compaction: divider, .memoryWritten: memory, .memoryUsed: memory]) { card, _ in card }
+            .merging([.executionLocation: execution, .compaction: divider, .memoryWritten: memory, .memoryUsed: memory]) { card, _ in card }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, item in
             let cell = dequeue(collectionView, indexPath, item)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
@@ -485,6 +501,10 @@ final class ChatViewController: UIViewController {
             guard let self else { return }
             composer.isStreaming = session.isStreaming
             usage.streamingChanged(session)
+            if shownContinuing != session.isContinuing {
+                shownContinuing = session.isContinuing
+                reconfigure(kind: .executionLocation)
+            }
             setNeedsUpdateProperties()
             refreshStatus()
         }
@@ -493,6 +513,7 @@ final class ChatViewController: UIViewController {
             self?.observe()
             if let self { usage.load(session) }
         }
+        session.onContinueFailure = { Self.showContinueFailure($0) }
         session.onRunError = { [weak self] message in
             let alert = UIAlertController(title: String(localized: "Couldn't save"), message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
@@ -794,6 +815,18 @@ final class ChatViewController: UIViewController {
         guard !snapshot.itemIdentifiers.isEmpty else { return }
         retainVisibleBottom()
         snapshot.reconfigureItems(snapshot.itemIdentifiers)
+        dataSource.apply(snapshot, animatingDifferences: false)
+    }
+
+    private static func showContinueFailure(_ message: String) {
+        Toast.show(String(localized: "Couldn’t continue this reply"), detail: message, style: .failure)
+    }
+
+    private func reconfigure(kind: MessageKind) {
+        var snapshot = dataSource.snapshot()
+        let items = snapshot.itemIdentifiers.filter { messages[$0.id]?.kind == kind }
+        guard !items.isEmpty else { return }
+        snapshot.reconfigureItems(items)
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 

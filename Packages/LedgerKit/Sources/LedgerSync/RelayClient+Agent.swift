@@ -31,6 +31,8 @@ public struct CloudCapsule: Sendable {
     public var status: String
     public var reason: String?
     public var ops: Data
+    public var generation: Int
+    public var boundary: AgentExecutionBoundary?
 }
 
 public struct CloudMemoryDetail: Decodable, Sendable {
@@ -78,12 +80,22 @@ extension RelayClient {
     public func capsule(sessionToken: String, runId: EntityID) async throws -> CloudCapsule? {
         do {
             let data = try await unwrapped("GET", "agent/capsules/\(runId.description)", body: nil, token: sessionToken)
-            let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
-            return CloudCapsule(status: object["status"] as? String ?? "failed", reason: object["reason"] as? String,
-                                ops: try JSONSerialization.data(withJSONObject: object["ops"] ?? []))
+            return try decodeCapsule(data)
         } catch RelayError.rejected(404, _) {
             return nil
         }
+    }
+
+    public func claimCapsule(sessionToken: String, runId: EntityID, deviceId: EntityID, generation: Int) async throws -> CloudCapsule {
+        let body = try JSONSerialization.data(withJSONObject: ["deviceId": deviceId.description, "generation": generation])
+        return try decodeCapsule(await unwrapped("POST", "agent/capsules/\(runId.description)/claim", body: body, token: sessionToken))
+    }
+
+    private func decodeCapsule(_ data: Data) throws -> CloudCapsule {
+        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        let boundary = try (object["boundary"] as? [String: Any]).map { try JSONDecoder().decode(AgentExecutionBoundary.self, from: JSONSerialization.data(withJSONObject: $0)) }
+        return CloudCapsule(status: object["status"] as? String ?? "failed", reason: object["reason"] as? String,
+                            ops: try JSONSerialization.data(withJSONObject: object["ops"] ?? []), generation: object["generation"] as? Int ?? 1, boundary: boundary)
     }
 
     public func dropCapsule(sessionToken: String, runId: EntityID) async throws {

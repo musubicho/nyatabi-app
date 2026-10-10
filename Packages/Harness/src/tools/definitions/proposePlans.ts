@@ -44,6 +44,7 @@ const plansInstructions = `When the user asks where to go, what to eat or what e
 
 export const proposePlansDefinition: ToolDefinition = {
   name: 'propose_plans',
+  execution: 'either',
   label: "行程卡片",
   description: 'Put 1 to 8 plans on one pending card; the user picks which to add. A plan without a date is an idea.',
   parameters: plansSchema,

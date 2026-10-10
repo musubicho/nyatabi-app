@@ -218,6 +218,7 @@ export function openCapsule(snapshot: CapsuleSnapshot): { store: CapsuleStore; r
   const data = snapshot.reader;
   const newest = [...data.references].sort((a, b) => b.createdAt - a.createdAt || (b.id < a.id ? -1 : 1));
   const reader: LedgerReader = {
+    chatHistory: async () => { throw new Error('Chat history can only be read on the originating device'); },
     ledgerFacts: async id => data.facts[id] ?? null,
     activeLedgers: async () => data.activeLedgers,
     ledger: async id => data.ledgers[id] ?? null,

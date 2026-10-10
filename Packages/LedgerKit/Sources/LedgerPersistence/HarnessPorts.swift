@@ -210,7 +210,7 @@ extension LedgerStore {
 }
 
 extension LedgerStore {
-    public func harnessSealContext(_ request: [String: Any]) throws {
+    public func harnessSealContext(_ request: [String: Any], replay: Bool = false) throws {
         guard let runId = request["runId"] as? String, let sessionId = request["sessionId"] as? String,
               let boundary = request["boundary"] as? String, let entries = request["entries"] as? [Any],
               let contributions = request["contributions"] as? [Any] else { throw AgentStoreError.invalidMessage }
@@ -219,8 +219,10 @@ extension LedgerStore {
         let contributionsJSON = try HarnessJSON.encode(AgentJSON.imageReferences(contributions))
         try writer.write { db in
             guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun }
-            guard try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM contextRequest WHERE runId = ? AND boundary = ?", arguments: [runId, boundary]) == 0 else {
-                throw AgentStoreError.identityConflict
+            if let existing = try Row.fetchOne(db, sql: "SELECT snapshot,contributions,sessionId FROM contextRequest WHERE runId=? AND boundary=?", arguments: [runId,boundary]) {
+                guard replay, existing["snapshot"] as String == snapshot, existing["contributions"] as String == contributionsJSON,
+                      (existing["sessionId"] as EntityID).description == sessionId else { throw AgentStoreError.identityConflict }
+                return
             }
             let latest = try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId = ?", arguments: [sessionId])
             guard latest == expected else { throw AgentStoreError.staleRun }
@@ -321,6 +323,7 @@ extension LedgerStore {
         case ("reader", "conversation"): orNull(try harnessConversation(id: string(0)))
         case ("reader", "pendingReceiptIds"): try harnessPendingReceiptIds(conversationId: string(0))
         case ("reader", "receipt"): orNull(try harnessReceipt(id: string(0), conversationId: string(1), ledgerId: string(2)))
+        case ("reader", "chatHistory"): try harnessChatHistory(runId: string(0), operation: string(1), arguments: object(2))
         case ("reader", "referenceMessages"): try harnessReferenceMessages(conversationId: string(0), until: string(1), before: optional(2),
                                                                            limit: (args.count > 3 ? args[3] as? Int : nil) ?? 20)
         case ("reader", "proposalCards"): try harnessProposalCards(conversationId: string(0))

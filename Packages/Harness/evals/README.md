@@ -22,7 +22,8 @@
 | `delta-accuracy.ts` | Whether list sections sent as changes (`<added>`/`<removed>`) stay accurate over 60 turns, against full resends and periodic full copies | `node evals/delta-accuracy.ts <arm> <seed> <out.json>` → `results/<date>-delta-accuracy-60*/`; arms: `delta` (current code), `changes-only`, `full`, `cp` (`CP_N`, `CP_KB`) |
 | `compaction.ts` | Append-only compaction on a live model: prefix reuse, cache hits, summary quality, recall after compaction | `node evals/compaction.ts <out.json>` → `results/<date>-compaction/` |
 | `thinking-cache.ts` | Whether switching DeepSeek thinking on/off between two requests breaks the prefix cache | `node evals/thinking-cache.ts <out.json>` → `results/<date>-thinking-cache/` |
-| `reference-tool.ts` | The model reads back the home chat with `read_reference_conversation` when the excerpt lacks a fact | `node evals/reference-tool.ts [out.json]` → `results/<date>-smoke/` |
+| `history-retrieval.ts` | Summary omits a corrected deposit; real model searches and reads original text in home/ledger/trip, with server-to-client continuation (zh/ja/en, 3 cases) | `node --env-file=evals/.env evals/history-retrieval.ts evals/results/2026-10-10-history-retrieval-multiturn` |
+| `reference-tool.ts` | The model searches and reads the origin home chat with `search_chat_history` / `read_chat_history` when the excerpt lacks a fact | `node evals/reference-tool.ts [out.json]` → `results/<date>-smoke/` |
 | `plan-places.ts` | Trip plan cards carry a mappable place: new plans in en/zh/ja need `place.name` + `place.area`, "attach places" uses `relocate` with the city and no `edit_note`, naming the hotel fills the existing stay with `booking.place` and no invented payment (5 cases) | `node --env-file=evals/.env evals/plan-places.ts [out.json]` → `results/2026-10-04-plan-places/` |
 | `plan-changes.ts` | One message that moves one plan and cancels another becomes one `propose_plan_changes` card; also counts 「这个账本」 in the reply (a trip, so expected 0) | `node evals/plan-changes.ts [out.json]` → `results/<date>-smoke/` |
 | `expense-plan.ts` | Trip expense cards link the right plan: 12 sentences on a 5-day Okinawa trip with 12 plans (an idea, a canceled plan, two 午饭) — time inside a plan, merchant at the plan's place, minibar to lodging, prepaid tour, same title needing `plan_date`, convenience stores, idea and canceled. A prepaid sample also counts when it yields an accepted `propose_booking` with the right `plan` and a `payment` (07). Pass: ≥ 10/12 correct, 0 wrong links | `node evals/expense-plan.ts [out.json]` → `results/<date>-expense-plan/` |
@@ -235,3 +236,11 @@ Decision: stay on deepseek-flash. Write-up: [docs/technical/2026-10-08-haiku55-v
 - [Share intent](results/2026-10-10-share-intent/summary.md): jev-latest 25/25 (place 8/8, booking 7/7, expense 5/5, other 5/5), no fallbacks and no wrong cards; lowest confidence 0.89, median 258 ms. Synthetic page summaries, not live fetches.
 - [PDF gate](results/2026-10-10-share-pdf-gate/summary.md): three real bank PDFs plus rasterized copies, 6/6 routed correctly after lowering the OCR key match from 0.8 to 0.5 (good text layers matched 73–79%, scans 0%; 0.8 sent all three good PDFs to the image path).
 - [Wrapped place attachments](results/2026-10-10-place-attachments-wrapped/summary.md): deepseek-flash 6/6 with attachment blocks inside `<attachment>…</attachment>`; same as the 2026-10-09 final run.
+
+## Chat history retrieval — 2026-10-10
+
+- [Origin excerpt regression](results/2026-10-10-history-retrieval/summary.md): peanut allergy recovered with the new scoped search.
+- [Summary omission and execution handoff](results/2026-10-10-history-retrieval-multiturn/summary.md): 3/3 scenes recover the correction after a client boundary.
+- [Compaction references](results/2026-10-10-compaction-references/summary.md): validated Message references retained (references removed later the same day); transient location excluded.
+- [Retrieval without references](results/2026-10-10-history-retrieval-no-references/summary.md): 3/3 scenes still recover the correction after `[message:ID]` references were removed.
+- [Compaction without references](results/2026-10-10-compaction-no-references/summary.md): same facts kept by time and keyword; no references; transient location excluded.

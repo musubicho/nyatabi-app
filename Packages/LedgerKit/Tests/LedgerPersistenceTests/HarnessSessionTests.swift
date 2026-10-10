@@ -277,3 +277,32 @@ actor EventLog {
         if case .compaction(let started) = event { compactions.append(started) }
     }
 }
+
+@Test func historyToolsRunThroughJavaScriptCoreAndTheNativeReader() async throws {
+    let store = try LedgerStore.inMemory()
+    let conversation = try store.openConversation(scope: .home).id
+    let original = Message(id: EntityID(), conversationId: conversation, role: .user, text: "Momiji deposit: 3200 JPY, Alice paid.", status: .complete,
+                           createdAt: Date(timeIntervalSince1970: 1), updatedAt: Date(timeIntervalSince1970: 1))
+    try await store.writer.write { try original.insert($0) }
+    let prepared = try store.beginAgentRun(conversationId: conversation, text: "Find the original deposit correction")
+    let server = try ScriptedModelServer(replies: [
+        ScriptedModelServer.toolCall("search_chat_history", #"{"queries":["Momiji deposit"]}"#),
+        ScriptedModelServer.toolCall("read_chat_history", #"{"anchor_message_id":"\#(original.id.description)","before":0,"after":0}"#),
+        ScriptedModelServer.say("Alice paid 3200 JPY."),
+    ])
+    let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!)
+    let session = try HarnessSession(model: model, apiKey: "test-key", ports: { target, method, arguments in
+        try store.harnessCall(target: target, method: method, arguments: arguments)
+    }, onEvent: { _ in })
+    let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
+                                           scope: .home(defaultTargetId: nil), recover: false, environment: HarnessEnvironment(actorId: store.actorId.description))
+    #expect(result == .complete)
+    let messages = try store.agentTranscript(conversationId: conversation).map { try AgentJSON.object($0.payload) }
+    let results = messages.filter { $0["role"] as? String == "toolResult" }
+    #expect(results.count == 2)
+    #expect(results.allSatisfy { $0["isError"] as? Bool == false })
+    #expect(try AgentJSON.text(#require(results.last)).contains(original.id.description))
+    #expect(try AgentJSON.text(#require(results.last)).contains(original.text))
+    try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
+    await session.close()
+}

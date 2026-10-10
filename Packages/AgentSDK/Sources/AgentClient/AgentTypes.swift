@@ -224,7 +224,14 @@ public struct AgentTool: Sendable {
         }
     }
 }
-public enum AgentRunResult: Sendable, Equatable { case complete, aborted, failed(String) }
+public struct AgentExecutionBoundary: Codable, Sendable, Equatable {
+    public let location: String
+    public let runId: String
+    public let messageId: String
+    public let toolCallId: String
+    public let toolName: String
+}
+public enum AgentRunResult: Sendable, Equatable { case complete, aborted, failed(String), requiresExecutionLocation(AgentExecutionBoundary) }
 public struct AgentEvent: Sendable {
     public enum Kind: Sendable {
         case messageStarted(AgentEntry), messageEnded(AgentEntry)

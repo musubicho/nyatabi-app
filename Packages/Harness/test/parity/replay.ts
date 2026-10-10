@@ -13,7 +13,7 @@ export function replayReader(ports: Record<string, any>): LedgerReader {
     conversation: async id => ports.conversations[id] ?? null,
     pendingReceiptIds: async id => ports.pendingReceiptIds[id] ?? [],
     receipt: async (receiptId, conversationId, ledgerId) => need(ports.receipts, `${receiptId}|${conversationId}|${ledgerId}`, 'receipt') ?? null,
-    referenceMessages: async (conversationId, until) => need(ports.referenceMessages, `${conversationId}|${until}`, 'reference'),
+    chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async (conversationId, until) => need(ports.referenceMessages, `${conversationId}|${until}`, 'reference'),
     proposalCards: async id => ports.proposalCards[id] ?? [],
   };
 }

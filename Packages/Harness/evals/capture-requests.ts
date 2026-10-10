@@ -49,7 +49,7 @@ const reader: LedgerReader = {
   conversation: async id => (id === 'H1' ? { id, scope: 'home', ledgerId: null, referenceConversationId: null, referenceUntil: null }
     : { id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: 'H1', referenceUntil: '2026-10-01 00:00:00.000' }),
   pendingReceiptIds: async () => receipts, receipt: async () => ({ expenseId: null }),
-  referenceMessages: async (_c, _u, before, limit) => {
+  chatHistory: async () => ({ messages: homeChat.map(m => ({ ...m, message_id: m.id, source: 'text' })) }), referenceMessages: async (_c, _u, before, limit) => {
     const start = before == null ? 0 : homeChat.findIndex(m => m.id === before) + 1;
     return homeChat.slice(start, start + limit);
   },
@@ -82,7 +82,7 @@ receipts = []; facts.expenses.push(spend('E4', '居酒屋', 8600, 'U1', '2027-01
 cards = [...cards, { id: 'toolu_9', kind: 'proposal', targetLedgerName: null, state: 'accepted', payload: JSON.stringify({ merchant: '居酒屋', amount: '8600', currency: 'JPY' }) }];
 await turn('T4b', '谢谢', '2027-01-10T19:35:00', [[{ type: 'text', text: '不客气。' }]]);
 await turn('T5', 'What did we spend today?', '2027-01-10T21:00:00', [[{ type: 'text', text: 'Today: 2980 JPY at Ichiran and 8600 JPY at the izakaya.' }]], { locale: 'en-US' });
-await turn('T6', '明天午饭有什么要注意的？', '2027-01-10T21:10:00', [[{ type: 'text', text: '我先看一下建账时的对话。' }, { type: 'tool', name: 'read_reference_conversation', input: { limit: 20 } }], [{ type: 'text', text: '小周对花生过敏，明天午饭避开ジーマーミ豆腐这类花生做的菜。' }]], { locale: 'en-US' });
+await turn('T6', '明天午饭有什么要注意的？', '2027-01-10T21:10:00', [[{ type: 'text', text: '我先看一下建账时的对话。' }, { type: 'tool', name: 'read_chat_history', input: { scope: 'origin', anchor_message_id: 'm3' } }], [{ type: 'text', text: '小周对花生过敏，明天午饭避开ジーマーミ豆腐这类花生做的菜。' }]], { locale: 'en-US' });
 const last = store.transcript.findLast(e => e.message.role === 'assistant')!;
 (last.message as any).usage = { input: 1, cacheRead: 0, cacheWrite: 0, output: 1, request: { input: 1000, cacheRead: 170_000, cacheWrite: 0 } };
 await turn('T7', 'OK, what time should we leave tomorrow?', '2027-01-10T21:30:00', [[{ type: 'text', text: '<summary>2027-01-10 Sun 12:10 用户报午饭一兰拉面 2980 JPY 由小明付，建了卡片 toolu_1。15:00 阿杰晚上加入，晚饭算他一份。19:30 用户拍了居酒屋小票，按小票建了卡片 toolu_9（8600 JPY）。</summary>' }], [{ type: 'text', text: 'Leave around 9:00 to reach Kouri Island before the crowds.' }]], { locale: 'en-US' });

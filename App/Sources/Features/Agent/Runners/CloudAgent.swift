@@ -36,6 +36,7 @@ final class CloudAgent {
         if relay.isSandbox { throw RelayError.sandbox }
         guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
         let config = try await relay.agentConfig(sessionToken: token)
+        try store.requireExecutionModel(runId: runId, model: config.model)
         if let conversation = try store.chatConversationKey(conversationId: conversationId) {
             try await AppServices.chat.prepareTurn(conversation: conversation, turnId: turnId)
         }
@@ -56,6 +57,8 @@ final class CloudAgent {
         case .home(let target): ["kind": "home", "ledgerId": NSNull(), "defaultTargetId": target ?? NSNull()]
         }
         let body = try JSONSerialization.data(withJSONObject: [
+            "model": try JSONSerialization.jsonObject(with: store.executionModel(runId: run.id) ?? Data("null".utf8)),
+            "generation": try store.executionGeneration(runId: run.id),
             "runId": run.id.description, "turnId": run.userMessageId.description, "conversationId": run.conversationId.description,
             "deviceId": store.actorId.description, "env": environment, "scope": scope, "snapshot": JSONSerialization.jsonObject(with: snapshot),
         ])

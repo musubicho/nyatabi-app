@@ -37,6 +37,7 @@ const planChangesInstructions = `Combine requested changes into one card. reloca
 
 export const proposePlanChangesDefinition: ToolDefinition = {
   name: 'propose_plan_changes',
+  execution: 'either',
   label: "改行程卡片",
   description: 'Put 1 to 8 changes to existing plans on one pending card; the user picks which to apply.',
   parameters: planChangesSchema,

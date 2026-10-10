@@ -59,6 +59,7 @@ enum AppServices {
             if !DeveloperMode.isEnabled { try? store.clearUsage() }
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-debug-seed") { try DebugSeed.seedIfEmpty(store) }
+            if let note = UserDefaults.standard.string(forKey: "debug-seed-history") { try DebugSeedHistory.seed(store, text: note) }
             if ProcessInfo.processInfo.arguments.contains("-debug-seed-live") {
                 let proExpiresAt = try store.writer.read { try Date.fetchOne($0, sql: "SELECT proExpiresAt FROM billingAccess WHERE id = 1") }
                 try store.setBillingAccess(proExpiresAt: .distantFuture)
@@ -67,6 +68,7 @@ enum AppServices {
             }
             #endif
             recovery.withLock { $0 = false }
+            Task.detached(priority: .utility) { try? store.prepareChatHistoryText() }
             return store
         } catch {
             // Keep unreadable files untouched and expose only the backup recovery screen.

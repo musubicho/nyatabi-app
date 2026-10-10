@@ -7,7 +7,7 @@ import { model, requireKey, save } from './support.ts';
 // All coordinates and candidates are synthetic; never record the device's real GPS in eval artifacts.
 const reader: HarnessHost['reader'] = { ledgerFacts: async () => null, activeLedgers: async () => [], ledger: async () => null,
   profile: async () => null, conversation: async () => null, pendingReceiptIds: async () => [], receipt: async () => null,
-  referenceMessages: async () => [], proposalCards: async () => [] };
+  chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [] };
 const snapshot = (name: string, latitude = 1.3, accuracyM = 60): UserLocation => {
   const now = Date.now();
   return { status: 'available', latitude, longitude: 103.85, accuracyM, capturedAt: now, radiusM: 1000, fetchedAt: now,

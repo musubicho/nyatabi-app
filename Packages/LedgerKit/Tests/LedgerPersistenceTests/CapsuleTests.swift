@@ -1,3 +1,4 @@
+import AgentClient
 import Foundation
 import GRDB
 import LedgerDomain
@@ -134,4 +135,33 @@ private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: St
     let prepared = try started(store, try store.openConversation(scope: .home).id, "hi")
     let facts = try #require((try object(store.handOff(runId: prepared.run.id))["reader"] as? [String: Any])?["facts"] as? [String: Any])
     #expect(Set(facts.keys) == [kyoto.id.description, osaka.id.description])
+}
+
+@Test func claimedCapsuleKeepsPendingCallAcrossRepeatedReplayAndRestart() throws {
+    let store = try LedgerStore.inMemory()
+    let conversation = try store.openConversation(scope: .home).id
+    let prepared = try started(store, conversation, "Find earlier messages")
+    let runId = prepared.run.id
+    _ = try store.handOff(runId: runId)
+    let boundary = try JSONDecoder().decode(AgentExecutionBoundary.self, from: Data(try json([
+        "location": "client", "runId": runId.description, "messageId": runId.description + ":1", "toolCallId": "history", "toolName": "search_chat_history",
+    ]).utf8))
+    try store.pauseAgentRun(boundary, generation: 1)
+    try store.writer.write { try LedgerStore.failInterruptedStreams($0) }
+    #expect(try store.pausedAgentRun(conversationId: conversation)?.id == runId)
+    let ops: [[String: Any]] = [["op": "checkpoint", "id": runId.description + ":1",
+                               "payload": try reply("I'll check the original.", call: ("history", "search_chat_history", ["queries": ["hotel"]]))]]
+    for _ in 0..<2 { try store.replayCapsule(runId: runId, ops: JSONSerialization.data(withJSONObject: ops), status: "claimed", reason: nil) }
+    #expect(try store.writer.read { try Message.filter(Column("agentMessageId") == runId.description + ":1").fetchAll($0).map(\.text) } == ["I'll check the original."])
+    #expect(try store.handedOffRuns().count == 1)
+    let resumed = try store.resumeExecutionRun(runId: runId, generation: 2)
+    #expect(resumed.run.id == runId)
+    #expect(try store.handedOffRuns().isEmpty)
+    #expect(try store.pausedAgentRun(conversationId: conversation) == nil)
+    #expect(throws: AgentStoreError.cannotResume) { try store.resumeExecutionRun(runId: runId, generation: 2) }
+    let next = try object(store.handOff(runId: runId))
+    let assistant = (next["transcript"] as? [[String: Any]])?.first { $0["id"] as? String == runId.description + ":1" }
+    #expect(assistant != nil)
+    try store.finishAgentRun(conversationId: conversation, runId: runId, status: .aborted)
+    #expect(throws: AgentStoreError.staleRun) { try store.pauseAgentRun(boundary, generation: 3) }
 }

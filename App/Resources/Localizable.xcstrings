@@ -6523,6 +6523,22 @@
         }
       }
     },
+    "Continuing": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続行中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在继续"
+          }
+        }
+      }
+    },
     "Convert to Ledger": {
       "localizations": {
         "ja": {
@@ -7343,6 +7359,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能更新地点"
+          }
+        }
+      }
+    },
+    "Couldn’t continue this reply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信を続けられませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法继续这条回复"
           }
         }
       }
@@ -8887,6 +8919,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "前几天日均 %@"
+          }
+        }
+      }
+    },
+    "Earlier messages are stored only on this iPhone, so the cloud can’t search them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "履歴メッセージはこの iPhone にだけ保存されているため、クラウドでは検索できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史消息只存在这台 iPhone 上，云端搜不到。"
           }
         }
       }
@@ -16491,6 +16539,54 @@
         }
       }
     },
+    "Paused reply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中の返信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停的回复"
+          }
+        }
+      }
+    },
+    "Paused: needs the cloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中：クラウドが必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停：需要云端"
+          }
+        }
+      }
+    },
+    "Paused: needs this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中：この iPhone が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停：需要这台 iPhone"
+          }
+        }
+      }
+    },
     "Payment Method": {
       "localizations": {
         "ja": {
@@ -17787,6 +17883,22 @@
         }
       }
     },
+    "Reading earlier messages…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "履歴メッセージを読んでいます…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取历史消息…"
+          }
+        }
+      }
+    },
     "Reading expense details…": {
       "localizations": {
         "ja": {
@@ -17799,22 +17911,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取费用明细…"
-          }
-        }
-      }
-    },
-    "Reading the home chat…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ホームのチャットを確認しています…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在翻首页对话…"
           }
         }
       }
@@ -18921,6 +19017,22 @@
         }
       }
     },
+    "Reply expired": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信の期限が切れました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复已过期"
+          }
+        }
+      }
+    },
     "Reply interrupted": {
       "localizations": {
         "ja": {
@@ -20003,6 +20115,38 @@
         }
       }
     },
+    "Searching earlier messages for “%@”…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "履歴メッセージから「%@」を検索しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在历史消息里搜索「%@」…"
+          }
+        }
+      }
+    },
+    "Searching earlier messages…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "履歴メッセージを検索しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在搜索历史消息…"
+          }
+        }
+      }
+    },
     "Searching expenses…": {
       "localizations": {
         "ja": {
@@ -20191,6 +20335,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发送邀请链接"
+          }
+        }
+      }
+    },
+    "Send again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新发送"
           }
         }
       }
@@ -22925,6 +23085,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "线条匀速延伸"
+          }
+        }
+      }
+    },
+    "The next step can only run on this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次のステップはこの iPhone でしか実行できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一步只能在这台 iPhone 上完成。"
+          }
+        }
+      }
+    },
+    "The next step runs on Nyatabi’s server. Continuing sends this conversation there.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次のステップは Nyatabi のサーバーで実行されます。続けると、この会話がサーバーに送信されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一步要在 Nyatabi 服务器上完成，继续会把这段对话发送过去。"
           }
         }
       }
@@ -26905,6 +27097,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "未选择"
+          }
+        }
+      }
+    },
+    "pausedReply.continue": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Continue"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続ける"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
+    "pausedReply.stop": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Stop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
           }
         }
       }

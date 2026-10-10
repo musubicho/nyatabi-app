@@ -244,6 +244,9 @@ extension LedgerStore {
                            arguments: [status.rawValue, error, Date(), runId.description])
             try db.execute(sql: "UPDATE message SET status = 'failed', error = ?, updatedAt = ? WHERE agentRunId = ? AND status = 'streaming'",
                            arguments: [error ?? (status == .aborted ? "aborted" : "interrupted"), Date(), runId.description])
+            try db.execute(sql: "DELETE FROM chatHistoryCursor WHERE runId = ?", arguments: [runId.description])
+            try db.execute(sql: "UPDATE agentExecutionState SET boundary = NULL WHERE runId = ?", arguments: [runId.description])
+            try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND kind = 'executionLocation'", arguments: [runId.description])
             if status != .complete {
                 try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "aborted" : "failed"))
             }
@@ -251,7 +254,7 @@ extension LedgerStore {
     }
 
     static func interruptRunningAgents(_ db: Database) throws {
-        let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local') AND id NOT IN (SELECT runId FROM agentCapsule)"
+        let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local') AND id NOT IN (SELECT runId FROM agentCapsule) AND id NOT IN (SELECT runId FROM agentExecutionState WHERE boundary IS NOT NULL)"
         let runs = try AgentRunRecord.fetchAll(db, sql: "SELECT * FROM agentRun WHERE \(local)")
         try db.execute(sql: "UPDATE agentRun SET status = 'interrupted', error = 'interrupted', updatedAt = ? WHERE \(local)", arguments: [Date()])
         for run in runs { try ensureFailureMessage(db, run, error: "interrupted") }
@@ -367,7 +370,7 @@ extension LedgerStore {
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
-    public static let readTools: Set<String> = ["read_reference_conversation", "get_current_location", "query_expenses", "get_expense", "calculate"]
+    public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "query_expenses", "get_expense", "calculate"]
 
     enum ProposalOutcome {
         case accepted(MessageKind, targetLedgerId: EntityID?)

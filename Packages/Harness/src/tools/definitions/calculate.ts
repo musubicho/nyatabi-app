@@ -2,6 +2,7 @@ import type { ToolDefinition } from './types.ts';
 
 export const calculateDefinition: ToolDefinition = {
   name: 'calculate',
+  execution: 'either',
   label: 'Calculate',
   description: 'Evaluate a decimal arithmetic expression with exact final rounding.',
   parameters: {

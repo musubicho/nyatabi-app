@@ -56,6 +56,7 @@ export interface ProposalCard {
 }
 
 export interface LedgerReader {
+  chatHistory(runId: string, operation: 'search' | 'read', arguments_: Record<string, unknown>): Promise<Record<string, unknown>>;
   ledgerFacts(ledgerId: string): Promise<LedgerFacts | null>;
   activeLedgers(): Promise<Row[]>;
   ledger(ledgerId: string): Promise<Row | null>;

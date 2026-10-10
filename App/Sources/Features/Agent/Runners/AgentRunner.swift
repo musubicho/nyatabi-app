@@ -8,14 +8,18 @@ enum AgentStatus: Equatable {
     case working(String)
     case drafting(Message)
 
-    static func tool(_ name: String) -> AgentStatus {
+    static func tool(_ name: String, arguments: AgentValue? = nil) -> AgentStatus {
+        if name == "search_chat_history", let terms = searchTerms(arguments) {
+            return .working(String(localized: "Searching earlier messages for “\(terms)”…"))
+        }
         let text = switch name {
         case "propose_ledger": String(localized: "Preparing the new trip…")
         case "propose_repayment": String(localized: "Preparing the repayment…")
         case "propose_plans": String(localized: "Planning the itinerary…")
         case "propose_plan_changes": String(localized: "Updating the plans…")
         case "propose_booking": String(localized: "Preparing the booking…")
-        case "read_reference_conversation": String(localized: "Reading the home chat…")
+        case "search_chat_history": String(localized: "Searching earlier messages…")
+        case "read_chat_history": String(localized: "Reading earlier messages…")
         case "get_current_location": String(localized: "Finding nearby places…")
         case "query_expenses": String(localized: "Searching expenses…")
         case "get_expense": String(localized: "Reading expense details…")
@@ -24,12 +28,24 @@ enum AgentStatus: Equatable {
         }
         return .working(text)
     }
+
+    private static func searchTerms(_ arguments: AgentValue?) -> String? {
+        guard case .array(let values)? = arguments?["queries"] else { return nil }
+        let queries = values.compactMap { value -> String? in
+            guard case .string(let query) = value else { return nil }
+            let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : String(trimmed.prefix(30))
+        }
+        guard !queries.isEmpty else { return nil }
+        return queries.prefix(3).formatted(.list(type: .or))
+    }
 }
 
 @MainActor
 protocol AgentRunner: AnyObject {
     var conversation: Conversation { get }
     var isRunning: Bool { get }
+    var isContinuing: Bool { get }
     var status: AgentStatus? { get }
     var defaultTargetId: EntityID? { get set }
     var onChange: (() -> Void)? { get set }
@@ -50,6 +66,7 @@ protocol AgentRunner: AnyObject {
 }
 
 extension AgentRunner {
+    var isContinuing: Bool { false }
     func shutdown() async { stop() }
     func resume() {}
     func syncCards() async {}

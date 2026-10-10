@@ -26,7 +26,7 @@ async function run(index: number) {
     reader: {
       ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
       conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-      pendingReceiptIds: async () => ['4242'], receipt: async () => ({ expenseId: null }), referenceMessages: async () => [], proposalCards: async () => [],
+      pendingReceiptIds: async () => ['4242'], receipt: async () => ({ expenseId: null }), chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
     },
   }, { runId: `R${index}`, conversationId: 'C1', scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, apiKey: requireKey(),
     env: { now: Date.parse('2026-10-07T00:15:00+08:00'), locale: 'zh-CN', timeZone: 'Asia/Shanghai', actorId: 'A1' }, recover: false, model });

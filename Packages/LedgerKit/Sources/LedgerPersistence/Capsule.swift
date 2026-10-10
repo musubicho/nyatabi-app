@@ -23,18 +23,19 @@ extension LedgerStore {
         let state = try writer.read { db -> (run: AgentRunRecord, store: [String: Any]) in
             guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.status == .running else { throw AgentStoreError.staleRun }
             let conversation = run.conversationId.description
-            let sessions = try Row.fetchAll(db, sql: "SELECT * FROM contextSession WHERE conversationId = ? ORDER BY rowid", arguments: [conversation])
+            let sessions = try Row.fetchAll(db, sql: "SELECT * FROM contextSession WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1", arguments: [conversation])
             let covered: Int = sessions.last?["coveredSequence"] ?? 0
             let inline = { (message: [String: Any], images: Bool) in try Self.modelMessage(db, directory, message, inlineImages: images) }
-            let transcript = try Self.contextEntries(Self.transcript(db, run.conversationId)).map { entry -> [String: Any] in
+            let transcript = try Self.contextEntries(Self.transcript(db, run.conversationId)).filter { $0.sequence > covered }.map { entry -> [String: Any] in
                 ["id": entry.id, "sequence": entry.sequence, "runId": orNull(entry.runId?.description), "source": orNull(entry.sourceMessageId),
                  "message": try inline(AgentJSON.object(entry.payload), entry.sequence > covered)]
             }
             let requests = try Row.fetchAll(db, sql: """
                 SELECT q.* FROM contextRequest q JOIN contextSession s ON s.id = q.sessionId WHERE s.conversationId = ?
+                  AND s.id = (SELECT id FROM contextSession WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1)
                   AND (q.id IN (SELECT MAX(id) FROM contextRequest GROUP BY sessionId) OR q.runId IN (SELECT id FROM agentRun WHERE userMessageId = ?))
                 ORDER BY q.id
-                """, arguments: [conversation, run.userMessageId.description]).map { row -> [String: Any] in
+                """, arguments: [conversation, conversation, run.userMessageId.description]).map { row -> [String: Any] in
                 let snapshot = try AgentJSON.object(row["snapshot"])
                 let entries = try (snapshot["entries"] as? [[String: Any]] ?? []).map { entry in
                     var entry = entry
@@ -92,9 +93,9 @@ extension LedgerStore {
             references = try writer.read { db in
                 try Row.fetchAll(db, sql: """
                     SELECT CAST(id AS TEXT) AS id, role, text, createdAt FROM message
-                    WHERE conversationId = ? AND status = 'complete' AND kind = 'text' AND createdAt < (SELECT referenceUntil FROM conversation WHERE id = ?) AND text != ''
+                    WHERE conversationId = ? AND status = 'complete' AND kind = 'text' AND createdAt < (SELECT referenceUntil FROM conversation WHERE id = ?) AND text != '' ORDER BY createdAt DESC,id DESC LIMIT 20
                     """, arguments: [reference, id]).map { row in
-                    ["id": row["id"] as String, "role": row["role"] as String, "text": row["text"] as String, "createdAt": HarnessJSON.milliseconds(row["createdAt"])]
+                    ["id": row["id"] as String, "role": row["role"] as String, "text": String((row["text"] as String).suffix(1500)), "createdAt": HarnessJSON.milliseconds(row["createdAt"])]
                 }
             }
         }
@@ -109,11 +110,12 @@ extension LedgerStore {
         guard let run = try writer.read({ try AgentRunRecord.fetchOne($0, sql: "SELECT r.* FROM agentRun r JOIN agentCapsule c ON c.runId = r.id WHERE r.id = ?",
                                                                       arguments: [runId.description]) }) else { return }
         do {
-            for op in try JSONSerialization.jsonObject(with: ops) as? [[String: Any]] ?? [] {
+            guard let operations = try JSONSerialization.jsonObject(with: ops) as? [[String: Any]] else { throw AgentStoreError.invalidMessage }
+            for op in operations {
                 switch op["op"] as? String {
                 case "sealContext":
                     guard let request = op["request"] as? [String: Any] else { throw AgentStoreError.invalidMessage }
-                    try harnessSealContext(request)
+                    try harnessSealContext(request, replay: true)
                 case "checkpoint":
                     guard let id = op["id"] as? String, let payload = op["payload"] as? String else { throw AgentStoreError.invalidMessage }
                     try checkpointAgentMessage(conversationId: run.conversationId, runId: run.id, id: id, payload: payload)
@@ -123,9 +125,11 @@ extension LedgerStore {
                 default: throw AgentStoreError.invalidMessage
                 }
             }
+            if status == "claimed" { return }
             let final: AgentRunStatus = status == "complete" ? .complete : status == "aborted" ? .aborted : .failed
             try finishAgentRun(conversationId: run.conversationId, runId: run.id, status: final, error: final == .complete ? nil : reason ?? status)
         } catch {
+            if status == "claimed" { throw error }
             try? finishAgentRun(conversationId: run.conversationId, runId: run.id, status: .failed, error: error.localizedDescription)
         }
         try writer.write { try $0.execute(sql: "DELETE FROM agentCapsule WHERE runId = ?", arguments: [runId.description]) }

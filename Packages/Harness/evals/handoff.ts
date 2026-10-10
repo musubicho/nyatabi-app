@@ -12,7 +12,7 @@ const reader: LedgerReader = {
   ledgerFacts: async () => ({ ledger: { id: 'L1', name: 'Kyoto', defaultCurrency: 'JPY', settlementCurrency: 'JPY', note, deletedAt: null, archivedAt: null, startsOn: null, endsOn: null },
     exchangeRates: [], participants: [{ id: 'P1', name: 'Alice', deletedAt: null }], members: [{ participantId: 'P1', actorId: 'A1' }], places: [], expenses: [], transfers: [], plans: [] }),
   conversation: async () => ({ id: 'C1', scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-  pendingReceiptIds: async () => [], receipt: async () => null, referenceMessages: async () => [], proposalCards: async () => [],
+  pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
 };
 const requests: unknown[] = [], events: unknown[] = [];
 const host: HarnessHost = { store, reader, fetch: async (url, init) => { requests.push(JSON.parse(String(init?.body))); return fetch(url, init); }, emit: event => { events.push(event); } };

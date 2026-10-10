@@ -8,7 +8,7 @@ import { validateTool } from '../src/tools/validate.ts';
 const reader: LedgerReader = {
   ledgerFacts: async () => null, activeLedgers: async () => [], ledger: async () => null, profile: async () => ({ displayName: '小明' }),
   conversation: async id => ({ id, scope: 'home', ledgerId: null, referenceConversationId: null, referenceUntil: null }),
-  pendingReceiptIds: async () => [], receipt: async () => null, referenceMessages: async () => [], proposalCards: async () => [],
+  pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
 };
 const env = { now: Date.parse('2026-09-30T12:00:00+08:00'), locale: 'en-US', timeZone: 'Asia/Shanghai', actorId: 'A1' };
 const trip = (extra: Record<string, unknown> = {}) => ({
@@ -43,7 +43,7 @@ test('stays need trip dates, an area, a checkout after check-in, the trip range 
 });
 
 test('the home chat only starts trips and ledgers, it no longer records expenses', async () => {
-  assert.deepEqual(toolDefinitions('home').map(t => t.name), ['get_current_location', 'propose_ledger', 'calculate']);
+  assert.deepEqual(toolDefinitions('home').map(t => t.name), ['get_current_location', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
   const { homeText } = await import('../src/ledger/context.ts');
   const text = await homeText(reader, env);
   assert.doesNotMatch(text, /propose_expense|默认记到/);

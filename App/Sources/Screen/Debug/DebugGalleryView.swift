@@ -1,3 +1,4 @@
+import AgentClient
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -73,6 +74,11 @@ struct DebugGalleryView: View {
                 }
             }
         case .chat:
+            Section("Paused reply") {
+                ExecutionLocationMessageView(server: false, onContinue: {}, onCancel: {})
+                ExecutionLocationMessageView(server: false, history: false, continuing: true, onContinue: {}, onCancel: {})
+                ExecutionLocationMessageView(server: true, onContinue: {}, onCancel: {})
+            }
             Section("User") {
                 UserBubbleView(text: "晚饭 9700 日元，百合付的，四人分")
                 UserBubbleView(text: "短")
@@ -89,11 +95,13 @@ struct DebugGalleryView: View {
                 FailedMessageView(segments: [], error: "HTTP 401: invalid api key", onRetry: {})
                 FailedMessageView(segments: ["已经输出的一部分内容……"], error: "已停止", onRetry: {})
                 FailedMessageView(segments: [], error: "compactionInvalid", onRetry: {})
+                FailedMessageView(segments: [], error: "executionExpired", onRetry: {})
             }
             Section("Status") {
                 AgentStatusView(status: .thinking)
                 AgentStatusView(status: .compacting)
                 AgentStatusView(status: .working("正在生成记账卡片…"))
+                AgentStatusView(status: .tool("search_chat_history", arguments: .object(["queries": .array([.string("ramen"), .string("Shinjuku")])])))
                 CompactionDividerView()
             }
         case .markdown:

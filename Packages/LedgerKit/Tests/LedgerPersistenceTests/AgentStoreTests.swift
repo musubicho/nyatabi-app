@@ -286,7 +286,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(throws: ProposalError.notPending) { try store.acceptPlanChanges(messageId: card, ledgerId: ledger, selected: [2]) }
 }
 
-@Test(arguments: ["read_reference_conversation", "get_current_location", "query_expenses", "get_expense", "calculate"]) func readToolResultIsStoredWithoutACard(tool: String) throws {
+@Test(arguments: ["search_chat_history", "read_chat_history", "get_current_location", "query_expenses", "get_expense", "calculate"]) func readToolResultIsStoredWithoutACard(tool: String) throws {
     let store = try LedgerStore.inMemory()
     let (_, conversation, prepared) = try setup(store)
     let args = #"{"before":"12"}"#

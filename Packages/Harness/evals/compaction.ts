@@ -49,7 +49,13 @@ const captured: { label: string; body: any; response?: string }[] = [];
 let label = '';
 const reader: any = { ledgerFacts: async () => structuredClone(facts), activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
   conversation: async (id: string) => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-  pendingReceiptIds: async () => [], receipt: async () => null, referenceMessages: async () => [], proposalCards: async () => [{ id: 'call_rent', kind: 'proposal', targetLedgerName: null, state: 'accepted', payload: '{"merchant":"租车","amount":"18000","currency":"JPY"}' }] };
+  pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async (_run: string, operation: string, args: any) => {
+    const records = store.transcript.filter(e => e.runId?.startsWith('P') && e.message.role !== 'toolResult').map(e => ({
+      message_id: e.id, role: e.message.role, source: 'text', text: typeof e.message.content === 'string' ? e.message.content : e.message.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n'),
+    }));
+    if (operation === 'read') return { messages: records.filter(e => e.message_id === args.anchor_message_id), next_cursor: null, previous_cursor: null };
+    return { matches: records.filter(e => args.queries.some((q: string) => q.split(/\s+/u).every(term => e.text.includes(term)))).slice(0, 20), has_more: false, next_cursor: null, coverage: { complete: true } };
+  }, referenceMessages: async () => [], proposalCards: async () => [{ id: 'call_rent', kind: 'proposal', targetLedgerName: null, state: 'accepted', payload: '{"merchant":"租车","amount":"18000","currency":"JPY"}' }] };
 const host: any = { store, reader, emit: () => {}, fetch: async (u: any, init: any) => {
   const body = JSON.parse(String(init.body)); const entry: any = { label, body, started: Date.now() }; captured.push(entry);
   const response = await fetch(u, init); const text = await response.clone().text();

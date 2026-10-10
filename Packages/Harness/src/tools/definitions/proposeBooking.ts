@@ -20,6 +20,7 @@ Include payment only for an amount the user says was already charged; never inve
 
 export const proposeBookingDefinition: ToolDefinition = {
   name: 'propose_booking',
+  execution: 'either',
   label: "预订卡片",
   description: 'Create one pending card that fills or adds the plan a booking confirmation is for and records its prepayment.',
   parameters: bookingSchema,

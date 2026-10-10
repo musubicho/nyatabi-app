@@ -1,3 +1,4 @@
+import AgentClient
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -36,11 +37,20 @@ enum CloudCapsules {
         guard let token = AISource.sessionToken else { return }
         do {
             guard let capsule = try await AppServices.relay.capsule(sessionToken: token, runId: run.id) else {
-                try AppServices.store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "failed", reason: "interrupted")
+                let reason = try AppServices.store.pausedAgentRun(conversationId: run.conversationId) == nil ? "interrupted" : "executionExpired"
+                try AppServices.store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "failed", reason: reason)
                 NotificationCenter.default.post(name: .capsuleSettled, object: nil)
                 return
             }
             guard capsule.status != "running" else { return }
+            if ["requires_execution_location", "claimed"].contains(capsule.status), let boundary = capsule.boundary {
+                let generation = capsule.status == "claimed" ? capsule.generation - 1 : capsule.generation
+                if try AppServices.store.pausedAgentRun(conversationId: run.conversationId) != nil,
+                   try AppServices.store.executionGeneration(runId: run.id) == generation { return }
+                try AppServices.store.pauseAgentRun(boundary, generation: generation)
+                NotificationCenter.default.post(name: .capsuleSettled, object: nil)
+                return
+            }
             try AppServices.store.replayCapsule(runId: run.id, ops: capsule.ops, status: capsule.status, reason: capsule.reason)
             try? await AppServices.relay.dropCapsule(sessionToken: token, runId: run.id)
             NotificationCenter.default.post(name: .capsuleSettled, object: nil)

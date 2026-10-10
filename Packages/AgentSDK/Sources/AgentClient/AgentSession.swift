@@ -192,13 +192,14 @@ private struct HookWire: Decodable {
     let message: AgentMessage?; let toolResults: [AgentMessage]?
 }
 struct ResultWire: Decodable {
-    let status: String; let error: String?
+    let status: String; let error: String?; let boundary: AgentExecutionBoundary?
     var result: AgentRunResult {
         get throws {
             switch status {
             case "complete": .complete
             case "aborted": .aborted
             case "failed": .failed(try required(error))
+            case "requires_execution_location": .requiresExecutionLocation(try required(boundary))
             default: throw AgentError.invalidResponse("Unknown run status")
             }
         }

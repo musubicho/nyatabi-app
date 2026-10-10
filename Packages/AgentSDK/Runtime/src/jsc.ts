@@ -62,6 +62,7 @@ function port(target: string): any {
 
 function runHarness(runId: string, input: { entry: string; request: Record<string, any> }) {
   const host: HarnessHost = { sha256: text => native.nativeSHA256(text), store: port('store'), reader: port('reader'), fetch: nativeFetch,
+    executionLocation: 'client', cloudEnabled: !!harness?.relay,
     emit: event => call('event', event), usage: record => call('usage', record),
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal) };
   if (harness?.relay) {

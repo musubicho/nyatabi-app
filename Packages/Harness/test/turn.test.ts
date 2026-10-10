@@ -22,7 +22,7 @@ const reader: LedgerReader = {
   }),
   activeLedgers: async () => [], ledger: async () => null, profile: async () => null,
   conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-  pendingReceiptIds: async () => [], receipt: async () => null, referenceMessages: async () => [], proposalCards: async () => [],
+  pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
 };
 
 function sse(deltas: unknown[], finish = 'stop', usage?: unknown) {
@@ -244,18 +244,18 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   const trip = await system(true, 'ledger');
   assert.match(trip.prompt, /This ledger is a trip/);
   assert.match(trip.prompt, /<tool name="propose_plans">/);
-  assert.deepEqual(trip.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(trip.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
   assert.doesNotMatch(trip.prompt, /read_reference_conversation/);
   const fromHome = await system(true, 'ledger', true);
-  assert.deepEqual(fromHome.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'read_reference_conversation', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
-  assert.match(fromHome.prompt, /<tool name="read_reference_conversation">/);
+  assert.deepEqual(fromHome.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
+  assert.match(fromHome.prompt, /<tool name="read_chat_history">/);
   const flat = await system(false, 'ledger');
   assert.doesNotMatch(flat.prompt, /This ledger is a trip|propose_plans/);
   assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
-  assert.deepEqual(flat.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(flat.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'query_expenses', 'get_expense', 'calculate']);
   const home = await system(false, 'home');
   assert.doesNotMatch(home.prompt, /<tool name="propose_expense">/);
-  assert.deepEqual(home.tools, ['get_current_location', 'propose_ledger', 'calculate']);
+  assert.deepEqual(home.tools, ['get_current_location', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
 });
 
 test('the model can read further back in the home chat the ledger came from', async () => {
@@ -266,14 +266,14 @@ test('the model can read further back in the home chat the ledger came from', as
   const referenced: LedgerReader = {
     ...reader,
     conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: 'H1', referenceUntil: '2026-10-01 00:00:00.000' }),
-    referenceMessages: async (_c, _u, before, limit) => history.slice(before ? history.findIndex(m => m.id === before) + 1 : 0).slice(0, limit),
+    chatHistory: async (_run, op, args) => { assert.equal(op, 'read'); assert.equal(args.scope, 'origin'); return { messages: [history[1]] }; }, referenceMessages: async (_c, _u, before, limit) => history.slice(before ? history.findIndex(m => m.id === before) + 1 : 0).slice(0, limit),
   };
-  const turn = runTurn({ ...host(store, [toolCall('read_reference_conversation', { before: 'm2' }), say('前两晚住那霸。')], requests), reader: referenced },
+  const turn = runTurn({ ...host(store, [toolCall('read_chat_history', { scope: 'origin', anchor_message_id: 'm1' }), say('前两晚住那霸。')], requests), reader: referenced },
     { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false });
   assert.deepEqual(await turn.result, { status: 'complete' });
   const result = store.transcript.find(e => e.message.role === 'toolResult')!.message;
   assert.equal(result.isError, false);
-  assert.equal(result.content[0].text, '<reference_messages>\n[m1] user: 前两晚住那霸\n</reference_messages>');
+  assert.deepEqual(JSON.parse(result.content[0].text).messages, [history[1]]);
   assert.match(JSON.stringify(requests[0].messages), /<reference_conversation id=\\"H1\\"/);
 });
 
@@ -393,4 +393,67 @@ test('completed ledger retains analysis, rejects stale proposals, and regains to
   const resumed = host(store, [say('You can add expenses.')], requests);
   assert.deepEqual(await runTurn({ ...resumed, reader: context.reader }, { ...request, runId: 'reopened' }).result, { status: 'complete' });
   assert.ok(requests.at(-1).tools.some((t: any) => t.function.name === 'propose_expense'));
+});
+
+test('a server turn pauses at the first client call and the device resumes only unfinished calls', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', 'Find earlier messages and check the sum.');
+  const calls = [
+    { id: 'sum-before', name: 'calculate', arguments: { expression: '2+3' } },
+    { id: 'history', name: 'search_chat_history', arguments: { queries: ['Kyoto'] } },
+    { id: 'sum-after', name: 'calculate', arguments: { expression: '5+6' } },
+  ];
+  const request = { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false };
+  const replies = [sse([{ tool_calls: calls.map((call, index) => ({ index, id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.arguments) } })) }], 'tool_calls')];
+  const remote = host(store, replies);
+  const paused = await runTurn({ ...remote, executionLocation: 'server', cloudEnabled: true }, request).result;
+  assert.equal(paused.status, 'requires_execution_location');
+  assert.deepEqual(store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message.toolCallId), ['sum-before']);
+  assert.equal(store.executions.size, 1);
+  let reads = 0;
+  const local = { ...host(store, [say('Found it.')]), cloudEnabled: true, executionLocation: 'client' as const,
+    reader: { ...reader, chatHistory: async () => { reads++; return { matches: [], has_more: false, coverage: { complete: true } }; } } };
+  assert.deepEqual(await runTurn(local, { ...request, recover: true }).result, { status: 'complete' });
+  assert.equal(reads, 1);
+  assert.deepEqual(store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message.toolCallId), calls.map(c => c.id));
+  assert.equal(store.executions.size, 3);
+});
+
+test('invalid history arguments on the server are rejected before an execution-location switch', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', 'Search');
+  const result = await runTurn({ ...host(store, [toolCall('search_chat_history', { queries: [], conversation_id: 'other' }), say('Invalid query.')]), executionLocation: 'server', cloudEnabled: true },
+    { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+  assert.equal(result.status, 'complete');
+  assert.equal(store.transcript.find(e => e.message.role === 'toolResult')!.message.isError, true);
+});
+
+test('SDK argument coercion cannot silently replace a null history limit with a default', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', 'Find a hotel');
+  const result = await runTurn({ ...host(store, [toolCall('search_chat_history', { queries: ['hotel'], limit: null }), say('Please give a valid limit.')]), executionLocation: 'server', cloudEnabled: true },
+    { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+  assert.equal(result.status, 'complete');
+  const tool = store.transcript.find(e => e.message.role === 'toolResult')!.message;
+  assert.equal(tool.isError, true);
+  assert.match(tool.content[0].text, /limit/);
+});
+
+test('a server-only capability is hidden locally and exposed with a durable boundary in cloud mode', async () => {
+  const { calculateDefinition } = await import('../src/tools/definitions/calculate.ts');
+  const original = calculateDefinition.execution;
+  calculateDefinition.execution = 'server';
+  try {
+    for (const cloudEnabled of [false, true]) {
+      const store = new MemoryStore('C1');
+      store.begin('R1', 'Calculate');
+      const requests: any[] = [];
+      const result = await runTurn({ ...host(store, [toolCall('calculate', { expression: '2+3' }), say('Unavailable.')], requests), cloudEnabled, executionLocation: 'client' },
+        { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+      assert.equal(requests[0].tools.some((t: any) => t.function.name === 'calculate'), cloudEnabled);
+      assert.equal(result.status, cloudEnabled ? 'requires_execution_location' : 'complete');
+      if (cloudEnabled) assert.equal(store.executions.size, 0);
+      else assert.equal(store.transcript.find(e => e.message.role === 'toolResult')!.message.isError, true);
+    }
+  } finally { calculateDefinition.execution = original; }
 });

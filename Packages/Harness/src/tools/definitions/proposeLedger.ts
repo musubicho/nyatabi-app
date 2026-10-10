@@ -48,6 +48,7 @@ const ledgerInstructions = `Use for a new trip or gathering. When <home> says th
 
 export const proposeLedgerDefinition: ToolDefinition = {
   name: 'propose_ledger',
+  execution: 'either',
   label: "新旅行卡片",
   description: 'Create a pending card for a new trip or gathering ledger.',
   parameters: proposeLedgerSchema,

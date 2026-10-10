@@ -7,7 +7,7 @@ import { proposeLedgerDefinition } from './proposeLedger.ts';
 import { proposePlanChangesDefinition } from './proposePlanChanges.ts';
 import { proposePlansDefinition } from './proposePlans.ts';
 import { proposeRepaymentDefinition } from './proposeRepayment.ts';
-import { readReferenceConversationDefinition } from './readReferenceConversation.ts';
+import { searchChatHistoryDefinition, readChatHistoryDefinition } from './chatHistory.ts';
 import { calculateDefinition } from './calculate.ts';
 import { queryExpensesDefinition, getExpenseDefinition } from './queryExpenses.ts';
 
@@ -20,16 +20,16 @@ export { ledgerSchema, proposeLedgerSchema, proposeLedgerDefinition } from './pr
 export { PLAN_CHANGE_ACTIONS, planChangesSchema, proposePlanChangesDefinition } from './proposePlanChanges.ts';
 export { plansSchema, proposePlansDefinition } from './proposePlans.ts';
 export { repaymentSchema, proposeRepaymentDefinition } from './proposeRepayment.ts';
-export { readReferenceConversationDefinition } from './readReferenceConversation.ts';
+export { searchChatHistoryDefinition, readChatHistoryDefinition } from './chatHistory.ts';
 export { webSearchInstructions } from './webSearch.ts';
 
 const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
-  home: [getCurrentLocationDefinition, proposeLedgerDefinition, calculateDefinition],
+  home: [getCurrentLocationDefinition, proposeLedgerDefinition, calculateDefinition, searchChatHistoryDefinition, readChatHistoryDefinition],
   ledger: [
     getCurrentLocationDefinition,
     proposeExpenseDefinition(),
     proposeRepaymentDefinition,
-    readReferenceConversationDefinition,
+    searchChatHistoryDefinition, readChatHistoryDefinition,
     queryExpensesDefinition,
     getExpenseDefinition,
     calculateDefinition,
@@ -38,7 +38,7 @@ const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
     getCurrentLocationDefinition,
     proposeExpenseDefinition(true),
     proposeRepaymentDefinition,
-    readReferenceConversationDefinition,
+    searchChatHistoryDefinition, readChatHistoryDefinition,
     proposePlansDefinition,
     proposePlanChangesDefinition,
     proposeBookingDefinition,
@@ -48,7 +48,7 @@ const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
   ],
 };
 
-export function toolDefinitions(kind: ChatKind, reference = true, readOnly = false): ToolDefinition[] {
-  return definitionsByKind[kind].filter(tool => (!readOnly || ['query_expenses', 'get_expense', 'calculate', 'read_reference_conversation'].includes(tool.name))
-    && (reference || tool.name !== readReferenceConversationDefinition.name));
+export function toolDefinitions(kind: ChatKind, _reference = true, readOnly = false, cloudEnabled = false): ToolDefinition[] {
+  return definitionsByKind[kind].filter(tool => (!readOnly || ['query_expenses', 'get_expense', 'calculate', 'search_chat_history', 'read_chat_history'].includes(tool.name))
+    && (cloudEnabled || tool.execution !== 'server'));
 }

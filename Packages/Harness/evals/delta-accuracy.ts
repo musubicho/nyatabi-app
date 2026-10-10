@@ -147,7 +147,7 @@ const reader: LedgerReader = {
   activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
   conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: 'H1', referenceUntil: '2026-10-01 00:00:00.000' }),
   pendingReceiptIds: async () => [], receipt: async () => null,
-  referenceMessages: async (_c, _u, before, limit) => HOME.slice(before == null ? 0 : HOME.findIndex(m => m.id === before) + 1).slice(0, limit),
+  chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async (_c, _u, before, limit) => HOME.slice(before == null ? 0 : HOME.findIndex(m => m.id === before) + 1).slice(0, limit),
   proposalCards: async () => structuredClone(cards),
 };
 

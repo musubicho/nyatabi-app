@@ -116,9 +116,9 @@ export async function referenceConversation(reader: LedgerReader, conversationId
   if (!lines.length) return null;
   const earlier = messages.length > EXCERPT_MESSAGES || !complete;
   const note = earlier
-    ? 'Read-only. The latest part of the home-screen chat where this ledger was created; read_reference_conversation reads the rest.'
+    ? 'Read-only. The latest part of the home-screen chat where this ledger was created; search_chat_history and read_chat_history with scope="origin" read the rest.'
     : 'Read-only. The home-screen chat where this ledger was created.';
-  return `<reference_conversation id="${attr(reference)}" note="${note}">\n${esc(lines.join('\n'))}\n</reference_conversation>`;
+  return `<reference_conversation id="${attr(reference)}" note="${attr(note)}">\n${esc(lines.join('\n'))}\n</reference_conversation>`;
 }
 
 export async function ledgerSections(reader: LedgerReader, env: Env, ledgerId: string, conversationId: string): Promise<LedgerSections> {

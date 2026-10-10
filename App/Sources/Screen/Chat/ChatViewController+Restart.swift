@@ -16,6 +16,11 @@ extension ChatViewController {
         ]
     }
 
+    func sendAgain() {
+        guard let user = latestUserMessage else { return }
+        confirmRemoval(after: user) { [weak self] in self?.restart(user, text: nil) }
+    }
+
     func isDimmedForEdit(_ messageId: EntityID) -> Bool {
         guard let editing = editingMessage, let message = messages[messageId] else { return false }
         return message.createdAt > editing.createdAt

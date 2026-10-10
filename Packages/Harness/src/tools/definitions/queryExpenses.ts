@@ -6,6 +6,7 @@ const ids = { type: 'array', minItems: 1, maxItems: 50, items: id };
 
 export const queryExpensesDefinition: ToolDefinition = {
   name: 'query_expenses',
+  execution: 'either',
   label: 'Search expenses',
   description: 'Search recorded expenses in the current ledger, or summarize all matches by currency, day or category.',
   parameters: {
@@ -41,6 +42,7 @@ Copy participant IDs from <participant_refs> or tool results. Distinguish bill t
 
 export const getExpenseDefinition: ToolDefinition = {
   name: 'get_expense',
+  execution: 'either',
   label: 'Read expense details',
   description: 'Read an expense’s items, payments and calculated shares.',
   parameters: {

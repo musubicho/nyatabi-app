@@ -33,7 +33,7 @@ function reader(cards: ProposalCard[] = [], receipt: { expenseId: string | null;
     }),
     activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => null,
     conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-    pendingReceiptIds: async () => [], receipt: async () => receipt, referenceMessages: async () => [], proposalCards: async () => cards,
+    pendingReceiptIds: async () => [], receipt: async () => receipt, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => cards,
   };
 }
 

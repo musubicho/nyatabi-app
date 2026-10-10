@@ -1,8 +1,7 @@
 import { esc } from '../context/tags.ts';
 import { graphemeCount } from '../foundation.ts';
-import type { LedgerReader, ToolOutcome } from '../ports.ts';
 
-export const READ_TOOLS = new Set(['read_reference_conversation', 'get_current_location', 'query_expenses', 'get_expense', 'calculate']);
+export const READ_TOOLS = new Set(['search_chat_history', 'read_chat_history', 'get_current_location', 'query_expenses', 'get_expense', 'calculate']);
 
 const MAX_CHARS = 6000;
 
@@ -23,21 +22,4 @@ export function messageLines(messages: { id?: string; role: string; text: string
     used += cost;
   }
   return { lines: kept.reverse(), complete: true };
-}
-
-export async function readReference(args: unknown, reader: LedgerReader, conversationId: string): Promise<ToolOutcome> {
-  const input = (args ?? {}) as { before?: unknown; limit?: unknown };
-  const before = typeof input.before === 'string' && input.before.trim() ? input.before.trim() : null;
-  const limit = Number.isInteger(input.limit) ? Math.min(20, Math.max(1, input.limit as number)) : 20;
-  const conversation = await reader.conversation(conversationId);
-  const reference = conversation?.referenceConversationId as string | null | undefined;
-  const until = conversation?.referenceUntil as string | null | undefined;
-  if (reference == null || until == null) return { error: 'This ledger was not created from the home chat, so there is no conversation to look back at' };
-  const messages = await reader.referenceMessages(reference, until, before, limit + 1);
-  const page = messages.slice(0, limit);
-  const { lines, complete } = messageLines(page, MAX_CHARS, true);
-  const earlier = messages.length > limit || !complete;
-  const oldest = complete ? page.at(-1)?.id : undefined;
-  const attrs = earlier && oldest ? ` earlier_before="${esc(oldest)}"` : earlier ? ' earlier="true"' : '';
-  return { text: `<reference_messages${attrs}>\n${esc(lines.join('\n')) || 'No messages.'}\n</reference_messages>` };
 }

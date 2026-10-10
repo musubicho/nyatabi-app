@@ -106,6 +106,7 @@ const tripExpenseInstructions = `Link to a dated, active plan in <plans> when it
 export function proposeExpenseDefinition(trip = false): ToolDefinition {
   return {
     name: 'propose_expense',
+  execution: 'either',
     label: "记账卡片",
     description: 'Create one pending expense card for one bill; use items for per-item splits and shares for exact amounts.',
     parameters: trip ? tripExpenseSchema : expenseSchema,

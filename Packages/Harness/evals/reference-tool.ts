@@ -17,7 +17,11 @@ store.begin('R1', '晚饭想吃冲绳料理，建账的时候我们说过要注�
 const turn = runTurn({ store, fetch, emit: (e: any) => { if (e.type === 'tool_start') calls.push(`TOOL ${e.name} ${JSON.stringify(e.arguments)}`); if (e.type === 'message_end' && e.entry.message.role === 'assistant') for (const b of e.entry.message.content) if (b.type === 'text') calls.push('TEXT ' + b.text); },
   reader: { ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
     conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: 'H1', referenceUntil: '2026-10-01 00:00:00.000' }),
-    referenceMessages: async (_c, _u, before, limit) => all.slice(before ? all.findIndex(m => m.id === before) + 1 : 0).slice(0, limit),
+    chatHistory: async (_run, operation, args) => {
+      if (operation === 'read') return { messages: all.filter(m => m.id === args.anchor_message_id).map(m => ({ ...m, message_id: m.id, source: 'text' })) };
+      const queries = args.queries as string[];
+      return { matches: all.filter(m => queries.some(q => q.split(/\s+/u).every(term => m.text.toLowerCase().includes(term.toLowerCase())))).slice(0, 10).map(m => ({ ...m, message_id: m.id, source: 'text' })), has_more: false, next_cursor: null, coverage: { complete: true, scope: 'origin' } };
+    }, referenceMessages: async (_c, _u, before, limit) => all.slice(before ? all.findIndex(m => m.id === before) + 1 : 0).slice(0, limit),
     pendingReceiptIds: async () => [], receipt: async () => null, proposalCards: async () => [] } },
   { runId: 'R1', conversationId: 'C1', scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, apiKey: requireKey(),
     env: { now, locale: 'zh-CN', timeZone: 'Asia/Tokyo', actorId: 'A1' }, recover: false,

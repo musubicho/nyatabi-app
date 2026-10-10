@@ -363,6 +363,23 @@ enum Migrations {
         migrator.registerMigration("usage-response-v1") { db in
             try db.execute(sql: "ALTER TABLE usage ADD COLUMN response TEXT")
         }
+        migrator.registerMigration("chat-history-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE chatHistoryText(messageId INTEGER PRIMARY KEY REFERENCES message(id) ON DELETE CASCADE, normalized TEXT NOT NULL);
+                CREATE TRIGGER chatHistoryTextChanged AFTER UPDATE OF text,payload,kind,status ON message BEGIN
+                    DELETE FROM chatHistoryText WHERE messageId=NEW.id;
+                END;
+                CREATE TABLE chatHistoryCursor(id TEXT PRIMARY KEY NOT NULL,runId INTEGER NOT NULL REFERENCES agentRun(id) ON DELETE CASCADE,
+                    operation TEXT NOT NULL,payload TEXT NOT NULL);
+                CREATE INDEX chatHistoryCursorRun ON chatHistoryCursor(runId);
+                """)
+        }
+        migrator.registerMigration("execution-boundary-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE agentExecutionState(runId INTEGER PRIMARY KEY REFERENCES agentRun(id) ON DELETE CASCADE,
+                    generation INTEGER NOT NULL DEFAULT 0, boundary TEXT, model TEXT);
+                """)
+        }
         return migrator
     }
 

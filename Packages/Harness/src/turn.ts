@@ -1,4 +1,5 @@
-import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
+import { validateToolArguments, type TSchema } from '@earendil-works/pi-ai';
+import { createAgentSession, ExecutionLocationRequired, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { RelayKind } from './agent/relay.ts';
 import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
@@ -22,13 +23,15 @@ import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
 import { ledgerSchema, planSchema, type ToolDefinition, toolDefinitions } from './tools/definitions/index.ts';
-import { readReference } from './tools/reference.ts';
+import { chatHistory, historyArguments } from './tools/history.ts';
 import { calculate } from './tools/calculate.ts';
 import { queryExpenses, getExpense } from './tools/expenses.ts';
 import { readResult } from './tools/readResult.ts';
 import { decodeLedgerProposal, decodePlanDraft, validateTool } from './tools/validate.ts';
 
 export interface HarnessHost {
+  executionLocation?: 'client' | 'server';
+  cloudEnabled?: boolean;
   /** UTF-8 SHA-256 as lowercase hex; hosts may accelerate snapshot hashing. */
   sha256?(text: string): string;
   store: HarnessStore;
@@ -199,25 +202,45 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const { runId, conversationId, scope, env } = request;
   const context = { reader, env, conversationId };
   let locationRequest: Promise<UserLocation> | undefined;
-  const resolve = async (name: string, args: unknown, toolCallId: string) => {
+  let tools: ToolDefinition[] = [];
+  const resolve = async (name: string, args: unknown, toolCallId: string, messageId: string) => {
+    const tool = tools.find(tool => tool.name === name);
+    if (!tool) return { error: 'This tool is not available in the current chat.' };
+    try { validateToolArguments({ ...tool, parameters: tool.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name, arguments: args as Record<string, unknown> }); }
+    catch (error) { return { error: error instanceof Error ? error.message : 'Invalid tool arguments.' }; }
+    const operation = name === 'search_chat_history' ? 'search' : name === 'read_chat_history' ? 'read' : null;
+    if (operation) {
+      const validation = await readResult(() => historyArguments(operation, args));
+      if ('error' in validation) return validation;
+    }
+    if (name === 'get_current_location' && (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length)) return { error: 'This tool does not accept arguments.' };
+    if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) {
+      throw new ExecutionLocationRequired({ location: tool.execution, runId, messageId, toolCallId, toolName: name });
+    }
     const queryContext = { ...context, ledgerId: scope.kind === 'ledger' ? scope.ledgerId : null, signal: controller.signal, sha256: host.sha256 };
     if (name === 'calculate') return readResult(() => calculate(args));
     if (name === 'query_expenses') return readResult(() => queryExpenses(args, queryContext));
     if (name === 'get_expense') return readResult(() => getExpense(args, queryContext));
-    if (name === 'read_reference_conversation') return readReference(args, reader, conversationId);
+    if (operation) return readResult(() => chatHistory(reader, runId, operation, args));
     if (name !== 'get_current_location') return validateTool(name, args, context);
-    if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length) return { error: '定位工具不接受参数' };
     locationRequest ??= host.requestLocation?.(toolCallId, controller.signal) ?? Promise.resolve({ status: 'unavailable' });
     return { text: locationText(parseUserLocation(await locationRequest), Date.now(), true) };
   };
   const result = (async (): Promise<RunResult> => {
     try {
+      const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
+      const kind = scope.kind === 'home' ? 'home' : ledger?.startsOn != null ? 'trip' : 'ledger';
+      const conversation = kind === 'home' ? null : await reader.conversation(conversationId);
+      const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
+      const readOnly = ledger?.archivedAt != null;
+      const systemPrompt = chatSystemPrompt(kind, hasWebSearch(request.model), reference, readOnly, host.cloudEnabled ?? false);
+      tools = toolDefinitions(kind, reference, readOnly, host.cloudEnabled ?? false);
       if (request.recover) {
         for (const pending of await store.pendingCalls(conversationId)) {
           const saved = pending.committedResultJSON ? JSON.parse(pending.committedResultJSON) : null;
           const savedText = saved?.content.filter((block: { type: string }) => block.type === 'text').map((block: { text: string }) => block.text).join('\n');
           const outcome = saved ? (saved.isError ? { error: savedText } : { text: savedText })
-            : await resolve(pending.name, JSON.parse(pending.arguments), pending.id);
+            : await resolve(pending.name, JSON.parse(pending.arguments), pending.id, pending.assistantMessageId);
           await store.commitToolExecution({ conversationId, runId, assistantMessageId: pending.assistantMessageId, toolCallId: pending.id,
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }
@@ -227,13 +250,6 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
           error => host.memoryError?.(error), () => host.memoryQueued?.(), host.routeMemory)
           .catch(() => null)
         : null;
-      const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
-      const kind = scope.kind === 'home' ? 'home' : ledger?.startsOn != null ? 'trip' : 'ledger';
-      const conversation = kind === 'home' ? null : await reader.conversation(conversationId);
-      const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
-      const readOnly = ledger?.archivedAt != null;
-      const systemPrompt = chatSystemPrompt(kind, hasWebSearch(request.model), reference, readOnly);
-      const tools = toolDefinitions(kind, reference, readOnly);
       const user = (sessionId: string) => userContext(env, memory ? aboutUser(memory, sessionId) : []);
       const key = configurationKey(request.model, systemPrompt, tools);
       const plan = await compactionPlan(store, runId, env.now, Math.min(CONTEXT_TOKEN_CAP, request.model.contextWindow));
@@ -272,10 +288,11 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         executeTool: async call => {
           let committed;
           try {
-            const outcome = await resolve(call.name, call.arguments, call.toolCallId);
+            const outcome = await resolve(call.name, call.arguments, call.toolCallId, call.messageId);
             committed = await store.commitToolExecution({ conversationId, runId, assistantMessageId: call.messageId, toolCallId: call.toolCallId,
               name: call.name, arguments: JSON.stringify(call.arguments), outcome });
           } catch (error) {
+            if (error instanceof ExecutionLocationRequired) throw error;
             throw new FatalHostError(error instanceof Error ? error.message : String(error));
           }
           if (committed.isError) throw new Error(committed.errorMessage ?? 'Tool execution failed');
@@ -298,6 +315,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       return await session.run(runId);
     } catch (error) {
       if (controller.signal.aborted) return { status: 'aborted' };
+      if (error instanceof ExecutionLocationRequired) return { status: 'requires_execution_location', boundary: error.boundary };
       return { status: 'failed', error: error instanceof Error ? error.message : String(error) };
     } finally {
       session?.dispose();

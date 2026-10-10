@@ -18,6 +18,7 @@ const repaymentInstructions = `Money one member pays another to settle up is a r
 
 export const proposeRepaymentDefinition: ToolDefinition = {
   name: 'propose_repayment',
+  execution: 'either',
   label: "还款卡片",
   description: 'Create a pending card for a member paying another member back (not an expense).',
   parameters: repaymentSchema,

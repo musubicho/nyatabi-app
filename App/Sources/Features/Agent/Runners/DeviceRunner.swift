@@ -28,7 +28,7 @@ final class DeviceRunner: AgentRunner {
     private var settled: Task<Void, Never>?
     private var activeTextId: String?
     private var activeText = ""
-    private var toolName: String?
+    private var toolCall: AgentToolCall?
     private var compacting = false
     private var reconnecting = false
     private var replyTask: ReplyBackgroundTask?
@@ -49,7 +49,13 @@ final class DeviceRunner: AgentRunner {
 
     private var remoteRun: AgentRunRecord? { try? store.handedOffRuns().first { $0.conversationId == conversation.id } }
 
-    var isRunning: Bool { task != nil || remoteRun != nil }
+    private var pausedRun: AgentRunRecord? { try? store.pausedAgentRun(conversationId: conversation.id) }
+
+    var isRunning: Bool { task != nil || remoteRun != nil || pausedRun != nil }
+
+    var isContinuing: Bool { task != nil && pausedRun != nil }
+
+    var onContinueFailure: ((String) -> Void)?
 
     private var harnessScope: HarnessScope {
         switch scope {
@@ -59,10 +65,10 @@ final class DeviceRunner: AgentRunner {
     }
 
     var status: AgentStatus? {
-        guard isRunning else { return nil }
+        guard isRunning, pausedRun == nil else { return nil }
         if reconnecting { return .reconnecting }
         if compacting { return .compacting }
-        if let toolName { return .tool(toolName) }
+        if let toolCall { return .tool(toolCall.name, arguments: toolCall.arguments) }
         return .thinking
     }
 
@@ -85,6 +91,40 @@ final class DeviceRunner: AgentRunner {
 
     func retry(_ assistant: Message) throws {
         guard task == nil else { throw AgentStoreError.busy }
+        if assistant.kind == .executionLocation, let runId = assistant.agentRunId {
+            task = Task { [self] in
+                do {
+                    let generation = try store.executionGeneration(runId: runId)
+                    let boundary = try JSONDecoder().decode(AgentExecutionBoundary.self, from: Data((assistant.payload ?? "").utf8))
+                    if boundary.location == "client" {
+                        guard let token = AISource.sessionToken, cloud != nil else { throw RelayError.unauthorized }
+                        let config = try await AppServices.relay.agentConfig(sessionToken: token)
+                        try store.requireExecutionModel(runId: runId, model: config.model)
+                        let claimed = try await AppServices.relay.claimCapsule(sessionToken: token, runId: runId, deviceId: store.actorId, generation: generation)
+                        try Task.checkCancellation()
+                        try store.replayCapsule(runId: runId, ops: claimed.ops, status: "claimed", reason: nil)
+                        let prepared = try store.resumeExecutionRun(runId: runId, generation: claimed.generation)
+                        task = nil
+                        run(prepared, recover: true)
+                    } else {
+                        guard let cloud, try store.canHandOff(conversationId: conversation.id) else { throw RelayError.forbidden }
+                        let snapshot = try store.handOff(runId: runId)
+                        guard let paused = pausedRun else { throw AgentStoreError.staleRun }
+                        try await cloud.handOff(run: paused, scope: harnessScope, snapshot: snapshot)
+                        try Task.checkCancellation()
+                        try store.continueExecutionInCloud(runId: runId)
+                        task = nil
+                        CloudCapsules.resume()
+                    }
+                } catch {
+                    task = nil
+                    if !Task.isCancelled { (onContinueFailure ?? report)(NetworkFailure.message(error)) }
+                }
+                onChange?()
+            }
+            onChange?()
+            return
+        }
         guard let runId = assistant.agentRunId else {
             let user = try store.writer.read { [conversation] db in
                 try Message.filter(Column("conversationId") == conversation.id.description && Column("role") == "user" && Column("createdAt") < assistant.createdAt)
@@ -104,8 +144,15 @@ final class DeviceRunner: AgentRunner {
     }
 
     func stop() {
-        if task == nil, let remote = remoteRun {
+        if (task == nil || pausedRun != nil), let remote = remoteRun {
+            task?.cancel()
             Task { await CloudCapsules.cancel(remote) }
+            return
+        }
+        if let paused = pausedRun {
+            task?.cancel()
+            try? store.finishAgentRun(conversationId: conversation.id, runId: paused.id, status: .aborted)
+            onChange?()
             return
         }
         task?.cancel()
@@ -173,6 +220,7 @@ final class DeviceRunner: AgentRunner {
                 defer { AIPrivacy.shared.unregister(permission) }
                 var status: AgentRunStatus = .failed
                 var errorText: String?
+                var boundary: AgentExecutionBoundary?
                 do {
                     let ports: HarnessSession.Ports = { target, method, arguments in
                         try await NetworkDiagnostics.$operationID.withValue(runId.description) {
@@ -215,6 +263,14 @@ final class DeviceRunner: AgentRunner {
                     }
                     self.runtime = runtime
                     let location = recover ? nil : await ChatLocationProvider.shared.automatic()
+                    #if DEBUG
+                    let hold = UserDefaults.standard.double(forKey: "debug-reply-delay")
+                    if !recover, hold > 0 {
+                        let until = Date().addingTimeInterval(hold)
+                        while Date() < until, !handingOff { try await Task.sleep(for: .milliseconds(100)) }
+                        if handingOff { throw CancellationError() }
+                    }
+                    #endif
                     try Task.checkCancellation()
                     let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
                                                            scope: harnessScope, recover: recover,
@@ -224,6 +280,7 @@ final class DeviceRunner: AgentRunner {
                     case .complete: status = .complete
                     case .aborted: status = .aborted
                     case .failed(let message): errorText = message
+                    case .requiresExecutionLocation(let required): boundary = required
                     }
                 } catch is CancellationError {
                     status = .aborted
@@ -243,8 +300,19 @@ final class DeviceRunner: AgentRunner {
                     replyTask?.finish(success: true)
                     replyTask = nil
                     currentRunId = nil; currentRun = nil; task = nil
-                    activeTextId = nil; activeText = ""; toolName = nil; compacting = false; reconnecting = false
+                    activeTextId = nil; activeText = ""; toolCall = nil; compacting = false; reconnecting = false
                     onToolDraft?(nil)
+                    return
+                }
+                if let boundary, !Task.isCancelled {
+                    do { try store.pauseAgentRun(boundary, generation: store.executionGeneration(runId: runId)) }
+                    catch { report(NetworkFailure.message(error)) }
+                    replyTask?.finish(success: true)
+                    replyTask = nil
+                    currentRunId = nil; currentRun = nil; task = nil
+                    activeTextId = nil; activeText = ""; toolCall = nil; compacting = false; reconnecting = false
+                    onToolDraft?(nil)
+                    onChange?()
                     return
                 }
                 if let stopReason {
@@ -274,7 +342,7 @@ final class DeviceRunner: AgentRunner {
                 task = nil
                 activeTextId = nil
                 activeText = ""
-                toolName = nil
+                toolCall = nil
                 compacting = false
                 reconnecting = false
                 onToolDraft?(nil)
@@ -309,12 +377,12 @@ final class DeviceRunner: AgentRunner {
             activeTextId = id
             try store.updateAgentText(conversationId: conversation.id, runId: runId, messageId: id, text: activeText)
         case .toolStarted(let call):
-            toolName = call.name
+            toolCall = call
             onChange?()
         case .toolDraft(let name, let arguments):
             onToolDraft?((name, arguments.map { String(decoding: $0, as: UTF8.self) }))
         case .toolEnded:
-            toolName = nil
+            toolCall = nil
             onToolDraft?(nil)
         case .messageStarted, .messageEnded, .settled: break
         }
