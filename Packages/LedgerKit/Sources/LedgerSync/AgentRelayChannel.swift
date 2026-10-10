@@ -35,7 +35,7 @@ public actor AgentRelayChannel: ModelRelayChannel {
 
     public func open(_ body: Data) async throws -> ModelRelayResponse {
         guard var request = try JSONSerialization.jsonObject(with: body) as? [String: Any], let conversation = request["conversationId"] as? String,
-              var context = request["context"] as? [String: Any], let original = context["messages"] as? [[String: Any]] else {
+              let context = request["context"] as? [String: Any], let original = context["messages"] as? [[String: Any]] else {
             throw URLError(.badURL)
         }
         let turn = request["kind"] as? String == "turn"
@@ -50,8 +50,8 @@ public actor AgentRelayChannel: ModelRelayChannel {
             let base = whole ? nil : held[conversation].flatMap { held in
                 held.epoch == epoch && held.count >= 1 && held.count <= messages.count && chain[held.count] == held.head ? held : nil
             }
-            context["messages"] = Array(messages[(base?.count ?? 0)...])
-            request["context"] = context
+            let appended = Array(messages[(base?.count ?? 0)...])
+            request["context"] = base == nil ? context.merging(["messages": appended]) { $1 } : ["messages": appended]
             var frame: [String: Any] = ["type": "agent.model", "streamId": UUID().uuidString.lowercased(), "head": chain[messages.count], "request": request]
             if let base { frame["base"] = ["count": base.count, "digest": base.head] }
             if turn { held[conversation] = Held(epoch: epoch, count: messages.count, head: chain[messages.count]) }

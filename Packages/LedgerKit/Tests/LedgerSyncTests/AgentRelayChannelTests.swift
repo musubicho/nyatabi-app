@@ -62,6 +62,9 @@ struct AgentRelayChannelTests {
         #expect(base["count"] as? Int == 1)
         #expect(base["digest"] as? String == frames[0]["head"] as? String)
         #expect(messages(frames[1]).map { $0["role"] as? String } == ["assistant", "user"])
+        let context = { (frame: [String: Any]) in ((frame["request"] as! [String: Any])["context"] as! [String: Any]).keys.sorted() }
+        #expect(context(frames[0]) == ["messages", "systemPrompt", "tools"])
+        #expect(context(frames[1]) == ["messages"])
         #expect(frames[1]["head"] as? String != frames[0]["head"] as? String)
     }
 
