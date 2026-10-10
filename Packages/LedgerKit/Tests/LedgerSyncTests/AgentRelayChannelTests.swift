@@ -32,14 +32,14 @@ private struct Agent {
     let channel: AgentRelayChannel
     let conversation = EntityID().description
 
-    init() async throws {
+    init(firstFrameTimeout: Duration = .seconds(15)) async throws {
         relay = FakeRelay()
         let store = try LedgerStore.inMemory()
         relay.bind(store.actorId, to: "alice")
         let device = try await SyncDevice(relay, store: store)
         _ = await eventually { await device.engine.connection == .online }
         self.device = device
-        channel = AgentRelayChannel(engine: device.engine, client: device.client)
+        channel = AgentRelayChannel(engine: device.engine, client: device.client, firstFrameTimeout: firstFrameTimeout)
     }
 
     func ask(_ messages: [[String: Any]], kind: String = "turn") async throws -> String {
@@ -153,6 +153,14 @@ struct AgentRelayChannelTests {
         #expect(try await chunks.next() != nil)
         agent.relay.dropSockets()
         await #expect(throws: URLError.self) { while try await chunks.next() != nil {} }
+    }
+
+    @Test func aRelayThatNeverAnswersTimesOutAndDropsTheStream() async throws {
+        let agent = try await Agent(firstFrameTimeout: .milliseconds(200))
+        agent.relay.scriptAgent { _ in [] }
+        await #expect(throws: URLError(.timedOut)) { _ = try await agent.channel.open(try body(agent.conversation, [user("A")])) }
+        let streamId = try #require(agent.relay.sentAgentFrames.first?["streamId"] as? String)
+        #expect(await eventually { agent.relay.withState { $0.agentCancels } == [streamId] })
     }
 
     @Test func cancellingTheStreamTellsTheRelay() async throws {

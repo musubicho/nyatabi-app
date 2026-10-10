@@ -2,8 +2,6 @@ import AgentClient
 import CryptoKit
 import Foundation
 
-// Sends the harness's model requests over the sync socket. The relay keeps what this connection already delivered for a
-// conversation, so a chat turn whose context extends that prefix sends only the new messages; photos travel as chat blobs.
 public actor AgentRelayChannel: ModelRelayChannel {
     private struct Held {
         var epoch: Int
@@ -25,12 +23,14 @@ public actor AgentRelayChannel: ModelRelayChannel {
 
     private let engine: SyncEngine
     private let client: RelayClient
+    private let firstFrameTimeout: Duration
     private var held: [String: Held] = [:]
     private var uploaded: Set<String> = []
 
-    public init(engine: SyncEngine, client: RelayClient) {
+    public init(engine: SyncEngine, client: RelayClient, firstFrameTimeout: Duration = .seconds(15)) {
         self.engine = engine
         self.client = client
+        self.firstFrameTimeout = firstFrameTimeout
     }
 
     public func open(_ body: Data) async throws -> ModelRelayResponse {
@@ -120,7 +120,18 @@ public actor AgentRelayChannel: ModelRelayChannel {
         sink.onTermination = { termination in
             if case .cancelled = termination { stop() }
         }
-        try await withTaskCancellationHandler { try await opening.wait() } onCancel: { stop() }
+        // The relay answers every request with a first frame before it calls the model, so silence means the server is not handling it.
+        let deadline = Task { [firstFrameTimeout] in
+            try await Task.sleep(for: firstFrameTimeout)
+            opening.resolve(URLError(.timedOut))
+        }
+        defer { deadline.cancel() }
+        do {
+            try await withTaskCancellationHandler { try await opening.wait() } onCancel: { stop() }
+        } catch {
+            stop()
+            throw error
+        }
         return (refused.status, output)
     }
 
@@ -178,7 +189,7 @@ public actor AgentRelayChannel: ModelRelayChannel {
         do { return try await body() } catch { throw Self.mapped(error) }
     }
 
-    // The harness retries on transport errors it recognises by URLError code, as it did when these requests went over HTTP.
+    // The harness reads transport failures from the URLError text the runtime builds, so relay errors must arrive as URLError as they did over HTTP.
     private static func mapped(_ error: Error) -> Error {
         switch error {
         case RelayError.offline: URLError(.notConnectedToInternet)

@@ -351,7 +351,9 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                 await NetworkDiagnostics.shared.record(trace, phase: "completed")
             } catch {
                 await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
-                let message = (error as? URLError).map { "\($0.localizedDescription) [transportError:\($0.code.rawValue)]" } ?? error.localizedDescription
+                let message = (error as? URLError).map {
+                    "\($0.code == .timedOut ? "serverNoResponse" : $0.localizedDescription) [transportError:\($0.code.rawValue)]"
+                } ?? error.localizedDescription
                 try? await self?.deliverHTTP(id, kind: "error", json: (try? jsonString(message)) ?? "\"Network error\"")
             }
             self?.queue.async { [weak self] in self?.requests.removeValue(forKey: id) }

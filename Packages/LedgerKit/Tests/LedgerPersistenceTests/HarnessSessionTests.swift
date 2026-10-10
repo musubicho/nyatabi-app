@@ -75,7 +75,15 @@ final class RecordingChannel: ModelRelayChannel, @unchecked Sendable {
     private var received: [Data] = []
     private let events: [[String: Any]]
 
+    private let failure: Error?
+
+    init(failing error: Error) {
+        failure = error
+        events = []
+    }
+
     init(reply text: String) {
+        failure = nil
         let message: [String: Any] = ["role": "assistant", "content": [["type": "text", "text": text]], "api": "openai-completions", "provider": "openai",
                                       "model": "fixture", "stopReason": "stop", "timestamp": 1,
                                       "usage": ["input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "totalTokens": 0,
@@ -93,6 +101,7 @@ final class RecordingChannel: ModelRelayChannel, @unchecked Sendable {
 
     func open(_ body: Data) async throws -> ModelRelayResponse {
         lock.withLock { received.append(body) }
+        if let failure { throw failure }
         let chunks = try events.map { Data("data: \(String(decoding: try JSONSerialization.data(withJSONObject: $0), as: UTF8.self))\n\n".utf8) }
         return ModelRelayResponse(status: 200, chunks: AsyncThrowingStream { continuation in
             chunks.forEach { continuation.yield($0) }
@@ -162,6 +171,25 @@ struct HarnessSessionTests {
         let sent = try #require(channel.bodies.first.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] })
         #expect(sent["conversationId"] as? String == conversation.description)
         #expect(try store.agentTranscript(conversationId: conversation).last?.payload.contains("你好呀") == true)
+        await session.close()
+    }
+
+    @Test func aRelayThatNeverAnswersReadsAsServerNoResponseLikeHTTP() async throws {
+        let store = try LedgerStore.inMemory()
+        let ledger = try store.createLedger(name: "京都", currency: "JPY", myName: "小明").ledger
+        let conversation = try store.openConversation(ledgerId: ledger.id).id
+        let prepared = try store.beginAgentRun(conversationId: conversation, text: "你好")
+        let relay = HarnessRelay(url: URL(string: "http://127.0.0.1:9/api/agent/model")!, token: "t", runId: prepared.run.id.description,
+                                 conversationId: conversation.description, turnId: prepared.run.userMessageId.description, timeZone: "UTC")
+        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:9/v1")!), apiKey: "cloud",
+                                         relay: relay, channel: RecordingChannel(failing: URLError(.timedOut)), ports: { target, method, arguments in
+            try store.harnessCall(target: target, method: method, arguments: arguments)
+        }, onEvent: { _ in })
+        let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
+                                               scope: .ledger(id: ledger.id.description), recover: false,
+                                               environment: HarnessEnvironment(actorId: store.actorId.description))
+        guard case .failed(let message) = result else { Issue.record("\(result)"); return }
+        #expect(message.contains("serverNoResponse"), "\(message)")
         await session.close()
     }
 
