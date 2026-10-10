@@ -46,3 +46,17 @@ private func point(_ seconds: TimeInterval, _ source: TrackSource = .coarse) -> 
     #expect(try !store.hasPoints(in: [DateInterval(start: Date(timeIntervalSince1970: 150), end: Date(timeIntervalSince1970: 250))]))
     #expect(try !store.hasPoints(in: []))
 }
+
+@Test func watchRetryDoesNotDuplicatePointsOrRepopulateClearedFootprints() throws {
+    let store = try FootprintStore.inMemory()
+    #expect(try store.appendWatch([point(100, .watch), point(101, .watch)], batchID: "batch-one"))
+    #expect(try !store.appendWatch([point(100, .watch), point(101, .watch)], batchID: "batch-one"))
+    #expect(try store.appendWatch([point(100, .watch)], batchID: "cached-fix-after-restart"))
+    let interval = DateInterval(start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 200))
+    #expect(try store.points(in: [interval]).count == 2)
+    try store.clearAll()
+    #expect(try !store.appendWatch([point(100, .watch)], batchID: "batch-one"))
+    #expect(try store.points(in: [interval]).isEmpty)
+    #expect(try store.appendWatch([point(150, .watch)], batchID: "batch-two"))
+    #expect(try store.points(in: [interval]).map(\.source) == [.watch])
+}

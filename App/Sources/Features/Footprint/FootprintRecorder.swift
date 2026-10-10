@@ -32,13 +32,22 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     // Opened only after DeveloperMode.prepare(), which decides between the real and the sample data folders.
     @ObservationIgnored lazy var store: FootprintStore = {
         let folder = AppServices.dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/Footprint" : "Footprint")
-        return (try? FootprintStore.onDisk(at: folder.appending(path: "footprint.sqlite"))) ?? (try! FootprintStore.inMemory())
+        do {
+            let store = try FootprintStore.onDisk(at: folder.appending(path: "footprint.sqlite"))
+            storeIsPersistent = true
+            return store
+        } catch {
+            Self.log.error("footprint storage unavailable: \(error.localizedDescription, privacy: .public)")
+            return try! FootprintStore.inMemory()
+        }
     }()
+    @ObservationIgnored private var storeIsPersistent = false
 
     private struct Applied: Equatable {
         var precision: TrackPrecision
         var always: Bool
         var live: Bool
+        var watch: Bool
     }
 
     @ObservationIgnored private let manager = CLLocationManager()
@@ -52,6 +61,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     @ObservationIgnored private var askingForAlways = false
     @ObservationIgnored private var lastStored: CLLocation?
     @ObservationIgnored private var distances: [EntityID: (revision: Int, meters: Double)] = [:]
+    @ObservationIgnored private var inBackground = UIApplication.shared.applicationState == .background
+    @ObservationIgnored private var latestPhoneFix = Date.distantPast
 
     override init() {
         settings = UserDefaults.standard.data(forKey: Self.settingsKey).flatMap { try? JSONDecoder().decode(FootprintSettings.self, from: $0) } ?? FootprintSettings()
@@ -69,9 +80,19 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
                 MainActor.assumeIsolated { self?.refresh() }
             }
         let center = NotificationCenter.default
-        for name in [UIApplication.significantTimeChangeNotification, UIApplication.willEnterForegroundNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
+        for name in [UIApplication.significantTimeChangeNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
         }
+        for name in [UIApplication.didEnterBackgroundNotification, UIApplication.willEnterForegroundNotification] {
+            let background = name == UIApplication.didEnterBackgroundNotification
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.inBackground = background
+                    self?.refresh()
+                }
+            }
+        }
+        WatchFootprints.shared.start()
         Task { [weak self] in
             for await _ in Observations({ BillingModel.shared.isPro }) { self?.refresh() }
         }
@@ -126,6 +147,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     func clearAll() {
+        WatchFootprints.shared.discardHistory()
         try? store.clearAll()
         revision += 1
         reloadSessions()
@@ -163,12 +185,14 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
 
     private func apply(_ next: TrackPrecision?, live: Bool) {
         let always = authorization == .authorizedAlways
+        let watch = WatchFootprints.shared.update(enabled: ExperimentalFeatures.shared.watchFootprints,
+                                                 background: inBackground, fine: next == .fine, always: always, live: live)
         guard let next, always || authorization == .authorizedWhenInUse else { return stop() }
-        let target = Applied(precision: next, always: always, live: live)
+        let target = Applied(precision: next, always: always, live: live || !inBackground, watch: watch)
         guard target != applied else { return }
         stop()
         applied = target
-        Self.log.info("recording \(next.rawValue, privacy: .public), always \(always)")
+        Self.log.info("recording \(next.rawValue, privacy: .public), always \(always), watch \(watch)")
         manager.activityType = .otherNavigation
         manager.pausesLocationUpdatesAutomatically = true
         manager.allowsBackgroundLocationUpdates = always
@@ -177,9 +201,9 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             manager.startMonitoringSignificantLocationChanges()
             manager.startMonitoringVisits()
         }
-        if next == .fine {
-            manager.desiredAccuracy = live ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
-            manager.distanceFilter = live ? kCLDistanceFilterNone : Self.trackSpacing
+        if next == .fine && !watch {
+            manager.desiredAccuracy = target.live ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
+            manager.distanceFilter = target.live ? kCLDistanceFilterNone : Self.trackSpacing
             manager.startUpdatingLocation()
             if always { activity = CLBackgroundActivitySession() }
         } else if !always {
@@ -215,7 +239,10 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let source: TrackSource = applied?.precision == .fine ? .fine : .coarse
+        if let at = locations.filter({ $0.horizontalAccuracy >= 0 }).map(\.timestamp).max() {
+            latestPhoneFix = max(latestPhoneFix, at)
+        }
+        let source: TrackSource = applied?.precision == .fine && applied?.watch == false ? .fine : .coarse
         record(locations.filter { $0.horizontalAccuracy >= 0 }.map { ($0, source, $0.timestamp) })
     }
 
@@ -226,6 +253,24 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
         Self.log.error("location failed: \(error.localizedDescription, privacy: .public)")
+    }
+
+    func recordWatch(_ points: [WatchLocationPoint], batchID: String, currentCapture: Bool) throws {
+        let store = self.store
+        guard storeIsPersistent else { throw CocoaError(.fileWriteUnknown) }
+        let inserted = try store.appendWatch(points.map {
+            TrackPoint(at: $0.at, latitude: $0.latitude, longitude: $0.longitude, accuracy: $0.accuracy, source: .watch)
+        }, batchID: batchID)
+        guard inserted, !points.isEmpty else { return }
+        revision += 1
+        // Delayed batches backfill the route, never replace a foreground or live phone fix.
+        guard let latest = points.last,
+              WatchLocationPolicy.canReport(currentCapture: currentCapture, background: inBackground, live: CompanionLocations.shared.isLiveSharing,
+                                            watchFix: latest.at, phoneFix: latestPhoneFix, now: Date()) else { return }
+        let location = CLLocation(coordinate: CLLocationCoordinate2D(latitude: latest.latitude, longitude: latest.longitude),
+                                  altitude: 0, horizontalAccuracy: latest.accuracy, verticalAccuracy: -1, timestamp: latest.at)
+        // Companion positions remain phone-owned, including requests handled by the separate push extension.
+        if !windows.isEmpty { checkIn(at: location, arrivedAt: latest.at) }
     }
 
     private func record(_ samples: [(CLLocation, TrackSource, Date)]) {

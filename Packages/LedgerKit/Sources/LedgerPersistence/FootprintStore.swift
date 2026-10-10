@@ -16,6 +16,12 @@ public final class FootprintStore: Sendable {
                 CREATE TABLE manualSession (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL, startsAt DOUBLE NOT NULL, endsAt DOUBLE);
                 """)
         }
+        migrator.registerMigration("watch-batches") { db in
+            try db.execute(sql: """
+                CREATE TABLE watchBatch (id TEXT PRIMARY KEY NOT NULL);
+                CREATE UNIQUE INDEX watchPoint_on_t ON trackPoint(t) WHERE source = 'watch';
+                """)
+        }
         try migrator.migrate(writer)
     }
 
@@ -34,6 +40,19 @@ public final class FootprintStore: Sendable {
                 try db.execute(sql: "INSERT INTO trackPoint (t, latitude, longitude, accuracy, source) VALUES (?, ?, ?, ?, ?)",
                                arguments: [point.at.timeIntervalSince1970, point.latitude, point.longitude, point.accuracy, point.source.rawValue])
             }
+        }
+    }
+
+    @discardableResult
+    public func appendWatch(_ points: [TrackPoint], batchID: String) throws -> Bool {
+        try writer.write { db in
+            try db.execute(sql: "INSERT OR IGNORE INTO watchBatch (id) VALUES (?)", arguments: [batchID])
+            guard db.changesCount > 0 else { return false }
+            for point in points {
+                try db.execute(sql: "INSERT OR IGNORE INTO trackPoint (t, latitude, longitude, accuracy, source) VALUES (?, ?, ?, ?, ?)",
+                               arguments: [point.at.timeIntervalSince1970, point.latitude, point.longitude, point.accuracy, TrackSource.watch.rawValue])
+            }
+            return true
         }
     }
 

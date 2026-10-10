@@ -122,7 +122,7 @@ extension FootprintPlan {
 }
 
 public enum TrackSource: String, Hashable, Sendable, Codable {
-    case coarse, visit, fine
+    case coarse, visit, fine, watch
 }
 
 public struct TrackPoint: Hashable, Sendable {

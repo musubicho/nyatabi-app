@@ -34,6 +34,7 @@ targets:
       - App/Resources
       - App/Share/Shared
       - App/LocationPush/Shared
+      - App/Watch/Shared
       - path: Packages/Harness/src
         buildPhase: none
         type: group
@@ -54,6 +55,7 @@ targets:
         product: AppDiagnostics
       - target: NyatabiShare
       - target: NyatabiLocationPush
+      - target: NyatabiWatch
     info:
       path: App/Info.plist
       properties:
@@ -186,6 +188,33 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.locationpush
         TARGETED_DEVICE_FAMILY: 1
+        GENERATE_INFOPLIST_FILE: false
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  NyatabiWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "26.0"
+    sources:
+      - App/Watch/Sources
+      - App/Watch/Shared
+      - App/Watch/Resources
+      - App/Resources/LedgerCat.icon
+    info:
+      path: App/Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Nyatabi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: dev.innei.musubicho
+        NSLocationWhenInUseUsageDescription: Record trip footprints on Apple Watch when your iPhone is in the background. Locations transfer to your iPhone.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Record trip footprints in the background while this experiment is enabled on your iPhone. Locations transfer to your iPhone.
+        UIBackgroundModes: [location]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCat
         GENERATE_INFOPLIST_FILE: false
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES

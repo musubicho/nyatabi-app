@@ -16,6 +16,7 @@ struct AgentSettingsView: View {
     var onOpenFootprint: () -> Void
     var onOpenLicenses: () -> Void
     var onOpenDiagnostics: () -> Void = {}
+    var onOpenExperiments: () -> Void = {}
     @State private var purchase: PaywallPage?
     @State private var managesSubscription = false
     @State private var storageBytes: Int64?
@@ -59,6 +60,10 @@ struct AgentSettingsView: View {
                     TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
                 }
                 .accessibilityIdentifier("settings-language")
+                Button(action: onOpenExperiments) {
+                    TileRow(String(localized: "Experimental Features"), symbol: "testtube.2", color: .secondary, chevron: true)
+                }
+                .accessibilityIdentifier("settings-experiments")
             }
             .listRowBackground(Color.cardBackground)
             Section("Data & Privacy") {
@@ -147,6 +152,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.navigationController?.pushViewController(LicensesViewController(), animated: true)
         } onOpenDiagnostics: { [weak self] in
             self?.navigationController?.pushViewController(DiagnosticsViewController(), animated: true)
+        } onOpenExperiments: { [weak self] in
+            self?.navigationController?.pushViewController(ExperimentalFeaturesViewController(), animated: true)
         }
     }
 

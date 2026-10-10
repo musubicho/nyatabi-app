@@ -3315,6 +3315,22 @@
         }
       }
     },
+    "Allow Always and Precise Location for Nyatabi on your Watch.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch のにゃ旅で位置情報を「常に」許可し、「正確な位置情報」を有効にしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请为 Watch 上的喵旅开启「始终」和「精确位置」权限。"
+          }
+        }
+      }
+    },
     "Allow Once": {
       "localizations": {
         "ja": {
@@ -3538,6 +3554,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple 地图"
+          }
+        }
+      }
+    },
+    "Apple Watch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
           }
         }
       }
@@ -9499,6 +9531,38 @@
         }
       }
     },
+    "Experimental Features": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実験的な機能"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实验性功能"
+          }
+        }
+      }
+    },
+    "Experimental features are off by default and may change or be removed as testing continues.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実験的な機能は初期状態ではオフです。検証結果に応じて変更または削除される場合があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实验性功能默认关闭，后续可能根据验证结果调整或移除。"
+          }
+        }
+      }
+    },
     "Export %@": {
       "localizations": {
         "ja": {
@@ -11139,6 +11203,38 @@
         }
       }
     },
+    "Install Nyatabi on your paired Apple Watch.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング済みの Apple Watch ににゃ旅をインストールしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在配对的 Apple Watch 上安装喵旅。"
+          }
+        }
+      }
+    },
+    "Install and open Nyatabi on your Watch during a fine-track trip to prepare recording. iPhone keeps recording until Watch locations arrive. Updates may be delayed; iPhone checks for fallback whenever it wakes. Turning this off stops new Watch recording; earlier points may still arrive.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch ににゃ旅をインストールし、旅の詳細な軌跡を記録している間に一度開いて準備してください。Watch の位置情報が届くまで iPhone が記録を続けます。更新は遅れる場合があり、iPhone は起動するたびに記録を引き継ぐ必要があるか確認します。オフにすると Watch の新規記録は停止しますが、それ以前の記録は後から届く場合があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Watch 上安装喵旅，并在行程记录精细轨迹时打开一次，准备后台记录。收到 Watch 定位前，iPhone 会继续记录。更新可能延迟；iPhone 每次唤醒时会检查是否需要接回定位。关闭后 Watch 将停止新的记录，之前的轨迹点仍可能随后到达。"
+          }
+        }
+      }
+    },
     "Interests": {
       "localizations": {
         "ja": {
@@ -11958,6 +12054,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "上次成功备份"
+          }
+        }
+      }
+    },
+    "Last Watch Update": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch の最終更新"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近收到 Watch 定位"
           }
         }
       }
@@ -12793,6 +12905,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "定位权限"
+          }
+        }
+      }
+    },
+    "Location Source": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報の取得元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位来源"
           }
         }
       }
@@ -15744,6 +15872,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开检查器"
+          }
+        }
+      }
+    },
+    "Open Nyatabi on your Watch to prepare recording.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch でにゃ旅を開いて記録を準備してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请打开 Watch 上的喵旅，准备后台记录。"
           }
         }
       }
@@ -24935,6 +25079,22 @@
         }
       }
     },
+    "Uses Apple Watch for fine tracks only while iPhone is in the background. Foreground location, live sharing, and location requests from companions still use iPhone. Battery savings are not yet verified.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone がバックグラウンドにあるときだけ、Apple Watch で詳細な軌跡を記録します。前面での位置情報、ライブ共有、同行者からの位置確認は引き続き iPhone が処理します。省電力効果はまだ検証されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在 iPhone 处于后台时使用 Apple Watch 记录精细轨迹。前台定位、实时共享和同行者发起的定位请求仍由 iPhone 处理。省电效果尚未验证。"
+          }
+        }
+      }
+    },
     "Valid for 7 days; anyone in the group chat can join": {
       "localizations": {
         "ja": {
@@ -25203,6 +25363,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "想去 · %lld 项"
+          }
+        }
+      }
+    },
+    "Watch Background Footprints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch のバックグラウンド足跡"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch 后台足迹"
+          }
+        }
+      }
+    },
+    "Watch is used only for passive background fine tracks. iPhone handles location while this app is open.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch は受動的なバックグラウンドの詳細な軌跡記録にのみ使われます。App を開いている間は iPhone が位置情報を取得します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch 仅用于被动后台精细轨迹记录。App 打开时由 iPhone 定位。"
+          }
+        }
+      }
+    },
+    "Watch recording is paused. Resume it on your Watch.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch の記録は一時停止中です。Watch で再開してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch 记录已暂停，请在手表上恢复。"
+          }
+        }
+      }
+    },
+    "Watch recording is unavailable. iPhone continues recording.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch で記録できません。iPhone が記録を続けます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch 暂时无法记录，iPhone 会继续记录。"
           }
         }
       }
@@ -26514,6 +26738,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统会询问两次：先选「使用 App 时允许」，再选「更改为始终允许」。"
+          }
+        }
+      }
+    },
+    "iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone"
           }
         }
       }
