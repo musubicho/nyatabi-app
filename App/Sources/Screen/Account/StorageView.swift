@@ -103,7 +103,7 @@ extension Int64 {
 }
 
 struct StorageView: View {
-    var onOpenPhotos: (StoragePhotosView.Kind) -> Void
+    var onOpenPhotos: (StoragePhotosViewController.Kind) -> Void
 
     @State private var snapshot = StorageSnapshot()
     @State private var picked = Set(CacheKind.allCases)
