@@ -380,6 +380,9 @@ enum Migrations {
                     generation INTEGER NOT NULL DEFAULT 0, boundary TEXT, model TEXT);
                 """)
         }
+        migrator.registerMigration("receipt-thumbhash-v1") { db in
+            try db.execute(sql: "ALTER TABLE receipt ADD COLUMN thumbhash TEXT")
+        }
         return migrator
     }
 

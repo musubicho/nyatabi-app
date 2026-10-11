@@ -52,7 +52,7 @@ final class ReceiptResultViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "Receipt")
         navigationItem.largeTitleDisplayMode = .never
-        let pages = (try? store.receiptImages(id: receiptId, original: false)) ?? (try? store.receiptImages(id: receiptId))
+        let pages = (try? store.receiptThumbnails(id: receiptId)) ?? (try? store.receiptImages(id: receiptId, original: false)) ?? (try? store.receiptImages(id: receiptId))
         page.state.image = pages.flatMap(ReceiptPages.image)
         page.state.remote = !hasOriginal
         bindActions()
@@ -313,7 +313,8 @@ final class ReceiptResultViewController: UIViewController {
         guard let image = page.state.image else { return }
         let data = (try? store.receiptImages(id: receiptId)) ?? (try? store.receiptImages(id: receiptId, original: false)) ?? []
         let images = data.compactMap(UIImage.init(data:))
-        let preview = MediaViewerController.images(images.isEmpty ? [image] : images, label: String(localized: "Receipt"))
+        guard let receipt = snapshot.status?.receipt else { return }
+        let preview = ReceiptMedia.viewer(pages: images.isEmpty ? [image] : images, receipt: receipt) { [weak self] in self?.openExpense() }
         preview.sourceView = { [weak self] _ in self?.page.zoomSource }
         preview.present(from: self)
     }

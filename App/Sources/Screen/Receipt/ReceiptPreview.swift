@@ -17,8 +17,11 @@ struct ReceiptPreview: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color(white: 0.04).ignoresSafeArea()
+            if images == nil, remote, let placeholder = ReceiptMedia.placeholder(receipt) {
+                Image(uiImage: placeholder).resizable().scaledToFill().opacity(0.35).ignoresSafeArea()
+            }
             if let images {
-                MediaViewer(images: images, onClose: { dismiss() })
+                MediaViewer(images: images, receipt: receipt, onClose: { dismiss() })
                     .ignoresSafeArea()
             } else {
                 Group {
@@ -55,10 +58,11 @@ struct ReceiptPreview: View {
 
 private struct MediaViewer: UIViewControllerRepresentable {
     let images: [UIImage]
+    let receipt: Receipt
     let onClose: () -> Void
 
     func makeUIViewController(context: Context) -> MediaViewerController {
-        let controller = MediaViewerController.images(images, label: String(localized: "Receipt"))
+        let controller = ReceiptMedia.viewer(pages: images, receipt: receipt, onOpenExpense: nil)
         controller.onClose = onClose
         return controller
     }

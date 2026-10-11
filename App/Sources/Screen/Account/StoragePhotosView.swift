@@ -215,7 +215,7 @@ private struct StoredPhotoTile: View {
             }
             guard case let .stored(id) = source else { return }
             image = await Task.detached(priority: .utility) {
-                let data = kind == .receipts ? (try? store.receiptImage(id: id, original: false)) : (try? store.messageImageData(id: id)) ?? nil
+                let data = kind == .receipts ? (try? store.receiptThumbnails(id: id).first) ?? (try? store.receiptImage(id: id, original: false)) : (try? store.messageImageData(id: id)) ?? nil
                 return data.flatMap(UIImage.init(data:))?.preparingThumbnail(of: CGSize(width: 240, height: 240))
             }.value
         }
