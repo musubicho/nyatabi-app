@@ -70,3 +70,23 @@ import Testing
     #expect(text.contains("cancelled"))
     try await log.clear()
 }
+
+@Test func diagnosticsExportOnlyTheChosenWindow() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let start = Date(timeIntervalSince1970: 100_000)
+    let earlier = NetworkDiagnostics(directory: directory, now: { start })
+    let stale = NetworkDiagnostics.Request("stale")
+    await earlier.record(stale, phase: "failed")
+    let later = NetworkDiagnostics(directory: directory, now: { start.addingTimeInterval(2 * 3600) })
+    let fresh = NetworkDiagnostics.Request("fresh")
+    await later.record(fresh, phase: "completed")
+    #expect(try await later.count(since: 3600) == 1)
+    #expect(try await later.count(since: nil) == 2)
+    let recent = try String(contentsOf: await later.export(since: 3600), encoding: .utf8)
+    #expect(recent.contains(fresh.id))
+    #expect(!recent.contains(stale.id))
+    let all = try String(contentsOf: await later.export(), encoding: .utf8)
+    #expect(all.contains(stale.id))
+    try await later.clear()
+}

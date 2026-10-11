@@ -1426,9 +1426,21 @@
     "%lld items · %@": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$lld items · %2$@"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld item · %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld items · %2$@"
+                }
+              }
+            }
           }
         },
         "ja": {
@@ -2486,18 +2498,34 @@
         }
       }
     },
-    "AI Data Sharing": {
+    "AI Is Off": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AIへのデータ共有"
+            "value": "AIはオフ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 数据共享"
+            "value": "AI 已关闭"
+          }
+        }
+      }
+    },
+    "AI Is On": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIはオン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 已开启"
           }
         }
       }
@@ -2566,18 +2594,18 @@
         }
       }
     },
-    "AI is optional. You can keep recording expenses manually. Withdraw permission in Settings → Privacy to stop future AI requests; data already sent is not recalled.": {
+    "AI is optional. You can keep recording by hand.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AIの利用は任意です。引き続き手動で記帳できます。「設定 → プライバシー」で同意を撤回すると、その後のAIリクエストが停止します。送信済みのデータは取り戻せません。"
+            "value": "AIは任意です。手入力で記録を続けられます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 为可选功能，你仍可手动记账。在「设置 → 隐私」中撤回同意即可停止后续 AI 请求；已发送的数据不会因此收回。"
+            "value": "AI 是可选的，你可以继续手动记账。"
           }
         }
       }
@@ -2630,18 +2658,18 @@
         }
       }
     },
-    "AI receives your messages, attached photos, relevant chat history, and ledger details such as amounts, people and itinerary. If you enable location or allow it once, it also receives your location and nearby places.": {
+    "AI stops receiving new requests. Data already sent isn't recalled.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AIにはメッセージ、添付写真、関連する会話履歴、金額・参加者・旅程などの帳簿情報が送信されます。位置情報の共有を有効にするか、今回のみ許可すると、現在地と周辺の場所も送信されます。"
+            "value": "AIに新しいリクエストは送られなくなります。送信済みのデータは取り消されません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 会接收你的消息、附件照片、相关聊天记录，以及金额、人员和行程等账本信息。如果你启用位置共享或允许单次使用，还会发送你的位置和附近地点。"
+            "value": "AI 将不再收到新的请求。已发送的数据不会被撤回。"
           }
         }
       }
@@ -3609,6 +3637,22 @@
         }
       }
     },
+    "Allowed for %@ AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ AIに同意済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已同意使用%@ AI"
+          }
+        }
+      }
+    },
     "Already part of the amount; shown for reference only.": {
       "localizations": {
         "ja": {
@@ -3721,6 +3765,22 @@
         }
       }
     },
+    "Amounts, people and itinerary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額、メンバー、旅程"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金额、成员和行程"
+          }
+        }
+      }
+    },
     "An active Nyatabi Pro subscription is required to create or restore backups.": {
       "localizations": {
         "ja": {
@@ -3749,6 +3809,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "动物"
+          }
+        }
+      }
+    },
+    "App and system versions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリとシステムのバージョン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 和系统版本"
           }
         }
       }
@@ -5585,6 +5661,22 @@
         }
       }
     },
+    "Chat content and photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットの内容と写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天内容和照片"
+          }
+        }
+      }
+    },
     "Chat pack balance: %@": {
       "localizations": {
         "ja": {
@@ -6097,6 +6189,22 @@
         }
       }
     },
+    "Clear Diagnostics?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断記録を消去しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除诊断记录？"
+          }
+        }
+      }
+    },
     "Clear Filters": {
       "localizations": {
         "ja": {
@@ -6125,22 +6233,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除这台 iPhone 上的所有足迹？"
-          }
-        }
-      }
-    },
-    "Clear diagnostics on this device?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このデバイスの診断記録を消去しますか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清除此设备上的诊断记录？"
           }
         }
       }
@@ -6205,22 +6297,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "云端"
-          }
-        }
-      }
-    },
-    "Cloud AI may send relevant conversation text and saved preferences to its memory service in the background, including dietary restrictions and health or mobility information you share. You can review and delete saved memories in Settings.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloud AIは、関連する会話のテキストや保存済みの好みを、バックグラウンドでメモリーサービスに送信することがあります。共有した食事制限、健康状態、移動上の制約などの情報も含まれます。保存されたメモリーは設定で確認・削除できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloud AI 可能在后台将相关聊天文本和已保存的偏好发送给记忆服务，包括你提供的饮食限制、健康或行动能力信息。你可以在设置中查看和删除记忆。"
           }
         }
       }
@@ -8397,6 +8473,24 @@
     },
     "Delete %lld items?": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld item?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld items?"
+                }
+              }
+            }
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8827,18 +8921,18 @@
         }
       }
     },
-    "Diagnostics & Feedback": {
+    "Diagnostics": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "診断とフィードバック"
+            "value": "診断"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "诊断与反馈"
+            "value": "诊断"
           }
         }
       }
@@ -8859,18 +8953,18 @@
         }
       }
     },
-    "Diagnostics stay on this device for up to 7 days, within a 5 MB limit. Nothing is uploaded automatically. You choose where to share the exported file.": {
+    "Diagnostics on this iPhone are deleted. Files you already shared aren't affected.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "診断記録はこのデバイスに最大 7 日間、合計 5 MB まで保存されます。自動的にアップロードされることはありません。書き出したファイルの共有先は自分で選べます。"
+            "value": "このiPhoneの診断記録が削除されます。共有済みのファイルには影響しません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "诊断记录仅保存在本机，最多保留 7 天，总容量不超过 5 MB。不会自动上传，导出后由你选择分享方式。"
+            "value": "这台 iPhone 上的诊断记录会被删除，已分享出去的文件不受影响。"
           }
         }
       }
@@ -11784,6 +11878,22 @@
         }
       }
     },
+    "If You Allow AI, It Receives": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意すると、AIが受け取るもの"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果同意，AI 会收到"
+          }
+        }
+      }
+    },
     "If someone already added your name to the ledger, pick it and the expenses under that name become yours.": {
       "localizations": {
         "ja": {
@@ -11796,22 +11906,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本里已经有人记过你的名字的话，选中它，之前记在这个名字下的消费会归到你名下。"
-          }
-        }
-      }
-    },
-    "If something goes wrong, export diagnostics to help us understand what happened. Include the approximate time and what you were doing when sharing the file.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "問題が起きたときは、診断情報を書き出すと原因の調査に役立ちます。共有する際は、おおよその発生時刻と操作内容をお知らせください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "遇到问题时，可以导出诊断信息，帮助我们了解发生了什么。分享时请说明大致时间和当时的操作。"
           }
         }
       }
@@ -11866,6 +11960,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "进行中"
+          }
+        }
+      }
+    },
+    "In the File": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの内容"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件内容"
           }
         }
       }
@@ -11956,18 +12066,18 @@
         }
       }
     },
-    "Includes app and system versions, request timing and error codes. Does not include ledger entries, chat content, photos, precise locations or sign-in credentials. Server host names are included.": {
+    "Included": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アプリとシステムのバージョン、リクエストの所要時間、エラーコード、サーバーのホスト名が含まれます。帳簿の明細、チャット内容、写真、正確な位置情報、ログイン認証情報は含まれません。"
+            "value": "含まれるもの"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "包含应用和系统版本、请求耗时、错误码及服务器主机名。不包含账目、聊天内容、照片、精确位置或登录凭证。"
+            "value": "包含"
           }
         }
       }
@@ -12780,6 +12890,22 @@
         }
       }
     },
+    "Kept on this iPhone for 7 days, up to 5 MB. Nothing is uploaded on its own.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneに7日間、最大5 MBまで保存されます。自動でアップロードされることはありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台 iPhone 上保留 7 天，最多 5 MB，不会自动上传。"
+          }
+        }
+      }
+    },
     "Key": {
       "extractionState": "manual",
       "localizations": {
@@ -12957,6 +13083,38 @@
         }
       }
     },
+    "Last 15 Minutes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去15分"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 15 分钟"
+          }
+        }
+      }
+    },
+    "Last 24 Hours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去24時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 24 小时"
+          }
+        }
+      }
+    },
     "Last 4 Digits": {
       "localizations": {
         "ja": {
@@ -12969,6 +13127,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "尾号"
+          }
+        }
+      }
+    },
+    "Last 7 Days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去7日間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 7 天"
+          }
+        }
+      }
+    },
+    "Last Hour": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去1時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 1 小时"
           }
         }
       }
@@ -13165,6 +13355,22 @@
         }
       }
     },
+    "Ledger Details": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿の内容"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本内容"
+          }
+        }
+      }
+    },
     "Ledger Settings": {
       "localizations": {
         "ja": {
@@ -13193,6 +13399,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本对话"
+          }
+        }
+      }
+    },
+    "Ledger entries": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿の記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账目记录"
           }
         }
       }
@@ -14489,6 +14711,22 @@
         }
       }
     },
+    "Memory": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记忆"
+          }
+        }
+      }
+    },
     "Memory quota this period": {
       "localizations": {
         "ja": {
@@ -14629,6 +14867,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "消息已撤回"
+          }
+        }
+      }
+    },
+    "Messages & Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージと写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息和照片"
           }
         }
       }
@@ -15254,6 +15508,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "待你确认 · %lld"
+          }
+        }
+      }
+    },
+    "Never Included": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含まれないもの"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绝不包含"
           }
         }
       }
@@ -16224,6 +16494,22 @@
         }
       }
     },
+    "Not Set": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置"
+          }
+        }
+      }
+    },
     "Not assigned": {
       "localizations": {
         "ja": {
@@ -16514,6 +16800,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这里没有内容"
+          }
+        }
+      }
+    },
+    "Nothing is sent until you allow AI.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意するまで何も送信されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意之前不会发送任何内容。"
           }
         }
       }
@@ -17091,6 +17393,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只包含这台 iPhone 记录的轨迹，不会导出同行的轨迹。"
+          }
+        }
+      }
+    },
+    "Only when you turn it on or allow once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンにしたとき、または1回だけ許可したときのみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在你开启或允许一次时"
           }
         }
       }
@@ -18228,6 +18546,22 @@
         }
       }
     },
+    "Pick a range that covers when it happened. When you share the file, say what you were doing.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題が起きた時刻を含む範囲を選んでください。ファイルを共有するときは、そのとき何をしていたかを添えてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选一个包含出问题时间的范围。分享文件时，说明一下你当时在做什么。"
+          }
+        }
+      }
+    },
     "Pin a spot on the map": {
       "localizations": {
         "ja": {
@@ -18612,6 +18946,38 @@
         }
       }
     },
+    "Precise location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正確な位置情報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精确位置"
+          }
+        }
+      }
+    },
+    "Preferences you share, including diet and health notes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有した好みや、食事・健康に関するメモ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你分享的偏好，包括饮食和健康信息"
+          }
+        }
+      }
+    },
     "Prepaid": {
       "localizations": {
         "ja": {
@@ -18852,6 +19218,22 @@
         }
       }
     },
+    "Private ledgers are kept on the server so AI replies finish in the background and new devices sync. Shared ledgers always sync.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人の帳簿をサーバーに保存し、AIの返信をバックグラウンドで完了させたり、新しいデバイスと同期したりします。共有帳簿は常に同期されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私人账本会保存在服务器上，这样 AI 回复能在后台完成，新设备也能自动同步。共享账本始终同步。"
+          }
+        }
+      }
+    },
     "Private ledgers stay on this iPhone. Turn on to let replies finish in the background and sync to new devices.": {
       "localizations": {
         "ja": {
@@ -18912,6 +19294,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pro 去掉回顾视频水印"
+          }
+        }
+      }
+    },
+    "Processed By": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理するサービス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "处理方"
           }
         }
       }
@@ -19874,6 +20272,22 @@
         }
       }
     },
+    "Recording by hand works without it. Allow AI to chat with the assistant and scan receipts.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIなしでも手入力で記録できます。同意するとアシスタントとのチャットやレシートの読み取りが使えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用 AI 也能手动记账。同意后可以和助手聊天、识别小票。"
+          }
+        }
+      }
+    },
     "Recording footprint": {
       "localizations": {
         "ja": {
@@ -20467,6 +20881,22 @@
         }
       }
     },
+    "Request timing and error codes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエストの所要時間とエラーコード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求耗时和错误代码"
+          }
+        }
+      }
+    },
     "Require Face ID or Passcode": {
       "localizations": {
         "ja": {
@@ -20883,18 +21313,18 @@
         }
       }
     },
-    "Review and Allow AI": {
+    "Review and Allow": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "内容を確認してAIに同意"
+            "value": "確認して同意"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查看并同意使用 AI"
+            "value": "查看并同意"
           }
         }
       }
@@ -21884,6 +22314,22 @@
         }
       }
     },
+    "Sent only when you use AI. Data already sent isn't recalled if you withdraw.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIを使うときだけ送信されます。同意を撤回しても、送信済みのデータは取り消されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在你使用 AI 时发送。撤回授权后，已发送的数据不会被撤回。"
+          }
+        }
+      }
+    },
     "Sent to %@ to reply": {
       "localizations": {
         "ja": {
@@ -21960,6 +22406,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "服务器和示例数据集的更改需重启 App 后生效。"
+          }
+        }
+      }
+    },
+    "Server host names": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーのホスト名"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器主机名"
           }
         }
       }
@@ -22820,6 +23282,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "通过 LobeHub 登录"
+          }
+        }
+      }
+    },
+    "Sign-in credentials": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインイン情報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录凭证"
           }
         }
       }
@@ -25310,6 +25788,22 @@
         }
       }
     },
+    "Time Range": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间范围"
+          }
+        }
+      }
+    },
     "Time Zone": {
       "localizations": {
         "ja": {
@@ -27440,6 +27934,22 @@
         }
       }
     },
+    "What AI Receives": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIが受け取るもの"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 会收到"
+          }
+        }
+      }
+    },
     "What else is worth visiting on %@?": {
       "localizations": {
         "ja": {
@@ -27472,6 +27982,22 @@
         }
       }
     },
+    "What you type and attach, plus related chat history": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力・添付した内容と、関連するチャット履歴"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你输入和附加的内容，以及相关的聊天记录"
+          }
+        }
+      }
+    },
     "When It's Used": {
       "localizations": {
         "ja": {
@@ -27500,22 +28026,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "数据有变化且 App 可以运行时，每 24 小时最多自动备份一次。在「文件 → iCloud Drive → Nyatabi」中保留本设备最近 7 份备份。系统 iCloud 云备份无需 Pro，仍可正常使用。"
-          }
-        }
-      }
-    },
-    "When on, ledgers are stored on the server so AI replies can finish in the background and new devices sync automatically. Shared ledgers always sync.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンにすると帳簿をサーバーに保存し、アプリを離れてもAIの返信が続き、新しい端末にも自動で同期します。共有帳簿は常に同期されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开后，账本会存到服务器：切出 App 时 AI 也能继续回复，换新设备自动同步。共享账本始终同步。"
           }
         }
       }
@@ -27824,18 +28334,66 @@
         }
       }
     },
-    "Withdraw All AI Permissions": {
+    "Withdraw": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AIへの同意をすべて撤回"
+            "value": "撤回"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "撤回所有 AI 授权"
+            "value": "撤回"
+          }
+        }
+      }
+    },
+    "Withdraw AI Permission": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIへの同意を撤回"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回 AI 授权"
+          }
+        }
+      }
+    },
+    "Withdraw AI Permission?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIへの同意を撤回しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回 AI 授权？"
+          }
+        }
+      }
+    },
+    "Would Be Processed By": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理するサービス（同意後）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将由以下服务处理"
           }
         }
       }
@@ -28517,6 +29075,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "放大查看"
+          }
+        }
+      }
+    },
+    "^[%lld request](inflect: true)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件のリクエスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条请求"
           }
         }
       }

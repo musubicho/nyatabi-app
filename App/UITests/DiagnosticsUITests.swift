@@ -25,7 +25,9 @@ final class DiagnosticsUITests: XCTestCase {
         for _ in 0..<4 where !clear.isHittable { app.swipeUp() }
         XCTAssertTrue(clear.isHittable)
         clear.tap()
-        try XCTUnwrap(app.buttons.matching(identifier: "Clear Diagnostics").allElementsBoundByIndex.first { $0.isHittable }).tap()
+        let confirm = app.alerts.buttons["Clear"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
         XCTAssertTrue(app.staticTexts["Diagnostics cleared."].waitForExistence(timeout: 5))
     }
 

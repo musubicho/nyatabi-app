@@ -57,7 +57,13 @@ final class PrivacyUITests: XCTestCase {
         XCTAssertTrue(review.waitForNonExistence(timeout: 10))
         let granted = try await consent("GET")
         XCTAssertTrue(granted)
-        app.buttons["privacy-ai-revoke"].tap()
+        let revoke = app.buttons["privacy-ai-revoke"]
+        for _ in 0..<4 where !revoke.isHittable { app.swipeUp() }
+        revoke.tap()
+        let withdraw = app.alerts.buttons["撤回"]
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 5))
+        withdraw.tap()
+        for _ in 0..<4 where !review.exists { app.swipeDown() }
         XCTAssertTrue(review.waitForExistence(timeout: 10))
         let revoked = try await consent("GET")
         XCTAssertFalse(revoked)

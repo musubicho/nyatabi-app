@@ -135,28 +135,44 @@ public actor NetworkDiagnostics {
         }
     }
 
-    public func export() throws -> URL {
+    public func count(since window: TimeInterval?) throws -> Int {
+        try prepare(force: true)
+        return entries(since: window).count
+    }
+
+    public func export(since window: TimeInterval? = nil) throws -> URL {
         try prepare(force: true)
         let folder = exportDirectory
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: "diagnostics.txt")
         let info = Bundle.main.infoDictionary ?? [:]
-        var data = Data("Nyatabi diagnostics\nApp: \(info["CFBundleShortVersionString"] ?? "unknown") (\(info["CFBundleVersion"] ?? "unknown"))\nOS: \(ProcessInfo.processInfo.operatingSystemVersionString)\nExported: \(now().ISO8601Format())\nRecords not written this session: \(droppedRecords)\n\nDescribe what happened, the approximate time and the steps to reproduce when sharing this file.\n\n".utf8)
+        var data = Data("Nyatabi diagnostics\nApp: \(info["CFBundleShortVersionString"] ?? "unknown") (\(info["CFBundleVersion"] ?? "unknown"))\nOS: \(ProcessInfo.processInfo.operatingSystemVersionString)\nExported: \(now().ISO8601Format())\nSince: \(cutoff(window).ISO8601Format())\nRecords not written this session: \(droppedRecords)\n\nDescribe what happened, the approximate time and the steps to reproduce when sharing this file.\n\n".utf8)
+        for line in entries(since: window) { data.append(contentsOf: line); data.append(10) }
+        try data.write(to: file, options: .atomic)
+        return file
+    }
+
+    private func cutoff(_ window: TimeInterval?) -> Date {
+        now().addingTimeInterval(-min(window ?? retention, retention))
+    }
+
+    private func entries(since window: TimeInterval?) -> [Data.SubSequence] {
         let directories = directory.deletingLastPathComponent().standardizedFileURL.path == Self.storageRoot.standardizedFileURL.path
             ? [Self.storageRoot.appending(path: "app"), Self.storageRoot.appending(path: "locationPush")] : [directory]
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
+        let start = cutoff(window)
+        var lines: [Data.SubSequence] = []
         for folder in directories {
             for name in ["previous.jsonl", "current.jsonl"] {
                 guard let content = try? Data(contentsOf: folder.appending(path: name)) else { continue }
                 for line in content.split(separator: 10) {
-                    guard let entry = try? decoder.decode(Entry.self, from: Data(line)), entry.at >= now().addingTimeInterval(-retention) else { continue }
-                    data.append(contentsOf: line); data.append(10)
+                    guard let entry = try? decoder.decode(Entry.self, from: Data(line)), entry.at >= start else { continue }
+                    lines.append(line)
                 }
             }
         }
-        try data.write(to: file, options: .atomic)
-        return file
+        return lines
     }
 
     public func clear() throws {

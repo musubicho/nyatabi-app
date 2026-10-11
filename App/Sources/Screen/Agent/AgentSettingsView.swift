@@ -82,7 +82,7 @@ struct AgentSettingsView: View {
             .listRowBackground(Color.cardBackground)
             Section("Help & Support") {
                 Button(action: onOpenDiagnostics) {
-                    TileRow(String(localized: "Diagnostics & Feedback"), symbol: "info.circle", color: .secondary, chevron: true)
+                    TileRow(String(localized: "Diagnostics"), symbol: "info.circle", color: .secondary, chevron: true)
                 }.accessibilityIdentifier("settings-diagnostics")
             }
             .listRowBackground(Color.cardBackground)

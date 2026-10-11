@@ -25,16 +25,6 @@ final class AIPrivacy {
         var key: String { "\(source.rawValue):\(account):\(version)" }
     }
 
-    static var dataNotice: String {
-        String(localized: "AI receives your messages, attached photos, relevant chat history, and ledger details such as amounts, people and itinerary. If you enable location or allow it once, it also receives your location and nearby places.")
-    }
-    static var memoryNotice: String {
-        String(localized: "Cloud AI may send relevant conversation text and saved preferences to its memory service in the background, including dietary restrictions and health or mobility information you share. You can review and delete saved memories in Settings.")
-    }
-    static var choiceNotice: String {
-        String(localized: "AI is optional. You can keep recording expenses manually. Withdraw permission in Settings → Privacy to stop future AI requests; data already sent is not recalled.")
-    }
-
     private struct Grant: Codable {
         var grantedAt: Date
         var processors: [AIProcessor]
