@@ -54,6 +54,14 @@ enum DebugSeedLive {
         let (ledger, innei) = try store.createLedger(name: name, currency: "JPY", settlementCurrency: "CNY", startsOn: day(0), endsOn: day(4), myName: "innei")
         try store.setLedgerTimeZone(id: ledger.id, timeZone: zone.identifier)
         let people = [innei, try store.addParticipant(ledgerId: ledger.id, name: "nuka"), try store.addParticipant(ledgerId: ledger.id, name: "razumi")]
+        try store.setProfileAvatar("tabibito")
+        try store.writer.write { db in
+            for (person, avatar) in zip(people.dropFirst(), ["neko", "usagi"]) {
+                try db.execute(sql: "UPDATE participant SET avatar = ?, updatedAt = ?, version = version + 1 WHERE id = ?",
+                               arguments: [avatar, Date(), person.id.description])
+                try SyncLog.touch(db, .participant, person.id)
+            }
+        }
         let all = people.map { ConsumerDraft($0.id) }
 
         let pvg = spot("上海浦东国际机场", 31.1443, 121.8083, "transit")

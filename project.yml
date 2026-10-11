@@ -106,6 +106,7 @@ targets:
           - CFBundleURLName: dev.innei.musubicho.join
             CFBundleURLSchemes: [nyatabi]
         LSApplicationQueriesSchemes: [comgooglemaps, iosamap]
+        NSUserActivityTypes: [INSendMessageIntent]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.
@@ -205,6 +206,7 @@ targets:
     sources:
       - App/NotificationService/Sources
       - App/NotificationService/Shared
+      - App/Resources/Avatars.xcassets
       - App/Resources/Localizable.xcstrings
     info:
       path: App/NotificationService/Info.plist

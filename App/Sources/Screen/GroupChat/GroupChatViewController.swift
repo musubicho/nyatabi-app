@@ -68,6 +68,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         super.viewDidAppear(animated)
         GroupNotices.visibleLedgerId = ledger.id
         markReadIfAtBottom()
+        Task { await PushNotifications.shared.refresh(requestPermission: true) }
     }
 
     override func viewWillDisappear(_ animated: Bool) {

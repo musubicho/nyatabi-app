@@ -16010,6 +16010,22 @@
         }
       }
     },
+    "Notification Avatar": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知のアイコン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知头像"
+          }
+        }
+      }
+    },
     "Numbers and Excel": {
       "localizations": {
         "ja": {

@@ -19,8 +19,6 @@ enum Avatars {
 }
 
 struct AvatarView: View {
-    private static let palette: [Color] = [.indigo, .green, .orange, .pink, .teal, .purple, .blue, .brown]
-
     var name: String
     var avatar: String?
     var size: CGFloat = 28
@@ -29,7 +27,7 @@ struct AvatarView: View {
     var body: some View {
         Group {
             // A newer peer can sync a key this build ships no sticker for; fall back to the letter.
-            if let avatar, let image = UIImage(named: "avatar-" + avatar) {
+            if let image = AvatarArtwork.sticker(avatar) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
@@ -41,7 +39,7 @@ struct AvatarView: View {
                     .font(.system(size: size * 0.46, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: size, height: size)
-                    .background(Self.palette[name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Self.palette.count], in: Circle())
+                    .background(Color(uiColor: AvatarArtwork.color(for: name)), in: Circle())
             }
         }
         .overlay(alignment: .bottomTrailing) {

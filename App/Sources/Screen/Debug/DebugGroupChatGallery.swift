@@ -41,6 +41,15 @@ struct DebugGroupChatGallery: View {
             } footer: {
                 Text("Static previews. Use Drop to see the real island-drop banner.")
             }
+            Section("Notification Avatar") {
+                HStack(spacing: Spacing.l) {
+                    ForEach(sample.avatars, id: \.name) { person in
+                        Image(uiImage: AvatarArtwork.image(name: person.name, avatar: person.avatar))
+                            .resizable()
+                            .frame(width: 60, height: 60)
+                    }
+                }
+            }
             Section("Drop a Banner") {
                 ForEach(sample.notices.indices, id: \.self) { index in
                     Button(sample.notices[index].title) { sample.drop(index) }
@@ -86,6 +95,7 @@ private struct GroupChatSample {
         GroupChatEntry(preview: "Mika: 明天集合改到京都站中央口，别走错了，八条口那边在施工", unread: 128),
     ]
     let notices: [(title: String, notice: Toast.Notice)]
+    let avatars: [(name: String, avatar: String?)] = [(name: "neko", avatar: "neko"), (name: "百合", avatar: "shiba"), (name: "Taro", avatar: nil), (name: "Mika", avatar: "missing-key")]
 
     init() {
         let ledgerId = ledgerId
