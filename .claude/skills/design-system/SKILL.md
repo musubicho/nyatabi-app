@@ -25,6 +25,8 @@ Mockups (HTML, canvas, artifacts) use the hex values above; when a mockup needs 
 
 ## Surfaces
 
+Whether a screen or component is UIKit or SwiftUI is decided by the rule in `AGENTS.md` (UIKit 还是 SwiftUI); the styling below applies to both.
+
 - Lists: `.listStyle(.insetGrouped)` + `.scrollContentBackground(.hidden)` + `.background(Color.pageBackground)` + `.listRowBackground(Color.cardBackground)` + `.listSectionSpacing(Spacing.l)`. See `ExpenseDetailView`.
 - UIKit collection views: `backgroundColor = .pageBackground`, cell background `.cardBackground` (`LedgerViewController`).
 - Standalone cards: `.background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))`.

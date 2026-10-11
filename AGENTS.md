@@ -17,6 +17,18 @@
 - 脚本从环境变量读模型（`EVAL_MODEL`、`EVAL_BASE_URL`、`EVAL_API_KEY`，见 `evals/support.ts`），不要写死；summary 里写明日期、模型和完整命令。
 - 换模型、改 prompt 或改上下文拼装后，按 `evals/README.md` 复测相关的 eval，新结果另起一个目录，和旧结果对比后再下结论。
 
+## UIKit 还是 SwiftUI
+
+- 页面一律是 `UIViewController` 外壳，导航、sheet、bar item 都走 UIKit。外壳里的内容按下面选。
+- 只要现在或可预见的将来满足任意一条，就用 UIKit：
+  - 长的、会变的滚动内容：聊天、时间线、照片网格、需要 diffable data source 或 cell 复用的集合。
+  - 要精确控制交互：可交互转场、自定义滚动行为、跟随键盘、拖放、系统 context menu。
+  - 要命令式控制：滚到某处、设第一响应者、调 inset、量布局，或者很多异步来源各自刷新画面的一小块。
+  - 会被多处复用、还会继续长的组件（先例：`ChatCardKit` 的聊天卡片）。
+  - 发现自己要用 `UIViewRepresentable`、`GeometryReader` / `PreferenceKey` 绕路、`.id()` 强制刷新、或者 introspect 类的库去拿底层 UIKit 视图：这就是信号，直接改 UIKit 写。
+- 其余用 SwiftUI：表单和设置页（设置首页、隐私、诊断这类）、状态很少的小视图、Debug 页、UIKit 里只负责画字的叶子视图。
+- SwiftUI 页面后来碰到上面任意一条，就整页改成 UIKit，不在 SwiftUI 里叠 hack。
+
 ## 图标
 
 - `App/Resources/MusubiIcons.xcassets` 由 icon-workshop 仓库导出，不在这里手改或新画。改图标先在 icon-workshop 改源文件，遵守它的 `docs/icon-guidelines.md`，再同步过来。
