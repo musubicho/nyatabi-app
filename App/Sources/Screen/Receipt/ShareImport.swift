@@ -44,7 +44,7 @@ enum ShareImport {
             var screen: LedgerViewController?
             var reading: Task<Void, any Error>?
             let imported = await importNext(in: ShareInbox.inbox, store: AppServices.store, fallback: home.target?.ledger, resolver: LiveShareResolver(),
-                                            skipping: unsent) { ledger in
+                                            skipping: unsent, authorize: { await LedgerAccess.shared.require([$0.id]) }) { ledger in
                 navigation.presentedViewController?.dismiss(animated: false)
                 let ledgerScreen = LedgerViewController(ledger: ledger)
                 navigation.setViewControllers([home, ledgerScreen], animated: true)
@@ -68,9 +68,11 @@ enum ShareImport {
 
     @MainActor
     static func importNext(in inbox: URL?, store: LedgerStore, fallback: Ledger?, resolver: some ShareResolving, skipping: Set<String> = [],
+                           authorize: (Ledger) async -> Bool = { _ in true },
                            willLand: (Ledger) -> Void) async -> Imported? {
         for directory in pending(in: inbox) where !skipping.contains(directory.lastPathComponent) {
             guard let item = try? read(directory), let ledger = try? ledger(for: item, store: store, fallback: fallback) else { continue }
+            guard await authorize(ledger) else { return nil }
             let quiet = isQuiet(item, ledger: ledger)
             if !quiet { willLand(ledger) }
             do {

@@ -228,6 +228,7 @@ struct LedgerSettingsView: View {
                 Text(model.message ?? String(localized: "Rates don't update automatically. Tap Update Rates to fetch them once from the European Central Bank; you can still edit them afterward."))
             }
             .listRowBackground(Color.cardBackground)
+            LedgerLockSection(ledgerId: model.ledgerId)
         }
         .scrollContentBackground(.hidden)
         .background(Color.pageBackground)

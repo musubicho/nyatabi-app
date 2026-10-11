@@ -304,7 +304,7 @@ extension LedgerStore {
         }
     }
 
-    public func harnessCall(target: String, method: String, arguments: Data) throws -> Data {
+    public func harnessCall(target: String, method: String, arguments: Data, excludingLedgerIds: Set<String> = []) throws -> Data {
         guard let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] else { throw AgentStoreError.invalidMessage }
         func string(_ index: Int) throws -> String {
             guard index < args.count, let value = args[index] as? String else { throw AgentStoreError.invalidMessage }
@@ -316,13 +316,13 @@ extension LedgerStore {
             return value
         }
         let result: Any = switch (target, method) {
-        case ("reader", "ledgerFacts"): orNull(try harnessLedgerFacts(ledgerId: string(0)))
-        case ("reader", "activeLedgers"): try harnessActiveLedgers()
-        case ("reader", "ledger"): orNull(try harnessLedger(id: string(0)))
+        case ("reader", "ledgerFacts"): try excludingLedgerIds.contains(string(0)) ? NSNull() : orNull(try harnessLedgerFacts(ledgerId: string(0)))
+        case ("reader", "activeLedgers"): try harnessActiveLedgers().filter { !excludingLedgerIds.contains($0["id"] as? String ?? "") }
+        case ("reader", "ledger"): try excludingLedgerIds.contains(string(0)) ? NSNull() : orNull(try harnessLedger(id: string(0)))
         case ("reader", "profile"): orNull(try harnessProfile())
         case ("reader", "conversation"): orNull(try harnessConversation(id: string(0)))
         case ("reader", "pendingReceiptIds"): try harnessPendingReceiptIds(conversationId: string(0))
-        case ("reader", "receipt"): orNull(try harnessReceipt(id: string(0), conversationId: string(1), ledgerId: string(2)))
+        case ("reader", "receipt"): try excludingLedgerIds.contains(string(2)) ? NSNull() : orNull(try harnessReceipt(id: string(0), conversationId: string(1), ledgerId: string(2)))
         case ("reader", "chatHistory"): try harnessChatHistory(runId: string(0), operation: string(1), arguments: object(2))
         case ("reader", "referenceMessages"): try harnessReferenceMessages(conversationId: string(0), until: string(1), before: optional(2),
                                                                            limit: (args.count > 3 ? args[3] as? Int : nil) ?? 20)

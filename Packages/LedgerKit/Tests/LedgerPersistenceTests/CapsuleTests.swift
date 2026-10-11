@@ -137,6 +137,23 @@ private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: St
     #expect(Set(facts.keys) == [kyoto.id.description, osaka.id.description])
 }
 
+@Test func capsuleDoesNotSendExcludedLedgerData() throws {
+    let store = try LedgerStore.inMemory()
+    let visible = try store.createLedger(name: "Shared trip", currency: "USD", myName: "Me").ledger
+    let secret = try store.createLedger(name: "Private expenses", currency: "USD", myName: "Me").ledger
+    for scope: ConversationScope in [.home, .ledger(visible.id)] {
+        let prepared = try started(store, try store.openConversation(scope: scope).id, "Analyze this trip")
+        let snapshot = try object(store.handOff(runId: prepared.run.id, excludingLedgerIds: [secret.id.description]))
+        let reader = try #require(snapshot["reader"] as? [String: Any])
+        let active = try #require(reader["activeLedgers"] as? [[String: Any]])
+        let ledgers = try #require(reader["ledgers"] as? [String: Any])
+        let facts = try #require(reader["facts"] as? [String: Any])
+        #expect(active.compactMap { $0["id"] as? String } == [visible.id.description])
+        #expect(Set(ledgers.keys) == [visible.id.description])
+        #expect(Set(facts.keys) == [visible.id.description])
+    }
+}
+
 @Test func claimedCapsuleKeepsPendingCallAcrossRepeatedReplayAndRestart() throws {
     let store = try LedgerStore.inMemory()
     let conversation = try store.openConversation(scope: .home).id

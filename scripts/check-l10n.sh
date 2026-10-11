@@ -7,12 +7,14 @@ if [ "$1" = "--sync" ]; then
   BUILD="${DERIVED_DATA:-$ROOT/DerivedData}/Build/Intermediates.noindex"
   debug=DebugViewController.stringsdata
   sync() {
-    files=$(find "$BUILD/$2" -name '*.stringsdata' ! -name 'ExtractedAppShortcutsMetadata.stringsdata' 2>/dev/null | grep -v -F "$debug")
-    [ -n "$files" ] || { echo "no .stringsdata under $2; build first" >&2; exit 1; }
-    set --  "$1" $(printf -- '--stringsdata %s ' $files)
+    catalog=$1
+    shift
+    files=$(for target in "$@"; do find "$BUILD/$target" -name '*.stringsdata' ! -name 'ExtractedAppShortcutsMetadata.stringsdata' 2>/dev/null; done | grep -v -F "$debug")
+    [ -n "$files" ] || { echo "no .stringsdata for $catalog; build first" >&2; exit 1; }
+    set -- "$catalog" $(printf -- '--stringsdata %s ' $files)
     xcrun xcstringstool sync "$@"
   }
-  sync App/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/Nyatabi.build
+  sync App/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/Nyatabi.build Nyatabi.build/Debug-iphonesimulator/NyatabiNotifications.build
   sync App/Share/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiShare.build
   sync App/LocationPush/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiLocationPush.build
   sync App/Watch/Resources/Localizable.xcstrings Nyatabi.build/Debug-watchsimulator/NyatabiWatch.build

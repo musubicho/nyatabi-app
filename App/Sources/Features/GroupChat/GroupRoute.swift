@@ -12,6 +12,13 @@ import UIKit
 
     static func run(in navigation: UINavigationController?) {
         guard let (ledgerId, message) = pending, let navigation, let home = navigation.viewControllers.first as? HomeViewController else { return }
+        if LedgerAccess.shared.isLocked(ledgerId) {
+            Task { @MainActor in
+                guard await LedgerAccess.shared.require([ledgerId]), pending?.ledgerId == ledgerId else { return }
+                run(in: navigation)
+            }
+            return
+        }
         pending = nil
         guard let ledger = ledger(ledgerId) else { return }
         navigation.presentedViewController?.dismiss(animated: false)
@@ -20,6 +27,13 @@ import UIKit
     }
 
     static func push(_ ledgerId: EntityID, message: EntityID?) {
+        if LedgerAccess.shared.isLocked(ledgerId) {
+            Task { @MainActor in
+                guard await LedgerAccess.shared.require([ledgerId]) else { return }
+                push(ledgerId, message: message)
+            }
+            return
+        }
         guard let ledger = ledger(ledgerId), let top = topController() else { return }
         if let chat = top as? GroupChatViewController, chat.ledger.id == ledgerId { return chat.focus(on: message) }
         let chat = GroupChatViewController(ledger: ledger, focus: message)

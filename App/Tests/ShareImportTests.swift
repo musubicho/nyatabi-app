@@ -71,6 +71,22 @@ final class ShareImportTests: XCTestCase {
         XCTAssertEqual(ShareImport.pending(in: inbox).map(\.lastPathComponent), [directory.lastPathComponent])
     }
 
+    func testDeniedLedgerAccessKeepsTheShareQueuedUntilUnlocked() async throws {
+        let directory = try makeItem(trip, note: "", content: .pages(try writePages([.red])))
+        var landed = false
+        let denied = await ShareImport.importNext(in: inbox, store: store, fallback: daily, resolver: FakeResolver(),
+                                                 authorize: { _ in false }) { _ in landed = true }
+        XCTAssertNil(denied)
+        XCTAssertFalse(landed)
+        XCTAssertEqual(ShareImport.pending(in: inbox).map(\.lastPathComponent), [directory.lastPathComponent])
+
+        let imported = await ShareImport.importNext(in: inbox, store: store, fallback: daily, resolver: FakeResolver(),
+                                                   authorize: { _ in true }) { _ in landed = true }
+        XCTAssertEqual(imported?.ledger.id, trip.id)
+        XCTAssertTrue(landed)
+        XCTAssertTrue(ShareImport.pending(in: inbox).isEmpty)
+    }
+
     func testBrokenItemKeepsItsFiles() async throws {
         let directory = try makeItem(trip, note: "", content: .pages(try writePages([.red])))
         try Data("{".utf8).write(to: directory.appending(path: ShareInbox.itemFile))

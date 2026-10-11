@@ -12,7 +12,7 @@ final class ReceiptResultViewController: UIViewController {
     }
 
     private let page = ReceiptResultView()
-    private let ledger: Ledger
+    let ledger: Ledger
     private let receiptId: EntityID
     private let note: String
     private let store = AppServices.store

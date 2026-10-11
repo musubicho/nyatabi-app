@@ -139,6 +139,7 @@ final class HomeViewController: UICollectionViewController {
         super.viewDidLoad()
         configureCollectionView()
         configureComposer()
+        NotificationCenter.default.addObserver(self, selector: #selector(ledgerAccessChanged), name: LedgerAccess.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.significantTimeChangeNotification, object: nil)
         observeRows()
@@ -282,7 +283,16 @@ final class HomeViewController: UICollectionViewController {
         refreshForClock()
     }
 
+    @objc private func ledgerAccessChanged() {
+        guard isViewLoaded else { return }
+        render(rows)
+    }
+
     private func confirmArchive(_ row: HomeRow) {
+        if LedgerAccess.shared.isLocked(row.id) {
+            withLedgerAccess(row.id) { [weak self] in self?.confirmArchive(row) }
+            return
+        }
         let archive = { [weak self] in
             guard let self, performLedgerChange({ try AppServices.store.archiveLedger(id: row.id) }) else { return }
             Toast.show(String(localized: "“\(row.ledger.name)” is done")) {
@@ -344,6 +354,12 @@ final class HomeViewController: UICollectionViewController {
                 return
             case .hero(let id):
                 guard let row = rows.first(where: { $0.id == id }) else { return }
+                if LedgerAccess.shared.isLocked(id) {
+                    cell.contentConfiguration = UIHostingConfiguration { HomeRowView(row: row) }
+                        .margins(.horizontal, Spacing.m)
+                    cell.backgroundConfiguration = .clear()
+                    return
+                }
                 let now = Date()
                 let returned = HomePicker.isReturned(row.ledger, open: row.open ? [row.id] : [], now: now)
                 let stage = TripStage(ledger: row.ledger, now: now)

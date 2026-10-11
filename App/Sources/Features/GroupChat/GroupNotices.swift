@@ -19,6 +19,12 @@ import UIKit
         let mentioned = people.mentionsMe(message)
         let muted = (try? AppServices.groupStore.state(ledgerId: message.ledgerId))?.isMuted() ?? false
         guard !muted || mentioned else { return }
+        if LedgerAccess.shared.isLocked(message.ledgerId) {
+            Toast.show(String(localized: "New message in a locked ledger")) {
+                GroupRoute.push(message.ledgerId, message: message.id)
+            }
+            return
+        }
         let sender = people.participants[message.senderParticipantId]
         let key = "group-\(message.ledgerId.description)"
         let photos = message.images.filter { $0.deleted != true }

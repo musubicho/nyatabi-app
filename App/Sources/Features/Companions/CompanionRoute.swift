@@ -15,6 +15,13 @@ import UserNotifications
 
     static func run(in navigation: UINavigationController?) {
         guard let ledgerId = pending, let navigation, let home = navigation.viewControllers.first as? HomeViewController else { return }
+        if LedgerAccess.shared.isLocked(ledgerId) {
+            Task { @MainActor in
+                guard await LedgerAccess.shared.require([ledgerId]), pending == ledgerId else { return }
+                run(in: navigation)
+            }
+            return
+        }
         pending = nil
         guard let ledger = try? AppServices.store.writer.read({ try Ledger.filter(keys: [ledgerId.description]).fetchOne($0) }), ledger.deletedAt == nil else { return }
         navigation.presentedViewController?.dismiss(animated: false)

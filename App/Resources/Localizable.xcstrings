@@ -4038,6 +4038,22 @@
         }
       }
     },
+    "Back to Home": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホームに戻る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回首页"
+          }
+        }
+      }
+    },
     "Back up this iPhone and restore on a new one": {
       "localizations": {
         "ja": {
@@ -7535,6 +7551,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能发送邀请"
+          }
+        }
+      }
+    },
+    "Couldn't unlock the ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿をロック解除できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解锁账本"
           }
         }
       }
@@ -12753,6 +12785,22 @@
         }
       }
     },
+    "Ledger locked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿はロックされています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本已锁定"
+          }
+        }
+      }
+    },
     "Ledger name, like “Apartment 702”": {
       "localizations": {
         "ja": {
@@ -14746,6 +14794,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "新成员名字"
+          }
+        }
+      }
+    },
+    "New message in a locked ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック中の帳簿に新しいメッセージがあります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定的账本有新消息"
+          }
+        }
+      }
+    },
+    "New message in a locked ledger. Open Nyatabi to view it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック中の帳簿に新しいメッセージがあります。Nyatabiを開いて確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定的账本有新消息。打开 Nyatabi 查看。"
           }
         }
       }
@@ -18290,6 +18370,22 @@
         }
       }
     },
+    "Protects access on this device. The ledger locks when Nyatabi goes into the background. Your companions' devices keep their own settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスでのアクセスを保護します。Nyatabiがバックグラウンドに移ると帳簿がロックされます。同行者のデバイスでは個別に設定します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅保护此设备上的访问。Nyatabi 进入后台时，账本会自动锁定。同行者在各自的设备上单独设置。"
+          }
+        }
+      }
+    },
     "Provider": {
       "localizations": {
         "ja": {
@@ -19741,6 +19837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在回复…"
+          }
+        }
+      }
+    },
+    "Require Face ID or Passcode": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face IDまたはパスコードで保護"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用面容 ID 或密码解锁"
           }
         }
       }
@@ -25676,6 +25788,86 @@
         }
       }
     },
+    "Unlock": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁"
+          }
+        }
+      }
+    },
+    "Unlock Ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿をロック解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁账本"
+          }
+        }
+      }
+    },
+    "Unlock the ledger before continuing.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続けるには帳簿のロックを解除してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先解锁账本再继续。"
+          }
+        }
+      }
+    },
+    "Unlock this ledger with Face ID or your device passcode.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face IDまたはデバイスのパスコードでこの帳簿をロック解除します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用面容 ID 或设备密码解锁此账本。"
+          }
+        }
+      }
+    },
+    "Unlock to view this ledger.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿を見るにはロックを解除してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁后即可查看此账本。"
+          }
+        }
+      }
+    },
     "Unnamed stop": {
       "localizations": {
         "ja": {
@@ -25960,6 +26152,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "换一张"
+          }
+        }
+      }
+    },
+    "Use Face ID or your device passcode to try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face IDまたはデバイスのパスコードで再試行してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用面容 ID 或设备密码重试。"
           }
         }
       }

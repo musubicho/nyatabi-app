@@ -22,6 +22,10 @@ extension UIViewController {
     }
 
     func confirmDeleteLedger(_ row: HomeRow) {
+        if LedgerAccess.shared.isLocked(row.id) {
+            withLedgerAccess(row.id) { [weak self] in self?.confirmDeleteLedger(row) }
+            return
+        }
         let sheet = UIAlertController(title: String(localized: "Delete “\(row.ledger.name)”?"), message: row.ledger.isTrip ? String(localized: "The trip and its \(row.expenseCount) expenses will be removed. You can undo this.") : String(localized: "The ledger and its \(row.expenseCount) expenses will be removed. You can undo this."), preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), style: .destructive) { [weak self] _ in
             guard let self, performLedgerChange({ try AppServices.store.deleteLedger(id: row.id) }) else { return }

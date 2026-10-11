@@ -11,6 +11,13 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
     private var finished: (() -> Void)?
 
     func start(from presenter: UIViewController, ledger: Ledger, destination: Destination, finished: @escaping () -> Void) {
+        if LedgerAccess.shared.isLocked(ledger.id) {
+            Task { [self] in
+                guard await LedgerAccess.shared.require([ledger.id]) else { return finished() }
+                start(from: presenter, ledger: ledger, destination: destination, finished: finished)
+            }
+            return
+        }
         self.presenter = presenter
         self.finished = finished
         let progress = UIAlertController(title: String(localized: "Creating spreadsheet"), message: String(localized: "Expenses, splits, and settlements are saved as an Excel spreadsheet."), preferredStyle: .alert)

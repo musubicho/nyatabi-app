@@ -33,6 +33,9 @@ extension ChatViewController {
     }
 
     func showMemories() {
-        present(UINavigationController(rootViewController: AgentMemoryViewController()), animated: true)
+        Task { @MainActor in
+            guard await LedgerAccess.shared.require(LedgerAccess.shared.protectedIds) else { return }
+            present(UINavigationController(rootViewController: AgentMemoryViewController()), animated: true)
+        }
     }
 }

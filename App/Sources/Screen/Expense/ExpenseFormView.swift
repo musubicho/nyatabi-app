@@ -444,6 +444,12 @@ enum ExpenseForm {
     @MainActor
     static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, plan: Plan? = nil, draft: ExpenseDraft? = nil,
                         onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }, save: ((ExpenseDraft) async throws -> Void)? = nil) {
+        if LedgerAccess.shared.isLocked(ledger.id) {
+            presenter.withLedgerAccess(ledger.id) {
+                present(from: presenter, ledger: ledger, expenseId: expenseId, plan: plan, draft: draft, onSaved: onSaved, save: save)
+            }
+            return
+        }
         let store = AppServices.store
         do {
             guard try !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
@@ -480,7 +486,7 @@ enum ExpenseForm {
                 controller.dismiss(animated: true)
                 onSaved(editable)
             }
-            controller = UIHostingController(rootView: form)
+            controller = ExpenseFormViewController(rootView: form)
             presenter.present(controller!, animated: true)
         } catch {
             let alert = UIAlertController(title: String(localized: "Couldn't open"), message: NetworkFailure.message(error), preferredStyle: .alert)
@@ -497,4 +503,8 @@ enum ExpenseForm {
                 .fetchOne(db)?.participantId
         }
     }
+}
+
+final class ExpenseFormViewController: UIHostingController<ExpenseFormView>, LedgerProtectedScreen {
+    var protectedLedgerIds: Set<EntityID> { [rootView.base.ledgerId] }
 }

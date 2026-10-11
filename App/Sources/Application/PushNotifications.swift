@@ -12,6 +12,7 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
     private let center = UNUserNotificationCenter.current()
     private let log = Logger(subsystem: "dev.innei.musubicho", category: "push")
     private var requesting = false
+    private var registration: Task<Void, Error>?
 
     func start() { center.delegate = self }
 
@@ -48,14 +49,40 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    func updatePrivacy(_ ids: Set<String>) async throws {
+        let delivered = await center.deliveredNotifications()
+        center.removeDeliveredNotifications(withIdentifiers: delivered.filter {
+            let info = $0.request.content.userInfo
+            let ledger = info["ledgerId"] as? String ?? info[CompanionShare.notificationLedgerKey] as? String
+            return ledger.map(ids.contains) ?? false
+        }.map { $0.request.identifier })
+        guard Keychain.read(account: AccountModel.sessionKey) != nil,
+              let token = UserDefaults.standard.string(forKey: "push.apnsToken"),
+              let configured = Bundle.main.object(forInfoDictionaryKey: "APNsEnvironment") as? String,
+              let environment = PushEnvironment(rawValue: configured) else { return }
+        let status = await center.notificationSettings().authorizationStatus
+        try await register(token: token, environment: environment, enabled: status == .authorized || status == .provisional)
+    }
+
     private func upload(enabled: Bool) async {
         await DeveloperMode.prepare()
         guard Keychain.read(account: AccountModel.sessionKey) != nil,
               let token = UserDefaults.standard.string(forKey: "push.apnsToken"),
               let configured = Bundle.main.object(forInfoDictionaryKey: "APNsEnvironment") as? String,
               let environment = PushEnvironment(rawValue: configured) else { return }
-        do { try await AppServices.relay.registerPush(token: token, environment: environment, enabled: enabled) }
+        do { try await register(token: token, environment: environment, enabled: enabled) }
         catch { log.error("Push registration failed; retrying on the next foreground") }
+    }
+
+    private func register(token: String, environment: PushEnvironment, enabled: Bool) async throws {
+        let previous = registration
+        let next = Task {
+            _ = try? await previous?.value
+            try await AppServices.relay.registerPush(token: token, environment: environment, enabled: enabled,
+                hiddenLedgerIds: LedgerLockPreferences.ids.sorted())
+        }
+        registration = next
+        try await next.value
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,

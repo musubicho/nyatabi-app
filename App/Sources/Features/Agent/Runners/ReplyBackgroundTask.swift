@@ -10,8 +10,9 @@ final class ReplyBackgroundTask: @unchecked Sendable {
     private var finished = false
     private var events = 0
     private var subtitle: String
+    private let hidesDetails: Bool
 
-    private init(subtitle: String) { self.subtitle = subtitle }
+    private init(subtitle: String, hidesDetails: Bool) { self.subtitle = subtitle; self.hidesDetails = hidesDetails }
 
     var isActive: Bool { lock.withLock { task != nil } }
 
@@ -21,8 +22,9 @@ final class ReplyBackgroundTask: @unchecked Sendable {
 
     static func succeeded(_ status: AgentRunStatus) -> Bool { status != .failed }
 
-    static func subtitle(for status: AgentStatus) -> String {
-        switch status {
+    static func subtitle(for status: AgentStatus, hidesDetails: Bool = false) -> String {
+        if hidesDetails { return String(localized: "Replying…") }
+        return switch status {
         case .compacting: String(localized: "Tidying up earlier messages…")
         case .reconnecting: String(localized: "Can't reach the server. Retrying…")
         case .working(let text): text
@@ -30,13 +32,13 @@ final class ReplyBackgroundTask: @unchecked Sendable {
         }
     }
 
-    static func begin(title: String, onExpire: @escaping @MainActor () -> Void) -> ReplyBackgroundTask? {
+    static func begin(title: String, hidesDetails: Bool = false, onExpire: @escaping @MainActor () -> Void) -> ReplyBackgroundTask? {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-debug-no-continued-processing") { return nil }
         #endif
         // A fresh identifier per run: retries reuse the run id, and an identifier can't be registered twice.
         let identifier = "dev.innei.musubicho.reply.\(UUID().uuidString.lowercased())"
-        let reply = ReplyBackgroundTask(subtitle: subtitle(for: .thinking))
+        let reply = ReplyBackgroundTask(subtitle: subtitle(for: .thinking), hidesDetails: hidesDetails)
         let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { @Sendable [weak reply] task in
             guard let task = task as? BGContinuedProcessingTask, let reply else { return task.setTaskCompleted(success: false) }
             task.expirationHandler = { [weak reply] in
@@ -53,7 +55,7 @@ final class ReplyBackgroundTask: @unchecked Sendable {
     }
 
     func advance(_ status: AgentStatus) {
-        let text = Self.subtitle(for: status)
+        let text = Self.subtitle(for: status, hidesDetails: hidesDetails)
         lock.withLock {
             events += 1
             guard let task else { subtitle = text; return }

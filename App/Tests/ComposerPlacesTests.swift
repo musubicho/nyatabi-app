@@ -70,13 +70,13 @@ final class ComposerPlacesTests: XCTestCase {
 
     func testFullComposerKeepsTheLinkAsText() {
         let composer = ChatComposerView()
-        for index in 0..<ChatComposerView.attachmentLimit {
+        for index in 0..<composer.attachmentLimit {
             composer.addAttachment(ComposerAttachment(content: .place(Candidate(name: "\(index)", latitude: Double(index), longitude: 139))))
         }
         XCTAssertTrue(composer.placesPicker.paste([], text: link))
         XCTAssertEqual(composer.text, link)
         XCTAssertFalse(composer.isLoadingPlaces)
-        XCTAssertEqual(composer.agentPlaces.count, ChatComposerView.attachmentLimit)
+        XCTAssertEqual(composer.agentPlaces.count, composer.attachmentLimit)
     }
 
     func testNativeMapItemProviderImportsNameAndCoordinates() async throws {

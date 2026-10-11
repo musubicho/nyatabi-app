@@ -18,7 +18,7 @@ extension LedgerStore {
         try writer.read { try AgentRunRecord.fetchAll($0, sql: "SELECT r.* FROM agentRun r JOIN agentCapsule c ON c.runId = r.id ORDER BY c.sentAt") }
     }
 
-    public func handOff(runId: EntityID) throws -> Data {
+    public func handOff(runId: EntityID, excludingLedgerIds: Set<String> = []) throws -> Data {
         let directory = attachmentDirectory
         let state = try writer.read { db -> (run: AgentRunRecord, store: [String: Any]) in
             guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.status == .running else { throw AgentStoreError.staleRun }
@@ -64,7 +64,7 @@ extension LedgerStore {
                           "requests": requests, "executions": executions])
         }
         var snapshot = state.store
-        snapshot["reader"] = try capsuleReader(conversationId: state.run.conversationId)
+        snapshot["reader"] = try capsuleReader(conversationId: state.run.conversationId, excludingLedgerIds: excludingLedgerIds)
         let data = try JSONSerialization.data(withJSONObject: snapshot)
         try writer.write { db in
             let stopped = try Self.transcript(db, state.run.conversationId).filter { try $0.runId == runId && AgentJSON.incomplete(AgentJSON.object($0.payload)) }.map(\.id)
@@ -78,11 +78,11 @@ extension LedgerStore {
         return data
     }
 
-    private func capsuleReader(conversationId: EntityID) throws -> [String: Any] {
+    private func capsuleReader(conversationId: EntityID, excludingLedgerIds: Set<String>) throws -> [String: Any] {
         let id = conversationId.description
         let conversation = try harnessConversation(id: id)
         let ledgerId = conversation?["ledgerId"] as? String
-        let active = try harnessActiveLedgers()
+        let active = try harnessActiveLedgers().filter { !excludingLedgerIds.contains($0["id"] as? String ?? "") }
         var ledgers: [String: Any] = [:], facts: [String: Any] = [:], conversations: [String: Any] = [id: orNull(conversation)]
         let readable = ledgerId.map { [$0] } ?? active.compactMap { $0["id"] as? String }
         for ledger in Set(active.compactMap { $0["id"] as? String } + readable) { ledgers[ledger] = orNull(try harnessLedger(id: ledger)) }

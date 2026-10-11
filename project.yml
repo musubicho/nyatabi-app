@@ -34,6 +34,7 @@ targets:
       - App/Resources
       - App/Share/Shared
       - App/LocationPush/Shared
+      - App/NotificationService/Shared
       - App/Watch/Shared
       - path: Packages/Harness/src
         buildPhase: none
@@ -55,6 +56,7 @@ targets:
         product: AppDiagnostics
       - target: NyatabiShare
       - target: NyatabiLocationPush
+      - target: NyatabiNotifications
       - target: NyatabiWatch
     info:
       path: App/Info.plist
@@ -109,6 +111,7 @@ targets:
         NSLocalNetworkUsageDescription: Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.
         NSBonjourServices: [_nyatabi-join._tcp]
         NSNearbyInteractionUsageDescription: Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.
+        NSFaceIDUsageDescription: Unlock protected ledgers on this device. You can also use your device passcode.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho
@@ -174,6 +177,7 @@ targets:
       - App/LocationPush/Sources
       - App/LocationPush/Shared
       - App/LocationPush/Resources
+      - App/NotificationService/Shared/LedgerLockPreferences.swift
     info:
       path: App/LocationPush/Info.plist
       properties:
@@ -191,6 +195,30 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.locationpush
+        TARGETED_DEVICE_FAMILY: 1
+        GENERATE_INFOPLIST_FILE: false
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  NyatabiNotifications:
+    type: app-extension
+    platform: iOS
+    sources:
+      - App/NotificationService/Sources
+      - App/NotificationService/Shared
+      - App/Resources/Localizable.xcstrings
+    info:
+      path: App/NotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: Nyatabi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.notifications
+        CODE_SIGN_ENTITLEMENTS: App/NotificationService/NyatabiNotifications.entitlements
         TARGETED_DEVICE_FAMILY: 1
         GENERATE_INFOPLIST_FILE: false
         SWIFT_EMIT_LOC_STRINGS: YES

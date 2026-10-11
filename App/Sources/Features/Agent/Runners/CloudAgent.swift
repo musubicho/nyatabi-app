@@ -65,7 +65,9 @@ final class CloudAgent {
         try await AppServices.relay.handOff(sessionToken: token, body: body)
     }
 
-    func port(target: String, method: String, arguments: Data, runId: EntityID, ledgerId: EntityID?) async throws -> Data? {
+    func port(target: String, method: String, arguments: Data, runId: EntityID, ledgerId: EntityID?, excludingLedgerIds: Set<String>) async throws -> Data? {
+        // Personal memories can contain information learned in another ledger.
+        if target == "store", method == "memories", !excludingLedgerIds.isEmpty { return Data("[]".utf8) }
         guard let token = AISource.sessionToken else { return nil }
         let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] ?? []
         switch (target, method) {

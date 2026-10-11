@@ -52,6 +52,9 @@ final class LocationPushService: NSObject, CLLocationPushServiceExtension, CLLoc
         content.title = CompanionShare.tripName(ledgerId) ?? String(localized: "Nyatabi", comment: "The app's name in this language")
         content.body = CompanionShare.personName(requester).map { String(localized: "\($0) is viewing your location. Open the map to see each other live.") }
             ?? String(localized: "A companion is viewing your location. Open the map to see each other live.")
+        if LedgerLockPreferences.ids.contains(ledgerId) {
+            content.body = String(localized: "Someone is viewing your shared location. Unlock the ledger to view the map.")
+        }
         content.userInfo = [CompanionShare.notificationLedgerKey: ledgerId]
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "companions.viewed.\(ledgerId)", content: content, trigger: nil))
     }

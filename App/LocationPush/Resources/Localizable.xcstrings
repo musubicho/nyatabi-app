@@ -49,6 +49,22 @@
           }
         }
       }
+    },
+    "Someone is viewing your shared location. Unlock the ledger to view the map.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有中の位置情報が閲覧されています。帳簿をロック解除して地図を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有人正在查看你共享的位置。解锁账本后可查看地图。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -76,6 +76,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock protected ledgers on this device. You can also use your device passcode.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

@@ -244,3 +244,7 @@ Decision: stay on deepseek-flash. Write-up: [docs/technical/2026-10-08-haiku55-v
 - [Compaction references](results/2026-10-10-compaction-references/summary.md): validated Message references retained (references removed later the same day); transient location excluded.
 - [Retrieval without references](results/2026-10-10-history-retrieval-no-references/summary.md): 3/3 scenes still recover the correction after `[message:ID]` references were removed.
 - [Compaction without references](results/2026-10-10-compaction-no-references/summary.md): same facts kept by time and keyword; no references; transient location excluded.
+
+## 2026-10-11 ledger access lock regression
+
+- `results/2026-10-11-ledger-lock-analysis/`: reran `ledger-analysis.ts` with `deepseek-flash`; 10/10, unchanged from `2026-10-04-ledger-analysis-v3`. The model eval covers authorized analysis; native persistence tests separately verify that excluded ledgers cannot be listed or read.

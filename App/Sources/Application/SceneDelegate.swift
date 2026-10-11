@@ -1,9 +1,11 @@
 import UIKit
+import LedgerDomain
 import LedgerSync
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var connection: Task<Void, Never>?
+    private let privacyCover = LedgerPrivacyCover()
 
     static func showRestoreProgress() {
         for scene in UIApplication.shared.connectedScenes {
@@ -57,6 +59,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = loading
         window.makeKeyAndVisible()
         self.window = window
+        NotificationCenter.default.addObserver(self, selector: #selector(accessChanged), name: LedgerAccess.changed, object: nil)
         connection = Task {
             await DeveloperMode.prepare()
             connect(window, options: connectionOptions)
@@ -78,9 +81,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if !joining, !arguments.contains("-debug-open") { FirstLaunch.begin(in: navigation) }
         if let index = arguments.firstIndex(of: "-debug-open") {
             let debug = DebugViewController()
-            navigation.pushViewController(debug, animated: false)
-            if arguments.indices.contains(index + 1), !arguments[index + 1].hasPrefix("-") {
-                debug.open(arguments[index + 1])
+            Task {
+                guard await LedgerAccess.shared.require(debug.ledgerAccessIds) else { return }
+                navigation.pushViewController(debug, animated: false)
+                if arguments.indices.contains(index + 1), !arguments[index + 1].hasPrefix("-") {
+                    debug.open(arguments[index + 1])
+                }
             }
         }
         #else
@@ -105,6 +111,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        if let window { privacyCover.resume(in: window) }
         Task {
             await connection?.value
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
@@ -128,6 +135,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
+        LedgerAccess.shared.lockAll()
         guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
         ChatSession.enterBackground()
         let background = BackgroundTask(name: "backup")
@@ -137,6 +145,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             await BackupModel.shared.start()
             background.end()
         }
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        guard !LedgerAccess.shared.protectedIds.isEmpty, let window else { return }
+        window.endEditing(true)
+        privacyCover.show(in: window)
+        Toast.clear()
+    }
+
+    @objc private func accessChanged() {
+        guard let window, window.windowScene?.activationState == .foregroundActive else { return }
+        privacyCover.resume(in: window)
     }
 }
 
@@ -155,8 +175,29 @@ final class NavigationController: UINavigationController {
     }
 
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {
+        let ids = viewController.ledgerAccessIds
+        guard ids.isDisjoint(with: LedgerAccess.shared.lockedIds) else {
+            let origin = topViewController
+            Task { [weak self] in
+                guard await LedgerAccess.shared.require(ids), let self, topViewController === origin else { return }
+                pushViewController(viewController, animated: animated)
+            }
+            return
+        }
         topViewController?.navigationItem.backButtonDisplayMode = .minimal
         super.pushViewController(viewController, animated: animated)
+    }
+
+    override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
+        let ids = viewControllers.reduce(into: Set<EntityID>()) { $0.formUnion($1.ledgerAccessIds) }
+        guard ids.isDisjoint(with: LedgerAccess.shared.lockedIds) else {
+            Task { [weak self] in
+                guard await LedgerAccess.shared.require(ids) else { return }
+                self?.setViewControllers(viewControllers, animated: animated)
+            }
+            return
+        }
+        super.setViewControllers(viewControllers, animated: animated)
     }
 }
 

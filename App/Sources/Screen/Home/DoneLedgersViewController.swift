@@ -87,6 +87,10 @@ final class DoneLedgersViewController: UICollectionViewController {
     }
 
     private func reopen(_ row: HomeRow) {
+        if LedgerAccess.shared.isLocked(row.id) {
+            withLedgerAccess(row.id) { [weak self] in self?.reopen(row) }
+            return
+        }
         performLedgerChange { try AppServices.store.unarchiveLedger(id: row.id) }
     }
 

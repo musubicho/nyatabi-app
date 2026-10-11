@@ -39,6 +39,7 @@ final class RecentChatsView: UIView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.xs),
         ])
         configureCapsules()
+        NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: LedgerAccess.changed, object: nil)
         if mode != .home { stack.addArrangedSubview(capsuleRow) }
         refresh()
     }
@@ -95,9 +96,10 @@ final class RecentChatsView: UIView {
         }
     }
 
-    private func refresh() {
+    @objc private func refresh() {
         let latestIsFresh = recents.first.map { Date().timeIntervalSince($0.lastMessage.createdAt) < 24 * 60 * 60 } ?? false
-        let showsCapsule = isAvailable && !composerFocused && composerEmpty && (mode == .home ? latestIsFresh : !recents.isEmpty)
+        let ids = if case .ledger(let id) = mode { Set([id]) } else { LedgerAccess.shared.protectedIds }
+        let showsCapsule = ids.isDisjoint(with: LedgerAccess.shared.lockedIds) && isAvailable && !composerFocused && composerEmpty && (mode == .home ? latestIsFresh : !recents.isEmpty)
         if showsCapsule, let latest = recents.first { updateCapsule(latest) }
         capsuleRow.isHidden = !showsCapsule
         isHidden = mode == .home || !showsCapsule
