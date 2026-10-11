@@ -42,13 +42,11 @@ const homeChat = [
   { role: 'user', text: '好，就这样建吧' },
   { role: 'assistant', text: '好的，冲绳 2027 的卡片已生成，1/8–1/12，成员小周。' },
 ].map((m, i) => ({ id: `m${i + 1}`, ...m })).reverse();
-let receipts: string[] = [];
 const reader: LedgerReader = {
   ledgerFacts: async id => (id === 'L1' ? structuredClone(facts) : null), activeLedgers: async () => [ledger], ledger: async () => ledger,
   profile: async () => ({ displayName: '小明' }),
   conversation: async id => (id === 'H1' ? { id, scope: 'home', ledgerId: null, referenceConversationId: null, referenceUntil: null }
     : { id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: 'H1', referenceUntil: '2026-10-01 00:00:00.000' }),
-  pendingReceiptIds: async () => receipts, receipt: async () => ({ expenseId: null }),
   chatHistory: async () => ({ messages: homeChat.map(m => ({ ...m, message_id: m.id, source: 'text' })) }), referenceMessages: async (_c, _u, before, limit) => {
     const start = before == null ? 0 : homeChat.findIndex(m => m.id === before) + 1;
     return homeChat.slice(start, start + limit);
@@ -76,9 +74,8 @@ cards = [{ id: 'toolu_1', kind: 'proposal', targetLedgerName: null, state: 'acce
 await turn('T2', '今天下午什么安排', '2027-01-10T12:40:00', [[{ type: 'text', text: '下午 13:00 美ら海水族馆，最后入馆 17:30。' }]]);
 participants.push({ id: 'U3', name: '阿杰', deletedAt: null }); ledger.note = null;
 await turn('T3', '阿杰晚上到，晚饭算他一份', '2027-01-10T15:00:00', [[{ type: 'text', text: '好的，之后记晚饭时会把阿杰算进去。' }]]);
-receipts = ['4242'];
 await turn('T4', '记这张小票', '2027-01-10T19:30:00', [[{ type: 'text', text: '已按小票生成卡片。' }]], {}, true);
-receipts = []; facts.expenses.push(spend('E4', '居酒屋', 8600, 'U1', '2027-01-10T19:00:00'));
+facts.expenses.push(spend('E4', '居酒屋', 8600, 'U1', '2027-01-10T19:00:00'));
 cards = [...cards, { id: 'toolu_9', kind: 'proposal', targetLedgerName: null, state: 'accepted', payload: JSON.stringify({ merchant: '居酒屋', amount: '8600', currency: 'JPY' }) }];
 await turn('T4b', '谢谢', '2027-01-10T19:35:00', [[{ type: 'text', text: '不客气。' }]]);
 await turn('T5', 'What did we spend today?', '2027-01-10T21:00:00', [[{ type: 'text', text: 'Today: 2980 JPY at Ichiran and 8600 JPY at the izakaya.' }]], { locale: 'en-US' });

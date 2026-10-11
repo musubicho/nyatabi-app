@@ -157,7 +157,7 @@ const reader: LedgerReader = {
   }),
   activeLedgers: async () => [], ledger: async () => null, profile: async () => null,
   conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-  pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+  chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
 };
 const say = (text: string) => new Response(
   `data: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta: { content: text }, finish_reason: null }] })}\n\n`

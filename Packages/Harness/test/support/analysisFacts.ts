@@ -42,7 +42,7 @@ export function analysisContext(facts = analysisFacts()) {
     ledger: async id => id === '1' ? facts.ledger : null,
     activeLedgers: async () => [facts.ledger], profile: async () => ({ displayName: 'Alice' }),
     conversation: async id => ({ id, scope: 'ledger', ledgerId: '1' }),
-    pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+    chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
   };
   return { reader, ledgerId: '1', conversationId: '2', env: { now: Date.parse('2026-10-04T09:00:00Z'), locale: 'en-US', timeZone: 'UTC', actorId: '21' } };
 }

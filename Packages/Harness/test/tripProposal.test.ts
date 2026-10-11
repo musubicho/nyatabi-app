@@ -8,7 +8,7 @@ import { validateTool } from '../src/tools/validate.ts';
 const reader: LedgerReader = {
   ledgerFacts: async () => null, activeLedgers: async () => [], ledger: async () => null, profile: async () => ({ displayName: '小明' }),
   conversation: async id => ({ id, scope: 'home', ledgerId: null, referenceConversationId: null, referenceUntil: null }),
-  pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+  chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
 };
 const env = { now: Date.parse('2026-09-30T12:00:00+08:00'), locale: 'en-US', timeZone: 'Asia/Shanghai', actorId: 'A1' };
 const trip = (extra: Record<string, unknown> = {}) => ({

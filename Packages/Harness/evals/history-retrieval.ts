@@ -28,7 +28,7 @@ for (const [index, scenario] of scenarios.entries()) {
     ledger: async () => ledger, activeLedgers: async () => [ledger], profile: async () => ({ displayName: 'Alice' }),
     conversation: async () => ({ id: '1', scope: scenario.kind === 'home' ? 'home' : 'ledger', ledgerId: scenario.kind === 'home' ? null : '2', referenceConversationId: null, referenceUntil: null }),
     ledgerFacts: async () => ({ ledger, exchangeRates: [], participants: [{ id: '3', name: 'Alice', deletedAt: null }, { id: '4', name: 'Bob', deletedAt: null }], members: [{ actorId: '5', participantId: '3' }], places: [], expenses: [], transfers: [], plans: [] }),
-    pendingReceiptIds: async () => [], receipt: async () => null, referenceMessages: async () => [], proposalCards: async () => [],
+    referenceMessages: async () => [], proposalCards: async () => [],
     chatHistory: async (_run: string, operation: 'search' | 'read', args: Record<string, unknown>) => {
       const result = operation === 'search'
         ? { matches: records.filter(r => (args.queries as string[]).some(q => q.toLowerCase().split(/\s+/u).every(term => r.text.toLowerCase().includes(term)))).reverse().map(r => ({ ...r, text: r.text.slice(0, 400), truncated: r.text.length > 400 })), has_more: false, next_cursor: null, coverage: { complete: true, scope: 'current' } }

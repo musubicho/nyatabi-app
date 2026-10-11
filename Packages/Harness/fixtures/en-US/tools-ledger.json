@@ -732,11 +732,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -749,15 +744,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -1496,11 +1482,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -1519,15 +1500,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -2266,11 +2238,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -2295,15 +2262,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -3042,11 +3000,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -3077,15 +3030,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -3824,11 +3768,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -3865,15 +3804,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -4612,11 +4542,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -4659,15 +4584,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -5406,11 +5322,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -5459,15 +5370,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -6206,11 +6108,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -6265,15 +6162,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -7012,11 +6900,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -7077,15 +6960,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -7824,11 +7698,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -7895,15 +7764,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -8642,11 +8502,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -8719,15 +8574,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -9466,11 +9312,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -9549,15 +9390,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -10296,11 +10128,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -10385,15 +10212,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -11132,11 +10950,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -11227,15 +11040,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -11974,11 +11778,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -12075,15 +11874,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -12822,11 +12612,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -12929,15 +12714,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -13676,11 +13452,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -13783,15 +13554,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -14530,11 +14292,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -14637,15 +14394,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -15384,11 +15132,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -15491,15 +15234,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -16238,11 +15972,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -16351,15 +16080,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -17098,11 +16818,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -17211,15 +16926,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -17958,11 +17664,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -18071,15 +17772,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -18818,11 +18510,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -18931,15 +18618,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -19678,11 +19356,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -19791,15 +19464,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -20538,11 +20202,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -20651,15 +20310,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -21398,11 +21048,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -21511,15 +21156,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -22258,11 +21894,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -22371,15 +22002,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -23118,11 +22740,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -23231,15 +22848,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -23978,11 +23586,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -24091,15 +23694,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -24838,11 +24432,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -24957,15 +24546,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -25704,11 +25284,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -25823,15 +25398,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -26570,11 +26136,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -26689,15 +26250,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -27436,11 +26988,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -27555,15 +27102,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -28302,11 +27840,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -28421,15 +27954,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -29168,11 +28692,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -29287,15 +28806,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -30034,11 +29544,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -30153,15 +29658,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -30900,11 +30396,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -31019,15 +30510,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -31766,11 +31248,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -31885,15 +31362,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -32632,11 +32100,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -32751,15 +32214,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -33498,11 +32952,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -33617,15 +33066,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -34364,11 +33804,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -34483,15 +33918,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -35230,11 +34656,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -35349,2613 +34770,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
-        },
-        "referenceMessages" : {
-
-        }
-      }
-    },
-    {
-      "env" : {
-        "actorId" : "499055234167476",
-        "locale" : "en-US",
-        "now" : 1790672584375.9219,
-        "timeZone" : "America/Los_Angeles"
-      },
-      "expected" : {
-        "errorMessage" : "卡片内容无法解析",
-        "hasProposal" : false,
-        "isError" : true,
-        "text" : "卡片内容无法解析"
-      },
-      "input" : {
-        "arguments" : "{\"merchant\":\"便利店\",\"currency\":\"JPY\",\"payer\":\"小明\",\"amount\":\"500\",\"receipt_id\":\"12345\"}",
-        "conversationId" : "499055330632154",
-        "ledgerId" : "499055249530613",
-        "name" : "propose_expense",
-        "scope" : "ledger"
-      },
-      "kind" : "tool",
-      "name" : "receipt-unknown",
-      "ports" : {
-        "activeLedgers" : [
-          {
-            "archivedAt" : null,
-            "createdAt" : "2026-09-29 09:03:04.044",
-            "createdBy" : "499055234167476",
-            "defaultCurrency" : "JPY",
-            "deletedAt" : null,
-            "endsOn" : "2026-10-04",
-            "id" : "499055249530613",
-            "name" : "京都 2026.10",
-            "note" : "京都/大阪四日，住四条河原町",
-            "settlementCurrency" : "CNY",
-            "startsOn" : "2026-10-01",
-            "type" : "trip",
-            "updatedAt" : "2026-09-29 09:03:04.044",
-            "updatedBy" : "499055234167476",
-            "version" : "1"
-          }
-        ],
-        "conversations" : {
-          "499055330632154" : {
-            "agentHistoryVersion" : "1",
-            "createdAt" : "2026-09-29 09:03:04.063",
-            "id" : "499055330632154",
-            "ledgerId" : "499055249530613",
-            "referenceConversationId" : null,
-            "referenceUntil" : null,
-            "scope" : "ledger",
-            "updatedAt" : "2026-09-29 09:03:04.376"
-          }
-        },
-        "ledgerFacts" : {
-          "499055249530613" : {
-            "exchangeRates" : [
-              {
-                "asOf" : null,
-                "currency" : "JPY",
-                "ledgerId" : "499055249530613",
-                "rate" : "0.0485",
-                "source" : "manual",
-                "updatedAt" : "2026-09-29 09:03:04.046"
-              },
-              {
-                "asOf" : null,
-                "currency" : "USD",
-                "ledgerId" : "499055249530613",
-                "rate" : "7.1",
-                "source" : "manual",
-                "updatedAt" : "2026-09-29 09:03:04.046"
-              }
-            ],
-            "expenses" : [
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "food",
-                  "createdAt" : "2026-09-29 09:03:04.047",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055267688110",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "鳥貴族 四条店",
-                  "note" : null,
-                  "occurredAt" : "2026-10-01 10:30:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.047",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "12000",
-                    "expenseId" : "499055267688110",
-                    "id" : "499055267688111",
-                    "kind" : "item",
-                    "name" : "晚饭",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "12000",
-                    "expenseId" : "499055267688110",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055269094735",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055270554936",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055272220971",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055272220971",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "购物",
-                  "createdAt" : "2026-09-29 09:03:04.049",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055269070844",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "一保堂茶舗",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 01:05:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : "499055279722503",
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.051",
-                  "updatedBy" : "499055234167476",
-                  "version" : "2"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "3000",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055269094735",
-                    "kind" : "item",
-                    "name" : "抹茶",
-                    "quantity" : "2",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  },
-                  {
-                    "amountMinor" : "1500",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055270554936",
-                    "kind" : "item",
-                    "name" : "扇子",
-                    "quantity" : "1",
-                    "sortOrder" : "1",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  },
-                  {
-                    "amountMinor" : "-500",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055272220971",
-                    "kind" : "discount",
-                    "name" : "会员折扣",
-                    "quantity" : "1",
-                    "sortOrder" : "2",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "4000",
-                    "expenseId" : "499055269070844",
-                    "method" : null,
-                    "participantId" : "499055253795540"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "交通",
-                  "createdAt" : "2026-09-29 09:03:04.052",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055285213055",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "MKタクシー",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 13:40:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.052",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "3000",
-                    "expenseId" : "499055285213055",
-                    "id" : "499055285213056",
-                    "kind" : "item",
-                    "name" : "打车",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1000",
-                    "expenseId" : "499055285213055",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  },
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055285213055",
-                    "method" : null,
-                    "participantId" : "499055253795541"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "住宿",
-                  "createdAt" : "2026-09-29 09:03:04.054",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : "2026-10-04 02:00:00.000",
-                  "horizontalAccuracy" : null,
-                  "id" : "499055290464613",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "三井花园酒店",
-                  "note" : null,
-                  "occurredAt" : "2026-10-01 06:00:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : "499055301705024",
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.055",
-                  "updatedBy" : "499055234167476",
-                  "version" : "2"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "90000",
-                    "expenseId" : "499055290464613",
-                    "id" : "499055290999667",
-                    "kind" : "item",
-                    "name" : "三晚",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "90000",
-                    "expenseId" : "499055290464613",
-                    "method" : null,
-                    "participantId" : "499055253795541"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055304305371",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055304305371",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "food",
-                  "createdAt" : "2026-09-29 09:03:04.056",
-                  "createdBy" : "499055234167476",
-                  "currency" : "EUR",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055303964085",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "Café Paris",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 23:15:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.056",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055303964085",
-                    "id" : "499055304305371",
-                    "kind" : "item",
-                    "name" : "早餐",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055303964085",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055310161294",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : null,
-                  "createdAt" : "2026-09-29 09:03:04.058",
-                  "createdBy" : "499055234167476",
-                  "currency" : "USD",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055307222787",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "Duty Free",
-                  "note" : null,
-                  "occurredAt" : "2026-10-04 16:00:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "America/Los_Angeles",
-                  "updatedAt" : "2026-09-29 09:03:04.058",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "1250",
-                    "expenseId" : "499055307222787",
-                    "id" : "499055310161294",
-                    "kind" : "item",
-                    "name" : "巧克力",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1250",
-                    "expenseId" : "499055307222787",
-                    "method" : null,
-                    "participantId" : "499055253795540"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : null,
-                  "createdAt" : "2026-09-29 09:03:04.075",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055381596686",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "ローソン",
-                  "note" : null,
-                  "occurredAt" : "2026-09-29 09:03:04.070",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "agent",
-                  "timeZone" : "America/Los_Angeles",
-                  "updatedAt" : "2026-09-29 09:03:04.075",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "1280",
-                    "expenseId" : "499055381596686",
-                    "id" : "499055381596687",
-                    "kind" : "item",
-                    "name" : "ローソン",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1280",
-                    "expenseId" : "499055381596686",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              }
-            ],
-            "ledger" : {
-              "archivedAt" : null,
-              "createdAt" : "2026-09-29 09:03:04.044",
-              "createdBy" : "499055234167476",
-              "defaultCurrency" : "JPY",
-              "deletedAt" : null,
-              "endsOn" : "2026-10-04",
-              "id" : "499055249530613",
-              "name" : "京都 2026.10",
-              "note" : "京都/大阪四日，住四条河原町",
-              "settlementCurrency" : "CNY",
-              "startsOn" : "2026-10-01",
-              "type" : "trip",
-              "updatedAt" : "2026-09-29 09:03:04.044",
-              "updatedBy" : "499055234167476",
-              "version" : "1"
-            },
-            "members" : [
-              {
-                "actorId" : "499055234167476",
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055249530615",
-                "ledgerId" : "499055249530613",
-                "participantId" : "499055249530614",
-                "role" : "owner",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ],
-            "participants" : [
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055249530614",
-                "ledgerId" : "499055249530613",
-                "name" : "小明",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              },
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055253795540",
-                "ledgerId" : "499055249530613",
-                "name" : "小林",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              },
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055253795541",
-                "ledgerId" : "499055249530613",
-                "name" : "Alice",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ],
-            "places" : [
-              {
-                "address" : "京都市中京区寺町通二条上ル",
-                "branch" : "京都本店",
-                "category" : null,
-                "createdAt" : "2026-09-29 09:03:04.050",
-                "id" : "499055279722503",
-                "latitude" : 35.014099999999999,
-                "ledgerId" : "499055249530613",
-                "longitude" : 135.76759999999999,
-                "name" : "一保堂茶舗",
-                "phone" : null,
-                "provider" : "apple",
-                "providerId" : null,
-                "updatedAt" : "2026-09-29 09:03:04.050"
-              },
-              {
-                "address" : null,
-                "branch" : null,
-                "category" : null,
-                "createdAt" : "2026-09-29 09:03:04.055",
-                "id" : "499055301705024",
-                "latitude" : 35.003399999999999,
-                "ledgerId" : "499055249530613",
-                "longitude" : 135.75980000000001,
-                "name" : "三井花园酒店 京都四条",
-                "phone" : null,
-                "provider" : "apple",
-                "providerId" : null,
-                "updatedAt" : "2026-09-29 09:03:04.055"
-              }
-            ],
-            "transfers" : [
-              {
-                "amountMinor" : "20000",
-                "createdAt" : "2026-09-29 09:03:04.062",
-                "createdBy" : "499055234167476",
-                "currency" : "CNY",
-                "deletedAt" : null,
-                "externalRef" : null,
-                "fromParticipantId" : "499055253795540",
-                "id" : "499055326949378",
-                "kind" : "settlement",
-                "ledgerId" : "499055249530613",
-                "method" : null,
-                "note" : "微信转账",
-                "occurredAt" : "2026-10-03 12:00:00.000",
-                "settlesCurrency" : "CNY",
-                "settlesMinor" : "20000",
-                "toParticipantId" : "499055249530614",
-                "updatedAt" : "2026-09-29 09:03:04.062",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ]
-          }
-        },
-        "ledgers" : {
-          "499055249530613" : {
-            "archivedAt" : null,
-            "createdAt" : "2026-09-29 09:03:04.044",
-            "createdBy" : "499055234167476",
-            "defaultCurrency" : "JPY",
-            "deletedAt" : null,
-            "endsOn" : "2026-10-04",
-            "id" : "499055249530613",
-            "name" : "京都 2026.10",
-            "note" : "京都/大阪四日，住四条河原町",
-            "settlementCurrency" : "CNY",
-            "startsOn" : "2026-10-01",
-            "type" : "trip",
-            "updatedAt" : "2026-09-29 09:03:04.044",
-            "updatedBy" : "499055234167476",
-            "version" : "1"
-          }
-        },
-        "memories" : {
-          "499055249530613" : [
-
-          ],
-          "user" : [
-
-          ]
-        },
-        "messages" : {
-
-        },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
-        "profile" : {
-          "displayName" : "小明"
-        },
-        "proposalCards" : {
-          "499055330632154" : [
-            {
-              "id" : "499055364339224",
-              "payload" : "{\"amount\":\"1280\",\"currency\":\"JPY\",\"merchant\":\"ローソン\",\"payer\":\"小明\",\"receipt_id\":\"499055330632155\"}",
-              "state" : "accepted",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055423538001",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"jpy\",\"merchant\":\"便利店\",\"payer\":\" 小明 \"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055444581920",
-              "payload" : "{\"amount\":\"2500\",\"currency\":\"JPY\",\"items\":[{\"amount\":\"2000\",\"consumers\":[\"小林\",\"alice\"],\"name\":\"肉\"},{\"amount\":\"800\",\"name\":\"菜\",\"quantity\":3},{\"amount\":\"-300\",\"name\":\"优惠\"}],\"merchant\":\"超市\",\"payer\":\"小林\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055468729167",
-              "payload" : "{\"amount\":\"9000\",\"currency\":\"JPY\",\"merchant\":\"KTV\",\"payer\":\"Alice\",\"shares\":[{\"amount\":\"4000\",\"member\":\"小明\"},{\"amount\":\"5000\",\"member\":\"小林\"}]}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055489977642",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"ends_at\":\"2026-10-03T09:00\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02T12:30\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055511073562",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055532311848",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02T12:30:45\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055553290732",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-2T9:05\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055578468862",
-              "payload" : "{\"amount\":\"48.50\",\"currency\":\"CNY\",\"merchant\":\"药妆\",\"original_amount\":\"1000\",\"original_currency\":\"jpy\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055599706542",
-              "payload" : "{\"amount\":\"12.5\",\"currency\":\"USD\",\"merchant\":\"Duty Free\",\"payer\":\"ALICE\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055629107543",
-              "payload" : "{\"amount\":\"980\",\"category\":\"food\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"note\":\"加面\",\"payer\":\"小明\",\"place\":{\"area\":\"京都 下京区\",\"branch\":\"四条店\",\"name\":\"一兰\"}}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055653486594",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"foo\":1,\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055678765104",
-              "payload" : "{\"amount\":\"600\",\"consumers\":[],\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055704408476",
-              "payload" : "{\"amount\":\" 500 \",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055729749548",
-              "payload" : "{\"amount\":\"007\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055754981191",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\",\"receipt_id\":\"499055387040063\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055867981463",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"items\":[{\"amount\":\"500\",\"name\":\"a\",\"quantity\":2}],\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499056169712687",
-              "payload" : "{\"amount\":\"5\",\"currency\":\"YEN\",\"merchant\":\"x\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            }
-          ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
-        },
-        "referenceMessages" : {
-
-        }
-      }
-    },
-    {
-      "env" : {
-        "actorId" : "499055234167476",
-        "locale" : "en-US",
-        "now" : 1790672584385.052,
-        "timeZone" : "America/Los_Angeles"
-      },
-      "expected" : {
-        "errorMessage" : "卡片内容无法解析",
-        "hasProposal" : false,
-        "isError" : true,
-        "text" : "卡片内容无法解析"
-      },
-      "input" : {
-        "arguments" : "{\"merchant\":\"便利店\",\"currency\":\"JPY\",\"payer\":\"小明\",\"amount\":\"500\",\"receipt_id\":\"abc\"}",
-        "conversationId" : "499055330632154",
-        "ledgerId" : "499055249530613",
-        "name" : "propose_expense",
-        "scope" : "ledger"
-      },
-      "kind" : "tool",
-      "name" : "receipt-not-digits",
-      "ports" : {
-        "activeLedgers" : [
-          {
-            "archivedAt" : null,
-            "createdAt" : "2026-09-29 09:03:04.044",
-            "createdBy" : "499055234167476",
-            "defaultCurrency" : "JPY",
-            "deletedAt" : null,
-            "endsOn" : "2026-10-04",
-            "id" : "499055249530613",
-            "name" : "京都 2026.10",
-            "note" : "京都/大阪四日，住四条河原町",
-            "settlementCurrency" : "CNY",
-            "startsOn" : "2026-10-01",
-            "type" : "trip",
-            "updatedAt" : "2026-09-29 09:03:04.044",
-            "updatedBy" : "499055234167476",
-            "version" : "1"
-          }
-        ],
-        "conversations" : {
-          "499055330632154" : {
-            "agentHistoryVersion" : "1",
-            "createdAt" : "2026-09-29 09:03:04.063",
-            "id" : "499055330632154",
-            "ledgerId" : "499055249530613",
-            "referenceConversationId" : null,
-            "referenceUntil" : null,
-            "scope" : "ledger",
-            "updatedAt" : "2026-09-29 09:03:04.385"
-          }
-        },
-        "ledgerFacts" : {
-          "499055249530613" : {
-            "exchangeRates" : [
-              {
-                "asOf" : null,
-                "currency" : "JPY",
-                "ledgerId" : "499055249530613",
-                "rate" : "0.0485",
-                "source" : "manual",
-                "updatedAt" : "2026-09-29 09:03:04.046"
-              },
-              {
-                "asOf" : null,
-                "currency" : "USD",
-                "ledgerId" : "499055249530613",
-                "rate" : "7.1",
-                "source" : "manual",
-                "updatedAt" : "2026-09-29 09:03:04.046"
-              }
-            ],
-            "expenses" : [
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "food",
-                  "createdAt" : "2026-09-29 09:03:04.047",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055267688110",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "鳥貴族 四条店",
-                  "note" : null,
-                  "occurredAt" : "2026-10-01 10:30:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.047",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "12000",
-                    "expenseId" : "499055267688110",
-                    "id" : "499055267688111",
-                    "kind" : "item",
-                    "name" : "晚饭",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "12000",
-                    "expenseId" : "499055267688110",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055269094735",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055270554936",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055272220971",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055272220971",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "购物",
-                  "createdAt" : "2026-09-29 09:03:04.049",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055269070844",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "一保堂茶舗",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 01:05:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : "499055279722503",
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.051",
-                  "updatedBy" : "499055234167476",
-                  "version" : "2"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "3000",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055269094735",
-                    "kind" : "item",
-                    "name" : "抹茶",
-                    "quantity" : "2",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  },
-                  {
-                    "amountMinor" : "1500",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055270554936",
-                    "kind" : "item",
-                    "name" : "扇子",
-                    "quantity" : "1",
-                    "sortOrder" : "1",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  },
-                  {
-                    "amountMinor" : "-500",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055272220971",
-                    "kind" : "discount",
-                    "name" : "会员折扣",
-                    "quantity" : "1",
-                    "sortOrder" : "2",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "4000",
-                    "expenseId" : "499055269070844",
-                    "method" : null,
-                    "participantId" : "499055253795540"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "交通",
-                  "createdAt" : "2026-09-29 09:03:04.052",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055285213055",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "MKタクシー",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 13:40:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.052",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "3000",
-                    "expenseId" : "499055285213055",
-                    "id" : "499055285213056",
-                    "kind" : "item",
-                    "name" : "打车",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1000",
-                    "expenseId" : "499055285213055",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  },
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055285213055",
-                    "method" : null,
-                    "participantId" : "499055253795541"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "住宿",
-                  "createdAt" : "2026-09-29 09:03:04.054",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : "2026-10-04 02:00:00.000",
-                  "horizontalAccuracy" : null,
-                  "id" : "499055290464613",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "三井花园酒店",
-                  "note" : null,
-                  "occurredAt" : "2026-10-01 06:00:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : "499055301705024",
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.055",
-                  "updatedBy" : "499055234167476",
-                  "version" : "2"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "90000",
-                    "expenseId" : "499055290464613",
-                    "id" : "499055290999667",
-                    "kind" : "item",
-                    "name" : "三晚",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "90000",
-                    "expenseId" : "499055290464613",
-                    "method" : null,
-                    "participantId" : "499055253795541"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055304305371",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055304305371",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "food",
-                  "createdAt" : "2026-09-29 09:03:04.056",
-                  "createdBy" : "499055234167476",
-                  "currency" : "EUR",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055303964085",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "Café Paris",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 23:15:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.056",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055303964085",
-                    "id" : "499055304305371",
-                    "kind" : "item",
-                    "name" : "早餐",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055303964085",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055310161294",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : null,
-                  "createdAt" : "2026-09-29 09:03:04.058",
-                  "createdBy" : "499055234167476",
-                  "currency" : "USD",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055307222787",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "Duty Free",
-                  "note" : null,
-                  "occurredAt" : "2026-10-04 16:00:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "America/Los_Angeles",
-                  "updatedAt" : "2026-09-29 09:03:04.058",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "1250",
-                    "expenseId" : "499055307222787",
-                    "id" : "499055310161294",
-                    "kind" : "item",
-                    "name" : "巧克力",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1250",
-                    "expenseId" : "499055307222787",
-                    "method" : null,
-                    "participantId" : "499055253795540"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : null,
-                  "createdAt" : "2026-09-29 09:03:04.075",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055381596686",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "ローソン",
-                  "note" : null,
-                  "occurredAt" : "2026-09-29 09:03:04.070",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "agent",
-                  "timeZone" : "America/Los_Angeles",
-                  "updatedAt" : "2026-09-29 09:03:04.075",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "1280",
-                    "expenseId" : "499055381596686",
-                    "id" : "499055381596687",
-                    "kind" : "item",
-                    "name" : "ローソン",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1280",
-                    "expenseId" : "499055381596686",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              }
-            ],
-            "ledger" : {
-              "archivedAt" : null,
-              "createdAt" : "2026-09-29 09:03:04.044",
-              "createdBy" : "499055234167476",
-              "defaultCurrency" : "JPY",
-              "deletedAt" : null,
-              "endsOn" : "2026-10-04",
-              "id" : "499055249530613",
-              "name" : "京都 2026.10",
-              "note" : "京都/大阪四日，住四条河原町",
-              "settlementCurrency" : "CNY",
-              "startsOn" : "2026-10-01",
-              "type" : "trip",
-              "updatedAt" : "2026-09-29 09:03:04.044",
-              "updatedBy" : "499055234167476",
-              "version" : "1"
-            },
-            "members" : [
-              {
-                "actorId" : "499055234167476",
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055249530615",
-                "ledgerId" : "499055249530613",
-                "participantId" : "499055249530614",
-                "role" : "owner",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ],
-            "participants" : [
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055249530614",
-                "ledgerId" : "499055249530613",
-                "name" : "小明",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              },
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055253795540",
-                "ledgerId" : "499055249530613",
-                "name" : "小林",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              },
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055253795541",
-                "ledgerId" : "499055249530613",
-                "name" : "Alice",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ],
-            "places" : [
-              {
-                "address" : "京都市中京区寺町通二条上ル",
-                "branch" : "京都本店",
-                "category" : null,
-                "createdAt" : "2026-09-29 09:03:04.050",
-                "id" : "499055279722503",
-                "latitude" : 35.014099999999999,
-                "ledgerId" : "499055249530613",
-                "longitude" : 135.76759999999999,
-                "name" : "一保堂茶舗",
-                "phone" : null,
-                "provider" : "apple",
-                "providerId" : null,
-                "updatedAt" : "2026-09-29 09:03:04.050"
-              },
-              {
-                "address" : null,
-                "branch" : null,
-                "category" : null,
-                "createdAt" : "2026-09-29 09:03:04.055",
-                "id" : "499055301705024",
-                "latitude" : 35.003399999999999,
-                "ledgerId" : "499055249530613",
-                "longitude" : 135.75980000000001,
-                "name" : "三井花园酒店 京都四条",
-                "phone" : null,
-                "provider" : "apple",
-                "providerId" : null,
-                "updatedAt" : "2026-09-29 09:03:04.055"
-              }
-            ],
-            "transfers" : [
-              {
-                "amountMinor" : "20000",
-                "createdAt" : "2026-09-29 09:03:04.062",
-                "createdBy" : "499055234167476",
-                "currency" : "CNY",
-                "deletedAt" : null,
-                "externalRef" : null,
-                "fromParticipantId" : "499055253795540",
-                "id" : "499055326949378",
-                "kind" : "settlement",
-                "ledgerId" : "499055249530613",
-                "method" : null,
-                "note" : "微信转账",
-                "occurredAt" : "2026-10-03 12:00:00.000",
-                "settlesCurrency" : "CNY",
-                "settlesMinor" : "20000",
-                "toParticipantId" : "499055249530614",
-                "updatedAt" : "2026-09-29 09:03:04.062",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ]
-          }
-        },
-        "ledgers" : {
-          "499055249530613" : {
-            "archivedAt" : null,
-            "createdAt" : "2026-09-29 09:03:04.044",
-            "createdBy" : "499055234167476",
-            "defaultCurrency" : "JPY",
-            "deletedAt" : null,
-            "endsOn" : "2026-10-04",
-            "id" : "499055249530613",
-            "name" : "京都 2026.10",
-            "note" : "京都/大阪四日，住四条河原町",
-            "settlementCurrency" : "CNY",
-            "startsOn" : "2026-10-01",
-            "type" : "trip",
-            "updatedAt" : "2026-09-29 09:03:04.044",
-            "updatedBy" : "499055234167476",
-            "version" : "1"
-          }
-        },
-        "memories" : {
-          "499055249530613" : [
-
-          ],
-          "user" : [
-
-          ]
-        },
-        "messages" : {
-
-        },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
-        "profile" : {
-          "displayName" : "小明"
-        },
-        "proposalCards" : {
-          "499055330632154" : [
-            {
-              "id" : "499055364339224",
-              "payload" : "{\"amount\":\"1280\",\"currency\":\"JPY\",\"merchant\":\"ローソン\",\"payer\":\"小明\",\"receipt_id\":\"499055330632155\"}",
-              "state" : "accepted",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055423538001",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"jpy\",\"merchant\":\"便利店\",\"payer\":\" 小明 \"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055444581920",
-              "payload" : "{\"amount\":\"2500\",\"currency\":\"JPY\",\"items\":[{\"amount\":\"2000\",\"consumers\":[\"小林\",\"alice\"],\"name\":\"肉\"},{\"amount\":\"800\",\"name\":\"菜\",\"quantity\":3},{\"amount\":\"-300\",\"name\":\"优惠\"}],\"merchant\":\"超市\",\"payer\":\"小林\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055468729167",
-              "payload" : "{\"amount\":\"9000\",\"currency\":\"JPY\",\"merchant\":\"KTV\",\"payer\":\"Alice\",\"shares\":[{\"amount\":\"4000\",\"member\":\"小明\"},{\"amount\":\"5000\",\"member\":\"小林\"}]}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055489977642",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"ends_at\":\"2026-10-03T09:00\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02T12:30\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055511073562",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055532311848",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02T12:30:45\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055553290732",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-2T9:05\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055578468862",
-              "payload" : "{\"amount\":\"48.50\",\"currency\":\"CNY\",\"merchant\":\"药妆\",\"original_amount\":\"1000\",\"original_currency\":\"jpy\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055599706542",
-              "payload" : "{\"amount\":\"12.5\",\"currency\":\"USD\",\"merchant\":\"Duty Free\",\"payer\":\"ALICE\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055629107543",
-              "payload" : "{\"amount\":\"980\",\"category\":\"food\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"note\":\"加面\",\"payer\":\"小明\",\"place\":{\"area\":\"京都 下京区\",\"branch\":\"四条店\",\"name\":\"一兰\"}}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055653486594",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"foo\":1,\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055678765104",
-              "payload" : "{\"amount\":\"600\",\"consumers\":[],\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055704408476",
-              "payload" : "{\"amount\":\" 500 \",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055729749548",
-              "payload" : "{\"amount\":\"007\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055754981191",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\",\"receipt_id\":\"499055387040063\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055867981463",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"items\":[{\"amount\":\"500\",\"name\":\"a\",\"quantity\":2}],\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499056169712687",
-              "payload" : "{\"amount\":\"5\",\"currency\":\"YEN\",\"merchant\":\"x\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            }
-          ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
-        },
-        "referenceMessages" : {
-
-        }
-      }
-    },
-    {
-      "env" : {
-        "actorId" : "499055234167476",
-        "locale" : "en-US",
-        "now" : 1790672584394.0811,
-        "timeZone" : "America/Los_Angeles"
-      },
-      "expected" : {
-        "errorMessage" : "这张卡片已处理",
-        "hasProposal" : false,
-        "isError" : true,
-        "text" : "这张卡片已处理"
-      },
-      "input" : {
-        "arguments" : "{\"merchant\":\"便利店\",\"currency\":\"JPY\",\"payer\":\"小明\",\"amount\":\"500\",\"receipt_id\":\"499055330632155\"}",
-        "conversationId" : "499055330632154",
-        "ledgerId" : "499055249530613",
-        "name" : "propose_expense",
-        "scope" : "ledger"
-      },
-      "kind" : "tool",
-      "name" : "receipt-used",
-      "ports" : {
-        "activeLedgers" : [
-          {
-            "archivedAt" : null,
-            "createdAt" : "2026-09-29 09:03:04.044",
-            "createdBy" : "499055234167476",
-            "defaultCurrency" : "JPY",
-            "deletedAt" : null,
-            "endsOn" : "2026-10-04",
-            "id" : "499055249530613",
-            "name" : "京都 2026.10",
-            "note" : "京都/大阪四日，住四条河原町",
-            "settlementCurrency" : "CNY",
-            "startsOn" : "2026-10-01",
-            "type" : "trip",
-            "updatedAt" : "2026-09-29 09:03:04.044",
-            "updatedBy" : "499055234167476",
-            "version" : "1"
-          }
-        ],
-        "conversations" : {
-          "499055330632154" : {
-            "agentHistoryVersion" : "1",
-            "createdAt" : "2026-09-29 09:03:04.063",
-            "id" : "499055330632154",
-            "ledgerId" : "499055249530613",
-            "referenceConversationId" : null,
-            "referenceUntil" : null,
-            "scope" : "ledger",
-            "updatedAt" : "2026-09-29 09:03:04.394"
-          }
-        },
-        "ledgerFacts" : {
-          "499055249530613" : {
-            "exchangeRates" : [
-              {
-                "asOf" : null,
-                "currency" : "JPY",
-                "ledgerId" : "499055249530613",
-                "rate" : "0.0485",
-                "source" : "manual",
-                "updatedAt" : "2026-09-29 09:03:04.046"
-              },
-              {
-                "asOf" : null,
-                "currency" : "USD",
-                "ledgerId" : "499055249530613",
-                "rate" : "7.1",
-                "source" : "manual",
-                "updatedAt" : "2026-09-29 09:03:04.046"
-              }
-            ],
-            "expenses" : [
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055267688111",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "food",
-                  "createdAt" : "2026-09-29 09:03:04.047",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055267688110",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "鳥貴族 四条店",
-                  "note" : null,
-                  "occurredAt" : "2026-10-01 10:30:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.047",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "12000",
-                    "expenseId" : "499055267688110",
-                    "id" : "499055267688111",
-                    "kind" : "item",
-                    "name" : "晚饭",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "12000",
-                    "expenseId" : "499055267688110",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055269094735",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055270554936",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055272220971",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055272220971",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "购物",
-                  "createdAt" : "2026-09-29 09:03:04.049",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055269070844",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "一保堂茶舗",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 01:05:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : "499055279722503",
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.051",
-                  "updatedBy" : "499055234167476",
-                  "version" : "2"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "3000",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055269094735",
-                    "kind" : "item",
-                    "name" : "抹茶",
-                    "quantity" : "2",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  },
-                  {
-                    "amountMinor" : "1500",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055270554936",
-                    "kind" : "item",
-                    "name" : "扇子",
-                    "quantity" : "1",
-                    "sortOrder" : "1",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  },
-                  {
-                    "amountMinor" : "-500",
-                    "expenseId" : "499055269070844",
-                    "id" : "499055272220971",
-                    "kind" : "discount",
-                    "name" : "会员折扣",
-                    "quantity" : "1",
-                    "sortOrder" : "2",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "4000",
-                    "expenseId" : "499055269070844",
-                    "method" : null,
-                    "participantId" : "499055253795540"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055285213056",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "交通",
-                  "createdAt" : "2026-09-29 09:03:04.052",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055285213055",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "MKタクシー",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 13:40:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.052",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "3000",
-                    "expenseId" : "499055285213055",
-                    "id" : "499055285213056",
-                    "kind" : "item",
-                    "name" : "打车",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1000",
-                    "expenseId" : "499055285213055",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  },
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055285213055",
-                    "method" : null,
-                    "participantId" : "499055253795541"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055290999667",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "住宿",
-                  "createdAt" : "2026-09-29 09:03:04.054",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : "2026-10-04 02:00:00.000",
-                  "horizontalAccuracy" : null,
-                  "id" : "499055290464613",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "三井花园酒店",
-                  "note" : null,
-                  "occurredAt" : "2026-10-01 06:00:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : "499055301705024",
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.055",
-                  "updatedBy" : "499055234167476",
-                  "version" : "2"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "90000",
-                    "expenseId" : "499055290464613",
-                    "id" : "499055290999667",
-                    "kind" : "item",
-                    "name" : "三晚",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "90000",
-                    "expenseId" : "499055290464613",
-                    "method" : null,
-                    "participantId" : "499055253795541"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055304305371",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055304305371",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : "food",
-                  "createdAt" : "2026-09-29 09:03:04.056",
-                  "createdBy" : "499055234167476",
-                  "currency" : "EUR",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055303964085",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "Café Paris",
-                  "note" : null,
-                  "occurredAt" : "2026-10-02 23:15:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "Asia/Tokyo",
-                  "updatedAt" : "2026-09-29 09:03:04.056",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055303964085",
-                    "id" : "499055304305371",
-                    "kind" : "item",
-                    "name" : "早餐",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "2000",
-                    "expenseId" : "499055303964085",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055310161294",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : null,
-                  "createdAt" : "2026-09-29 09:03:04.058",
-                  "createdBy" : "499055234167476",
-                  "currency" : "USD",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055307222787",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "Duty Free",
-                  "note" : null,
-                  "occurredAt" : "2026-10-04 16:00:00.000",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "manual",
-                  "timeZone" : "America/Los_Angeles",
-                  "updatedAt" : "2026-09-29 09:03:04.058",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "1250",
-                    "expenseId" : "499055307222787",
-                    "id" : "499055310161294",
-                    "kind" : "item",
-                    "name" : "巧克力",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1250",
-                    "expenseId" : "499055307222787",
-                    "method" : null,
-                    "participantId" : "499055253795540"
-                  }
-                ]
-              },
-              {
-                "consumers" : [
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055249530614",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055253795540",
-                    "weight" : "1"
-                  },
-                  {
-                    "exactMinor" : null,
-                    "lineId" : "499055381596687",
-                    "participantId" : "499055253795541",
-                    "weight" : "1"
-                  }
-                ],
-                "expense" : {
-                  "category" : null,
-                  "createdAt" : "2026-09-29 09:03:04.075",
-                  "createdBy" : "499055234167476",
-                  "currency" : "JPY",
-                  "deletedAt" : null,
-                  "endsAt" : null,
-                  "horizontalAccuracy" : null,
-                  "id" : "499055381596686",
-                  "latitude" : null,
-                  "ledgerId" : "499055249530613",
-                  "locationSource" : null,
-                  "longitude" : null,
-                  "merchant" : "ローソン",
-                  "note" : null,
-                  "occurredAt" : "2026-09-29 09:03:04.070",
-                  "originalCurrency" : null,
-                  "originalMinor" : null,
-                  "placeId" : null,
-                  "placeQuery" : null,
-                  "source" : "agent",
-                  "timeZone" : "America/Los_Angeles",
-                  "updatedAt" : "2026-09-29 09:03:04.075",
-                  "updatedBy" : "499055234167476",
-                  "version" : "1"
-                },
-                "lines" : [
-                  {
-                    "amountMinor" : "1280",
-                    "expenseId" : "499055381596686",
-                    "id" : "499055381596687",
-                    "kind" : "item",
-                    "name" : "ローソン",
-                    "quantity" : "1",
-                    "sortOrder" : "0",
-                    "splitRule" : "weighted",
-                    "unitMinor" : null
-                  }
-                ],
-                "payments" : [
-                  {
-                    "amountMinor" : "1280",
-                    "expenseId" : "499055381596686",
-                    "method" : null,
-                    "participantId" : "499055249530614"
-                  }
-                ]
-              }
-            ],
-            "ledger" : {
-              "archivedAt" : null,
-              "createdAt" : "2026-09-29 09:03:04.044",
-              "createdBy" : "499055234167476",
-              "defaultCurrency" : "JPY",
-              "deletedAt" : null,
-              "endsOn" : "2026-10-04",
-              "id" : "499055249530613",
-              "name" : "京都 2026.10",
-              "note" : "京都/大阪四日，住四条河原町",
-              "settlementCurrency" : "CNY",
-              "startsOn" : "2026-10-01",
-              "type" : "trip",
-              "updatedAt" : "2026-09-29 09:03:04.044",
-              "updatedBy" : "499055234167476",
-              "version" : "1"
-            },
-            "members" : [
-              {
-                "actorId" : "499055234167476",
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055249530615",
-                "ledgerId" : "499055249530613",
-                "participantId" : "499055249530614",
-                "role" : "owner",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ],
-            "participants" : [
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055249530614",
-                "ledgerId" : "499055249530613",
-                "name" : "小明",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              },
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055253795540",
-                "ledgerId" : "499055249530613",
-                "name" : "小林",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              },
-              {
-                "avatar" : null,
-                "createdAt" : "2026-09-29 09:03:04.044",
-                "createdBy" : "499055234167476",
-                "deletedAt" : null,
-                "id" : "499055253795541",
-                "ledgerId" : "499055249530613",
-                "name" : "Alice",
-                "updatedAt" : "2026-09-29 09:03:04.044",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ],
-            "places" : [
-              {
-                "address" : "京都市中京区寺町通二条上ル",
-                "branch" : "京都本店",
-                "category" : null,
-                "createdAt" : "2026-09-29 09:03:04.050",
-                "id" : "499055279722503",
-                "latitude" : 35.014099999999999,
-                "ledgerId" : "499055249530613",
-                "longitude" : 135.76759999999999,
-                "name" : "一保堂茶舗",
-                "phone" : null,
-                "provider" : "apple",
-                "providerId" : null,
-                "updatedAt" : "2026-09-29 09:03:04.050"
-              },
-              {
-                "address" : null,
-                "branch" : null,
-                "category" : null,
-                "createdAt" : "2026-09-29 09:03:04.055",
-                "id" : "499055301705024",
-                "latitude" : 35.003399999999999,
-                "ledgerId" : "499055249530613",
-                "longitude" : 135.75980000000001,
-                "name" : "三井花园酒店 京都四条",
-                "phone" : null,
-                "provider" : "apple",
-                "providerId" : null,
-                "updatedAt" : "2026-09-29 09:03:04.055"
-              }
-            ],
-            "transfers" : [
-              {
-                "amountMinor" : "20000",
-                "createdAt" : "2026-09-29 09:03:04.062",
-                "createdBy" : "499055234167476",
-                "currency" : "CNY",
-                "deletedAt" : null,
-                "externalRef" : null,
-                "fromParticipantId" : "499055253795540",
-                "id" : "499055326949378",
-                "kind" : "settlement",
-                "ledgerId" : "499055249530613",
-                "method" : null,
-                "note" : "微信转账",
-                "occurredAt" : "2026-10-03 12:00:00.000",
-                "settlesCurrency" : "CNY",
-                "settlesMinor" : "20000",
-                "toParticipantId" : "499055249530614",
-                "updatedAt" : "2026-09-29 09:03:04.062",
-                "updatedBy" : "499055234167476",
-                "version" : "1"
-              }
-            ]
-          }
-        },
-        "ledgers" : {
-          "499055249530613" : {
-            "archivedAt" : null,
-            "createdAt" : "2026-09-29 09:03:04.044",
-            "createdBy" : "499055234167476",
-            "defaultCurrency" : "JPY",
-            "deletedAt" : null,
-            "endsOn" : "2026-10-04",
-            "id" : "499055249530613",
-            "name" : "京都 2026.10",
-            "note" : "京都/大阪四日，住四条河原町",
-            "settlementCurrency" : "CNY",
-            "startsOn" : "2026-10-01",
-            "type" : "trip",
-            "updatedAt" : "2026-09-29 09:03:04.044",
-            "updatedBy" : "499055234167476",
-            "version" : "1"
-          }
-        },
-        "memories" : {
-          "499055249530613" : [
-
-          ],
-          "user" : [
-
-          ]
-        },
-        "messages" : {
-
-        },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
-        "profile" : {
-          "displayName" : "小明"
-        },
-        "proposalCards" : {
-          "499055330632154" : [
-            {
-              "id" : "499055364339224",
-              "payload" : "{\"amount\":\"1280\",\"currency\":\"JPY\",\"merchant\":\"ローソン\",\"payer\":\"小明\",\"receipt_id\":\"499055330632155\"}",
-              "state" : "accepted",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055423538001",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"jpy\",\"merchant\":\"便利店\",\"payer\":\" 小明 \"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055444581920",
-              "payload" : "{\"amount\":\"2500\",\"currency\":\"JPY\",\"items\":[{\"amount\":\"2000\",\"consumers\":[\"小林\",\"alice\"],\"name\":\"肉\"},{\"amount\":\"800\",\"name\":\"菜\",\"quantity\":3},{\"amount\":\"-300\",\"name\":\"优惠\"}],\"merchant\":\"超市\",\"payer\":\"小林\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055468729167",
-              "payload" : "{\"amount\":\"9000\",\"currency\":\"JPY\",\"merchant\":\"KTV\",\"payer\":\"Alice\",\"shares\":[{\"amount\":\"4000\",\"member\":\"小明\"},{\"amount\":\"5000\",\"member\":\"小林\"}]}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055489977642",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"ends_at\":\"2026-10-03T09:00\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02T12:30\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055511073562",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055532311848",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-02T12:30:45\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055553290732",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"occurred_at\":\"2026-10-2T9:05\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055578468862",
-              "payload" : "{\"amount\":\"48.50\",\"currency\":\"CNY\",\"merchant\":\"药妆\",\"original_amount\":\"1000\",\"original_currency\":\"jpy\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055599706542",
-              "payload" : "{\"amount\":\"12.5\",\"currency\":\"USD\",\"merchant\":\"Duty Free\",\"payer\":\"ALICE\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055629107543",
-              "payload" : "{\"amount\":\"980\",\"category\":\"food\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"note\":\"加面\",\"payer\":\"小明\",\"place\":{\"area\":\"京都 下京区\",\"branch\":\"四条店\",\"name\":\"一兰\"}}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055653486594",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"foo\":1,\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055678765104",
-              "payload" : "{\"amount\":\"600\",\"consumers\":[],\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055704408476",
-              "payload" : "{\"amount\":\" 500 \",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055729749548",
-              "payload" : "{\"amount\":\"007\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055754981191",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"merchant\":\"便利店\",\"payer\":\"小明\",\"receipt_id\":\"499055387040063\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499055867981463",
-              "payload" : "{\"amount\":\"500\",\"currency\":\"JPY\",\"items\":[{\"amount\":\"500\",\"name\":\"a\",\"quantity\":2}],\"merchant\":\"便利店\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            },
-            {
-              "id" : "499056169712687",
-              "payload" : "{\"amount\":\"5\",\"currency\":\"YEN\",\"merchant\":\"x\",\"payer\":\"小明\"}",
-              "state" : "pending",
-              "targetLedgerName" : null
-            }
-          ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -38694,11 +35508,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -38813,15 +35622,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -39560,11 +36360,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -39685,15 +36480,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -40432,11 +37218,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -40557,15 +37338,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -41304,11 +38076,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -41429,15 +38196,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -42176,11 +38934,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -42301,15 +39054,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -43048,11 +39792,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -43173,15 +39912,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -43920,11 +40650,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499055330632154" : [
-            "499055387040063"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -44045,15 +40770,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-          "12345|499055330632154|499055249530613" : null,
-          "499055330632155|499055330632154|499055249530613" : {
-            "expenseId" : "499055381596686"
-          },
-          "499055387040063|499055330632154|499055249530613" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 

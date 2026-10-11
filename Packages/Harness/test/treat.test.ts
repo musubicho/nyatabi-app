@@ -16,7 +16,7 @@ const facts: LedgerFacts = { ledger, participants, members: [{ actorId: 'A1', pa
 const reader: LedgerReader = {
   ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger,
   profile: async () => ({ displayName: '我' }), conversation: async () => ({ id: 'C1', scope: 'ledger', ledgerId: 'L1' }),
-  pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+  chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
 };
 const context = { reader, env, conversationId: 'C1' };
 const bill = { merchant: '鳥貴族', amount: '9600', currency: 'JPY', payer: '我' };

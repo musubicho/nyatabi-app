@@ -817,7 +817,7 @@ final class ChatViewController: UIViewController {
             return
         }
         Task { [weak self] in
-            let results = await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: occurredAt, receiptRunId: message.agentRunId)
+            let results = await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: occurredAt, runId: message.agentRunId)
             guard let self else { return }
             placeLookups[message.id] = .candidates(results)
             refreshPlaceRow(for: message.id)

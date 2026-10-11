@@ -9,7 +9,7 @@ import os
 enum PlaceSearch {
     private static let logger = Logger(subsystem: "dev.innei.musubicho", category: "PlaceSearch")
 
-    static func search(hint given: PlaceHint, ledgerId: EntityID, occurredAt: Date, receiptRunId: EntityID? = nil, expenseId: EntityID? = nil) async -> [Candidate] {
+    static func search(hint given: PlaceHint, ledgerId: EntityID, occurredAt: Date, runId: EntityID? = nil, receiptId: EntityID? = nil, expenseId: EntityID? = nil) async -> [Candidate] {
         let trip = tripContext(ledgerId: ledgerId, occurredAt: occurredAt)
         var hint = given
         if hint.area?.isEmpty != false { hint.area = trip.area }
@@ -17,7 +17,7 @@ enum PlaceSearch {
         var query = given.address?.isEmpty == false ? given.address! : [given.name, given.branch, given.area].compactMap { $0 }.joined(separator: " ")
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
 
-        let capture = captureLocation(runId: receiptRunId, expenseId: expenseId, occurredAt: occurredAt)
+        let capture = captureLocation(runId: runId, receiptId: receiptId, expenseId: expenseId, occurredAt: occurredAt)
         let captured = capture.map {
             MKCoordinateRegion(center: $0.coordinate, latitudinalMeters: max(2_000, $0.horizontalAccuracy * 4),
                                longitudinalMeters: max(2_000, $0.horizontalAccuracy * 4))
@@ -140,7 +140,12 @@ enum PlaceSearch {
                          latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
-    private static func captureLocation(runId: EntityID?, expenseId: EntityID?, occurredAt: Date) -> CLLocation? {
+    private static func captureLocation(runId: EntityID?, receiptId: EntityID?, expenseId: EntityID?, occurredAt: Date) -> CLLocation? {
+        let store = AppServices.store
+        let receipts = [receiptId].compactMap { $0 } + ((try? expenseId.map { try store.expenseReceipts(expenseId: $0).map(\.id) }) ?? [])
+        let captured = receipts.lazy.flatMap { (try? store.receiptImages(id: $0, original: false)) ?? [] }
+            .compactMap { ReceiptPhotoMetadata.location(in: $0, occurredAt: occurredAt) }.first
+        if let captured { return captured }
         guard runId != nil || expenseId != nil else { return nil }
         let ids = try? AppServices.store.writer.read { db in
             try EntityID.fetchAll(db, sql: """

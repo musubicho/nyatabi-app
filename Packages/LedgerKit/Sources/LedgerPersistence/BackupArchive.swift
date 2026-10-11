@@ -173,6 +173,7 @@ public enum BackupArchive {
             DELETE FROM journeyMapCache;
             DELETE FROM backupRecovery;
             UPDATE agentRun SET status = 'interrupted', error = 'interrupted' WHERE status = 'running';
+            UPDATE receiptReading SET status = 'failed', error = 'interrupted' WHERE status = 'running';
             UPDATE message SET status = 'failed', error = 'interrupted' WHERE status = 'streaming';
             """)
     }

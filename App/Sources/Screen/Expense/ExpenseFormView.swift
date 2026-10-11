@@ -20,6 +20,7 @@ struct ExpenseFormView: View {
     var plans: [Plan] = []
     var planTimeZone: TimeZone = .current
     var isEditing = false
+    var scan: ExpenseFormScan?
     var onCancel: () -> Void
     var onSave: (ExpenseDraft) async throws -> Void
 
@@ -50,7 +51,8 @@ struct ExpenseFormView: View {
     @FocusState private var amountFocused: Bool
 
     init(participants: [Participant], currencies: [String], base: ExpenseDraft, ledgerName: String = "", settlementCurrency: String = "",
-         rates: [String: Decimal] = [:], plans: [Plan] = [], planTimeZone: TimeZone = .current, isEditing: Bool = false, onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
+         rates: [String: Decimal] = [:], plans: [Plan] = [], planTimeZone: TimeZone = .current, isEditing: Bool = false, scan: ExpenseFormScan? = nil,
+         onCancel: @escaping () -> Void, onSave: @escaping (ExpenseDraft) async throws -> Void) {
         let people = participants + base.newGuests.map { $0.participant(ledgerId: base.ledgerId, actorId: AppServices.store.actorId) }
         let referenced = Set(base.payments.map(\.participantId) + base.lines.flatMap { $0.consumers.map(\.participantId) })
         let visible = people.filter { !$0.isGuest || referenced.contains($0.id) }
@@ -65,6 +67,7 @@ struct ExpenseFormView: View {
         self.plans = plans
         self.planTimeZone = planTimeZone
         self.isEditing = isEditing
+        self.scan = scan
         _planId = State(initialValue: base.planId)
         _expanded = State(initialValue: base.totalMinor > 0)
         self.onCancel = onCancel
@@ -103,11 +106,26 @@ struct ExpenseFormView: View {
     private var visibleParticipants: [Participant] { participants.filter { !$0.isGuest || includedGuests.contains($0.id) } }
     private var canSplit: Bool { visibleParticipants.count > 1 }
     private var timeZone: TimeZone { TimeZone(identifier: base.timeZone) ?? .current }
+    private var isReading: Bool { scan?.phase == .reading }
+    private var isBlank: Bool { !isItemized && merchant.isEmpty && amount.isEmpty }
+
+    private var entry: ExpenseFormEntry {
+        let names = Dictionary(participants.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let people = visibleParticipants.map(\.id)
+        let regulars = Set(participants.filter { !$0.isGuest }.map(\.id))
+        return ExpenseFormEntry(
+            currency: currency == base.currency ? nil : currency, payer: names[payer],
+            consumers: split.present == regulars ? nil : people.filter(split.present.contains).compactMap { names[$0] },
+            guests: people.filter(includedGuests.contains).compactMap { names[$0] },
+            treat: split.mode == .treat ? .init(by: names[split.treater] ?? "", treated: people.filter(split.treated.contains).compactMap { names[$0] }) : nil,
+            category: category.isEmpty ? nil : category, note: note.isEmpty ? nil : note)
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.m) {
+                    if let scan { ExpenseFormScanCard(scan: scan) }
                     AmountHeader(amount: $amount, currency: $currency, currencies: currencies, approx: approx, locked: isItemized, focus: $amountFocused) { choosingCurrency = true }
                         .padding(.horizontal, Spacing.xs)
                     TextField("Merchant or item", text: $merchant).modifier(CapsuleField())
@@ -126,8 +144,12 @@ struct ExpenseFormView: View {
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.bottom, Spacing.xl)
+                .disabled(isReading)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                if let scan, scan.phase == .idle, isBlank { ExpenseFormScanBar { scan.start(entry) } }
+            }
             .background(Color.pageBackground)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -140,7 +162,7 @@ struct ExpenseFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", systemImage: "checkmark", action: save)
-                        .disabled(saving || merchant.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(saving || isReading || merchant.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
             .onChange(of: merchant) { _, name in
@@ -438,73 +460,4 @@ struct ExpenseFormView: View {
 private struct FormError: LocalizedError {
     var errorDescription: String?
     init(_ message: LocalizedStringResource) { errorDescription = String(localized: message) }
-}
-
-enum ExpenseForm {
-    @MainActor
-    static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, plan: Plan? = nil, draft: ExpenseDraft? = nil,
-                        onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }, save: ((ExpenseDraft) async throws -> Void)? = nil) {
-        if LedgerAccess.shared.isLocked(ledger.id) {
-            presenter.withLedgerAccess(ledger.id) {
-                present(from: presenter, ledger: ledger, expenseId: expenseId, plan: plan, draft: draft, onSaved: onSaved, save: save)
-            }
-            return
-        }
-        let store = AppServices.store
-        do {
-            guard try !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
-            let participants = try store.participants(ledgerId: ledger.id)
-            guard !participants.isEmpty else { return }
-            let editable = try expenseId.map { try store.editableExpense(id: $0) }
-            let inUse = try store.writer.read { try LedgerStore.fetchCurrenciesInUse($0, ledgerId: ledger.id) }
-            let planStart = plan.flatMap { $0.draft.startInstant(defaultTimeZone: ledger.timeZone ?? TimeZone.current.identifier) }
-            let base = editable?.draft ?? draft ?? ExpenseDraft(
-                ledgerId: ledger.id, merchant: plan?.title ?? "", occurredAt: planStart ?? .now, timeZone: plan.map { $0.timeZone ?? ledger.timeZone ?? TimeZone.current.identifier } ?? TimeZone.current.identifier,
-                currency: ledger.defaultCurrency, lines: [],
-                payments: [PaymentDraft(myParticipantId(ledger) ?? participants[0].id, amountMinor: 0)], planId: plan?.id
-            )
-            let plans = try store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }
-            let currencies = Set(CurrencyPresets.common + inUse + [ledger.defaultCurrency, ledger.settlementCurrency, base.currency]).sorted()
-            var controller: UIViewController?
-            let rates = try store.writer.read { try LedgerStore.fetchRates($0, ledgerId: ledger.id) }
-            let form = ExpenseFormView(participants: participants, currencies: currencies, base: base, ledgerName: ledger.name,
-                                       settlementCurrency: ledger.settlementCurrency,
-                                       rates: Dictionary(rates.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 }),
-                                       plans: !ledger.isTrip ? [] : plans,
-                                       planTimeZone: ledger.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current, isEditing: editable != nil) {
-                controller?.dismiss(animated: true)
-            } onSave: { draft in
-                guard try await !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
-                guard let controller, try await ExpenseRateCompletion.ensure(currency: draft.currency, ledgerId: ledger.id, from: controller) else { return }
-                if let save {
-                    try await save(draft)
-                } else if let expenseId, let editable {
-                    try store.updateExpense(id: expenseId, draft, expectedVersion: editable.version)
-                } else {
-                    try store.createExpense(draft)
-                }
-                controller.dismiss(animated: true)
-                onSaved(editable)
-            }
-            controller = ExpenseFormViewController(rootView: form)
-            presenter.present(controller!, animated: true)
-        } catch {
-            let alert = UIAlertController(title: String(localized: "Couldn't open"), message: NetworkFailure.message(error), preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-            presenter.present(alert, animated: true)
-        }
-    }
-
-    @MainActor
-    static func myParticipantId(_ ledger: Ledger) -> EntityID? {
-        let store = AppServices.store
-        return try? store.writer.read { db in
-            try Member.filter(GRDB.Column("ledgerId") == ledger.id.description && GRDB.Column("actorId") == store.actorId.description)
-                .fetchOne(db)?.participantId
-        }
-    }
-}
-
-final class ExpenseFormViewController: UIHostingController<ExpenseFormView>, LedgerProtectedScreen {
-    var protectedLedgerIds: Set<EntityID> { [rootView.base.ledgerId] }
 }

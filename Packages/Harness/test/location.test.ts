@@ -53,7 +53,7 @@ const model = { id: 'fixture', name: 'fixture', provider: 'openai', api: 'openai
   baseUrl: 'https://fixture.invalid/v1', reasoning: false, input: ['text' as const], contextWindow: 8192, maxTokens: 256,
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
 const reader: HarnessHost['reader'] = { ledgerFacts: async () => null, activeLedgers: async () => [], ledger: async () => null,
-  profile: async () => null, conversation: async () => null, pendingReceiptIds: async () => [], receipt: async () => null,
+  profile: async () => null, conversation: async () => null, 
   chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [] };
 function reply(callId?: string) {
   const delta = callId ? { tool_calls: [{ index: 0, id: callId, type: 'function', function: { name: 'get_current_location', arguments: '{}' } }] } : { content: '知道了' };

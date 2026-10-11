@@ -35,7 +35,7 @@ function snapshot(): CapsuleSnapshot {
       } },
       activeLedgers: [], profile: { displayName: 'me' },
       conversations: { C1: { id: 'C1', scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null } },
-      pendingReceiptIds: [], receipts: {}, references: [], cards: [],
+      references: [], cards: [],
     },
   };
 }

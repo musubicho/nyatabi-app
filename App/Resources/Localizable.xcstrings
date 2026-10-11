@@ -3702,22 +3702,6 @@
         }
       }
     },
-    "Ask Musubi": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "むすびに頼む"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让饭团改"
-          }
-        }
-      }
-    },
     "Ask Musubi or add your own": {
       "localizations": {
         "ja": {
@@ -3730,22 +3714,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "问饭团，或自己加"
-          }
-        }
-      }
-    },
-    "Ask Musubi to Change It": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "むすびに直してもらう"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让饭团改一下"
           }
         }
       }
@@ -4839,6 +4807,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "连不上服务器，正在重试…"
+          }
+        }
+      }
+    },
+    "Can't read receipts right now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はレシートを読み取れません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在没法识别小票"
           }
         }
       }
@@ -7151,6 +7135,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取所选照片"
+          }
+        }
+      }
+    },
+    "Couldn't read this receipt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このレシートを読み取れませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没认出这张小票"
           }
         }
       }
@@ -9959,6 +9959,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "从这张截图填写这一项"
+          }
+        }
+      }
+    },
+    "Filled in from the receipt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートから入力しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从小票填好"
           }
         }
       }
@@ -18033,6 +18049,22 @@
         }
       }
     },
+    "Reading the receipt…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを読み取り中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在识别小票…"
+          }
+        }
+      }
+    },
     "Reading what you shared…": {
       "localizations": {
         "ja": {
@@ -18463,22 +18495,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "记录这趟旅行去过的城市和路线"
-          }
-        }
-      }
-    },
-    "Record this receipt": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このレシートを記録"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记这张小票"
           }
         }
       }
@@ -19548,6 +19564,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "继续捕获"
+          }
+        }
+      }
+    },
+    "Retake": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撮り直す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重拍"
           }
         }
       }
@@ -25529,6 +25561,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "超长商户名"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看"
           }
         }
       }

@@ -414,6 +414,25 @@ enum Migrations {
                 }
             }
         }
+        migrator.registerMigration("receipt-reading-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE receiptReading (
+                    receiptId INTEGER PRIMARY KEY NOT NULL REFERENCES receipt(id) ON DELETE CASCADE,
+                    status TEXT NOT NULL CHECK (status IN ('running','ready','failed')),
+                    draft TEXT,
+                    error TEXT,
+                    reply TEXT,
+                    note TEXT NOT NULL DEFAULT '',
+                    updatedAt DATETIME NOT NULL
+                );
+                DROP TABLE receiptInput;
+                """)
+            let changed = try db.columns(in: "receiptReading").map { "OLD.\($0.name) IS NOT NEW.\($0.name)" }.joined(separator: " OR ")
+            for event in ["INSERT", "UPDATE", "DELETE"] {
+                let condition = event == "UPDATE" ? " WHEN \(changed)" : ""
+                try db.execute(sql: "CREATE TRIGGER backup_receiptReading_\(event) AFTER \(event) ON receiptReading\(condition) BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+            }
+        }
         return migrator
     }
 

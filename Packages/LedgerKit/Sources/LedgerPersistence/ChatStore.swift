@@ -148,14 +148,13 @@ extension LedgerStore {
                 try Self.requireActiveLedger(db, ledgerId)
             }
             let proposal = try ExpenseProposal.decode(payload)
-            let receipt = try Self.proposalReceipt(db, message: message, receiptId: proposal.receiptId, ledgerId: ledgerId)
             let planId = switch plan {
             case .plan(let id): (try? Self.validatePlan(db, id, ledgerId: ledgerId)) == nil ? nil : id
             case .declined: nil as EntityID?
             case nil: proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId))?.id
             }
-            let expense = try insertProposalExpense(db, proposal: proposal, message: message, ledgerId: ledgerId, planId: planId,
-                                                    receipt: receipt, timeZone: timeZone, place: place)
+            let expense = try insertProposalExpense(db, proposal: proposal, now: message.createdAt, ledgerId: ledgerId, planId: planId,
+                                                    timeZone: timeZone, place: place)
             try db.execute(
                 sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
                 arguments: [expense.id.description, Date(), messageId.description]
@@ -164,13 +163,13 @@ extension LedgerStore {
         }
     }
 
-    func insertProposalExpense(_ db: Database, proposal: ExpenseProposal, message: Message, ledgerId: EntityID, planId: EntityID?,
-                               receipt: Receipt?, timeZone: TimeZone, place: Candidate? = nil) throws -> Expense {
+    func insertProposalExpense(_ db: Database, proposal: ExpenseProposal, now: Date, ledgerId: EntityID, planId: EntityID?,
+                               receipt: Receipt? = nil, timeZone: TimeZone, place: Candidate? = nil) throws -> Expense {
         let participants = try Participant
             .filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
             .order(Column("createdAt"))
             .fetchAll(db)
-        var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: message.createdAt, timeZone: timeZone)
+        var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: now, timeZone: timeZone)
         draft.planId = planId
         return try insertReceiptExpense(db, draft, receipt: receipt, place: place, hint: proposal.place)
     }
@@ -188,29 +187,37 @@ extension LedgerStore {
         }
         if let receipt {
             try db.execute(sql: "UPDATE receipt SET expenseId = ? WHERE id = ?", arguments: [expense.id.description, receipt.id.description])
+            try db.execute(sql: "DELETE FROM receiptReading WHERE receiptId = ?", arguments: [receipt.id])
             try SyncLog.touch(db, .receipt, receipt.id)
         }
         return expense
     }
 
     @discardableResult
-    public func saveReceiptExpense(_ draft: ExpenseDraft, receiptId: EntityID, cardId: EntityID? = nil) throws -> Message? {
+    public func saveReceiptExpense(_ draft: ExpenseDraft, receiptId: EntityID, place: PlaceHint? = nil) throws -> Expense {
         try syncWrite { db in
             guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
                   receipt.ledgerId == draft.ledgerId else { throw ProposalError.notPending }
-            let card = try cardId.map { cardId in
-                guard let card = try Message.fetchOne(db, sql: "SELECT m.* \(Receipt.pendingCardSQL("?1")) AND m.kind = 'proposal' AND m.id = ?2 LIMIT 1",
-                                                      arguments: [receiptId, cardId]) else { throw ProposalError.notPending }
-                return card
+            let hint = try place ?? Self.receiptReading(db, receiptId: receiptId)?.draft.flatMap { try? ExpenseProposal.decode($0).place }
+            return try insertReceiptExpense(db, draft, receipt: receipt, hint: hint)
+        }
+    }
+
+    @discardableResult
+    public func acceptReceiptReading(receiptId: EntityID, timeZone: TimeZone = .current, place: Candidate? = nil,
+                                     plan: ProposalPlanChoice? = nil) throws -> Expense {
+        try syncWrite { db in
+            guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
+                  let reading = try Self.receiptReading(db, receiptId: receiptId), reading.status == .ready,
+                  let payload = reading.draft else { throw ProposalError.notPending }
+            let proposal = try ExpenseProposal.decode(payload)
+            let planId = switch plan {
+            case .plan(let id): (try? Self.validatePlan(db, id, ledgerId: receipt.ledgerId)) == nil ? nil : id
+            case .declined: nil as EntityID?
+            case nil: proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: receipt.ledgerId))?.id
             }
-            let hint = try card.flatMap { try ExpenseProposal.decode($0.payload ?? "").place }
-            let expense = try insertReceiptExpense(db, draft, receipt: receipt, hint: hint)
-            guard var card else { return nil }
-            card.proposalState = .accepted
-            card.expenseId = expense.id
-            card.updatedAt = Date()
-            try card.update(db)
-            return card
+            return try insertProposalExpense(db, proposal: proposal, now: reading.updatedAt, ledgerId: receipt.ledgerId, planId: planId,
+                                             receipt: receipt, timeZone: timeZone, place: place)
         }
     }
 
@@ -310,5 +317,6 @@ extension LedgerStore {
     static func failInterruptedStreams(_ db: Database) throws {
         try db.execute(sql: "UPDATE message SET status = 'failed', error = 'interrupted', updatedAt = ? WHERE status = 'streaming' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local')", arguments: [Date()])
         try interruptRunningAgents(db)
+        try interruptReceiptReadings(db)
     }
 }

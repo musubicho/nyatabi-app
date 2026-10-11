@@ -81,27 +81,6 @@ extension LedgerStore {
         try writer.read { try HarnessJSON.row($0, "SELECT * FROM conversation WHERE id = ?", [id]) }
     }
 
-    public func harnessPendingReceiptIds(conversationId: String) throws -> [String] {
-        try writer.read { db in
-            try String.fetchAll(db, sql: """
-                SELECT id FROM receipt WHERE \(Receipt.unprocessedSQL) AND id IN (
-                  SELECT i.receiptId FROM receiptInput i JOIN message m ON m.id = i.messageId WHERE m.conversationId = ?)
-                ORDER BY createdAt DESC LIMIT 10
-                """, arguments: [conversationId])
-        }
-    }
-
-    public func harnessReceipt(id: String, conversationId: String, ledgerId: String) throws -> [String: Any]? {
-        try writer.read { db in
-            try HarnessJSON.row(db, """
-                SELECT r.expenseId, r.planId FROM receipt r JOIN receiptInput i ON i.receiptId = r.id
-                JOIN message m ON m.id = i.messageId
-                WHERE r.id = ? AND r.ledgerId = ? AND m.conversationId = ?
-                LIMIT 1
-                """, [id, ledgerId, conversationId])
-        }
-    }
-
     public func harnessReferenceMessages(conversationId: String, until: String, before: String?, limit: Int) throws -> [[String: Any]] {
         try writer.read { db in
             try HarnessJSON.rows(db, """
@@ -304,7 +283,7 @@ extension LedgerStore {
         }
     }
 
-    public func harnessCall(target: String, method: String, arguments: Data, excludingLedgerIds: Set<String> = []) throws -> Data {
+    public func harnessCall(target: String, method: String, arguments: Data) throws -> Data {
         guard let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] else { throw AgentStoreError.invalidMessage }
         func string(_ index: Int) throws -> String {
             guard index < args.count, let value = args[index] as? String else { throw AgentStoreError.invalidMessage }
@@ -316,13 +295,11 @@ extension LedgerStore {
             return value
         }
         let result: Any = switch (target, method) {
-        case ("reader", "ledgerFacts"): try excludingLedgerIds.contains(string(0)) ? NSNull() : orNull(try harnessLedgerFacts(ledgerId: string(0)))
-        case ("reader", "activeLedgers"): try harnessActiveLedgers().filter { !excludingLedgerIds.contains($0["id"] as? String ?? "") }
-        case ("reader", "ledger"): try excludingLedgerIds.contains(string(0)) ? NSNull() : orNull(try harnessLedger(id: string(0)))
+        case ("reader", "ledgerFacts"): orNull(try harnessLedgerFacts(ledgerId: string(0)))
+        case ("reader", "activeLedgers"): try harnessActiveLedgers()
+        case ("reader", "ledger"): orNull(try harnessLedger(id: string(0)))
         case ("reader", "profile"): orNull(try harnessProfile())
         case ("reader", "conversation"): orNull(try harnessConversation(id: string(0)))
-        case ("reader", "pendingReceiptIds"): try harnessPendingReceiptIds(conversationId: string(0))
-        case ("reader", "receipt"): try excludingLedgerIds.contains(string(2)) ? NSNull() : orNull(try harnessReceipt(id: string(0), conversationId: string(1), ledgerId: string(2)))
         case ("reader", "chatHistory"): try harnessChatHistory(runId: string(0), operation: string(1), arguments: object(2))
         case ("reader", "referenceMessages"): try harnessReferenceMessages(conversationId: string(0), until: string(1), before: optional(2),
                                                                            limit: (args.count > 3 ? args[3] as? Int : nil) ?? 20)

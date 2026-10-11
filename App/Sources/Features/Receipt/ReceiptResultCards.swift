@@ -107,8 +107,8 @@ final class ReceiptSkeletonView: ReceiptCardView {
         accessibilityIdentifier = "receipt-skeleton"
     }
 
-    func show(reconnecting: Bool) {
-        label.text = reconnecting ? String(localized: "Can't reach the server. Retrying…") : String(localized: "Reading…")
+    func show() {
+        label.text = String(localized: "Reading…")
         accessibilityLabel = label.text
     }
 
@@ -181,7 +181,7 @@ final class ReceiptExpenseCardView: ReceiptCardView {
 
     func show(_ preview: ProposalPreview, handled label: String? = nil, planRow: ProposalPlanRow?, placeRow: ProposalPlaceRow?, image: UIImage?,
               onSelectPlan: @escaping @MainActor (Plan?) -> Void, onSelectPlace: @escaping @MainActor (Candidate?) -> Void,
-              onZoom: @escaping () -> Void, onEdit: (() -> Void)?, onRevise: (() -> Void)?) {
+              onZoom: @escaping () -> Void, onEdit: (() -> Void)?, onReread: (() -> Void)?) {
         handled.isHidden = label == nil
         (handled.arrangedSubviews[1] as? UILabel)?.text = label
         tile.show(symbol: CategoryStyle.symbol(for: preview.category, merchant: preview.merchant), color: CategoryStyle.color(for: preview.category))
@@ -208,7 +208,7 @@ final class ReceiptExpenseCardView: ReceiptCardView {
                 items.addArrangedSubview(Self.item(line.quantity > 1 ? "\(line.name) × \(line.quantity)" : line.name, line.amount.plainText))
             }
         }
-        fix.show(onEdit: onEdit, onRevise: onRevise)
+        fix.show(onEdit: onEdit, onReread: onReread)
     }
 
     private static func split(_ preview: ProposalPreview) -> String {
@@ -240,48 +240,6 @@ final class ReceiptExpenseCardView: ReceiptCardView {
         var font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
         if let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
         return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
-    }
-}
-
-final class ReceiptBookingCardView: ReceiptCardView {
-    private let plan = BookingPlanRowView()
-    private let paymentDivider = ChatCardParts.divider(inset: 0)
-    private let paymentTitle = receiptSectionTitle(String(localized: "Expense"))
-    private let payment = BookingPaymentRowView()
-    private let paymentError = UILabel()
-    private let fix = ReceiptFixRow()
-
-    init() {
-        super.init(spacing: Spacing.s)
-        paymentError.font = .preferredFont(forTextStyle: .subheadline)
-        paymentError.textColor = .systemOrange
-        paymentError.numberOfLines = 0
-        for view in [receiptSectionTitle(String(localized: "Plan")), plan, paymentDivider, paymentTitle, payment, paymentError, fix] {
-            stack.addArrangedSubview(view)
-        }
-        stack.setCustomSpacing(Spacing.m, after: paymentError)
-        stack.setCustomSpacing(Spacing.m, after: payment)
-    }
-
-    func show(_ proposal: BookingProposal, payment result: Result<ProposalPreview, Error>?, myName: String?, onRevise: (() -> Void)?) {
-        plan.show(kind: proposal.booking.kind, title: BookingCardConfiguration.title(proposal), detail: BookingCardConfiguration.detail(proposal.booking))
-        for view in [paymentDivider, paymentTitle] { view.isHidden = result == nil }
-        payment.isHidden = true
-        paymentError.isHidden = true
-        switch result {
-        case .success(let preview):
-            payment.isHidden = false
-            payment.show(preview, kind: proposal.booking.kind, myName: myName)
-        case .failure(let error):
-            paymentError.isHidden = false
-            let text = NSMutableAttributedString(attachment: NSTextAttachment(image: UIImage(systemName: "exclamationmark.triangle")?
-                .withTintColor(.systemOrange, renderingMode: .alwaysOriginal) ?? UIImage()))
-            text.append(NSAttributedString(string: " " + NetworkFailure.message(error)))
-            paymentError.attributedText = text
-        case nil:
-            break
-        }
-        fix.show(onEdit: nil, onRevise: onRevise)
     }
 }
 
@@ -468,9 +426,9 @@ final class ReceiptFieldRow: UIStackView {
 
 final class ReceiptFixRow: UIStackView {
     private var onEdit: (() -> Void)?
-    private var onRevise: (() -> Void)?
+    private var onReread: (() -> Void)?
     private let edit = ReceiptFixRow.button(String(localized: "Edit"), symbol: "pencil", id: "receipt-edit")
-    private let revise = ReceiptFixRow.button(String(localized: "Ask Musubi"), symbol: "sparkles", id: "receipt-revise")
+    private let reread = ReceiptFixRow.button(String(localized: "Read Again"), symbol: "arrow.clockwise", id: "receipt-reread")
 
     init() {
         super.init(frame: .zero)
@@ -482,8 +440,8 @@ final class ReceiptFixRow: UIStackView {
         label.textColor = .secondaryLabel
         label.numberOfLines = 2
         edit.addAction(UIAction { [weak self] _ in self?.onEdit?() }, for: .primaryActionTriggered)
-        revise.addAction(UIAction { [weak self] _ in self?.onRevise?() }, for: .primaryActionTriggered)
-        let row = UIStackView(arrangedSubviews: [label, receiptSpacer(), edit, revise])
+        reread.addAction(UIAction { [weak self] _ in self?.onReread?() }, for: .primaryActionTriggered)
+        let row = UIStackView(arrangedSubviews: [label, receiptSpacer(), edit, reread])
         row.spacing = Spacing.s
         row.alignment = .center
         addArrangedSubview(ChatCardParts.divider(inset: 0))
@@ -493,12 +451,12 @@ final class ReceiptFixRow: UIStackView {
     @available(*, unavailable)
     required init(coder: NSCoder) { fatalError() }
 
-    func show(onEdit: (() -> Void)?, onRevise: (() -> Void)?) {
+    func show(onEdit: (() -> Void)?, onReread: (() -> Void)?) {
         self.onEdit = onEdit
-        self.onRevise = onRevise
+        self.onReread = onReread
         edit.isHidden = onEdit == nil
-        revise.isHidden = onRevise == nil
-        isHidden = onEdit == nil && onRevise == nil
+        reread.isHidden = onReread == nil
+        isHidden = onEdit == nil && onReread == nil
     }
 
     private static func button(_ title: String, symbol: String, id: String) -> UIButton {

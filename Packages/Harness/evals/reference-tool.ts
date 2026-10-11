@@ -22,7 +22,7 @@ const turn = runTurn({ store, fetch, emit: (e: any) => { if (e.type === 'tool_st
       const queries = args.queries as string[];
       return { matches: all.filter(m => queries.some(q => q.split(/\s+/u).every(term => m.text.toLowerCase().includes(term.toLowerCase())))).slice(0, 10).map(m => ({ ...m, message_id: m.id, source: 'text' })), has_more: false, next_cursor: null, coverage: { complete: true, scope: 'origin' } };
     }, referenceMessages: async (_c, _u, before, limit) => all.slice(before ? all.findIndex(m => m.id === before) + 1 : 0).slice(0, limit),
-    pendingReceiptIds: async () => [], receipt: async () => null, proposalCards: async () => [] } },
+    proposalCards: async () => [] } },
   { runId: 'R1', conversationId: 'C1', scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, apiKey: requireKey(),
     env: { now, locale: 'zh-CN', timeZone: 'Asia/Tokyo', actorId: 'A1' }, recover: false,
     model });

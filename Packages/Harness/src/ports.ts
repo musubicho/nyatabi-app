@@ -62,8 +62,6 @@ export interface LedgerReader {
   ledger(ledgerId: string): Promise<Row | null>;
   profile(): Promise<{ displayName: string } | null>;
   conversation(conversationId: string): Promise<Row | null>;
-  pendingReceiptIds(conversationId: string): Promise<string[]>;
-  receipt(receiptId: string, conversationId: string, ledgerId: string): Promise<{ expenseId: string | null; planId?: string | null } | null>;
   referenceMessages(conversationId: string, until: string, before: string | null, limit: number): Promise<{ id: string; role: string; text: string }[]>;
   proposalCards(conversationId: string): Promise<ProposalCard[]>;
 }

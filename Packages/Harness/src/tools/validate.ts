@@ -110,6 +110,12 @@ interface Context {
   conversationId: string;
 }
 
+export async function decodeReceiptExpense(args: unknown, ledgerId: string, context: Context): Promise<Json> {
+  const proposal = object(args);
+  await validateExpense(proposal, ledgerId, context);
+  return proposal;
+}
+
 async function validateExpense(args: Json, ledgerId: string, context: Context): Promise<void> {
   const facts = await context.reader.ledgerFacts(ledgerId);
   if (facts?.ledger.archivedAt != null) fail('This ledger is completed and read-only. Reopen it in the app before making changes.');
@@ -119,7 +125,6 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
   const amount = string(proposal, 'amount');
   const currency = string(proposal, 'currency');
   const payer = string(proposal, 'payer');
-  const receiptId = optionalString(proposal, 'receipt_id');
   const consumers = optionalArray(proposal, 'consumers', asString);
   const treat = optionalTreat(proposal);
   const guests = optionalArray(proposal, 'guests', asString) ?? [];
@@ -157,13 +162,6 @@ async function validateExpense(args: Json, ledgerId: string, context: Context): 
     const place = object(proposal.place);
     string(place, 'name');
     for (const key of ['branch', 'address', 'phone', 'area']) optionalString(place, key);
-  }
-
-  if (receiptId !== undefined) {
-    if (!/^[0-9]+$/.test(receiptId) || BigInt(receiptId) > 9223372036854775807n) malformed();
-    const receipt = await context.reader.receipt(receiptId, context.conversationId, ledgerId);
-    if (!receipt) malformed();
-    if (receipt!.expenseId != null || receipt!.planId != null) fail('这张卡片已处理');
   }
 
   const currencyCode = code(currency);

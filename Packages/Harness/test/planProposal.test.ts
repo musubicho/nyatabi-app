@@ -16,7 +16,7 @@ function reader(plans: Row[] = [], scope = 'ledger', dates = true): LedgerReader
     ledgerFacts: async () => ({ ledger: current, exchangeRates: [], participants: [], members: [], places: [], expenses: [], transfers: [], plans }),
     activeLedgers: async () => [current], ledger: async () => current, profile: async () => null,
     conversation: async id => ({ id, scope, ledgerId: scope === 'ledger' ? 'L1' : null, referenceConversationId: null, referenceUntil: null }),
-    pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+    chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
   };
 }
 

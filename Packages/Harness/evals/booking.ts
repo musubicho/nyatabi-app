@@ -82,7 +82,6 @@ for (const [index, sample] of samples.entries()) {
     reader: {
       ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
       conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-      pendingReceiptIds: async () => (sample.image ? ['5001'] : []), receipt: async () => ({ expenseId: null, planId: null }),
       chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
     },
   }, { runId: 'R1', conversationId: `C${index}`, scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, apiKey,

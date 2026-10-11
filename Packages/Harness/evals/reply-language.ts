@@ -33,7 +33,7 @@ for (const locale of locales) {
       reader: {
         ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: 'Ming' }),
         conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-        pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+        chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
       },
     }, { runId: `R${index}`, conversationId: `C${index}`, scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, apiKey: requireKey(),
       env: { now, locale, timeZone: 'Asia/Tokyo', actorId: 'A1' }, recover: false, model });

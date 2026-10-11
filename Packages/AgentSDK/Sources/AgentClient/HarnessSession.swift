@@ -24,6 +24,8 @@ public enum HarnessEvent: Sendable {
     case agent(AgentEvent)
     case ledgerDraft(Data)
     case planDraft(Data)
+    case receiptDraft(Data)
+    case expenseDraft(Data)
     case compaction(started: Bool)
     case memoryUsed(Data)
     case retrying
@@ -132,18 +134,23 @@ public actor HarnessSession {
         return try BridgeCodec.decode(ResultWire.self, result).result
     }
 
-    public func assistLedgerForm(conversationID: String, knowsMe: Bool, form: Data, text: String, history: AgentSnapshot,
+    public func assistLedgerForm(conversationID: String, knowsMe: Bool, form: Data?, text: String, history: AgentSnapshot,
                                  environment: HarnessEnvironment, kind: String = "ledger", trip: [String: String] = [:],
-                                 images: [(mimeType: String, data: Data)] = []) async throws -> (AgentRunResult, AgentSnapshot) {
+                                 ledgerID: String? = nil, images: [(mimeType: String, data: Data)] = []) async throws -> (AgentRunResult, AgentSnapshot) {
         let result = try await run(id: UUID().uuidString, entry: "ledgerForm", request: [
-            "conversationId": conversationID, "knowsMe": knowsMe, "form": try JSONSerialization.jsonObject(with: form), "text": text,
+            "conversationId": conversationID, "knowsMe": knowsMe, "form": try form.map { try JSONSerialization.jsonObject(with: $0) } ?? NSNull(), "text": text,
             "history": try JSONSerialization.jsonObject(with: try JSONEncoder().encode(history.entries)),
-            "kind": kind, "trip": trip, "images": images.map { ["mimeType": $0.mimeType, "data": $0.data.base64EncodedString()] },
+            "kind": kind, "trip": trip, "ledgerId": ledgerID ?? NSNull(), "images": images.map { ["mimeType": $0.mimeType, "data": $0.data.base64EncodedString()] },
         ], environment: environment)
         struct FormWire: Decodable { let status: String; let error: String?; let history: [AgentEntry]? }
         let wire = try BridgeCodec.decode(FormWire.self, result)
         return (try BridgeCodec.decode(ResultWire.self, result).result, AgentSnapshot(entries: wire.history ?? history.entries))
     }
+
+    private static let drafts: [String: @Sendable (Data) -> HarnessEvent] = [
+        "ledger_draft": HarnessEvent.ledgerDraft, "plan_draft": HarnessEvent.planDraft,
+        "receipt_draft": HarnessEvent.receiptDraft, "expense_draft": HarnessEvent.expenseDraft,
+    ]
 
     public func cancel() { if let activeRun { runtime?.abort(id: activeRun) } }
     public func close() { runtime?.close(); runtime = nil }
@@ -186,9 +193,8 @@ public actor HarnessSession {
         case "event":
             if let onRawEvent { try await onRawEvent(Data(payload.utf8)); return "null" }
             let object = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any]
-            if let type = object?["type"] as? String, type == "ledger_draft" || type == "plan_draft" {
-                let draft = try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])
-                try await onEvent(type == "plan_draft" ? .planDraft(draft) : .ledgerDraft(draft))
+            if let type = object?["type"] as? String, let event = Self.drafts[type] {
+                try await onEvent(event(try JSONSerialization.data(withJSONObject: object?["draft"] ?? NSNull(), options: [.fragmentsAllowed])))
             } else if object?["type"] as? String == "memory_used" {
                 try await onEvent(.memoryUsed(try JSONSerialization.data(withJSONObject: object?["memories"] ?? [])))
             } else if object?["type"] as? String == "retry" {

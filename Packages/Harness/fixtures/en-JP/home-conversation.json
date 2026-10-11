@@ -1037,11 +1037,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "499150961170147" : [
-
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -1049,9 +1044,6 @@
           "499150961170147" : [
 
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -1721,11 +1713,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "499150961170147" : [
-
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -1733,9 +1720,6 @@
           "499150961170147" : [
 
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -2984,11 +2968,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "499150961170147" : [
-
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -3001,9 +2980,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -4718,14 +4694,6 @@
 
           ]
         },
-        "pendingReceiptIds" : {
-          "499150961170147" : [
-
-          ],
-          "499151056852096" : [
-
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -4741,9 +4709,6 @@
           "499151056852096" : [
 
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
           "499150961170147|2026-09-29 09:03:26.885" : [
@@ -7503,14 +7468,6 @@
 
           ]
         },
-        "pendingReceiptIds" : {
-          "499150961170147" : [
-
-          ],
-          "499151056852096" : [
-
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -7526,9 +7483,6 @@
           "499151056852096" : [
 
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
           "499150961170147|2026-09-29 09:03:26.885" : [
@@ -9876,14 +9830,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "499150961170147" : [
-
-          ],
-          "499151056852096" : [
-
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -9899,9 +9845,6 @@
           "499151056852096" : [
 
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
           "499150961170147|2026-09-29 09:03:26.885" : [

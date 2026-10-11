@@ -7,7 +7,6 @@ struct ReceiptResultState {
         case loading
         case recognizing
         case expense(Result<ProposalPreview, Error>)
-        case booking(Result<BookingProposal, Error>, payment: Result<ProposalPreview, Error>?)
         case recorded(ProposalPreview)
         case planned(Plan)
         case failed(String?)
@@ -20,13 +19,12 @@ struct ReceiptResultState {
             case .loading: 0
             case .recognizing: 1
             case .expense: 2
-            case .booking: 3
-            case .recorded: 4
-            case .planned: 5
-            case .failed: 6
-            case .idle: 7
-            case .signedOut: 8
-            case .notice: 9
+            case .recorded: 3
+            case .planned: 4
+            case .failed: 5
+            case .idle: 6
+            case .signedOut: 7
+            case .notice: 8
             }
         }
     }
@@ -36,11 +34,9 @@ struct ReceiptResultState {
     var remote = false
     var planRow: ProposalPlanRow?
     var placeRow: ProposalPlaceRow?
-    var myName: String?
     var canAct = true
     var canRecognize = true
     var busy = false
-    var reconnecting = false
 }
 
 final class ReceiptResultView: UIView {
@@ -50,7 +46,6 @@ final class ReceiptResultView: UIView {
     var onZoom: () -> Void = {}
     var onAccept: () -> Void = {}
     var onEdit: () -> Void = {}
-    var onRevise: () -> Void = {}
     var onRetry: () -> Void = {}
     var onManual: () -> Void = {}
     var onSignIn: () -> Void = {}
@@ -64,7 +59,6 @@ final class ReceiptResultView: UIView {
     private let paper = ReceiptPaperView()
     private let skeleton = ReceiptSkeletonView()
     private let expense = ReceiptExpenseCardView()
-    private let booking = ReceiptBookingCardView()
     private let planned = ReceiptPlanCardView()
     private let notice = ReceiptNoticeCardView()
     private let hint = UILabel()
@@ -72,7 +66,7 @@ final class ReceiptResultView: UIView {
     private let primary = UIButton(configuration: .prominentGlass())
     private var primaryAction: () -> Void = {}
 
-    private var cards: [UIView] { [skeleton, expense, booking, planned, notice] }
+    private var cards: [UIView] { [skeleton, expense, planned, notice] }
 
     var zoomSource: UIView? {
         if !paper.isHidden { return paper.zoomSource }
@@ -218,33 +212,28 @@ final class ReceiptResultView: UIView {
 
     private func configureCard() -> UIView? {
         let canAct = state.canAct
-        let revise = canAct ? ReceiptNoticeCardView.Action(String(localized: "Ask Musubi to Change It"), "receipt-revise") { [weak self] in self?.onRevise() } : nil
         let manual = canAct ? ReceiptNoticeCardView.Action(String(localized: "Fill It In Myself"), "receipt-manual") { [weak self] in self?.onManual() } : nil
         let retry = state.canRecognize ? ReceiptNoticeCardView.Action(String(localized: "Read Again"), "receipt-retry") { [weak self] in self?.onRetry() } : nil
         expense.isUserInteractionEnabled = !state.busy
-        booking.isUserInteractionEnabled = !state.busy
         switch state.phase {
         case .loading:
             return nil
         case .recognizing:
-            skeleton.show(reconnecting: state.reconnecting)
+            skeleton.show()
             return skeleton
         case .expense(.success(let preview)):
             expense.show(preview, planRow: state.planRow, placeRow: state.placeRow, image: state.image,
                          onSelectPlan: { [weak self] in self?.onSelectPlan($0) }, onSelectPlace: { [weak self] in self?.onSelectPlace($0) },
                          onZoom: { [weak self] in self?.onZoom() },
-                         onEdit: canAct ? { [weak self] in self?.onEdit() } : nil, onRevise: canAct ? { [weak self] in self?.onRevise() } : nil)
+                         onEdit: canAct ? { [weak self] in self?.onEdit() } : nil, onReread: state.canRecognize ? { [weak self] in self?.onRetry() } : nil)
             return expense
         case .recorded(let preview):
             expense.show(preview, handled: String(localized: "Recorded"), planRow: state.planRow, placeRow: state.placeRow, image: state.image,
-                         onSelectPlan: { _ in }, onSelectPlace: { _ in }, onZoom: { [weak self] in self?.onZoom() }, onEdit: nil, onRevise: nil)
+                         onSelectPlan: { _ in }, onSelectPlace: { _ in }, onZoom: { [weak self] in self?.onZoom() }, onEdit: nil, onReread: nil)
             return expense
-        case .expense(.failure(let error)), .booking(.failure(let error), _):
-            notice.show(title: NetworkFailure.message(error), primary: revise)
+        case .expense(.failure(let error)):
+            notice.show(title: NetworkFailure.message(error), secondary: retry, primary: manual)
             return notice
-        case .booking(.success(let proposal), let payment):
-            booking.show(proposal, payment: payment, myName: state.myName, onRevise: canAct ? { [weak self] in self?.onRevise() } : nil)
-            return booking
         case .planned(let plan):
             planned.show(plan)
             return planned
@@ -268,8 +257,6 @@ final class ReceiptResultView: UIView {
         switch state.phase {
         case .expense(.success(let preview)) where state.canAct:
             showPrimary(String(localized: "Record \(preview.total.formatted)"), "receipt-accept", busy: state.busy) { [weak self] in self?.onAccept() }
-        case .booking(.success, _) where state.canAct:
-            showPrimary(String(localized: "Record"), "receipt-accept", busy: state.busy) { [weak self] in self?.onAccept() }
         case .recorded:
             showPrimary(String(localized: "View Expense"), "receipt-open-expense") { [weak self] in self?.onOpenExpense() }
         case .planned:

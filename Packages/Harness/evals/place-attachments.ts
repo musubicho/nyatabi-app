@@ -11,7 +11,7 @@ assert.ok(prefix, 'Missing native attachment context');
 const places = [{ name: 'Synthetic Tokyo station', latitude: 35.681234, longitude: 139.767123 },
   { name: 'Synthetic Ueno park', latitude: 35.714812, longitude: 139.773045 }];
 const reader: HarnessHost['reader'] = { ledgerFacts: async () => null, activeLedgers: async () => [], ledger: async () => null,
-  profile: async () => null, conversation: async () => null, pendingReceiptIds: async () => [], receipt: async () => null,
+  profile: async () => null, conversation: async () => null, 
   chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [] };
 const rows: { id: string; text: string; attachments: unknown; reply: string; tools: string[]; pass: boolean;
   result: unknown; requests: unknown[]; usage: UsageRecord[] }[] = [];

@@ -59,18 +59,6 @@
           {
             "content" : [
               {
-                "text" : "<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>",
-                "type" : "text"
-              }
-            ],
-            "id" : "ledger:498946519237061:receipts",
-            "kind" : "sessionContext",
-            "placement" : "sessionStart",
-            "source" : "ledger-state:receipts"
-          },
-          {
-            "content" : [
-              {
                 "text" : "<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>",
                 "type" : "text"
               }
@@ -124,7 +112,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -1068,11 +1056,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -1080,9 +1063,6 @@
           "498946480992962" : [
 
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -1752,11 +1732,6 @@
         "messages" : {
 
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -1764,11 +1739,6 @@
           "498946480992962" : [
 
           ]
-        },
-        "receipts" : {
-          "498946489414289|498946480992962|498946325587888" : {
-            "expenseId" : null
-          }
         },
         "referenceMessages" : {
 
@@ -3020,11 +2990,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -3037,9 +3002,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -3822,11 +3784,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -3839,9 +3796,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -3957,18 +3911,6 @@
             "kind" : "systemReminder",
             "placement" : "beforeCurrentUserMessage",
             "source" : "ledger-state:balances"
-          },
-          {
-            "content" : [
-              {
-                "text" : "<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>",
-                "type" : "text"
-              }
-            ],
-            "id" : "ledger:498946695990093:receipts",
-            "kind" : "systemReminder",
-            "placement" : "beforeCurrentUserMessage",
-            "source" : "ledger-state:receipts"
           },
           {
             "content" : [
@@ -4181,7 +4123,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -5409,11 +5351,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -5426,9 +5363,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -6259,11 +6193,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -6276,9 +6205,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -6386,18 +6312,6 @@
           {
             "content" : [
               {
-                "text" : "<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>",
-                "type" : "text"
-              }
-            ],
-            "id" : "ledger:498946758401757:receipts",
-            "kind" : "sessionContext",
-            "placement" : "sessionStart",
-            "source" : "ledger-state:receipts"
-          },
-          {
-            "content" : [
-              {
                 "text" : "<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>",
                 "type" : "text"
               }
@@ -6463,7 +6377,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -7980,11 +7894,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -7997,9 +7906,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -8165,18 +8071,6 @@
             "kind" : "systemReminder",
             "placement" : "beforeCurrentUserMessage",
             "source" : "ledger-state:balances"
-          },
-          {
-            "content" : [
-              {
-                "text" : "<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>",
-                "type" : "text"
-              }
-            ],
-            "id" : "ledger:498946809854019:receipts",
-            "kind" : "systemReminder",
-            "placement" : "beforeCurrentUserMessage",
-            "source" : "ledger-state:receipts"
           },
           {
             "content" : [
@@ -8501,7 +8395,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -9970,11 +9864,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -9987,9 +9876,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -10179,18 +10065,6 @@
             "kind" : "systemReminder",
             "placement" : "beforeCurrentUserMessage",
             "source" : "ledger-state:balances"
-          },
-          {
-            "content" : [
-              {
-                "text" : "<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>",
-                "type" : "text"
-              }
-            ],
-            "id" : "ledger:498946855627697:receipts",
-            "kind" : "systemReminder",
-            "placement" : "beforeCurrentUserMessage",
-            "source" : "ledger-state:receipts"
           },
           {
             "content" : [
@@ -10571,7 +10445,7 @@
             "message" : {
               "content" : [
                 {
-                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<receipts note=\"Receipts in this chat not recorded yet, newest first.\">\n498946489414289\n</receipts>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
+                  "text" : "<context note=\"Reference data from the app, not a new user request.\">\n<overview>\n<ledger name=\"京都 2026.10\" default_currency=\"JPY\" settlement_currency=\"CNY\" start=\"2026-10-01\" end=\"2026-10-04\"/>\n<current_user>小明</current_user>\n<members>小明, 小林, Alice</members>\n<participant_refs>[{\"id\":\"498946325587889\",\"name\":\"小明\",\"current_user\":true},{\"id\":\"498946336009708\",\"name\":\"小林\",\"current_user\":false},{\"id\":\"498946336009709\",\"name\":\"Alice\",\"current_user\":false}]</participant_refs>\n<exchange_rates>1 JPY = 0.0485 CNY; 1 USD = 7.1 CNY</exchange_rates>\n<categories>food, drinks, convenience, alcohol, desserts, takeout, groceries, household, transit, flights, taxi, driving, lodging, tickets, visa_insurance, shopping, souvenirs, entertainment, medical, telecom, other</categories>\n<description>京都/大阪四日，住四条河原町</description>\n</overview>\n<balances currency=\"CNY\">\nNet balance per member (positive: others owe them; negative: they owe others):\n- Alice: 2703.88\n- 小明: -1400.38\n- 小林: -1303.50\nSuggested settlement (fewest transfers):\n- 小明 pays Alice 1400.38\n- 小林 pays Alice 1303.50\nMissing exchange rates for EUR; those amounts are left out above.\nRecorded 7 expenses before the trip: 12.50 USD, 200.00 CNY, 20.00 EUR, 109000 JPY\n</balances>\n<expenses note=\"Newest first, at most 20.\">\n- expense 498946449672460: 10/4 09:00 Duty Free 12.50 USD, paid by 小林, split by 1\n- transfer 498946469749504: 10/3 20:00 小林 → 小明 200.00 CNY, paid by 小林, split by 0\n- expense 498946438949784: 10/3 08:15 Café Paris 20.00 EUR, paid by 小明, split by 2\n- expense 498946424697703: 10/2 22:40 MKタクシー 3000 JPY, paid by 小明, Alice, split by 3\n- expense 498946397939743: 10/2 10:05 一保堂茶舗 4000 JPY, paid by 小林, split by 2, at 一保堂茶舗 京都本店 · 京都市中京区寺町通二条上ル\n- expense 498946367922679: 10/1 19:30 鳥貴族 四条店 12000 JPY, paid by 小明, split by 3\n- expense 498946427785244: 10/1 15:00 三井花园酒店 90000 JPY, paid by Alice, split by 3, at 三井花园酒店 京都四条\n</expenses>\n<plans timezone=\"Asia/Shanghai\">\nNo plans yet.\n</plans>\n<cards>\n- card 498946635204680 (, pending)\n</cards>\n<user_context_update>\n<response_language>en-CN</response_language>\n<glossary>\nyour name: Musubi\napp name: Nyatabi\ntrip: trip (never ledger)\nledger without dates: ledger\nplan: plan\nidea: want to go\nexpense: expense\nrepayment: repayment\nsettled up: settled up\npending card: card\n</glossary>\n<timezone>Asia/Shanghai</timezone>\n</user_context_update>\n</context>",
                   "type" : "text"
                 }
               ],
@@ -12155,11 +12029,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -12172,9 +12041,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -13147,11 +13013,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -13164,9 +13025,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 
@@ -15408,11 +15266,6 @@
             }
           ]
         },
-        "pendingReceiptIds" : {
-          "498946480992962" : [
-            "498946489414289"
-          ]
-        },
         "profile" : {
           "displayName" : "小明"
         },
@@ -15431,9 +15284,6 @@
               "targetLedgerName" : null
             }
           ]
-        },
-        "receipts" : {
-
         },
         "referenceMessages" : {
 

@@ -13,7 +13,7 @@ function fixture(participants: Row[]) {
   const reader: LedgerReader = {
     ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger,
     profile: async () => ({ displayName: '我' }), conversation: async () => ({ id: 'C1', scope: 'ledger', ledgerId: 'L1' }),
-    pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+    chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
   };
   return { reader, env, conversationId: 'C1' };
 }

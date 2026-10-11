@@ -43,7 +43,7 @@ export function relaySnapshot(message: AssistantMessage, complete: boolean): Wir
   return result;
 }
 
-export type RelayKind = 'turn' | 'compaction' | 'ledgerForm' | 'planForm';
+export type RelayKind = 'turn' | 'compaction' | 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm';
 
 export function createRelayStream(transport: RelayTransport, fetch: typeof globalThis.fetch, kind: RelayKind): StreamFn {
   return (model, context, options) => {

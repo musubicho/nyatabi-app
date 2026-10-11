@@ -9,13 +9,13 @@ type Message = { id: string; role: string; text: string };
 function reader(newestFirst: Message[], calls: unknown[][] = []): LedgerReader {
   return {
     conversation: async () => ({ id: 'c', ledgerId: 'L1', referenceConversationId: 'home', referenceUntil: '2026-10-01 00:00:00.000' }),
-    ledger: async () => null, pendingReceiptIds: async () => [],
+    ledger: async () => null, 
     chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async (conversationId, until, before, limit) => {
       calls.push([conversationId, until, before, limit]);
       const start = before == null ? 0 : newestFirst.findIndex(m => m.id === before) + 1;
       return newestFirst.slice(start, start + limit);
     },
-    ledgerFacts: async () => null, activeLedgers: async () => [], profile: async () => null, receipt: async () => null, proposalCards: async () => [],
+    ledgerFacts: async () => null, activeLedgers: async () => [], profile: async () => null, proposalCards: async () => [],
   };
 }
 

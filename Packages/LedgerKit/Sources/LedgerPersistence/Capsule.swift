@@ -99,11 +99,8 @@ extension LedgerStore {
                 }
             }
         }
-        let pending = try harnessPendingReceiptIds(conversationId: id)
-        var receipts: [String: Any] = [:]
-        if let ledgerId { for receipt in pending { receipts[receipt] = orNull(try harnessReceipt(id: receipt, conversationId: id, ledgerId: ledgerId)) } }
         return ["ledgers": ledgers, "facts": facts, "activeLedgers": active, "profile": orNull(try harnessProfile()), "conversations": conversations,
-                "pendingReceiptIds": pending, "receipts": receipts, "references": references, "cards": try harnessProposalCards(conversationId: id)]
+                "references": references, "cards": try harnessProposalCards(conversationId: id)]
     }
 
     public func replayCapsule(runId: EntityID, ops: Data, status: String, reason: String?) throws {

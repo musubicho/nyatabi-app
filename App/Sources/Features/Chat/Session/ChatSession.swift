@@ -138,13 +138,6 @@ final class ChatSession {
         return try runner.send(text, images: images, places: places, sources: sources)
     }
 
-    func recognizeReceipt(_ receipt: ReceiptStatus, note: String = "") throws {
-        guard receipt.receipt.isUnprocessed, !receipt.hasProposal else { return }
-        try requireAvailable()
-        try followSource()
-        try runner.recognizeReceipt(receipt, note: note)
-    }
-
     func retry(_ assistant: Message) throws {
         try requireAvailable()
         try runner.retry(assistant)
@@ -169,15 +162,6 @@ final class ChatSession {
         }
         let expense = try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id, place: place, plan: plan)
         runner.accepted(proposal, expenseId: expense.id, ledgerId: scope.ledger == nil ? ledger.id : nil, planId: nil)
-    }
-
-    func saveReceiptExpense(_ draft: ExpenseDraft, receiptId: EntityID, cardId: EntityID?) async throws {
-        await syncCards()
-        if let card = try store.saveReceiptExpense(draft, receiptId: receiptId, cardId: cardId) {
-            runner.accepted(card, expenseId: card.expenseId, ledgerId: nil, planId: nil)
-        } else if let expenseId = try await store.writer.read({ try Receipt.fetchOne($0, key: receiptId.description)?.expenseId }) {
-            runner.receiptRecorded(receiptId, expenseId: expenseId)
-        }
     }
 
     func acceptPlans(_ proposal: Message, selected: [Int]) throws {

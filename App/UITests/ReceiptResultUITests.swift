@@ -90,7 +90,7 @@ final class ReceiptResultUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["receipt-amount"].label.contains("175"), "amount is \(app.staticTexts["receipt-amount"].label)")
         XCTAssertEqual(app.staticTexts["receipt-payer"].label, "小明")
         XCTAssertFalse(app.staticTexts["receipt-split"].label.isEmpty, "no 分摊 row")
-        XCTAssertTrue(app.buttons["receipt-edit"].exists && app.buttons["receipt-revise"].exists)
+        XCTAssertTrue(app.buttons["receipt-edit"].exists && app.buttons["receipt-reread"].exists)
         keep(app, "result")
 
         app.buttons["receipt-accept"].tap()
@@ -106,17 +106,9 @@ final class ReceiptResultUITests: XCTestCase {
         keep(app, "ledger-after-record")
     }
 
-    func testReviseOpensTheChatAndTheFormSavesTheReceiptWithAChangedSplit() {
+    func testTheFormSavesTheReceiptWithAChangedSplit() {
         let app = scan("receipt.jpg")
         waitForResult(app)
-
-        app.buttons["receipt-revise"].tap()
-        let input = app.textViews.firstMatch
-        XCTAssertTrue(input.waitForExistence(timeout: 10), "让 AI 改一下 did not open the chat")
-        XCTAssertEqual(input.value as? String, "改一下：")
-        keep(app, "revise-chat")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["receipt-edit"].waitForExistence(timeout: 10), "back from the chat did not return to the receipt page")
 
         let splitBefore = app.staticTexts["receipt-split"].label
         app.buttons["receipt-edit"].tap()

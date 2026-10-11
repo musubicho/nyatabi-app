@@ -28,8 +28,6 @@ export interface CapsuleSnapshot {
     activeLedgers: Row[];
     profile: { displayName: string } | null;
     conversations: Record<string, Row | null>;
-    pendingReceiptIds: string[];
-    receipts: Record<string, { expenseId: string | null; planId?: string | null } | null>;
     references: { id: string; role: string; text: string; createdAt: number }[];
     cards: ProposalCard[];
   };
@@ -224,8 +222,6 @@ export function openCapsule(snapshot: CapsuleSnapshot): { store: CapsuleStore; r
     ledger: async id => data.ledgers[id] ?? null,
     profile: async () => data.profile,
     conversation: async id => data.conversations[id] ?? null,
-    pendingReceiptIds: async () => data.pendingReceiptIds,
-    receipt: async id => data.receipts[id] ?? null,
     referenceMessages: async (_conversationId, _until, before, limit) => {
       const start = before === null ? 0 : newest.findIndex(message => message.id === before) + 1;
       return before !== null && start === 0 ? [] : newest.slice(start, start + Math.min(Math.max(limit, 1), 21)).map(({ id, role, text }) => ({ id, role, text }));

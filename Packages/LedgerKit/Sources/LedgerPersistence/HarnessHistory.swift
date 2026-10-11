@@ -123,8 +123,7 @@ extension LedgerStore {
         if let role = input["role"], !(role is String && roles.contains(role as! String)) { try invalid("Invalid role.") }
 
         let rows = try Row.fetchAll(db, sql: """
-            SELECT m.*, EXISTS(SELECT 1 FROM messageImage WHERE messageId=m.id)
-                OR EXISTS(SELECT 1 FROM receiptInput WHERE messageId=m.id) AS images,
+            SELECT m.*, EXISTS(SELECT 1 FROM messageImage WHERE messageId=m.id) AS images,
                 EXISTS(SELECT 1 FROM chatHistoryText WHERE messageId=m.id) AS cached
             FROM message m WHERE conversationId=? AND status='complete'
                 AND kind IN ('text','proposal','repayment','ledgerProposal','planProposal','planChanges','booking')

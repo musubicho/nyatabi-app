@@ -66,22 +66,11 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
 }
 
 extension LedgerStore {
-    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [],
-                              receiptId: EntityID? = nil) throws -> PreparedAgentRun {
+    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) throws -> PreparedAgentRun {
         let attachments = try MessageAttachments(places: places, sources: sources)
-        guard receiptId != nil || images.count > 0 || !attachments.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
-        var images = images
-        if let receiptId {
-            guard let pages = try? receiptImages(id: receiptId, original: false), !pages.isEmpty else { throw AgentStoreError.invalidMessage }
-            images = pages.map { AgentImage(mimeType: "image/jpeg", data: $0) }
-        }
+        guard images.count > 0 || !attachments.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
         let directory = attachmentDirectory
         return try withStoredImages(images) { stored in try writer.write { db in
-            if let receiptId {
-                guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
-                      try Conversation.fetchOne(db, key: conversationId.description)?.ledgerId == receipt.ledgerId else { throw AgentStoreError.invalidMessage }
-                guard try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM message m JOIN agentRun r ON r.id = m.agentRunId LEFT JOIN receiptInput i ON i.messageId = r.userMessageId WHERE (i.receiptId = ? OR \(Receipt.payloadReceiptSQL) = ?) AND m.proposalState = 'pending')", arguments: [receiptId.description, receiptId.description])! else { throw AgentStoreError.needsRecovery }
-            }
             try Self.requireIdle(db, conversationId)
             try Self.importAgentHistory(db, conversationId)
             let history = try Self.contextEntries(Self.transcript(db, conversationId))
@@ -90,9 +79,6 @@ extension LedgerStore {
             let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text,
                                status: .complete, createdAt: now, updatedAt: now, payload: try attachments.payload)
             try user.insert(db)
-            if let receiptId {
-                try db.execute(sql: "INSERT INTO receiptInput(messageId, receiptId) VALUES (?, ?)", arguments: [user.id.description, receiptId.description])
-            }
             for image in stored { try Self.insertImage(db, image, messageId: user.id, at: now) }
             return try Self.startRun(db, directory, user, images: stored.map { ($0.id, $0.mimeType) }, history: history)
         } }

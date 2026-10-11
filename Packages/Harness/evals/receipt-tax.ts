@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { runTurn } from '../src/turn.ts';
-import { MemoryStore } from '../test/support/memoryStore.ts';
-import { model, requireKey, save } from './support.ts';
+import { entry, readReceipt } from './receiptEntry.ts';
+import { model, save } from './support.ts';
 
 const ledger = { id: 'L1', name: '京都 2026', defaultCurrency: 'JPY', settlementCurrency: 'CNY', deletedAt: null, archivedAt: null, note: null,
   startsOn: '2026-09-20', endsOn: '2026-09-26', timeZone: 'Asia/Tokyo' };
@@ -27,27 +26,10 @@ const num = (value: unknown) => (value === undefined || value === null ? 0 : Num
 const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
 async function run(sample: Expected) {
-  const store = new MemoryStore('C1');
-  store.begin('R1', '记这张小票', undefined, Date.now());
-  store.transcript[0].message.content = [
-    { type: 'image', mimeType: 'image/png', data: readFileSync(new URL(`./fixtures/${sample.image}`, import.meta.url)).toString('base64') },
-    { type: 'text', text: '记这张小票' },
-  ];
-  const calls: any[] = [];
-  const texts: string[] = [];
-  const turn = runTurn({
-    store, fetch, emit: (e: any) => { if (e.type === 'message_end' && e.entry.message.role === 'assistant') for (const b of e.entry.message.content) { if (b.type === 'toolCall') calls.push(b); if (b.type === 'text') texts.push(b.text); } },
-    usage: () => {},
-    reader: {
-      ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
-      conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-      pendingReceiptIds: async () => ['4242'], receipt: async () => ({ expenseId: null }), chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
-    },
-  }, { runId: 'R1', conversationId: 'C1', scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, apiKey: requireKey(),
-    env: { now: Date.parse('2026-09-24T20:00:00+09:00'), locale: process.env.LOCALE ?? 'zh-CN', timeZone: 'Asia/Tokyo', actorId: 'A1' }, recover: false,
-    model });
-  await turn.result;
-  const card = calls.filter(c => c.name === 'propose_expense').at(-1)?.arguments ?? {};
+  const { card = {}, texts } = await readReceipt({
+    facts, text: '记这张小票', now: Date.parse('2026-09-24T20:00:00+09:00'), locale: process.env.LOCALE,
+    images: [{ mimeType: 'image/png', data: readFileSync(new URL(`./fixtures/${sample.image}`, import.meta.url)).toString('base64') }],
+  });
   const items: any[] = card.items ?? [];
   const itemSum = items.reduce((sum, item) => sum + num(item.amount), 0);
   const checks = {
@@ -72,5 +54,5 @@ for (let i = 0; i < runs; i++) for (const sample of samples.filter(s => !only ||
   if (!result.pass) console.log('reply:', result.reply);
 }
 const passed = results.filter(r => r.pass).length;
-console.log(`model ${model.id}: ${passed}/${results.length} receipts fully correct`);
-if (process.argv[2]) save(process.argv[2], { model: model.id, date: new Date().toISOString(), runs, results });
+console.log(`model ${model.id} entry ${entry}: ${passed}/${results.length} receipts fully correct`);
+if (process.argv[2]) save(process.argv[2], { model: model.id, entry, date: new Date().toISOString(), runs, results });

@@ -14,7 +14,6 @@ export interface LedgerSections {
   overview: string[];
   balances: string;
   lodging: string | null;
-  receipts: string | null;
   expenses: string | null;
   plans: string | null;
 }
@@ -97,12 +96,6 @@ function expensesText(facts: LedgerFacts, env: Env): string | null {
   }).join('\n'), { note: 'Newest first, at most 20.' });
 }
 
-async function receiptsText(reader: LedgerReader, conversationId: string): Promise<string | null> {
-  const receipts = await reader.pendingReceiptIds(conversationId);
-  if (!receipts.length) return null;
-  return element('receipts', esc(receipts.join(', ')), { note: 'Receipts in this chat not recorded yet, newest first.' });
-}
-
 const EXCERPT_CHARS = 1500;
 const EXCERPT_MESSAGES = 20;
 
@@ -121,6 +114,17 @@ export async function referenceConversation(reader: LedgerReader, conversationId
   return `<reference_conversation id="${attr(reference)}" note="${attr(note)}">\n${esc(lines.join('\n'))}\n</reference_conversation>`;
 }
 
+const RECEIPT_FIELDS = ['<ledger', '<current_user>', '<members>', '<guests>', '<categories>'];
+
+export async function receiptContext(reader: LedgerReader, env: Env, ledgerId: string): Promise<{ text: string; trip: boolean }> {
+  const facts = await reader.ledgerFacts(ledgerId);
+  if (!facts || facts.ledger.deletedAt != null) throw new ProposalError('ledgerUnavailable');
+  if (facts.ledger.archivedAt != null) throw new ProposalError('ledgerReadOnly');
+  const overview = overviewFields(facts, env, null).filter(field => RECEIPT_FIELDS.some(tag => field.startsWith(tag)));
+  const sections = [renderOverview(overview), plansText(facts, env)].filter(section => section != null);
+  return { text: `<context>\n${sections.join('\n')}\n</context>`, trip: facts.ledger.startsOn != null };
+}
+
 export async function ledgerSections(reader: LedgerReader, env: Env, ledgerId: string, conversationId: string): Promise<LedgerSections> {
   const facts = await reader.ledgerFacts(ledgerId);
   if (!facts || facts.ledger.deletedAt != null) throw new ProposalError('ledgerUnavailable');
@@ -129,7 +133,6 @@ export async function ledgerSections(reader: LedgerReader, env: Env, ledgerId: s
     overview: overviewFields(facts, env, await referenceConversation(reader, conversationId)),
     balances: balancesText(facts, env),
     lodging: plans == null ? lodgingText(facts, env) : null,
-    receipts: await receiptsText(reader, conversationId),
     expenses: expensesText(facts, env),
     plans,
   };

@@ -24,7 +24,7 @@ function reader(cards: ProposalCard[] = []): LedgerReader {
     }),
     activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => null,
     conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-    pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => cards,
+    chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => cards,
   };
 }
 
@@ -242,17 +242,18 @@ test('empty sections are left out and settled balances say so in one line', asyn
 });
 
 test('a section that empties out is sent once as an empty tag so the model drops the old list', async () => {
-  let receipts = ['4242'];
-  const live: LedgerReader = { ...reader(), pendingReceiptIds: async () => receipts };
+  let expenses = [spend('E1', '租车', 18000, '2027-01-08 01:00:00.000')];
+  const base = reader();
+  const live: LedgerReader = { ...base, ledgerFacts: async id => ({ ...(await base.ledgerFacts(id))!, expenses }) };
   let previous: Contribution[] = [];
   const turn = async (runId: string, isNewSession = false) => {
     const added = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), ledgerScope, runId).collect(assembly(previous, isNewSession));
     previous = [...previous, ...added];
-    return added.find(c => c.source === 'ledger-state:receipts');
+    return added.find(c => c.source === 'ledger-state:expenses');
   };
-  assert.match(text((await turn('R1', true))!), /^<receipts note=/);
-  receipts = [];
-  assert.equal(text((await turn('R2'))!), '<receipts/>');
+  assert.match(text((await turn('R1', true))!), /^<expenses note=/);
+  expenses = [];
+  assert.equal(text((await turn('R2'))!), '<expenses/>');
   assert.equal(await turn('R3'), undefined);
 });
 

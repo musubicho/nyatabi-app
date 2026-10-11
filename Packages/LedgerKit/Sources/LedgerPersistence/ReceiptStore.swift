@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import LedgerDomain
 
-public struct Receipt: Codable, FetchableRecord, PersistableRecord, Identifiable, Sendable {
+public struct Receipt: Codable, FetchableRecord, PersistableRecord, TableRecord, Identifiable, Sendable {
     public var id: EntityID
     public var ledgerId: EntityID
     public var createdAt: Date
@@ -12,17 +12,23 @@ public struct Receipt: Codable, FetchableRecord, PersistableRecord, Identifiable
 
     public var isUnprocessed: Bool { expenseId == nil && planId == nil && dismissedAt == nil }
 
-    public static let unprocessedSQL = "expenseId IS NULL AND planId IS NULL AND dismissedAt IS NULL"
-    static let payloadReceiptSQL = "COALESCE(json_extract(m.payload, '$.receipt_id'), json_extract(m.payload, '$.payment.receipt_id'))"
+    static let reading = hasOne(ReceiptReading.self, using: ForeignKey(["receiptId"]))
 
-    static func pendingCardSQL(_ receiptId: String) -> String {
-        """
-        FROM message m JOIN agentRun ar ON ar.id = m.agentRunId
-        LEFT JOIN receiptInput ri ON ri.messageId = ar.userMessageId
-        WHERE (ri.receiptId = \(receiptId) OR \(payloadReceiptSQL) = CAST(\(receiptId) AS TEXT))
-            AND m.proposalState = 'pending' AND m.kind IN ('proposal', 'booking')
-        """
-    }
+    public static let unprocessedSQL = "expenseId IS NULL AND planId IS NULL AND dismissedAt IS NULL"
+}
+
+public struct ReceiptReading: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
+    public static let databaseTableName = "receiptReading"
+
+    public enum Status: String, Codable, Sendable { case running, ready, failed }
+
+    public var receiptId: EntityID
+    public var status: Status
+    public var draft: String?
+    public var error: String?
+    public var reply: String?
+    public var note: String
+    public var updatedAt: Date
 }
 
 public struct ReceiptPage: Sendable {
@@ -47,31 +53,30 @@ public struct ReceiptPage: Sendable {
 
 public struct ReceiptStatus: FetchableRecord, Sendable {
     public let receipt: Receipt
-    public let runId: EntityID?
-    public let runStatus: String?
-    public let error: String?
-    public let hasProposal: Bool
+    public let reading: ReceiptReading?
     public init(row: Row) throws {
         receipt = try Receipt(row: row)
-        runId = row["runId"]
-        runStatus = row["runStatus"]
-        error = row["error"]
-        hasProposal = row["hasProposal"]
+        reading = try row.scopes["reading"].flatMap { $0["receiptId"] == nil ? nil : try ReceiptReading(row: $0) }
     }
+
+    public var hasProposal: Bool { reading?.status == .ready }
+
     public var title: String {
         if receipt.expenseId != nil { return String(localized: "Recorded", bundle: .module) }
         if receipt.planId != nil { return String(localized: "Plan updated", bundle: .module) }
-        if hasProposal { return String(localized: "Read and waiting for you to confirm", bundle: .module) }
-        if runStatus == "running" { return String(localized: "Reading…", bundle: .module) }
-        if runStatus == nil { return String(localized: "Waiting to be read", bundle: .module) }
-        return String(localized: "Couldn't read it", bundle: .module)
+        switch reading?.status {
+        case .ready: return String(localized: "Read and waiting for you to confirm", bundle: .module)
+        case .running: return String(localized: "Reading…", bundle: .module)
+        case nil: return String(localized: "Waiting to be read", bundle: .module)
+        case .failed: return String(localized: "Couldn't read it", bundle: .module)
+        }
     }
 
-    public func failureDetail(reply: String?) -> String? {
-        let code = (error ?? "").lowercased()
+    public var failureDetail: String? {
+        let code = (reading?.error ?? "").lowercased()
         if code == "interrupted" { return String(localized: "Reading was interrupted", bundle: .module) }
-        if runStatus == "aborted" || code == "aborted" || code.contains("cancel") { return String(localized: "Reading stopped", bundle: .module) }
-        return AgentFailure.known(error) ?? reply
+        if code == "aborted" || code.contains("cancel") { return String(localized: "Reading stopped", bundle: .module) }
+        return AgentFailure.known(reading?.error) ?? reading?.reply
     }
 }
 
@@ -80,31 +85,52 @@ extension LedgerStore {
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM receipt WHERE ledgerId = ? AND \(Receipt.unprocessedSQL)", arguments: [ledgerId.description]) ?? 0
     }
 
-    public static func receiptProposal(_ db: Database, receiptId: EntityID) throws -> Message? {
-        try Message.fetchOne(db, sql: "SELECT m.* \(Receipt.pendingCardSQL("?1")) ORDER BY m.createdAt DESC, m.rowid DESC LIMIT 1",
-                             arguments: [receiptId])
+    public static func receiptReading(_ db: Database, receiptId: EntityID) throws -> ReceiptReading? {
+        try ReceiptReading.fetchOne(db, key: receiptId.description)
     }
 
-    static func proposalReceipt(_ db: Database, message: Message, receiptId: String?, ledgerId: EntityID) throws -> Receipt? {
-        let attached = try Receipt.fetchOne(db, sql: "SELECT receipt.* FROM receipt JOIN receiptInput i ON i.receiptId = receipt.id JOIN agentRun r ON r.userMessageId = i.messageId WHERE r.id = ?", arguments: [message.agentRunId?.description])
-        let referenced = try proposalReceipt(db, id: receiptId, conversationId: message.conversationId, ledgerId: ledgerId)
-        if let attached, let referenced, attached.id != referenced.id { throw ProposalError.malformed }
-        let receipt = attached ?? referenced
-        if let receipt, !receipt.isUnprocessed { throw ProposalError.notPending }
-        return receipt
+    public func beginReceiptReading(id: EntityID, note: String = "") throws {
+        try writer.write { db in
+            guard let receipt = try Receipt.fetchOne(db, key: id.description), receipt.isUnprocessed,
+                  try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM receiptPage WHERE receiptId = ?)", arguments: [id])! else { throw AgentStoreError.invalidMessage }
+            try Self.requireActiveLedger(db, receipt.ledgerId)
+            guard try Self.receiptReading(db, receiptId: id)?.status != .running else { throw AgentStoreError.busy }
+            try ReceiptReading(receiptId: id, status: .running, note: note, updatedAt: Date()).save(db)
+        }
     }
 
-    // A model-supplied receipt must belong to both this ledger and this conversation.
-    static func proposalReceipt(_ db: Database, id: String?, conversationId: EntityID, ledgerId: EntityID) throws -> Receipt? {
-        guard let id else { return nil }
-        guard let receiptId = EntityID(id), let receipt = try Receipt.fetchOne(db, sql: """
-            SELECT r.* FROM receipt r JOIN receiptInput i ON i.receiptId = r.id
-            JOIN message m ON m.id = i.messageId
-            WHERE r.id = ? AND r.ledgerId = ? AND m.conversationId = ?
-            LIMIT 1
-            """, arguments: [receiptId, ledgerId, conversationId]) else { throw ProposalError.malformed }
-        guard receipt.isUnprocessed else { throw ProposalError.notPending }
-        return receipt
+    public func finishReceiptReading(id: EntityID, draft: String) throws {
+        try settleReceiptReading(id) { reading in
+            if (try? ExpenseProposal.decode(draft)) == nil {
+                reading.status = .failed
+                reading.error = "invalidResponse"
+            } else {
+                reading.status = .ready
+                reading.draft = draft
+            }
+        }
+    }
+
+    public func failReceiptReading(id: EntityID, error: String?, reply: String? = nil) throws {
+        try settleReceiptReading(id) { reading in
+            reading.status = .failed
+            reading.error = error
+            reading.reply = reply
+        }
+    }
+
+    // A reading that was discarded or restarted while its request was in flight keeps the newer state.
+    private func settleReceiptReading(_ id: EntityID, _ change: (inout ReceiptReading) -> Void) throws {
+        try writer.write { db in
+            guard var reading = try Self.receiptReading(db, receiptId: id), reading.status == .running else { return }
+            change(&reading)
+            reading.updatedAt = Date()
+            try reading.update(db)
+        }
+    }
+
+    static func interruptReceiptReadings(_ db: Database) throws {
+        try db.execute(sql: "UPDATE receiptReading SET status = 'failed', error = 'interrupted', updatedAt = ? WHERE status = 'running'", arguments: [Date()])
     }
 
     @discardableResult
@@ -169,14 +195,9 @@ extension LedgerStore {
     }
 
     public static func receipts(_ db: Database, ledgerId: EntityID) throws -> [ReceiptStatus] {
-        try ReceiptStatus.fetchAll(db, sql: """
-            SELECT receipt.*, r.id AS runId, r.status AS runStatus, r.error,
-                EXISTS(SELECT 1 \(Receipt.pendingCardSQL("receipt.id"))) AS hasProposal
-            FROM receipt LEFT JOIN agentRun r ON r.id = (
-                SELECT ar.id FROM agentRun ar JOIN receiptInput i ON i.messageId = ar.userMessageId
-                WHERE i.receiptId = receipt.id ORDER BY ar.rowid DESC LIMIT 1)
-            WHERE receipt.ledgerId = ? ORDER BY receipt.createdAt DESC
-            """, arguments: [ledgerId.description])
+        let request = Receipt.filter(Column("ledgerId") == ledgerId.description).order(Column("createdAt").desc)
+            .including(optional: Receipt.reading.forKey("reading"))
+        return try ReceiptStatus.fetchAll(db, request)
     }
 
     public func dismissReceipt(id: EntityID) throws {

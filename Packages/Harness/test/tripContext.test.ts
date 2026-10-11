@@ -91,7 +91,7 @@ function reader(list: () => Row[]): LedgerReader {
     ledgerFacts: async () => facts(list()),
     activeLedgers: async () => [], ledger: async () => ledger, profile: async () => null,
     conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-    pendingReceiptIds: async () => [], receipt: async () => null, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+    chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
   };
 }
 

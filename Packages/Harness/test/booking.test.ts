@@ -25,7 +25,7 @@ const plans = [
   plan({ title: '首里城', startDate: '2026-11-02', canceledAt: '2026-10-01 00:00:00.000' }),
 ];
 
-function reader(cards: ProposalCard[] = [], receipt: { expenseId: string | null; planId?: string | null } | null = null): LedgerReader {
+function reader(cards: ProposalCard[] = []): LedgerReader {
   return {
     ledgerFacts: async () => ({
       ledger, exchangeRates: [], participants: [{ id: 'U1', name: '小雨', deletedAt: null }, { id: 'U2', name: '阿林', deletedAt: null }],
@@ -33,7 +33,7 @@ function reader(cards: ProposalCard[] = [], receipt: { expenseId: string | null;
     }),
     activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => null,
     conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-    pendingReceiptIds: async () => [], receipt: async () => receipt, chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => cards,
+    chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => cards,
   };
 }
 
@@ -41,8 +41,8 @@ const env = { now: Date.parse('2026-10-03T21:30:00+08:00'), locale: 'zh-CN', tim
 const hotel = { kind: 'lodging', title: 'Hotel Collective', startDate: '2026-11-01', startTime: '15:00', endDate: '2026-11-04', endTime: '11:00',
   confirmation: '4821', place: { name: 'Hotel Collective', area: '那霸' } };
 const payment = { merchant: 'Hotel Collective', amount: '2400', currency: 'CNY', payer: '小雨', occurred_at: '2026-10-03T21:12' };
-const propose = (args: Record<string, unknown>, receipt: { expenseId: string | null; planId?: string | null } | null = null) =>
-  validateTool('propose_booking', args, { reader: reader([], receipt), env, conversationId: 'C1' });
+const propose = (args: Record<string, unknown>) =>
+  validateTool('propose_booking', args, { reader: reader(), env, conversationId: 'C1' });
 const ok = { kind: 'booking', targetLedgerId: null };
 
 test('a booking fills an unbooked stay, schedules an idea, or adds a new plan', async () => {
@@ -68,9 +68,7 @@ test('a booking needs a date, the same kind, a new confirmation number and a cle
 test('the payment goes through the expense checks', async () => {
   assert.deepEqual(await propose({ plan: '那霸住宿', booking: hotel, payment: { ...payment, payer: '小周' } }), { error: '找不到成员「小周」' });
   assert.deepEqual(await propose({ plan: '那霸住宿', booking: hotel, payment: { ...payment, amount: 'abc' } }), { error: '金额无效：abc' });
-  assert.deepEqual(await propose({ plan: '那霸住宿', booking: hotel, payment: { ...payment, receipt_id: '42' } }, { expenseId: '7' }), { error: '这张卡片已处理' });
-  assert.deepEqual(await propose({ plan: '那霸住宿', booking: hotel, payment: { ...payment, receipt_id: '42' } }, { expenseId: null, planId: '9' }), { error: '这张卡片已处理' });
-  assert.deepEqual(await propose({ plan: '那霸住宿', booking: hotel, payment: { ...payment, receipt_id: '42' } }, { expenseId: null, planId: null }), ok);
+  assert.deepEqual(await propose({ plan: '那霸住宿', booking: hotel, payment }), ok);
 });
 
 test('only trips get propose_booking, with the plan schema, the expense schema and the booking rules', () => {

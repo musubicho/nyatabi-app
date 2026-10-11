@@ -42,6 +42,27 @@ enum DeveloperCatalog {
             }
             return true
         }
+        if id.hasPrefix("open-form-scan:") {
+            let store = AppServices.store
+            guard let ledger = try? store.writer.read({ try Ledger.filter(Column("deletedAt") == nil).fetchOne($0) }),
+                  let payer = try? store.participants(ledgerId: ledger.id).first?.name else { return true }
+            let page = UIGraphicsImageRenderer(size: CGSize(width: 360, height: 480)).jpegData(withCompressionQuality: 0.9) { context in
+                UIColor.white.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 360, height: 480))
+                ("SAMPLE CAFE\n\nCoffee       450\nSandwich     650\n\nTOTAL      1,100" as NSString).draw(in: CGRect(x: 28, y: 40, width: 304, height: 400), withAttributes: [
+                    .font: UIFont.monospacedSystemFont(ofSize: 20, weight: .regular), .foregroundColor: UIColor.black,
+                ])
+            }
+            let failing = id.hasSuffix("failed")
+            let card = ["merchant": "Sample Cafe", "amount": "1100", "currency": ledger.defaultCurrency, "payer": payer, "category": "food", "payment_method": "card",
+                        "items": [["name": "Coffee", "amount": "450"], ["name": "Sandwich", "amount": "650"]]] as [String: Any]
+            ExpenseForm.present(from: controller, ledger: ledger, sampleScan: ([ReceiptPage(original: page, image: page)], { _, _, _ in
+                try await Task.sleep(for: .seconds(1.5))
+                let payload = try JSONSerialization.data(withJSONObject: card)
+                return ReceiptReadingResult(payload: failing ? nil : String(decoding: payload, as: UTF8.self), reply: failing ? "The total can't be read from this photo." : "")
+            }))
+            return true
+        }
         if let scene = captureScenes.first(where: { $0.id == id }) {
             let sample = CaptureCameraViewController.Sample(state: scene.state) {
                 let image = UIGraphicsImageRenderer(size: CGSize(width: 360, height: 640)).image { context in
@@ -205,6 +226,8 @@ struct DeveloperCatalogView: View {
                 .accessibilityIdentifier("catalog-capture-camera")
                 row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")
                 row("open-expense-detail", "ExpenseDetail", "doc.text", subtitle: "Sample expense with a receipt")
+                row("open-form-scan:filled", "Add Expense · Scanned", "doc.viewfinder", subtitle: "Reading, then filled from a sample receipt")
+                row("open-form-scan:failed", "Add Expense · Scan Failed", "doc.viewfinder", subtitle: "Reading, then a failure with retry")
             }
             .listRowBackground(Color.cardBackground)
             Section {

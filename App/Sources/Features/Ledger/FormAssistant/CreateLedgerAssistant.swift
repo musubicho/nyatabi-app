@@ -81,7 +81,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                     switch event {
                     case .ledgerDraft(let data), .planDraft(let data): try await self?.receive(try JSONDecoder().decode(Draft.self, from: data))
                     case .agent(let event): if case .segment(_, _, let segment) = event.kind { await self?.append(segment) }
-                    case .compaction, .memoryUsed, .retrying: break
+                    case .compaction, .memoryUsed, .retrying, .receiptDraft, .expenseDraft: break
                     }
                 }
                 let runtime: HarnessSession

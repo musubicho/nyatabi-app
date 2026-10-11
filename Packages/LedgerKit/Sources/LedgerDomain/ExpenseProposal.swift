@@ -17,7 +17,6 @@ public struct PlaceHint: Hashable, Sendable, Codable {
 }
 
 public struct ExpenseProposal: Hashable, Sendable, Codable {
-    public var receiptId: String?
     public var merchant: String
     public var amount: String
     public var currency: String
@@ -50,7 +49,6 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         case paymentMethod = "payment_method"
         case cardNetwork = "card_network"
         case cardLast4 = "card_last4"
-        case receiptId = "receipt_id"
         case occurredAt = "occurred_at"
         case endsAt = "ends_at"
         case originalAmount = "original_amount"

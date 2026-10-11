@@ -16,10 +16,12 @@ import { aboutUser, type MemoryUse, memoryUsage, type MemoryView } from './memor
 import { type JevCall, type JevConfig, JevError, JEV_LIMITS } from './jev.ts';
 import { classify, type JevMessage, type Routing } from './memory/jev.ts';
 import { operatorInput, parseOps, relatedMemories } from './memory/operator.ts';
+import { receiptContext } from './ledger/context.ts';
 import type { Env, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
 import { chatSystemPrompt } from './prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from './prompts/compaction.ts';
 import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from './prompts/ledgerForm.ts';
+import { expenseFormPrompt, expenseFormTool, receiptInput, receiptPrompt, receiptSchema, receiptTool } from './prompts/receipt.ts';
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
 import { ledgerSchema, planSchema, type ToolDefinition, toolDefinitions } from './tools/definitions/index.ts';
@@ -27,7 +29,7 @@ import { chatHistory, historyArguments } from './tools/history.ts';
 import { calculate } from './tools/calculate.ts';
 import { queryExpenses, getExpense } from './tools/expenses.ts';
 import { readResult } from './tools/readResult.ts';
-import { decodeLedgerProposal, decodePlanDraft, validateTool } from './tools/validate.ts';
+import { decodeLedgerProposal, decodePlanDraft, decodeReceiptExpense, validateTool } from './tools/validate.ts';
 
 export interface HarnessHost {
   executionLocation?: 'client' | 'server';
@@ -39,7 +41,7 @@ export interface HarnessHost {
   fetch: typeof globalThis.fetch;
   stream?(kind: RelayKind, fetch: typeof globalThis.fetch): StreamFn;
   routeMemory?(message: JevMessage, signal: AbortSignal): Promise<Routing>;
-  emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }
+  emit(event: SessionEvent | { type: 'ledger_draft' | 'plan_draft' | 'receipt_draft' | 'expense_draft'; draft: unknown } | { type: 'compaction_start' | 'compaction_end' }
     | { type: 'memory_used'; memories: MemoryUse[] }): void | Promise<void>;
   usage?(record: UsageRecord): void | Promise<void>;
   memoryError?(error: unknown): void;
@@ -48,7 +50,7 @@ export interface HarnessHost {
   requestLocation?(toolCallId: string, signal: AbortSignal): Promise<UserLocation>;
 }
 
-export type UsageKind = 'turn' | 'memory' | 'jev' | 'compaction' | 'ledgerForm' | 'planForm';
+export type UsageKind = 'turn' | 'memory' | 'jev' | 'compaction' | 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm';
 
 type RequestUsage = { input: number; cacheRead: number; cacheWrite: number };
 
@@ -365,58 +367,90 @@ function withUserContext(history: StoredMessage[], current: string, now: number)
   return [...history, { id: `user_context:${now}`, message: { role: 'user', content: [{ type: 'text', text: value }], timestamp: now } } as StoredMessage];
 }
 
+export type FormKind = 'ledger' | 'plan' | 'receipt' | 'expense';
+
 export interface LedgerFormRequest extends Credentials {
-  kind?: 'ledger' | 'plan';
+  kind?: FormKind;
   conversationId: string;
   knowsMe: boolean;
-  form: LedgerFormDraft | PlanFormDraft;
+  form: LedgerFormDraft | PlanFormDraft | Record<string, unknown> | null;
   text: string;
   history: StoredMessage[];
   trip?: PlanTrip;
+  ledgerId?: string;
   images?: { mimeType: string; data: string }[];
 }
 
-export function formToolDefinitions(kind: 'ledger' | 'plan') {
-  const [tool, schema] = kind === 'plan' ? [planFormTool, planSchema] : [ledgerFormTool, ledgerSchema];
+const FORMS = {
+  ledger: { tool: ledgerFormTool, usage: 'ledgerForm', event: 'ledger_draft' },
+  plan: { tool: planFormTool, usage: 'planForm', event: 'plan_draft' },
+  receipt: { tool: receiptTool, usage: 'receipt', event: 'receipt_draft' },
+  expense: { tool: expenseFormTool, usage: 'expenseForm', event: 'expense_draft' },
+} as const;
+
+export function formToolDefinitions(kind: FormKind, trip = false) {
+  const schema = kind === 'plan' ? planSchema : kind === 'ledger' ? ledgerSchema : receiptSchema(trip);
+  const { tool } = FORMS[kind];
   return [{ name: tool.name, description: tool.description, parameters: schema as Record<string, unknown> }];
+}
+
+async function formRun(host: HarnessHost, request: LedgerFormRequest) {
+  const kind = request.kind ?? 'ledger';
+  if (kind === 'plan') {
+    return { trip: false, decode: decodePlanDraft, prompt: planFormPrompt(request.trip), input: planFormInput(request.form as PlanFormDraft, request.text) };
+  }
+  if (kind === 'ledger') {
+    return { trip: false, decode: decodeLedgerProposal, prompt: ledgerFormPrompt(request.knowsMe), input: ledgerFormInput(request.form as LedgerFormDraft, request.text) };
+  }
+  const ledgerId = request.ledgerId ?? '';
+  const context = await receiptContext(host.reader, request.env, ledgerId);
+  const validation = { reader: host.reader, env: request.env, conversationId: request.conversationId };
+  return {
+    trip: context.trip,
+    decode: (args: unknown) => decodeReceiptExpense(args, ledgerId, validation),
+    prompt: kind === 'receipt' ? receiptPrompt(context.trip) : expenseFormPrompt(context.trip),
+    input: receiptInput(context.text, kind === 'expense' ? request.form as Record<string, unknown> : null, request.text),
+  };
 }
 
 export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest): Running<{ result: RunResult; history: StoredMessage[] }> {
   const { env } = request;
-  const form = request.kind === 'plan'
-    ? { tool: planFormTool, schema: planSchema, usage: 'planForm' as const, event: 'plan_draft' as const, decode: decodePlanDraft,
-        prompt: planFormPrompt(request.trip), input: planFormInput(request.form as PlanFormDraft, request.text) }
-    : { tool: ledgerFormTool, schema: ledgerSchema, usage: 'ledgerForm' as const, event: 'ledger_draft' as const, decode: decodeLedgerProposal,
-        prompt: ledgerFormPrompt(request.knowsMe), input: ledgerFormInput(request.form as LedgerFormDraft, request.text) };
+  const kind = request.kind ?? 'ledger';
+  const form = FORMS[kind];
   const usage = usageReporter(host, form.usage, null);
-  const session = createAgentSession({
-    conversationId: request.conversationId,
-    systemPrompt: form.prompt,
-    model: request.model as AiModel, apiKey: request.apiKey, history: withUserContext(request.history, userContext(env), env.now),
-    tools: formToolDefinitions(request.kind ?? 'ledger').map(definition => ({ ...definition, label: form.tool.label, parameters: definition.parameters as never })),
-  }, {
-    fetch: usage.fetch,
-    stream: host.stream?.(form.usage, usage.fetch),
-    checkpoint: async () => {},
-    executeTool: async call => {
-      let draft;
-      try { draft = form.decode(call.arguments); } catch (error) { throw new Error((error as Error).message); }
-      await host.emit({ type: form.event, draft });
-      return { content: [{ type: 'text', text: form.tool.resultText }], details: {} };
-    },
-    onEvent: async event => {
-      await usage.report(event);
-      await host.emit(event);
-    },
-  });
   const runId = newEntityId(env.now);
   const images = (request.images ?? []).map(image => ({ type: 'image' as const, mimeType: image.mimeType, data: image.data }));
+  let abort = () => { abort = () => {}; aborted = true; };
+  let aborted = false;
   const result = (async () => {
-    const input = withSentAt({ role: 'user', content: [{ type: 'text', text: form.input }, ...images], timestamp: env.now }, env.timeZone);
+    const run = await formRun(host, request);
+    const session = createAgentSession({
+      conversationId: request.conversationId,
+      systemPrompt: run.prompt,
+      model: request.model as AiModel, apiKey: request.apiKey, history: withUserContext(request.history, userContext(env), env.now),
+      tools: formToolDefinitions(kind, run.trip).map(definition => ({ ...definition, label: form.tool.label, parameters: definition.parameters as never })),
+    }, {
+      fetch: usage.fetch,
+      stream: host.stream?.(form.usage, usage.fetch),
+      checkpoint: async () => {},
+      executeTool: async call => {
+        let draft;
+        try { draft = await run.decode(call.arguments); } catch (error) { throw new Error((error as Error).message); }
+        await host.emit({ type: form.event, draft });
+        return { content: [{ type: 'text', text: form.tool.resultText }], details: {} };
+      },
+      onEvent: async event => {
+        await usage.report(event);
+        await host.emit(event);
+      },
+    });
+    if (aborted) throw new Error('Aborted');
+    abort = () => session.abort(runId);
+    const input = withSentAt({ role: 'user', content: [{ type: 'text', text: run.input }, ...images], timestamp: env.now }, env.timeZone);
     const outcome = await session.run(runId, { id: `${runId}:input`, message: input as never });
     const history = session.messages;
     session.dispose();
     return { result: outcome, history };
   })();
-  return { result, abort: () => session.abort(runId) };
+  return { result, abort: () => abort() };
 }

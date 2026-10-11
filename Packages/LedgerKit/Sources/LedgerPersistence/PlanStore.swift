@@ -106,7 +106,6 @@ extension LedgerStore {
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
                   conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
             let proposal = try BookingProposal.decode(payload)
-            let receipt = try Self.proposalReceipt(db, message: message, receiptId: proposal.payment?.receiptId, ledgerId: ledgerId)
             var plan: Plan
             if proposal.plan != nil {
                 guard let found = proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId)) else { throw PlanError.notFound }
@@ -122,11 +121,7 @@ extension LedgerStore {
             }
             var expense: Expense?
             if let payment = proposal.payment {
-                expense = try insertProposalExpense(db, proposal: payment, message: message, ledgerId: ledgerId, planId: plan.id,
-                                                    receipt: receipt, timeZone: timeZone)
-            } else if let receipt {
-                try db.execute(sql: "UPDATE receipt SET planId = ? WHERE id = ?", arguments: [plan.id.description, receipt.id.description])
-                try SyncLog.touch(db, .receipt, receipt.id)
+                expense = try insertProposalExpense(db, proposal: payment, now: message.createdAt, ledgerId: ledgerId, planId: plan.id, timeZone: timeZone)
             }
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
                            arguments: [expense?.id.description, Date(), messageId.description])
