@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -20,7 +21,14 @@ struct GroupRow: Hashable {
 
     enum Picture: Hashable {
         case remote(GroupImage)
-        case local(URL)
+        case local(GroupDraftImage, directory: URL)
+
+        var size: CGSize {
+            switch self {
+            case let .remote(image): CGSize(width: image.width, height: image.height)
+            case let .local(image, _): CGSize(width: image.width, height: image.height)
+            }
+        }
     }
 
     var id: EntityID
@@ -73,7 +81,7 @@ struct GroupRow: Hashable {
         avatar = people.participants[draft.participantId]?.avatar
         body = draft.body
         mentionNames = draft.mentions.compactMap { people.participants[$0]?.name }
-        pictures = draft.images.map { .local(directory.appending(path: $0.file)) }
+        pictures = draft.images.map { .local($0, directory: directory) }
         quote = quoted.map { Quote(name: $0.isMine(me) ? String(localized: "You") : people.name(of: $0), text: Self.preview(of: $0)) }
         status = draft.state == .failed ? .failed(draft.error ?? "FAILED") : .sending
     }

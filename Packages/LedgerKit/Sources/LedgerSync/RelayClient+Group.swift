@@ -5,10 +5,11 @@ import LedgerPersistence
 public struct GroupImageUsage: Hashable, Sendable, Decodable {
     public var ledgerId: EntityID
     public var sha256: String
+    public var thumb: String?
     public var byteCount: Int64
     public var createdAt: Date
 
-    private enum CodingKeys: String, CodingKey { case ledgerId, sha256, byteCount, createdAt }
+    private enum CodingKeys: String, CodingKey { case ledgerId, sha256, thumb, byteCount, createdAt }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -17,6 +18,7 @@ public struct GroupImageUsage: Hashable, Sendable, Decodable {
         }
         self.ledgerId = ledgerId
         sha256 = try container.decode(String.self, forKey: .sha256)
+        thumb = try container.decodeIfPresent(String.self, forKey: .thumb)
         byteCount = try container.decode(Int64.self, forKey: .byteCount)
         createdAt = Date(timeIntervalSince1970: try container.decode(Double.self, forKey: .createdAt) / 1000)
     }
@@ -34,8 +36,9 @@ extension RelayClient {
         return missing
     }
 
-    public func putGroupImage(ledgerId: EntityID, sha256: String, data: Data, mimeType: String = "image/jpeg") async throws {
-        _ = try await load("PUT", "group/images/\(ledgerId.description)/\(sha256)", body: data, token: try await token(), contentType: mimeType)
+    public func putGroupImage(ledgerId: EntityID, sha256: String, data: Data, mimeType: String = "image/jpeg", thumbnailOf: String? = nil) async throws {
+        let path = "group/images/\(ledgerId.description)/\(sha256)" + (thumbnailOf.map { "?thumbnailOf=\($0)" } ?? "")
+        _ = try await load("PUT", path, body: data, token: try await token(), contentType: mimeType)
     }
 
     public func groupImage(ledgerId: EntityID, sha256: String) async throws -> Data? {
@@ -57,9 +60,13 @@ extension RelayClient {
     }
 
     func uploadGroupImages(ledgerId: EntityID, images: [GroupDraftImage], directory: URL) async throws {
-        let missing = try await missingGroupImages(ledgerId: ledgerId, hashes: images.map(\.sha256))
+        let missing = try await missingGroupImages(ledgerId: ledgerId, hashes: images.flatMap { [$0.sha256, $0.thumb] })
         for image in images where missing.contains(image.sha256) {
             try await putGroupImage(ledgerId: ledgerId, sha256: image.sha256, data: try Data(contentsOf: directory.appending(path: image.file)))
+        }
+        for image in images where missing.contains(image.thumb) {
+            try await putGroupImage(ledgerId: ledgerId, sha256: image.thumb, data: try Data(contentsOf: directory.appending(path: image.thumbFile)),
+                                    thumbnailOf: image.sha256)
         }
     }
 }

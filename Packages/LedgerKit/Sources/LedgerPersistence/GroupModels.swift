@@ -13,12 +13,16 @@ public struct GroupIdentity: Hashable, Sendable {
 
 public struct GroupImage: Hashable, Sendable, Codable {
     public var sha256: String
+    public var thumb: String
+    public var thumbhash: String
     public var width: Int
     public var height: Int
     public var deleted: Bool?
 
-    public init(sha256: String, width: Int, height: Int, deleted: Bool? = nil) {
+    public init(sha256: String, thumb: String, thumbhash: String, width: Int, height: Int, deleted: Bool? = nil) {
         self.sha256 = sha256
+        self.thumb = thumb
+        self.thumbhash = thumbhash
         self.width = width
         self.height = height
         self.deleted = deleted
@@ -119,15 +123,21 @@ public struct GroupMemberUpdate: Hashable, Sendable {
 
 public struct GroupDraftImage: Hashable, Sendable, Codable {
     public var sha256: String
+    public var thumb: String
+    public var thumbhash: String
     public var width: Int
     public var height: Int
     public var file: String
+    public var thumbFile: String
 
-    public init(sha256: String, width: Int, height: Int, file: String) {
+    public init(sha256: String, thumb: String, thumbhash: String, width: Int, height: Int, file: String, thumbFile: String) {
         self.sha256 = sha256
+        self.thumb = thumb
+        self.thumbhash = thumbhash
         self.width = width
         self.height = height
         self.file = file
+        self.thumbFile = thumbFile
     }
 }
 

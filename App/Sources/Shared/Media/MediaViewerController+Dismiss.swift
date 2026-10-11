@@ -62,10 +62,11 @@ extension MediaViewerController: UIGestureRecognizerDelegate {
         }
     }
 
-    func animateOut() {
+    func animateOut(then completion: (() -> Void)? = nil) {
         let finish = { [weak self] in
             guard let self else { return }
             if let onClose { onClose() } else { dismiss(animated: false) }
+            completion?()
         }
         guard !UIAccessibility.isReduceMotionEnabled, let page = currentImagePage, let image = page.photo.image else {
             return UIView.animate(withDuration: 0.2, animations: { self.view.alpha = 0 }, completion: { _ in finish() })

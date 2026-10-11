@@ -122,7 +122,7 @@ private func online(_ sync: GroupSync, _ wire: Wire) async {
     #expect(try store.drafts().first.map { ($0.state, $0.error) }! == (.failed, "NOT_MEMBER"))
 
     wire.uploadError.withLock { $0 = RelayError.rejected(413, "STORAGE_FULL") }
-    let photo = GroupDraftImage(sha256: String(repeating: "a", count: 64), width: 2, height: 1, file: "a.jpg")
+    let photo = GroupDraftImage(sha256: String(repeating: "a", count: 64), thumb: "t", thumbhash: "h", width: 2, height: 1, file: "a.jpg", thumbFile: "t.jpg")
     let full = try await sync.send(ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [photo], participantId: "p", senderName: "Me")
     _ = await eventually { (try? store.drafts().first { $0.id == full }?.state) == .failed }
     #expect(try store.drafts().first { $0.id == full }?.error == "STORAGE_FULL")
@@ -255,22 +255,23 @@ private func online(_ sync: GroupSync, _ wire: Wire) async {
 
 @Test func encodesGroupFramesAndDecodesServerRows() throws {
     let draft = GroupDraft(id: EntityID(rawValue: 9), ledgerId: ledger, body: "hi", mentions: ["p2"], replyTo: nil,
-                           images: [GroupDraftImage(sha256: "ab", width: 3, height: 4, file: "f")], participantId: "p", senderName: "Me", createdAt: Date())
+                           images: [GroupDraftImage(sha256: "ab", thumb: "cd", thumbhash: "HBkS", width: 3, height: 4, file: "f", thumbFile: "g")], participantId: "p", senderName: "Me", createdAt: Date())
     let sent = try JSONSerialization.jsonObject(with: Data(try SyncOutbound.groupSend(msgId: "m", draft: draft).encoded().utf8)) as! [String: Any]
     #expect(sent["type"] as? String == "group.send")
     let message = sent["message"] as! [String: Any]
     #expect(message["kind"] as? String == "image")
-    #expect((message["images"] as! [[String: Any]]).first?.keys.sorted() == ["height", "sha256", "width"])
+    #expect((message["images"] as! [[String: Any]]).first?.keys.sorted() == ["height", "sha256", "thumb", "thumbhash", "width"])
 
     let hello = try JSONSerialization.jsonObject(with: Data(try SyncOutbound.hello(ledgers: [SyncLedgerCursor(id: ledger, cursor: 1, generation: nil,
         group: GroupCursor(cursor: 4, read: 2, mutedUntil: Date(timeIntervalSince1970: 0)))], chatCursor: 0).encoded().utf8)) as! [String: Any]
     let item = (hello["ledgers"] as! [[String: Any]])[0]
     #expect(item["groupCursor"] as? Int == 4 && item["groupRead"] as? Int == 2 && item["groupMutedUntil"] as? String == "1970-01-01T00:00:00.000Z")
 
-    let text = #"{"type":"group","ledgerId":"77","prevSeq":3,"hasMore":false,"messages":[{"id":"501","ordinal":1,"seq":4,"senderUserId":null,"senderDeviceId":"2","senderParticipantId":"p","senderName":"Peer","kind":"text","body":"hi","mentions":[],"replyTo":null,"images":[{"sha256":"ab","width":1,"height":2,"deleted":true}],"reactions":{"👍":["p"]},"createdAt":1000,"editedAt":null,"deletedAt":2000}]}"#
+    let text = #"{"type":"group","ledgerId":"77","prevSeq":3,"hasMore":false,"messages":[{"id":"501","ordinal":1,"seq":4,"senderUserId":null,"senderDeviceId":"2","senderParticipantId":"p","senderName":"Peer","kind":"text","body":"hi","mentions":[],"replyTo":null,"images":[{"sha256":"ab","thumb":"cd","thumbhash":"HBkS","width":1,"height":2,"deleted":true}],"reactions":{"👍":["p"]},"createdAt":1000,"editedAt":null,"deletedAt":2000}]}"#
     guard case let .group(ledgerId, prevSeq, messages, hasMore)? = try SyncInbound.decode(text) else { Issue.record("not a group frame"); return }
     #expect(ledgerId == ledger && prevSeq == 3 && !hasMore)
     #expect(messages.first?.images.first?.isDeleted == true)
+    #expect(messages.first?.images.first.map { [$0.thumb, $0.thumbhash] } == ["cd", "HBkS"])
     #expect(messages.first?.reactions == ["👍": ["p"]])
     #expect(messages.first?.deletedAt == Date(timeIntervalSince1970: 2))
 
@@ -296,9 +297,13 @@ private extension SyncOutbound {
 @Test func aRowThatLandsBeforeItsAckDeletesTheDraftPhoto() async throws {
     let (sync, wire, store) = try makeSync()
     let file = "draft-\(UUID().uuidString).jpg"
+    let thumbFile = "thumb-\(UUID().uuidString).jpg"
     let url = FileManager.default.temporaryDirectory.appending(path: file)
+    let thumbURL = FileManager.default.temporaryDirectory.appending(path: thumbFile)
     try Data([1]).write(to: url)
-    let id = try await sync.send(ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [GroupDraftImage(sha256: "s", width: 1, height: 1, file: file)],
+    try Data([2]).write(to: thumbURL)
+    let id = try await sync.send(ledgerId: ledger, body: "", mentions: [], replyTo: nil,
+                                 images: [GroupDraftImage(sha256: "s", thumb: "t", thumbhash: "h", width: 1, height: 1, file: file, thumbFile: thumbFile)],
                                  participantId: "p", senderName: "Me")
     var committed = row(1, from: myDevice)
     committed.id = id
@@ -306,6 +311,7 @@ private extension SyncOutbound {
     try await sync.receive(.group(ledgerId: ledger, prevSeq: 0, messages: [committed], hasMore: false))
     #expect(try store.drafts().isEmpty)
     #expect(!FileManager.default.fileExists(atPath: url.path))
+    #expect(!FileManager.default.fileExists(atPath: thumbURL.path))
 }
 
 @Test func refusesAMessageLongerThanTheServerAcceptsBeforeQueueingIt() async throws {
@@ -324,7 +330,7 @@ private extension SyncOutbound {
     let (sync, wire, store) = try makeSync(retryDelay: .milliseconds(40))
     await online(sync, wire)
     wire.uploadError.withLock { $0 = RelayError.server(503) }
-    try await sync.send(ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [GroupDraftImage(sha256: "s", width: 1, height: 1, file: "s.jpg")],
+    try await sync.send(ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [GroupDraftImage(sha256: "s", thumb: "t", thumbhash: "h", width: 1, height: 1, file: "s.jpg", thumbFile: "t.jpg")],
                         participantId: "p", senderName: "Me")
     _ = await eventually { wire.uploads.withLock { $0.count } >= 1 }
     wire.uploadError.withLock { $0 = nil }

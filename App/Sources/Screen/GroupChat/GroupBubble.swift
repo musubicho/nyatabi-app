@@ -30,7 +30,7 @@ struct GroupBubble: View {
                     }
                     if let quote = row.quote { quoteView(quote) }
                     if !row.pictures.isEmpty {
-                        GroupPictureGrid(ledgerId: row.ledgerId, pictures: row.pictures, onTap: onPicture)
+                        GroupPictureGrid(ledgerId: row.ledgerId, messageId: row.id, pictures: row.pictures, onTap: onPicture)
                     }
                     if !row.body.isEmpty { textBubble }
                     if !row.reactions.isEmpty { reactions }
@@ -101,6 +101,7 @@ struct GroupBubble: View {
 
 struct GroupPictureGrid: View {
     let ledgerId: EntityID
+    let messageId: EntityID
     let pictures: [GroupRow.Picture]
     let onTap: (Int) -> Void
 
@@ -116,14 +117,16 @@ struct GroupPictureGrid: View {
     }
 
     private func size(of picture: GroupRow.Picture) -> CGSize {
-        guard case let .remote(image) = picture, image.width > 0, image.height > 0 else { return CGSize(width: 200, height: 200) }
-        let ratio = min(max(CGFloat(image.height) / CGFloat(image.width), 0.5), 1.6)
+        let size = picture.size
+        guard size.width > 0, size.height > 0 else { return CGSize(width: 200, height: 200) }
+        let ratio = min(max(size.height / size.width, 0.5), 1.6)
         return CGSize(width: 220, height: (220 * ratio).rounded())
     }
 
     private func tile(_ index: Int, size: CGSize) -> some View {
         GroupPictureView(ledgerId: ledgerId, picture: pictures[index])
             .frame(width: size.width, height: size.height)
+            .background(MediaAnchor(id: GroupMedia.id(messageId, index), radius: 16))
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .onTapGesture { onTap(index) }
@@ -138,7 +141,7 @@ struct GroupPictureView: View {
     var body: some View {
         ZStack {
             Color.kin.opacity(0.14)
-            if let image {
+            if let image = image ?? Self.placeholder(for: picture) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else if case let .remote(remote) = picture, remote.isDeleted {
                 VStack(spacing: Spacing.xs) {
@@ -153,13 +156,21 @@ struct GroupPictureView: View {
         .task(id: picture) { image = await load() }
     }
 
+    static func placeholder(for picture: GroupRow.Picture) -> UIImage? {
+        switch picture {
+        case let .remote(image): image.isDeleted ? nil : ThumbHashImage.image(image.thumbhash)
+        case let .local(image, _): ThumbHashImage.image(image.thumbhash)
+        }
+    }
+
     private func load() async -> UIImage? {
         switch picture {
-        case let .local(url):
-            return await Task.detached { UIImage(contentsOfFile: url.path)?.preparingThumbnail(of: CGSize(width: 660, height: 660)) }.value
+        case let .local(image, directory):
+            let url = directory.appending(path: image.thumbFile)
+            return await Task.detached { UIImage(contentsOfFile: url.path)?.preparingForDisplay() }.value
         case let .remote(remote):
             guard !remote.isDeleted else { return nil }
-            return await GroupImageCache.shared.image(ledgerId: ledgerId, sha256: remote.sha256)
+            return await GroupImageCache.shared.image(ledgerId: ledgerId, sha256: remote.thumb)
         }
     }
 }

@@ -68,6 +68,7 @@ final class FakeRelay: @unchecked Sendable {
     var groupRows: [String: [[String: Any]]] = [:]
     var refuseGroupSends: String?
     var refuseGroupImages: (status: Int, code: String)?
+    var groupImageUploads: [String] = []
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -168,8 +169,13 @@ final class FakeRelay: @unchecked Sendable {
                 if joined { announce(ledger, to: principal(device)) }
                 return ok(200, ["ledgerId": ledger])
             }
+            if method == "POST", parts == ["api", "group", "images", "missing"] {
+                let held = Set(groupImageUploads.map { String($0.prefix { $0 != "?" }) })
+                return ok(200, ["missing": (body["hashes"] as! [String]).filter { !held.contains($0) }])
+            }
             if method == "PUT", parts.count == 5, parts[1] == "group", parts[2] == "images" {
                 if let refusal = refuseGroupImages { return error(refusal.status, refusal.code) }
+                groupImageUploads.append(parts[4] + (request.url?.query.map { "?\($0)" } ?? ""))
                 return (204, Data(), [:])
             }
             guard parts.count >= 3, parts[1] == "ledgers" else { return error(404, "NOT_FOUND") }

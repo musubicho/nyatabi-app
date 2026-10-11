@@ -12,6 +12,10 @@ final class GroupImageCache {
         AppServices.groupImages.appending(path: "\(ledgerId.description)/\(sha256).jpg")
     }
 
+    func memoryCached(sha256: String) -> UIImage? {
+        memory.object(forKey: sha256 as NSString)
+    }
+
     func cached(ledgerId: EntityID, sha256: String) -> UIImage? {
         let key = sha256 as NSString
         if let image = memory.object(forKey: key) { return image }

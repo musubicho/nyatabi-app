@@ -10,7 +10,7 @@ struct StoragePhotosView: View {
 
     enum Source: Hashable {
         case stored(EntityID)
-        case group(ledgerId: EntityID, sha256: String)
+        case group(ledgerId: EntityID, sha256: String, thumb: String?)
     }
 
     private struct Item: Identifiable, Hashable {
@@ -144,7 +144,7 @@ struct StoragePhotosView: View {
         return Dictionary(grouping: images, by: \.ledgerId)
             .map { ledgerId, images in
                 Group(id: ledgerId.description, title: names[ledgerId] ?? String(localized: "Removed Trip"),
-                      items: images.sorted { $0.createdAt > $1.createdAt }.map { Item(id: .group(ledgerId: $0.ledgerId, sha256: $0.sha256), byteCount: $0.byteCount) })
+                      items: images.sorted { $0.createdAt > $1.createdAt }.map { Item(id: .group(ledgerId: $0.ledgerId, sha256: $0.sha256, thumb: $0.thumb), byteCount: $0.byteCount) })
             }
             .sorted { $0.byteCount > $1.byteCount }
     }
@@ -153,7 +153,7 @@ struct StoragePhotosView: View {
         isDeleting = true
         defer { isDeleting = false }
         let stored = selected.compactMap { if case let .stored(id) = $0 { id } else { nil } }
-        let shared = selected.compactMap { if case let .group(ledgerId, sha256) = $0 { (ledgerId: ledgerId, sha256: sha256) } else { nil } }
+        let shared = selected.compactMap { if case let .group(ledgerId, sha256, _) = $0 { (ledgerId: ledgerId, sha256: sha256) } else { nil } }
         let store = AppServices.store
         do {
             switch kind {
@@ -209,8 +209,8 @@ private struct StoredPhotoTile: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .task(id: source) {
             let kind = kind, store = AppServices.store
-            if case let .group(ledgerId, sha256) = source {
-                image = await GroupImageCache.shared.image(ledgerId: ledgerId, sha256: sha256)?.preparingThumbnail(of: CGSize(width: 240, height: 240))
+            if case let .group(ledgerId, sha256, thumb) = source {
+                image = await GroupImageCache.shared.image(ledgerId: ledgerId, sha256: thumb ?? sha256)?.preparingThumbnail(of: CGSize(width: 240, height: 240))
                 return
             }
             guard case let .stored(id) = source else { return }

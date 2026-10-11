@@ -85,6 +85,18 @@ private func group(_ device: SyncDevice) async -> GroupSync { await device.engin
     }
 }
 
+@Test func uploadsEachMissingOriginalBeforeItsThumbnail() async throws {
+    let relay = FakeRelay()
+    let phone = try await SyncDevice(relay, group: true)
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    for name in ["a.jpg", "ta.jpg", "b.jpg", "tb.jpg"] { try Data(name.utf8).write(to: directory.appending(path: name)) }
+    relay.withState { $0.groupImageUploads = ["b"] }
+    let images = ["a", "b"].map { GroupDraftImage(sha256: $0, thumb: "t\($0)", thumbhash: "h", width: 1, height: 1, file: "\($0).jpg", thumbFile: "t\($0).jpg") }
+    try await phone.client.uploadGroupImages(ledgerId: EntityID(), images: images, directory: directory)
+    #expect(relay.withState { $0.groupImageUploads } == ["b", "a", "ta?thumbnailOf=a", "tb?thumbnailOf=b"])
+}
+
 final class LockedBox<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: Value

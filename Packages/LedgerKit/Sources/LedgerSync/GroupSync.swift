@@ -259,7 +259,9 @@ public actor GroupSync {
         guard let id = draftId(msgId) else { return }
         sent.remove(id)
         if let draft = try? store.drafts().first(where: { $0.id == id }) {
-            for image in draft.images { try? FileManager.default.removeItem(at: draftDirectory.appending(path: image.file)) }
+            for image in draft.images {
+                for file in [image.file, image.thumbFile] { try? FileManager.default.removeItem(at: draftDirectory.appending(path: file)) }
+            }
         }
         try? store.removeDraft(id)
     }
@@ -277,7 +279,9 @@ public actor GroupSync {
     private func retire(_ drafts: [GroupDraft]) {
         for draft in drafts {
             sent.remove(draft.id)
-            for image in draft.images { try? FileManager.default.removeItem(at: draftDirectory.appending(path: image.file)) }
+            for image in draft.images {
+                for file in [image.file, image.thumbFile] { try? FileManager.default.removeItem(at: draftDirectory.appending(path: file)) }
+            }
         }
     }
 

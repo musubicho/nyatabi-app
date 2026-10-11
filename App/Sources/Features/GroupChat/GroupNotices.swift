@@ -34,7 +34,7 @@ import UIKit
         })
         guard let first = photos.first else { return }
         Task {
-            guard let image = await GroupImageCache.shared.image(ledgerId: message.ledgerId, sha256: first.sha256) else { return }
+            guard let image = await GroupImageCache.shared.image(ledgerId: message.ledgerId, sha256: first.thumb) else { return }
             Toast.updateNotice(key: key, thumbnail: image.preparingThumbnail(of: CGSize(width: 126, height: 126)) ?? image)
         }
     }

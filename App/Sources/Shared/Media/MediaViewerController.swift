@@ -149,8 +149,8 @@ final class MediaViewerController: UIViewController, UIScrollViewDelegate {
         view.setNeedsLayout()
     }
 
-    func closeViewer() {
-        animateOut()
+    func closeViewer(then completion: (() -> Void)? = nil) {
+        animateOut(then: completion)
     }
 }
 

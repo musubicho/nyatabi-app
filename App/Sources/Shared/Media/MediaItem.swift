@@ -31,7 +31,7 @@ struct MediaImageSource {
         MediaImageSource(thumbnail: image, size: image.size) { _ in image }
     }
 
-    var placeholder: UIImage? { thumbnail ?? thumbhash.flatMap(ThumbHashImage.image) }
+    @MainActor var placeholder: UIImage? { thumbnail ?? thumbhash.flatMap(ThumbHashImage.image) }
 }
 
 struct MediaItem {
@@ -55,8 +55,18 @@ struct MediaItem {
     }
 }
 
+@MainActor
 enum ThumbHashImage {
+    private static let decoded = NSCache<NSString, UIImage>()
+
     static func image(_ base64: String) -> UIImage? {
+        if let image = decoded.object(forKey: base64 as NSString) { return image }
+        guard let image = decode(base64) else { return nil }
+        decoded.setObject(image, forKey: base64 as NSString)
+        return image
+    }
+
+    private static func decode(_ base64: String) -> UIImage? {
         guard let hash = Data(base64Encoded: base64), ThumbHash.isValid(hash) else { return nil }
         let (width, height, rgba) = ThumbHash.decode(hash)
         var premultiplied = rgba

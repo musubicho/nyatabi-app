@@ -25,7 +25,7 @@ extension SyncOutbound {
             let message: [String: Any] = [
                 "id": draft.id.description, "kind": draft.images.isEmpty ? "text" : "image", "body": draft.body, "mentions": draft.mentions,
                 "replyTo": draft.replyTo?.description as Any? ?? NSNull(),
-                "images": draft.images.map { ["sha256": $0.sha256, "width": $0.width, "height": $0.height] },
+                "images": draft.images.map { ["sha256": $0.sha256, "thumb": $0.thumb, "thumbhash": $0.thumbhash, "width": $0.width, "height": $0.height] },
                 "participantId": draft.participantId, "senderName": draft.senderName,
             ]
             return ["msgId": msgId, "ledgerId": draft.ledgerId.description, "message": message]
@@ -82,8 +82,9 @@ extension SyncInbound {
                   let participant = item["senderParticipantId"] as? String, let name = item["senderName"] as? String,
                   let kind = (item["kind"] as? String).flatMap(GroupMessage.Kind.init(rawValue:)), let created = int64(item["createdAt"]) else { throw malformed }
             let images = (item["images"] as? [[String: Any]] ?? []).compactMap { image -> GroupImage? in
-                guard let sha = image["sha256"] as? String, let width = (image["width"] as? NSNumber)?.intValue, let height = (image["height"] as? NSNumber)?.intValue else { return nil }
-                return GroupImage(sha256: sha, width: width, height: height, deleted: image["deleted"] as? Bool)
+                guard let sha = image["sha256"] as? String, let thumb = image["thumb"] as? String, let thumbhash = image["thumbhash"] as? String,
+                      let width = (image["width"] as? NSNumber)?.intValue, let height = (image["height"] as? NSNumber)?.intValue else { return nil }
+                return GroupImage(sha256: sha, thumb: thumb, thumbhash: thumbhash, width: width, height: height, deleted: image["deleted"] as? Bool)
             }
             return GroupMessage(id: id, ledgerId: ledgerId, ordinal: ordinal, seq: seq, senderUserId: item["senderUserId"] as? String, senderDeviceId: device,
                                 senderParticipantId: participant, senderName: name, kind: kind, body: item["body"] as? String ?? "",

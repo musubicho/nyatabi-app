@@ -8309,6 +8309,22 @@
         }
       }
     },
+    "Delete Photo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除照片"
+          }
+        }
+      }
+    },
     "Delete Plan": {
       "localizations": {
         "ja": {
@@ -8353,6 +8369,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "从 iCloud 删除此备份？"
+          }
+        }
+      }
+    },
+    "Delete this photo?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この写真を削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这张照片？"
           }
         }
       }
@@ -11916,6 +11948,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "它已超出 1,000 条缓冲区，或已被清空。"
+          }
+        }
+      }
+    },
+    "It's removed for everyone on this trip and frees your cloud storage.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅行のメンバー全員から削除され、クラウドの空き容量が増えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行的所有人都将看不到它，同时释放你的云端空间。"
           }
         }
       }
@@ -21810,6 +21858,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在地图上查看附件地点"
+          }
+        }
+      }
+    },
+    "Show in Chat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットで表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在聊天中查看"
           }
         }
       }

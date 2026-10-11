@@ -145,10 +145,16 @@ private struct GroupChatSample {
             draft(6, "我已经退出这趟旅行了", state: .failed, error: "NOT_MEMBER"),
         ]
 
-        func shot(_ index: Int64, _ from: String, count: Int, body: String = "", deleted: Bool = false) -> GroupRow {
-            let images = (0..<count).map { GroupImage(sha256: "catalog-\(index)-\($0)", width: 1200, height: 900, deleted: deleted ? true : nil) }
+        func shot(_ index: Int64, _ from: String, count: Int, body: String = "", deleted: Bool = false, thumbHashOnly: Bool = false) -> GroupRow {
+            let images = (0..<count).map { offset in
+                let picture = pictures.isEmpty ? nil : pictures[offset % pictures.count]
+                return GroupImage(sha256: "catalog-\(index)-\(offset)", thumb: "catalog-thumb-\(index)-\(offset)", thumbhash: picture?.thumbhash ?? "",
+                                  width: picture?.width ?? 1200, height: picture?.height ?? 900, deleted: deleted ? true : nil)
+            }
             var row = GroupRow(message: message(20 + index, from, body, images: images), people: people, me: me, quoted: nil)
-            if !deleted { row.pictures = (0..<count).map { pictures.isEmpty ? row.pictures[$0] : .local(directory.appending(path: pictures[$0 % pictures.count].file)) } }
+            if !deleted, !thumbHashOnly, !pictures.isEmpty {
+                row.pictures = (0..<count).map { .local(pictures[$0 % pictures.count], directory: directory) }
+            }
             return row
         }
         photos = [
@@ -168,6 +174,8 @@ private struct GroupChatSample {
         var withThumbnail = notice("shiro", "酒店窗外", photos: 3)
         withThumbnail.thumbnail = Self.thumbnail(in: directory)
         var burst = notice("shiro", "我也到了")
+            shot(7, "mika", count: 1, body: "Thumbnail still on its way", thumbHashOnly: true),
+            shot(8, "taro", count: 3, thumbHashOnly: true),
         burst = burst.merged(with: notice("mika", "我在门口"))
         notices = [
             ("Text", notice("shiro", "晚饭想吃烤肉还是拉面？")),
@@ -227,8 +235,12 @@ private struct GroupChatSample {
                 context.fill(CGRect(origin: .zero, size: image.size))
                 image.draw(at: .zero)
             }
+        let thumbFile = "\(asset).thumb.jpg"
             try? photo.jpegData(compressionQuality: 0.8)?.write(to: url)
         }
-        return GroupDraftImage(sha256: asset, width: Int(image.size.width), height: Int(image.size.height), file: file)
+        guard let jpeg = try? Data(contentsOf: url), let variants = ImageVariants.make(original: jpeg) else { return nil }
+        try? variants.thumbnail.write(to: directory.appending(path: thumbFile))
+        return GroupDraftImage(sha256: asset, thumb: "\(asset)-thumb", thumbhash: variants.thumbhash, width: variants.width, height: variants.height,
+                               file: file, thumbFile: thumbFile)
     }
 }

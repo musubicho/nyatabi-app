@@ -126,13 +126,24 @@ extension GroupChatViewController {
     }
 
     private static func draftImage(_ jpeg: Data, ledgerId: EntityID) throws -> GroupDraftImage {
-        let sha256 = SHA256.hash(data: jpeg).map { String(format: "%02x", $0) }.joined()
-        let size = UIImage(data: jpeg)?.size ?? .zero
+        guard let variants = ImageVariants.make(original: jpeg) else { throw CocoaError(.fileReadCorruptFile) }
+        let sha256 = hex(SHA256.hash(data: jpeg))
+        let thumb = hex(SHA256.hash(data: variants.thumbnail))
         let file = "\(sha256).jpg"
         try FileManager.default.createDirectory(at: AppServices.groupDrafts, withIntermediateDirectories: true)
+        let thumbFile = "\(thumb).jpg"
         try jpeg.write(to: AppServices.groupDrafts.appending(path: file))
-        Task { @MainActor in GroupImageCache.shared.store(jpeg, ledgerId: ledgerId, sha256: sha256) }
-        return GroupDraftImage(sha256: sha256, width: Int(size.width), height: Int(size.height), file: file)
+        try variants.thumbnail.write(to: AppServices.groupDrafts.appending(path: thumbFile))
+        Task { @MainActor in
+            GroupImageCache.shared.store(jpeg, ledgerId: ledgerId, sha256: sha256)
+            GroupImageCache.shared.store(variants.thumbnail, ledgerId: ledgerId, sha256: thumb)
+        }
+        return GroupDraftImage(sha256: sha256, thumb: thumb, thumbhash: variants.thumbhash, width: variants.width, height: variants.height,
+                               file: file, thumbFile: thumbFile)
+    }
+
+    private static func hex(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 
     private func updateMentions(_ text: String) {
