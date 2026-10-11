@@ -6,7 +6,7 @@ final class PlaceChooserUITests: XCTestCase {
     @MainActor func testExpenseSheetKeepsFirstPlaceChooserOpen() {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-debug-seed", "-debug-open", "open-ledger:周末聚餐",
-                               "-developer.sandbox", "YES", "-onboarded", "YES", "-account-signed-out",
+                               "-developer.sandbox", "YES", "-onboarded", "YES", "-footprint.introShown", "YES", "-account-signed-out",
                                "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let search = app.textFields["Search merchants, places, members"]
@@ -41,7 +41,7 @@ final class PlaceChooserUITests: XCTestCase {
     @MainActor func testPinModeHandsTheNamedSpotBackToThePlanForm() {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-open", "open-journey-map", "-developer.sandbox", "YES",
-                               "-onboarded", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-account-signed-out"]
+                               "-onboarded", "YES", "-footprint.introShown", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-account-signed-out"]
         app.launch()
         let mini = app.buttons["journey-mini-open-2026-10-13"]
         XCTAssertTrue(mini.waitForExistence(timeout: 20))

@@ -6,7 +6,7 @@ final class JourneyMapUITests: XCTestCase {
     @MainActor private func launch(route: String = "open-journey-map", extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-open", route, "-developer.sandbox", "YES",
-                               "-onboarded", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-account-signed-out"]
+                               "-onboarded", "YES", "-footprint.introShown", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-account-signed-out"]
         app.launchArguments += extraArguments
         app.launch()
         if route.hasPrefix("open-journey-map") { XCTAssertTrue(app.buttons["journey-day-map-2026-10-13"].waitForExistence(timeout: 20)) }

@@ -64,6 +64,15 @@ final class BookingUITests: XCTestCase {
 
     private func accept(_ app: XCUIApplication, paid: Bool) {
         let confirm = app.buttons["booking-accept"]
+        let chat = app.collectionViews.firstMatch
+        if app.keyboards.firstMatch.exists {
+            chat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                .press(forDuration: 0.1, thenDragTo: chat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+        }
+        for _ in 0..<8 where !confirm.isHittable {
+            let start = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: confirm.frame.midY < app.frame.midY ? 200 : -200)))
+        }
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: confirm)
         XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 10), .completed, "the booking card's 确认 is not on screen")
         confirm.tap()
