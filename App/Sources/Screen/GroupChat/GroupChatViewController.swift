@@ -291,8 +291,8 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
                 guard let viewer else { return }
                 self?.confirmDelete(image, from: viewer)
             }
-        }
             actions.append(UIMenu(options: .displayInline, children: [delete]))
+        }
         return actions
     }
 

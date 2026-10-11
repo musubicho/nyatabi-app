@@ -130,8 +130,8 @@ extension GroupChatViewController {
         let sha256 = hex(SHA256.hash(data: jpeg))
         let thumb = hex(SHA256.hash(data: variants.thumbnail))
         let file = "\(sha256).jpg"
-        try FileManager.default.createDirectory(at: AppServices.groupDrafts, withIntermediateDirectories: true)
         let thumbFile = "\(thumb).jpg"
+        try FileManager.default.createDirectory(at: AppServices.groupDrafts, withIntermediateDirectories: true)
         try jpeg.write(to: AppServices.groupDrafts.appending(path: file))
         try variants.thumbnail.write(to: AppServices.groupDrafts.appending(path: thumbFile))
         Task { @MainActor in

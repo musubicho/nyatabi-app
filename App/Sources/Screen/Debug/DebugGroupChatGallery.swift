@@ -164,6 +164,8 @@ private struct GroupChatSample {
             shot(4, "me", count: 4),
             shot(5, "taro", count: 1, deleted: true),
             shot(6, "shiro", count: 2, deleted: true),
+            shot(7, "mika", count: 1, body: "Thumbnail still on its way", thumbHashOnly: true),
+            shot(8, "taro", count: 3, thumbHashOnly: true),
         ]
 
         func notice(_ from: String, _ body: String, photos: Int = 0, mentioned: Bool = false) -> Toast.Notice {
@@ -174,8 +176,6 @@ private struct GroupChatSample {
         var withThumbnail = notice("shiro", "酒店窗外", photos: 3)
         withThumbnail.thumbnail = Self.thumbnail(in: directory)
         var burst = notice("shiro", "我也到了")
-            shot(7, "mika", count: 1, body: "Thumbnail still on its way", thumbHashOnly: true),
-            shot(8, "taro", count: 3, thumbHashOnly: true),
         burst = burst.merged(with: notice("mika", "我在门口"))
         notices = [
             ("Text", notice("shiro", "晚饭想吃烤肉还是拉面？")),
@@ -225,6 +225,7 @@ private struct GroupChatSample {
 
     private static func picture(_ asset: String, in directory: URL) -> GroupDraftImage? {
         let file = "\(asset).jpg"
+        let thumbFile = "\(asset).thumb.jpg"
         let url = directory.appending(path: file)
         guard let image = UIImage(named: asset) else { return nil }
         if !FileManager.default.fileExists(atPath: url.path) {
@@ -235,7 +236,6 @@ private struct GroupChatSample {
                 context.fill(CGRect(origin: .zero, size: image.size))
                 image.draw(at: .zero)
             }
-        let thumbFile = "\(asset).thumb.jpg"
             try? photo.jpegData(compressionQuality: 0.8)?.write(to: url)
         }
         guard let jpeg = try? Data(contentsOf: url), let variants = ImageVariants.make(original: jpeg) else { return nil }
