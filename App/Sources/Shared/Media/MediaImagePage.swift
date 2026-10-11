@@ -16,8 +16,10 @@ final class MediaImagePage: UIScrollView, UIScrollViewDelegate {
     private let retry = UIButton(configuration: .glass())
     private var laidOutSize = CGSize.zero
     private var imageSize: CGSize
+    private var generation = 0
 
     var displayedImage: UIImage? { photo.image }
+    var allowsDismissPan: Bool { zoomScale <= 1.01 && contentOffset.y <= -adjustedContentInset.top + 1 }
 
     init(source: MediaImageSource) {
         self.source = source
@@ -53,10 +55,23 @@ final class MediaImagePage: UIScrollView, UIScrollViewDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    func release() {
+        guard state != .placeholder else { return }
+        generation += 1
+        photo.image = source.placeholder
+        photo.backgroundColor = UIColor(white: 0.12, alpha: 1)
+        imageSize = source.size ?? source.placeholder?.size ?? imageSize
+        laidOutSize = .zero
+        setState(.placeholder)
+        setNeedsLayout()
+    }
+
     func loadFull() async {
         guard state != .loading, state != .loaded else { return }
         setState(.loading)
+        let started = generation
         let image = await source.load { [weak self] progress in self?.ring.strokeEnd = max(0.04, min(1, progress)) }
+        guard started == generation else { return }
         guard let image else { return setState(.failed) }
         photo.image = image
         photo.backgroundColor = .clear

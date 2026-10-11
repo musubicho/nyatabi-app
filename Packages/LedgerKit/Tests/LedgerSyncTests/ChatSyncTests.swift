@@ -82,6 +82,22 @@ private func turn(_ device: Device, _ text: String, answer: String, images: [Age
     #expect(await eventually { (try? await tablet.store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM messageImage WHERE removedAt IS NOT NULL") }) == 1 })
 }
 
+@Test func aPhotoWhoseThumbnailNeverReachedTheRelayFallsBackToItsOriginal() async throws {
+    let relay = FakeRelay()
+    let phone = try await Device(relay)
+    let photo = testJPEG(width: 1200, height: 900)
+    try await turn(phone, "this", answer: "a receipt", images: [AgentImage(mimeType: "image/jpeg", data: photo)])
+    try await phone.sync.sync()
+    let thumbnail = try #require(try await phone.store.writer.read { try String.fetchOne($0, sql: "SELECT thumbnailSha256 FROM messageImage") })
+    relay.withState { state in state.chatBlobs = state.chatBlobs.filter { !$0.key.hasSuffix(thumbnail) } }
+    let tablet = try await Device(relay)
+    #expect(try await tablet.texts(is: ["this", "a receipt"]))
+    #expect(await eventually { (try? await tablet.store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM messageImage") }) == 1 })
+    #expect(try await tablet.store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM messageImage WHERE removedAt IS NOT NULL") } == 0)
+    let id = try #require(try await tablet.store.writer.read { try String.fetchOne($0, sql: "SELECT CAST(id AS TEXT) FROM messageImage") })
+    #expect(try await tablet.store.writer.read { try MessageImageFile.read($0, tablet.store.attachmentDirectory, id: id) } == photo)
+}
+
 @Test func startingATurnCatchesUpWithNewerTurnsFirst() async throws {
     let relay = FakeRelay()
     let (phone, tablet) = (try await Device(relay), try await Device(relay))

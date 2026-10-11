@@ -21,7 +21,7 @@ struct ReceiptPreview: View {
                 Image(uiImage: placeholder).resizable().scaledToFill().opacity(0.35).ignoresSafeArea()
             }
             if let images {
-                MediaViewer(images: images, receipt: receipt, onClose: { dismiss() })
+                MediaViewer(images: images, receipt: receipt, store: store, onClose: { dismiss() })
                     .ignoresSafeArea()
             } else {
                 Group {
@@ -59,10 +59,11 @@ struct ReceiptPreview: View {
 private struct MediaViewer: UIViewControllerRepresentable {
     let images: [UIImage]
     let receipt: Receipt
+    let store: LedgerStore
     let onClose: () -> Void
 
     func makeUIViewController(context: Context) -> MediaViewerController {
-        let controller = ReceiptMedia.viewer(pages: images, receipt: receipt, onOpenExpense: nil)
+        let controller = ReceiptMedia.viewer(pages: images, receipt: receipt, store: store, onOpenExpense: nil)
         controller.onClose = onClose
         return controller
     }

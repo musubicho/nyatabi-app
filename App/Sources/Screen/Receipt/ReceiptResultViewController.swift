@@ -314,7 +314,7 @@ final class ReceiptResultViewController: UIViewController {
         let data = (try? store.receiptImages(id: receiptId)) ?? (try? store.receiptImages(id: receiptId, original: false)) ?? []
         let images = data.compactMap(UIImage.init(data:))
         guard let receipt = snapshot.status?.receipt else { return }
-        let preview = ReceiptMedia.viewer(pages: images.isEmpty ? [image] : images, receipt: receipt) { [weak self] in self?.openExpense() }
+        let preview = ReceiptMedia.viewer(pages: images.isEmpty ? [image] : images, receipt: receipt, store: store) { [weak self] in self?.openExpense() }
         preview.sourceView = { [weak self] _ in self?.page.zoomSource }
         preview.present(from: self)
     }

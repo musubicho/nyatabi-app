@@ -175,6 +175,7 @@ final class FakeRelay: @unchecked Sendable {
             }
             if method == "PUT", parts.count == 5, parts[1] == "group", parts[2] == "images" {
                 if let refusal = refuseGroupImages { return error(refusal.status, refusal.code) }
+                guard !request.url!.absoluteString.contains("%3F") else { return error(404, "NOT_FOUND") }
                 groupImageUploads.append(parts[4] + (request.url?.query.map { "?\($0)" } ?? ""))
                 return (204, Data(), [:])
             }

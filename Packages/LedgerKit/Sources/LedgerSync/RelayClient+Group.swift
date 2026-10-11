@@ -37,8 +37,8 @@ extension RelayClient {
     }
 
     public func putGroupImage(ledgerId: EntityID, sha256: String, data: Data, mimeType: String = "image/jpeg", thumbnailOf: String? = nil) async throws {
-        let path = "group/images/\(ledgerId.description)/\(sha256)" + (thumbnailOf.map { "?thumbnailOf=\($0)" } ?? "")
-        _ = try await load("PUT", path, body: data, token: try await token(), contentType: mimeType)
+        _ = try await load("PUT", "group/images/\(ledgerId.description)/\(sha256)", query: thumbnailOf.map { ["thumbnailOf": $0] } ?? [:], body: data,
+                           token: try await token(), contentType: mimeType)
     }
 
     public func groupImage(ledgerId: EntityID, sha256: String) async throws -> Data? {

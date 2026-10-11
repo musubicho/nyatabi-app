@@ -28180,6 +28180,22 @@
         }
       }
     },
+    "paid by %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が支払い"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 付款"
+          }
+        }
+      }
+    },
     "pausedReply.continue": {
       "extractionState": "extracted_with_value",
       "localizations": {

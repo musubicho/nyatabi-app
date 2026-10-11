@@ -198,14 +198,14 @@ extension LedgerStore {
         }
     }
 
-    public func chatDownloads() throws -> [ChatImage] {
+    public func chatDownloads(fallback: Set<EntityID> = []) throws -> [ChatImage] {
         let directory = attachmentDirectory
         let payloads = try writer.read { try String.fetchAll($0, sql: "SELECT payload FROM chatInbox ORDER BY seq") }
         var images: [ChatImage] = []
         for payload in payloads {
             for row in Self.chatRows(payload)["messageImage"] ?? [] where !(row["removedAt"] is String) {
-                guard let id = (row["id"] as? String).flatMap({ EntityID($0) }), !FileManager.default.fileExists(atPath: Self.shownFile(row, id, directory).path) else { continue }
-                if let thumbnail = row["thumbnailSha256"] as? String {
+                guard let id = (row["id"] as? String).flatMap({ EntityID($0) }), !Self.isShown(row, id, directory) else { continue }
+                if let thumbnail = row["thumbnailSha256"] as? String, !fallback.contains(id) {
                     images.append(ChatImage(id: id, sha256: thumbnail, mimeType: "image/jpeg", thumbnail: true))
                 } else if let sha256 = row["sha256"] as? String, let mimeType = row["mimeType"] as? String {
                     images.append(ChatImage(id: id, sha256: sha256, mimeType: mimeType))
@@ -226,9 +226,12 @@ extension LedgerStore {
         return true
     }
 
-    // A photo from another device shows from its thumbnail; the original downloads only when someone opens it.
-    static func shownFile(_ row: [String: Any], _ id: EntityID, _ directory: URL) -> URL {
-        row["thumbnailSha256"] is String ? MessageImageFile.thumbnailURL(directory, id.description) : MessageImageFile.url(directory, id.description)
+    // A photo from another device shows from its thumbnail; the original downloads only when someone opens it,
+    // or here when the thumbnail never reached the relay.
+    static func isShown(_ row: [String: Any], _ id: EntityID, _ directory: URL) -> Bool {
+        let manager = FileManager.default
+        return manager.fileExists(atPath: MessageImageFile.url(directory, id.description).path)
+            || (row["thumbnailSha256"] is String && manager.fileExists(atPath: MessageImageFile.thumbnailURL(directory, id.description).path))
     }
 
     @discardableResult
@@ -303,7 +306,7 @@ extension LedgerStore {
         }
         for index in images.indices where !(images[index]["removedAt"] is String) {
             guard let id = (images[index]["id"] as? String).flatMap({ EntityID($0) }) else { return .rejected }
-            if FileManager.default.fileExists(atPath: shownFile(images[index], id, directory).path) { continue }
+            if isShown(images[index], id, directory) { continue }
             guard unavailable.contains(id) else { return .waiting }
             if case .string(let stamp) = now.databaseValue.storage { images[index]["removedAt"] = stamp }
         }

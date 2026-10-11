@@ -143,7 +143,10 @@ final class MediaViewerController: UIViewController, UIScrollViewDelegate {
         caption.isHidden = currentItem?.caption?.isEmpty ?? true
         counter.text = Self.counterText(index: index, count: items.count)
         counter.isHidden = counter.text == nil
-        for (offset, page) in pages.enumerated() { page.accessibilityElementsHidden = offset != index }
+        for (offset, page) in pages.enumerated() {
+            page.accessibilityElementsHidden = offset != index
+            if abs(offset - index) > 1 { (page as? MediaImagePage)?.release() }
+        }
         updateStrip()
         updateMenu()
         view.setNeedsLayout()

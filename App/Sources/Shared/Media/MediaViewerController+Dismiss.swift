@@ -8,7 +8,7 @@ extension MediaViewerController: UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        guard let pan = gesture as? UIPanGestureRecognizer, let page = currentImagePage, page.zoomScale <= 1.01 else { return false }
+        guard let pan = gesture as? UIPanGestureRecognizer, let page = currentImagePage, page.allowsDismissPan else { return false }
         let velocity = pan.velocity(in: view)
         return velocity.y > abs(velocity.x)
     }

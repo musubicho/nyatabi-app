@@ -140,14 +140,21 @@ public actor ChatSync {
     }
 
     private func apply() async throws {
-        var unavailable: Set<EntityID> = []
-        for image in try store.chatDownloads() {
-            guard let data = try await client.chatBlob(image), try store.saveChatImage(image, data: data) else {
-                unavailable.insert(image.id)
-                continue
+        var unavailable: Set<EntityID> = [], fallback: Set<EntityID> = []
+        for image in try store.chatDownloads() where try await !download(image) {
+            if image.thumbnail { fallback.insert(image.id) } else { unavailable.insert(image.id) }
+        }
+        if !fallback.isEmpty {
+            for image in try store.chatDownloads(fallback: fallback) where fallback.contains(image.id) {
+                if try await !download(image) { unavailable.insert(image.id) }
             }
         }
         try store.applyChatInbox(unavailable: unavailable)
+    }
+
+    private func download(_ image: ChatImage) async throws -> Bool {
+        guard let data = try await client.chatBlob(image) else { return false }
+        return try store.saveChatImage(image, data: data)
     }
 }
 

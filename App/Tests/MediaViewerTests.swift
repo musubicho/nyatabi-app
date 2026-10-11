@@ -93,6 +93,32 @@ final class MediaViewerTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(tile.imageView).frame.size, tile.bounds.size)
     }
 
+    func testALongReceiptScrolledDownScrollsBackInsteadOfClosing() {
+        let page = MediaImagePage(source: .ready(image(CGSize(width: 100, height: 400))))
+        page.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
+        page.layoutIfNeeded()
+        XCTAssertTrue(page.allowsDismissPan)
+        page.contentOffset.y = 400
+        XCTAssertFalse(page.allowsDismissPan)
+    }
+
+    func testOriginalsFarFromTheCurrentPageAreReleasedAndTheStripIsKept() async throws {
+        let thumbnail = image(CGSize(width: 40, height: 30))
+        let items = (0..<4).map { offset in
+            MediaItem(id: "\(offset)", content: .image(MediaImageSource(thumbnail: thumbnail, load: { [unowned self] _ in image(CGSize(width: 80, height: 60)) })))
+        }
+        let viewer = MediaViewerController(items: items, index: 0)
+        viewer.loadViewIfNeeded()
+        let first = try XCTUnwrap(viewer.pages.first as? MediaImagePage)
+        await first.loadFull()
+        XCTAssertEqual(first.state, .loaded)
+        let tiles = viewer.stripStack.arrangedSubviews
+        viewer.show(index: 3, animated: false)
+        XCTAssertEqual(first.state, .placeholder)
+        XCTAssertTrue(first.displayedImage === thumbnail)
+        XCTAssertEqual(viewer.stripStack.arrangedSubviews.map(ObjectIdentifier.init), tiles.map(ObjectIdentifier.init))
+    }
+
     func testPDFOffersSharing() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "media-test.pdf")
         try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 100, height: 100)).writePDF(to: url) { $0.beginPage() }

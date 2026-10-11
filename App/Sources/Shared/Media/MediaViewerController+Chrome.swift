@@ -68,12 +68,25 @@ extension MediaViewerController {
     }
 
     func updateStrip() {
-        stripStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         strip.isHidden = items.count < 2
         guard items.count > 1 else { return }
-        for (offset, item) in items.enumerated() {
+        if stripStack.arrangedSubviews.count != items.count { buildStrip() }
+        for (offset, tile) in stripStack.arrangedSubviews.enumerated() {
             let selected = offset == index
-            let side: CGFloat = selected ? 48 : 40
+            for constraint in tile.constraints where [.width, .height].contains(constraint.firstAttribute) { constraint.constant = selected ? 48 : 40 }
+            tile.layer.cornerRadius = selected ? 10 : 8
+            tile.layer.borderWidth = selected ? 2 : 0
+            tile.alpha = selected ? 1 : 0.55
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, stripStack.arrangedSubviews.indices.contains(index) else { return }
+            strip.scrollRectToVisible(stripStack.arrangedSubviews[index].frame.insetBy(dx: -60, dy: 0), animated: true)
+        }
+    }
+
+    private func buildStrip() {
+        stripStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (offset, item) in items.enumerated() {
             let button = UIButton(type: .custom)
             if case let .image(source) = item.content {
                 button.setImage(source.placeholder, for: .normal)
@@ -85,19 +98,12 @@ extension MediaViewerController {
             button.contentHorizontalAlignment = .fill
             button.contentVerticalAlignment = .fill
             button.clipsToBounds = true
-            button.layer.cornerRadius = selected ? 10 : 8
-            button.layer.borderWidth = selected ? 2 : 0
             button.layer.borderColor = UIColor.accent.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).cgColor
-            button.alpha = selected ? 1 : 0.55
             button.accessibilityLabel = Self.counterText(index: offset, count: items.count)
             button.addAction(UIAction { [weak self] _ in self?.show(index: offset, animated: true) }, for: .primaryActionTriggered)
-            button.widthAnchor.constraint(equalToConstant: side).isActive = true
-            button.heightAnchor.constraint(equalToConstant: side).isActive = true
+            button.widthAnchor.constraint(equalToConstant: 40).isActive = true
+            button.heightAnchor.constraint(equalToConstant: 40).isActive = true
             stripStack.addArrangedSubview(button)
-        }
-        DispatchQueue.main.async { [weak self] in
-            guard let self, stripStack.arrangedSubviews.indices.contains(index) else { return }
-            strip.scrollRectToVisible(stripStack.arrangedSubviews[index].frame.insetBy(dx: -60, dy: 0), animated: true)
         }
     }
 

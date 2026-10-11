@@ -132,6 +132,8 @@ struct GroupPictureGrid: View {
                 .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Photo")
+        .accessibilityIdentifier("group-photo")
     }
 }
 

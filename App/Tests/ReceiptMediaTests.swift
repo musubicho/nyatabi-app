@@ -31,6 +31,20 @@ final class ReceiptMediaTests: XCTestCase {
         wait(for: [opened], timeout: 2)
     }
 
+    func testARecordedReceiptIsHeadedByItsMerchantAmountAndPayer() throws {
+        let store = try LedgerStore.inMemory()
+        let (ledger, me) = try store.createLedger(name: "Kyoto", currency: "JPY", myName: "innei")
+        let expense = try store.createExpense(ExpenseDraft(ledgerId: ledger.id, merchant: "一蘭 道頓堀店", occurredAt: .now, currency: "JPY",
+                                                           lines: [LineDraft(name: "ramen", amountMinor: 1980, consumers: [ConsumerDraft(me.id)])],
+                                                           payments: [PaymentDraft(me.id, amountMinor: 1980)]))
+        var receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: Data([2]))
+        receipt.expenseId = expense.id
+        let header = ReceiptMedia.header(receipt, store: store)
+        XCTAssertEqual(header.title, "一蘭 道頓堀店")
+        XCTAssertTrue(header.subtitle?.contains("1,980") == true, header.subtitle ?? "")
+        XCTAssertTrue(header.subtitle?.contains("innei") == true, header.subtitle ?? "")
+    }
+
     func testAReceiptOnAnotherMembersPhoneShowsItsThumbHash() throws {
         XCTAssertNil(ReceiptMedia.placeholder(try receipt(recorded: true)))
         XCTAssertNotNil(ReceiptMedia.placeholder(try receipt(recorded: true, thumbhash: "HBkSHYSIeHiPiHh8eJd4eTN0EEQG")))

@@ -5,7 +5,11 @@ import UIKit
 final class GroupImageCache {
     static let shared = GroupImageCache()
 
-    private let memory = NSCache<NSString, UIImage>()
+    private let memory: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 96 * 1024 * 1024
+        return cache
+    }()
     private var loading: [String: Task<UIImage?, Never>] = [:]
 
     static func file(ledgerId: EntityID, sha256: String) -> URL {
@@ -20,7 +24,7 @@ final class GroupImageCache {
         let key = sha256 as NSString
         if let image = memory.object(forKey: key) { return image }
         guard let image = UIImage(contentsOfFile: Self.file(ledgerId: ledgerId, sha256: sha256).path) else { return nil }
-        memory.setObject(image, forKey: key)
+        memory.setObject(image, forKey: key, cost: Self.cost(image))
         return image
     }
 
@@ -37,7 +41,7 @@ final class GroupImageCache {
         loading[sha256] = task
         let image = await task.value
         loading[sha256] = nil
-        if let image { memory.setObject(image, forKey: sha256 as NSString) }
+        if let image { memory.setObject(image, forKey: sha256 as NSString, cost: Self.cost(image)) }
         return image
     }
 
@@ -45,6 +49,10 @@ final class GroupImageCache {
         let file = Self.file(ledgerId: ledgerId, sha256: sha256)
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: file)
+    }
+
+    private static func cost(_ image: UIImage) -> Int {
+        Int(image.size.width * image.scale * image.size.height * image.scale) * 4
     }
 
     func clear() {
