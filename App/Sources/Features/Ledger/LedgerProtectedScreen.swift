@@ -49,9 +49,11 @@ extension BackupViewController: LedgerProtectedScreen {
     var protectedLedgerIds: Set<EntityID> { LedgerAccess.shared.protectedIds }
 }
 
+#if DEBUG
 extension DebugViewController: LedgerProtectedScreen {
     var protectedLedgerIds: Set<EntityID> { LedgerAccess.shared.protectedIds }
 }
+#endif
 
 extension UIViewController {
     var ledgerAccessIds: Set<EntityID> {
