@@ -400,7 +400,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let store = try LedgerStore.onDisk(at: directory.appendingPathComponent("ledger.sqlite"), actorId: EntityID())
     let (ledger, _) = try store.createLedger(name: "Trip", currency: "USD", myName: "me")
     let receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: Data([2]))
-    try FileManager.default.removeItem(at: store.receiptDirectory.appendingPathComponent(receipt.id.description).appendingPathComponent("image.jpg"))
+    try FileManager.default.removeItem(at: store.blobDirectory.appendingPathComponent(BlobStore.hash(Data([2]))))
     let conversation = try store.openConversation(ledgerId: ledger.id)
     #expect(throws: (any Error).self) { try store.beginAgentRun(conversationId: conversation.id, text: "receipt", receiptId: receipt.id) }
     #expect(try store.writer.read { try AgentRunRecord.fetchCount($0) } == 0)

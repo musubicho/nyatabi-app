@@ -69,13 +69,16 @@ extension LedgerStore {
 
     public func receiptOriginals() throws -> [ReceiptOriginal] {
         try writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT r.id, r.createdAt, l.name FROM receipt r JOIN ledger l ON l.id = r.ledgerId ORDER BY r.createdAt DESC")
-        }.compactMap { row in
-            let id: EntityID = row["id"]
-            let directory = receiptDirectory.appendingPathComponent(id.description)
-            let size = (1...ReceiptPage.limit).reduce(Int64(0)) { $0 + Self.fileSize(directory.appendingPathComponent(ReceiptPage.original($1))) }
-            return size > 0 ? ReceiptOriginal(id: id, ledgerName: row["name"], byteCount: size, createdAt: row["createdAt"]) : nil
-        }
+            // A file shared by several receipts is counted once, on the earliest of them.
+            try Row.fetchAll(db, sql: """
+                SELECT r.id, r.createdAt, l.name, SUM(p.originalBytes) AS byteCount
+                FROM receiptPage p JOIN receipt r ON r.id = p.receiptId JOIN ledger l ON l.id = r.ledgerId
+                WHERE p.originalHash IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM receiptPage o JOIN receipt x ON x.id = o.receiptId
+                    WHERE o.originalHash = p.originalHash AND (x.createdAt, o.receiptId, o.page) < (r.createdAt, p.receiptId, p.page))
+                GROUP BY r.id ORDER BY r.createdAt DESC
+                """)
+        }.map { ReceiptOriginal(id: $0["id"], ledgerName: $0["name"], byteCount: $0["byteCount"], createdAt: $0["createdAt"]) }
     }
 
     public func clearCloudPhotoFiles() throws {
@@ -101,15 +104,15 @@ extension LedgerStore {
         try writer.vacuum()
     }
 
+    // The list shows one entry per file, so deleting an entry drops that file from every receipt holding it.
     public func deleteReceiptOriginals(ids: [EntityID]) throws {
         return try withFiles {
-            for id in ids {
-                let directory = receiptDirectory.appendingPathComponent(id.description)
-                let urls = (1...ReceiptPage.limit).map { directory.appendingPathComponent(ReceiptPage.original($0)) }.filter { FileManager.default.fileExists(atPath: $0.path) }
-                guard !urls.isEmpty else { continue }
-                for url in urls { try FileManager.default.removeItem(at: url) }
-                try markFilesChanged()
+            let hashes = try writer.write { db in
+                let hashes = try String.fetchAll(db, sql: "SELECT DISTINCT originalHash FROM receiptPage WHERE originalHash IS NOT NULL AND receiptId IN (\(databaseQuestionMarks(count: ids.count)))", arguments: StatementArguments(ids))
+                try db.execute(sql: "UPDATE receiptPage SET originalHash = NULL, originalBytes = NULL WHERE originalHash IN (\(databaseQuestionMarks(count: hashes.count)))", arguments: StatementArguments(hashes))
+                return hashes
             }
+            try removeUnreferencedBlobs(hashes)
         }
     }
 

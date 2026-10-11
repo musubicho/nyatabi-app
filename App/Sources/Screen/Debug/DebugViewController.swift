@@ -99,7 +99,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         let activity = LedgerViewController(ledger: ledger)
         navigationController?.pushViewController(activity, animated: false)
         activity.loadViewIfNeeded()
-        if remote { try? FileManager.default.removeItem(at: store.receiptDirectory.appending(path: receipt.id.description)) }
+        if remote { try? store.forgetReceiptFiles(id: receipt.id) }
         activity.openReceipt(receipt.id, recognize: !remote)
     }
 

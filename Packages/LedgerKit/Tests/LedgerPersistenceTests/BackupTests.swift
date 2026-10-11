@@ -199,9 +199,63 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     }
     let local = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: Data([2]))
     let complete = try archive(store, at: root.appendingPathComponent("complete.nyatabi-backup"))
-    #expect(complete.omittedFiles.contains("Receipts/\(remoteId)/image.jpg"))
+    #expect(complete.omittedFiles.isEmpty)
+    #expect(complete.files.map(\.path).filter { $0.hasPrefix("Blobs/") } == [Data([1]), Data([2])].map { "Blobs/\(BlobStore.hash($0))" }.sorted())
     try store.deleteReceiptOriginals(ids: [local.id])
     _ = try archive(store, at: root.appendingPathComponent("no-original.nyatabi-backup"))
-    try FileManager.default.removeItem(at: store.receiptDirectory.appendingPathComponent(local.id.description))
+    try FileManager.default.removeItem(at: store.blobDirectory.appendingPathComponent(BlobStore.hash(Data([2]))))
     #expect(throws: BackupError.self) { try archive(store, at: root.appendingPathComponent("lost-local.nyatabi-backup")) }
+}
+
+@Test func backupsMadeBeforeTheBlobStoreStillRestoreTheirReceipts() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let package = root.appendingPathComponent("old.nyatabi-backup"), actor = EntityID()
+    try FileManager.default.createDirectory(at: package.appendingPathComponent("Receipts/10"), withIntermediateDirectories: true)
+    try Data([1, 2]).write(to: package.appendingPathComponent("Receipts/10/original"))
+    try Data([3]).write(to: package.appendingPathComponent("Receipts/10/image.jpg"))
+    let queue = try DatabaseQueue(path: package.appendingPathComponent("ledger.sqlite").path)
+    try Migrations.migrator(attachmentDirectory: package.appendingPathComponent("Attachments")).migrate(queue, upTo: "execution-boundary-v1")
+    let migrations = try queue.write { db in
+        try db.execute(sql: """
+            INSERT INTO ledger (id, name, type, defaultCurrency, createdAt, updatedAt, version, createdBy, updatedBy) VALUES (1, 'Trip', 'trip', 'USD', 0, 0, 1, 1, 1);
+            INSERT INTO receipt (id, ledgerId, createdAt) VALUES (10, 1, 0);
+            INSERT INTO receiptFile (receiptId) VALUES (10);
+            """)
+        return try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
+    }
+    try queue.close()
+    let files = try ["Receipts/10/image.jpg", "Receipts/10/original", "ledger.sqlite"].map { path in
+        BackupManifest.File(path: path, size: try BackupArchive.size(package.appendingPathComponent(path)), sha256: try BackupArchive.digest(package.appendingPathComponent(path)))
+    }
+    let manifest = BackupManifest(id: UUID(), createdAt: Date(), appVersion: "1", deviceId: UUID(), deviceName: "Old iPhone", actorId: actor.description,
+                                  accountId: "alice", migrations: migrations, revision: 0, ledgerCount: 1, expenseCount: 0, missingCloudImages: 0, omittedFiles: [], files: files)
+    try JSONEncoder().encode(manifest).write(to: package.appendingPathComponent("manifest.json"))
+
+    let restored = root.appendingPathComponent("restored")
+    _ = try BackupArchive.prepareRestore(from: package, to: restored, accountId: "alice", actorId: actor)
+    let copy = try LedgerStore.onDisk(at: restored.appendingPathComponent("ledger.sqlite"), actorId: actor)
+    #expect(try copy.receiptImage(id: EntityID(rawValue: 10)) == Data([1, 2]))
+    #expect(try copy.receiptImage(id: EntityID(rawValue: 10), original: false) == Data([3]))
+    #expect(!FileManager.default.fileExists(atPath: restored.appendingPathComponent("Receipts").path))
+}
+
+@Test func theLegacyLayoutIsClearedWithItsBlobsOnceTwoDatasetsExist() throws {
+    let (store, root) = try backupFixture()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let (ledger, _) = try store.createLedger(name: "Before", currency: "USD", myName: "Alice")
+    try store.saveReceipt(ledgerId: ledger.id, original: Data([5]), image: Data([6]))
+    let live = root.appendingPathComponent("live"), dataset = BackupDataset(root: live)
+    let package = root.appendingPathComponent("copy.nyatabi-backup"), staged = root.appendingPathComponent("staged")
+    _ = try archive(store, at: package)
+    try store.close()
+    for _ in 1...2 {
+        _ = try BackupArchive.prepareRestore(from: package, to: staged, accountId: "alice", actorId: EntityID())
+        try dataset.install(prepared: staged)
+        try dataset.commit()
+    }
+    #expect(FileManager.default.fileExists(atPath: live.appendingPathComponent("Blobs").path))
+    try dataset.pruneOrphans()
+    #expect(!FileManager.default.fileExists(atPath: live.appendingPathComponent("ledger.sqlite").path))
+    #expect(!FileManager.default.fileExists(atPath: live.appendingPathComponent("Blobs").path))
 }

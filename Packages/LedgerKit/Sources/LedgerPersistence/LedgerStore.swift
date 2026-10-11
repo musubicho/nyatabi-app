@@ -7,6 +7,7 @@ public final class LedgerStore: Sendable {
     public let writer: any DatabaseWriter
     public let receiptDirectory: URL
     public let attachmentDirectory: URL
+    public let blobDirectory: URL
     public let actorId: EntityID
     let clock: @Sendable () -> Date
     // ponytail: one lock for attachment snapshots; split by file only if measured contention warrants it.
@@ -31,25 +32,23 @@ public final class LedgerStore: Sendable {
 
     public init(writer: any DatabaseWriter, actorId: EntityID, receiptDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description),
                 attachmentDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description),
+                blobDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(EntityID().description),
                 clock: @escaping @Sendable () -> Date = { Date() }) throws {
         self.receiptDirectory = receiptDirectory
         self.attachmentDirectory = attachmentDirectory
+        self.blobDirectory = blobDirectory
         self.writer = writer
         self.actorId = actorId
         self.clock = clock
-        try Migrations.migrator(attachmentDirectory: attachmentDirectory).migrate(writer)
+        try Migrations.migrator(attachmentDirectory: attachmentDirectory, receiptDirectory: receiptDirectory, blobDirectory: blobDirectory).migrate(writer)
+        try? FileManager.default.removeItem(at: receiptDirectory)
         try sweepImageFiles()
+        try sweepBlobs()
         try writer.read { db in
             if let highest = try Migrations.highestEntityID(db) { EntityID.advance(beyond: highest) }
         }
         try writer.write { db in
             try db.execute(sql: "INSERT OR IGNORE INTO billingActor (actorId) VALUES (?)", arguments: [actorId.description])
-            // Receipts originally created by this installation must retain their local display image.
-            try db.execute(sql: """
-                INSERT OR IGNORE INTO receiptFile (receiptId)
-                SELECT id FROM receipt WHERE
-                  (SELECT actorId FROM action WHERE entity = 'receipt' AND entityId = receipt.id ORDER BY id LIMIT 1) = ?
-                """, arguments: [actorId])
             try Self.failInterruptedStreams(db)
             try Self.backfillProfile(db, actorId: actorId)
             try SyncLog.backfill(db)
@@ -60,16 +59,18 @@ public final class LedgerStore: Sendable {
     public static func onDisk(at url: URL, actorId: EntityID) throws -> LedgerStore {
         let receipts = url.deletingLastPathComponent().appendingPathComponent("Receipts")
         let attachments = url.deletingLastPathComponent().appendingPathComponent("Attachments")
+        let blobs = url.deletingLastPathComponent().appendingPathComponent("Blobs")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if try Migrations.isLegacy(at: url) {
             for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
             try? FileManager.default.removeItem(at: receipts)
             try? FileManager.default.removeItem(at: attachments)
+            try? FileManager.default.removeItem(at: blobs)
         }
         var config = Configuration()
         config.foreignKeysEnabled = true
         return try LedgerStore(writer: try DatabasePool(path: url.path, configuration: config), actorId: actorId, receiptDirectory: receipts,
-                               attachmentDirectory: attachments)
+                               attachmentDirectory: attachments, blobDirectory: blobs)
     }
 
     public static func inMemory(actorId: EntityID = EntityID(), clock: @escaping @Sendable () -> Date = { Date() }) throws -> LedgerStore {

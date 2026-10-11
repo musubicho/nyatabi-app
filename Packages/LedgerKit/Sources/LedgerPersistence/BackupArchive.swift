@@ -108,8 +108,17 @@ public enum BackupArchive {
             guard try !Migrations.migrator(attachmentDirectory: package.appendingPathComponent("Attachments")).hasBeenSuperseded(db),
                   value.migrations.contains("backup-v1") else { throw BackupError.unsupported }
             let files = Dictionary(uniqueKeysWithValues: value.files.map { ($0.path, $0) })
-            for id in try EntityID.fetchAll(db, sql: "SELECT receiptId FROM receiptFile") {
-                guard files["Receipts/\(id.description)/image.jpg"] != nil else { throw BackupError.invalid }
+            if value.migrations.contains("receipt-blobs-v1") {
+                for row in try Row.fetchAll(db, sql: "SELECT imageHash, originalHash FROM receiptPage") {
+                    let image: String = row["imageHash"], original: String? = row["originalHash"]
+                    guard files["Blobs/\(image)"] != nil else { throw BackupError.invalid }
+                    if let original { guard files["Blobs/\(original)"] != nil || value.omittedFiles.contains("Blobs/\(original)") else { throw BackupError.invalid } }
+                }
+                guard files.values.allSatisfy({ !$0.path.hasPrefix("Blobs/") || $0.path == "Blobs/\($0.sha256)" }) else { throw BackupError.invalid }
+            } else {
+                for id in try EntityID.fetchAll(db, sql: "SELECT receiptId FROM receiptFile") {
+                    guard files["Receipts/\(id.description)/image.jpg"] != nil else { throw BackupError.invalid }
+                }
             }
             for row in try Row.fetchAll(db, sql: "SELECT i.id, i.byteCount, i.sha256, c.source = 'cloud' AND m.agentRunId IS NOT NULL AS remote FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId WHERE i.removedAt IS NULL") {
                 let path = "Attachments/\((row["id"] as EntityID).description)"
@@ -135,7 +144,8 @@ public enum BackupArchive {
             config.foreignKeysEnabled = true
             let queue = try DatabaseQueue(path: destination.appendingPathComponent("ledger.sqlite").path, configuration: config)
             do {
-                try Migrations.migrator(attachmentDirectory: destination.appendingPathComponent("Attachments")).migrate(queue)
+                try Migrations.migrator(attachmentDirectory: destination.appendingPathComponent("Attachments"), receiptDirectory: destination.appendingPathComponent("Receipts"),
+                                        blobDirectory: destination.appendingPathComponent("Blobs")).migrate(queue)
                 try queue.write { db in
                     try sanitize(db)
                     try db.execute(sql: "UPDATE syncLedger SET cursor = 0, generation = NULL; UPDATE action SET serverSeq = NULL WHERE serverSeq > 0")
@@ -146,6 +156,7 @@ public enum BackupArchive {
                 }
                 try queue.close()
             } catch { try? queue.close(); throw error }
+            try? FileManager.default.removeItem(at: destination.appendingPathComponent("Receipts"))
             try FileManager.default.removeItem(at: destination.appendingPathComponent("manifest.json"))
             return value
         } catch {
@@ -169,9 +180,9 @@ public enum BackupArchive {
     static func allowedPath(_ path: String) -> Bool {
         if path == "ledger.sqlite" { return true }
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-        guard parts.count >= 2 else { return false }
-        let name = parts[0] == "Attachments" && parts.count == 2 && parts[1].hasSuffix(".thumb") ? parts[1].dropLast(6) : parts[1]
-        guard !name.isEmpty, name.allSatisfy({ $0.isASCII && $0.isNumber }), EntityID(String(name)) != nil else { return false }
+        if parts.count == 2, parts[0] == "Blobs" { return BlobStore.isHash(String(parts[1])) }
+        guard parts.count >= 2, EntityID(String(parts[1])) != nil,
+              !parts[1].isEmpty, parts[1].allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
         return (parts.count == 2 && parts[0] == "Attachments") ||
             (parts.count == 3 && parts[0] == "Receipts" && ReceiptPage.fileNames.contains(String(parts[2])))
     }
@@ -241,7 +252,7 @@ extension LedgerStore {
         do {
             var value = try withFiles {
                 var bytes = FileManager.default.fileExists(atPath: writer.path) ? try BackupArchive.size(URL(fileURLWithPath: writer.path)) : 0
-                for directory in [receiptDirectory, attachmentDirectory] {
+                for directory in [blobDirectory, attachmentDirectory] {
                     let items = manager.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey])
                     while let file = items?.nextObject() as? URL {
                         let info = try file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
@@ -278,27 +289,16 @@ extension LedgerStore {
                         let id: EntityID = row["id"], remote: Bool = row["remote"]
                         let path = "Attachments/\(id.description)"
                         try copy(attachmentDirectory.appendingPathComponent(id.description), path: path, optional: remote)
-                        let thumbnail = MessageImageFile.thumbnailURL(attachmentDirectory, id.description)
-                        if manager.fileExists(atPath: thumbnail.path) { try copy(thumbnail, path: "\(path).thumb", optional: false) }
                         let url = package.appendingPathComponent(path)
                         if manager.fileExists(atPath: url.path) {
                             guard try BackupArchive.size(url) == row["byteCount"] as Int64,
                                   try BackupArchive.digest(url) == row["sha256"] as String else { throw BackupError.missingFile(path) }
                         } else { missingCloud += 1 }
                     }
-                    let localReceipts = Set(try EntityID.fetchAll(db, sql: "SELECT receiptId FROM receiptFile"))
-                    for id in try EntityID.fetchAll(db, sql: "SELECT id FROM receipt") {
-                        let directory = receiptDirectory.appendingPathComponent(id.description)
-                        // Remote metadata may never have had bytes here; local provenance must not be inferred from absence.
-                        let expected = localReceipts.contains(id) || manager.fileExists(atPath: directory.path)
-                        for page in 1...max(1, ReceiptPage.count(in: directory)) {
-                            try copy(directory.appendingPathComponent(ReceiptPage.image(page)), path: "Receipts/\(id.description)/\(ReceiptPage.image(page))", optional: page == 1 && !expected)
-                            try copy(directory.appendingPathComponent(ReceiptPage.original(page)), path: "Receipts/\(id.description)/\(ReceiptPage.original(page))", optional: true)
-                            let thumbnail = directory.appendingPathComponent(ReceiptPage.thumbnail(page))
-                            if manager.fileExists(atPath: thumbnail.path) {
-                                try copy(thumbnail, path: "Receipts/\(id.description)/\(ReceiptPage.thumbnail(page))", optional: false)
-                            }
-                        }
+                    for row in try Row.fetchAll(db, sql: "SELECT imageHash AS hash, 0 AS optional FROM receiptPage UNION SELECT originalHash, 1 FROM receiptPage WHERE originalHash IS NOT NULL ORDER BY optional") {
+                        let hash: String = row["hash"], path = "Blobs/\(hash)"
+                        guard !manager.fileExists(atPath: package.appendingPathComponent(path).path) else { continue }
+                        try copy(blobDirectory.appendingPathComponent(hash), path: path, optional: row["optional"])
                     }
                     try BackupArchive.sanitize(db)
                     return BackupManifest(id: UUID(), createdAt: Date(), appVersion: appVersion, deviceId: deviceId, deviceName: deviceName,

@@ -77,7 +77,7 @@ public struct BackupDataset: Sendable {
         }
         // Once both retained datasets live in Datasets, the legacy layout is no longer a protection copy.
         if state.active != nil, state.previous != nil {
-            for name in ["ledger.sqlite", "ledger.sqlite-wal", "ledger.sqlite-shm", "Receipts", "Attachments"] {
+            for name in ["ledger.sqlite", "ledger.sqlite-wal", "ledger.sqlite-shm", "Receipts", "Attachments", "Blobs"] {
                 let item = root.appendingPathComponent(name)
                 if FileManager.default.fileExists(atPath: item.path) { try FileManager.default.removeItem(at: item) }
             }

@@ -40,7 +40,7 @@ final class ReceiptResultViewController: UIViewController {
     ]))
 
     private var hasOriginal: Bool {
-        FileManager.default.fileExists(atPath: store.receiptDirectory.appending(path: "\(receiptId.description)/original").path)
+        store.hasReceiptOriginal(id: receiptId)
     }
 
     init(ledger: Ledger, receiptId: EntityID, recognize: Bool, readOnly: Bool, note: String = "") {

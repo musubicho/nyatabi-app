@@ -9,7 +9,7 @@ struct ReceiptPreview: View {
     @State private var error: String?
 
     private var remote: Bool {
-        !FileManager.default.fileExists(atPath: store.receiptDirectory.appending(path: "\(receipt.id.description)/original").path)
+        !store.hasReceiptOriginal(id: receipt.id)
     }
 
     @Environment(\.dismiss) private var dismiss

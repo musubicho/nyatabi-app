@@ -5,7 +5,7 @@ import LedgerDomain
 enum Migrations {
     static let legacyIdentifiers = Set((1...16).map { "v\($0)" })
 
-    static func migrator(attachmentDirectory: URL) -> DatabaseMigrator {
+    static func migrator(attachmentDirectory: URL, receiptDirectory: URL? = nil, blobDirectory: URL? = nil) -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("entity-id-v1") { db in
             try db.execute(sql: """
@@ -380,11 +380,39 @@ enum Migrations {
                     generation INTEGER NOT NULL DEFAULT 0, boundary TEXT, model TEXT);
                 """)
         }
-        migrator.registerMigration("receipt-thumbhash-v1") { db in
-            try db.execute(sql: "ALTER TABLE receipt ADD COLUMN thumbhash TEXT")
-        }
-        migrator.registerMigration("message-image-thumbnail-v1") { db in
-            try db.execute(sql: "ALTER TABLE messageImage ADD COLUMN thumbnailSha256 TEXT; ALTER TABLE messageImage ADD COLUMN thumbhash TEXT")
+        migrator.registerMigration("receipt-blobs-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE receiptPage (
+                    receiptId INTEGER NOT NULL REFERENCES receipt(id) ON DELETE CASCADE,
+                    page INTEGER NOT NULL,
+                    imageHash TEXT NOT NULL,
+                    imageBytes INTEGER NOT NULL,
+                    originalHash TEXT,
+                    originalBytes INTEGER,
+                    PRIMARY KEY (receiptId, page)
+                );
+                CREATE INDEX receiptPage_on_imageHash ON receiptPage(imageHash);
+                CREATE INDEX receiptPage_on_originalHash ON receiptPage(originalHash);
+                DROP TABLE receiptFile;
+                """)
+            let changed = try db.columns(in: "receiptPage").map { "OLD.\($0.name) IS NOT NEW.\($0.name)" }.joined(separator: " OR ")
+            for event in ["INSERT", "UPDATE", "DELETE"] {
+                let condition = event == "UPDATE" ? " WHEN \(changed)" : ""
+                try db.execute(sql: "CREATE TRIGGER backup_receiptPage_\(event) AFTER \(event) ON receiptPage\(condition) BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+            }
+            guard let receiptDirectory, let blobDirectory else { return }
+            let blobs = BlobStore(directory: blobDirectory)
+            func read(_ url: URL) throws -> Data? {
+                FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
+            }
+            for id in try EntityID.fetchAll(db, sql: "SELECT id FROM receipt") {
+                let folder = receiptDirectory.appendingPathComponent(id.description)
+                for page in 1...ReceiptPage.limit {
+                    let original = try read(folder.appendingPathComponent(ReceiptPage.original(page)))
+                    guard let image = try read(folder.appendingPathComponent(ReceiptPage.image(page))) ?? original else { break }
+                    try ReceiptPage.insert(db, blobs, receiptId: id, page: page, image: image, original: original)
+                }
+            }
         }
         return migrator
     }
