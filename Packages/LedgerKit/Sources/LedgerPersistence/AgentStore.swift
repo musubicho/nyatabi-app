@@ -326,7 +326,7 @@ extension LedgerStore {
         var result = message
         result["content"] = try blocks.map { block -> [String: Any] in
             guard block["type"] as? String == "image", let id = block["imageId"] as? String else { return block }
-            guard inlineImages, let data = try MessageImageFile.read(db, directory, id: id) else {
+            guard inlineImages, let data = try MessageImageFile.modelData(db, directory, id: id) else {
                 return ["type": "text", "text": "(A photo the user sent, already handled at the time)"]
             }
             return ["type": "image", "mimeType": block["mimeType"] ?? "image/jpeg", "imageId": id, "data": data.base64EncodedString()]

@@ -6,7 +6,7 @@ import UIKit
 
 @MainActor
 enum DeveloperCatalog {
-    static let scrollScenarios = ["short-reply", "long-reply", "long-reply-usage", "streaming-reply", "card", "scrolled-card", "long-card", "dismiss-card", "memory-card"]
+    static let scrollScenarios = ["short-reply", "long-reply", "long-reply-usage", "streaming-reply", "card", "scrolled-card", "long-card", "dismiss-card", "memory-card", "photo-bubble"]
 
     // Release builds have no seed ledger, and the catalog must never read or write the user's database.
     static let sampleStore: LedgerStore = {

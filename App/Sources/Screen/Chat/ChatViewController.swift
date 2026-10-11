@@ -339,6 +339,8 @@ final class ChatViewController: UIViewController {
                 UserBubbleView(text: message.text, photos: photos, places: message.places, sources: message.sources, isEditing: editingMessage?.id == message.id,
                                menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
                                onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
+                               photoAnchor: { ChatMedia.id(message.id, $0) },
+                               onOpenPhoto: { [weak self] in self?.openPhoto($0, in: message.id) },
                                onOpenPlaces: { [weak self] in self?.openPlaces($0) })
             }.margins(.vertical, 2)
         }
@@ -719,6 +721,18 @@ final class ChatViewController: UIViewController {
             if photo.removed { return .removed }
             return photo.data.flatMap(UIImage.init(data:)).map(BubblePhoto.image) ?? .unavailable
         }
+    }
+
+    private func openPhoto(_ index: Int, in messageId: EntityID) {
+        let store = session.store
+        let turns = messages.values.filter { $0.role == .user }
+            .sorted { ($0.createdAt, $0.id.rawValue) < ($1.createdAt, $1.id.rawValue) }
+            .compactMap { ChatMedia.turn($0, store: store) }
+        let items = ChatMedia.items(turns, place: title ?? "") { await ChatMedia.original($0, store: store) }
+        guard let position = ChatMedia.position(of: messageId, photo: index, in: items) else { return }
+        let viewer = MediaViewerController(items: items, index: position)
+        viewer.sourceView = { MediaAnchors.view(for: $0.id) }
+        viewer.present(from: self)
     }
 
     private func retryPhotos(_ messageId: EntityID) {

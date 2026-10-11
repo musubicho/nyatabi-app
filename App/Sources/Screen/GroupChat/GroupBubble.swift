@@ -124,12 +124,14 @@ struct GroupPictureGrid: View {
     }
 
     private func tile(_ index: Int, size: CGSize) -> some View {
-        GroupPictureView(ledgerId: ledgerId, picture: pictures[index])
-            .frame(width: size.width, height: size.height)
-            .background(MediaAnchor(id: GroupMedia.id(messageId, index), radius: 16))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .onTapGesture { onTap(index) }
+        Button { onTap(index) } label: {
+            GroupPictureView(ledgerId: ledgerId, picture: pictures[index])
+                .frame(width: size.width, height: size.height)
+                .background(MediaAnchor(id: GroupMedia.id(messageId, index), radius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 }
 

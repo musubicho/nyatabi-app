@@ -18,6 +18,8 @@ struct UserBubbleView: View {
     var isEditing = false
     var menuActions: (() -> [UIMenuElement])?
     var onRetryPhotos: () -> Void = {}
+    var photoAnchor: (Int) -> String = { "\($0)" }
+    var onOpenPhoto: (Int) -> Void = { _ in }
     var onOpenPlaces: ([Candidate]) -> Void = { _ in }
 
     var body: some View {
@@ -38,12 +40,16 @@ struct UserBubbleView: View {
                 ForEach(photos.indices, id: \.self) { index in
                     switch photos[index] {
                     case .image(let image):
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 200, maxHeight: 260)
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .accessibilityLabel("Photo")
+                        Button { onOpenPhoto(index) } label: {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxWidth: 200, maxHeight: 260)
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .background(MediaAnchor(id: photoAnchor(index), radius: 18))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Photo")
                     case .loading:
                         placeholder { ProgressView() }
                             .accessibilityLabel("Loading photo")

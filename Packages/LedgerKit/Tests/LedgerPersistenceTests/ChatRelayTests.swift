@@ -348,3 +348,55 @@ private func transcriptIds(_ store: LedgerStore, _ conversation: EntityID) throw
     #expect(try messages(tablet, home).map(\.text) == ["hi", "hello", "and you?", "fine"])
     #expect(try tablet.agentTranscript(conversationId: home).count == 4)
 }
+
+@Test func aPhotoTravelsAsItsThumbnailAndTheOriginalWaitsForTheViewer() throws {
+    let (phone, tablet, relay) = (try LedgerStore.inMemory(), try LedgerStore.inMemory(), Relay())
+    let photo = testJPEG(width: 1600, height: 1200)
+    let prepared = try cloudTurn(phone, try phone.openConversation(scope: .home).id, "this", reply: "a receipt", images: [AgentImage(mimeType: "image/jpeg", data: photo)])
+    let sent = try #require(try phone.chatUploads().first?.images)
+    #expect(sent.map(\.thumbnail).sorted { !$0 && $1 } == [false, true])
+    let thumbnail = try #require(sent.first { $0.thumbnail })
+    let thumbnailData = try #require(try phone.chatImageData(thumbnail))
+    #expect(thumbnailData.count < photo.count)
+
+    #expect(try relay.deliver(from: phone, to: tablet) == 0)
+    #expect(try tablet.chatDownloads() == [thumbnail])
+    #expect(try tablet.saveChatImage(thumbnail, data: thumbnailData))
+    #expect(try tablet.applyChatInbox() == 1)
+    let shown = try #require(try tablet.messagePhotos(messageId: prepared.run.userMessageId).first)
+    #expect(shown.data == thumbnailData && shown.thumbhash != nil)
+
+    let original = try #require(try tablet.missingOriginal(imageId: thumbnail.id))
+    #expect(original.sha256 == MessageImageFile.sha256(photo) && !original.thumbnail)
+    #expect(try tablet.saveChatImage(original, data: photo))
+    #expect(try tablet.messageImageData(id: thumbnail.id) == photo)
+    #expect(try tablet.missingOriginal(imageId: thumbnail.id) == nil)
+}
+
+@Test func theModelReadsTheThumbnailWhenTheOriginalIsNotOnThisDevice() throws {
+    let (phone, tablet, relay) = (try LedgerStore.inMemory(), try LedgerStore.inMemory(), Relay())
+    try cloudTurn(phone, try phone.openConversation(scope: .home).id, "this", reply: "ok", images: [AgentImage(mimeType: "image/jpeg", data: testJPEG(width: 1200, height: 900))])
+    let thumbnail = try #require(try phone.chatUploads().first?.images.first { $0.thumbnail })
+    let thumbnailData = try #require(try phone.chatImageData(thumbnail))
+    try relay.deliver(from: phone, to: tablet)
+    #expect(try tablet.saveChatImage(thumbnail, data: thumbnailData))
+    #expect(try tablet.applyChatInbox() == 1)
+
+    let message: [String: Any] = ["role": "user", "content": [["type": "image", "mimeType": "image/jpeg", "imageId": thumbnail.id.description]]]
+    func read() throws -> [String: Any] {
+        let directory = tablet.attachmentDirectory
+        return try tablet.writer.read { try LedgerStore.modelMessage($0, directory, message, inlineImages: true) }
+    }
+    #expect(((try read()["content"] as? [[String: Any]])?.first?["data"] as? String) == thumbnailData.base64EncodedString())
+    try FileManager.default.removeItem(at: MessageImageFile.thumbnailURL(tablet.attachmentDirectory, thumbnail.id.description))
+    #expect(((try read()["content"] as? [[String: Any]])?.first?["type"] as? String) == "text")
+}
+
+@Test func sweepingAttachmentsKeepsThumbnailsOfLivePhotos() throws {
+    let phone = try LedgerStore.inMemory()
+    try cloudTurn(phone, try phone.openConversation(scope: .home).id, "this", reply: "ok", images: [AgentImage(mimeType: "image/jpeg", data: testJPEG(width: 800, height: 600))])
+    let thumbnail = try #require(try phone.chatUploads().first?.images.first { $0.thumbnail })
+    try phone.sweepImageFiles()
+    #expect(FileManager.default.fileExists(atPath: MessageImageFile.thumbnailURL(phone.attachmentDirectory, thumbnail.id.description).path))
+    #expect(BackupArchive.allowedPath("Attachments/\(thumbnail.id.description).thumb"))
+}

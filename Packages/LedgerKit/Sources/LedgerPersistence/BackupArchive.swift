@@ -169,8 +169,9 @@ public enum BackupArchive {
     static func allowedPath(_ path: String) -> Bool {
         if path == "ledger.sqlite" { return true }
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-        guard parts.count >= 2, EntityID(String(parts[1])) != nil,
-              !parts[1].isEmpty, parts[1].allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
+        guard parts.count >= 2 else { return false }
+        let name = parts[0] == "Attachments" && parts.count == 2 && parts[1].hasSuffix(".thumb") ? parts[1].dropLast(6) : parts[1]
+        guard !name.isEmpty, name.allSatisfy({ $0.isASCII && $0.isNumber }), EntityID(String(name)) != nil else { return false }
         return (parts.count == 2 && parts[0] == "Attachments") ||
             (parts.count == 3 && parts[0] == "Receipts" && ReceiptPage.fileNames.contains(String(parts[2])))
     }
@@ -277,6 +278,8 @@ extension LedgerStore {
                         let id: EntityID = row["id"], remote: Bool = row["remote"]
                         let path = "Attachments/\(id.description)"
                         try copy(attachmentDirectory.appendingPathComponent(id.description), path: path, optional: remote)
+                        let thumbnail = MessageImageFile.thumbnailURL(attachmentDirectory, id.description)
+                        if manager.fileExists(atPath: thumbnail.path) { try copy(thumbnail, path: "\(path).thumb", optional: false) }
                         let url = package.appendingPathComponent(path)
                         if manager.fileExists(atPath: url.path) {
                             guard try BackupArchive.size(url) == row["byteCount"] as Int64,
@@ -291,6 +294,10 @@ extension LedgerStore {
                         for page in 1...max(1, ReceiptPage.count(in: directory)) {
                             try copy(directory.appendingPathComponent(ReceiptPage.image(page)), path: "Receipts/\(id.description)/\(ReceiptPage.image(page))", optional: page == 1 && !expected)
                             try copy(directory.appendingPathComponent(ReceiptPage.original(page)), path: "Receipts/\(id.description)/\(ReceiptPage.original(page))", optional: true)
+                            let thumbnail = directory.appendingPathComponent(ReceiptPage.thumbnail(page))
+                            if manager.fileExists(atPath: thumbnail.path) {
+                                try copy(thumbnail, path: "Receipts/\(id.description)/\(ReceiptPage.thumbnail(page))", optional: false)
+                            }
                         }
                     }
                     try BackupArchive.sanitize(db)

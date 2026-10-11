@@ -52,6 +52,22 @@ final class DebugChatScrollRegression: UIViewController {
         super.viewDidAppear(animated)
         guard assistantId == nil else { return }
         do {
+            if scenario == "photo-bubble" {
+                let photos = ["login-fuji", "login-cat"].compactMap { name -> Data? in
+                    guard let image = UIImage(named: name) else { return nil }
+                    let format = UIGraphicsImageRendererFormat(for: UITraitCollection(userInterfaceStyle: .light))
+                    format.opaque = true
+                    return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
+                        UIColor(red: 0.84, green: 0.91, blue: 0.95, alpha: 1).setFill()
+                        context.fill(CGRect(origin: .zero, size: image.size))
+                        image.draw(at: .zero)
+                    }.jpegData(compressionQuality: 0.8)
+                }
+                let run = try session.store.beginAgentRun(conversationId: session.conversation.id, text: "Where was this taken?",
+                                                          images: photos.map { AgentImage(mimeType: "image/jpeg", data: $0) })
+                try session.store.finishAgentRun(conversationId: session.conversation.id, runId: run.run.id, status: .complete)
+                return
+            }
             if scenario == "memory-card" {
                 for index in 0..<5 {
                     let turn = try session.store.appendUserTurn(conversationId: session.conversation.id, text: "Earlier preference \(index)")

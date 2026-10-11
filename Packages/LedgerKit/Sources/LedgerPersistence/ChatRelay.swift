@@ -6,6 +6,14 @@ public struct ChatImage: Sendable, Hashable {
     public let id: EntityID
     public let sha256: String
     public let mimeType: String
+    public let thumbnail: Bool
+
+    init(id: EntityID, sha256: String, mimeType: String, thumbnail: Bool = false) {
+        self.id = id
+        self.sha256 = sha256
+        self.mimeType = mimeType
+        self.thumbnail = thumbnail
+    }
 }
 
 public struct ChatTurnUpload: Sendable {
@@ -133,9 +141,18 @@ extension LedgerStore {
             "messageImage": images,
         ]
         let payload = try JSONSerialization.data(withJSONObject: ["rows": rows.mapValues { $0.map(ChatRelayRows.encode) }], options: [.sortedKeys])
-        let uploadable = images.filter { ($0["removedAt"] as Date?) == nil && FileManager.default.fileExists(atPath: MessageImageFile.url(directory, ($0["id"] as EntityID).description).path) }
-        return ChatTurnUpload(conversation: chatKey(conversation), turnId: turnId, version: version, payload: payload,
-                              images: uploadable.map { ChatImage(id: $0["id"], sha256: $0["sha256"], mimeType: $0["mimeType"]) })
+        let uploadable = images.filter { ($0["removedAt"] as Date?) == nil }.flatMap { row -> [ChatImage] in
+            let id: EntityID = row["id"]
+            var files: [ChatImage] = []
+            if FileManager.default.fileExists(atPath: MessageImageFile.url(directory, id.description).path) {
+                files.append(ChatImage(id: id, sha256: row["sha256"], mimeType: row["mimeType"]))
+            }
+            if let thumbnail: String = row["thumbnailSha256"], FileManager.default.fileExists(atPath: MessageImageFile.thumbnailURL(directory, id.description).path) {
+                files.append(ChatImage(id: id, sha256: thumbnail, mimeType: "image/jpeg", thumbnail: true))
+            }
+            return files
+        }
+        return ChatTurnUpload(conversation: chatKey(conversation), turnId: turnId, version: version, payload: payload, images: uploadable)
     }
 
     public func observeChatUploads() -> ValueObservation<ValueReducers.RemoveDuplicates<ValueReducers.Fetch<Int>>> {
@@ -155,7 +172,9 @@ extension LedgerStore {
 
     public func chatImageData(_ image: ChatImage) throws -> Data? {
         let directory = attachmentDirectory
-        return try writer.read { try MessageImageFile.read($0, directory, id: image.id.description) }
+        return try writer.read { db in
+            image.thumbnail ? try MessageImageFile.readThumbnail(db, directory, id: image.id.description) : try MessageImageFile.read(db, directory, id: image.id.description)
+        }
     }
 
     public func resetChatSync() throws {
@@ -185,9 +204,12 @@ extension LedgerStore {
         var images: [ChatImage] = []
         for payload in payloads {
             for row in Self.chatRows(payload)["messageImage"] ?? [] where !(row["removedAt"] is String) {
-                guard let id = (row["id"] as? String).flatMap({ EntityID($0) }), let sha256 = row["sha256"] as? String, let mimeType = row["mimeType"] as? String,
-                      !FileManager.default.fileExists(atPath: MessageImageFile.url(directory, id.description).path) else { continue }
-                images.append(ChatImage(id: id, sha256: sha256, mimeType: mimeType))
+                guard let id = (row["id"] as? String).flatMap({ EntityID($0) }), !FileManager.default.fileExists(atPath: Self.shownFile(row, id, directory).path) else { continue }
+                if let thumbnail = row["thumbnailSha256"] as? String {
+                    images.append(ChatImage(id: id, sha256: thumbnail, mimeType: "image/jpeg", thumbnail: true))
+                } else if let sha256 = row["sha256"] as? String, let mimeType = row["mimeType"] as? String {
+                    images.append(ChatImage(id: id, sha256: sha256, mimeType: mimeType))
+                }
             }
         }
         return images
@@ -195,8 +217,18 @@ extension LedgerStore {
 
     public func saveChatImage(_ image: ChatImage, data: Data) throws -> Bool {
         guard MessageImageFile.sha256(data) == image.sha256 else { return false }
-        try MessageImageFile.write(attachmentDirectory, id: image.id.description, data: data)
+        if image.thumbnail {
+            try FileManager.default.createDirectory(at: attachmentDirectory, withIntermediateDirectories: true)
+            try data.write(to: MessageImageFile.thumbnailURL(attachmentDirectory, image.id.description), options: .atomic)
+        } else {
+            try MessageImageFile.write(attachmentDirectory, id: image.id.description, data: data)
+        }
         return true
+    }
+
+    // A photo from another device shows from its thumbnail; the original downloads only when someone opens it.
+    static func shownFile(_ row: [String: Any], _ id: EntityID, _ directory: URL) -> URL {
+        row["thumbnailSha256"] is String ? MessageImageFile.thumbnailURL(directory, id.description) : MessageImageFile.url(directory, id.description)
     }
 
     @discardableResult
@@ -271,7 +303,7 @@ extension LedgerStore {
         }
         for index in images.indices where !(images[index]["removedAt"] is String) {
             guard let id = (images[index]["id"] as? String).flatMap({ EntityID($0) }) else { return .rejected }
-            if FileManager.default.fileExists(atPath: MessageImageFile.url(directory, id.description).path) { continue }
+            if FileManager.default.fileExists(atPath: shownFile(images[index], id, directory).path) { continue }
             guard unavailable.contains(id) else { return .waiting }
             if case .string(let stamp) = now.databaseValue.storage { images[index]["removedAt"] = stamp }
         }

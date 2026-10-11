@@ -383,6 +383,9 @@ enum Migrations {
         migrator.registerMigration("receipt-thumbhash-v1") { db in
             try db.execute(sql: "ALTER TABLE receipt ADD COLUMN thumbhash TEXT")
         }
+        migrator.registerMigration("message-image-thumbnail-v1") { db in
+            try db.execute(sql: "ALTER TABLE messageImage ADD COLUMN thumbnailSha256 TEXT; ALTER TABLE messageImage ADD COLUMN thumbhash TEXT")
+        }
         return migrator
     }
 
