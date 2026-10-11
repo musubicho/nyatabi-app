@@ -14,11 +14,28 @@ private struct ExpenseFormHost: View {
     }
 }
 
+protocol ExpenseFormRoot: View {
+    var base: ExpenseDraft { get }
+}
+
+extension ExpenseFormView: ExpenseFormRoot {}
+extension ExpenseFormHost: ExpenseFormRoot {}
+
+final class ExpenseFormViewController<Root: ExpenseFormRoot>: UIHostingController<Root>, LedgerProtectedScreen {
+    var protectedLedgerIds: Set<EntityID> { [rootView.base.ledgerId] }
+}
+
 enum ExpenseForm {
     @MainActor
     static func present(from presenter: UIViewController, ledger: Ledger, expenseId: EntityID? = nil, plan: Plan? = nil, draft: ExpenseDraft? = nil,
                         onSaved: @escaping (_ previous: EditableExpense?) -> Void = { _ in }, save: ((ExpenseDraft) async throws -> Void)? = nil,
                         sampleScan: (pages: [ReceiptPage], fill: ExpenseFormScan.Fill)? = nil) {
+        if LedgerAccess.shared.isLocked(ledger.id) {
+            presenter.withLedgerAccess(ledger.id) {
+                present(from: presenter, ledger: ledger, expenseId: expenseId, plan: plan, draft: draft, onSaved: onSaved, save: save, sampleScan: sampleScan)
+            }
+            return
+        }
         let store = AppServices.store
         do {
             guard try !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) else { throw SyncWriteError.ledgerReadOnly }
@@ -58,7 +75,7 @@ enum ExpenseForm {
                     onSaved(editable)
                 }
             }
-            controller = UIHostingController(rootView: form)
+            controller = ExpenseFormViewController(rootView: form)
             scan?.presenter = controller
             presenter.present(controller!, animated: true)
             if let sampleScan { scan?.read(sampleScan.pages) }

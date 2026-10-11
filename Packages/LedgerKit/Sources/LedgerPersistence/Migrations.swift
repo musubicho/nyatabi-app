@@ -380,6 +380,12 @@ enum Migrations {
                     generation INTEGER NOT NULL DEFAULT 0, boundary TEXT, model TEXT);
                 """)
         }
+        migrator.registerMigration("receipt-thumbhash-v1") { db in
+            try db.execute(sql: "ALTER TABLE receipt ADD COLUMN thumbhash TEXT")
+        }
+        migrator.registerMigration("message-image-thumbnail-v1") { db in
+            try db.execute(sql: "ALTER TABLE messageImage ADD COLUMN thumbnailSha256 TEXT; ALTER TABLE messageImage ADD COLUMN thumbhash TEXT")
+        }
         migrator.registerMigration("receipt-blobs-v1") { db in
             try db.execute(sql: """
                 CREATE TABLE receiptPage (
@@ -431,6 +437,18 @@ enum Migrations {
             for event in ["INSERT", "UPDATE", "DELETE"] {
                 let condition = event == "UPDATE" ? " WHEN \(changed)" : ""
                 try db.execute(sql: "CREATE TRIGGER backup_receiptReading_\(event) AFTER \(event) ON receiptReading\(condition) BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+            }
+        }
+        migrator.registerMigration("receipt-page-thumbnail-v1") { db in
+            try db.execute(sql: "ALTER TABLE receiptPage ADD COLUMN thumbnailHash TEXT; DROP TRIGGER backup_receiptPage_UPDATE")
+            let changed = try db.columns(in: "receiptPage").map { "OLD.\($0.name) IS NOT NEW.\($0.name)" }.joined(separator: " OR ")
+            try db.execute(sql: "CREATE TRIGGER backup_receiptPage_UPDATE AFTER UPDATE ON receiptPage WHEN \(changed) BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
+            guard let blobDirectory else { return }
+            let blobs = BlobStore(directory: blobDirectory)
+            for row in try Row.fetchAll(db, sql: "SELECT DISTINCT imageHash FROM receiptPage") {
+                let image: String = row["imageHash"]
+                guard let data = try? blobs.data(image), let thumbnail = ImageVariants.make(original: data)?.thumbnail else { continue }
+                try db.execute(sql: "UPDATE receiptPage SET thumbnailHash = ? WHERE imageHash = ?", arguments: [try blobs.put(thumbnail), image])
             }
         }
         return migrator

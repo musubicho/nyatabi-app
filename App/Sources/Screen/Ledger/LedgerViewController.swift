@@ -798,7 +798,8 @@ extension LedgerViewController: UICollectionViewDelegate {
         guard let indexPath = indexPaths.first else { return nil }
         switch dataSource.itemIdentifier(for: indexPath) {
         case .expense(let id), .linked(let id):
-            return UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.expenseMenu(id: id) })
+            return UIContextMenuConfiguration(identifier: id.description as NSString, previewProvider: { [weak self] in self?.expensePreview(id: id) },
+                                              actionProvider: { [weak self] _ in self?.expenseMenu(id: id) })
         case .plan(let id), .idea(let id):
             return isReadOnly ? nil : UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.planMenu(id: id) })
         case .checklist(let item):
@@ -822,7 +823,7 @@ extension LedgerViewController: UICollectionViewDelegate {
         if selectJourneyItem(dataSource.itemIdentifier(for: indexPath)) { collectionView.deselectItem(at: indexPath, animated: true); return }
         guard case .expense(let id) = dataSource.itemIdentifier(for: indexPath) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
-        present(UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId)), animated: true)
+        openExpense(id: id)
     }
 }
 

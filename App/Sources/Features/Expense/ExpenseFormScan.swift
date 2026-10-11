@@ -133,7 +133,8 @@ final class ExpenseFormScan {
     func view() {
         let images = (attached ?? []).compactMap { UIImage(data: $0.image) }
         guard !images.isEmpty else { return }
-        presenter?.present(ReceiptImageViewController(images: images), animated: true)
+        guard let presenter else { return }
+        MediaViewerController.images(images, label: String(localized: "Receipt")).present(from: presenter)
     }
 }
 

@@ -9,6 +9,7 @@ public struct Receipt: Codable, FetchableRecord, PersistableRecord, TableRecord,
     public var expenseId: EntityID?
     public var planId: EntityID?
     public var dismissedAt: Date?
+    public var thumbhash: String?
 
     public var isUnprocessed: Bool { expenseId == nil && planId == nil && dismissedAt == nil }
 
@@ -42,12 +43,17 @@ public struct ReceiptPage: Sendable {
 
     static func original(_ page: Int) -> String { page == 1 ? "original" : "original-\(page)" }
     static func image(_ page: Int) -> String { page == 1 ? "image.jpg" : "image-\(page).jpg" }
-    static let fileNames = Set((1...limit).flatMap { [original($0), image($0)] })
+    static func thumbnail(_ page: Int) -> String { page == 1 ? "thumb.jpg" : "thumb-\(page).jpg" }
+    static let fileNames = Set((1...limit).flatMap { [original($0), image($0), thumbnail($0)] })
 
-    static func insert(_ db: Database, _ blobs: BlobStore, receiptId: EntityID, page: Int, image: Data, original: Data?) throws {
-        let imageHash = try blobs.put(image), originalHash = try original.map { try blobs.put($0) }
+    static func insert(_ db: Database, _ blobs: BlobStore, receiptId: EntityID, page: Int, image: Data, original: Data?, thumbnail: Data? = nil) throws {
+        let imageHash = try blobs.put(image), originalHash = try original.map { try blobs.put($0) }, thumbnailHash = try thumbnail.map { try blobs.put($0) }
         try db.execute(sql: "INSERT INTO receiptPage (receiptId, page, imageHash, imageBytes, originalHash, originalBytes) VALUES (?, ?, ?, ?, ?, ?)",
                        arguments: [receiptId, page, imageHash, image.count, originalHash, original?.count])
+        // receipt-blobs-v1 inserts pages before receipt-page-thumbnail-v1 adds the column.
+        if let thumbnailHash {
+            try db.execute(sql: "UPDATE receiptPage SET thumbnailHash = ? WHERE receiptId = ? AND page = ?", arguments: [thumbnailHash, receiptId, page])
+        }
     }
 }
 
@@ -142,19 +148,20 @@ extension LedgerStore {
     public func saveReceipt(ledgerId: EntityID, pages: [ReceiptPage]) throws -> Receipt {
         return try withFiles {
             guard (1...ReceiptPage.limit).contains(pages.count), pages.allSatisfy({ !$0.original.isEmpty && !$0.image.isEmpty }) else { throw AgentStoreError.invalidMessage }
-            let receipt = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: Date())
+            let variants = pages.map { ImageVariants.make(original: $0.image) }
+            let receipt = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: Date(), thumbhash: variants.first??.thumbhash)
             let blobs = blobs
             do {
                 try syncWrite { db in
                     try Self.requireActiveLedger(db, ledgerId)
                     try receipt.insert(db)
                     for (index, page) in pages.enumerated() {
-                        try ReceiptPage.insert(db, blobs, receiptId: receipt.id, page: index + 1, image: page.image, original: page.original)
+                        try ReceiptPage.insert(db, blobs, receiptId: receipt.id, page: index + 1, image: page.image, original: page.original, thumbnail: variants[index]?.thumbnail)
                     }
                     try SyncLog.touch(db, .receipt, receipt.id)
                 }
             } catch {
-                try? removeUnreferencedBlobs(pages.flatMap { [BlobStore.hash($0.original), BlobStore.hash($0.image)] })
+                try? removeUnreferencedBlobs(pages.flatMap { [BlobStore.hash($0.original), BlobStore.hash($0.image)] } + variants.compactMap { $0.map { BlobStore.hash($0.thumbnail) } })
                 throw error
             }
             return receipt
@@ -164,6 +171,14 @@ extension LedgerStore {
     public func receiptImage(id: EntityID, original: Bool = true, page: Int = 1) throws -> Data {
         guard let hash = try receiptHashes(id: id, original: original).dropFirst(page - 1).first else { throw CocoaError(.fileReadNoSuchFile) }
         return try blobs.data(hash)
+    }
+
+    public func receiptThumbnails(id: EntityID) throws -> [Data] {
+        let hashes = try writer.read { db in
+            try Optional<String>.fetchAll(db, sql: "SELECT thumbnailHash FROM receiptPage WHERE receiptId = ? ORDER BY page", arguments: [id])
+        }
+        guard !hashes.isEmpty, hashes.allSatisfy({ $0 != nil }) else { throw CocoaError(.fileReadNoSuchFile) }
+        return try hashes.compactMap { $0 }.map { try blobs.data($0) }
     }
 
     public func receiptImages(id: EntityID, original: Bool = true) throws -> [Data] {
@@ -178,9 +193,9 @@ extension LedgerStore {
     public func forgetReceiptFiles(id: EntityID) throws {
         try withFiles {
             let hashes = try writer.write { db in
-                let rows = try Row.fetchAll(db, sql: "SELECT imageHash, originalHash FROM receiptPage WHERE receiptId = ?", arguments: [id])
+                let rows = try Row.fetchAll(db, sql: "SELECT imageHash, originalHash, thumbnailHash FROM receiptPage WHERE receiptId = ?", arguments: [id])
                 try db.execute(sql: "DELETE FROM receiptPage WHERE receiptId = ?", arguments: [id])
-                return rows.flatMap { [$0["imageHash"] as String?, $0["originalHash"] as String?] }.compactMap { $0 }
+                return rows.flatMap { [$0["imageHash"] as String?, $0["originalHash"] as String?, $0["thumbnailHash"] as String?] }.compactMap { $0 }
             }
             try removeUnreferencedBlobs(hashes)
         }

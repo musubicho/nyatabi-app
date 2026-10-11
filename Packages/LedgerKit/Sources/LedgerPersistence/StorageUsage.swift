@@ -69,14 +69,18 @@ extension LedgerStore {
 
     public func receiptOriginals() throws -> [ReceiptOriginal] {
         try writer.read { db in
-            // A file shared by several receipts is counted once, on the earliest of them.
+            // A file shared by several receipts is counted once: on one whose expense still exists, then on the earliest.
             try Row.fetchAll(db, sql: """
-                SELECT r.id, r.createdAt, l.name, SUM(p.originalBytes) AS byteCount
-                FROM receiptPage p JOIN receipt r ON r.id = p.receiptId JOIN ledger l ON l.id = r.ledgerId
-                WHERE p.originalHash IS NOT NULL AND NOT EXISTS (
-                    SELECT 1 FROM receiptPage o JOIN receipt x ON x.id = o.receiptId
-                    WHERE o.originalHash = p.originalHash AND (x.createdAt, o.receiptId, o.page) < (r.createdAt, p.receiptId, p.page))
-                GROUP BY r.id ORDER BY r.createdAt DESC
+                WITH o AS (
+                    SELECT p.receiptId, p.page, p.originalHash, p.originalBytes, r.createdAt, r.ledgerId,
+                        EXISTS(SELECT 1 FROM expense e WHERE e.id = r.expenseId AND e.deletedAt IS NOT NULL) AS gone
+                    FROM receiptPage p JOIN receipt r ON r.id = p.receiptId WHERE p.originalHash IS NOT NULL)
+                SELECT o.receiptId AS id, o.createdAt, l.name, SUM(o.originalBytes) AS byteCount
+                FROM o JOIN ledger l ON l.id = o.ledgerId
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM o x WHERE x.originalHash = o.originalHash
+                        AND (x.gone, x.createdAt, x.receiptId, x.page) < (o.gone, o.createdAt, o.receiptId, o.page))
+                GROUP BY o.receiptId ORDER BY o.createdAt DESC
                 """)
         }.map { ReceiptOriginal(id: $0["id"], ledgerName: $0["name"], byteCount: $0["byteCount"], createdAt: $0["createdAt"]) }
     }

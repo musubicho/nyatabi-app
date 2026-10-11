@@ -52,3 +52,14 @@ private func longEdge(_ data: Data) throws -> Int {
     #expect(BackupArchive.allowedPath("Receipts/1/thumb-4.jpg"))
     #expect(!BackupArchive.allowedPath("Receipts/1/thumb-5.jpg"))
 }
+
+@Test func receiptThumbnailsSurviveABlobSweepAndGoWithTheirReceipt() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "冲绳", currency: "CNY", myName: "小雨")
+    let receipt = try store.saveReceipt(ledgerId: ledger.id, original: Data([1]), image: try jpeg(width: 900, height: 1600))
+    let thumbnail = try #require(try store.receiptThumbnails(id: receipt.id).first)
+    try store.sweepBlobs()
+    #expect(try store.receiptThumbnails(id: receipt.id) == [thumbnail])
+    try store.forgetReceiptFiles(id: receipt.id)
+    #expect(!store.blobs.exists(BlobStore.hash(thumbnail)))
+}

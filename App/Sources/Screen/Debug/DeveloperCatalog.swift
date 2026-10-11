@@ -6,7 +6,7 @@ import UIKit
 
 @MainActor
 enum DeveloperCatalog {
-    static let scrollScenarios = ["short-reply", "long-reply", "long-reply-usage", "streaming-reply", "card", "scrolled-card", "long-card", "dismiss-card", "memory-card"]
+    static let scrollScenarios = ["short-reply", "long-reply", "long-reply-usage", "streaming-reply", "card", "scrolled-card", "long-card", "dismiss-card", "memory-card", "photo-bubble"]
 
     // Release builds have no seed ledger, and the catalog must never read or write the user's database.
     static let sampleStore: LedgerStore = {
@@ -74,6 +74,10 @@ enum DeveloperCatalog {
             controller.present(CaptureCameraViewController(mode: scene.mode, limit: ReceiptPage.limit, sample: sample) { shots in
                 Toast.show("\(shots.count) captured")
             }, animated: true)
+            return true
+        }
+        if id.hasPrefix("open-media:") {
+            DebugMediaViewer.open(String(id.dropFirst("open-media:".count)), from: controller)
             return true
         }
         if id.hasPrefix("open-trip-view:") {
@@ -149,6 +153,7 @@ enum DeveloperCatalog {
         }
         guard let gallery = DebugGallery(rawValue: id) else { return nil }
         if gallery == .hero { return DebugHeroGalleryViewController() }
+        if gallery == .groupChat { return DebugGroupChatGalleryController() }
         let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: sampleStore)))
         controller.title = gallery.title
         return controller
@@ -224,6 +229,15 @@ struct DeveloperCatalogView: View {
                 }
                 .tint(.primary)
                 .accessibilityIdentifier("catalog-capture-camera")
+                Menu {
+                    ForEach(DebugMediaViewer.states, id: \.id) { state in
+                        Button(state.title) { onOpen("open-media:\(state.id)") }
+                    }
+                } label: {
+                    TileRow("Media Viewer", symbol: "photo.on.rectangle", color: .accentColor) { Text(verbatim: "\(DebugMediaViewer.states.count) states") }
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("catalog-media-viewer")
                 row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")
                 row("open-expense-detail", "ExpenseDetail", "doc.text", subtitle: "Sample expense with a receipt")
                 row("open-form-scan:filled", "Add Expense · Scanned", "doc.viewfinder", subtitle: "Reading, then filled from a sample receipt")

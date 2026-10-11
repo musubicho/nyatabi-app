@@ -114,6 +114,11 @@ public enum BackupArchive {
                     guard files["Blobs/\(image)"] != nil else { throw BackupError.invalid }
                     if let original { guard files["Blobs/\(original)"] != nil || value.omittedFiles.contains("Blobs/\(original)") else { throw BackupError.invalid } }
                 }
+                if value.migrations.contains("receipt-page-thumbnail-v1") {
+                    for thumbnail in try String.fetchAll(db, sql: "SELECT thumbnailHash FROM receiptPage WHERE thumbnailHash IS NOT NULL") {
+                        guard files["Blobs/\(thumbnail)"] != nil || value.omittedFiles.contains("Blobs/\(thumbnail)") else { throw BackupError.invalid }
+                    }
+                }
                 guard files.values.allSatisfy({ !$0.path.hasPrefix("Blobs/") || $0.path == "Blobs/\($0.sha256)" }) else { throw BackupError.invalid }
             } else {
                 for id in try EntityID.fetchAll(db, sql: "SELECT receiptId FROM receiptFile") {
@@ -182,8 +187,9 @@ public enum BackupArchive {
         if path == "ledger.sqlite" { return true }
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         if parts.count == 2, parts[0] == "Blobs" { return BlobStore.isHash(String(parts[1])) }
-        guard parts.count >= 2, EntityID(String(parts[1])) != nil,
-              !parts[1].isEmpty, parts[1].allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
+        guard parts.count >= 2 else { return false }
+        let name = parts[0] == "Attachments" && parts.count == 2 && parts[1].hasSuffix(".thumb") ? parts[1].dropLast(6) : parts[1]
+        guard !name.isEmpty, name.allSatisfy({ $0.isASCII && $0.isNumber }), EntityID(String(name)) != nil else { return false }
         return (parts.count == 2 && parts[0] == "Attachments") ||
             (parts.count == 3 && parts[0] == "Receipts" && ReceiptPage.fileNames.contains(String(parts[2])))
     }
@@ -290,13 +296,15 @@ extension LedgerStore {
                         let id: EntityID = row["id"], remote: Bool = row["remote"]
                         let path = "Attachments/\(id.description)"
                         try copy(attachmentDirectory.appendingPathComponent(id.description), path: path, optional: remote)
+                        let thumbnail = MessageImageFile.thumbnailURL(attachmentDirectory, id.description)
+                        if manager.fileExists(atPath: thumbnail.path) { try copy(thumbnail, path: "\(path).thumb", optional: false) }
                         let url = package.appendingPathComponent(path)
                         if manager.fileExists(atPath: url.path) {
                             guard try BackupArchive.size(url) == row["byteCount"] as Int64,
                                   try BackupArchive.digest(url) == row["sha256"] as String else { throw BackupError.missingFile(path) }
                         } else { missingCloud += 1 }
                     }
-                    for row in try Row.fetchAll(db, sql: "SELECT imageHash AS hash, 0 AS optional FROM receiptPage UNION SELECT originalHash, 1 FROM receiptPage WHERE originalHash IS NOT NULL ORDER BY optional") {
+                    for row in try Row.fetchAll(db, sql: "SELECT imageHash AS hash, 0 AS optional FROM receiptPage UNION SELECT originalHash, 1 FROM receiptPage WHERE originalHash IS NOT NULL UNION SELECT thumbnailHash, 1 FROM receiptPage WHERE thumbnailHash IS NOT NULL ORDER BY optional") {
                         let hash: String = row["hash"], path = "Blobs/\(hash)"
                         guard !manager.fileExists(atPath: package.appendingPathComponent(path).path) else { continue }
                         try copy(blobDirectory.appendingPathComponent(hash), path: path, optional: row["optional"])

@@ -16,6 +16,7 @@ final class DeviceRunner: AgentRunner {
     var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)?
     private let scope: ChatScope
     private let store: LedgerStore
+    private let access: LedgerAccess
     private let requestLocation: @MainActor @Sendable () async -> UserLocationContext
     private let report: (String) -> Void
     let cloud: CloudAgent?
@@ -32,13 +33,23 @@ final class DeviceRunner: AgentRunner {
     private var compacting = false
     private var reconnecting = false
     private var replyTask: ReplyBackgroundTask?
+    private var excludedLedgerIds: Set<String> = []
+
+    private func requireLedgerAccess() throws {
+        let ids = conversation.referenceConversationId != nil ? access.protectedIds : scope.ledger.map { Set([$0.id]) } ?? access.protectedIds
+        guard ids.isDisjoint(with: access.lockedIds) else {
+            throw LedgerAccessError.locked
+        }
+    }
 
     init(scope: ChatScope, defaultTargetId: EntityID?, store: LedgerStore, cloud: CloudAgent? = nil,
-         requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext, report: @escaping (String) -> Void) throws {
+         requestLocation: @escaping @MainActor @Sendable () async -> UserLocationContext, report: @escaping (String) -> Void,
+         access: LedgerAccess = .shared) throws {
         self.scope = scope
         self.cloud = cloud
         self.defaultTargetId = defaultTargetId
         self.store = store
+        self.access = access
         self.requestLocation = requestLocation
         self.report = report
         conversation = try store.openConversation(scope: scope.conversationScope)
@@ -73,6 +84,7 @@ final class DeviceRunner: AgentRunner {
     }
 
     func send(_ text: String, images: [AgentImage], places: [Candidate] = [], sources: [SharedSource] = []) throws -> EntityID {
+        try requireLedgerAccess()
         guard task == nil else { throw AgentStoreError.busy }
         let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
         run(prepared)
@@ -80,6 +92,7 @@ final class DeviceRunner: AgentRunner {
     }
 
     func retry(_ assistant: Message) throws {
+        try requireLedgerAccess()
         guard task == nil else { throw AgentStoreError.busy }
         if assistant.kind == .executionLocation, let runId = assistant.agentRunId {
             task = Task { [self] in
@@ -98,7 +111,7 @@ final class DeviceRunner: AgentRunner {
                         run(prepared, recover: true)
                     } else {
                         guard let cloud, try store.canHandOff(conversationId: conversation.id) else { throw RelayError.forbidden }
-                        let snapshot = try store.handOff(runId: runId)
+                        let snapshot = try store.handOff(runId: runId, excludingLedgerIds: Set(access.lockedIds.map(\.description)))
                         guard let paused = pausedRun else { throw AgentStoreError.staleRun }
                         try await cloud.handOff(run: paused, scope: harnessScope, snapshot: snapshot)
                         try Task.checkCancellation()
@@ -129,6 +142,7 @@ final class DeviceRunner: AgentRunner {
     }
 
     func restart(_ user: Message, text: String?, places: [Candidate]?) throws {
+        try requireLedgerAccess()
         guard task == nil else { throw AgentStoreError.busy }
         run(try store.restartTurn(conversationId: conversation.id, userMessageId: user.id, text: text, places: places))
     }
@@ -170,7 +184,7 @@ final class DeviceRunner: AgentRunner {
         await runtime?.cancel()
         await task?.value
         let snapshot: Data
-        do { snapshot = try store.handOff(runId: run.id) } catch {
+        do { snapshot = try store.handOff(runId: run.id, excludingLedgerIds: excludedLedgerIds) } catch {
             try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
             onChange?()
             return false
@@ -199,12 +213,15 @@ final class DeviceRunner: AgentRunner {
     }
 
     private func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
+        excludedLedgerIds = Set(access.lockedIds.map(\.description))
+        let excludedLedgerIds = self.excludedLedgerIds
         let runId = prepared.run.id
         currentRunId = runId
         currentRun = prepared.run
         stopReason = nil
-        replyTask = ReplyBackgroundTask.begin(title: scope.ledger?.name ?? String(localized: "Home chat")) { [weak self] in self?.stop() }
-        task = Task { [self, store, conversation, scope, requestLocation, cloud] in
+        let protected = scope.ledger.map { access.protectedIds.contains($0.id) } ?? !access.protectedIds.isEmpty
+        replyTask = ReplyBackgroundTask.begin(title: scope.ledger?.name ?? String(localized: "Home chat"), hidesDetails: protected) { [weak self] in self?.stop() }
+        task = Task { [self, store, conversation, scope, requestLocation, cloud, excludedLedgerIds] in
             await NetworkDiagnostics.$operationID.withValue(runId.description) {
                 let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
                 defer { AIPrivacy.shared.unregister(permission) }
@@ -217,10 +234,11 @@ final class DeviceRunner: AgentRunner {
                             if target == "location", method == "request" {
                                 return try JSONEncoder().encode(await requestLocation())
                             }
-                            if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId, ledgerId: scope.ledger?.id) {
+                            if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId,
+                                                                          ledgerId: scope.ledger?.id, excludingLedgerIds: excludedLedgerIds) {
                                 return answer
                             }
-                            return try store.harnessCall(target: target, method: method, arguments: arguments)
+                            return try store.harnessCall(target: target, method: method, arguments: arguments, excludingLedgerIds: excludedLedgerIds)
                         }
                     }
                     let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in

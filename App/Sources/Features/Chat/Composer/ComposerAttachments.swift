@@ -34,7 +34,7 @@ final class ComposerPhotoPicker {
     }
 
     var actions: [UIAction] {
-        let full = (composer?.attachmentCount ?? 0) >= ChatComposerView.attachmentLimit
+        let full = (composer?.attachmentCount ?? 0) >= (composer?.attachmentLimit ?? 0)
         return [
             UIAction(title: String(localized: "Photo"), image: MusubiIcon.uiImage(for: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick() },
         ]
@@ -43,7 +43,7 @@ final class ComposerPhotoPicker {
     private func pick() {
         guard let composer, let presenter = composer.presenter else { return }
         let pickedAt = Date()
-        let camera = CaptureCameraViewController(mode: .photo, limit: ChatComposerView.attachmentLimit - composer.attachmentCount) { [weak composer] shots in
+        let camera = CaptureCameraViewController(mode: .photo, limit: composer.attachmentLimit - composer.attachmentCount) { [weak composer] shots in
             for shot in shots { composer?.addAttachment(shot.image, capturedAt: shot.capturedAt ?? pickedAt) }
         }
         presenter.present(camera, animated: true)

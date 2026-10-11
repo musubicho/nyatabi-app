@@ -53,25 +53,29 @@ extension LedgerStore {
     }
 
     public func deleteExpense(id: EntityID) throws {
-        try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
-            expense.deletedAt = Date()
-            expense.updatedAt = Date()
-            expense.updatedBy = actorId
-            expense.version += 1
-            try expense.update(db)
-            try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [id.description])
-            try SyncLog.touch(db, .expense, id)
-        }
+        try syncWrite { try Self.softDeleteExpense($0, id: id, actorId: actorId) }
     }
 
     public func restoreExpense(id: EntityID) throws {
-        try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt != nil else { throw ExpenseStoreError.notFound }
-            let draft = try Self.storedDraft(db, expense)
-            expense.deletedAt = nil
-            try Self.replaceContents(db, &expense, draft, actorId: actorId)
-        }
+        try syncWrite { try Self.restoreExpense($0, id: id, actorId: actorId) }
+    }
+
+    static func softDeleteExpense(_ db: Database, id: EntityID, actorId: EntityID) throws {
+        guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+        expense.deletedAt = Date()
+        expense.updatedAt = Date()
+        expense.updatedBy = actorId
+        expense.version += 1
+        try expense.update(db)
+        try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [id.description])
+        try SyncLog.touch(db, .expense, id)
+    }
+
+    static func restoreExpense(_ db: Database, id: EntityID, actorId: EntityID) throws {
+        guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt != nil else { throw ExpenseStoreError.notFound }
+        let draft = try storedDraft(db, expense)
+        expense.deletedAt = nil
+        try replaceContents(db, &expense, draft, actorId: actorId)
     }
 
     @discardableResult
