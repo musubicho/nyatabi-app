@@ -18,7 +18,7 @@ public struct CloudLedgerRead: Sendable {
 }
 
 extension LedgerStore {
-    /// Value and dependency identities are captured in one GRDB snapshot.
+    // Value and dependency identities are captured in one GRDB snapshot.
     public func cloudLedgerRead(method: String, arguments: Data) throws -> CloudLedgerRead {
         let args = try JSONSerialization.jsonObject(with: arguments) as? [String] ?? []
         return try writer.read { db in

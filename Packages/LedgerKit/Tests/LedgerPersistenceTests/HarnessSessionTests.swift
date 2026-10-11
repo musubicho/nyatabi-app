@@ -6,7 +6,7 @@ import LedgerDomain
 import Network
 import Testing
 
-/// Serves scripted OpenAI-compatible SSE responses on loopback, one per request, and records request bodies.
+// Serves scripted OpenAI-compatible SSE responses on loopback, one per request, and records request bodies.
 final class ScriptedModelServer: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "scripted-model")

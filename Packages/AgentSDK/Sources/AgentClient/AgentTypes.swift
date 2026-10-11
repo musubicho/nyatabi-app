@@ -1,6 +1,6 @@
 import Foundation
 
-/// Structured tool arguments, schemas and details. Ordinary tools can use Codable instead.
+// Structured tool arguments, schemas and details. Ordinary tools can use Codable instead.
 public enum AgentValue: Codable, Sendable, Equatable {
     case object([String: AgentValue]), array([AgentValue]), string(String), number(Decimal), bool(Bool), null
 
@@ -41,7 +41,7 @@ public enum AgentError: Error, LocalizedError, Sendable {
     }
 }
 
-/// Throw only for a tool/domain rejection the model can act on. Other errors abort the run.
+// Throw only for a tool/domain rejection the model can act on. Other errors abort the run.
 public struct AgentToolError: Error, LocalizedError, Sendable {
     public let message: String
     public init(_ message: String) { self.message = message }
@@ -113,7 +113,7 @@ public enum AgentContent: Codable, Sendable, Equatable {
     }
 }
 
-/// Retains provider metadata and unknown fields when snapshots are round-tripped.
+// Retains provider metadata and unknown fields when snapshots are round-tripped.
 public struct AgentMessage: Codable, Sendable, Equatable {
     public enum Role: String, Sendable { case user, assistant, toolResult }
     public enum Completion: String, Sendable { case stop, toolUse, length, error, aborted }
@@ -129,7 +129,7 @@ public struct AgentMessage: Codable, Sendable, Equatable {
         guard case .array(let blocks) = value["content"] else { return [] }
         return blocks.filter { $0["type"]?.string == "toolCall" }.compactMap { try? $0.decode(ToolCall.self) }
     }
-    public var role: Role { Role(rawValue: value["role"]!.string!)! }
+    public var role: Role { value["role"]?.string.flatMap(Role.init(rawValue:)) ?? .user }
     public var text: String {
         if let text = value["content"]?.string { return text }
         guard case .array(let blocks) = value["content"] else { return "" }
@@ -277,7 +277,7 @@ public struct AgentTurnContext: Codable, Sendable {
 public struct AgentTurnUpdate: Codable, Sendable {
     public var systemPrompt: String?
     public var messages: [AgentMessage]?
-    /// Provider changes remain restricted to the session's configured origin and API.
+    // Provider changes remain restricted to the session's configured origin and API.
     public var model: AgentModel?
     public var thinkingLevel: AgentThinkingLevel?
     public init(systemPrompt: String? = nil, messages: [AgentMessage]? = nil, model: AgentModel? = nil,
@@ -286,8 +286,8 @@ public struct AgentTurnUpdate: Codable, Sendable {
     }
 }
 
-/// Compose hooks in registration order. Block/stop short-circuit; transforms feed the next hook.
-/// Errors fail the run; Swift Task cancellation follows the active agent run.
+// Compose hooks in registration order. Block/stop short-circuit; transforms feed the next hook.
+// Errors fail the run; Swift Task cancellation follows the active agent run.
 public struct AgentHooks: Sendable {
     public var transformContext: (@Sendable (AgentContext) async throws -> [AgentMessage])?
     public var beforeToolCall: (@Sendable (AgentBeforeToolContext) async throws -> AgentToolDecision)?

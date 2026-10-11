@@ -24,7 +24,8 @@ extension MediaViewerController {
         counter.textColor = UIColor(white: 0.71, alpha: 1)
         counter.textAlignment = .center
         counter.accessibilityIdentifier = "media-viewer-page"
-        for item in [close, more, header.view!, caption, strip, counter] { view.addSubview(item) }
+        let chrome: [UIView] = [close, more, header.view, caption, strip, counter]
+        for item in chrome { view.addSubview(item) }
         header.didMove(toParent: self)
         if let primaryAction {
             var configuration = UIButton.Configuration.prominentGlass()

@@ -49,7 +49,8 @@ enum AppServices {
     // Group messages are owned by the server, so this cache lives outside the backup dataset and is never restored.
     static let groupStore: GroupStore = {
         let file = dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/group.sqlite" : "group.sqlite")
-        return (try? GroupStore.onDisk(at: file)) ?? (try! GroupStore.inMemory())
+        if let store = try? GroupStore.onDisk(at: file) { return store }
+        do { return try GroupStore.inMemory() } catch { fatalError("in-memory group store unavailable: \(error)") }
     }()
     static let groupDrafts = dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/GroupDrafts" : "GroupDrafts")
     static let groupImages = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "GroupImages")
@@ -86,7 +87,7 @@ enum AppServices {
         } catch {
             // Keep unreadable files untouched and expose only the backup recovery screen.
             recovery.withLock { $0 = true }
-            return try! LedgerStore.inMemory(actorId: actorId)
+            do { return try LedgerStore.inMemory(actorId: actorId) } catch { fatalError("in-memory ledger store unavailable: \(error)") }
         }
     }
 

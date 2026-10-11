@@ -74,7 +74,7 @@ public struct UsageReply: Hashable, Sendable {
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(row)
         }
-        return order.map { UsageReply(rows: groups[$0]!) }
+        return order.compactMap { key in groups[key].map { UsageReply(rows: $0) } }
     }
 }
 

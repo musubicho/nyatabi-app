@@ -12,13 +12,13 @@ public struct LedgerMonth: Hashable, Comparable, Sendable {
 
     public init(_ date: Date, in zone: TimeZone) {
         let parts = Self.calendar(zone).dateComponents([.year, .month], from: date)
-        self.init(year: parts.year!, month: parts.month!)
+        self.init(year: parts.year ?? 1970, month: parts.month ?? 1)
     }
 
     public func range(in zone: TimeZone) -> Range<Date> {
         let calendar = Self.calendar(zone)
-        let start = calendar.date(from: DateComponents(year: year, month: month, day: 1))!
-        return start..<calendar.date(byAdding: .month, value: 1, to: start)!
+        let start = calendar.date(from: DateComponents(year: year, month: month, day: 1)) ?? .distantPast
+        return start..<(calendar.date(byAdding: .month, value: 1, to: start) ?? start)
     }
 
     public func adding(_ months: Int) -> LedgerMonth {
@@ -30,7 +30,7 @@ public struct LedgerMonth: Hashable, Comparable, Sendable {
         let current = LedgerMonth(now, in: zone)
         let calendar = Self.calendar(zone)
         if self > current { return 0 }
-        if self < current { return calendar.range(of: .day, in: .month, for: range(in: zone).lowerBound)!.count }
+        if self < current { return calendar.range(of: .day, in: .month, for: range(in: zone).lowerBound)?.count ?? 0 }
         return calendar.component(.day, from: now)
     }
 

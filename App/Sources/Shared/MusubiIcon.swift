@@ -20,123 +20,122 @@ struct MusubiIcon: View {
         }
     }
 
-    static func assetName(for symbol: String) -> String? {
-        switch symbol {
-        case "book.closed": "musubi-ledger"
-        case "mappin", "mappin.and.ellipse": "musubi-pin"
-        case "airplane": "musubi-plane"
-        case "tram.fill": "musubi-train"
-        case "bed.double", "bed.double.fill": "musubi-lodging"
-        case "person.2.wave.2": "musubi-nearby"
-        case "person.badge.plus": "musubi-invite"
-        case "sparkles": "musubi-sparkle"
-        case "pencil": "musubi-edit"
-        case "yensign": "musubi-wallet"
-        case "camera.fill", "doc.text.image": "musubi-receipt"
-        case "internaldrive": "musubi-storage"
-        case "photo": "musubi-photo"
-        case "cylinder.split.1x2": "musubi-database"
-        case "icloud": "musubi-cloud"
-        case "icloud.and.arrow.up": "musubi-backup"
-        case "fork.knife": "musubi-ramen"
-        case "cup.and.saucer.fill": "musubi-matcha"
-        case "cart.fill": "musubi-onigiri"
-        case "gift", "gift.fill": "musubi-gift"
-        case "viewfinder": "musubi-scan"
-        case "tablecells": "musubi-sheet"
-        case "clock": "musubi-clock"
-        case "wineglass.fill": "musubi-sake"
-        case "birthday.cake.fill": "musubi-pudding"
-        case "takeoutbag.and.cup.and.straw.fill": "musubi-takeout"
-        case "basket.fill": "musubi-groceries"
-        case "bubbles.and.sparkles.fill": "musubi-tissue"
-        case "car.fill": "musubi-taxi"
-        case "fuelpump.fill": "musubi-drive"
-        case "person.text.rectangle.fill": "musubi-passport"
-        case "bag.fill": "musubi-shopping"
-        case "gamecontroller.fill": "musubi-entertainment"
-        case "cross.case.fill": "musubi-medicine"
-        case "simcard.fill": "musubi-sim"
-        case "repeat.circle.fill": "musubi-subscription"
-        case "house.fill": "musubi-rent"
-        case "bolt.fill": "musubi-utilities"
-        case "tag.fill": "musubi-other"
-        case "bus.fill": "musubi-bus"
-        case "building.columns.fill": "musubi-sight"
-        case "creditcard.fill": "musubi-topup"
-        case "arrow.left.arrow.right": "musubi-transfer"
-        case "bookmark": "musubi-memory"
-        case "cpu": "musubi-model"
-        case "hand.raised": "musubi-privacy"
-        case "globe": "musubi-language"
-        case "info.circle": "musubi-info"
-        case "hammer": "musubi-developer"
-        case "testtube.2": "musubi-experiments"
-        case "suitcase", "suitcase.fill": "musubi-suitcase"
-        case "square.and.arrow.up": "musubi-share"
-        case "folder": "musubi-folder"
-        case "chart.pie": "musubi-stats"
-        case "map": "musubi-map"
-        case "gearshape": "musubi-settings"
-        case "checkmark.seal": "musubi-seal"
-        case "trash": "musubi-trash"
-        case "arrow.uturn.backward": "musubi-undo"
-        case "camera": "musubi-camera"
-        case "bubble.left.and.bubble.right", "bubble.left.and.text.bubble.right", "bubble.left.fill": "musubi-chats"
-        case "line.3.horizontal.decrease.circle": "musubi-filter"
-        case "xmark.circle": "musubi-clear"
-        case "ellipsis": "musubi-more"
-        case "eye.slash": "musubi-hide"
-        case "text.alignleft": "musubi-note"
-        case "magnifyingglass": "musubi-search"
-        case "arrow.2.squarepath": "musubi-swap"
-        case "calendar": "musubi-calendar"
-        case "calendar.badge.clock": "musubi-reschedule"
-        case "calendar.badge.plus": "musubi-schedule"
-        case "clock.arrow.circlepath": "musubi-later"
-        case "star", "star.fill": "musubi-want"
-        case "arrow.triangle.turn.up.right.diamond", "arrow.triangle.turn.up.right.diamond.fill": "musubi-directions"
-        case "list.bullet": "musubi-list"
-        case "arrow.clockwise": "musubi-refresh"
-        case "square.3.layers.3d": "musubi-layers"
-        case "arrow.up.left.and.arrow.down.right": "musubi-fit"
-        case "figure.walk": "musubi-walk"
-        case "location", "location.fill": "musubi-locate"
-        case "gauge.with.dots.needle.33percent": "musubi-usage"
-        case "doc.on.doc": "musubi-copy"
-        case "bookmark.slash": "musubi-forget"
-        case "person.fill": "musubi-profile"
-        case "iphone": "musubi-device"
-        case "link": "musubi-link"
-        case "rectangle.portrait.and.arrow.right": "musubi-sign-out"
-        case "person.crop.circle.badge.xmark": "musubi-delete-account"
-        case "doc.viewfinder", "doc.text.viewfinder": "musubi-scan"
-        case "photo.on.rectangle": "musubi-photo"
-        case "mappin.circle.fill": "musubi-pin"
-        case "receipt": "musubi-receipt"
-        case "ticket", "ticket.fill": "musubi-ticket"
-        case "bookmark.fill": "musubi-memory"
-        case "square.and.pencil": "musubi-edit"
-        case "person.2.fill": "musubi-guest"
-        case "doc.text": "musubi-ledger"
-        case "point.bottomleft.forward.to.point.topright.scurvepath": "musubi-footprint"
-        case "house": "musubi-home"
-        case "battery.75percent": "musubi-battery"
-        case "calendar.day.timeline.left": "musubi-timeline"
-        case "record.circle": "musubi-record"
-        case "location.slash": "musubi-location-off"
-        case "clock.badge.exclamationmark": "musubi-overlap"
-        case "film": "musubi-film"
-        case "scribble.variable": "musubi-line-style"
-        case "curlybraces": "musubi-code"
-        case "globe.asia.australia": "musubi-earth"
-        case "selection.pin.in.out": "musubi-select-text"
-        case "square.and.arrow.down": "musubi-download"
-        case "checkmark.circle": "musubi-done"
-        case "doc.questionmark": "musubi-failed"
-        default: nil
-        }
-    }
+    private static let assetNames: [String: String] = [
+        "book.closed": "musubi-ledger",
+        "mappin": "musubi-pin", "mappin.and.ellipse": "musubi-pin",
+        "airplane": "musubi-plane",
+        "tram.fill": "musubi-train",
+        "bed.double": "musubi-lodging", "bed.double.fill": "musubi-lodging",
+        "person.2.wave.2": "musubi-nearby",
+        "person.badge.plus": "musubi-invite",
+        "sparkles": "musubi-sparkle",
+        "pencil": "musubi-edit",
+        "yensign": "musubi-wallet",
+        "camera.fill": "musubi-receipt", "doc.text.image": "musubi-receipt",
+        "internaldrive": "musubi-storage",
+        "photo": "musubi-photo",
+        "cylinder.split.1x2": "musubi-database",
+        "icloud": "musubi-cloud",
+        "icloud.and.arrow.up": "musubi-backup",
+        "fork.knife": "musubi-ramen",
+        "cup.and.saucer.fill": "musubi-matcha",
+        "cart.fill": "musubi-onigiri",
+        "gift": "musubi-gift", "gift.fill": "musubi-gift",
+        "viewfinder": "musubi-scan",
+        "tablecells": "musubi-sheet",
+        "clock": "musubi-clock",
+        "wineglass.fill": "musubi-sake",
+        "birthday.cake.fill": "musubi-pudding",
+        "takeoutbag.and.cup.and.straw.fill": "musubi-takeout",
+        "basket.fill": "musubi-groceries",
+        "bubbles.and.sparkles.fill": "musubi-tissue",
+        "car.fill": "musubi-taxi",
+        "fuelpump.fill": "musubi-drive",
+        "person.text.rectangle.fill": "musubi-passport",
+        "bag.fill": "musubi-shopping",
+        "gamecontroller.fill": "musubi-entertainment",
+        "cross.case.fill": "musubi-medicine",
+        "simcard.fill": "musubi-sim",
+        "repeat.circle.fill": "musubi-subscription",
+        "house.fill": "musubi-rent",
+        "bolt.fill": "musubi-utilities",
+        "tag.fill": "musubi-other",
+        "bus.fill": "musubi-bus",
+        "building.columns.fill": "musubi-sight",
+        "creditcard.fill": "musubi-topup",
+        "arrow.left.arrow.right": "musubi-transfer",
+        "bookmark": "musubi-memory",
+        "cpu": "musubi-model",
+        "hand.raised": "musubi-privacy",
+        "globe": "musubi-language",
+        "info.circle": "musubi-info",
+        "hammer": "musubi-developer",
+        "testtube.2": "musubi-experiments",
+        "suitcase": "musubi-suitcase", "suitcase.fill": "musubi-suitcase",
+        "square.and.arrow.up": "musubi-share",
+        "folder": "musubi-folder",
+        "chart.pie": "musubi-stats",
+        "map": "musubi-map",
+        "gearshape": "musubi-settings",
+        "checkmark.seal": "musubi-seal",
+        "trash": "musubi-trash",
+        "arrow.uturn.backward": "musubi-undo",
+        "camera": "musubi-camera",
+        "bubble.left.and.bubble.right": "musubi-chats", "bubble.left.and.text.bubble.right": "musubi-chats", "bubble.left.fill": "musubi-chats",
+        "line.3.horizontal.decrease.circle": "musubi-filter",
+        "xmark.circle": "musubi-clear",
+        "ellipsis": "musubi-more",
+        "eye.slash": "musubi-hide",
+        "text.alignleft": "musubi-note",
+        "magnifyingglass": "musubi-search",
+        "arrow.2.squarepath": "musubi-swap",
+        "calendar": "musubi-calendar",
+        "calendar.badge.clock": "musubi-reschedule",
+        "calendar.badge.plus": "musubi-schedule",
+        "clock.arrow.circlepath": "musubi-later",
+        "star": "musubi-want", "star.fill": "musubi-want",
+        "arrow.triangle.turn.up.right.diamond": "musubi-directions", "arrow.triangle.turn.up.right.diamond.fill": "musubi-directions",
+        "list.bullet": "musubi-list",
+        "arrow.clockwise": "musubi-refresh",
+        "square.3.layers.3d": "musubi-layers",
+        "arrow.up.left.and.arrow.down.right": "musubi-fit",
+        "figure.walk": "musubi-walk",
+        "location": "musubi-locate", "location.fill": "musubi-locate",
+        "gauge.with.dots.needle.33percent": "musubi-usage",
+        "doc.on.doc": "musubi-copy",
+        "bookmark.slash": "musubi-forget",
+        "person.fill": "musubi-profile",
+        "iphone": "musubi-device",
+        "link": "musubi-link",
+        "rectangle.portrait.and.arrow.right": "musubi-sign-out",
+        "person.crop.circle.badge.xmark": "musubi-delete-account",
+        "doc.viewfinder": "musubi-scan", "doc.text.viewfinder": "musubi-scan",
+        "photo.on.rectangle": "musubi-photo",
+        "mappin.circle.fill": "musubi-pin",
+        "receipt": "musubi-receipt",
+        "ticket": "musubi-ticket", "ticket.fill": "musubi-ticket",
+        "bookmark.fill": "musubi-memory",
+        "square.and.pencil": "musubi-edit",
+        "person.2.fill": "musubi-guest",
+        "doc.text": "musubi-ledger",
+        "point.bottomleft.forward.to.point.topright.scurvepath": "musubi-footprint",
+        "house": "musubi-home",
+        "battery.75percent": "musubi-battery",
+        "calendar.day.timeline.left": "musubi-timeline",
+        "record.circle": "musubi-record",
+        "location.slash": "musubi-location-off",
+        "clock.badge.exclamationmark": "musubi-overlap",
+        "film": "musubi-film",
+        "scribble.variable": "musubi-line-style",
+        "curlybraces": "musubi-code",
+        "globe.asia.australia": "musubi-earth",
+        "selection.pin.in.out": "musubi-select-text",
+        "square.and.arrow.down": "musubi-download",
+        "checkmark.circle": "musubi-done",
+        "doc.questionmark": "musubi-failed",
+    ]
+
+    static func assetName(for symbol: String) -> String? { assetNames[symbol] }
 
     static func uiImage(for symbol: String) -> UIImage? {
         guard let name = assetName(for: symbol) else { return UIImage(systemName: symbol) }

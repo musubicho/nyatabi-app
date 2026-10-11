@@ -1,6 +1,6 @@
 import Foundation
 
-/// A Swift agent session. Transport, script loading and provider message encoding stay internal.
+// A Swift agent session. Transport, script loading and provider message encoding stay internal.
 public actor AgentSession {
     private let configuration: AgentConfiguration
     private let tools: [AgentTool]
@@ -39,7 +39,7 @@ public actor AgentSession {
     public func prompt(_ text: String, runID: String = UUID().uuidString) async throws -> AgentRunResult {
         try await prompt(AgentInput(content: [.text(text)]), runID: runID)
     }
-    /// Resume a host-reconciled transcript ending in user input or a completed tool result.
+    // Resume a host-reconciled transcript ending in user input or a completed tool result.
     public func `continue`(runID: String = UUID().uuidString) async throws -> AgentRunResult {
         guard let last = entries.last, last.message.role == .user || last.message.role == .toolResult else {
             throw AgentError.invalidConfiguration("Continuation requires pending user input or reconciled tool results")
@@ -57,7 +57,8 @@ public actor AgentSession {
         activeRun = id
         defer { activeRun = nil }
         do {
-            if runtime == nil {
+            let active: PiAgentRuntime
+            if let runtime { active = runtime } else {
                 let enabled = [
                     ("transformContext", hooks.contains { $0.transformContext != nil }),
                     ("beforeToolCall", hooks.contains { $0.beforeToolCall != nil }),
@@ -69,12 +70,13 @@ public actor AgentSession {
                     model: configuration.model, apiKey: configuration.apiKey, history: entries,
                     tools: tools.map { ToolWire(name: $0.name, label: $0.label, description: $0.description, parameters: $0.parameters) },
                     timeoutMs: configuration.timeoutMilliseconds, toolExecution: configuration.toolExecution, hooks: enabled)
-                runtime = try PiAgentRuntime(configurationJSON: BridgeCodec.encode(wire), scriptURL: scriptURL) { [weak self] operation, payload in
+                active = try PiAgentRuntime(configurationJSON: BridgeCodec.encode(wire), scriptURL: scriptURL) { [weak self] operation, payload in
                     guard let self else { throw CancellationError() }
                     return try await self.handle(operation, payload)
                 }
+                runtime = active
             }
-            let result = try await runtime!.run(id: id, inputJSON: input.map { try BridgeCodec.encode($0) })
+            let result = try await active.run(id: id, inputJSON: input.map { try BridgeCodec.encode($0) })
             return try BridgeCodec.decode(ResultWire.self, result).result
         } catch is CancellationError { throw CancellationError() }
         catch let error as AgentError { throw error }

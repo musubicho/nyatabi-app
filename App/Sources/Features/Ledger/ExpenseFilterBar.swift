@@ -158,14 +158,14 @@ final class ExpenseFilterBar: UIView {
         let memberCount = filter.payers.count + filter.consumers.count
         let memberTitle = switch (filter.payers.count, filter.consumers.count) {
         case (0, 0): String(localized: "Members")
-        case (1, 0): String(localized: "Paid by \(names[filter.payers.first!] ?? "")")
-        case (0, 1): String(localized: "Shared by \(names[filter.consumers.first!] ?? "")")
+        case (1, 0): String(localized: "Paid by \(filter.payers.first.flatMap { names[$0] } ?? "")")
+        case (0, 1): String(localized: "Shared by \(filter.consumers.first.flatMap { names[$0] } ?? "")")
         default: String(localized: "Members · \(memberCount)")
         }
         style(memberChip, title: memberTitle, active: memberCount > 0, menu: true)
         memberChip.menu = memberMenu()
 
-        let categoryTitle = filter.categories.count == 1 ? Self.categoryName(filter.categories.first!) : filter.categories.isEmpty ? String(localized: "Category") : String(localized: "Category · \(filter.categories.count)")
+        let categoryTitle = filter.categories.count == 1 ? filter.categories.first.map(Self.categoryName) ?? "" : filter.categories.isEmpty ? String(localized: "Category") : String(localized: "Category · \(filter.categories.count)")
         style(categoryChip, title: categoryTitle, active: !filter.categories.isEmpty, menu: true)
         categoryChip.menu = categoryMenu()
 

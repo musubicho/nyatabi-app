@@ -1,11 +1,18 @@
 #!/bin/sh
 staged=$(git diff --cached --name-only --diff-filter=ACM -- '*.xcstrings')
-[ -n "$staged" ] || exit 0
-for path in $staged; do
-  if ! git diff --quiet -- "$path"; then
-    echo "pre-commit: $path has unstaged changes; stage or stash them, then commit again" >&2
-    exit 1
-  fi
-done
-python3 scripts/normalize-xcstrings.py $staged || exit 1
-git add -- $staged
+if [ -n "$staged" ]; then
+  for path in $staged; do
+    if ! git diff --quiet -- "$path"; then
+      echo "pre-commit: $path has unstaged changes; stage or stash them, then commit again" >&2
+      exit 1
+    fi
+  done
+  python3 scripts/normalize-xcstrings.py $staged || exit 1
+  git add -- $staged
+fi
+
+if ! git diff --cached --quiet --diff-filter=ACM -- 'App/*.swift' 'Packages/*.swift'; then
+  command -v swiftlint >/dev/null 2>&1 || { echo "pre-commit: swiftlint not found; brew install swiftlint" >&2; exit 1; }
+  git diff --cached --name-only -z --diff-filter=ACM -- 'App/*.swift' 'Packages/*.swift' \
+    | xargs -0 swiftlint lint --quiet --force-exclude --baseline .swiftlint-baseline.json >&2 || exit 1
+fi

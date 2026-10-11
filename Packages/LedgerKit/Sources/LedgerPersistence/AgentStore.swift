@@ -29,7 +29,7 @@ public struct AgentTranscriptEntry: Codable, FetchableRecord, PersistableRecord,
 public struct PreparedAgentRun: Sendable {
     public let run: AgentRunRecord
     public let historyJSON: String
-    /// nil means continue from the restored user/toolResult tail, without adding another user input.
+    // nil means continue from the restored user/toolResult tail, without adding another user input.
     public let inputJSON: String?
 }
 
@@ -156,7 +156,7 @@ extension LedgerStore {
         try writer.read { try Self.transcript($0, conversationId) }
     }
 
-    /// Complete pi messages only. UI partial text is stored separately and never used to execute tools.
+    // Complete pi messages only. UI partial text is stored separately and never used to execute tools.
     public func checkpointAgentMessage(conversationId: EntityID, runId: EntityID, id: String, payload: String) throws {
         let object = try AgentJSON.message(payload)
         let canonical = try AgentJSON.encode(AgentJSON.imageReferences(object))
@@ -168,12 +168,10 @@ extension LedgerStore {
                 return
             }
             guard !id.isEmpty, id.hasPrefix(runId.description + ":") else { throw AgentStoreError.invalidMessage }
-            let role = object["role"] as! String
-            guard role != "user" else { throw AgentStoreError.invalidMessage } // user was committed by beginAgentRun
+            guard let role = object["role"] as? String, role != "user" else { throw AgentStoreError.invalidMessage } // user was committed by beginAgentRun
             var sourceId: String?
             if role == "toolResult" {
-                let callId = object["toolCallId"] as! String
-                guard let source = try entries.reversed().first(where: { entry in
+                guard let callId = object["toolCallId"] as? String, let source = try entries.reversed().first(where: { entry in
                     try AgentJSON.calls(entry.payload).contains(where: { $0.id == callId })
                 }), let call = try AgentJSON.calls(source.payload).first(where: { $0.id == callId }),
                       call.name == object["toolName"] as? String else { throw AgentStoreError.invalidMessage }
@@ -251,8 +249,8 @@ extension LedgerStore {
         try projectText(db, run, id: run.id.description + ":failure", text: "", status: .failed, error: error)
     }
 
-    /// Explicit retry only. Pending tool calls are recovered by the harness under the new run; nothing is repeated here.
-    /// nil means the final assistant message was already committed; only the terminal run status needed repair.
+    // Explicit retry only. Pending tool calls are recovered by the harness under the new run; nothing is repeated here.
+    // nil means the final assistant message was already committed; only the terminal run status needed repair.
     public func resumeAgentRun(runId: EntityID) throws -> PreparedAgentRun? {
         try writer.write { db in
             guard let previous = try AgentRunRecord.fetchOne(db, key: runId.description),
@@ -305,8 +303,8 @@ extension LedgerStore {
         })
     }
 
-    /// Legacy snapshot callers may request a text stand-in. ContextPipeline always
-    /// materializes images before sealing a request and preserves them thereafter.
+    // Legacy snapshot callers may request a text stand-in. ContextPipeline always
+    // materializes images before sealing a request and preserves them thereafter.
     static func modelMessage(_ db: Database, _ directory: URL, _ message: [String: Any], inlineImages: Bool) throws -> [String: Any] {
         guard message["role"] as? String == "user", let blocks = message["content"] as? [[String: Any]] else { return message }
         var result = message
@@ -321,7 +319,7 @@ extension LedgerStore {
     }
 
     static func insertTranscript(_ db: Database, _ conversationId: EntityID, id: String, runId: EntityID?, source: String? = nil, payload: String) throws {
-        let sequence = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) + 1 FROM agentTranscript WHERE conversationId = ?", arguments: [conversationId.description])!
+        let sequence = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) + 1 FROM agentTranscript WHERE conversationId = ?", arguments: [conversationId.description]) ?? 1
         try AgentTranscriptEntry(conversationId: conversationId, id: id, sequence: sequence, runId: runId, sourceMessageId: source, payload: payload).insert(db)
     }
 

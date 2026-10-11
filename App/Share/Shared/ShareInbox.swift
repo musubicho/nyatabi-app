@@ -97,7 +97,8 @@ enum ShareInbox {
     static let itemFile = "item.json"
 
     static func openURL(_ id: UUID) -> URL {
-        URL(string: "nyatabi://share/\(id.uuidString)")!
+        guard let url = URL(string: "nyatabi://share/\(id.uuidString)") else { preconditionFailure("invalid share URL for \(id)") }
+        return url
     }
 
     static func readLedgers() -> Ledgers? {

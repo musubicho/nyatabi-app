@@ -52,10 +52,11 @@ public actor AgentRelayChannel: ModelRelayChannel {
             }
             let appended = Array(messages[(base?.count ?? 0)...])
             request["context"] = base == nil ? context.merging(["messages": appended]) { $1 } : ["messages": appended]
-            var frame: [String: Any] = ["type": "agent.model", "streamId": UUID().uuidString.lowercased(), "head": chain[messages.count], "request": request]
+            let streamId = UUID().uuidString.lowercased()
+            var frame: [String: Any] = ["type": "agent.model", "streamId": streamId, "head": chain[messages.count], "request": request]
             if let base { frame["base"] = ["count": base.count, "digest": base.head] }
             if turn { held[conversation] = Held(epoch: epoch, count: messages.count, head: chain[messages.count]) }
-            let (status, response) = try await send(frame, delta: base != nil, messages: messages.count - (base?.count ?? 0))
+            let (status, response) = try await send(frame, streamId: streamId, delta: base != nil, messages: messages.count - (base?.count ?? 0))
             guard let status else { return ModelRelayResponse(status: 200, chunks: response) }
             if turn { held[conversation] = nil }
             let body = try await Self.collect(response)
@@ -72,8 +73,7 @@ public actor AgentRelayChannel: ModelRelayChannel {
         }
     }
 
-    private func send(_ frame: [String: Any], delta: Bool, messages: Int) async throws -> (Int?, AsyncThrowingStream<Data, Error>) {
-        let streamId = frame["streamId"] as! String
+    private func send(_ frame: [String: Any], streamId: String, delta: Bool, messages: Int) async throws -> (Int?, AsyncThrowingStream<Data, Error>) {
         let text = String(decoding: try JSONSerialization.data(withJSONObject: frame), as: UTF8.self)
         guard text.utf8.count <= Self.maxFrameBytes else { throw URLError(.dataLengthExceedsMaximum) }
         let engine = engine
@@ -139,7 +139,7 @@ public actor AgentRelayChannel: ModelRelayChannel {
         let pending = photos.keys.filter { !uploaded.contains($0) }.sorted()
         guard !pending.isEmpty else { return }
         let missing = try await transport { try await self.client.missingChatBlobs(pending) }
-        for sha in missing.sorted() { try await put(sha, photos[sha]!) }
+        for sha in missing.sorted() { if let photo = photos[sha] { try await put(sha, photo) } }
         uploaded.formUnion(pending)
     }
 

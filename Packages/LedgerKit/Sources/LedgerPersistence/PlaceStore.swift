@@ -126,33 +126,7 @@ extension LedgerStore {
     }
 
     public static func fetchMapPins(_ db: Database, ledgerId: EntityID) throws -> [MapPin] {
-        struct Row: Decodable, FetchableRecord {
-            var placeId: EntityID
-            var name: String
-            var branch: String?
-            var address: String?
-            var phone: String?
-            var placeCategory: String?
-            var latitude: Double
-            var longitude: Double
-            var provider: String
-            var providerId: String?
-            var createdAt: Date
-            var updatedAt: Date
-            var expenseId: EntityID
-            var merchant: String
-            var occurredAt: Date
-            var timeZone: String
-            var currency: String
-            var expenseCategory: String?
-            var totalMinor: Int64
-            var payerNames: String
-            var payerParticipantIds: String
-            var consumerCount: Int
-            var presentCount: Int
-            var consumerNames: String
-        }
-        let rows = try Row.fetchAll(db, sql: """
+        let rows = try MapPinRow.fetchAll(db, sql: """
                 SELECT COALESCE(p.id, e.id) AS placeId, COALESCE(p.name, '已记录位置') AS name,
                   p.branch, p.address, p.phone, p.category AS placeCategory,
                   COALESCE(p.latitude, e.latitude) AS latitude, COALESCE(p.longitude, e.longitude) AS longitude,
@@ -199,7 +173,8 @@ extension LedgerStore {
             }
         }
 
-        return order.map { id in
+        return order.compactMap { id -> MapPin? in
+            guard let place = places[id] else { return nil }
             let expenses = expensesByPlace[id] ?? []
             let dominantCategory = categoryCounts[id]?.max { $0.value < $1.value }?.key
             var total: Money?
@@ -218,11 +193,38 @@ extension LedgerStore {
                 }
                 if allRated { total = Money(minor: totalMinor, currency: settlementCurrency) }
             }
-            return MapPin(place: places[id]!, expenseCount: expenses.count, expenses: expenses, dominantCategory: dominantCategory, total: total)
+            return MapPin(place: place, expenseCount: expenses.count, expenses: expenses, dominantCategory: dominantCategory, total: total)
         }
     }
 
     public func observeMapPins(ledgerId: EntityID) -> ValueObservation<ValueReducers.Fetch<[MapPin]>> {
         ValueObservation.tracking { try Self.fetchMapPins($0, ledgerId: ledgerId) }
     }
+}
+
+private struct MapPinRow: Decodable, FetchableRecord {
+    var placeId: EntityID
+    var name: String
+    var branch: String?
+    var address: String?
+    var phone: String?
+    var placeCategory: String?
+    var latitude: Double
+    var longitude: Double
+    var provider: String
+    var providerId: String?
+    var createdAt: Date
+    var updatedAt: Date
+    var expenseId: EntityID
+    var merchant: String
+    var occurredAt: Date
+    var timeZone: String
+    var currency: String
+    var expenseCategory: String?
+    var totalMinor: Int64
+    var payerNames: String
+    var payerParticipantIds: String
+    var consumerCount: Int
+    var presentCount: Int
+    var consumerNames: String
 }

@@ -1,0 +1,178 @@
+extension Migrations {
+    static let baselineSchema = """
+        CREATE TABLE ledger (id INTEGER PRIMARY KEY NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, defaultCurrency TEXT NOT NULL, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, deletedAt DATETIME, version INTEGER NOT NULL, createdBy INTEGER NOT NULL, updatedBy INTEGER NOT NULL, settlementCurrency TEXT NOT NULL DEFAULT '', archivedAt DATETIME, note TEXT, startsOn TEXT, endsOn TEXT);
+        CREATE TABLE participant (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE RESTRICT, name TEXT NOT NULL, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, deletedAt DATETIME, version INTEGER NOT NULL, createdBy INTEGER NOT NULL, updatedBy INTEGER NOT NULL);
+        CREATE INDEX participant_on_ledgerId ON participant(ledgerId);
+        CREATE TABLE member (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE RESTRICT, participantId INTEGER NOT NULL REFERENCES participant(id) ON DELETE RESTRICT, actorId INTEGER NOT NULL, role TEXT NOT NULL, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, deletedAt DATETIME, version INTEGER NOT NULL, createdBy INTEGER NOT NULL, updatedBy INTEGER NOT NULL, UNIQUE (ledgerId, actorId));
+        CREATE INDEX member_on_ledgerId ON member(ledgerId);
+        CREATE INDEX member_on_participantId ON member(participantId);
+        CREATE TABLE expense (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE RESTRICT, merchant TEXT NOT NULL, note TEXT, category TEXT, occurredAt DATETIME NOT NULL, timeZone TEXT NOT NULL, currency TEXT NOT NULL, latitude DOUBLE, longitude DOUBLE, horizontalAccuracy DOUBLE, locationSource TEXT, source TEXT NOT NULL, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, deletedAt DATETIME, version INTEGER NOT NULL, createdBy INTEGER NOT NULL, updatedBy INTEGER NOT NULL, placeId INTEGER REFERENCES place(id) ON DELETE SET NULL, placeQuery TEXT, endsAt DATETIME, originalCurrency TEXT, originalMinor INTEGER);
+        CREATE INDEX expense_on_ledgerId ON expense(ledgerId);
+        CREATE TABLE expenseLine (id INTEGER PRIMARY KEY NOT NULL, expenseId INTEGER NOT NULL REFERENCES expense(id) ON DELETE CASCADE, kind TEXT NOT NULL, name TEXT NOT NULL, quantity INTEGER NOT NULL, unitMinor INTEGER, amountMinor INTEGER NOT NULL, splitRule TEXT NOT NULL, sortOrder INTEGER NOT NULL);
+        CREATE INDEX expenseLine_on_expenseId ON expenseLine(expenseId);
+        CREATE TABLE lineConsumer (lineId INTEGER NOT NULL REFERENCES expenseLine(id) ON DELETE CASCADE, participantId INTEGER NOT NULL REFERENCES participant(id) ON DELETE RESTRICT, weight INTEGER NOT NULL DEFAULT 1, exactMinor INTEGER, PRIMARY KEY (lineId, participantId));
+        CREATE INDEX lineConsumer_on_participantId ON lineConsumer(participantId);
+        CREATE TABLE expensePayment (expenseId INTEGER NOT NULL REFERENCES expense(id) ON DELETE CASCADE, participantId INTEGER NOT NULL REFERENCES participant(id) ON DELETE RESTRICT, amountMinor INTEGER NOT NULL CHECK (amountMinor > 0), method TEXT, PRIMARY KEY (expenseId, participantId));
+        CREATE INDEX expensePayment_on_expenseId ON expensePayment(expenseId);
+        CREATE INDEX expensePayment_on_participantId ON expensePayment(participantId);
+        CREATE TABLE transfer (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE RESTRICT, fromParticipantId INTEGER NOT NULL REFERENCES participant(id) ON DELETE RESTRICT, toParticipantId INTEGER NOT NULL REFERENCES participant(id) ON DELETE RESTRICT, currency TEXT NOT NULL, amountMinor INTEGER NOT NULL CHECK (amountMinor > 0), settlesCurrency TEXT NOT NULL, settlesMinor INTEGER NOT NULL CHECK (settlesMinor > 0), method TEXT, externalRef TEXT, occurredAt DATETIME NOT NULL, kind TEXT NOT NULL, note TEXT, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, deletedAt DATETIME, version INTEGER NOT NULL, createdBy INTEGER NOT NULL, updatedBy INTEGER NOT NULL);
+        CREATE INDEX transfer_on_ledgerId ON transfer(ledgerId);
+        CREATE TABLE journalTx (id INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE RESTRICT, sourceType TEXT NOT NULL, sourceId INTEGER NOT NULL, occurredAt DATETIME NOT NULL, reversesTxId INTEGER REFERENCES journalTx(id) ON DELETE RESTRICT);
+        CREATE INDEX journalTx_on_ledgerId ON journalTx(ledgerId);
+        CREATE TABLE journalEntry (id INTEGER PRIMARY KEY NOT NULL, txId INTEGER NOT NULL REFERENCES journalTx(id) ON DELETE CASCADE, participantId INTEGER NOT NULL REFERENCES participant(id) ON DELETE RESTRICT, currency TEXT NOT NULL, amountMinor INTEGER NOT NULL, lineId INTEGER REFERENCES expenseLine(id) ON DELETE CASCADE);
+        CREATE INDEX journalEntry_on_participantId ON journalEntry(participantId);
+        CREATE INDEX index_journalEntry_on_participantId_currency ON journalEntry(participantId, currency);
+        CREATE INDEX index_expense_on_ledgerId_occurredAt ON expense(ledgerId, occurredAt);
+        CREATE TABLE message (id INTEGER PRIMARY KEY NOT NULL, conversationId INTEGER NOT NULL REFERENCES conversation(id) ON DELETE CASCADE, role TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL, error TEXT, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, kind TEXT NOT NULL DEFAULT 'text', payload TEXT, proposalState TEXT, expenseId INTEGER REFERENCES expense(id) ON DELETE SET NULL, agentRunId INTEGER REFERENCES agentRun(id), agentMessageId TEXT, targetLedgerId INTEGER REFERENCES ledger(id) ON DELETE SET NULL);
+        CREATE INDEX message_on_conversationId ON message(conversationId);
+        CREATE INDEX index_message_on_conversationId_createdAt ON message(conversationId, createdAt);
+        CREATE TABLE exchangeRate (ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE CASCADE, currency TEXT NOT NULL, rate TEXT NOT NULL, source TEXT NOT NULL, asOf TEXT, updatedAt DATETIME NOT NULL, PRIMARY KEY (ledgerId, currency));
+        CREATE INDEX exchangeRate_on_ledgerId ON exchangeRate(ledgerId);
+        CREATE TABLE agentRun (
+            id INTEGER PRIMARY KEY NOT NULL,
+            conversationId INTEGER NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+            userMessageId INTEGER NOT NULL REFERENCES message(id),
+            status TEXT NOT NULL CHECK (status IN ('running','complete','failed','aborted','interrupted')),
+            error TEXT,
+            createdAt DATETIME NOT NULL,
+            updatedAt DATETIME NOT NULL
+        );
+        CREATE UNIQUE INDEX agentRun_active ON agentRun(conversationId) WHERE status = 'running';
+        CREATE TABLE agentTranscript (
+            conversationId INTEGER NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+            id TEXT NOT NULL,
+            sequence INTEGER NOT NULL,
+            runId INTEGER REFERENCES agentRun(id),
+            sourceMessageId TEXT,
+            formatVersion INTEGER NOT NULL DEFAULT 1,
+            payload TEXT NOT NULL,
+            PRIMARY KEY (conversationId, id),
+            UNIQUE (conversationId, sequence)
+        );
+        CREATE TABLE agentToolExecution (
+            conversationId INTEGER NOT NULL,
+            assistantMessageId TEXT NOT NULL,
+            toolCallId TEXT NOT NULL,
+            name TEXT NOT NULL,
+            arguments TEXT NOT NULL,
+            result TEXT NOT NULL,
+            proposalId INTEGER REFERENCES message(id),
+            completedAt DATETIME NOT NULL,
+            PRIMARY KEY (conversationId, assistantMessageId, toolCallId),
+            FOREIGN KEY (conversationId, assistantMessageId) REFERENCES agentTranscript(conversationId, id) ON DELETE CASCADE
+        );
+        CREATE UNIQUE INDEX message_agent ON message(conversationId, agentMessageId);
+        CREATE TABLE messageImage (id INTEGER PRIMARY KEY NOT NULL, messageId INTEGER NOT NULL REFERENCES message(id) ON DELETE CASCADE, mimeType TEXT NOT NULL, data BLOB NOT NULL, createdAt DATETIME NOT NULL);
+        CREATE INDEX messageImage_on_messageId ON messageImage(messageId);
+        CREATE TABLE conversation (
+            id INTEGER PRIMARY KEY NOT NULL,
+            ledgerId INTEGER REFERENCES ledger(id) ON DELETE CASCADE,
+            scope TEXT NOT NULL CHECK (scope IN ('home', 'ledger')),
+            referenceConversationId INTEGER REFERENCES conversation(id) ON DELETE SET NULL,
+            referenceUntil DATETIME,
+            agentHistoryVersion INTEGER NOT NULL DEFAULT 0,
+            createdAt DATETIME NOT NULL,
+            updatedAt DATETIME NOT NULL,
+            CHECK ((scope = 'ledger') = (ledgerId IS NOT NULL))
+        );
+        CREATE INDEX conversation_on_ledgerId ON conversation(ledgerId);
+        CREATE UNIQUE INDEX conversation_home ON conversation(scope) WHERE scope = 'home';
+        CREATE UNIQUE INDEX conversation_ledger ON conversation(ledgerId) WHERE scope = 'ledger';
+        CREATE TABLE profile (
+            actorId INTEGER PRIMARY KEY NOT NULL,
+            displayName TEXT NOT NULL,
+            updatedAt DATETIME NOT NULL
+        );
+        CREATE TABLE receipt (
+            id INTEGER PRIMARY KEY NOT NULL,
+            ledgerId INTEGER NOT NULL REFERENCES ledger(id),
+            createdAt DATETIME NOT NULL,
+            expenseId INTEGER REFERENCES expense(id)
+        );
+        CREATE TABLE receiptInput (
+            messageId INTEGER PRIMARY KEY NOT NULL REFERENCES message(id),
+            receiptId INTEGER NOT NULL REFERENCES receipt(id)
+        );
+        CREATE TABLE contextSession (
+            id INTEGER PRIMARY KEY NOT NULL,
+            conversationId INTEGER NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+            configurationKey TEXT NOT NULL,
+            systemPrompt TEXT NOT NULL,
+            createdAt DATETIME NOT NULL
+        , coveredSequence INTEGER NOT NULL DEFAULT 0, summary TEXT NOT NULL DEFAULT '');
+        CREATE INDEX contextSession_conversation ON contextSession(conversationId);
+        CREATE TABLE contextRequest (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sessionId INTEGER NOT NULL REFERENCES contextSession(id) ON DELETE CASCADE,
+            runId INTEGER NOT NULL REFERENCES agentRun(id) ON DELETE CASCADE,
+            boundary TEXT NOT NULL,
+            snapshot TEXT NOT NULL,
+            contributions TEXT NOT NULL,
+            createdAt DATETIME NOT NULL,
+            UNIQUE(runId, boundary)
+        );
+        CREATE TABLE agentMemory (
+            id TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            actorId INTEGER NOT NULL,
+            ledgerId INTEGER REFERENCES ledger(id),
+            key TEXT NOT NULL,
+            text TEXT NOT NULL,
+            evidence TEXT NOT NULL,
+            deleted BOOLEAN NOT NULL,
+            sourceMessageId INTEGER REFERENCES message(id),
+            sourceSessionId INTEGER REFERENCES contextSession(id),
+            sourceCreatedAt DATETIME NOT NULL,
+            createdAt DATETIME NOT NULL,
+            PRIMARY KEY(id, version)
+        );
+        CREATE INDEX agentMemory_scope ON agentMemory(actorId,ledgerId);
+        CREATE TABLE memoryExtraction (
+            runId INTEGER PRIMARY KEY NOT NULL REFERENCES agentRun(id),
+            actorId INTEGER NOT NULL,
+            sourceMessageId INTEGER NOT NULL UNIQUE REFERENCES message(id),
+            sourceSessionId INTEGER NOT NULL REFERENCES contextSession(id),
+            status TEXT NOT NULL DEFAULT 'pending',
+            attempts INTEGER NOT NULL DEFAULT 0,
+            error TEXT
+        );
+        CREATE TABLE action (
+            id TEXT PRIMARY KEY NOT NULL,
+            ledgerId INTEGER NOT NULL,
+            entity TEXT NOT NULL,
+            entityId INTEGER NOT NULL,
+            payload TEXT NOT NULL,
+            actorId INTEGER NOT NULL,
+            serverSeq INTEGER
+        );
+        CREATE INDEX action_entity ON action(entity, entityId, id);
+        CREATE INDEX action_ledgerSeq ON action(ledgerId, serverSeq);
+        CREATE TABLE syncClock (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            physicalMs INTEGER NOT NULL,
+            counter INTEGER NOT NULL
+        );
+        CREATE TABLE place (
+            id INTEGER PRIMARY KEY NOT NULL,
+            ledgerId INTEGER NOT NULL REFERENCES ledger(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            branch TEXT,
+            address TEXT,
+            phone TEXT,
+            category TEXT,
+            latitude DOUBLE NOT NULL,
+            longitude DOUBLE NOT NULL,
+            provider TEXT NOT NULL,
+            providerId TEXT,
+            createdAt DATETIME NOT NULL,
+            updatedAt DATETIME NOT NULL
+        );
+        CREATE INDEX place_ledgerProvider ON place(ledgerId, provider, providerId);
+        CREATE TABLE syncLedger (
+            ledgerId INTEGER PRIMARY KEY NOT NULL,
+            cursor INTEGER NOT NULL DEFAULT 0,
+            state TEXT NOT NULL,
+            sharedAt DATETIME NOT NULL
+        );
+        """
+}

@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 import ImageIO
 
-/// The position where the receipt was photographed, not a confirmed merchant location.
+// The position where the receipt was photographed, not a confirmed merchant location.
 enum ReceiptPhotoMetadata {
     static func usable(_ location: CLLocation, at date: Date) -> Bool {
         CLLocationCoordinate2DIsValid(location.coordinate)

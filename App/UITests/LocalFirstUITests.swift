@@ -1,6 +1,6 @@
 import XCTest
 
-/// Driven by Packages/Harness/evals/local-first.py against its disposable local server.
+// Driven by Packages/Harness/evals/local-first.py against its disposable local server.
 final class LocalFirstUITests: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
     override func setUp() { continueAfterFailure = false }

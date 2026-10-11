@@ -68,77 +68,8 @@ struct ExpenseDetailView: View {
             }
             ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version, store: store)
                 .disabled(detail.isReadOnly)
-            if detail.participantCount > 1 {
-                Section("Balances") {
-                    ForEach(detail.payments, id: \.self) { payment in
-                        VStack(alignment: .leading, spacing: 0) {
-                            PersonRow(name: String(localized: "\(payment.participantName) paid"), initial: payment.participantName, avatar: payment.participantAvatar,
-                                      subtitle: payment.method.map(PaymentMethodLabel.name), cardNetwork: payment.cardNetwork, cardLast4: payment.cardLast4, amount: detail.money(payment.amountMinor))
-                            cashbackRow(payment, detail, indent: 28 + Spacing.m)
-                        }
-                    }
-                    ForEach(detail.shares, id: \.self) { share in
-                        PersonRow(
-                            name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
-                            initial: share.participantName,
-                            avatar: share.participantAvatar,
-                            subtitle: String(localized: "Owes · \(shareSubtitle(share, detail))"),
-                            amount: detail.money(share.owedMinor)
-                        )
-                    }
-                    ForEach(detail.treated, id: \.self) { share in
-                        PersonRow(
-                            name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
-                            initial: share.participantName,
-                            avatar: share.participantAvatar,
-                            subtitle: String(localized: "Treated"),
-                            amount: detail.money(0)
-                        )
-                    }
-                }
-            } else if let payment = detail.payments.first, let method = payment.method {
-                Section {
-                    VStack(alignment: .leading, spacing: 0) {
-                        LabeledContent("Payment Method") {
-                            HStack(spacing: Spacing.s) {
-                                Text(PaymentMethodLabel.name(method))
-                                if method == "card" { CardSummaryText(network: payment.cardNetwork, last4: payment.cardLast4) }
-                            }
-                        }
-                        .frame(minHeight: 44)
-                        cashbackRow(payment, detail)
-                    }
-                }
-            }
-            if detail.lines.count > 1 || detail.lines.first?.name != detail.expense.merchant {
-                Section("Items · \(detail.lines.count)") {
-                    ForEach(detail.lines) { line in
-                        VStack(alignment: .leading, spacing: Spacing.xs) {
-                            HStack(spacing: Spacing.s) {
-                                Text(line.kind == .tax ? String(localized: "Tax (added)") : line.name)
-                                Spacer(minLength: Spacing.xs)
-                                if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
-                                Text(detail.money(line.amountMinor).formatted).monospacedDigit()
-                            }
-                            if line.kind == .tax, detail.participantCount > 1 {
-                                Text("Split by each person's share").font(.caption).foregroundStyle(.secondary)
-                            }
-                            if detail.participantCount > 1 {
-                                ForEach(detail.lineShares.filter { $0.lineId == line.id }, id: \.participantId) { share in
-                                    HStack {
-                                        Text(share.participantName)
-                                        Spacer()
-                                        Text(detail.money(share.owedMinor).formatted).monospacedDigit()
-                                    }
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .font(.subheadline)
-                    }
-                }
-            }
+            balancesSection(detail)
+            itemsSection(detail)
             ExpenseReceiptSection(expenseId: detail.expense.id, store: store, onSelect: { selectedReceipt = $0 }).id(detail.expense.id)
             ExpensePlaceSection(
                 place: detail.place,
@@ -170,6 +101,83 @@ struct ExpenseDetailView: View {
         .background(Color.pageBackground)
         .listSectionSpacing(Spacing.l)
         .contentMargins(.top, Spacing.s, for: .scrollContent)
+    }
+
+    @ViewBuilder private func balancesSection(_ detail: ExpenseDetail) -> some View {
+        if detail.participantCount > 1 {
+            Section("Balances") {
+                ForEach(detail.payments, id: \.self) { payment in
+                    VStack(alignment: .leading, spacing: 0) {
+                        PersonRow(name: String(localized: "\(payment.participantName) paid"), initial: payment.participantName, avatar: payment.participantAvatar,
+                                  subtitle: payment.method.map(PaymentMethodLabel.name), cardNetwork: payment.cardNetwork, cardLast4: payment.cardLast4, amount: detail.money(payment.amountMinor))
+                        cashbackRow(payment, detail, indent: 28 + Spacing.m)
+                    }
+                }
+                ForEach(detail.shares, id: \.self) { share in
+                    PersonRow(
+                        name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
+                        initial: share.participantName,
+                        avatar: share.participantAvatar,
+                        subtitle: String(localized: "Owes · \(shareSubtitle(share, detail))"),
+                        amount: detail.money(share.owedMinor)
+                    )
+                }
+                ForEach(detail.treated, id: \.self) { share in
+                    PersonRow(
+                        name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
+                        initial: share.participantName,
+                        avatar: share.participantAvatar,
+                        subtitle: String(localized: "Treated"),
+                        amount: detail.money(0)
+                    )
+                }
+            }
+        } else if let payment = detail.payments.first, let method = payment.method {
+            Section {
+                VStack(alignment: .leading, spacing: 0) {
+                    LabeledContent("Payment Method") {
+                        HStack(spacing: Spacing.s) {
+                            Text(PaymentMethodLabel.name(method))
+                            if method == "card" { CardSummaryText(network: payment.cardNetwork, last4: payment.cardLast4) }
+                        }
+                    }
+                    .frame(minHeight: 44)
+                    cashbackRow(payment, detail)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func itemsSection(_ detail: ExpenseDetail) -> some View {
+        if detail.lines.count > 1 || detail.lines.first?.name != detail.expense.merchant {
+            Section("Items · \(detail.lines.count)") {
+                ForEach(detail.lines) { line in
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        HStack(spacing: Spacing.s) {
+                            Text(line.kind == .tax ? String(localized: "Tax (added)") : line.name)
+                            Spacer(minLength: Spacing.xs)
+                            if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
+                            Text(detail.money(line.amountMinor).formatted).monospacedDigit()
+                        }
+                        if line.kind == .tax, detail.participantCount > 1 {
+                            Text("Split by each person's share").font(.caption).foregroundStyle(.secondary)
+                        }
+                        if detail.participantCount > 1 {
+                            ForEach(detail.lineShares.filter { $0.lineId == line.id }, id: \.participantId) { share in
+                                HStack {
+                                    Text(share.participantName)
+                                    Spacer()
+                                    Text(detail.money(share.owedMinor).formatted).monospacedDigit()
+                                }
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .font(.subheadline)
+                }
+            }
+        }
     }
 
     private func header(_ detail: ExpenseDetail) -> some View {

@@ -34,7 +34,7 @@ public enum SplitAllocator {
             remainder -= share
         }
         for id in positive.keys.sorted(by: { $0.description < $1.description }) where remainder > 0 {
-            result[id]! += 1
+            result[id, default: 0] += 1
             remainder -= 1
         }
         return amount < 0 ? result.mapValues { -$0 } : result

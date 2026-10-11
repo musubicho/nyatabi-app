@@ -33,12 +33,13 @@ enum ExchangeRateFetcher {
     }
 
     static func fetch(settlement: String, currencies: [String], session: URLSession = .shared) async throws -> Result {
-        var components = URLComponents(string: "https://api.frankfurter.dev/v1/latest")!
+        guard var components = URLComponents(string: "https://api.frankfurter.dev/v1/latest") else { throw URLError(.badURL) }
         components.queryItems = [
             URLQueryItem(name: "base", value: settlement),
             URLQueryItem(name: "symbols", value: currencies.joined(separator: ",")),
         ]
-        let request = URLRequest(url: components.url!, timeoutInterval: 12)
+        guard let url = components.url else { throw URLError(.badURL) }
+        let request = URLRequest(url: url, timeoutInterval: 12)
         let (data, response) = try await NetworkDiagnostics.data(for: request, session: session, operation: "exchangeRates")
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { throw FetchError.unsupportedBase(settlement) }

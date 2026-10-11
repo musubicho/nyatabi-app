@@ -94,7 +94,7 @@ extension LedgerStore {
         try writer.write { try $0.execute(sql: "UPDATE syncLedger SET state = ? WHERE ledgerId = ?", arguments: [state.rawValue, ledgerId.description]) }
     }
 
-    /// Only reset replica bookkeeping. The local rows and original action ordering remain authoritative.
+    // Only reset replica bookkeeping. The local rows and original action ordering remain authoritative.
     public func prepareSync(ledgerId: EntityID, generation: String, shared: Bool, restart: Bool = false) throws {
         try writer.write { db in
             try db.execute(sql: "UPDATE syncLedger SET shared = ? WHERE ledgerId = ?", arguments: [shared, ledgerId.description])

@@ -3,7 +3,7 @@ import LedgerDomain
 import LedgerPersistence
 import UIKit
 
-/// Uses the production cells, database observation and card actions; no model/network request.
+// Uses the production cells, database observation and card actions; no model/network request.
 final class DebugChatScrollRegression: UIViewController {
     private let scenario: String
     private let chat: ChatViewController

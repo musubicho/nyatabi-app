@@ -103,7 +103,7 @@ public struct RecapStoryboard: Hashable, Sendable {
         while chapters.count > maxChapters {
             let weights = chapters.map(weight)
             let pairs: [Double] = zip(weights, weights.dropFirst()).map { $0 + $1 }
-            let merge = pairs.indices.min { pairs[$0] < pairs[$1] }!
+            guard let merge = pairs.indices.min(by: { pairs[$0] < pairs[$1] }) else { break }
             let next = chapters.remove(at: merge + 1)
             chapters[merge].days = chapters[merge].days.lowerBound...next.days.upperBound
             chapters[merge].points = chapters[merge].points.lowerBound..<next.points.upperBound

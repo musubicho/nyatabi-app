@@ -82,7 +82,7 @@ struct ExpenseFormView: View {
         _merchant = State(initialValue: base.merchant)
         _amount = State(initialValue: base.totalMinor > 0 ? Money(minor: base.totalMinor, currency: base.currency).plainText : "")
         _currency = State(initialValue: base.currency)
-        let payer = base.payments.first?.participantId ?? participants.first!.id
+        let payer = base.payments.first?.participantId ?? participants.first?.id ?? EntityID(rawValue: 0)
         _payer = State(initialValue: payer)
         _split = State(initialValue: FormSplit(line: visible.count == 1 ? nil : base.lines.first, payer: payer,
                                                fallback: visible.count == 1 ? visible.map(\.id) : visible.filter { !$0.isGuest }.map(\.id)))
@@ -375,7 +375,9 @@ struct ExpenseFormView: View {
         let assigned = exactAmounts.values.compactMap { Money(parsing: $0, currency: currency)?.minor }.reduce(0, +)
         return Money(minor: total.minor - assigned, currency: currency)
     }
+}
 
+extension ExpenseFormView {
     private func save() {
         guard !saving else { return }
         saving = true
@@ -412,22 +414,7 @@ struct ExpenseFormView: View {
         } else {
             guard let money = Money(parsing: amount, currency: currency) else { throw FormError("Invalid amount") }
             total = money.minor
-            if split.mode == .exact {
-                var shares: [ConsumerDraft] = []
-                for participant in participants {
-                    let text = (exactAmounts[participant.id] ?? "").trimmingCharacters(in: .whitespaces)
-                    guard !text.isEmpty, text != "0" else { continue }
-                    guard let share = Money(parsing: text, currency: currency) else { throw FormError("Invalid amount for \(participant.name)") }
-                    shares.append(ConsumerDraft(participant.id, exactMinor: share.minor))
-                }
-                guard !shares.isEmpty else { throw FormError("Enter an amount for at least one person") }
-                guard exactRemaining?.minor == 0 else { throw FormError("Everyone's amounts must add up to the total") }
-                draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, splitRule: .exact, consumers: shares)]
-            } else {
-                guard !split.present.isEmpty else { throw FormError("Choose at least one person to share it") }
-                guard let consumers = split.consumers(order: participants.map(\.id)) else { throw FormError("Choose who is being treated") }
-                draft.lines = [LineDraft(name: draft.merchant, amountMinor: total, consumers: consumers)]
-            }
+            draft.lines = [try singleLine(named: draft.merchant, total: total)]
         }
         let tax = includedTax.trimmingCharacters(in: .whitespaces)
         if tax.isEmpty || tax.range(of: #"^0+(\.0+)?$"#, options: .regularExpression) != nil {
@@ -441,6 +428,24 @@ struct ExpenseFormView: View {
         do { draft.payments = [try payment.draft(payer: payer, amountMinor: total, base: base.payments.first)] }
         catch { throw FormError("Enter all 4 digits of the card") }
         return draft
+    }
+
+    private func singleLine(named merchant: String, total: Int64) throws -> LineDraft {
+        if split.mode == .exact {
+            var shares: [ConsumerDraft] = []
+            for participant in participants {
+                let text = (exactAmounts[participant.id] ?? "").trimmingCharacters(in: .whitespaces)
+                guard !text.isEmpty, text != "0" else { continue }
+                guard let share = Money(parsing: text, currency: currency) else { throw FormError("Invalid amount for \(participant.name)") }
+                shares.append(ConsumerDraft(participant.id, exactMinor: share.minor))
+            }
+            guard !shares.isEmpty else { throw FormError("Enter an amount for at least one person") }
+            guard exactRemaining?.minor == 0 else { throw FormError("Everyone's amounts must add up to the total") }
+            return LineDraft(name: merchant, amountMinor: total, splitRule: .exact, consumers: shares)
+        }
+        guard !split.present.isEmpty else { throw FormError("Choose at least one person to share it") }
+        guard let consumers = split.consumers(order: participants.map(\.id)) else { throw FormError("Choose who is being treated") }
+        return LineDraft(name: merchant, amountMinor: total, consumers: consumers)
     }
 
     private func joinGuest(_ guest: GuestDraft, entry: GuestEntry) {

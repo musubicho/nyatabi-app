@@ -26,6 +26,7 @@ enum RecapMusic: String, CaseIterable, Identifiable {
         let total = AVAudioFrameCount((duration * format.sampleRate).rounded(.up))
         guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: total),
               let chunk = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 65_536) else { throw CocoaError(.fileReadUnknown) }
+        guard let outputSamples = output.floatChannelData?[0], let chunkSamples = chunk.floatChannelData?[0] else { throw CocoaError(.fileReadUnknown) }
         let channels = Int(format.channelCount)
         var file = head
         while output.frameLength < total {
@@ -35,12 +36,12 @@ enum RecapMusic: String, CaseIterable, Identifiable {
             }
             try file.read(into: chunk, frameCount: min(chunk.frameCapacity, total - output.frameLength))
             guard chunk.frameLength > 0 else { break }
-            let destination = output.floatChannelData![0].advanced(by: Int(output.frameLength) * channels)
-            destination.update(from: chunk.floatChannelData![0], count: Int(chunk.frameLength) * channels)
+            let destination = outputSamples.advanced(by: Int(output.frameLength) * channels)
+            destination.update(from: chunkSamples, count: Int(chunk.frameLength) * channels)
             output.frameLength += chunk.frameLength
         }
         let fade = Int(Self.fadeOut * format.sampleRate), frames = Int(output.frameLength)
-        let samples = output.floatChannelData![0]
+        let samples = outputSamples
         for frame in max(0, frames - fade)..<frames {
             let gain = Float(frames - frame) / Float(fade)
             for channel in 0..<channels { samples[frame * channels + channel] *= gain }
@@ -95,8 +96,8 @@ struct RecapAudioFeed {
         var block: CMBlockBuffer?
         CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: length, blockAllocator: nil, customBlockSource: nil,
                                            offsetToData: 0, dataLength: length, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block)
-        guard let block else { return nil }
-        let source = UnsafeRawPointer(buffer.floatChannelData![0]).advanced(by: start * bytesPerFrame)
+        guard let block, let channel = buffer.floatChannelData?[0] else { return nil }
+        let source = UnsafeRawPointer(channel).advanced(by: start * bytesPerFrame)
         guard CMBlockBufferReplaceDataBytes(with: source, blockBuffer: block, offsetIntoDestination: 0, dataLength: length) == noErr else { return nil }
         var sample: CMSampleBuffer?
         CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block, formatDescription: description, sampleCount: count,

@@ -45,7 +45,7 @@ extension LedgerStore {
             "members": try HarnessJSON.rows(db, "SELECT * FROM member WHERE ledgerId = ? ORDER BY createdAt, rowid", [ledgerId]),
             "places": try HarnessJSON.rows(db, "SELECT * FROM place WHERE ledgerId = ? ORDER BY rowid", [ledgerId]),
             "expenses": try expenses.map { expense in
-                let id = expense["id"] as! String
+                let id = expense["id"] as? String ?? ""
                 return [
                     "expense": expense,
                     "lines": try HarnessJSON.rows(db, "SELECT * FROM expenseLine WHERE expenseId = ? ORDER BY sortOrder, id", [id]),

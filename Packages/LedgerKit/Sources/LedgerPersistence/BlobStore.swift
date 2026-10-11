@@ -41,7 +41,7 @@ extension LedgerStore {
     func removeUnreferencedBlobs(_ hashes: some Sequence<String>) throws {
         let blobs = blobs
         try writer.write { db in
-            for hash in Set(hashes) where try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM receiptPage WHERE imageHash = ?1 OR originalHash = ?1 OR thumbnailHash = ?1)", arguments: [hash])! {
+            for hash in Set(hashes) where try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM receiptPage WHERE imageHash = ?1 OR originalHash = ?1 OR thumbnailHash = ?1)", arguments: [hash]) != true {
                 blobs.remove(hash)
             }
         }

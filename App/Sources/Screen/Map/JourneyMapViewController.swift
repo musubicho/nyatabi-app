@@ -265,55 +265,6 @@ final class JourneyMapViewController: UIViewController {
         sync()
     }
 
-    private func rebuildDateBar() {
-        dateStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        dateStack.addArrangedSubview(dateButton(nil, title: String(localized: "Overview"), detail: String(localized: "\(model.days.count) days")))
-        for day in model.days {
-            let short = LocalClock.day(day.date).flatMap(Calendar.current.date(from:))?
-                .formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated)) ?? day.date
-            if let index = model.tripDay(day.date) { dateStack.addArrangedSubview(dateButton(day.date, title: TripDayText.day(index), detail: short)) }
-            else { dateStack.addArrangedSubview(dateButton(day.date, title: short, detail: nil)) }
-        }
-        view.layoutIfNeeded()
-        revealSelectedDate(animated: false)
-    }
-
-    private func dateButton(_ value: String?, title: String, detail: String?) -> UIButton {
-        let selected = value == date
-        var configuration: UIButton.Configuration = selected ? .prominentGlass() : .glass()
-        configuration.title = title
-        configuration.subtitle = detail
-        configuration.titleAlignment = .leading
-        configuration.titlePadding = 0
-        configuration.baseForegroundColor = selected ? .white : .label
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: Spacing.s, leading: 14, bottom: Spacing.s, trailing: 14)
-        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-            var attributes = attributes
-            attributes.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 22)
-            return attributes
-        }
-        configuration.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-            var attributes = attributes
-            attributes.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11), maximumPointSize: 17)
-            attributes.foregroundColor = selected ? UIColor.white.withAlphaComponent(0.85) : .secondaryLabel
-            return attributes
-        }
-        let button = UIButton(configuration: configuration)
-        if selected { button.tintColor = .accent }
-        button.accessibilityTraits = selected ? [.button, .selected] : .button
-        button.accessibilityIdentifier = "journey-map-date-\(value ?? "overview")"
-        button.addAction(UIAction { [weak self] _ in self?.changeDate(value) }, for: .primaryActionTriggered)
-        return button
-    }
-
-    private func revealSelectedDate(animated: Bool) {
-        let id = "journey-map-date-\(date ?? "overview")"
-        guard let button = dateStack.arrangedSubviews.first(where: { $0.accessibilityIdentifier == id }) else { return }
-        let frame = button.convert(button.bounds, to: dateScroll)
-        let x = min(max(0, frame.midX - dateScroll.bounds.width / 2), max(0, dateScroll.contentSize.width - dateScroll.bounds.width))
-        dateScroll.setContentOffset(CGPoint(x: x, y: 0), animated: animated)
-    }
-
     private func configurePanel() {
         panel.onSelect = { [weak self] in self?.select($0) }
         panel.onDate = { [weak self] in self?.changeDate($0) }
@@ -469,6 +420,57 @@ final class JourneyMapViewController: UIViewController {
         map.showsCompanions = showsCompanions || companionsMode
         panel.state = .init(date: date, selection: selection, alternatives: alternatives, showsIdeas: showsIdeas,
                             showsExpenses: showsExpenses, notice: notice, movedEvent: movedEvent, showsCompanions: companionsMode)
+    }
+}
+
+extension JourneyMapViewController {
+    private func rebuildDateBar() {
+        dateStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        dateStack.addArrangedSubview(dateButton(nil, title: String(localized: "Overview"), detail: String(localized: "\(model.days.count) days")))
+        for day in model.days {
+            let short = LocalClock.day(day.date).flatMap(Calendar.current.date(from:))?
+                .formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated)) ?? day.date
+            if let index = model.tripDay(day.date) { dateStack.addArrangedSubview(dateButton(day.date, title: TripDayText.day(index), detail: short)) }
+            else { dateStack.addArrangedSubview(dateButton(day.date, title: short, detail: nil)) }
+        }
+        view.layoutIfNeeded()
+        revealSelectedDate(animated: false)
+    }
+
+    private func dateButton(_ value: String?, title: String, detail: String?) -> UIButton {
+        let selected = value == date
+        var configuration: UIButton.Configuration = selected ? .prominentGlass() : .glass()
+        configuration.title = title
+        configuration.subtitle = detail
+        configuration.titleAlignment = .leading
+        configuration.titlePadding = 0
+        configuration.baseForegroundColor = selected ? .white : .label
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: Spacing.s, leading: 14, bottom: Spacing.s, trailing: 14)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 22)
+            return attributes
+        }
+        configuration.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11), maximumPointSize: 17)
+            attributes.foregroundColor = selected ? UIColor.white.withAlphaComponent(0.85) : .secondaryLabel
+            return attributes
+        }
+        let button = UIButton(configuration: configuration)
+        if selected { button.tintColor = .accent }
+        button.accessibilityTraits = selected ? [.button, .selected] : .button
+        button.accessibilityIdentifier = "journey-map-date-\(value ?? "overview")"
+        button.addAction(UIAction { [weak self] _ in self?.changeDate(value) }, for: .primaryActionTriggered)
+        return button
+    }
+
+    private func revealSelectedDate(animated: Bool) {
+        let id = "journey-map-date-\(date ?? "overview")"
+        guard let button = dateStack.arrangedSubviews.first(where: { $0.accessibilityIdentifier == id }) else { return }
+        let frame = button.convert(button.bounds, to: dateScroll)
+        let x = min(max(0, frame.midX - dateScroll.bounds.width / 2), max(0, dateScroll.contentSize.width - dateScroll.bounds.width))
+        dateScroll.setContentOffset(CGPoint(x: x, y: 0), animated: animated)
     }
 }
 

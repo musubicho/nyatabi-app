@@ -51,7 +51,7 @@ extension LedgerViewController {
         dayStyle.timeZone = monthZone
         let bars = spent.indices.map { index -> DailyHero.Bar in
             let day = index + 1
-            let date = calendar.date(byAdding: .day, value: index, to: start)!
+            let date = calendar.date(byAdding: .day, value: index, to: start) ?? start
             return DailyHero.Bar(day: day, minor: spent[index], startsWeek: day > 1 && calendar.component(.weekday, from: date) == calendar.firstWeekday,
                                  isWeekend: calendar.isDateInWeekend(date), isFuture: day > elapsed, isToday: isCurrent && day == elapsed,
                                  name: date.formatted(dayStyle))

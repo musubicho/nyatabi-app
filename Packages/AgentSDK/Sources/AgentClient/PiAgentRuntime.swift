@@ -5,8 +5,8 @@ import Foundation
 import CryptoKit
 import JavaScriptCore
 
-/// One runtime per conversation. The handler returns JSON and must commit checkpoints/tools before returning.
-/// Bundle.module loads agent.js produced from Runtime/src in this package before it builds.
+// One runtime per conversation. The handler returns JSON and must commit checkpoints/tools before returning.
+// Bundle.module loads agent.js produced from Runtime/src in this package before it builds.
 final class PiAgentRuntime: Sendable {
     typealias Handler = @Sendable (_ operation: String, _ payloadJSON: String) async throws -> String
     private let worker: PiRuntimeWorker
@@ -25,7 +25,7 @@ final class PiAgentRuntime: Sendable {
                                      handler: handler)
     }
 
-    /// nil input continues a restored transcript. A new input contains { id, message: { role, content, timestamp } }.
+    // nil input continues a restored transcript. A new input contains { id, message: { role, content, timestamp } }.
     func run(id: String, inputJSON: String? = nil) async throws -> String {
         try Task.checkCancellation()
         return try await withTaskCancellationHandler {
@@ -63,7 +63,7 @@ private final class PiRedirectPolicy: NSObject, URLSessionTaskDelegate, Sendable
     }
 }
 
-/// Mutable state, including every JSValue, is confined to queue. Network/host tasks only send serialized replies.
+// Mutable state, including every JSValue, is confined to queue. Network/host tasks only send serialized replies.
 // The relay sends headers as soon as it accepts a request, before it calls the model, so silence after the whole body is sent means the server is down.
 private final class ResponseDeadline: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     static let seconds: TimeInterval = 15

@@ -44,14 +44,18 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
             closeCapture(at: now)
             capture = nil
             latestFix = nil
-        } else if capture == nil {
+        } else if var current = capture {
+            if current.expiresAt.timeIntervalSince(now) < 5 * 60 {
+                current.expiresAt = now.addingTimeInterval(WatchLocationPolicy.lease)
+                captures[captures.count - 1] = current
+                capture = current
+            }
+        } else {
             closeCapture(at: now)
-            capture = WatchLocationCapture(id: UUID(), startsAt: now, expiresAt: now.addingTimeInterval(WatchLocationPolicy.lease))
-            captures.append(capture!)
+            let fresh = WatchLocationCapture(id: UUID(), startsAt: now, expiresAt: now.addingTimeInterval(WatchLocationPolicy.lease))
+            captures.append(fresh)
+            capture = fresh
             latestFix = nil
-        } else if capture!.expiresAt.timeIntervalSince(now) < 5 * 60 {
-            capture!.expiresAt = now.addingTimeInterval(WatchLocationPolicy.lease)
-            captures[captures.count - 1] = capture!
         }
         persist()
         if command?.armed != armed || command?.capture != capture {

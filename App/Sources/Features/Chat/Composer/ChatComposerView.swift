@@ -9,39 +9,39 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var sendLabel = String(localized: "Send to Musubi") {
         didSet { update() }
     }
-    private let container = UIVisualEffectView(effect: nil)
-    private let edgeFade = ComposerEdgeFade()
-    private let inputSurface = UIVisualEffectView(effect: nil)
-    private let attachSurface = UIVisualEffectView(effect: nil)
+    let container = UIVisualEffectView(effect: nil)
+    let edgeFade = ComposerEdgeFade()
+    let inputSurface = UIVisualEffectView(effect: nil)
+    let attachSurface = UIVisualEffectView(effect: nil)
     let input = ComposerTextView()
-    private let hint = UILabel()
-    private let noticeView = ComposerNoticeView()
-    private let send = UIButton(type: .system)
-    private let sendVisual = ChatComposerActionVisual()
+    let hint = UILabel()
+    let noticeView = ComposerNoticeView()
+    let send = UIButton(type: .system)
+    let sendVisual = ChatComposerActionVisual()
     private let sendFeedback = UIImpactFeedbackGenerator(style: .medium)
-    private let attach = UIButton(type: .system)
-    private let locationButton = UIButton(type: .system)
-    private let attachGlyph = UIImageView()
-    private let accessoryBar = UIView()
-    private let modelButton = UIButton(type: .system)
-    private let chipRow = UIScrollView()
-    private let chipStack = UIStackView()
-    private let chipDivider = UIView()
-    private let trailingSlot = UIView()
-    private var chipRowHeight: NSLayoutConstraint!
+    let attach = UIButton(type: .system)
+    let locationButton = UIButton(type: .system)
+    let attachGlyph = UIImageView()
+    let accessoryBar = UIView()
+    let modelButton = UIButton(type: .system)
+    let chipRow = UIScrollView()
+    let chipStack = UIStackView()
+    let chipDivider = UIView()
+    let trailingSlot = UIView()
+    var chipRowHeight: NSLayoutConstraint!
     private lazy var photoPicker = ComposerPhotoPicker(composer: self)
     private(set) lazy var placesPicker = ComposerPlaces(composer: self)
     private(set) var attachments: [ComposerAttachment] = []
-    private var inputHeight: NSLayoutConstraint!
-    private var accessoryHeight: NSLayoutConstraint!
-    private var modelLeading: NSLayoutConstraint!
-    private var hintTop: NSLayoutConstraint!
-    private var noticeHeight: NSLayoutConstraint!
-    private var separateLayout: [NSLayoutConstraint] = []
-    private var focusedLayout: [NSLayoutConstraint] = []
+    var inputHeight: NSLayoutConstraint!
+    var accessoryHeight: NSLayoutConstraint!
+    var modelLeading: NSLayoutConstraint!
+    var hintTop: NSLayoutConstraint!
+    var noticeHeight: NSLayoutConstraint!
+    var separateLayout: [NSLayoutConstraint] = []
+    var focusedLayout: [NSLayoutConstraint] = []
     private var attachPlacement: [NSLayoutConstraint] = []
     private var expanded = false
-    private var dropPlaceholder: String?
+    var dropPlaceholder: String?
     private var measuredWidth: CGFloat = 0
     private lazy var dismissOnOutsideTouch = ComposerDismissGesture { [weak self] in
         self?.focusInput(false)
@@ -177,168 +177,11 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = .clear
-        let containerEffect = UIGlassContainerEffect()
-        containerEffect.spacing = 8
-        container.effect = containerEffect
-        for surface in [inputSurface, attachSurface] {
-            let glass = UIGlassEffect(style: .regular)
-            glass.isInteractive = true
-            surface.effect = glass
-        }
-        inputSurface.cornerConfiguration = .capsule(maximumRadius: 26)
-        attachSurface.cornerConfiguration = .capsule()
-
-        input.backgroundColor = .clear
-        input.font = .preferredFont(forTextStyle: .body)
-        input.adjustsFontForContentSizeCategory = true
-        input.textColor = .label
-        input.autocorrectionType = .no
-        input.delegate = self
-        input.accessibilityIdentifier = "composer.input"
-        input.onPaste = { [weak self] providers, text in self?.placesPicker.paste(providers, text: text) ?? false }
-        addInteraction(UIDropInteraction(delegate: placesPicker))
-        input.addInteraction(UIDropInteraction(delegate: placesPicker))
-        hint.text = "Ask Agent…"
-        hint.font = input.font
-        hint.textColor = .placeholderText
-        hint.isUserInteractionEnabled = false
-
-        attach.accessibilityLabel = String(localized: "Add Receipt")
-        send.accessibilityLabel = sendLabel
-        attach.tintColor = .label
-        attach.addAction(UIAction { [weak self] _ in self?.showAttachmentMenu() }, for: .primaryActionTriggered)
-        attachGlyph.image = Self.plusImage(pointSize: 17)
-        attachGlyph.tintColor = .label
-        attachGlyph.contentMode = .center
-        attachGlyph.isUserInteractionEnabled = false
-        attach.addSubview(attachGlyph)
-        accessoryBar.clipsToBounds = true
-
-        locationButton.accessibilityLabel = String(localized: "Share Location Automatically")
-        locationButton.accessibilityIdentifier = "chat.locationToggle"
-        locationButton.configuration = .plain()
-        locationButton.configuration?.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 10, weight: .regular)
-        locationButton.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            sharesLocation.toggle()
-            onLocationChange?(sharesLocation)
-        }, for: .primaryActionTriggered)
-
-        sendVisual.translatesAutoresizingMaskIntoConstraints = false
-        send.addSubview(sendVisual)
-        send.addAction(UIAction { [weak self] _ in self?.submit() }, for: .primaryActionTriggered)
-
-        var modelConfig = UIButton.Configuration.plain()
-        modelConfig.imagePlacement = .trailing
-        modelConfig.imagePadding = 4
-        modelConfig.baseForegroundColor = .label
-        modelConfig.image = UIImage(systemName: "chevron.up.chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
-        modelButton.configuration = modelConfig
-        modelButton.addAction(UIAction { [weak self] _ in self?.onModelTap?() }, for: .primaryActionTriggered)
-
-        noticeView.onTap = { [weak self] in self?.onNoticeTap?() }
-
-        addSubview(edgeFade)
-        addSubview(chipRow)
-        addSubview(trailingSlot)
-        addSubview(container)
-        chipRow.showsHorizontalScrollIndicator = false
-        chipRow.addSubview(chipStack)
-        chipStack.alignment = .center
-        chipStack.spacing = 8
-        chipStack.addArrangedSubview(chipDivider)
-        chipDivider.backgroundColor = .separator
-        container.contentView.addSubview(noticeView)
-        container.contentView.addSubview(attachSurface)
-        container.contentView.addSubview(inputSurface)
-        attachSurface.contentView.addSubview(attach)
-        for view in [input, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
-        accessoryBar.addSubview(modelButton)
-        accessoryBar.addSubview(locationButton)
-        for view in [chipRow, trailingSlot, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-        }
-
-        inputHeight = input.heightAnchor.constraint(equalToConstant: 44)
-        accessoryHeight = accessoryBar.heightAnchor.constraint(equalToConstant: 0)
-        modelLeading = modelButton.leadingAnchor.constraint(equalTo: accessoryBar.leadingAnchor, constant: 54)
-        hintTop = hint.topAnchor.constraint(equalTo: input.topAnchor, constant: 13)
-        noticeHeight = noticeView.heightAnchor.constraint(equalToConstant: 0)
-        chipRowHeight = chipRow.heightAnchor.constraint(equalToConstant: 0)
-        // While a send flies the composer in a fixed frame, the row collapses without dragging the input up.
-        let chipRowTop = chipRow.topAnchor.constraint(equalTo: topAnchor)
-        chipRowTop.priority = .defaultHigh
-        let emptySlot = [trailingSlot.widthAnchor.constraint(equalToConstant: 0), trailingSlot.heightAnchor.constraint(equalToConstant: 0)]
-        emptySlot.forEach { $0.priority = .fittingSizeLevel }
-        NSLayoutConstraint.activate(emptySlot)
-        separateLayout = [
-            attachSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
-            inputSurface.leadingAnchor.constraint(equalTo: attachSurface.trailingAnchor, constant: 8),
-        ]
-        focusedLayout = [
-            attachSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 22),
-            inputSurface.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
-        ]
-        NSLayoutConstraint.activate(separateLayout + [
-            chipRow.leadingAnchor.constraint(equalTo: leadingAnchor),
-            chipRow.trailingAnchor.constraint(equalTo: trailingSlot.leadingAnchor),
-            trailingSlot.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-            trailingSlot.centerYAnchor.constraint(equalTo: chipRow.centerYAnchor),
-            chipRowTop,
-            chipRowHeight,
-            chipStack.leadingAnchor.constraint(equalTo: chipRow.contentLayoutGuide.leadingAnchor, constant: 16),
-            chipStack.trailingAnchor.constraint(equalTo: chipRow.contentLayoutGuide.trailingAnchor, constant: -16),
-            chipStack.topAnchor.constraint(equalTo: chipRow.contentLayoutGuide.topAnchor),
-            chipStack.bottomAnchor.constraint(equalTo: chipRow.contentLayoutGuide.bottomAnchor),
-            chipStack.heightAnchor.constraint(equalTo: chipRow.frameLayoutGuide.heightAnchor),
-            chipDivider.widthAnchor.constraint(equalToConstant: 1),
-            chipDivider.heightAnchor.constraint(equalToConstant: 20),
-            container.topAnchor.constraint(equalTo: chipRow.bottomAnchor),
-            container.leadingAnchor.constraint(equalTo: leadingAnchor),
-            container.trailingAnchor.constraint(equalTo: trailingAnchor),
-            container.bottomAnchor.constraint(equalTo: bottomAnchor),
-            noticeView.topAnchor.constraint(equalTo: container.topAnchor),
-            noticeView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
-            noticeView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
-            noticeHeight,
-            inputSurface.topAnchor.constraint(equalTo: noticeView.bottomAnchor, constant: 8),
-            inputSurface.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
-            inputSurface.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
-            attachSurface.widthAnchor.constraint(equalToConstant: 44),
-            attachSurface.heightAnchor.constraint(equalToConstant: 44),
-            attachSurface.bottomAnchor.constraint(equalTo: inputSurface.bottomAnchor),
-            input.topAnchor.constraint(equalTo: inputSurface.contentView.topAnchor),
-            input.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
-            input.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
-            inputHeight,
-            accessoryBar.topAnchor.constraint(equalTo: input.bottomAnchor),
-            accessoryBar.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
-            accessoryBar.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
-            accessoryBar.bottomAnchor.constraint(equalTo: inputSurface.contentView.bottomAnchor),
-            accessoryHeight,
-            hint.leadingAnchor.constraint(equalTo: input.leadingAnchor, constant: 21),
-            hintTop,
-            hint.trailingAnchor.constraint(lessThanOrEqualTo: send.leadingAnchor),
-            send.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
-            send.bottomAnchor.constraint(equalTo: inputSurface.contentView.bottomAnchor),
-            send.widthAnchor.constraint(equalToConstant: 44),
-            send.heightAnchor.constraint(equalToConstant: 44),
-            sendVisual.centerXAnchor.constraint(equalTo: send.centerXAnchor),
-            sendVisual.centerYAnchor.constraint(equalTo: send.centerYAnchor),
-            sendVisual.widthAnchor.constraint(equalToConstant: 30),
-            sendVisual.heightAnchor.constraint(equalToConstant: 30),
-            attachGlyph.centerXAnchor.constraint(equalTo: attach.centerXAnchor),
-            attachGlyph.centerYAnchor.constraint(equalTo: attach.centerYAnchor),
-            locationButton.leadingAnchor.constraint(equalTo: accessoryBar.leadingAnchor, constant: 50),
-            locationButton.centerYAnchor.constraint(equalTo: accessoryBar.centerYAnchor),
-            locationButton.widthAnchor.constraint(equalToConstant: 44),
-            locationButton.heightAnchor.constraint(equalToConstant: 44),
-            modelLeading,
-            modelButton.centerYAnchor.constraint(equalTo: send.centerYAnchor),
-            modelButton.heightAnchor.constraint(equalToConstant: 44),
-            modelButton.trailingAnchor.constraint(lessThanOrEqualTo: send.leadingAnchor, constant: -2),
-        ])
+        buildSurfaces()
+        buildControls()
+        buildHierarchy()
+        layoutChrome()
+        layoutInput()
         placeAttach()
         update()
     }
@@ -362,6 +205,123 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         scrollView.bottomEdgeEffect.isHidden = true
     }
 
+    func textViewDidChange(_ textView: UITextView) { update(); onTextChange?(input.text) }
+    func textViewDidBeginEditing(_ textView: UITextView) { update(); onFocusChange?(true) }
+    func textViewDidEndEditing(_ textView: UITextView) { update(); onFocusChange?(false) }
+
+    static func plusImage(pointSize: CGFloat) -> UIImage? {
+        UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: pointSize > 15 ? .medium : .regular))
+    }
+
+    private func placeAttach() {
+        NSLayoutConstraint.deactivate(attachPlacement)
+        let host = expanded ? inputSurface.contentView : attachSurface.contentView
+        let frame = attach.convert(attach.bounds, to: host)
+        host.addSubview(attach)
+        if !attach.bounds.isEmpty { attach.frame = frame }
+        attachPlacement = [
+            attach.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: expanded ? 6 : 0),
+            attach.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            attach.widthAnchor.constraint(equalToConstant: 44),
+            attach.heightAnchor.constraint(equalToConstant: 44),
+        ]
+        NSLayoutConstraint.activate(attachPlacement)
+    }
+
+    func showAttachmentMenu() {
+        guard showsAttachments, isEnabled, let actions = attachmentActions?() else { return }
+        DropletMenu.present(actions, from: expanded ? attach : attachSurface, glyph: attachGlyph.image)
+    }
+
+    func submit() {
+        if isStreaming {
+            onStop?()
+        } else {
+            let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !hasUnresolvedPlaces, !text.isEmpty || attachmentCount > 0 else { return }
+            sendFeedback.impactOccurred()
+            onSend?(text)
+        }
+    }
+
+    func update() {
+        let nowExpanded = input.isFirstResponder
+        let expansionChanged = expanded != nowExpanded
+        if expansionChanged && window != nil { layoutIfNeeded() }
+        expanded = nowExpanded
+        if expansionChanged {
+            attachSurface.isUserInteractionEnabled = !expanded
+            if !expanded { placeAttach() }
+        }
+
+        NSLayoutConstraint.deactivate(separateLayout + focusedLayout)
+        NSLayoutConstraint.activate(expanded || !showsAttachments ? focusedLayout : separateLayout)
+        attachSurface.isHidden = !showsAttachments
+        attach.isHidden = !showsAttachments
+        attach.isAccessibilityElement = showsAttachments
+        attach.isEnabled = showsAttachments && isEnabled
+        locationButton.isHidden = !expanded || !showsLocation
+        locationButton.isEnabled = isEnabled
+        locationButton.accessibilityValue = sharesLocation ? String(localized: "On") : String(localized: "Off")
+        locationButton.accessibilityTraits = sharesLocation ? [.button, .selected] : [.button]
+        locationButton.configuration?.image = MusubiIcon.glyph(for: "location", side: 10)
+        locationButton.configuration?.baseForegroundColor = sharesLocation ? .systemBlue : .label
+        modelLeading.constant = showsLocation ? 98 : 54
+        input.isEditable = isEnabled
+        hint.isHidden = !input.text.isEmpty
+        let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        send.accessibilityLabel = isStreaming ? String(localized: "Stop") : sendLabel
+        send.isEnabled = isEnabled && (isStreaming || (canSend && !hasUnresolvedPlaces && (hasContent || attachmentCount > 0)))
+        if send.isEnabled && !isStreaming { sendFeedback.prepare() }
+        sendVisual.render(isStreaming ? .stop : .send)
+        sendVisual.alpha = send.isEnabled ? 1 : 0.35
+
+        let showsChips = leadingChip != nil || !attachments.isEmpty
+        chipRow.isHidden = !showsChips
+        trailingSlot.isHidden = !showsChips
+        chipRowHeight.constant = showsChips ? 44 : 0
+        chipDivider.isHidden = leadingChip == nil || attachments.isEmpty
+        noticeView.configure(text: notice, action: noticeAction)
+        noticeHeight.constant = (notice ?? "").isEmpty ? 0 : ComposerNoticeView.height
+        noticeView.isHidden = (notice ?? "").isEmpty
+
+        modelButton.configuration?.title = modelTitle
+        modelButton.isHidden = !expanded || modelTitle.isEmpty
+        accessoryHeight.constant = expanded ? 44 : 0
+        let verticalInset = expanded ? 13 : max(0, (44 - (input.font ?? .preferredFont(forTextStyle: .body)).lineHeight) / 2)
+        input.textContainerInset = UIEdgeInsets(top: verticalInset, left: 16, bottom: verticalInset, right: expanded ? 16 : 46)
+        hintTop.constant = verticalInset
+        let height = input.sizeThatFits(CGSize(width: max(1, input.bounds.width), height: .greatestFiniteMagnitude)).height
+        inputHeight.constant = min(Self.maximumInputHeight, max(expanded ? 68 : 44, height))
+        input.isScrollEnabled = height > Self.maximumInputHeight
+        setNeedsLayout()
+        invalidateIntrinsicContentSize()
+        onHeightChange?()
+
+        guard expansionChanged else { return }
+        if window != nil && !UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(withDuration: 0.24, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
+                self.layoutIfNeeded()
+            } completion: { finished in
+                if finished && self.expanded == nowExpanded { self.completeTransition() }
+            }
+        } else {
+            layoutIfNeeded()
+            completeTransition()
+        }
+    }
+
+    private func completeTransition() {
+        attachGlyph.image = Self.plusImage(pointSize: expanded ? 14 : 17)
+        UIView.performWithoutAnimation {
+            if expanded { placeAttach() }
+            attach.layoutIfNeeded()
+        }
+    }
+}
+
+// Same cosine fade as lody-ios's LodyEdgeFade; only the opaque tail stretches.
+extension ChatComposerView {
     func clear() {
         input.text = ""
         restoreAttachments([])
@@ -476,130 +436,15 @@ final class ChatComposerView: UIView, UITextViewDelegate {
             self.dropPlaceholder = nil
         }
     }
-
-    func textViewDidChange(_ textView: UITextView) { update(); onTextChange?(input.text) }
-    func textViewDidBeginEditing(_ textView: UITextView) { update(); onFocusChange?(true) }
-    func textViewDidEndEditing(_ textView: UITextView) { update(); onFocusChange?(false) }
-
-    private static func plusImage(pointSize: CGFloat) -> UIImage? {
-        UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: pointSize > 15 ? .medium : .regular))
-    }
-
-    private func placeAttach() {
-        NSLayoutConstraint.deactivate(attachPlacement)
-        let host = expanded ? inputSurface.contentView : attachSurface.contentView
-        let frame = attach.convert(attach.bounds, to: host)
-        host.addSubview(attach)
-        if !attach.bounds.isEmpty { attach.frame = frame }
-        attachPlacement = [
-            attach.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: expanded ? 6 : 0),
-            attach.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-            attach.widthAnchor.constraint(equalToConstant: 44),
-            attach.heightAnchor.constraint(equalToConstant: 44),
-        ]
-        NSLayoutConstraint.activate(attachPlacement)
-    }
-
-    private func showAttachmentMenu() {
-        guard showsAttachments, isEnabled, let actions = attachmentActions?() else { return }
-        DropletMenu.present(actions, from: expanded ? attach : attachSurface, glyph: attachGlyph.image)
-    }
-
-    private func submit() {
-        if isStreaming {
-            onStop?()
-        } else {
-            let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !hasUnresolvedPlaces, !text.isEmpty || attachmentCount > 0 else { return }
-            sendFeedback.impactOccurred()
-            onSend?(text)
-        }
-    }
-
-    private func update() {
-        let nowExpanded = input.isFirstResponder
-        let expansionChanged = expanded != nowExpanded
-        if expansionChanged && window != nil { layoutIfNeeded() }
-        expanded = nowExpanded
-        if expansionChanged {
-            attachSurface.isUserInteractionEnabled = !expanded
-            if !expanded { placeAttach() }
-        }
-
-        NSLayoutConstraint.deactivate(separateLayout + focusedLayout)
-        NSLayoutConstraint.activate(expanded || !showsAttachments ? focusedLayout : separateLayout)
-        attachSurface.isHidden = !showsAttachments
-        attach.isHidden = !showsAttachments
-        attach.isAccessibilityElement = showsAttachments
-        attach.isEnabled = showsAttachments && isEnabled
-        locationButton.isHidden = !expanded || !showsLocation
-        locationButton.isEnabled = isEnabled
-        locationButton.accessibilityValue = sharesLocation ? String(localized: "On") : String(localized: "Off")
-        locationButton.accessibilityTraits = sharesLocation ? [.button, .selected] : [.button]
-        locationButton.configuration?.image = MusubiIcon.glyph(for: "location", side: 10)
-        locationButton.configuration?.baseForegroundColor = sharesLocation ? .systemBlue : .label
-        modelLeading.constant = showsLocation ? 98 : 54
-        input.isEditable = isEnabled
-        hint.isHidden = !input.text.isEmpty
-        let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        send.accessibilityLabel = isStreaming ? String(localized: "Stop") : sendLabel
-        send.isEnabled = isEnabled && (isStreaming || (canSend && !hasUnresolvedPlaces && (hasContent || attachmentCount > 0)))
-        if send.isEnabled && !isStreaming { sendFeedback.prepare() }
-        sendVisual.render(isStreaming ? .stop : .send)
-        sendVisual.alpha = send.isEnabled ? 1 : 0.35
-
-        let showsChips = leadingChip != nil || !attachments.isEmpty
-        chipRow.isHidden = !showsChips
-        trailingSlot.isHidden = !showsChips
-        chipRowHeight.constant = showsChips ? 44 : 0
-        chipDivider.isHidden = leadingChip == nil || attachments.isEmpty
-        noticeView.configure(text: notice, action: noticeAction)
-        noticeHeight.constant = (notice ?? "").isEmpty ? 0 : ComposerNoticeView.height
-        noticeView.isHidden = (notice ?? "").isEmpty
-
-        modelButton.configuration?.title = modelTitle
-        modelButton.isHidden = !expanded || modelTitle.isEmpty
-        accessoryHeight.constant = expanded ? 44 : 0
-        let verticalInset = expanded ? 13 : max(0, (44 - input.font!.lineHeight) / 2)
-        input.textContainerInset = UIEdgeInsets(top: verticalInset, left: 16, bottom: verticalInset, right: expanded ? 16 : 46)
-        hintTop.constant = verticalInset
-        let height = input.sizeThatFits(CGSize(width: max(1, input.bounds.width), height: .greatestFiniteMagnitude)).height
-        inputHeight.constant = min(Self.maximumInputHeight, max(expanded ? 68 : 44, height))
-        input.isScrollEnabled = height > Self.maximumInputHeight
-        setNeedsLayout()
-        invalidateIntrinsicContentSize()
-        onHeightChange?()
-
-        guard expansionChanged else { return }
-        if window != nil && !UIAccessibility.isReduceMotionEnabled {
-            UIView.animate(withDuration: 0.24, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
-                self.layoutIfNeeded()
-            } completion: { finished in
-                if finished && self.expanded == nowExpanded { self.completeTransition() }
-            }
-        } else {
-            layoutIfNeeded()
-            completeTransition()
-        }
-    }
-
-    private func completeTransition() {
-        attachGlyph.image = Self.plusImage(pointSize: expanded ? 14 : 17)
-        UIView.performWithoutAnimation {
-            if expanded { placeAttach() }
-            attach.layoutIfNeeded()
-        }
-    }
 }
 
-// Same cosine fade as lody-ios's LodyEdgeFade; only the opaque tail stretches.
-private final class ComposerEdgeFade: UIView {
+final class ComposerEdgeFade: UIView {
     private static let fadeMask: UIImage = {
         let height: CGFloat = 60
         let colors = (0...24).map { step in
             UIColor(white: 0, alpha: (1 - cos(.pi * CGFloat(step) / 24)) / 2).cgColor
         }
-        let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!
+        guard let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil) else { return UIImage() }
         return UIGraphicsImageRenderer(size: CGSize(width: 1, height: height + 1)).image { context in
             context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: height), options: [])
             UIColor.black.setFill()

@@ -45,7 +45,8 @@ enum PaywallLinks {
 
     static func url(_ page: String, language: String) -> URL {
         let prefix = language == "zh-Hans" ? "zh-Hans/" : language.hasPrefix("ja") ? "ja/" : ""
-        return URL(string: "https://nyatabi.app/\(prefix)\(page)")!
+        guard let url = URL(string: "https://nyatabi.app/\(prefix)\(page)") else { preconditionFailure("invalid paywall page \(page)") }
+        return url
     }
 }
 

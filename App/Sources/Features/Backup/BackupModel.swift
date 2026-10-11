@@ -313,12 +313,44 @@ final class BackupModel: NSObject {
         return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
     }
 
+    private func retainLatest() async {
+        let ownDirectory = container?.appendingPathComponent("Documents/Backups/" + deviceId.uuidString).standardizedFileURL
+        let own = items.filter { $0.url.deletingLastPathComponent().standardizedFileURL == ownDirectory }
+        var successful: [Item] = []
+        for var item in own {
+            guard saved.identity == Self.identity() else { return }
+            do {
+                if item.manifest == nil {
+                    let url = item.url
+                    item.manifest = try await background {
+                        try await BackupCloudFiles.download(url.appendingPathComponent("manifest.json"))
+                        return try BackupCloudFiles.coordinated(url) { try BackupArchive.manifest(at: $0) }
+                    }
+                }
+                guard let manifest = item.manifest, manifest.deviceId == deviceId else { continue }
+                let url = item.url
+                if try await background({ try BackupCloudFiles.uploaded(url, manifest: manifest) }) { successful.append(item) }
+            } catch { message = NetworkFailure.message(error); return }
+        }
+        let excess = Set(BackupArchive.excessBackups(successful.compactMap(\.manifest), deviceId: deviceId))
+        for item in successful where item.manifest.map({ excess.contains($0.id) }) == true {
+            guard saved.identity == Self.identity() else { return }
+            do {
+                try await background { try BackupCloudFiles.coordinated(item.url, deleting: true) { try FileManager.default.removeItem(at: $0) } }
+                items.removeAll { $0.url == item.url }
+            } catch { message = NetworkFailure.message(error); return }
+        }
+    }
+}
+
+extension BackupModel {
     func backUp() {
         guard !AppServices.needsDataRecovery else { return }
         guard !waitingToUpload else { refresh(); return }
         run {
             try self.authorize()
-            let identity = Self.identity()!, account = self.account
+            guard let identity = Self.identity() else { throw BackupCloudError.unavailable }
+            let account = self.account
             let store = AppServices.store, device = self.deviceId, name = UIDevice.current.name
             let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
             let staging = try self.workDirectory().appendingPathExtension(BackupArchive.pathExtension)
@@ -329,7 +361,8 @@ final class BackupModel: NSObject {
             try self.authorize(identity: identity, account: account)
             guard account == self.account else { throw BackupCloudError.accountChanged }
             let relative = "Documents/Backups/\(device.uuidString)/\(Int(manifest.createdAt.timeIntervalSince1970))-\(manifest.id.uuidString).\(BackupArchive.pathExtension)"
-            let destination = self.container!.appendingPathComponent(relative)
+            guard let container = self.container else { throw BackupCloudError.unavailable }
+            let destination = container.appendingPathComponent(relative)
             self.saved.pending = relative
             self.saved.pendingManifest = manifest
             self.saved.pendingDataset = store.writer.path
@@ -358,7 +391,8 @@ final class BackupModel: NSObject {
     func prepare(_ item: Item) {
         run {
             try self.authorize()
-            let identity = Self.identity()!, account = self.account, actor = AppServices.actorId
+            guard let identity = Self.identity() else { throw BackupCloudError.unavailable }
+            let account = self.account, actor = AppServices.actorId
             self.phase = String(localized: "Downloading backup…")
             let source = item.url
             let manifest = try await self.background {
@@ -425,34 +459,6 @@ final class BackupModel: NSObject {
                 self.phase = nil
                 self.persist()
             }
-        }
-    }
-    private func retainLatest() async {
-        let ownDirectory = container?.appendingPathComponent("Documents/Backups/" + deviceId.uuidString).standardizedFileURL
-        let own = items.filter { $0.url.deletingLastPathComponent().standardizedFileURL == ownDirectory }
-        var successful: [Item] = []
-        for var item in own {
-            guard saved.identity == Self.identity() else { return }
-            do {
-                if item.manifest == nil {
-                    let url = item.url
-                    item.manifest = try await background {
-                        try await BackupCloudFiles.download(url.appendingPathComponent("manifest.json"))
-                        return try BackupCloudFiles.coordinated(url) { try BackupArchive.manifest(at: $0) }
-                    }
-                }
-                guard let manifest = item.manifest, manifest.deviceId == deviceId else { continue }
-                let url = item.url
-                if try await background({ try BackupCloudFiles.uploaded(url, manifest: manifest) }) { successful.append(item) }
-            } catch { message = NetworkFailure.message(error); return }
-        }
-        let excess = Set(BackupArchive.excessBackups(successful.compactMap(\.manifest), deviceId: deviceId))
-        for item in successful where item.manifest.map({ excess.contains($0.id) }) == true {
-            guard saved.identity == Self.identity() else { return }
-            do {
-                try await background { try BackupCloudFiles.coordinated(item.url, deleting: true) { try FileManager.default.removeItem(at: $0) } }
-                items.removeAll { $0.url == item.url }
-            } catch { message = NetworkFailure.message(error); return }
         }
     }
 }

@@ -184,7 +184,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         snapshot.appendSections([0])
         snapshot.appendItems(order)
         snapshot.reconfigureItems(changed)
-        let prepended = previousFirst != nil && order.first != previousFirst && order.contains(previousFirst!)
+        let prepended = previousFirst.map { order.first != $0 && order.contains($0) } ?? false
         dataSource.apply(snapshot, animatingDifferences: didPosition && !prepended) { [weak self] in
             guard let self else { return }
             if prepended {

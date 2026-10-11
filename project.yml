@@ -30,7 +30,9 @@ targets:
           enabled: 1
     platform: iOS
     sources:
-      - App/Sources
+      - path: App/Sources
+        excludes:
+          - "**/.swiftlint.yml"
       - App/Resources
       - App/Share/Shared
       - App/LocationPush/Shared
@@ -256,7 +258,9 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - App/Tests
+      - path: App/Tests
+        excludes:
+          - "**/.swiftlint.yml"
     dependencies:
       - target: Nyatabi
     settings:
@@ -269,7 +273,9 @@ targets:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - App/UITests
+      - path: App/UITests
+        excludes:
+          - "**/.swiftlint.yml"
     dependencies:
       - target: Nyatabi
     settings:

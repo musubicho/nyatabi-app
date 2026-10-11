@@ -326,9 +326,10 @@ public final class RelayClient: Sendable {
 
     public func socketRequest() async throws -> URLRequest {
         if isSandbox { throw RelayError.sandbox }
-        var components = URLComponents(url: baseURL.appending(path: "api/sync/socket"), resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: baseURL.appending(path: "api/sync/socket"), resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
         components.scheme = components.scheme == "https" ? "wss" : "ws"
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
         request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
         return request
     }
@@ -387,7 +388,7 @@ public final class RelayClient: Sendable {
 
     func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
         let (data, response) = try await load(method, path, query: query, body: body, token: token)
-        if T.self == Ignored.self { return (Ignored() as! T, response.statusCode) }
+        if let ignored = Ignored() as? T { return (ignored, response.statusCode) }
         do { return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode) }
         catch {
             var request = URLRequest(url: baseURL.appending(path: "api/\(path)"))
@@ -399,9 +400,10 @@ public final class RelayClient: Sendable {
 
     func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
         if isSandbox { throw RelayError.sandbox }
-        var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body
         // Better Auth rejects cookie-bearing POSTs without an Origin header, and every call here authenticates with a bearer token.

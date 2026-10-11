@@ -125,8 +125,8 @@ final class JourneyMapModel {
         persist { $0.choices[leg.preferenceKey] = mode }
     }
 
-    /// Each visible mini-map and the full screen leases a date. Reused list cells
-    /// share requests, and disappearing cells release work rather than prefetching the trip.
+    // Each visible mini-map and the full screen leases a date. Reused list cells
+    // share requests, and disappearing cells release work rather than prefetching the trip.
     func acquire(_ date: String) {
         demand[date, default: 0] += 1
         load(date)

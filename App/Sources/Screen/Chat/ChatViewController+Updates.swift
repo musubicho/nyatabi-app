@@ -1,0 +1,215 @@
+import AgentClient
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import LedgerSync
+import SwiftUI
+import UIKit
+
+extension ChatViewController {
+    func bindSession() {
+        session.onStreamingStateChange = { [weak self] in
+            guard let self else { return }
+            composer.isStreaming = session.isStreaming
+            usage.streamingChanged(session)
+            if shownContinuing != session.isContinuing {
+                shownContinuing = session.isContinuing
+                reconfigure(kind: .executionLocation)
+            }
+            setNeedsUpdateProperties()
+            refreshStatus()
+        }
+        session.onConversationChange = { [weak self] in
+            self?.observation = nil
+            self?.observe()
+            if let self { usage.load(session) }
+        }
+        session.onContinueFailure = { Self.showContinueFailure($0) }
+        session.onRunError = { [weak self] message in
+            let alert = UIAlertController(title: String(localized: "Couldn't save"), message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+            self?.present(alert, animated: true)
+        }
+    }
+
+    func observe() {
+        let store = session.store
+        if let ledger = session.scope.ledger {
+            ledgerObservation = ValueObservation.tracking { db in
+                try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id)
+            }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] _ in
+                guard let self else { return }
+                setNeedsUpdateProperties()
+                var snapshot = dataSource.snapshot()
+                snapshot.reconfigureItems(snapshot.itemIdentifiers)
+                dataSource.apply(snapshot, animatingDifferences: false)
+            }
+        }
+        observation = store.observeMessages(conversationId: session.conversation.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] messages in
+            self?.apply(messages)
+        }
+    }
+
+    func apply(_ list: [Message]) {
+        let previous = messages
+        let offset = collectionView.preservedOffset?.y ?? collectionView.contentOffset.y
+        let settling = list.filter { previous[$0.id]?.proposalState == .pending && $0.proposalState != .pending }.compactMap { message in
+            dataSource.indexPath(for: Item(id: message.id)).flatMap { collectionView.layoutAttributesForItem(at: $0)?.frame }.map { (Item(id: message.id), $0) }
+        }
+        retainVisibleBottom()
+        let followsReply = list.contains { previous[$0.id] == nil || previous[$0.id]?.text != $0.text }
+        messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
+        // Swap the draft for the stored card in one snapshot so the list never shows both or neither.
+        let handOff = session.draftCard.flatMap { draft in list.first { $0.kind == draft.kind && previous[$0.id]?.kind != draft.kind } }
+        let frozen = handOff.flatMap { _ in dataSource.indexPath(for: Self.statusItem) }
+            .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: ChatCardView.self)?.freeze() }
+        if let handOff {
+            adoptDraftRoute(handOff)
+            session.handOffDraft()
+        }
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
+        snapshot.appendSections([.main])
+        if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
+        snapshot.appendItems(list.flatMap(items))
+        let status = visibleStatus
+        if status != nil { snapshot.appendItems([Self.statusItem]) }
+        if status != shownStatus, shownStatus != nil, status != nil {
+            if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
+        }
+        shownStatus = status
+        let existing = Set(dataSource.snapshot().itemIdentifiers)
+        var reload: [Item] = []
+        var reconfigure: [Item] = []
+        let usageChanged = usage.refresh(messages, streaming: session.isStreaming)
+        for message in list {
+            guard previous[message.id] != message || usageChanged.contains(message.id) else { continue }
+            let shown = items(message).filter(existing.contains)
+            if previous[message.id].map(cellKind) != cellKind(message) { reload += shown } else { reconfigure += shown }
+        }
+        snapshot.reloadItems(reload)
+        snapshot.reconfigureItems(reconfigure)
+        let animated = handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil
+        let update = { [self] in
+            dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
+                if followsReply { self?.scrollToBottomIfPinned() }
+                self?.finishSendAnimation()
+                self?.updateJumpButton()
+            }
+        }
+        if animated, !settling.isEmpty {
+            settle(settling, from: offset, update: update)
+        } else {
+            update()
+        }
+        if let handOff, let path = dataSource.indexPath(for: Item(id: handOff.id)) {
+            collectionView.layoutIfNeeded()
+            collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: frozen)
+        }
+    }
+
+    // Height, scroll position and the content swap of a confirmed or dismissed card share one spring; the list update
+    // inherits the enclosing animation's timing, so the card and the viewport move on the same curve.
+    func settle(_ cards: [(Item, CGRect)], from offset: CGFloat, update: () -> Void) {
+        let outgoing = cards.compactMap { item, _ -> (Item, UICollectionViewCell, UIView)? in
+            guard let path = dataSource.indexPath(for: item), let cell = collectionView.cellForItem(at: path),
+                  let image = cell.contentView.snapshotView(afterScreenUpdates: false) else { return nil }
+            return (item, cell, image)
+        }
+        var fading: [(UICollectionViewCell, UIView)] = []
+        UIView.animate(springDuration: 0.45, bounce: 0, options: [.allowUserInteraction]) {
+            update()
+            collectionView.layoutIfNeeded()
+            for (item, cell, image) in outgoing {
+                guard let path = dataSource.indexPath(for: item), collectionView.cellForItem(at: path) === cell else { continue }
+                UIView.performWithoutAnimation {
+                    cell.clipsToBounds = true
+                    cell.addSubview(image)
+                    cell.contentView.alpha = 0
+                }
+                image.alpha = 0
+                cell.contentView.alpha = 1
+                fading.append((cell, image))
+            }
+            followBottomEdge(of: cards, from: offset)
+        } completion: { _ in
+            for (cell, image) in fading {
+                image.removeFromSuperview()
+                cell.clipsToBounds = false
+            }
+        }
+    }
+
+    // A card taller than the screen is confirmed from its bottom edge. Keeping its top still would leave the collapsed
+    // card above the viewport, so the offset moves up by the shrink.
+    func followBottomEdge(of cards: [(Item, CGRect)], from offset: CGFloat) {
+        let top = offset + collectionView.adjustedContentInset.top
+        let shrink = cards.reduce(CGFloat(0)) { sum, card in
+            guard card.1.minY < top, let path = dataSource.indexPath(for: card.0),
+                  let frame = collectionView.layoutAttributesForItem(at: path)?.frame else { return sum }
+            return sum + max(0, card.1.height - frame.height)
+        }
+        guard shrink > 0 else { return }
+        let target = max(-collectionView.adjustedContentInset.top, offset - shrink)
+        collectionView.preservedOffset = nil
+        minimumBottomOffset = target
+        collectionView.contentOffset.y = target
+        updateBottomInset()
+    }
+
+    func planCard(_ id: EntityID) -> PlanProposalCardContentView? {
+        collectionView.visibleCells.lazy.compactMap { $0.firstSubview(of: PlanProposalCardContentView.self) }.first { $0.current.id == id }
+    }
+
+    func refreshUsage() {
+        var snapshot = dataSource.snapshot()
+        let changed = usage.refresh(messages, streaming: session.isStreaming).compactMap { messages[$0] }
+            .flatMap(items).filter { snapshot.indexOfItem($0) != nil }
+        guard !changed.isEmpty else { return }
+        retainVisibleBottom()
+        snapshot.reconfigureItems(changed)
+        // Usage is metadata, not new reply content. Keep the reading position when it arrives.
+        dataSource.apply(snapshot, animatingDifferences: false)
+    }
+
+    var visibleStatus: AgentStatus? {
+        pendingSend == nil && cancelSendAnimation == nil ? session.status : nil
+    }
+
+    func refreshStatus() {
+        let status = visibleStatus
+        if Self.statusCard(status) == nil { planRoutes[Message.draftId] = nil }
+        var snapshot = dataSource.snapshot()
+        guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
+        retainVisibleBottom()
+        switch (shownStatus, status) {
+        case (nil, .some): snapshot.appendItems([Self.statusItem])
+        case (.some, nil): snapshot.deleteItems([Self.statusItem])
+        default:
+            if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
+        }
+        let grows = Self.statusCard(status) != nil && Self.statusCard(shownStatus) != nil && view.window != nil
+        let opensCard = Self.statusCard(status) != nil && shownStatus != nil && Self.statusCard(shownStatus) == nil && view.window != nil
+        let bubble = opensCard && !UIAccessibility.isReduceMotionEnabled
+            ? dataSource.indexPath(for: Self.statusItem)
+                .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: TypingBubbleView.self) }
+                .map { $0.convert($0.bounds, to: collectionView) }
+            : nil
+        shownStatus = status
+        dataSource.apply(snapshot, animatingDifferences: grows || opensCard) { [weak self] in
+            if status != nil, !grows, !opensCard { self?.scrollToBottomIfPinned() }
+        }
+        if let bubble, let path = dataSource.indexPath(for: Self.statusItem), let cell = collectionView.cellForItem(at: path) {
+            TypingBubbleView.morph(from: bubble, into: cell, in: collectionView) { self.scrollToBottomIfPinned() }
+        } else if grows || opensCard {
+            // The card grows over the list's update animation; scrolling in its completion would jump the history up at once.
+            UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
+                self.scrollToBottomIfPinned()
+            }
+        }
+    }
+
+    static func statusCard(_ status: AgentStatus?) -> String? {
+        guard case .drafting = status else { return nil }
+        return "draft"
+    }
+}

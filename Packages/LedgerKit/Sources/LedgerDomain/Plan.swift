@@ -204,7 +204,7 @@ public struct PlanDraft: Hashable, Sendable {
 }
 
 public enum LocalClock {
-    private static let utc = TimeZone(identifier: "UTC")!
+    private static let utc = TimeZone.gmt
 
     private static func calendar(_ zone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -236,7 +236,7 @@ public enum LocalClock {
 
     public static func string(_ date: Date, in zone: TimeZone) -> String {
         let components = calendar(zone).dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", components.year!, components.month!, components.day!)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     }
 
     public static func adding(days: Int, to date: String) -> String? {

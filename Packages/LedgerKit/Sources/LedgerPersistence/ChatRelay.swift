@@ -77,7 +77,7 @@ enum ChatRelayRows {
             if let upsertKey {
                 sql += " ON CONFLICT(\(upsertKey)) DO UPDATE SET " + columns.filter { $0 != upsertKey }.map { "\"\($0)\" = excluded.\"\($0)\"" }.joined(separator: ", ")
             }
-            try db.execute(sql: sql, arguments: StatementArguments(columns.map { values[$0]! }))
+            try db.execute(sql: sql, arguments: StatementArguments(columns.compactMap { values[$0] }))
         }
     }
 }
@@ -121,7 +121,7 @@ extension LedgerStore {
     }
 
     public func hasChatHistory() throws -> Bool {
-        try writer.read { try Bool.fetchOne($0, sql: "SELECT EXISTS(SELECT 1 FROM message)")! }
+        try writer.read { try Bool.fetchOne($0, sql: "SELECT EXISTS(SELECT 1 FROM message)") ?? false }
     }
 
     private static func chatTurnUpload(_ db: Database, _ directory: URL, turnId: EntityID, version: Int) throws -> ChatTurnUpload? {
@@ -268,6 +268,28 @@ extension LedgerStore {
         return rows.compactMapValues { $0 as? [[String: Any]] }
     }
 
+    private static func dropMissingReferences(_ db: Database, _ messages: inout [[String: Any]], expired: Bool) throws -> ChatApply? {
+        for index in messages.indices {
+            for (column, table) in [("expenseId", "expense"), ("targetLedgerId", "ledger")] {
+                guard let id = messages[index][column] as? String,
+                      try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM \(table) WHERE id = ?)", arguments: [id]) != true else { continue }
+                guard expired else { return .waiting }
+                messages[index][column] = NSNull()
+            }
+        }
+        return nil
+    }
+
+    private static func markUnavailableImages(_ images: inout [[String: Any]], directory: URL, unavailable: Set<EntityID>, now: Date) -> ChatApply? {
+        for index in images.indices where !(images[index]["removedAt"] is String) {
+            guard let id = (images[index]["id"] as? String).flatMap({ EntityID($0) }) else { return .rejected }
+            if isShown(images[index], id, directory) { continue }
+            guard unavailable.contains(id) else { return .waiting }
+            if case .string(let stamp) = now.databaseValue.storage { images[index]["removedAt"] = stamp }
+        }
+        return nil
+    }
+
     private static func apply(_ db: Database, _ event: Row, directory: URL, unavailable: Set<EntityID>, now: Date) throws -> ChatApply {
         let key: String = event["conversation"], turnId: EntityID = event["turnId"], receivedAt: Date = event["receivedAt"]
         let rows = chatRows(event["payload"])
@@ -277,7 +299,7 @@ extension LedgerStore {
             scope = .home
         } else {
             guard let ledgerId = EntityID(key) else { return .rejected }
-            guard try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM ledger WHERE id = ?)", arguments: [key])! else { return .waiting }
+            guard try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM ledger WHERE id = ?)", arguments: [key]) == true else { return .waiting }
             scope = .ledger(ledgerId)
         }
         let runs = rows["agentRun"] ?? [], runIds = Set(runs.compactMap { $0["id"] as? String })
@@ -296,20 +318,8 @@ extension LedgerStore {
         }
 
         let expired = now.timeIntervalSince(receivedAt) > ChatRelayRows.referenceWait
-        for index in messages.indices {
-            for (column, table) in [("expenseId", "expense"), ("targetLedgerId", "ledger")] {
-                guard let id = messages[index][column] as? String,
-                      try !Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM \(table) WHERE id = ?)", arguments: [id])! else { continue }
-                guard expired else { return .waiting }
-                messages[index][column] = NSNull()
-            }
-        }
-        for index in images.indices where !(images[index]["removedAt"] is String) {
-            guard let id = (images[index]["id"] as? String).flatMap({ EntityID($0) }) else { return .rejected }
-            if isShown(images[index], id, directory) { continue }
-            guard unavailable.contains(id) else { return .waiting }
-            if case .string(let stamp) = now.databaseValue.storage { images[index]["removedAt"] = stamp }
-        }
+        if let pending = try dropMissingReferences(db, &messages, expired: expired) { return pending }
+        if let pending = markUnavailableImages(&images, directory: directory, unavailable: unavailable, now: now) { return pending }
 
         let conversationId = try openConversation(db, scope: scope).id
         try importAgentHistory(db, conversationId)
@@ -350,14 +360,14 @@ extension LedgerStore {
         if !kept.isEmpty {
             try ChatRelayRows.insert(db, "agentTranscript", entries.map { entry in
                 var entry = entry
-                entry["sequence"] = String(kept[entry["id"] as! String]!)
+                if let id = entry["id"] as? String, let sequence = kept[id] { entry["sequence"] = String(sequence) }
                 return entry
             }, conversationId: conversationId)
             return
         }
         let running = "SELECT id FROM agentRun WHERE conversationId = ? AND status = 'running'"
         try db.execute(sql: "UPDATE agentTranscript SET sequence = -sequence WHERE conversationId = ? AND runId IN (\(running))", arguments: [conversation, conversation])
-        var next = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM agentTranscript WHERE conversationId = ? AND sequence > 0", arguments: [conversation])!
+        var next = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM agentTranscript WHERE conversationId = ? AND sequence > 0", arguments: [conversation]) ?? 0
         try ChatRelayRows.insert(db, "agentTranscript", entries.map { entry in
             var entry = entry
             next += 1
@@ -370,7 +380,7 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE agentTranscript SET sequence = ? WHERE conversationId = ? AND id = ?", arguments: [next, conversation, id])
         }
         let newer = try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM agentRun WHERE conversationId = ? AND userMessageId > ? AND status != 'running')",
-                                      arguments: [conversation, turnId.description])!
+                                      arguments: [conversation, turnId.description]) ?? false
         if newer { try renumberByTurn(db, conversation) }
     }
 

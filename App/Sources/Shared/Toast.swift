@@ -175,8 +175,9 @@ final class ToastCenter {
     }
 
     func updateNotice(key: String, _ change: (inout Toast.Notice) -> Void) {
-        guard let index = model.items.firstIndex(where: { $0.notice?.key == key }) else { return }
-        withAnimation(.snappy) { change(&model.items[index].notice!) }
+        guard let index = model.items.firstIndex(where: { $0.notice?.key == key }), var notice = model.items[index].notice else { return }
+        change(&notice)
+        withAnimation(.snappy) { model.items[index].notice = notice }
     }
 
     func tap(_ id: UUID) {

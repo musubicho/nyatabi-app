@@ -1,6 +1,6 @@
 import Foundation
 
-/// Only structured metadata enters this store; never pass payloads, headers or error descriptions.
+// Only structured metadata enters this store; never pass payloads, headers or error descriptions.
 public actor NetworkDiagnostics {
     public static let shared = NetworkDiagnostics(directory: storageRoot.appending(path: processName), maxBytes: 5 * 1024 * 1024 / 2)
     private static var processName: String { Bundle.main.bundleIdentifier?.hasSuffix(".locationpush") == true ? "locationPush" : "app" }
@@ -114,7 +114,7 @@ public actor NetworkDiagnostics {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try url.setResourceValues(values)
-        guard force || lastPruned == nil || now().timeIntervalSince(lastPruned!) >= 3600 else { return }
+        guard force || lastPruned.map({ now().timeIntervalSince($0) >= 3600 }) ?? true else { return }
         lastPruned = now()
         // Prune by entry timestamp: an active file can contain older entries too.
         for name in ["previous.jsonl", "current.jsonl"] {

@@ -8,9 +8,9 @@ extension LedgerStore {
             guard let conversation = try Conversation.fetchOne(db, key: conversationId.description) else { return false }
             let synced = "SELECT ledgerId FROM syncLedger WHERE state = 'active'"
             if let ledgerId = conversation.ledgerId {
-                return try Bool.fetchOne(db, sql: "SELECT EXISTS(\(synced) AND ledgerId = ?)", arguments: [ledgerId.description])!
+                return try Bool.fetchOne(db, sql: "SELECT EXISTS(\(synced) AND ledgerId = ?)", arguments: [ledgerId.description]) ?? false
             }
-            return try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM ledger WHERE deletedAt IS NULL AND archivedAt IS NULL AND id NOT IN (\(synced))")! == 0
+            return try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM ledger WHERE deletedAt IS NULL AND archivedAt IS NULL AND id NOT IN (\(synced))") == 0
         }
     }
 

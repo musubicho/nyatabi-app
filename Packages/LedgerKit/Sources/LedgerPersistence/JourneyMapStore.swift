@@ -16,8 +16,8 @@ extension LedgerStore {
         }
     }
 
-    /// A second map opened from an expense may be estimating another date. Merge
-    /// each change in the transaction so it cannot overwrite a user's mode choice.
+    // A second map opened from an expense may be estimating another date. Merge
+    // each change in the transaction so it cannot overwrite a user's mode choice.
     @discardableResult
     public func updateJourneyRouteCache(ledgerId: EntityID, _ update: @Sendable (inout JourneyRouteCache) -> Void) throws -> JourneyRouteCache {
         try writer.write { db in

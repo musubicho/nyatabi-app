@@ -16,7 +16,8 @@ enum TrailTripLoader {
               }) else { return nil }
         let rate = Dictionary(uniqueKeysWithValues: rates.map { ($0.currency, $0.rate) }).merging([ledger.settlementCurrency: 1]) { $1 }
         let byId = Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) })
-        let range = (points.first!.at.addingTimeInterval(-3_600))...(points.last!.at.addingTimeInterval(3_600))
+        guard let first = points.first, let last = points.last else { return nil }
+        let range = (first.at.addingTimeInterval(-3_600))...(last.at.addingTimeInterval(3_600))
         let expenses = rows.filter { $0.kind == .expense && range.contains($0.occurredAt) }.map { row in
             let spot = row.placeId.flatMap { byId[$0] }.map { ($0.latitude, $0.longitude) } ?? nearest(points, to: row.occurredAt)
             return TrailExpense(id: row.id.description, title: row.merchant, category: row.category ?? "", amount: row.total.formatted,
@@ -31,7 +32,7 @@ enum TrailTripLoader {
     }
 
     private static func nearest(_ points: [TrackPoint], to date: Date) -> (Double, Double) {
-        let point = points.min { abs($0.at.timeIntervalSince(date)) < abs($1.at.timeIntervalSince(date)) }!
+        guard let point = points.min(by: { abs($0.at.timeIntervalSince(date)) < abs($1.at.timeIntervalSince(date)) }) else { return (0, 0) }
         return (point.latitude, point.longitude)
     }
 }

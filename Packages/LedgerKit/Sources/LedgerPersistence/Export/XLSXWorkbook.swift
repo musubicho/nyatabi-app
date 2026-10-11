@@ -47,7 +47,7 @@ struct XLSXWorkbook {
 
     static func column(_ index: Int) -> String {
         var value = index; var result = ""
-        while value > 0 { value -= 1; result = String(UnicodeScalar(65 + value % 26)!) + result; value /= 26 }
+        while value > 0 { value -= 1; result = String(UnicodeScalar(UInt8(65 + value % 26))) + result; value /= 26 }
         return result
     }
     static func escape(_ value: String) -> String {
@@ -81,7 +81,7 @@ struct XLSXWorkbook {
             for row in sheet.rows.keys.sorted() {
                 try Task.checkCancellation()
                 xml += "<row r=\"\(row)\" ht=\"\(sheet.heights[row] ?? 27)\" customHeight=\"1\" outlineLevel=\"\(sheet.children.contains(row) ? 1 : 0)\">"
-                for (col, cell) in sheet.rows[row]!.sorted(by: { $0.key < $1.key }) {
+                for (col, cell) in (sheet.rows[row] ?? [:]).sorted(by: { $0.key < $1.key }) {
                     if let text = cell.text, text.utf16.count > 32_767 { throw LedgerExportError.tooLarge }
                     let ref = "\(Self.column(col))\(row)"
                     if let formula = cell.formula {

@@ -49,8 +49,9 @@ public struct MapsDirections: Hashable, Sendable {
     private static func coordinate(_ place: Place) -> String { "\(place.latitude),\(place.longitude)" }
 
     private static func url(_ base: String, _ items: [URLQueryItem]) -> URL {
-        var components = URLComponents(string: base)!
+        guard var components = URLComponents(string: base) else { preconditionFailure("invalid directions base \(base)") }
         components.queryItems = items
-        return components.url!
+        guard let url = components.url else { preconditionFailure("invalid directions query for \(base)") }
+        return url
     }
 }

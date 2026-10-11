@@ -51,7 +51,7 @@ public enum SyncLog {
         guard !pending.isEmpty else { return }
         let rank = Dictionary(uniqueKeysWithValues: SyncEntity.allCases.enumerated().map { ($1, $0) })
         var clock = try loadClock(db)
-        for (entity, id) in pending.enumerated().sorted(by: { (rank[$0.element.0]!, $0.offset) < (rank[$1.element.0]!, $1.offset) }).map(\.element) {
+        for (entity, id) in pending.enumerated().sorted(by: { (rank[$0.element.0, default: 0], $0.offset) < (rank[$1.element.0, default: 0], $1.offset) }).map(\.element) {
             let tables = try snapshot(db, entity, id)
             guard let ledgerId = ledgerId(of: entity, id, tables) else { throw SyncError.invalidAction("\(entity.rawValue) \(id) has no row") }
             if enforceReadOnly, let state = try SyncLedger.fetchOne(db, key: ledgerId.description)?.state, state != .active {
@@ -154,7 +154,7 @@ public enum SyncLog {
         }
     }
 
-    /// A dependency must describe the rows actually read, not a deferred remote action.
+    // A dependency must describe the rows actually read, not a deferred remote action.
     static func matchesMaterialized(_ db: Database, _ action: SyncAction) throws -> Bool {
         func canonical(_ tables: Tables) throws -> [String: [String]] {
             try Dictionary(uniqueKeysWithValues: tables.map { table, rows in
@@ -164,8 +164,8 @@ public enum SyncLog {
         return try canonical(snapshot(db, action.entity, action.entityId)) == canonical(decode(action.payload))
     }
 
-    /// Actions are full snapshots. An omitted column has its schema default (or NULL),
-    /// both when replaying history and when comparing it with rows after a migration.
+    // Actions are full snapshots. An omitted column has its schema default (or NULL),
+    // both when replaying history and when comparing it with rows after a migration.
     private static func completeRow(_ db: Database, _ table: String, _ row: [String: DatabaseValue]) throws -> [String: DatabaseValue] {
         var result = row
         for column in try db.columns(in: table) where result[column.name] == nil {
@@ -245,10 +245,14 @@ public enum SyncLog {
 
     private static func materialize(_ db: Database, _ entity: SyncEntity, _ id: EntityID, _ tables: Tables) throws {
         let key = id.description
+        func row(_ table: String) throws -> [String: DatabaseValue] {
+            guard let row = tables[table]?.first else { throw SyncError.invalidAction("\(entity.rawValue) \(id) has no row") }
+            return row
+        }
         switch entity {
         case .expense:
             try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [key])
-            try upsert(db, "expense", tables["expense"]![0])
+            try upsert(db, "expense", row("expense"))
             try db.execute(sql: "DELETE FROM expensePayment WHERE expenseId = ?", arguments: [key])
             try db.execute(sql: "DELETE FROM expenseLine WHERE expenseId = ?", arguments: [key])
             for table in ["expenseLine", "lineConsumer", "expensePayment"] {
@@ -263,11 +267,11 @@ public enum SyncLog {
             for entry in entries { try entry.insert(db) }
         case .transfer:
             try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'transfer' AND sourceId = ?", arguments: [key])
-            try upsert(db, "transfer", tables["transfer"]![0])
+            try upsert(db, "transfer", row("transfer"))
             guard let transfer = try Transfer.fetchOne(db, key: key), transfer.deletedAt == nil else { return }
             try LedgerStore.insertJournal(db, for: transfer)
         default:
-            try upsert(db, entity.table, tables[entity.table]![0])
+            try upsert(db, entity.table, row(entity.table))
         }
     }
 
@@ -285,7 +289,7 @@ public enum SyncLog {
                 INSERT INTO "\(table)" (\(columns.map { "\"\($0)\"" }.joined(separator: ", "))) VALUES (\(databaseQuestionMarks(count: columns.count)))
                 ON CONFLICT(\(primaryKey.map { "\"\($0)\"" }.joined(separator: ", "))) \(conflict)
                 """,
-            arguments: StatementArguments(columns.map { row[$0]! })
+            arguments: StatementArguments(columns.compactMap { row[$0] })
         )
     }
 }

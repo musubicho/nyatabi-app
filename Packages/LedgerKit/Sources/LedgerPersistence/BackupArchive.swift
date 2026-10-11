@@ -42,7 +42,7 @@ public struct BackupManifest: Codable, Sendable, Identifiable, Equatable {
     public var byteCount: Int64 { files.reduce(0) { $0 + $1.size } }
 }
 
-/// Immutable, self-contained document packages. Never opens the working database in iCloud.
+// Immutable, self-contained document packages. Never opens the working database in iCloud.
 public enum BackupArchive {
     public static let pathExtension = "nyatabi-backup"
     // Bounded imports: raise these only alongside streaming/space acceptance tests for larger archives.
@@ -74,22 +74,7 @@ public enum BackupArchive {
         guard root.isDirectory == true, root.isSymbolicLink != true else { throw BackupError.invalid }
         let value = try manifest(at: package)
         if checkAccount, let source = value.accountId, source != accountId { throw BackupError.otherAccount }
-        let paths = Set(value.files.map(\.path) + ["manifest.json"])
-        var found: Set<String> = []
-        guard let items = FileManager.default.enumerator(at: package, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey]) else { throw BackupError.invalid }
-        var count = 0
-        for case let url as URL in items {
-            try Task.checkCancellation()
-            count += 1
-            guard count <= maximumFiles * 3 else { throw BackupError.invalid }
-            let properties = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey])
-            guard properties.isSymbolicLink != true else { throw BackupError.invalid }
-            if properties.isDirectory == true { continue }
-            let path = String(url.path.dropFirst(package.path.count + 1))
-            guard properties.isRegularFile == true, paths.contains(path) else { throw BackupError.invalid }
-            found.insert(path)
-        }
-        guard found == paths else { throw BackupError.invalid }
+        try verifyLayout(of: package, value)
         for file in value.files {
             let url = package.appendingPathComponent(file.path)
             try regularFile(url, maximum: file.size)
@@ -108,36 +93,63 @@ public enum BackupArchive {
             guard try !Migrations.migrator(attachmentDirectory: package.appendingPathComponent("Attachments")).hasBeenSuperseded(db),
                   value.migrations.contains("backup-v1") else { throw BackupError.unsupported }
             let files = Dictionary(uniqueKeysWithValues: value.files.map { ($0.path, $0) })
-            if value.migrations.contains("receipt-blobs-v1") {
-                for row in try Row.fetchAll(db, sql: "SELECT imageHash, originalHash FROM receiptPage") {
-                    let image: String = row["imageHash"], original: String? = row["originalHash"]
-                    guard files["Blobs/\(image)"] != nil else { throw BackupError.invalid }
-                    if let original { guard files["Blobs/\(original)"] != nil || value.omittedFiles.contains("Blobs/\(original)") else { throw BackupError.invalid } }
-                }
-                if value.migrations.contains("receipt-page-thumbnail-v1") {
-                    for thumbnail in try String.fetchAll(db, sql: "SELECT thumbnailHash FROM receiptPage WHERE thumbnailHash IS NOT NULL") {
-                        guard files["Blobs/\(thumbnail)"] != nil || value.omittedFiles.contains("Blobs/\(thumbnail)") else { throw BackupError.invalid }
-                    }
-                }
-                guard files.values.allSatisfy({ !$0.path.hasPrefix("Blobs/") || $0.path == "Blobs/\($0.sha256)" }) else { throw BackupError.invalid }
-            } else {
-                for id in try EntityID.fetchAll(db, sql: "SELECT receiptId FROM receiptFile") {
-                    guard files["Receipts/\(id.description)/image.jpg"] != nil else { throw BackupError.invalid }
-                }
-            }
-            for row in try Row.fetchAll(db, sql: "SELECT i.id, i.byteCount, i.sha256, c.source = 'cloud' AND m.agentRunId IS NOT NULL AS remote FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId WHERE i.removedAt IS NULL") {
-                let path = "Attachments/\((row["id"] as EntityID).description)"
-                if let file = files[path] {
-                    guard file.size == row["byteCount"] as Int64, file.sha256 == row["sha256"] as String else { throw BackupError.invalid }
-                } else {
-                    guard row["remote"] as Bool, value.omittedFiles.contains(path) else { throw BackupError.invalid }
-                }
-            }
+            try verifyReceiptFiles(db, value, files)
+            try verifyAttachmentFiles(db, value, files)
         }
         return value
     }
 
-    /// Copy before migration/sanitization. The user's backup stays immutable.
+    private static func verifyLayout(of package: URL, _ value: BackupManifest) throws {
+        let paths = Set(value.files.map(\.path) + ["manifest.json"])
+        var found: Set<String> = []
+        guard let items = FileManager.default.enumerator(at: package, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey]) else { throw BackupError.invalid }
+        var count = 0
+        for case let url as URL in items {
+            try Task.checkCancellation()
+            count += 1
+            guard count <= maximumFiles * 3 else { throw BackupError.invalid }
+            let properties = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey])
+            guard properties.isSymbolicLink != true else { throw BackupError.invalid }
+            if properties.isDirectory == true { continue }
+            let path = String(url.path.dropFirst(package.path.count + 1))
+            guard properties.isRegularFile == true, paths.contains(path) else { throw BackupError.invalid }
+            found.insert(path)
+        }
+        guard found == paths else { throw BackupError.invalid }
+    }
+
+    private static func verifyReceiptFiles(_ db: Database, _ value: BackupManifest, _ files: [String: BackupManifest.File]) throws {
+        if value.migrations.contains("receipt-blobs-v1") {
+            for row in try Row.fetchAll(db, sql: "SELECT imageHash, originalHash FROM receiptPage") {
+                let image: String = row["imageHash"], original: String? = row["originalHash"]
+                guard files["Blobs/\(image)"] != nil else { throw BackupError.invalid }
+                if let original { guard files["Blobs/\(original)"] != nil || value.omittedFiles.contains("Blobs/\(original)") else { throw BackupError.invalid } }
+            }
+            if value.migrations.contains("receipt-page-thumbnail-v1") {
+                for thumbnail in try String.fetchAll(db, sql: "SELECT thumbnailHash FROM receiptPage WHERE thumbnailHash IS NOT NULL") {
+                    guard files["Blobs/\(thumbnail)"] != nil || value.omittedFiles.contains("Blobs/\(thumbnail)") else { throw BackupError.invalid }
+                }
+            }
+            guard files.values.allSatisfy({ !$0.path.hasPrefix("Blobs/") || $0.path == "Blobs/\($0.sha256)" }) else { throw BackupError.invalid }
+        } else {
+            for id in try EntityID.fetchAll(db, sql: "SELECT receiptId FROM receiptFile") {
+                guard files["Receipts/\(id.description)/image.jpg"] != nil else { throw BackupError.invalid }
+            }
+        }
+    }
+
+    private static func verifyAttachmentFiles(_ db: Database, _ value: BackupManifest, _ files: [String: BackupManifest.File]) throws {
+        for row in try Row.fetchAll(db, sql: "SELECT i.id, i.byteCount, i.sha256, c.source = 'cloud' AND m.agentRunId IS NOT NULL AS remote FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId WHERE i.removedAt IS NULL") {
+            let path = "Attachments/\((row["id"] as EntityID).description)"
+            if let file = files[path] {
+                guard file.size == row["byteCount"] as Int64, file.sha256 == row["sha256"] as String else { throw BackupError.invalid }
+            } else {
+                guard row["remote"] as Bool, value.omittedFiles.contains(path) else { throw BackupError.invalid }
+            }
+        }
+    }
+
+    // Copy before migration/sanitization. The user's backup stays immutable.
     public static func prepareRestore(from package: URL, to destination: URL, accountId: String?, actorId: EntityID) throws -> BackupManifest {
         let value = try validate(at: package, accountId: accountId, checkAccount: true)
         try requireSpace(at: destination.deletingLastPathComponent(), bytes: value.byteCount * 2)
@@ -228,7 +240,7 @@ extension LedgerStore {
         try writer.read { try Bool.fetchOne($0, sql: "SELECT EXISTS(SELECT 1 FROM backupRecovery WHERE verified = 0)") ?? false }
     }
 
-    /// Called only after normal account/device authentication. Historical authors do not grant relay membership.
+    // Called only after normal account/device authentication. Historical authors do not grant relay membership.
     public func backupAuthors(accountId: String) throws -> [EntityID] {
         try writer.read { db in
             guard let row = try Row.fetchOne(db, sql: "SELECT accountId, actorId FROM backupRecovery WHERE id = 1") else { return [] }
@@ -258,80 +270,10 @@ extension LedgerStore {
         guard !manager.fileExists(atPath: package.path) else { throw BackupError.invalid }
         try manager.createDirectory(at: package, withIntermediateDirectories: true)
         do {
-            var value = try withFiles {
-                var bytes = FileManager.default.fileExists(atPath: writer.path) ? try BackupArchive.size(URL(fileURLWithPath: writer.path)) : 0
-                for directory in [blobDirectory, attachmentDirectory] {
-                    let items = manager.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey])
-                    while let file = items?.nextObject() as? URL {
-                        let info = try file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-                        if info.isRegularFile == true { bytes += Int64(info.fileSize ?? 0) }
-                    }
-                }
-                guard bytes <= BackupArchive.maximumBytes else { throw BackupError.insufficientSpace }
-                try BackupArchive.requireSpace(at: package, bytes: bytes + 64_000_000)
-                let target = try DatabaseQueue(path: package.appendingPathComponent("ledger.sqlite").path)
-                defer { try? target.close() }
-                try writer.backup(to: target)
-                var omitted: [String] = []
-                var missingCloud = 0
-                func copy(_ source: URL, path: String, optional: Bool) throws {
-                    try Task.checkCancellation()
-                    guard manager.fileExists(atPath: source.path) else {
-                        guard optional else { throw BackupError.missingFile(path) }
-                        omitted.append(path)
-                        return
-                    }
-                    try BackupArchive.regularFile(source, maximum: BackupArchive.maximumBytes)
-                    let destination = package.appendingPathComponent(path)
-                    try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try manager.copyItem(at: source, to: destination)
-                }
-                let snapshot = try target.write { db in
-                    let revision = try Int64.fetchOne(db, sql: "SELECT revision FROM backupRevision WHERE id = 1") ?? 0
-                    let photos = try Row.fetchAll(db, sql: """
-                        SELECT i.id, i.byteCount, i.sha256, c.source = 'cloud' AND m.agentRunId IS NOT NULL AS remote
-                        FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId
-                        WHERE i.removedAt IS NULL
-                        """)
-                    for row in photos {
-                        let id: EntityID = row["id"], remote: Bool = row["remote"]
-                        let path = "Attachments/\(id.description)"
-                        try copy(attachmentDirectory.appendingPathComponent(id.description), path: path, optional: remote)
-                        let thumbnail = MessageImageFile.thumbnailURL(attachmentDirectory, id.description)
-                        if manager.fileExists(atPath: thumbnail.path) { try copy(thumbnail, path: "\(path).thumb", optional: false) }
-                        let url = package.appendingPathComponent(path)
-                        if manager.fileExists(atPath: url.path) {
-                            guard try BackupArchive.size(url) == row["byteCount"] as Int64,
-                                  try BackupArchive.digest(url) == row["sha256"] as String else { throw BackupError.missingFile(path) }
-                        } else { missingCloud += 1 }
-                    }
-                    for row in try Row.fetchAll(db, sql: "SELECT imageHash AS hash, 0 AS optional FROM receiptPage UNION SELECT originalHash, 1 FROM receiptPage WHERE originalHash IS NOT NULL UNION SELECT thumbnailHash, 1 FROM receiptPage WHERE thumbnailHash IS NOT NULL ORDER BY optional") {
-                        let hash: String = row["hash"], path = "Blobs/\(hash)"
-                        guard !manager.fileExists(atPath: package.appendingPathComponent(path).path) else { continue }
-                        try copy(blobDirectory.appendingPathComponent(hash), path: path, optional: row["optional"])
-                    }
-                    try BackupArchive.sanitize(db)
-                    return BackupManifest(id: UUID(), createdAt: Date(), appVersion: appVersion, deviceId: deviceId, deviceName: deviceName,
-                                          actorId: actorId.description, accountId: accountId,
-                                          migrations: try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier"), revision: revision,
-                                          ledgerCount: try Int.fetchOne(db, sql: "SELECT count(*) FROM ledger WHERE deletedAt IS NULL") ?? 0,
-                                          expenseCount: try Int.fetchOne(db, sql: "SELECT count(*) FROM expense WHERE deletedAt IS NULL") ?? 0,
-                                          missingCloudImages: missingCloud, omittedFiles: omitted, files: [])
-                }
-                // The online backup inherits WAL mode. Fold it into one portable database before hashing.
-                try target.writeWithoutTransaction { db in
-                    _ = try db.checkpoint(.truncate)
-                    guard try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE") == "delete" else { throw BackupError.invalid }
-                }
-                try target.close()
-                for suffix in ["-wal", "-shm"] {
-                    let sidecar = package.appendingPathComponent("ledger.sqlite" + suffix)
-                    if manager.fileExists(atPath: sidecar.path) { try manager.removeItem(at: sidecar) }
-                }
-                return snapshot
-            }
+            let origin = BackupOrigin(deviceId: deviceId, deviceName: deviceName, appVersion: appVersion, accountId: accountId)
+            var value = try withFiles { try captureSnapshot(at: package, origin: origin) }
             // The lock protects the captured file set, not slow hashing or iCloud upload.
-            let items = manager.enumerator(at: package, includingPropertiesForKeys: [.isRegularFileKey])!
+            guard let items = manager.enumerator(at: package, includingPropertiesForKeys: [.isRegularFileKey]) else { throw BackupError.invalid }
             for case let url as URL in items where try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
                 let path = String(url.path.dropFirst(package.path.count + 1))
                 guard BackupArchive.allowedPath(path) else { throw BackupError.invalid }
@@ -348,6 +290,75 @@ extension LedgerStore {
             throw error
         }
     }
+
+    private func captureSnapshot(at package: URL, origin: BackupOrigin) throws -> BackupManifest {
+        let manager = FileManager.default
+        var bytes = manager.fileExists(atPath: writer.path) ? try BackupArchive.size(URL(fileURLWithPath: writer.path)) : 0
+        for directory in [blobDirectory, attachmentDirectory] {
+            let items = manager.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey])
+            while let file = items?.nextObject() as? URL {
+                let info = try file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+                if info.isRegularFile == true { bytes += Int64(info.fileSize ?? 0) }
+            }
+        }
+        guard bytes <= BackupArchive.maximumBytes else { throw BackupError.insufficientSpace }
+        try BackupArchive.requireSpace(at: package, bytes: bytes + 64_000_000)
+        let target = try DatabaseQueue(path: package.appendingPathComponent("ledger.sqlite").path)
+        defer { try? target.close() }
+        try writer.backup(to: target)
+        var copier = BackupCopier(package: package)
+        let snapshot = try target.write { db in
+            let revision = try Int64.fetchOne(db, sql: "SELECT revision FROM backupRevision WHERE id = 1") ?? 0
+            try copyAttachments(db, &copier)
+            try copyBlobs(db, &copier)
+            try BackupArchive.sanitize(db)
+            return BackupManifest(id: UUID(), createdAt: Date(), appVersion: origin.appVersion, deviceId: origin.deviceId, deviceName: origin.deviceName,
+                                  actorId: actorId.description, accountId: origin.accountId,
+                                  migrations: try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier"), revision: revision,
+                                  ledgerCount: try Int.fetchOne(db, sql: "SELECT count(*) FROM ledger WHERE deletedAt IS NULL") ?? 0,
+                                  expenseCount: try Int.fetchOne(db, sql: "SELECT count(*) FROM expense WHERE deletedAt IS NULL") ?? 0,
+                                  missingCloudImages: copier.missingCloud, omittedFiles: copier.omitted, files: [])
+        }
+        // The online backup inherits WAL mode. Fold it into one portable database before hashing.
+        try target.writeWithoutTransaction { db in
+            _ = try db.checkpoint(.truncate)
+            guard try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE") == "delete" else { throw BackupError.invalid }
+        }
+        try target.close()
+        for suffix in ["-wal", "-shm"] {
+            let sidecar = package.appendingPathComponent("ledger.sqlite" + suffix)
+            if manager.fileExists(atPath: sidecar.path) { try manager.removeItem(at: sidecar) }
+        }
+        return snapshot
+    }
+
+    private func copyAttachments(_ db: Database, _ copier: inout BackupCopier) throws {
+        let photos = try Row.fetchAll(db, sql: """
+            SELECT i.id, i.byteCount, i.sha256, c.source = 'cloud' AND m.agentRunId IS NOT NULL AS remote
+            FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId
+            WHERE i.removedAt IS NULL
+            """)
+        for row in photos {
+            let id: EntityID = row["id"], remote: Bool = row["remote"]
+            let path = "Attachments/\(id.description)"
+            try copier.copy(attachmentDirectory.appendingPathComponent(id.description), path: path, optional: remote)
+            let thumbnail = MessageImageFile.thumbnailURL(attachmentDirectory, id.description)
+            if FileManager.default.fileExists(atPath: thumbnail.path) { try copier.copy(thumbnail, path: "\(path).thumb", optional: false) }
+            let url = copier.package.appendingPathComponent(path)
+            if FileManager.default.fileExists(atPath: url.path) {
+                guard try BackupArchive.size(url) == row["byteCount"] as Int64,
+                      try BackupArchive.digest(url) == row["sha256"] as String else { throw BackupError.missingFile(path) }
+            } else { copier.missingCloud += 1 }
+        }
+    }
+
+    private func copyBlobs(_ db: Database, _ copier: inout BackupCopier) throws {
+        for row in try Row.fetchAll(db, sql: "SELECT imageHash AS hash, 0 AS optional FROM receiptPage UNION SELECT originalHash, 1 FROM receiptPage WHERE originalHash IS NOT NULL UNION SELECT thumbnailHash, 1 FROM receiptPage WHERE thumbnailHash IS NOT NULL ORDER BY optional") {
+            let hash: String = row["hash"], path = "Blobs/\(hash)"
+            guard !FileManager.default.fileExists(atPath: copier.package.appendingPathComponent(path).path) else { continue }
+            try copier.copy(blobDirectory.appendingPathComponent(hash), path: path, optional: row["optional"])
+        }
+    }
 }
 
 extension BackupArchive {
@@ -358,5 +369,32 @@ extension BackupArchive {
 
     public static func excessBackups(_ manifests: [BackupManifest], deviceId: UUID) -> [UUID] {
         manifests.filter { $0.deviceId == deviceId }.sorted { $0.createdAt > $1.createdAt }.dropFirst(7).map(\.id)
+    }
+}
+
+private struct BackupOrigin {
+    let deviceId: UUID
+    let deviceName: String
+    let appVersion: String
+    let accountId: String?
+}
+
+private struct BackupCopier {
+    let package: URL
+    var omitted: [String] = []
+    var missingCloud = 0
+
+    mutating func copy(_ source: URL, path: String, optional: Bool) throws {
+        let manager = FileManager.default
+        try Task.checkCancellation()
+        guard manager.fileExists(atPath: source.path) else {
+            guard optional else { throw BackupError.missingFile(path) }
+            omitted.append(path)
+            return
+        }
+        try BackupArchive.regularFile(source, maximum: BackupArchive.maximumBytes)
+        let destination = package.appendingPathComponent(path)
+        try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try manager.copyItem(at: source, to: destination)
     }
 }

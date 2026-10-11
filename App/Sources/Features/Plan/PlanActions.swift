@@ -33,8 +33,9 @@ enum PlanForm {
                     controller?.dismiss(animated: true) { ExpenseForm.present(from: presenter, ledger: ledger, plan: plan) }
                 } }
             )
-            controller = UIHostingController(rootView: form)
-            presenter.present(controller!, animated: true)
+            let hosting = UIHostingController(rootView: form)
+            controller = hosting
+            presenter.present(hosting, animated: true)
         } catch {
             fail(error, on: presenter)
         }

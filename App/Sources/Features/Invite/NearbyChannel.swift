@@ -330,7 +330,9 @@ final class NearbyChannel: NSObject {
         let status = SecPKCS12Import(data as CFData, [kSecImportExportPassphrase as String: "musubicho"] as CFDictionary, &items)
         guard status == errSecSuccess, let first = (items as? [[String: Any]])?.first,
               let identity = first[kSecImportItemIdentity as String] else { return nil }
-        return (identity as! SecIdentity)
+        let object = identity as CFTypeRef
+        guard CFGetTypeID(object) == SecIdentityGetTypeID() else { return nil }
+        return unsafeDowncast(object, to: SecIdentity.self)
     }()
 
     private static func parameters(identity: SecIdentity?) -> NWParameters {

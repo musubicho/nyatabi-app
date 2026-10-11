@@ -14,7 +14,7 @@ enum PlaceSearch {
         var hint = given
         if hint.area?.isEmpty != false { hint.area = trip.area }
         let tripArea = given.area?.isEmpty != false && trip.area != nil
-        var query = given.address?.isEmpty == false ? given.address! : [given.name, given.branch, given.area].compactMap { $0 }.joined(separator: " ")
+        var query = given.address.flatMap { $0.isEmpty ? nil : $0 } ?? [given.name, given.branch, given.area].compactMap { $0 }.joined(separator: " ")
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
 
         let capture = captureLocation(runId: runId, receiptId: receiptId, expenseId: expenseId, occurredAt: occurredAt)
@@ -197,17 +197,14 @@ enum PlaceSearch {
     }
 
     private static func region(for places: [Place]) -> MKCoordinateRegion? {
-        guard !places.isEmpty else { return nil }
         let lats = places.map(\.latitude)
         let lons = places.map(\.longitude)
-        let center = CLLocationCoordinate2D(
-            latitude: (lats.min()! + lats.max()!) / 2,
-            longitude: (lons.min()! + lons.max()!) / 2
-        )
+        guard let minLat = lats.min(), let maxLat = lats.max(), let minLon = lons.min(), let maxLon = lons.max() else { return nil }
+        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
         let minSpan = 0.05
         let span = MKCoordinateSpan(
-            latitudeDelta: max(lats.max()! - lats.min()!, minSpan) * 1.5,
-            longitudeDelta: max(lons.max()! - lons.min()!, minSpan) * 1.5
+            latitudeDelta: max(maxLat - minLat, minSpan) * 1.5,
+            longitudeDelta: max(maxLon - minLon, minSpan) * 1.5
         )
         return MKCoordinateRegion(center: center, span: span)
     }

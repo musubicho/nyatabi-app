@@ -82,6 +82,14 @@ final class ReceiptPaperView: UIView {
             zoom.trailingAnchor.constraint(equalTo: shadowBox.trailingAnchor, constant: -Spacing.s),
         ])
 
+        buildRemoteCard()
+
+        loading.startAnimating()
+        loading.heightAnchor.constraint(equalToConstant: 200).isActive = true
+        for view in [imageBox, remote, loading] { column.addArrangedSubview(view) }
+    }
+
+    private func buildRemoteCard() {
         let art = UIImageView(image: UIImage(named: "state-receipt"))
         art.contentMode = .scaleAspectFit
         art.translatesAutoresizingMaskIntoConstraints = false
@@ -103,10 +111,6 @@ final class ReceiptPaperView: UIView {
         remote.isAccessibilityElement = true
         remote.accessibilityLabel = [title.text, detail.text].compactMap { $0 }.joined(separator: ", ")
         remote.accessibilityIdentifier = "receipt-remote"
-
-        loading.startAnimating()
-        loading.heightAnchor.constraint(equalToConstant: 200).isActive = true
-        for view in [imageBox, remote, loading] { column.addArrangedSubview(view) }
     }
 
     @available(*, unavailable)

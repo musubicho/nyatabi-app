@@ -221,142 +221,169 @@ final class DeviceRunner: AgentRunner {
         stopReason = nil
         let protected = scope.ledger.map { access.protectedIds.contains($0.id) } ?? !access.protectedIds.isEmpty
         replyTask = ReplyBackgroundTask.begin(title: scope.ledger?.name ?? String(localized: "Home chat"), hidesDetails: protected) { [weak self] in self?.stop() }
-        task = Task { [self, store, conversation, scope, requestLocation, cloud, excludedLedgerIds] in
+        task = Task { [self] in
             await NetworkDiagnostics.$operationID.withValue(runId.description) {
                 let permission = AIPrivacy.shared.register { [weak self] in self?.stop() }
                 defer { AIPrivacy.shared.unregister(permission) }
-                var status: AgentRunStatus = .failed
-                var errorText: String?
-                var boundary: AgentExecutionBoundary?
-                do {
-                    let ports: HarnessSession.Ports = { target, method, arguments in
-                        try await NetworkDiagnostics.$operationID.withValue(runId.description) {
-                            if target == "location", method == "request" {
-                                return try JSONEncoder().encode(await requestLocation())
-                            }
-                            if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId,
-                                                                          ledgerId: scope.ledger?.id, excludingLedgerIds: excludedLedgerIds) {
-                                return answer
-                            }
-                            return try store.harnessCall(target: target, method: method, arguments: arguments, excludingLedgerIds: excludedLedgerIds)
-                        }
-                    }
-                    let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in
-                        guard let self else { throw CancellationError() }
-                        switch event {
-                        case .agent(let agentEvent): try await self.handleEvent(agentEvent)
-                        case .compaction(let started): await self.setCompacting(started)
-                        case .memoryUsed(let memories): await cloud?.memoriesUsed(memories)
-                        case .retrying: await self.setReconnecting(true)
-                        case .ledgerDraft, .planDraft, .receiptDraft, .expenseDraft: break
-                        }
-                    }
-                    let onUsage: @Sendable (HarnessUsage) async -> Void = { record in
-                        guard DeveloperMode.isEnabled else { return }
-                        try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
-                                               cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
-                                               requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
-                                               requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
-                                               costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
-                                               prompt: record.prompt.map(UsagePrompt.withoutSystem), response: record.response)
-                    }
-                    let runtime: HarnessSession
-                    if let cloud {
-                        runtime = try await cloud.session(runId: runId, conversationId: conversation.id, turnId: prepared.run.userMessageId, ports: ports,
-                                                          onUsage: onUsage, onEvent: onEvent)
-                    } else {
-                        let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
-                        runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: ports,
-                                                     onUsage: onUsage, onEvent: onEvent)
-                    }
-                    self.runtime = runtime
-                    let location = recover ? nil : await ChatLocationProvider.shared.automatic()
-                    #if DEBUG
-                    let hold = UserDefaults.standard.double(forKey: "debug-reply-delay")
-                    if !recover, hold > 0 {
-                        let until = Date().addingTimeInterval(hold)
-                        while Date() < until, !handingOff { try await Task.sleep(for: .milliseconds(100)) }
-                        if handingOff { throw CancellationError() }
-                    }
-                    #endif
-                    try Task.checkCancellation()
-                    let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
-                                                           scope: harnessScope, recover: recover,
-                                                           environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
-                                                           location: try location.map { try JSONEncoder().encode($0) })
-                    switch result {
-                    case .complete: status = .complete
-                    case .aborted: status = .aborted
-                    case .failed(let message): errorText = message
-                    case .requiresExecutionLocation(let required): boundary = required
-                    }
-                } catch is CancellationError {
-                    status = .aborted
-                } catch {
-                    switch error {
-                    case RelayError.network(let code): errorText = "transportError:\(code)"
-                    case RelayError.offline: errorText = "transportError:-1009"
-                    case let error as NetworkFailure: errorText = "transportError:\(error.code)"
-                    case let error as URLError: errorText = "transportError:\(error.code.rawValue)"
-                    case RelayError.unauthorized: errorText = "unauthorized"
-                    default: errorText = NetworkFailure.message(error)
-                    }
-                }
+                let outcome = await perform(prepared, recover: recover, excludedLedgerIds: excludedLedgerIds)
                 await runtime?.close()
                 runtime = nil
-                if handingOff {
-                    replyTask?.finish(success: true)
-                    replyTask = nil
-                    currentRunId = nil; currentRun = nil; task = nil
-                    activeTextId = nil; activeText = ""; toolCall = nil; compacting = false; reconnecting = false
-                    onToolDraft?(nil)
-                    return
-                }
-                if let boundary, !Task.isCancelled {
-                    do { try store.pauseAgentRun(boundary, generation: store.executionGeneration(runId: runId)) }
-                    catch { report(NetworkFailure.message(error)) }
-                    replyTask?.finish(success: true)
-                    replyTask = nil
-                    currentRunId = nil; currentRun = nil; task = nil
-                    activeTextId = nil; activeText = ""; toolCall = nil; compacting = false; reconnecting = false
-                    onToolDraft?(nil)
-                    onChange?()
-                    return
-                }
-                if let stopReason {
-                    status = .failed
-                    errorText = stopReason
-                }
-                if let cloud, let text = errorText { errorText = cloud.failure(text) }
-                LocalAgent.recover(from: errorText)
-                do {
-                    try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
-                } catch {
-                    try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
-                                              error: NetworkFailure.message(error))
-                    report(String(localized: "Couldn't save this reply: \(NetworkFailure.message(error))"))
-                }
-                let run = prepared.run, ledgerId = scope.ledger?.id, final = status, reply = replyTask
-                replyTask = nil
-                Task {
-                    if final == .complete, UIApplication.shared.applicationState != .active { await PushNotifications.shared.replyReady() }
-                    let finishing = cloud.map { _ in BackgroundTask(name: "finish-turn") }
-                    reply?.finish(success: ReplyBackgroundTask.succeeded(final))
-                    await cloud?.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId)
-                    finishing?.end()
-                }
-                currentRunId = nil
-                currentRun = nil
-                task = nil
-                activeTextId = nil
-                activeText = ""
-                toolCall = nil
-                compacting = false
-                reconnecting = false
-                onToolDraft?(nil)
+                settle(prepared, outcome)
             }
         }
         onChange?()
+    }
+
+    private struct RunOutcome {
+        var status: AgentRunStatus = .failed
+        var errorText: String?
+        var boundary: AgentExecutionBoundary?
+    }
+
+    private func perform(_ prepared: PreparedAgentRun, recover: Bool, excludedLedgerIds: Set<String>) async -> RunOutcome {
+        let runId = prepared.run.id
+        var outcome = RunOutcome()
+        do {
+            let runtime = try await makeSession(prepared, excludedLedgerIds: excludedLedgerIds)
+            self.runtime = runtime
+            let location = recover ? nil : await ChatLocationProvider.shared.automatic()
+            #if DEBUG
+            let hold = UserDefaults.standard.double(forKey: "debug-reply-delay")
+            if !recover, hold > 0 {
+                let until = Date().addingTimeInterval(hold)
+                while Date() < until, !handingOff { try await Task.sleep(for: .milliseconds(100)) }
+                if handingOff { throw CancellationError() }
+            }
+            #endif
+            try Task.checkCancellation()
+            let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
+                                                   scope: harnessScope, recover: recover,
+                                                   environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
+                                                   location: try location.map { try JSONEncoder().encode($0) })
+            switch result {
+            case .complete: outcome.status = .complete
+            case .aborted: outcome.status = .aborted
+            case .failed(let message): outcome.errorText = message
+            case .requiresExecutionLocation(let required): outcome.boundary = required
+            }
+        } catch is CancellationError {
+            outcome.status = .aborted
+        } catch {
+            outcome.errorText = Self.failureText(error)
+        }
+        return outcome
+    }
+
+    private static func failureText(_ error: Error) -> String {
+        switch error {
+        case RelayError.network(let code): "transportError:\(code)"
+        case RelayError.offline: "transportError:-1009"
+        case let error as NetworkFailure: "transportError:\(error.code)"
+        case let error as URLError: "transportError:\(error.code.rawValue)"
+        case RelayError.unauthorized: "unauthorized"
+        default: NetworkFailure.message(error)
+        }
+    }
+
+    private func makeSession(_ prepared: PreparedAgentRun, excludedLedgerIds: Set<String>) async throws -> HarnessSession {
+        let runId = prepared.run.id
+        let store = store, conversation = conversation, scope = scope, requestLocation = requestLocation, cloud = cloud
+        let ports: HarnessSession.Ports = { target, method, arguments in
+            try await NetworkDiagnostics.$operationID.withValue(runId.description) {
+                if target == "location", method == "request" {
+                    return try JSONEncoder().encode(await requestLocation())
+                }
+                if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId,
+                                                              ledgerId: scope.ledger?.id, excludingLedgerIds: excludedLedgerIds) {
+                    return answer
+                }
+                return try store.harnessCall(target: target, method: method, arguments: arguments, excludingLedgerIds: excludedLedgerIds)
+            }
+        }
+        let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in
+            guard let self else { throw CancellationError() }
+            switch event {
+            case .agent(let agentEvent): try await self.handleEvent(agentEvent)
+            case .compaction(let started): await self.setCompacting(started)
+            case .memoryUsed(let memories): await cloud?.memoriesUsed(memories)
+            case .retrying: await self.setReconnecting(true)
+            case .ledgerDraft, .planDraft, .receiptDraft, .expenseDraft: break
+            }
+        }
+        let onUsage: @Sendable (HarnessUsage) async -> Void = { record in
+            guard DeveloperMode.isEnabled else { return }
+            try? store.recordUsage(runId: runId, kind: record.kind, input: record.usage.input, cacheRead: record.usage.cacheRead,
+                                   cacheWrite: record.usage.cacheWrite, output: record.usage.output ?? 0,
+                                   requestInput: record.request.input, requestCacheRead: record.request.cacheRead,
+                                   requestCacheWrite: record.request.cacheWrite, searches: record.searches, cold: record.cold,
+                                   costUSD: record.cost, ttftMs: record.ttftMs, durationMs: record.durationMs,
+                                   prompt: record.prompt.map(UsagePrompt.withoutSystem), response: record.response)
+        }
+        let runtime: HarnessSession
+        if let cloud {
+            runtime = try await cloud.session(runId: runId, conversationId: conversation.id, turnId: prepared.run.userMessageId, ports: ports,
+                                              onUsage: onUsage, onEvent: onEvent)
+        } else {
+            let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
+            runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: ports,
+                                         onUsage: onUsage, onEvent: onEvent)
+        }
+        return runtime
+    }
+
+    private func clearRun() {
+        currentRunId = nil
+        currentRun = nil
+        task = nil
+        activeTextId = nil
+        activeText = ""
+        toolCall = nil
+        compacting = false
+        reconnecting = false
+        onToolDraft?(nil)
+    }
+
+    private func settle(_ prepared: PreparedAgentRun, _ outcome: RunOutcome) {
+        let runId = prepared.run.id
+        var status = outcome.status, errorText = outcome.errorText
+        if handingOff {
+            replyTask?.finish(success: true)
+            replyTask = nil
+            clearRun()
+            return
+        }
+        if let boundary = outcome.boundary, !Task.isCancelled {
+            do { try store.pauseAgentRun(boundary, generation: store.executionGeneration(runId: runId)) }
+            catch { report(NetworkFailure.message(error)) }
+            replyTask?.finish(success: true)
+            replyTask = nil
+            clearRun()
+            onChange?()
+            return
+        }
+        if let stopReason {
+            status = .failed
+            errorText = stopReason
+        }
+        if let cloud, let text = errorText { errorText = cloud.failure(text) }
+        LocalAgent.recover(from: errorText)
+        do {
+            try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
+        } catch {
+            try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
+                                      error: NetworkFailure.message(error))
+            report(String(localized: "Couldn't save this reply: \(NetworkFailure.message(error))"))
+        }
+        let run = prepared.run, ledgerId = scope.ledger?.id, final = status, reply = replyTask
+        replyTask = nil
+        Task {
+            if final == .complete, UIApplication.shared.applicationState != .active { await PushNotifications.shared.replyReady() }
+            let finishing = cloud.map { _ in BackgroundTask(name: "finish-turn") }
+            reply?.finish(success: ReplyBackgroundTask.succeeded(final))
+            await cloud?.finish(conversationId: conversation.id, run: run, status: final, ledgerId: ledgerId)
+            finishing?.end()
+        }
+        clearRun()
     }
 
     private func setReconnecting(_ value: Bool) {

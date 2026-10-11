@@ -56,7 +56,7 @@ struct AgentSettingsView: View {
                 }
                 .tint(.primary)
                 .accessibilityIdentifier("settings-trip-view")
-                Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
+                Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: {
                     TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
                 }
                 .accessibilityIdentifier("settings-language")

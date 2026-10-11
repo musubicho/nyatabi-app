@@ -67,6 +67,7 @@ docs/                Product, technical and design specs
 
 - Xcode 27 with the iOS 26 SDK
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
+- [SwiftLint](https://github.com/realm/SwiftLint): `brew install swiftlint`; the pre-commit hook lints staged Swift files
 - Node.js 24 with Corepack (`corepack enable`); the workspace uses pnpm 12
 
 ### Build the app

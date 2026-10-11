@@ -59,32 +59,36 @@ extension LedgerViewController {
                 continue
             }
             snapshot.appendSections([.journeyDay(day.date)])
-            var items: [Item] = []
-            if layers.contains(.maps), journeyMapModel.day(day.date)?.located.isEmpty == false { items.append(.journeyMap(day.date)) }
-            let spending = layers.contains(.spending)
-            let shows = { [plans, layers] (id: EntityID) in plans[id].map { layers.contains(JourneyLayers.layer(for: $0.kind)) } ?? true }
-            let expense = { [rows] (id: EntityID) in rows[id]?.kind == .transfer ? Item.transfer(id) : .expense(id) }
-            for entry in day.items {
-                switch entry {
-                case .plan(let id, let linked):
-                    if shows(id) {
-                        items.append(.plan(id))
-                        if spending { items += linked.map { .linked($0) } }
-                    } else if spending {
-                        items += linked.map(expense)
-                    }
-                case .expense(let id): if spending { items.append(expense(id)) }
-                case .checkout(let id): if layers.contains(.lodging) { items.append(.checkout(id)) }
-                case .arrival(let id): if shows(id) { items.append(.arrival(id)) }
-                case .night(let id, let index, _): if layers.contains(.lodging) { items.append(.night(id, index)) }
-                }
-            }
-            if day.isBlank { items.append(.emptyDay(day.date)) }
-            snapshot.appendItems(items, toSection: .journeyDay(day.date))
+            snapshot.appendItems(journeyItems(for: day), toSection: .journeyDay(day.date))
         }
         guard !pastOnly else { return }
         snapshot.appendSections([.ideas])
         snapshot.appendItems(journey.ideas.map { .idea($0) }, toSection: .ideas)
+    }
+
+    private func journeyItems(for day: Journey.Day) -> [Item] {
+        var items: [Item] = []
+        if layers.contains(.maps), journeyMapModel.day(day.date)?.located.isEmpty == false { items.append(.journeyMap(day.date)) }
+        let spending = layers.contains(.spending)
+        let shows = { [plans, layers] (id: EntityID) in plans[id].map { layers.contains(JourneyLayers.layer(for: $0.kind)) } ?? true }
+        let expense = { [rows] (id: EntityID) in rows[id]?.kind == .transfer ? Item.transfer(id) : .expense(id) }
+        for entry in day.items {
+            switch entry {
+            case .plan(let id, let linked):
+                if shows(id) {
+                    items.append(.plan(id))
+                    if spending { items += linked.map { .linked($0) } }
+                } else if spending {
+                    items += linked.map(expense)
+                }
+            case .expense(let id): if spending { items.append(expense(id)) }
+            case .checkout(let id): if layers.contains(.lodging) { items.append(.checkout(id)) }
+            case .arrival(let id): if shows(id) { items.append(.arrival(id)) }
+            case .night(let id, let index, _): if layers.contains(.lodging) { items.append(.night(id, index)) }
+            }
+        }
+        if day.isBlank { items.append(.emptyDay(day.date)) }
+        return items
     }
 
     func journeyHeader(for section: Section?) -> UIHostingConfiguration<AnyView, EmptyView>? {

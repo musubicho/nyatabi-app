@@ -174,7 +174,7 @@ public actor SyncEngine {
         }
     }
 
-    /// Called after the current account has authenticated this installation with the relay.
+    // Called after the current account has authenticated this installation with the relay.
     public func recoverBackup(accountId: String, ledgerIds: [EntityID], deviceIds: [EntityID], cloudSync: Bool) async throws {
         let authors = try store.backupAuthors(accountId: accountId)
         guard !stopped else { throw CancellationError() }

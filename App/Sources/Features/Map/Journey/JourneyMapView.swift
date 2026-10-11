@@ -144,7 +144,7 @@ final class JourneyMapView: UIView {
 
     private func renderTrack() {
         let coordinates = trackCoordinates
-        let key = coordinates.count > 1 ? "\(coordinates.count)|\(coordinates.last!.latitude)|\(coordinates.last!.longitude)" : nil
+        let key = coordinates.count > 1 ? coordinates.last.map { "\(coordinates.count)|\($0.latitude)|\($0.longitude)" } : nil
         guard key != trackLine?.key else { return }
         if let trackLine { mapView.removeOverlay(trackLine) }
         trackLine = key.map { key in

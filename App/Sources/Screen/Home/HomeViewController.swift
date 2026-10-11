@@ -102,7 +102,7 @@ final class HomeViewController: UICollectionViewController {
 
     override func loadView() {
         super.loadView()
-        let list = collectionView!
+        let list: UICollectionView = collectionView
         view = UIView()
         view.backgroundColor = Washi.background
         list.translatesAutoresizingMaskIntoConstraints = false
@@ -266,7 +266,7 @@ final class HomeViewController: UICollectionViewController {
 
     private func refreshProfile() {
         let profile = try? AppServices.store.profile()
-        let name = profile?.displayName.isEmpty == false ? profile!.displayName : String(localized: "Me")
+        let name = profile.flatMap { $0.displayName.isEmpty ? nil : $0.displayName } ?? String(localized: "Me")
         profileButton.showProfile(name: name, avatar: profile?.avatar)
         profileButton.accessibilityValue = name
     }
@@ -304,120 +304,6 @@ final class HomeViewController: UICollectionViewController {
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.addAction(UIAlertAction(title: String(localized: "Mark as Done"), style: .default) { _ in archive() })
         present(alert, animated: true)
-    }
-
-    private func configureCollectionView() {
-        var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
-        configuration.backgroundColor = .clear
-        configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isMembershipReadOnly, row.isOwner else { return nil }
-            let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
-                self?.confirmDeleteLedger(row)
-                done(false)
-            }
-            let archive = UIContextualAction(style: .normal, title: String(localized: "Done")) { [weak self] _, _, done in
-                self?.confirmArchive(row)
-                done(false)
-            }
-            archive.backgroundColor = .tintColor
-            return UISwipeActionsConfiguration(actions: [delete, archive])
-        }
-        collectionView.collectionViewLayout = UICollectionViewCompositionalLayout { [weak self] index, environment in
-            var section = configuration
-            let kind = self?.dataSource?.sectionIdentifier(for: index)
-            let listed = kind == .trips || kind == .ledgers
-            section.headerMode = listed ? .supplementary : .none
-            if !listed { section.showsSeparators = false }
-            let layout = NSCollectionLayoutSection.list(using: section, layoutEnvironment: environment)
-            if kind == .done { layout.contentInsets.top = 0 }
-            guard kind == .hero || kind == .empty else { return layout }
-            let unclipped = NSCollectionLayoutSection.unclippedList(placedLike: layout, environment: environment)
-            if kind == .hero { unclipped.contentInsets.top = Spacing.xs }
-            return unclipped
-        }
-        collectionView.backgroundColor = .clear
-        collectionView.keyboardDismissMode = .interactive
-        let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in
-            cell.configurationUpdateHandler = nil
-            switch item {
-            case .empty:
-                let hasArchived = rows.contains { $0.ledger.archivedAt != nil }
-                cell.contentConfiguration = UIHostingConfiguration {
-                    HomeEmptyView(mode: emptyMode, hasArchived: hasArchived,
-                                  onAsk: { [weak self] in self?.askWhereTo() },
-                                  onManual: { [weak self] in self?.create(.trip) },
-                                  onDaily: { [weak self] in self?.addDaily() },
-                                  onRetry: { [weak self] in self.map(FirstLaunch.restore) },
-                                  onStartLocally: { [weak self] in self.map(FirstLaunch.startLocally) })
-                }.margins(.all, 0)
-                cell.backgroundConfiguration = .clear()
-                return
-            case .hero(let id):
-                guard let row = rows.first(where: { $0.id == id }) else { return }
-                if LedgerAccess.shared.isLocked(id) {
-                    cell.contentConfiguration = UIHostingConfiguration { HomeRowView(row: row) }
-                        .margins(.horizontal, Spacing.m)
-                    cell.backgroundConfiguration = .clear()
-                    return
-                }
-                let now = Date()
-                let returned = HomePicker.isReturned(row.ledger, open: row.open ? [row.id] : [], now: now)
-                let stage = TripStage(ledger: row.ledger, now: now)
-                let day: TripDay? = if case .inProgress(let index, let count) = stage { TripDay(index: index, count: count) } else { nil }
-                cell.directionalLayoutMargins = .zero
-                cell.contentConfiguration = HomeHeroView.Configuration(
-                    row: row, day: day, stage: stage, returned: returned,
-                    next: TripProgress.nextPlan(row.plans, now: now, timeZone: HomePicker.zone(of: row.ledger)),
-                    onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
-                    onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
-                    onOpen: { [weak self] in self?.openLedger(row.ledger) },
-                    onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
-                    onFinish: { [weak self] in self?.confirmArchive(row) },
-                    directions: { [weak self] plan in self?.directions(to: plan) },
-                    unread: row.ledger.isTrip ? groupUnread[row.id] ?? 0 : 0)
-                cell.backgroundConfiguration = .clear()
-                return
-            case .tripPrompt:
-                cell.contentConfiguration = UIHostingConfiguration {
-                    HomeTripPrompt(onAsk: { [weak self] in self?.askWhereTo() }, onManual: { [weak self] in self?.create(.trip) })
-                }.margins(.all, 0)
-                cell.backgroundConfiguration = .clear()
-                return
-            case .done:
-                let count = rows.count { $0.ledger.archivedAt != nil }
-                cell.contentConfiguration = UIHostingConfiguration {
-                    TileRow(String(localized: "Done"), symbol: "checkmark", color: .matcha, chevron: true) { Text("\(count)") }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                }.margins(.horizontal, Spacing.m)
-            case .ledger(let id):
-                guard let row = rows.first(where: { $0.id == id }) else { return }
-                cell.contentConfiguration = UIHostingConfiguration {
-                    HomeRowView(row: row)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                }.margins(.vertical, 0).margins(.horizontal, Spacing.m)
-            }
-            cell.configurationUpdateHandler = { cell, state in
-                var background = UIBackgroundConfiguration.listCell().updated(for: state)
-                if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
-                cell.backgroundConfiguration = background
-            }
-        }
-        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] cell, _, indexPath in
-            let title = dataSource.sectionIdentifier(for: indexPath.section) != .trips ? String(localized: "Ledgers") : hero?.ledger.isTrip == true ? String(localized: "Other Trips") : String(localized: "Trips")
-            cell.contentConfiguration = UIHostingConfiguration {
-                Text(title).font(.footnote.weight(.medium)).foregroundStyle(Color(uiColor: .label)).frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
-            }.margins(.horizontal, Spacing.xs).margins(.top, Spacing.m).margins(.bottom, Spacing.s)
-        }
-        dataSource = UICollectionViewDiffableDataSource<Section, Item>(collectionView: collectionView) { view, indexPath, id in
-            view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
-        }
-        dataSource.supplementaryViewProvider = { view, _, indexPath in
-            view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
-        }
-        reload()
     }
 
     private func reload() {
@@ -496,5 +382,131 @@ final class HomeViewController: UICollectionViewController {
             ]))
             return UIMenu(children: actions)
         })
+    }
+}
+
+extension HomeViewController {
+    private func configureCollectionView() {
+        configureLayout()
+        collectionView.backgroundColor = .clear
+        collectionView.keyboardDismissMode = .interactive
+        let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in configureCell(cell, item) }
+        let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] cell, _, indexPath in
+            let title = dataSource.sectionIdentifier(for: indexPath.section) != .trips ? String(localized: "Ledgers") : hero?.ledger.isTrip == true ? String(localized: "Other Trips") : String(localized: "Trips")
+            cell.contentConfiguration = UIHostingConfiguration {
+                Text(title).font(.footnote.weight(.medium)).foregroundStyle(Color(uiColor: .label)).frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+            }.margins(.horizontal, Spacing.xs).margins(.top, Spacing.m).margins(.bottom, Spacing.s)
+        }
+        dataSource = UICollectionViewDiffableDataSource<Section, Item>(collectionView: collectionView) { view, indexPath, id in
+            view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
+        }
+        dataSource.supplementaryViewProvider = { view, _, indexPath in
+            view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
+        }
+        reload()
+    }
+
+    private func configureLayout() {
+        var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
+        configuration.backgroundColor = .clear
+        configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
+            guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isMembershipReadOnly, row.isOwner else { return nil }
+            let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
+                self?.confirmDeleteLedger(row)
+                done(false)
+            }
+            let archive = UIContextualAction(style: .normal, title: String(localized: "Done")) { [weak self] _, _, done in
+                self?.confirmArchive(row)
+                done(false)
+            }
+            archive.backgroundColor = .tintColor
+            return UISwipeActionsConfiguration(actions: [delete, archive])
+        }
+        collectionView.collectionViewLayout = UICollectionViewCompositionalLayout { [weak self] index, environment in
+            var section = configuration
+            let kind = self?.dataSource?.sectionIdentifier(for: index)
+            let listed = kind == .trips || kind == .ledgers
+            section.headerMode = listed ? .supplementary : .none
+            if !listed { section.showsSeparators = false }
+            let layout = NSCollectionLayoutSection.list(using: section, layoutEnvironment: environment)
+            if kind == .done { layout.contentInsets.top = 0 }
+            guard kind == .hero || kind == .empty else { return layout }
+            let unclipped = NSCollectionLayoutSection.unclippedList(placedLike: layout, environment: environment)
+            if kind == .hero { unclipped.contentInsets.top = Spacing.xs }
+            return unclipped
+        }
+    }
+
+    private func configureCell(_ cell: UICollectionViewListCell, _ item: Item) {
+        cell.configurationUpdateHandler = nil
+        switch item {
+        case .empty:
+            let hasArchived = rows.contains { $0.ledger.archivedAt != nil }
+            cell.contentConfiguration = UIHostingConfiguration {
+                HomeEmptyView(mode: emptyMode, hasArchived: hasArchived,
+                              onAsk: { [weak self] in self?.askWhereTo() },
+                              onManual: { [weak self] in self?.create(.trip) },
+                              onDaily: { [weak self] in self?.addDaily() },
+                              onRetry: { [weak self] in self.map(FirstLaunch.restore) },
+                              onStartLocally: { [weak self] in self.map(FirstLaunch.startLocally) })
+            }.margins(.all, 0)
+            cell.backgroundConfiguration = .clear()
+            return
+        case .hero(let id):
+            configureHeroCell(cell, id)
+            return
+        case .tripPrompt:
+            cell.contentConfiguration = UIHostingConfiguration {
+                HomeTripPrompt(onAsk: { [weak self] in self?.askWhereTo() }, onManual: { [weak self] in self?.create(.trip) })
+            }.margins(.all, 0)
+            cell.backgroundConfiguration = .clear()
+            return
+        case .done:
+            let count = rows.count { $0.ledger.archivedAt != nil }
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Done"), symbol: "checkmark", color: .matcha, chevron: true) { Text("\(count)") }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+            }.margins(.horizontal, Spacing.m)
+        case .ledger(let id):
+            guard let row = rows.first(where: { $0.id == id }) else { return }
+            cell.contentConfiguration = UIHostingConfiguration {
+                HomeRowView(row: row)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+            }.margins(.vertical, 0).margins(.horizontal, Spacing.m)
+        }
+        cell.configurationUpdateHandler = { cell, state in
+            var background = UIBackgroundConfiguration.listCell().updated(for: state)
+            if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
+            cell.backgroundConfiguration = background
+        }
+    }
+
+    private func configureHeroCell(_ cell: UICollectionViewListCell, _ id: EntityID) {
+        guard let row = rows.first(where: { $0.id == id }) else { return }
+        if LedgerAccess.shared.isLocked(id) {
+            cell.contentConfiguration = UIHostingConfiguration { HomeRowView(row: row) }
+                .margins(.horizontal, Spacing.m)
+            cell.backgroundConfiguration = .clear()
+            return
+        }
+        let now = Date()
+        let returned = HomePicker.isReturned(row.ledger, open: row.open ? [row.id] : [], now: now)
+        let stage = TripStage(ledger: row.ledger, now: now)
+        let day: TripDay? = if case .inProgress(let index, let count) = stage { TripDay(index: index, count: count) } else { nil }
+        cell.directionalLayoutMargins = .zero
+        cell.contentConfiguration = HomeHeroView.Configuration(
+            row: row, day: day, stage: stage, returned: returned,
+            next: TripProgress.nextPlan(row.plans, now: now, timeZone: HomePicker.zone(of: row.ledger)),
+            onScan: { [weak self] source in self?.scan(row.ledger, source: source) },
+            onWrite: { [weak self] in self?.writeManually(in: row.ledger) },
+            onOpen: { [weak self] in self?.openLedger(row.ledger) },
+            onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
+            onFinish: { [weak self] in self?.confirmArchive(row) },
+            directions: { [weak self] plan in self?.directions(to: plan) },
+            unread: row.ledger.isTrip ? groupUnread[row.id] ?? 0 : 0)
+        cell.backgroundConfiguration = .clear()
     }
 }

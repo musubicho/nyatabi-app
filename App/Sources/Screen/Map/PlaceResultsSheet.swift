@@ -29,7 +29,7 @@ private struct PlaceChooserRepresentable: UIViewControllerRepresentable {
     @Environment(\.dismiss) private var dismiss
 
     func makeUIViewController(context: Context) -> PlaceChooserViewController {
-        let query = initialHint.address?.isEmpty == false ? initialHint.address! :
+        let query = initialHint.address.flatMap { $0.isEmpty ? nil : $0 } ??
             [initialHint.name, initialHint.branch, initialHint.area].compactMap { $0 }.joined(separator: " ")
         return PlaceChooserViewController(query: query, coordinate: initialCoordinate, region: initialRegion, ledgerId: ledgerId, startRegion: startRegion,
                                           search: search, onSelect: { candidate in onSelect(candidate); dismiss() }, onCancel: { dismiss() })

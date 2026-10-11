@@ -27,7 +27,9 @@ final class LedgerMemberMemories {
         guard isAvailable, let token = AISource.sessionToken else { return byParticipant = [:] }
         do {
             let shared = try await AppServices.relay.memories(sessionToken: token).filter { $0.ledgerId == ledgerId && $0.subjectParticipantId != nil }
-            byParticipant = Dictionary(grouping: shared) { $0.subjectParticipantId! }
+            byParticipant = shared.reduce(into: [:]) { groups, memory in
+                if let id = memory.subjectParticipantId { groups[id, default: []].append(memory) }
+            }
             error = nil
         } catch {
             self.error = AppServices.syncMessage(for: error)

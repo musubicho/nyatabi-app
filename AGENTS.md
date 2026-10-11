@@ -17,6 +17,12 @@
 - 脚本从环境变量读模型（`EVAL_MODEL`、`EVAL_BASE_URL`、`EVAL_API_KEY`，见 `evals/support.ts`），不要写死；summary 里写明日期、模型和完整命令。
 - 换模型、改 prompt 或改上下文拼装后，按 `evals/README.md` 复测相关的 eval，新结果另起一个目录，和旧结果对比后再下结论。
 
+## SwiftLint
+
+- `.githooks/pre-commit` 会对暂存的 `App/`、`Packages/` 下的 Swift 文件跑 SwiftLint，error 拦提交，warning 只提示。改完 Swift 后自己先跑：`swiftlint lint --quiet --force-exclude --baseline .swiftlint-baseline.json <改过的文件>`。
+- 报错就改代码。不要重新生成 `.swiftlint-baseline.json`、不要加 `swiftlint:disable`、不要放宽 `.swiftlint.yml` 来过关；确实是规则不合适，先问用户。
+- 基线只记存量问题。顺手修掉了存量违规可以留着不管，基线里多余的条目不影响结果。
+
 ## UIKit 还是 SwiftUI
 
 - 页面一律是 `UIViewController` 外壳，导航、sheet、bar item 都走 UIKit。外壳里的内容按下面选。
@@ -32,4 +38,4 @@
 ## 图标
 
 - `App/Resources/MusubiIcons.xcassets` 由 icon-workshop 仓库导出，不在这里手改或新画。改图标先在 icon-workshop 改源文件，遵守它的 `docs/icon-guidelines.md`，再同步过来。
-- 新 UI 要用图标时，先查 `MusubiIcon.assetName(for:)` 有没有对应的 Musubi 图标。没有就不要直接用 SF Symbol 顶上（系统控件 glyph 和跟在文字里的状态 glyph 除外）：在 icon-workshop 画一个，导出新的 imageset 同步过来，再在 `assetName(for:)` 里加映射。拿不准画成什么样，先问用户。
+- 新 UI 要用图标时，先查 `MusubiIcon.assetName(for:)` 有没有对应的 Musubi 图标。没有就不要直接用 SF Symbol 顶上（系统控件 glyph 和跟在文字里的状态 glyph 除外）：在 icon-workshop 画一个，导出新的 imageset 同步过来，再在 `MusubiIcon.assetNames` 里加映射。拿不准画成什么样，先问用户。

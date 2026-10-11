@@ -43,7 +43,7 @@ public enum LobeHubError: Error, Equatable, Sendable, LocalizedError {
     }
 }
 
-/// Device Flow instead of a redirect: a developer OAuth app on LobeHub is a public client without registered redirect URIs.
+// Device Flow instead of a redirect: a developer OAuth app on LobeHub is a public client without registered redirect URIs.
 public actor LobeHubClient {
     public nonisolated let baseURL: URL
     private let clientId: String

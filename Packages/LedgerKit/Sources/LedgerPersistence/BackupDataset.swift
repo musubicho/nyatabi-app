@@ -1,6 +1,6 @@
 import Foundation
 
-/// A single atomic pointer selects the DB and both attachment directories together.
+// A single atomic pointer selects the DB and both attachment directories together.
 public struct BackupDataset: Sendable {
     public let root: URL
 
@@ -30,13 +30,13 @@ public struct BackupDataset: Sendable {
 
     public func currentDirectory() throws -> URL { directory(try read().active) }
 
-    /// Called before opening any store. An interrupted, uncommitted switch always returns to the protected data.
+    // Called before opening any store. An interrupted, uncommitted switch always returns to the protected data.
     public func recoverInterruptedRestore() throws {
         let state = try read()
         if state.pending { try rollback() }
     }
 
-    /// Caller must have stopped services and closed the old store. Its directory remains the protection copy.
+    // Caller must have stopped services and closed the old store. Its directory remains the protection copy.
     public func install(prepared: URL) throws {
         let old = try read()
         guard !old.pending else { throw BackupError.storeClosed }
@@ -51,7 +51,7 @@ public struct BackupDataset: Sendable {
         catch { try? FileManager.default.removeItem(at: directory(id)); throw error }
     }
 
-    /// Commit only after the replacement store was opened successfully. Keep the previous dataset.
+    // Commit only after the replacement store was opened successfully. Keep the previous dataset.
     public func commit() throws {
         var state = try read()
         guard state.pending else { throw BackupError.invalid }
@@ -65,7 +65,7 @@ public struct BackupDataset: Sendable {
         try write(State(active: state.previous, previous: nil, pending: false))
     }
 
-    /// At a later successful launch, retain current + previous and remove only private, UUID-named orphans.
+    // At a later successful launch, retain current + previous and remove only private, UUID-named orphans.
     public func pruneOrphans() throws {
         let state = try read()
         guard !state.pending else { return }

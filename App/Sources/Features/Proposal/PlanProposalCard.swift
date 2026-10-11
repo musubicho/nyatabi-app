@@ -227,7 +227,7 @@ final class PlanProposalCardContentView: ChatCardContentView<PlanProposalCardCon
         var parts: [String] = []
         let days = Set(order.map { route.items[$0].startDate })
         if days.count == 1, let day = days.first ?? nil, let date = LocalClock.instant(day, "12:00", "UTC") {
-            parts.append(date.formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).month(.abbreviated).day()))
+            parts.append(date.formatted(Date.FormatStyle(timeZone: .gmt).month(.abbreviated).day()))
         }
         parts.append(String(localized: "\(order.count) stops"))
         let legs = route.route.legs

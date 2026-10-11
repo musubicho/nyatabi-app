@@ -3,7 +3,7 @@ import LedgerDomain
 import LedgerPersistence
 import UIKit
 
-/// Plays a recorded tool call into the production chat list; no model or network request.
+// Plays a recorded tool call into the production chat list; no model or network request.
 final class DebugCardDraftChat: UIViewController {
     private let chat: ChatViewController
     private let session: ChatSession

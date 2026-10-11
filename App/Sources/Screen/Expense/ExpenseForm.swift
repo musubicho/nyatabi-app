@@ -75,9 +75,10 @@ enum ExpenseForm {
                     onSaved(editable)
                 }
             }
-            controller = ExpenseFormViewController(rootView: form)
-            scan?.presenter = controller
-            presenter.present(controller!, animated: true)
+            let formController = ExpenseFormViewController(rootView: form)
+            controller = formController
+            scan?.presenter = formController
+            presenter.present(formController, animated: true)
             if let sampleScan { scan?.read(sampleScan.pages) }
         } catch {
             let alert = UIAlertController(title: String(localized: "Couldn't open"), message: NetworkFailure.message(error), preferredStyle: .alert)

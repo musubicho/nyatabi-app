@@ -66,7 +66,7 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
 
         private static let calendar: Calendar = {
             var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(identifier: "UTC")!
+            calendar.timeZone = .gmt
             return calendar
         }()
 
@@ -84,7 +84,7 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
         private static func shift(_ date: String, by days: Int) -> String {
             guard let value = day(date), let moved = calendar.date(byAdding: .day, value: days, to: value) else { return date }
             let parts = calendar.dateComponents([.year, .month, .day], from: moved)
-            return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+            return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
         }
     }
 

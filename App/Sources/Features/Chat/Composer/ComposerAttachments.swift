@@ -135,7 +135,7 @@ final class ComposerAttachmentChip: UIVisualEffectView {
             open.isUserInteractionEnabled = true
             remove.accessibilityLabel = String(localized: "Remove failed place attachment")
         }
-        var configuration = open.configuration!
+        var configuration = open.configuration ?? .plain()
         configuration.contentInsets.leading = leading
         configuration.title = title
         configuration.image = image

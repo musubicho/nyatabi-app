@@ -12,7 +12,8 @@ extension AppServices {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "QARelayBaseURL") as? String, let url = URL(string: raw) { return url }
         return URL(string: "http://localhost:3000")!
         #else
-        return URL(string: "https://\(inviteHost)")!
+        guard let url = URL(string: "https://\(inviteHost)") else { preconditionFailure("invalid invite host \(inviteHost)") }
+        return url
         #endif
     }()
 
@@ -43,7 +44,8 @@ extension AppServices {
     }
 
     static func inviteURL(token: String) -> URL {
-        URL(string: "https://\(inviteHost)/join/")!.appending(path: token)
+        guard let base = URL(string: "https://\(inviteHost)/join/") else { preconditionFailure("invalid invite host \(inviteHost)") }
+        return base.appending(path: token)
     }
 
     static func joinToken(from url: URL) -> String? {

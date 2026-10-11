@@ -72,34 +72,7 @@ final class PlaceChooserPanelController: UIViewController {
         headerRow.addArrangedSubview(UIView())
         headerRow.addArrangedSubview(pinButton)
 
-        let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
-            guard let self, let section = dataSource.sectionIdentifier(for: index) else { return nil }
-            let bare = if case .title = section { true } else { section == .status }
-            var config = UICollectionLayoutListConfiguration(appearance: .plain)
-            config.backgroundColor = .clear
-            config.showsSeparators = !bare
-            config.separatorConfiguration.color = .separator
-            config.itemSeparatorHandler = { [weak self] indexPath, separator in
-                var separator = separator
-                let count = self?.dataSource.snapshot().numberOfItems(inSection: section) ?? 0
-                if indexPath.item == count - 1 { separator.bottomSeparatorVisibility = .hidden }
-                return separator
-            }
-            let layoutSection = NSCollectionLayoutSection.list(using: config, layoutEnvironment: environment)
-            let card = NSDirectionalEdgeInsets(top: Spacing.xs, leading: Spacing.l, bottom: Spacing.m, trailing: Spacing.l)
-            layoutSection.contentInsets = bare ? NSDirectionalEdgeInsets(top: Spacing.xs, leading: Spacing.l, bottom: 0, trailing: Spacing.l) : card
-            if !glass, !bare {
-                let background = NSCollectionLayoutDecorationItem.background(elementKind: JourneyCardBackground.kind)
-                background.contentInsets = card
-                layoutSection.decorationItems = [background]
-            }
-            return layoutSection
-        }
-        layout.register(JourneyCardBackground.self, forDecorationViewOfKind: JourneyCardBackground.kind)
-        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
-        collectionView.backgroundColor = .clear
-        collectionView.keyboardDismissMode = .interactive
-        collectionView.delegate = self
+        configureCollectionView()
 
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [weak self] cell, _, item in
             self?.configure(cell, item)
@@ -147,6 +120,37 @@ final class PlaceChooserPanelController: UIViewController {
             bottomStack.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Spacing.s),
         ])
         applyGlass()
+    }
+
+    private func configureCollectionView() {
+        let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
+            guard let self, let section = dataSource.sectionIdentifier(for: index) else { return nil }
+            let bare = if case .title = section { true } else { section == .status }
+            var config = UICollectionLayoutListConfiguration(appearance: .plain)
+            config.backgroundColor = .clear
+            config.showsSeparators = !bare
+            config.separatorConfiguration.color = .separator
+            config.itemSeparatorHandler = { [weak self] indexPath, separator in
+                var separator = separator
+                let count = self?.dataSource.snapshot().numberOfItems(inSection: section) ?? 0
+                if indexPath.item == count - 1 { separator.bottomSeparatorVisibility = .hidden }
+                return separator
+            }
+            let layoutSection = NSCollectionLayoutSection.list(using: config, layoutEnvironment: environment)
+            let card = NSDirectionalEdgeInsets(top: Spacing.xs, leading: Spacing.l, bottom: Spacing.m, trailing: Spacing.l)
+            layoutSection.contentInsets = bare ? NSDirectionalEdgeInsets(top: Spacing.xs, leading: Spacing.l, bottom: 0, trailing: Spacing.l) : card
+            if !glass, !bare {
+                let background = NSCollectionLayoutDecorationItem.background(elementKind: JourneyCardBackground.kind)
+                background.contentInsets = card
+                layoutSection.decorationItems = [background]
+            }
+            return layoutSection
+        }
+        layout.register(JourneyCardBackground.self, forDecorationViewOfKind: JourneyCardBackground.kind)
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.backgroundColor = .clear
+        collectionView.keyboardDismissMode = .interactive
+        collectionView.delegate = self
     }
 
     override func viewDidLayoutSubviews() {

@@ -41,8 +41,8 @@ final class RecapRenderer {
         spans = materials.board.chapters.indices.map { chapter in
             let cues = materials.board.cues.filter { $0.beat.chapter == chapter }
             let draw = cues.first { if case .draw = $0.beat { true } else { false } }
-            let settle = cues.last!
-            return Span(start: cues.first!.start, drawStart: draw?.start ?? settle.start, settleStart: settle.start, end: settle.end)
+            guard let first = cues.first, let settle = cues.last else { return Span(start: 0, drawStart: 0, settleStart: 0, end: 0) }
+            return Span(start: first.start, drawStart: draw?.start ?? settle.start, settleStart: settle.start, end: settle.end)
         }
     }
 

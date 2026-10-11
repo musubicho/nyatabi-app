@@ -1,7 +1,7 @@
 import LedgerDomain
 import UIKit
 
-/// Every home-hero layout, with made-up rows so it does not depend on the simulator database.
+// Every home-hero layout, with made-up rows so it does not depend on the simulator database.
 final class DebugHeroGalleryViewController: UIViewController {
     private let appearance = UISegmentedControl(items: ["Light", "Auto", "Dark"])
     private let scroll = UIScrollView()

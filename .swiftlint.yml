@@ -1,0 +1,85 @@
+only_rules:
+  - force_try
+  - force_cast
+  - force_unwrapping
+  - file_length
+  - type_body_length
+  - function_body_length
+  - cyclomatic_complexity
+  - custom_rules
+
+included:
+  - App
+  - Packages
+
+excluded:
+  - "**/.build"
+  - Packages/Harness
+  - Packages/AgentSDK/Runtime/verification
+  - Packages/LedgerKit/Sources/LedgerDomain/ThumbHash.swift
+
+force_try: error
+force_cast: error
+force_unwrapping: error
+
+file_length:
+  warning: 500
+  error: 500
+  ignore_comment_only_lines: true
+
+type_body_length:
+  warning: 400
+  error: 400
+
+function_body_length:
+  warning: 80
+  error: 80
+
+cyclomatic_complexity:
+  warning: 15
+  error: 15
+  ignores_case_statements: true
+
+custom_rules:
+  doc_comment:
+    name: "Doc comment"
+    regex: '///|/\*\*'
+    match_kinds:
+      - doccomment
+      - doccomment.field
+    message: "No doc comments in app code. Delete it; keep a plain // only for unexpected behavior or a hidden invariant."
+    severity: error
+  section_comment:
+    name: "Section comment"
+    regex: '//\s*(MARK|region|endregion|[-=#*]{3,})'
+    match_kinds:
+      - comment
+      - comment.mark
+    message: "No section headers or dividers. Split the file or the type instead."
+    severity: error
+  untracked_todo:
+    name: "Untracked TODO"
+    regex: '\b(TODO|FIXME)\b(?![^\n]*([A-Z]{2,}-\d+|#\d+))'
+    match_kinds:
+      - comment
+      - comment.mark
+    message: "TODO/FIXME needs a ticket reference, or do it now."
+    severity: error
+  sf_symbol:
+    name: "SF Symbol"
+    regex: '\b(UIImage|Image|Label)\([^)\n]*systemName(d)?:'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Check MusubiIcon.assetName(for:) first. SF Symbols are only for system-control glyphs and inline status glyphs (AGENTS.md > 图标)."
+    severity: warning
+  swiftui_escape_hatch:
+    name: "SwiftUI escape hatch"
+    regex: '\b(UIViewRepresentable|UIViewControllerRepresentable|GeometryReader|PreferenceKey)\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Reaching under SwiftUI is the signal to write this screen in UIKit (AGENTS.md > UIKit 还是 SwiftUI)."
+    severity: warning

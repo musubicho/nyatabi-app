@@ -7,46 +7,46 @@ import SwiftUI
 import UIKit
 
 final class ChatViewController: UIViewController {
-    private enum Section { case main }
-    private struct Item: Hashable {
+    enum Section { case main }
+    struct Item: Hashable {
         var id: EntityID
         var bubble = 0
     }
-    private static let referenceItem = Item(id: EntityID(rawValue: 0))
-    private static let statusItem = Item(id: EntityID(rawValue: 1))
+    static let referenceItem = Item(id: EntityID(rawValue: 0))
+    static let statusItem = Item(id: EntityID(rawValue: 1))
     enum PlaceLookup { case searching, candidates([Candidate]) }
 
     let session: ChatSession
-    private(set) var messages: [EntityID: Message] = [:]
+    var messages: [EntityID: Message] = [:]
     var editingMessage: Message?
     var draftBeforeEdit = ""
     var attachmentsBeforeEdit: [ComposerAttachment] = []
     var selectionBeforeEdit = NSRange(location: 0, length: 0)
-    private var observation: AnyDatabaseCancellable?
-    private var ledgerObservation: AnyDatabaseCancellable?
-    private var collectionView: ChatCollectionView!
+    var observation: AnyDatabaseCancellable?
+    var ledgerObservation: AnyDatabaseCancellable?
+    var collectionView: ChatCollectionView!
     private let jumpButton = UIButton(configuration: .glass())
     private var jumpBottom: NSLayoutConstraint!
-    private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
+    var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     let composer: ChatComposerView
-    private var pendingSend: (id: EntityID, origin: ChatSendOrigin, arcs: Bool)?
-    private var cancelSendAnimation: (() -> Void)?
+    var pendingSend: (id: EntityID, origin: ChatSendOrigin, arcs: Bool)?
+    var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
     private var revisingCard: EntityID?
     var pinnedToBottom = true
     // Keep the occupied viewport when a status row disappears or a card contracts. Released by the next user turn.
-    private var minimumBottomOffset: CGFloat?
+    var minimumBottomOffset: CGFloat?
     var placeLookups: [EntityID: PlaceLookup] = [:]
     var planRoutes: [EntityID: PlanRouteModel] = [:]
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     var cardErrors: [EntityID: String] = [:]
     var memoryCards: [EntityID: MemoryCardState] = [:]
-    private var acceptingProposal: EntityID?
-    private var images: [EntityID: [BubblePhoto]] = [:]
-    private var shownStatus: AgentStatus?
-    private var shownContinuing = false
-    private let usage = ChatUsage()
+    var acceptingProposal: EntityID?
+    var images: [EntityID: [BubblePhoto]] = [:]
+    var shownStatus: AgentStatus?
+    var shownContinuing = false
+    let usage = ChatUsage()
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
         try self.init(scope: .ledger(ledger), composer: composer)
@@ -144,7 +144,7 @@ final class ChatViewController: UIViewController {
         updateBottomInset()
     }
 
-    private func updateBottomInset() {
+    func updateBottomInset() {
         guard composer.window != nil, view.window != nil else { return }
         let composerTop = composer.convert(composer.bounds, to: view).minY
         jumpBottom.constant = composerTop - view.bounds.maxY - Spacing.s
@@ -258,7 +258,7 @@ final class ChatViewController: UIViewController {
         collectionView.setContentOffset(CGPoint(x: 0, y: bottomOffset), animated: true)
     }
 
-    private func updateJumpButton() {
+    func updateJumpButton() {
         let distance = bottomOffset - collectionView.contentOffset.y
         let shows = !pinnedToBottom && distance > collectionView.bounds.height / 4
         guard shows != (jumpButton.alpha > 0) else { return }
@@ -307,7 +307,7 @@ final class ChatViewController: UIViewController {
         pinnedToBottom = true
     }
 
-    private func finishSendAnimation() {
+    func finishSendAnimation() {
         guard view.window != nil, let (id, origin, arcs) = pendingSend,
               let index = dataSource.indexPath(for: Item(id: id)) else { return }
         collectionView.layoutIfNeeded()
@@ -334,125 +334,20 @@ final class ChatViewController: UIViewController {
     }
 
     private func configureDataSource() {
-        let user = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
-            let photos = userImages(message.id)
-            cell.contentConfiguration = UIHostingConfiguration {
-                UserBubbleView(text: message.text, photos: photos, places: message.places, sources: message.sources, isEditing: editingMessage?.id == message.id,
-                               menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
-                               onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
-                               photoAnchor: { ChatMedia.id(message.id, $0) },
-                               onOpenPhoto: { [weak self] in self?.openPhoto($0, in: message.id) },
-                               onOpenPlaces: { [weak self] in self?.openPlaces($0) })
-            }.margins(.vertical, 2)
-        }
-        let assistant = UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { [unowned self] cell, _, item in
-            let (message, index) = item
-            let segments = message.segments
-            let reply = index == segments.count - 1 ? usage.shown[message.id] : nil
-            cell.contentConfiguration = UIHostingConfiguration {
-                VStack(alignment: .leading, spacing: 0) {
-                    AssistantBubbleView(text: segments.indices.contains(index) ? segments[index] : "", isFirst: index == 0, isLast: index == segments.count - 1)
-                    if let reply { UsageStrip(reply: reply) { [weak self] in self?.presentReplyUsage(reply) } }
-                }
-            }.margins(.vertical, 2)
-        }
-        let proposal: CardConfigure = { [unowned self] cell, _, message in
-            let target = session.targetLedger(for: message)
-            let preview = (target.map { ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: $0, store: session.store, expenseId: message.expenseId, drafting: message.proposalState == .drafting) }
-                ?? .failure(ProposalError.ledgerUnavailable))
-                .mapError { error -> Error in
-                    guard session.scope.ledger == nil, let target, case ProposalError.unknownMember(let name) = error else { return error }
-                    return MemberNotInLedger(name: name, ledger: target.name)
-                }
-            let occurredAt = (try? preview.get())?.occurredAt ?? message.createdAt
-            let chip = session.scope.ledger == nil && message.proposalState == .pending
-            let options = chip ? activeLedgers() : []
-            cell.contentConfiguration = ProposalCardConfiguration(
-                id: message.id, readOnly: isReadOnlyLedger, state: message.proposalState ?? .dismissed, preview: preview,
-                placeRow: placeRow(for: message, occurredAt: occurredAt),
-                planRow: planRow(for: message, ledger: target, occurredAt: occurredAt),
-                target: target, targetOptions: options, showsTarget: chip, accepting: acceptingProposal == message.id,
-                onAccept: { [weak self] in self?.accept(message) },
-                onDismiss: { [weak self] in self?.session.dismiss(message) },
-                onOpen: { [weak self] in self?.openExpense(message.expenseId, ledgerId: target?.id) },
-                onSelectPlace: { [weak self] candidate in self?.selectPlace(candidate, for: message) },
-                onSelectPlan: { [weak self] plan in self?.selectPlan(plan, for: message) },
-                onRetarget: { [weak self] ledger in self?.retarget(message, to: ledger) })
-        }
-        let ledgerProposal: CardConfigure = { [unowned self] cell, _, message in
-            let proposal = try? LedgerProposal.decode(message.payload ?? "")
-            let profile = try? session.store.profile()
-            let created = message.proposalState == .accepted ? session.targetLedger(for: message) : nil
-            cell.contentConfiguration = LedgerProposalCardConfiguration(
-                id: message.id, state: message.proposalState ?? .dismissed, proposal: proposal,
-                myName: profile?.displayName, myAvatar: profile?.avatar, created: created,
-                onAccept: { [weak self] in self?.acceptLedger(message, proposal: proposal) },
-                onRevise: { [weak self] in self?.revise() },
-                onOpen: { [weak self] in created.map { self?.openLedger($0) } })
-        }
-        let reference = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
-            let day = session.conversation.referenceUntil.map { " · " + ExpenseDates.day($0) } ?? ""
-            cell.contentConfiguration = UIHostingConfiguration {
-                Label("Quoting home chat\(day) ›", musubi: "arrow.uturn.backward", size: 16, monochrome: true)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, Spacing.m)
-                    .frame(height: 30)
-                    .background(Color.cardBackground, in: Capsule())
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        let status = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
-            let status = shownStatus ?? .thinking
-            if case .thinking = status {
-                cell.contentConfiguration = TypingBubbleConfiguration()
-            } else {
-                cell.contentConfiguration = UIHostingConfiguration { AgentStatusView(status: status) }.margins(.vertical, 2)
-            }
-        }
+        let user = userRegistration()
+        let assistant = assistantRegistration()
+        let proposal = proposalConfigure()
+        let ledgerProposal = ledgerProposalConfigure()
+        let reference = referenceRegistration()
+        let status = statusRegistration()
         let divider = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, _, _ in
             cell.contentConfiguration = UIHostingConfiguration { CompactionDividerView() }
         }
         let plans = planProposalConfigure()
         let planChanges = planChangesConfigure()
-        let repayment: CardConfigure = { [unowned self] cell, _, message in
-            let participants = session.targetLedger(for: message).flatMap { try? session.store.participants(ledgerId: $0.id) } ?? []
-            let resolved = Result { try RepaymentProposal.decode(message.payload ?? "").resolve(participants: participants.map { ($0.id, $0.name) }) }
-            let names = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0.name) })
-            cell.contentConfiguration = RepaymentCardConfiguration(
-                id: message.id, readOnly: isReadOnlyLedger, state: message.proposalState ?? .dismissed, repayment: resolved, names: names,
-                accepting: acceptingProposal == message.id,
-                onAccept: { [weak self] in self?.accept(message) },
-                onDismiss: { [weak self] in self?.session.dismiss(message) })
-        }
-        let failed = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
-            cell.contentConfiguration = UIHostingConfiguration {
-                FailedMessageView(segments: message.segments, error: message.error ?? String(localized: "Failed")) { [weak self] in
-                    self?.withAIConsent { [weak self] in
-                        if message.error == "executionExpired" { self?.sendAgain(); return }
-                        do { try self?.session.retry(message) }
-                        catch {
-                            let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: NetworkFailure.message(error), preferredStyle: .alert)
-                            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-                            self?.present(alert, animated: true)
-                        }
-                    }
-                }
-            }.margins(.vertical, 2)
-        }
-        let execution = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
-            let boundary = try? JSONDecoder().decode(AgentExecutionBoundary.self, from: Data((message.payload ?? "").utf8))
-            let server = boundary?.location == "server"
-            let history = ["search_chat_history", "read_chat_history"].contains(boundary?.toolName ?? "")
-            cell.contentConfiguration = UIHostingConfiguration {
-                ExecutionLocationMessageView(server: server, history: history, continuing: session.isContinuing) { [weak self] in
-                    self?.withAIConsent { [weak self] in
-                        do { try self?.session.retry(message) }
-                        catch { Self.showContinueFailure(NetworkFailure.message(error)) }
-                    }
-                } onCancel: { [weak self] in self?.session.stop() }
-            }.margins(.vertical, 8)
-        }
+        let repayment = repaymentConfigure()
+        let failed = failedRegistration()
+        let execution = executionRegistration()
         let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges, .booking: bookingConfigure()]
         // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
@@ -495,381 +390,7 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    private func openPlaces(_ places: [Candidate]) {
-        composer.placesPicker.show(places)
-    }
-
-    private func bindSession() {
-        session.onStreamingStateChange = { [weak self] in
-            guard let self else { return }
-            composer.isStreaming = session.isStreaming
-            usage.streamingChanged(session)
-            if shownContinuing != session.isContinuing {
-                shownContinuing = session.isContinuing
-                reconfigure(kind: .executionLocation)
-            }
-            setNeedsUpdateProperties()
-            refreshStatus()
-        }
-        session.onConversationChange = { [weak self] in
-            self?.observation = nil
-            self?.observe()
-            if let self { usage.load(session) }
-        }
-        session.onContinueFailure = { Self.showContinueFailure($0) }
-        session.onRunError = { [weak self] message in
-            let alert = UIAlertController(title: String(localized: "Couldn't save"), message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-            self?.present(alert, animated: true)
-        }
-    }
-
-    private func observe() {
-        let store = session.store
-        if let ledger = session.scope.ledger {
-            ledgerObservation = ValueObservation.tracking { db in
-                try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id)
-            }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] _ in
-                guard let self else { return }
-                setNeedsUpdateProperties()
-                var snapshot = dataSource.snapshot()
-                snapshot.reconfigureItems(snapshot.itemIdentifiers)
-                dataSource.apply(snapshot, animatingDifferences: false)
-            }
-        }
-        observation = store.observeMessages(conversationId: session.conversation.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] messages in
-            self?.apply(messages)
-        }
-    }
-
-    private func apply(_ list: [Message]) {
-        let previous = messages
-        let offset = collectionView.preservedOffset?.y ?? collectionView.contentOffset.y
-        let settling = list.filter { previous[$0.id]?.proposalState == .pending && $0.proposalState != .pending }.compactMap { message in
-            dataSource.indexPath(for: Item(id: message.id)).flatMap { collectionView.layoutAttributesForItem(at: $0)?.frame }.map { (Item(id: message.id), $0) }
-        }
-        retainVisibleBottom()
-        let followsReply = list.contains { previous[$0.id] == nil || previous[$0.id]?.text != $0.text }
-        messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
-        // Swap the draft for the stored card in one snapshot so the list never shows both or neither.
-        let handOff = session.draftCard.flatMap { draft in list.first { $0.kind == draft.kind && previous[$0.id]?.kind != draft.kind } }
-        let frozen = handOff.flatMap { _ in dataSource.indexPath(for: Self.statusItem) }
-            .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: ChatCardView.self)?.freeze() }
-        if let handOff {
-            adoptDraftRoute(handOff)
-            session.handOffDraft()
-        }
-        var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
-        snapshot.appendSections([.main])
-        if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
-        snapshot.appendItems(list.flatMap(items))
-        let status = visibleStatus
-        if status != nil { snapshot.appendItems([Self.statusItem]) }
-        if status != shownStatus, shownStatus != nil, status != nil {
-            if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
-        }
-        shownStatus = status
-        let existing = Set(dataSource.snapshot().itemIdentifiers)
-        var reload: [Item] = []
-        var reconfigure: [Item] = []
-        let usageChanged = usage.refresh(messages, streaming: session.isStreaming)
-        for message in list {
-            guard previous[message.id] != message || usageChanged.contains(message.id) else { continue }
-            let shown = items(message).filter(existing.contains)
-            if previous[message.id].map(cellKind) != cellKind(message) { reload += shown } else { reconfigure += shown }
-        }
-        snapshot.reloadItems(reload)
-        snapshot.reconfigureItems(reconfigure)
-        let animated = handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil
-        let update = { [self] in
-            dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
-                if followsReply { self?.scrollToBottomIfPinned() }
-                self?.finishSendAnimation()
-                self?.updateJumpButton()
-            }
-        }
-        if animated, !settling.isEmpty {
-            settle(settling, from: offset, update: update)
-        } else {
-            update()
-        }
-        if let handOff, let path = dataSource.indexPath(for: Item(id: handOff.id)) {
-            collectionView.layoutIfNeeded()
-            collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: frozen)
-        }
-    }
-
-    // Height, scroll position and the content swap of a confirmed or dismissed card share one spring; the list update
-    // inherits the enclosing animation's timing, so the card and the viewport move on the same curve.
-    private func settle(_ cards: [(Item, CGRect)], from offset: CGFloat, update: () -> Void) {
-        let outgoing = cards.compactMap { item, _ -> (Item, UICollectionViewCell, UIView)? in
-            guard let path = dataSource.indexPath(for: item), let cell = collectionView.cellForItem(at: path),
-                  let image = cell.contentView.snapshotView(afterScreenUpdates: false) else { return nil }
-            return (item, cell, image)
-        }
-        var fading: [(UICollectionViewCell, UIView)] = []
-        UIView.animate(springDuration: 0.45, bounce: 0, options: [.allowUserInteraction]) {
-            update()
-            collectionView.layoutIfNeeded()
-            for (item, cell, image) in outgoing {
-                guard let path = dataSource.indexPath(for: item), collectionView.cellForItem(at: path) === cell else { continue }
-                UIView.performWithoutAnimation {
-                    cell.clipsToBounds = true
-                    cell.addSubview(image)
-                    cell.contentView.alpha = 0
-                }
-                image.alpha = 0
-                cell.contentView.alpha = 1
-                fading.append((cell, image))
-            }
-            followBottomEdge(of: cards, from: offset)
-        } completion: { _ in
-            for (cell, image) in fading {
-                image.removeFromSuperview()
-                cell.clipsToBounds = false
-            }
-        }
-    }
-
-    // A card taller than the screen is confirmed from its bottom edge. Keeping its top still would leave the collapsed
-    // card above the viewport, so the offset moves up by the shrink.
-    private func followBottomEdge(of cards: [(Item, CGRect)], from offset: CGFloat) {
-        let top = offset + collectionView.adjustedContentInset.top
-        let shrink = cards.reduce(CGFloat(0)) { sum, card in
-            guard card.1.minY < top, let path = dataSource.indexPath(for: card.0),
-                  let frame = collectionView.layoutAttributesForItem(at: path)?.frame else { return sum }
-            return sum + max(0, card.1.height - frame.height)
-        }
-        guard shrink > 0 else { return }
-        let target = max(-collectionView.adjustedContentInset.top, offset - shrink)
-        collectionView.preservedOffset = nil
-        minimumBottomOffset = target
-        collectionView.contentOffset.y = target
-        updateBottomInset()
-    }
-
-    func planCard(_ id: EntityID) -> PlanProposalCardContentView? {
-        collectionView.visibleCells.lazy.compactMap { $0.firstSubview(of: PlanProposalCardContentView.self) }.first { $0.current.id == id }
-    }
-
-    private func refreshUsage() {
-        var snapshot = dataSource.snapshot()
-        let changed = usage.refresh(messages, streaming: session.isStreaming).compactMap { messages[$0] }
-            .flatMap(items).filter { snapshot.indexOfItem($0) != nil }
-        guard !changed.isEmpty else { return }
-        retainVisibleBottom()
-        snapshot.reconfigureItems(changed)
-        // Usage is metadata, not new reply content. Keep the reading position when it arrives.
-        dataSource.apply(snapshot, animatingDifferences: false)
-    }
-
-    private var visibleStatus: AgentStatus? {
-        pendingSend == nil && cancelSendAnimation == nil ? session.status : nil
-    }
-
-    private func refreshStatus() {
-        let status = visibleStatus
-        if Self.statusCard(status) == nil { planRoutes[Message.draftId] = nil }
-        var snapshot = dataSource.snapshot()
-        guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
-        retainVisibleBottom()
-        switch (shownStatus, status) {
-        case (nil, .some): snapshot.appendItems([Self.statusItem])
-        case (.some, nil): snapshot.deleteItems([Self.statusItem])
-        default:
-            if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
-        }
-        let grows = Self.statusCard(status) != nil && Self.statusCard(shownStatus) != nil && view.window != nil
-        let opensCard = Self.statusCard(status) != nil && shownStatus != nil && Self.statusCard(shownStatus) == nil && view.window != nil
-        let bubble = opensCard && !UIAccessibility.isReduceMotionEnabled
-            ? dataSource.indexPath(for: Self.statusItem)
-                .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: TypingBubbleView.self) }
-                .map { $0.convert($0.bounds, to: collectionView) }
-            : nil
-        shownStatus = status
-        dataSource.apply(snapshot, animatingDifferences: grows || opensCard) { [weak self] in
-            if status != nil, !grows, !opensCard { self?.scrollToBottomIfPinned() }
-        }
-        if let bubble, let path = dataSource.indexPath(for: Self.statusItem), let cell = collectionView.cellForItem(at: path) {
-            TypingBubbleView.morph(from: bubble, into: cell, in: collectionView) { self.scrollToBottomIfPinned() }
-        } else if grows || opensCard {
-            // The card grows over the list's update animation; scrolling in its completion would jump the history up at once.
-            UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
-                self.scrollToBottomIfPinned()
-            }
-        }
-    }
-
-    private static func statusCard(_ status: AgentStatus?) -> String? {
-        guard case .drafting = status else { return nil }
-        return "draft"
-    }
-
-    private func items(_ message: Message) -> [Item] {
-        guard message.role == .assistant, message.kind == .text, message.status != .failed else { return [Item(id: message.id)] }
-        return message.segments.indices.map { Item(id: message.id, bubble: $0) }
-    }
-
-    private func userImages(_ messageId: EntityID) -> [BubblePhoto] {
-        if let cached = images[messageId] { return cached }
-        let photos = bubblePhotos(messageId)
-        images[messageId] = photos
-        return photos
-    }
-
-    private func bubblePhotos(_ messageId: EntityID) -> [BubblePhoto] {
-        ((try? session.store.messagePhotos(messageId: messageId)) ?? []).map { photo in
-            if photo.removed { return .removed }
-            return photo.data.flatMap(UIImage.init(data:)).map(BubblePhoto.image) ?? .unavailable
-        }
-    }
-
-    private func openPhoto(_ index: Int, in messageId: EntityID) {
-        let store = session.store
-        let turns = messages.values.filter { $0.role == .user }
-            .sorted { ($0.createdAt, $0.id.rawValue) < ($1.createdAt, $1.id.rawValue) }
-            .compactMap { ChatMedia.turn($0, store: store) }
-        let items = ChatMedia.items(turns, place: title ?? "") { await ChatMedia.original($0, store: store) }
-        guard let position = ChatMedia.position(of: messageId, photo: index, in: items) else { return }
-        let viewer = MediaViewerController(items: items, index: position)
-        viewer.sourceView = { MediaAnchors.view(for: $0.id) }
-        viewer.present(from: self)
-    }
-
-    private func retryPhotos(_ messageId: EntityID) {
-        images[messageId] = bubblePhotos(messageId)
-        refreshPlaceRow(for: messageId)
-    }
-
-    private func cellKind(_ message: Message) -> Int {
-        if message.kind == .ledgerProposal { return 5 }
-        if message.kind == .proposal { return 3 }
-        if message.kind == .repayment { return 4 }
-        if message.kind == .planProposal { return 6 }
-        if message.kind == .planChanges { return 7 }
-        if message.kind == .booking { return 11 }
-        if message.kind == .compaction { return 8 }
-        if message.kind == .memoryWritten { return 9 }
-        if message.kind == .memoryUsed { return 10 }
-        return switch (message.role, message.status) {
-        case (.user, _): 0
-        case (.assistant, .failed): 1
-        case (.assistant, _): 2
-        }
-    }
-
-    private func accept(_ message: Message) {
-        guard acceptingProposal == nil, let ledger = session.targetLedger(for: message) else { return }
-        let candidate = decodedProposal(message)?.place.flatMap { hint in
-            ProposalPlaceRow.chosen(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id])
-        }
-        acceptingProposal = message.id
-        refreshPlaceRow(for: message.id)
-        Task {
-            defer {
-                acceptingProposal = nil
-                refreshPlaceRow(for: message.id)
-            }
-            do {
-                let currency = try message.kind == .repayment
-                    ? RepaymentProposal.decode(message.payload ?? "").currency
-                    : ExpenseProposal.decode(message.payload ?? "").currency
-                guard try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: ledger.id, from: self, store: session.store) else { return }
-                await session.syncCards()
-                try session.accept(message, place: candidate, plan: planOverrides[message.id])
-            } catch {
-                showFailure(String(localized: "Couldn't record the expense"), error)
-            }
-        }
-    }
-
-    func decodedProposal(_ message: Message) -> ExpenseProposal? {
-        guard message.kind == .proposal, let payload = message.payload else { return nil }
-        return try? ExpenseProposal.decode(payload)
-    }
-
-    private func placeRow(for message: Message, occurredAt: Date) -> ProposalPlaceRow? {
-        if message.proposalState == .accepted {
-            guard let expenseId = message.expenseId, let place = acceptedPlace(expenseId: expenseId) else { return nil }
-            let name = [place.name, place.branch].compactMap { $0 }.joined(separator: " ")
-            return .fixed(name: name, subtitle: place.address)
-        }
-        guard let hint = decodedProposal(message)?.place else { return nil }
-        if message.proposalState == .drafting { return ProposalPlaceRow(hint: hint, candidates: nil, choice: nil) }
-        startPlaceSearchIfNeeded(message: message, hint: hint, occurredAt: occurredAt)
-        return ProposalPlaceRow(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id])
-    }
-
-    private func placeCandidates(_ message: Message) -> [Candidate]? {
-        guard case .candidates(let list) = placeLookups[message.id] else { return nil }
-        return list
-    }
-
-    private func selectPlace(_ candidate: Candidate?, for message: Message) {
-        placeOverrides[message.id] = candidate.map(ProposalPlaceChoice.candidate) ?? .declined
-        refreshPlaceRow(for: message.id)
-    }
-
-    private func startPlaceSearchIfNeeded(message: Message, hint: PlaceHint, occurredAt: Date) {
-        guard placeLookups[message.id] == nil else { return }
-        placeLookups[message.id] = .searching
-        guard let ledgerId = session.targetLedger(for: message)?.id else {
-            placeLookups[message.id] = .candidates([])
-            return
-        }
-        Task { [weak self] in
-            let results = await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: occurredAt, runId: message.agentRunId)
-            guard let self else { return }
-            placeLookups[message.id] = .candidates(results)
-            refreshPlaceRow(for: message.id)
-        }
-    }
-
-    func reconfigureAll() {
-        var snapshot = dataSource.snapshot()
-        guard !snapshot.itemIdentifiers.isEmpty else { return }
-        retainVisibleBottom()
-        snapshot.reconfigureItems(snapshot.itemIdentifiers)
-        dataSource.apply(snapshot, animatingDifferences: false)
-    }
-
-    private static func showContinueFailure(_ message: String) {
-        Toast.show(String(localized: "Couldn’t continue this reply"), detail: message, style: .failure)
-    }
-
-    private func reconfigure(kind: MessageKind) {
-        var snapshot = dataSource.snapshot()
-        let items = snapshot.itemIdentifiers.filter { messages[$0.id]?.kind == kind }
-        guard !items.isEmpty else { return }
-        snapshot.reconfigureItems(items)
-        dataSource.apply(snapshot, animatingDifferences: false)
-    }
-
-    func refreshPlaceRow(for messageId: EntityID) {
-        var snapshot = dataSource.snapshot()
-        guard snapshot.indexOfItem(Item(id: messageId)) != nil else { return }
-        retainVisibleBottom()
-        snapshot.reconfigureItems([Item(id: messageId)])
-        dataSource.apply(snapshot, animatingDifferences: false)
-    }
-
-    private func acceptedPlace(expenseId: EntityID) -> Place? {
-        try? session.store.writer.read { db in
-            guard let expense = try Expense.fetchOne(db, key: expenseId.description), let placeId = expense.placeId else { return nil }
-            return try Place.fetchOne(db, key: placeId.description)
-        }
-    }
-
-    private func openExpense(_ expenseId: EntityID?, ledgerId: EntityID?) {
-        guard let expenseId, let ledgerId else { return }
-        let store = session.store
-        let me = try? store.writer.read { db in
-            try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == store.actorId.description).fetchOne(db)?.participantId
-        }
-        navigationController?.pushViewController(ExpenseDetailViewController(expenseId: expenseId, myParticipantId: me), animated: true)
-    }
-
-    private func scrollToBottomIfPinned() {
+    func scrollToBottomIfPinned() {
         guard cancelSendAnimation == nil, pendingSend == nil, pinnedToBottom else { return }
         updateBottomInset()
         scrollToBottom()
@@ -889,7 +410,7 @@ final class ChatViewController: UIViewController {
 
 typealias CardConfigure = (UICollectionViewListCell, IndexPath, Message) -> Void
 
-private struct MemberNotInLedger: LocalizedError {
+struct MemberNotInLedger: LocalizedError {
     var name: String
     var ledger: String
     var errorDescription: String? { String(localized: "\(name) isn't in \(ledger). Pick another ledger or ask Musubi to change it.") }
@@ -926,7 +447,7 @@ extension ChatViewController: UICollectionViewDelegate {
     }
 }
 
-private final class ChatCollectionView: UICollectionView {
+final class ChatCollectionView: UICollectionView {
     var onLayout: (() -> Void)?
     var preservedOffset: CGPoint?
 

@@ -98,7 +98,7 @@ extension LedgerStore {
     public func beginReceiptReading(id: EntityID, note: String = "") throws {
         try writer.write { db in
             guard let receipt = try Receipt.fetchOne(db, key: id.description), receipt.isUnprocessed,
-                  try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM receiptPage WHERE receiptId = ?)", arguments: [id])! else { throw AgentStoreError.invalidMessage }
+                  try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM receiptPage WHERE receiptId = ?)", arguments: [id]) == true else { throw AgentStoreError.invalidMessage }
             try Self.requireActiveLedger(db, receipt.ledgerId)
             guard try Self.receiptReading(db, receiptId: id)?.status != .running else { throw AgentStoreError.busy }
             try ReceiptReading(receiptId: id, status: .running, note: note, updatedAt: Date()).save(db)

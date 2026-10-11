@@ -17,7 +17,7 @@ enum PlanRouteLoader {
         await onUpdate(route, false)
         let pending = route.pendingItems(items).filter { !skip.contains($0) }
         if !pending.isEmpty {
-            let found = await resolve(pending.map { ($0, items[$0].place!) }, ledgerId: ledger.id)
+            let found = await resolve(pending.compactMap { index in items[index].place.map { (index, $0) } }, ledgerId: ledger.id)
             route.resolve(found)
             // PlaceSearch returns [] both offline and for a miss; an all-miss batch is likely offline, so it stays unsaved and retries.
             await onUpdate(route, found.contains { $0.place != nil })
@@ -107,8 +107,8 @@ enum PlanRouteLoader {
     }
 }
 
-/// MapKit requests are not Sendable. Keep their creation, execution and
-/// cancellation on the main actor, including cancellation from a task group.
+// MapKit requests are not Sendable. Keep their creation, execution and
+// cancellation on the main actor, including cancellation from a task group.
 @MainActor private final class ETARequest {
     private let directions: MKDirections
     init(request: MKDirections.Request) { directions = MKDirections(request: request) }

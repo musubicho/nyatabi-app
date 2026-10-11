@@ -3,7 +3,7 @@ import LedgerDomain
 import LedgerPersistence
 import UIKit
 
-/// Explicitly launched QA fixture in the existing isolated sample database.
+// Explicitly launched QA fixture in the existing isolated sample database.
 @MainActor enum DebugJourneyMap {
     static func makeDailyMap() throws -> UIViewController? {
         guard DeveloperMode.isSandbox else { return nil }

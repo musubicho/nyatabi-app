@@ -54,7 +54,7 @@ final class LedgerAccess {
         defer {
             if session == generation, attempt == authenticationId { authentication = nil; context = nil; authenticating = false }
         }
-        guard try await authentication!.value, session == generation else { return false }
+        guard let pending = authentication, try await pending.value, session == generation else { return false }
         unlockedIds.formUnion(ids.intersection(protectedIds))
         notify()
         return true

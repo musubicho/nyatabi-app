@@ -101,6 +101,23 @@ final class CaptureCameraViewController: UIViewController, PHPickerViewControlle
             leave(roll.shots)
         }, for: .primaryActionTriggered)
 
+        layoutControls()
+        refresh()
+        captureLocation?.start()
+        if let sample {
+            state = sample.state
+            return refresh()
+        }
+        Task { [weak self, feed] in
+            let state = await feed.start()
+            guard let self else { return feed.stop() }
+            self.state = state
+            if let connection = preview.connection, connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+            refresh()
+        }
+    }
+
+    private func layoutControls() {
         for subview in [finder, bar, close, flash] { view.addSubview(subview) }
         for subview in [hint, album, shutter, done] { bar.addSubview(subview) }
         for subview in [finder, bar, close, flash, hint, album, shutter, shutterCore, done] { subview.translatesAutoresizingMaskIntoConstraints = false }
@@ -138,19 +155,6 @@ final class CaptureCameraViewController: UIViewController, PHPickerViewControlle
             done.centerYAnchor.constraint(equalTo: shutter.centerYAnchor),
             done.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Spacing.xl),
         ])
-        refresh()
-        captureLocation?.start()
-        if let sample {
-            state = sample.state
-            return refresh()
-        }
-        Task { [weak self, feed] in
-            let state = await feed.start()
-            guard let self else { return feed.stop() }
-            self.state = state
-            if let connection = preview.connection, connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
-            refresh()
-        }
     }
 
     override func viewDidLayoutSubviews() {

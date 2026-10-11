@@ -38,7 +38,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             return store
         } catch {
             Self.log.error("footprint storage unavailable: \(error.localizedDescription, privacy: .public)")
-            return try! FootprintStore.inMemory()
+            do { return try FootprintStore.inMemory() } catch { fatalError("in-memory footprint store unavailable: \(error)") }
         }
     }()
     @ObservationIgnored private var storeIsPersistent = false

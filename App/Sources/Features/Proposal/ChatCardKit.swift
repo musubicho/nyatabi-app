@@ -460,9 +460,10 @@ enum ChatCardParts {
 
     // Content views are often created inside the list's animated update; their initial layer values must not animate in from UIKit defaults.
     @MainActor static func unanimated<View: UIView>(_ make: @MainActor () -> View) -> View {
-        var view: View?
-        UIView.performWithoutAnimation { view = make() }
-        return view!
+        let wereEnabled = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer { UIView.setAnimationsEnabled(wereEnabled) }
+        return make()
     }
 
     static func header(_ title: String?, symbol: String) -> UIView {
@@ -473,7 +474,7 @@ enum ChatCardParts {
 
     static func warning(_ text: String) -> UIView {
         let label = UILabel()
-        label.attributedText = NSAttributedString(attachment: NSTextAttachment(image: UIImage(systemName: "exclamationmark.triangle")!.withTintColor(.systemOrange)))
+        label.attributedText = NSAttributedString(attachment: NSTextAttachment(image: (UIImage(systemName: "exclamationmark.triangle") ?? UIImage()).withTintColor(.systemOrange)))
             + NSAttributedString(string: " " + text)
         label.font = .preferredFont(forTextStyle: .subheadline)
         label.textColor = .systemOrange
@@ -500,7 +501,7 @@ enum ChatCardParts {
 
     static func done(_ text: String, trailing: UIView? = nil) -> UIView {
         let label = UILabel()
-        let check = NSTextAttachment(image: UIImage(systemName: "checkmark.circle.fill")!.withTintColor(.matcha))
+        let check = NSTextAttachment(image: (UIImage(systemName: "checkmark.circle.fill") ?? UIImage()).withTintColor(.matcha))
         label.attributedText = NSAttributedString(attachment: check) + NSAttributedString(string: " " + text)
         label.font = .preferredFont(forTextStyle: .body)
         label.textColor = .matcha

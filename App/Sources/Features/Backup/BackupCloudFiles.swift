@@ -2,7 +2,7 @@ import AppDiagnostics
 import Foundation
 import LedgerPersistence
 
-/// All coordinated file access runs off the main actor; transfer polling stays outside coordination.
+// All coordinated file access runs off the main actor; transfer polling stays outside coordination.
 enum BackupCloudFiles {
     static func coordinated<T>(_ url: URL, deleting: Bool = false, body: (URL) throws -> T) throws -> T {
         var coordinationError: NSError?

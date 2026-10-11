@@ -47,7 +47,7 @@ extension RecapRenderer {
     private func drawSketch(_ ink: RecapInk, alpha: CGFloat) {
         guard trip.points.count > 1 else { return }
         let latitudes = trip.points.map(\.latitude), longitudes = trip.points.map(\.longitude)
-        let minX = longitudes.min()!, maxX = longitudes.max()!, minY = latitudes.min()!, maxY = latitudes.max()!
+        guard let minX = longitudes.min(), let maxX = longitudes.max(), let minY = latitudes.min(), let maxY = latitudes.max() else { return }
         let box = CGRect(origin: .zero, size: canvas).insetBy(dx: 40, dy: 60)
         let scale = min(box.width / max(maxX - minX, 0.000_1), box.height / max(maxY - minY, 0.000_1))
         let path = UIBezierPath()

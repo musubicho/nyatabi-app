@@ -89,7 +89,7 @@ public struct HarnessUsage: Decodable, Sendable {
     }
 }
 
-/// Runs the TypeScript harness in JavaScriptCore. Storage and ledger reads stay on the Swift side behind `ports`.
+// Runs the TypeScript harness in JavaScriptCore. Storage and ledger reads stay on the Swift side behind `ports`.
 public actor HarnessSession {
     public typealias Ports = @Sendable (_ target: String, _ method: String, _ arguments: Data) async throws -> Data
     private let model: AgentModel
@@ -160,22 +160,24 @@ public actor HarnessSession {
         try Task.checkCancellation()
         activeRun = id
         defer { activeRun = nil }
-        if runtime == nil {
+        let active: PiAgentRuntime
+        if let runtime { active = runtime } else {
             let configuration = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(model))
             var config: [String: Any] = ["harness": true, "model": configuration, "apiKey": apiKey, "memoryEnabled": memoryEnabled]
             if let relay { config["relay"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(relay)) }
             let json = try JSONSerialization.data(withJSONObject: config)
-            runtime = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self), authorizeHTTPRequest: authorizeHTTPRequest,
-                                         channel: channel) { [weak self] operation, payload in
+            active = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self), authorizeHTTPRequest: authorizeHTTPRequest,
+                                        channel: channel) { [weak self] operation, payload in
                 guard let self else { throw CancellationError() }
                 return try await self.handle(operation, payload)
             }
+            runtime = active
         }
         var body = request
         body["env"] = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(environment))
         let input = try JSONSerialization.data(withJSONObject: ["entry": entry, "request": body])
         do {
-            return try await runtime!.run(id: id, inputJSON: String(decoding: input, as: UTF8.self))
+            return try await active.run(id: id, inputJSON: String(decoding: input, as: UTF8.self))
         } catch is CancellationError { throw CancellationError() }
         catch let error as AgentError { throw error }
         catch { throw AgentError.runtime(error.localizedDescription) }

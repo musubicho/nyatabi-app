@@ -45,10 +45,11 @@ public struct Journey: Hashable, Sendable {
             }
         }
         for plan in scheduled {
+            guard let planStart = plan.startDate else { continue }
             let draft = plan.draft
             let rows = (linked[plan.id] ?? []).sorted { $0.occurredAt < $1.occurredAt }
             let start = draft.startInstant(defaultTimeZone: zone)
-            entries[plan.startDate!, default: []].append((Order(rank: start == nil ? 0 : 1, instant: start ?? plan.createdAt, created: plan.createdAt),
+            entries[planStart, default: []].append((Order(rank: start == nil ? 0 : 1, instant: start ?? plan.createdAt, created: plan.createdAt),
                                                           .plan(plan.id, linked: rows.map(\.id)), rows))
             if plan.kind.isTransport, let endDate = plan.endDate, endDate != plan.startDate {
                 let arrival = draft.endInstant(defaultTimeZone: zone)

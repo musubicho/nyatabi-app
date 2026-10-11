@@ -32,7 +32,7 @@ extension LedgerViewController {
             ].compactMap { $0 }.joined(separator: " · ")
         }
         let shares = { (rows: [LedgerRow]) in
-            HomeRow.shares(Dictionary(grouping: rows) { $0.category?.isEmpty == false ? $0.category! : CategoryPresets.other }.map { ($0.key, sum($0.value)) })
+            HomeRow.shares(Dictionary(grouping: rows) { row in row.category.flatMap { $0.isEmpty ? nil : $0 } ?? CategoryPresets.other }.map { ($0.key, sum($0.value)) })
         }
         return TripHero(
             focus: sum(focusRows),

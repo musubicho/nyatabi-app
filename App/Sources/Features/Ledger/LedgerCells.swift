@@ -156,7 +156,7 @@ struct DayHeaderView: View {
     static func label(for day: DateComponents) -> String {
         let calendar = Calendar.current
         let today = calendar.dateComponents([.year, .month, .day], from: .now)
-        let yesterday = calendar.dateComponents([.year, .month, .day], from: calendar.date(byAdding: .day, value: -1, to: .now)!)
+        let yesterday = calendar.dateComponents([.year, .month, .day], from: calendar.date(byAdding: .day, value: -1, to: .now) ?? .now)
         if day == today { return String(localized: "Today") }
         if day == yesterday { return String(localized: "Yesterday") }
         guard let date = calendar.date(from: day) else { return "" }
