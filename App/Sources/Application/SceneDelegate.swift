@@ -136,6 +136,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         LedgerAccess.shared.lockAll()
+        if !LedgerAccess.shared.protectedIds.isEmpty, let window {
+            privacyCover.promptOnResume = true
+            privacyCover.show(in: window)
+        }
         guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
         ChatSession.enterBackground()
         let background = BackgroundTask(name: "backup")
@@ -148,7 +152,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
-        guard !LedgerAccess.shared.protectedIds.isEmpty, let window else { return }
+        // The Face ID sheet itself resigns the scene; swapping in the snapshot then would flash over the locked cover.
+        guard !LedgerAccess.shared.protectedIds.isEmpty, !LedgerAccess.shared.authenticating, let window else { return }
         window.endEditing(true)
         privacyCover.show(in: window)
         Toast.clear()

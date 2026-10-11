@@ -14174,6 +14174,22 @@
         }
       }
     },
+    "Locked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁定"
+          }
+        }
+      }
+    },
     "Lodging": {
       "localizations": {
         "ja": {
@@ -26988,22 +27004,6 @@
         }
       }
     },
-    "Unlock Ledger": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "帳簿をロック解除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解锁账本"
-          }
-        }
-      }
-    },
     "Unlock the ledger before continuing.": {
       "localizations": {
         "ja": {
@@ -27036,18 +27036,34 @@
         }
       }
     },
-    "Unlock to view this ledger.": {
+    "Unlock to see its expenses, chats and receipts.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この帳簿を見るにはロックを解除してください。"
+            "value": "ロックを解除すると、この帳簿の支出・チャット・レシートを見られます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "解锁后即可查看此账本。"
+            "value": "解锁后可查看这个账本的账目、聊天和小票。"
+          }
+        }
+      }
+    },
+    "Unlock to see this page.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページを見るにはロックを解除してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁后即可查看此页面。"
           }
         }
       }

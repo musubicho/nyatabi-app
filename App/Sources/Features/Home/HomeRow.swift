@@ -123,12 +123,21 @@ struct HomeRowView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.ledger.name).font(.body.weight(.semibold)).lineLimit(1)
-                Text(LedgerAccess.shared.isLocked(row.id) ? String(localized: "Ledger locked") : meta)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Group {
+                    if LedgerAccess.shared.isLocked(row.id) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "lock.fill").imageScale(.small)
+                            Text("Locked")
+                        }
+                    } else {
+                        Text(meta)
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: Spacing.s)
             if LedgerAccess.shared.isLocked(row.id) {
-                Text("Unlock").font(.subheadline).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             } else if isArchived {
                 Text(row.total.formatted).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(.secondary)
