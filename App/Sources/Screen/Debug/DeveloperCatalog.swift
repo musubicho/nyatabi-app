@@ -6,7 +6,7 @@ import UIKit
 
 @MainActor
 enum DeveloperCatalog {
-    static let scrollScenarios = ["short-reply", "long-reply", "long-reply-usage", "streaming-reply", "card", "scrolled-card", "long-card", "dismiss-card", "memory-card", "photo-bubble"]
+    static let scrollScenarios = ["short-reply", "long-reply", "long-reply-usage", "streaming-reply", "card", "scrolled-card", "long-card", "dismiss-card", "memory-card"]
 
     // Release builds have no seed ledger, and the catalog must never read or write the user's database.
     static let sampleStore: LedgerStore = {
@@ -14,6 +14,13 @@ enum DeveloperCatalog {
         try? DebugSeed.seedIfEmpty(store)
         return store
     }()
+
+    static let captureScenes: [(id: String, title: String, mode: CaptureCameraViewController.Mode, state: CameraFeed.State)] = [
+        ("open-capture:receipt", "Receipt · Ready", .receipt, .ready(hasFlash: true)),
+        ("open-capture:photo", "Photo · Ready", .photo, .ready(hasFlash: true)),
+        ("open-capture:denied", "Camera Access Denied", .receipt, .denied),
+        ("open-capture:unavailable", "No Camera", .receipt, .unavailable),
+    ]
 
     static func open(_ id: String, from controller: UIViewController) -> Bool {
         if id == "open-ui-catalog" {
@@ -35,8 +42,17 @@ enum DeveloperCatalog {
             }
             return true
         }
-        if id.hasPrefix("open-media:") {
-            DebugMediaViewer.open(String(id.dropFirst("open-media:".count)), from: controller)
+        if let scene = captureScenes.first(where: { $0.id == id }) {
+            let sample = CaptureCameraViewController.Sample(state: scene.state) {
+                let image = UIGraphicsImageRenderer(size: CGSize(width: 360, height: 640)).image { context in
+                    UIColor.white.setFill()
+                    context.fill(CGRect(x: 0, y: 0, width: 360, height: 640))
+                }
+                return CapturedPhoto(image: image, original: nil, capturedAt: .now)
+            }
+            controller.present(CaptureCameraViewController(mode: scene.mode, limit: ReceiptPage.limit, sample: sample) { shots in
+                Toast.show("\(shots.count) captured")
+            }, animated: true)
             return true
         }
         if id.hasPrefix("open-trip-view:") {
@@ -112,7 +128,6 @@ enum DeveloperCatalog {
         }
         guard let gallery = DebugGallery(rawValue: id) else { return nil }
         if gallery == .hero { return DebugHeroGalleryViewController() }
-        if gallery == .groupChat { return DebugGroupChatGalleryController() }
         let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: sampleStore)))
         controller.title = gallery.title
         return controller
@@ -180,14 +195,14 @@ struct DeveloperCatalogView: View {
                 row("open-trail-lab", "Footprint Recap", "point.bottomleft.forward.to.point.topright.scurvepath", subtitle: "Kyoto sample: replay, by day, export")
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
                 Menu {
-                    ForEach(DebugMediaViewer.states, id: \.id) { state in
-                        Button(state.title) { onOpen("open-media:\(state.id)") }
+                    ForEach(DeveloperCatalog.captureScenes, id: \.id) { scene in
+                        Button(scene.title) { onOpen(scene.id) }
                     }
                 } label: {
-                    TileRow("Media Viewer", symbol: "photo.on.rectangle", color: .accentColor) { Text(verbatim: "\(DebugMediaViewer.states.count) states") }
+                    TileRow("Capture Camera", symbol: "camera", color: .accentColor) { Text(verbatim: "Receipt and photo modes, sample shutter") }
                 }
                 .tint(.primary)
-                .accessibilityIdentifier("catalog-media-viewer")
+                .accessibilityIdentifier("catalog-capture-camera")
                 row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")
                 row("open-expense-detail", "ExpenseDetail", "doc.text", subtitle: "Sample expense with a receipt")
             }

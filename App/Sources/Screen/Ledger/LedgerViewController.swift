@@ -46,7 +46,6 @@ final class LedgerViewController: UIViewController {
     private var receipts: [ReceiptStatus] = []
     private var receiptSource: ReceiptSource?
     private var opensSettlement: Bool
-    var receiptCaptureLocation: ReceiptCaptureLocation?
     private(set) var ledger: Ledger
     var plans: [EntityID: Plan] = [:]
     var places: [EntityID: Place] = [:]
@@ -480,8 +479,7 @@ final class LedgerViewController: UIViewController {
         bottomBar.attachmentActions = { [weak self] in
             guard let self else { return [] }
             return [
-                UIAction(title: String(localized: "Scan Receipt"), image: MusubiIcon.uiImage(for: "doc.viewfinder")) { [weak self] _ in self?.scanReceipt(source: .camera) },
-                UIAction(title: String(localized: "Scan from Photos"), image: MusubiIcon.uiImage(for: "doc.text.image")) { [weak self] _ in self?.scanReceipt(source: .library) },
+                UIAction(title: String(localized: "Receipt"), image: MusubiIcon.uiImage(for: "doc.viewfinder")) { [weak self] _ in self?.scanReceipt(source: .camera) },
             ] + bottomBar.photoActions() + [
                 UIAction(title: String(localized: "Chat History"), image: MusubiIcon.uiImage(for: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
             ]

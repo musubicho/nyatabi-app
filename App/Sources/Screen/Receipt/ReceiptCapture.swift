@@ -6,15 +6,10 @@ import UniformTypeIdentifiers
 
 enum ReceiptSource { case camera, library }
 
-extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
+extension LedgerViewController: PHPickerViewControllerDelegate {
     func scanReceipt(source: ReceiptSource) {
-        if source == .camera, UIImagePickerController.isSourceTypeAvailable(.camera) {
-            receiptCaptureLocation = ReceiptCaptureLocation()
-            receiptCaptureLocation?.start()
-            let picker = UIImagePickerController()
-            picker.sourceType = .camera
-            picker.delegate = self
-            present(picker, animated: true)
+        if source == .camera {
+            present(CaptureCameraViewController(mode: .receipt, limit: ReceiptPage.limit) { [weak self] shots in self?.sendReceipt(shots) }, animated: true)
         } else {
             var configuration = PHPickerConfiguration()
             configuration.filter = .images
@@ -26,24 +21,6 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         }
     }
 
-    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-        let capturedAt = (info[.mediaMetadata] as? [String: Any]).flatMap(ReceiptPhotoMetadata.captureDate)
-        let location = capturedAt.flatMap { receiptCaptureLocation?.location(at: $0) }
-        receiptCaptureLocation?.stop()
-        receiptCaptureLocation = nil
-        guard let image = info[.originalImage] as? UIImage else { return picker.dismiss(animated: true) }
-        let original = (info[.imageURL] as? URL).flatMap { try? Data(contentsOf: $0) }
-        picker.dismiss(animated: true) { [weak self] in
-            self?.sendReceipt([(image, original)], location: location, capturedAt: capturedAt ?? Date())
-        }
-    }
-
-    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-        receiptCaptureLocation?.stop()
-        receiptCaptureLocation = nil
-        picker.dismiss(animated: true)
-    }
-
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         let providers = results.map(\.itemProvider)
         guard !providers.isEmpty else { return picker.dismiss(animated: true) }
@@ -53,14 +30,14 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
     private func loadReceipt(from providers: [NSItemProvider]) {
         Task { @MainActor in
             do {
-                var pages: [(image: UIImage, original: Data?)] = []
+                var shots: [CapturedPhoto] = []
                 for provider in providers {
                     guard let data = try await Self.photoData(provider), let image = UIImage(data: data) else {
                         return receiptFailure(String(localized: "Couldn't read the selected photo"))
                     }
-                    pages.append((image, data))
+                    shots.append(CapturedPhoto(image: image, original: data, capturedAt: nil))
                 }
-                sendReceipt(pages)
+                sendReceipt(shots)
             } catch { receiptFailure(NetworkFailure.message(error)) }
         }
     }
@@ -73,13 +50,14 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
         }
     }
 
-    private func sendReceipt(_ pages: [(image: UIImage, original: Data?)], location: CLLocation? = nil, capturedAt: Date = Date()) {
+    private func sendReceipt(_ shots: [CapturedPhoto]) {
+        guard !shots.isEmpty else { return }
         do {
-            let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, pages: Self.receiptPages(pages, location: location, capturedAt: capturedAt))
+            let receipt = try AppServices.store.saveReceipt(ledgerId: ledger.id, pages: Self.receiptPages(shots))
             openReceipt(receipt.id, recognize: Self.readsNewReceipts)
         } catch {
             let alert = UIAlertController(title: String(localized: "Couldn't save the receipt"), message: NetworkFailure.message(error), preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "Try Saving Again"), style: .default) { [weak self] _ in self?.sendReceipt(pages, location: location, capturedAt: capturedAt) })
+            alert.addAction(UIAlertAction(title: String(localized: "Try Saving Again"), style: .default) { [weak self] _ in self?.sendReceipt(shots) })
             alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
             present(alert, animated: true)
         }
@@ -92,6 +70,10 @@ extension LedgerViewController: UIImagePickerControllerDelegate, UINavigationCon
     }
 
     static var readsNewReceipts: Bool { AISource.needsSignIn || AISource.unavailableReason == nil }
+
+    static func receiptPages(_ shots: [CapturedPhoto]) throws -> [ReceiptPage] {
+        try shots.flatMap { try receiptPages([($0.image, $0.original)], location: $0.location, capturedAt: $0.capturedAt ?? Date()) }
+    }
 
     static func receiptPages(_ pages: [(image: UIImage, original: Data?)], location: CLLocation? = nil, capturedAt: Date = Date()) throws -> [ReceiptPage] {
         try pages.map { page in

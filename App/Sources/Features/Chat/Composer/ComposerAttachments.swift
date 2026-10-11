@@ -1,8 +1,5 @@
-import ImageIO
 import LedgerDomain
-import PhotosUI
 import UIKit
-import UniformTypeIdentifiers
 
 struct ComposerAttachment {
     enum Content {
@@ -28,7 +25,8 @@ struct ComposerAttachment {
     }
 }
 
-final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
+@MainActor
+final class ComposerPhotoPicker {
     private weak var composer: ChatComposerView?
 
     init(composer: ChatComposerView) {
@@ -36,69 +34,19 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
     }
 
     var actions: [UIAction] {
-        let full = (composer?.attachmentCount ?? 0) >= (composer?.attachmentLimit ?? 0)
+        let full = (composer?.attachmentCount ?? 0) >= ChatComposerView.attachmentLimit
         return [
-            UIAction(title: String(localized: "Take Photo"), image: MusubiIcon.uiImage(for: "camera"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick(.camera) },
-            UIAction(title: String(localized: "Photo Library"), image: MusubiIcon.uiImage(for: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in
-                self?.pick(.library)
-            },
+            UIAction(title: String(localized: "Photo"), image: MusubiIcon.uiImage(for: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick() },
         ]
     }
 
-    private var presenter: UIViewController? {
-        sequence(first: composer as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? UIViewController }.first
-    }
-
-    private func pick(_ source: ReceiptSource) {
-        guard let composer, let presenter else { return }
-        if source == .camera, UIImagePickerController.isSourceTypeAvailable(.camera) {
-            let picker = UIImagePickerController()
-            picker.sourceType = .camera
-            picker.delegate = self
-            presenter.present(picker, animated: true)
-        } else {
-            var configuration = PHPickerConfiguration()
-            configuration.filter = .images
-            configuration.selection = .ordered
-            configuration.selectionLimit = max(1, composer.attachmentLimit - composer.attachmentCount)
-            let picker = PHPickerViewController(configuration: configuration)
-            picker.delegate = self
-            presenter.present(picker, animated: true)
-        }
-    }
-
-    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-        let capturedAt = (info[.mediaMetadata] as? [String: Any]).flatMap(ReceiptPhotoMetadata.captureDate) ?? Date()
-        picker.dismiss(animated: true)
-        guard let image = info[.originalImage] as? UIImage else { return }
-        composer?.addAttachment(image, capturedAt: capturedAt)
-    }
-
-    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-        picker.dismiss(animated: true)
-    }
-
-    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-        picker.dismiss(animated: true)
+    private func pick() {
+        guard let composer, let presenter = composer.presenter else { return }
         let pickedAt = Date()
-        Task {
-            var failed = false
-            for result in results {
-                let data = await withCheckedContinuation { continuation in
-                    _ = result.itemProvider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-                        continuation.resume(returning: data)
-                    }
-                }
-                guard let data, let image = UIImage(data: data) else { failed = true; continue }
-                let metadata = CGImageSourceCreateWithData(data as CFData, nil)
-                    .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [String: Any]
-                composer?.addAttachment(image, capturedAt: metadata.flatMap(ReceiptPhotoMetadata.captureDate) ?? pickedAt)
-            }
-            guard failed else { return }
-            let alert = UIAlertController(title: String(localized: "Couldn't load photos"), message: String(localized: "Some photos couldn't be loaded. Please choose them again."), preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
-            presenter?.present(alert, animated: true)
+        let camera = CaptureCameraViewController(mode: .photo, limit: ChatComposerView.attachmentLimit - composer.attachmentCount) { [weak composer] shots in
+            for shot in shots { composer?.addAttachment(shot.image, capturedAt: shot.capturedAt ?? pickedAt) }
         }
+        presenter.present(camera, animated: true)
     }
 }
 
