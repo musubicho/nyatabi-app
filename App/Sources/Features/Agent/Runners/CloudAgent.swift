@@ -107,23 +107,22 @@ final class CloudAgent {
     // Relay failures arrive as the harness's error text, "<status> <body>"; only the body carries the server's code.
     func failure(_ text: String) -> String {
         guard let start = text.firstIndex(of: "{"),
-              let body = try? JSONSerialization.jsonObject(with: Data(text[start...].utf8)) as? [String: Any],
-              let error = (body["data"] as? [String: Any]) ?? body["error"] as? [String: Any],
-              let code = error["code"] as? String else { return text }
-        let plan = error["plan"] as? String
-        let resetsAt = (error["resetsAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
-        switch code {
-        case "quotaExceeded":
+              let error = try? JSONDecoder().decode(RelayErrorEnvelope.self, from: Data(text[start...].utf8)).error else { return text }
+        let plan = error.details?.plan
+        let resetsAt = error.details?.resetsAt.map { Date(timeIntervalSince1970: $0 / 1000) }
+        switch error.code {
+        case "AI_QUOTA_EXCEEDED":
             quota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt)
             return plan == "pro" ? "quotaExceededPro" : "quotaExceeded"
-        case "imageQuotaExceeded":
+        case "IMAGE_QUOTA_EXCEEDED":
             imageQuota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt)
-            return error["message"] as? String ?? code
-        case "agentDisabled", "forbidden", "AGENT_DISABLED", "FORBIDDEN":
+            return "imageQuotaExceeded"
+        case "AGENT_DISABLED", "AGENT_FORBIDDEN", "FORBIDDEN":
             isUnavailable = true
             return "unavailable"
-        case "aiConsentRequired", "aiConsentChanged": return code
-        default: return error["message"] as? String ?? code
+        case "AI_CONSENT_REQUIRED": return "aiConsentRequired"
+        case "AI_CONSENT_CHANGED": return "aiConsentChanged"
+        default: return error.message
         }
     }
 

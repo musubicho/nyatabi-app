@@ -99,4 +99,24 @@ final class ReceiptReadingQueueTests: XCTestCase {
         XCTAssertThrowsError(try queue.start(receipt: receipt, note: ""))
         XCTAssertNil(try reading())
     }
+
+    func testCloudQuotaFailuresKeepThePlanAndResetDate() throws {
+        let cloud = CloudAgent(store: store)
+        let ai = #"402 {"error":{"code":"AI_QUOTA_EXCEEDED","message":"Budget exhausted","details":{"plan":"pro","resetsAt":1800000000000}}}"#
+        XCTAssertEqual(cloud.failure(ai), "quotaExceededPro")
+        XCTAssertEqual(cloud.quota, CloudQuota(isPro: true, resetsAt: Date(timeIntervalSince1970: 1_800_000_000)))
+        let image = #"402 {"error":{"code":"IMAGE_QUOTA_EXCEEDED","message":"Image quota exhausted","details":{"plan":"free","resetsAt":1800000000000}}}"#
+        XCTAssertEqual(cloud.failure(image), "imageQuotaExceeded")
+        XCTAssertEqual(cloud.imageQuota, CloudQuota(isPro: false, resetsAt: Date(timeIntervalSince1970: 1_800_000_000)))
+    }
+
+    func testCloudConsentAndAvailabilityFailuresKeepTheirUserFeedback() {
+        let cloud = CloudAgent(store: store)
+        XCTAssertEqual(cloud.failure(#"403 {"error":{"code":"AI_CONSENT_REQUIRED","message":"Consent required"}}"#), "aiConsentRequired")
+        XCTAssertEqual(cloud.failure(#"409 {"error":{"code":"AI_CONSENT_CHANGED","message":"Disclosure changed"}}"#), "aiConsentChanged")
+        XCTAssertEqual(cloud.failure(#"403 {"error":{"code":"AGENT_FORBIDDEN","message":"Unavailable"}}"#), "unavailable")
+        XCTAssertTrue(cloud.isUnavailable)
+        XCTAssertEqual(cloud.failure("Model relay stream interrupted"), "Model relay stream interrupted")
+    }
+
 }

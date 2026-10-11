@@ -95,7 +95,7 @@ struct AgentRelayChannelTests {
     @Test func aContextMissResendsTheWholeContextOnce() async throws {
         let agent = try await Agent()
         _ = try await agent.ask([user("A")])
-        agent.relay.scriptAgent(FakeRelay.agentError(409, ["code": "contextMiss"]))
+        agent.relay.scriptAgent(FakeRelay.agentError(409, ["error": ["code": "AGENT_CONTEXT_MISS", "message": "Resend context"]]))
         let reply = try await agent.ask([user("A"), assistant("a"), user("B")])
         #expect(reply.contains(#""type":"done""#))
         let frames = agent.relay.sentAgentFrames
@@ -124,7 +124,7 @@ struct AgentRelayChannelTests {
         let message = user([["type": "image", "mimeType": "image/jpeg", "data": photo.base64EncodedString()]])
         _ = try await agent.ask([message])
         agent.relay.withState { $0.chatBlobs = [:] }
-        agent.relay.scriptAgent(FakeRelay.agentError(409, ["code": "blobMissing", "sha256": sha]))
+        agent.relay.scriptAgent(FakeRelay.agentError(409, ["error": ["code": "AGENT_BLOB_MISSING", "message": "Upload photo", "details": ["sha256": sha]]]))
         let reply = try await agent.ask([message, assistant("ok"), user("B")])
         #expect(reply.contains(#""type":"done""#))
         #expect(agent.relay.withState { $0.chatBlobs["alice/\(sha)"]?.data } == photo)
@@ -133,11 +133,13 @@ struct AgentRelayChannelTests {
 
     @Test func aRefusalReachesTheCallerAsItsHTTPStatus() async throws {
         let agent = try await Agent()
-        agent.relay.scriptAgent(FakeRelay.agentError(402, ["code": "quotaExceeded", "message": "quotaExceeded"]))
+        agent.relay.scriptAgent(FakeRelay.agentError(402, ["error": ["code": "AI_QUOTA_EXCEEDED", "message": "Quota exhausted", "details": ["plan": "pro", "resetsAt": 1_800_000_000_000]]]))
         let response = try await agent.channel.open(try body(agent.conversation, [user("A")]))
         #expect(response.status == 402)
         let json = try JSONSerialization.jsonObject(with: Data(try await text(response).utf8)) as? [String: Any]
-        #expect(json?["code"] as? String == "quotaExceeded")
+        let error = try JSONDecoder().decode(RelayErrorEnvelope.self, from: JSONSerialization.data(withJSONObject: json ?? [:])).error
+        #expect(error.code == "AI_QUOTA_EXCEEDED")
+        #expect(error.details?.plan == "pro" && error.details?.resetsAt == 1_800_000_000_000)
     }
 
     @Test func agentFramesIgnoreASyncCooldown() async throws {

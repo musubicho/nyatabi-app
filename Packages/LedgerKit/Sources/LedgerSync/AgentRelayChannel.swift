@@ -58,16 +58,16 @@ public actor AgentRelayChannel: ModelRelayChannel {
             let (status, response) = try await send(frame, delta: base != nil, messages: messages.count - (base?.count ?? 0))
             guard let status else { return ModelRelayResponse(status: 200, chunks: response) }
             if turn { held[conversation] = nil }
-            let refusal = try? JSONSerialization.jsonObject(with: try await Self.collect(response)) as? [String: Any]
-            if refusal?["code"] as? String == "contextMiss", base != nil {
+            let body = try await Self.collect(response)
+            let refusal = try? JSONDecoder().decode(RelayErrorEnvelope.self, from: body).error
+            if refusal?.code == "AGENT_CONTEXT_MISS", base != nil {
                 whole = true
                 continue
             }
-            if refusal?["code"] as? String == "blobMissing", let sha = refusal?["sha256"] as? String, let photo = photos[sha], reuploaded.insert(sha).inserted {
+            if refusal?.code == "AGENT_BLOB_MISSING", let sha = refusal?.details?.sha256, let photo = photos[sha], reuploaded.insert(sha).inserted {
                 try await put(sha, photo)
                 continue
             }
-            let body = try JSONSerialization.data(withJSONObject: refusal ?? [:])
             return ModelRelayResponse(status: status, chunks: AsyncThrowingStream { $0.yield(body); $0.finish() })
         }
     }

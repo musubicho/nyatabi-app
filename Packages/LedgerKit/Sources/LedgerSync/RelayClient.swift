@@ -19,6 +19,20 @@ public enum RelayError: Error, Equatable, Sendable, LocalizedError {
     case sandbox
 }
 
+public struct RelayErrorEnvelope: Decodable, Sendable {
+    public struct Body: Decodable, Sendable {
+        public struct Details: Decodable, Sendable {
+            public let plan: String?
+            public let resetsAt: Double?
+            public let sha256: String?
+        }
+        public let code: String
+        public let message: String
+        public let details: Details?
+    }
+    public let error: Body
+}
+
 public enum InviteKind: String, Sendable {
     case link, nearby
 }
@@ -343,10 +357,6 @@ public final class RelayClient: Sendable {
 
     struct Ignored: Decodable {}
     private struct Envelope<T: Decodable>: Decodable { var data: T }
-    private struct ErrorEnvelope: Decodable {
-        struct Body: Decodable { var code: String; var message: String }
-        var error: Body
-    }
 
     func token() async throws -> String {
         if let token = defaults.string(forKey: Self.tokenKey) { return token }
@@ -406,15 +416,15 @@ public final class RelayClient: Sendable {
             throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)
         }
         guard let http = response as? HTTPURLResponse else { throw RelayError.server(0) }
+        if (200..<300).contains(http.statusCode) { return (data, http) }
+        let code = (try? JSONDecoder().decode(RelayErrorEnvelope.self, from: data))?.error.code
         // Business 429s (LOCATE_THROTTLED, LOCATE_LIMIT_REACHED) concern one feature; only a real rate limit, or a proxy's bare 429, pauses sync.
-        if http.statusCode == 429, ["RATE_LIMITED", nil].contains((try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code) {
+        if http.statusCode == 429, ["RATE_LIMITED", nil].contains(code) {
             rateLimited.withLock { $0 }?(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10))
         }
         switch http.statusCode {
-        case 200..<300: return (data, http)
         case 401: throw RelayError.unauthorized
         case 403:
-            let code = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code
             switch code {
             case "MEMBERSHIP_REMOVED": throw RelayError.membershipRemoved
             case "CLOUD_SYNC_OFF": throw RelayError.cloudSyncOff
@@ -422,9 +432,8 @@ public final class RelayClient: Sendable {
             }
         case 410: throw RelayError.gone
         case 413:
-            let code = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code
             throw code == "STORAGE_FULL" ? RelayError.rejected(413, "STORAGE_FULL") : RelayError.tooLarge
-        case 400..<500: throw RelayError.rejected(http.statusCode, (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "")
+        case 400..<500: throw RelayError.rejected(http.statusCode, code ?? "")
         case let status: throw RelayError.server(status)
         }
     }
