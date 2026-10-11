@@ -58,11 +58,15 @@ final class BookingUITests: XCTestCase {
         input.typeText("订好了")
         app.buttons["发送给饭团"].tap()
         XCTAssertTrue(app.buttons["booking-accept"].waitForExistence(timeout: 180), "no booking card for \(file)")
+        XCTAssertTrue(app.buttons["停止生成"].waitForNonExistence(timeout: 180), "the reply never finished")
         return app
     }
 
     private func accept(_ app: XCUIApplication, paid: Bool) {
-        app.buttons["booking-accept"].tap()
+        let confirm = app.buttons["booking-accept"]
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: confirm)
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 10), .completed, "the booking card's 确认 is not on screen")
+        confirm.tap()
         let accepted = app.descendants(matching: .any)["booking-accepted"]
         XCTAssertTrue(accepted.waitForExistence(timeout: 20), "the booking was not accepted")
         XCTAssertEqual(accepted.label.contains("已记"), paid, "accepted as \(accepted.label)")
@@ -70,7 +74,7 @@ final class BookingUITests: XCTestCase {
     }
 
     private func openJourney(_ app: XCUIApplication) -> XCUIElement {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["booking-open"].tap()
         let row = app.descendants(matching: .any).matching(identifier: "journey-plan")
             .matching(NSPredicate(format: "label CONTAINS '入住' AND label CONTAINS '订单'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20), "Journey does not show the stay as booked")

@@ -81,7 +81,15 @@ final class ExpensePlanUITests: XCTestCase {
             me.typeText("小明")
         }
         app.buttons["create-confirm"].tap()
-        XCTAssertTrue(app.buttons["在这天添加行程"].firstMatch.waitForExistence(timeout: 20), "the trip did not open on Journey")
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 20), "the trip did not open")
+        let skipFootprints = app.buttons["不用了"]
+        if app.buttons["footprint-permission-continue"].waitForExistence(timeout: 5) { skipFootprints.tap() }
+        XCTAssertTrue(skipFootprints.waitForNonExistence(timeout: 5), "the footprint intro stayed open")
+        app.navigationBars[name].buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.tap()
+        let travel = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '旅行'")).firstMatch
+        XCTAssertTrue(travel.waitForExistence(timeout: 5), "the trip title menu has no 旅行 view")
+        travel.tap()
+        XCTAssertTrue(app.buttons["在这天添加行程"].firstMatch.waitForExistence(timeout: 20), "the trip did not switch to Journey")
     }
 
     private func addPlan(_ app: XCUIApplication, title: String, timed: Bool) {

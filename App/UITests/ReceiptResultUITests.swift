@@ -177,7 +177,13 @@ final class ReceiptResultUITests: XCTestCase {
     }
 
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+        // All launches share one test account, so a device registered by an earlier test can bring up the chat transfer alert.
+        let transfer = app.alerts.buttons.matching(NSPredicate(format: "label IN {'Not Now', '不用了'}")).firstMatch
+        for _ in 0..<6 where !(element.exists && element.isHittable) {
+            if transfer.exists { transfer.tap() }
+            app.swipeUp()
+        }
+        if transfer.exists { transfer.tap() }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) is not on screen")
     }
 

@@ -154,18 +154,6 @@ private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: St
     }
 }
 
-@Test func executionModelIsPinnedOnlyForChatRuns() throws {
-    let store = try LedgerStore.inMemory()
-    let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:9/v1")!)
-    let formRun = EntityID()
-    try store.requireExecutionModel(runId: formRun, model: model)
-    #expect(try store.executionModel(runId: formRun) == nil)
-    let conversation = try store.openConversation(scope: .home).id
-    let chatRun = try started(store, conversation, "Plan Kyoto").run.id
-    try store.requireExecutionModel(runId: chatRun, model: model)
-    #expect(try store.executionModel(runId: chatRun) != nil)
-}
-
 @Test func claimedCapsuleKeepsPendingCallAcrossRepeatedReplayAndRestart() throws {
     let store = try LedgerStore.inMemory()
     let conversation = try store.openConversation(scope: .home).id
@@ -193,4 +181,18 @@ private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: St
     #expect(assistant != nil)
     try store.finishAgentRun(conversationId: conversation, runId: runId, status: .aborted)
     #expect(throws: AgentStoreError.staleRun) { try store.pauseAgentRun(boundary, generation: 3) }
+}
+
+@Test func cloudRunsWithoutAStoredRunSkipTheModelPinWhileStoredRunsKeepIt() throws {
+    let store = try LedgerStore.inMemory()
+    let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:9/v1")!)
+    let receiptRun = EntityID()
+    try store.requireExecutionModel(runId: receiptRun, model: model)
+    #expect(try store.executionModel(runId: receiptRun) == nil)
+
+    let conversation = try store.openConversation(scope: .home).id
+    let chatRun = try started(store, conversation, "hi").run.id
+    try store.requireExecutionModel(runId: chatRun, model: model)
+    #expect(try store.executionModel(runId: chatRun) != nil)
+    #expect(throws: AgentError.self) { try store.requireExecutionModel(runId: chatRun, model: AgentModel(id: "other", api: .openAI, baseURL: model.baseURL)) }
 }

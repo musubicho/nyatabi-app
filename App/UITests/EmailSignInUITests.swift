@@ -116,12 +116,14 @@ final class EmailSignInUITests: XCTestCase {
 
     private func dismissPasswordPrompt(_ app: XCUIApplication) {
         let notNow = app.buttons["Not Now"]
-        if notNow.waitForExistence(timeout: 3) {
-            // The password service is hosted in a separate window; use its observed screen frame.
+        guard notNow.waitForExistence(timeout: 3) else { return }
+        // The password service is hosted in a separate window; use its observed screen frame. A tap during its entrance animation is dropped, so retry.
+        for _ in 0..<3 where notNow.exists {
             let frame = notNow.frame
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
-            XCTAssertTrue(notNow.waitForNonExistence(timeout: 5))
+            _ = notNow.waitForNonExistence(timeout: 3)
         }
+        XCTAssertFalse(notNow.exists, "the Save Password prompt stayed open")
     }
 
     private func tapWhenReady(_ element: XCUIElement) {
