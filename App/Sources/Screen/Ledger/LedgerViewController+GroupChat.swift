@@ -57,24 +57,7 @@ extension LedgerViewController {
     func configureGroupChat(_ cell: UICollectionViewListCell) {
         let entry = groupChat ?? GroupChatEntry(preview: nil, unread: 0)
         cell.contentConfiguration = UIHostingConfiguration {
-            Button { [weak self] in self?.openGroupChat() } label: {
-                TileRow(String(localized: "Group Chat"), subtitle: entry.preview ?? String(localized: "Say hi to everyone on the trip"),
-                        symbol: "bubble.left.and.bubble.right", color: .accentColor, chevron: true) {
-                    if entry.unread > 0 {
-                        Text(verbatim: entry.unread > 99 ? "99+" : "\(entry.unread)")
-                            .font(.caption.weight(.semibold)).monospacedDigit()
-                            .foregroundStyle(Color.onAccent)
-                            .padding(.horizontal, 7).padding(.vertical, 2)
-                            .background(Color.accentColor, in: Capsule())
-                    }
-                }
-                .lineLimit(1)
-                .padding(.horizontal, Spacing.l)
-                .padding(.vertical, Spacing.m)
-                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("ledger-group-chat")
+            GroupChatEntryRow(entry: entry) { [weak self] in self?.openGroupChat() }
         }
         .margins(.horizontal, 0)
         .margins(.top, Spacing.m)
@@ -85,5 +68,31 @@ extension LedgerViewController {
 
     func openGroupChat() {
         navigationController?.pushViewController(GroupChatViewController(ledger: ledger), animated: true)
+    }
+}
+
+struct GroupChatEntryRow: View {
+    let entry: GroupChatEntry
+    var open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            TileRow(String(localized: "Group Chat"), subtitle: entry.preview ?? String(localized: "Say hi to everyone on the trip"),
+                    symbol: "bubble.left.and.bubble.right", color: .accentColor, chevron: true) {
+                if entry.unread > 0 {
+                    Text(verbatim: entry.unread > 99 ? "99+" : "\(entry.unread)")
+                        .font(.caption.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(Color.onAccent)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(Color.accentColor, in: Capsule())
+                }
+            }
+            .lineLimit(1)
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.m)
+            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("ledger-group-chat")
     }
 }

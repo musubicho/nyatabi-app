@@ -4214,6 +4214,22 @@
         }
       }
     },
+    "Banner": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バナー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横幅"
+          }
+        }
+      }
+    },
     "Barista": {
       "localizations": {
         "ja": {
@@ -4468,6 +4484,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "兔子"
+          }
+        }
+      }
+    },
+    "Burst from Two People": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2人から連続で"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两人连发"
           }
         }
       }
@@ -6631,6 +6663,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在继续"
+          }
+        }
+      }
+    },
+    "Conversation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话"
           }
         }
       }
@@ -8919,6 +8967,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "断开 Socket"
+          }
+        }
+      }
+    },
+    "Drop a Banner": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バナーを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹出横幅"
           }
         }
       }
@@ -17058,6 +17122,22 @@
         }
       }
     },
+    "Pending": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信待ち"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待发送"
+          }
+        }
+      }
+    },
     "Penguin": {
       "localizations": {
         "ja": {
@@ -22628,6 +22708,22 @@
         }
       }
     },
+    "Static previews. Use Drop to see the real island-drop banner.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静的プレビューです。「バナーを表示」で実際のアイランドドロップバナーを確認できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静态预览。用“弹出横幅”看真实的灵动岛下落横幅。"
+          }
+        }
+      }
+    },
     "Stats": {
       "localizations": {
         "ja": {
@@ -25080,6 +25176,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行首页"
+          }
+        }
+      }
+    },
+    "Trip Page Row": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行ページの行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行页入口行"
           }
         }
       }

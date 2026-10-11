@@ -96,6 +96,8 @@ final class DebugHeroGalleryViewController: UIViewController {
         live("hero-live-owed", "进行中 · 今天没花钱，别人欠我", day: 2, count: 4, faces: 2, today: 0, todayCount: 0, net: 240),
         live("hero-live-rate", "进行中 · 缺汇率", day: 2, count: 4, tone: .warning, status: "Exchange rate missing"),
         live("hero-live-settled", "进行中 · 余额已结清", day: 2, count: 4, net: 0, tone: .neutral, status: "Settled up"),
+        live("hero-live-chat", "进行中 · 群聊 3 条未读", day: 3, count: 5, next: true, place: true, faces: 3, unread: 3),
+        live("hero-live-chat-many", "进行中 · 群聊 99+ 未读", day: 2, count: 4, faces: 4, unread: 128),
         live("hero-live-readonly", "进行中 · 只读，五个头像，没有按钮", day: 3, count: 5, faces: 6, today: 18, todayCount: 1, readOnly: true),
 
         back("hero-back-done", "回来了 · 已结清，标记完成", net: 0),
@@ -126,7 +128,7 @@ final class DebugHeroGalleryViewController: UIViewController {
         return Sample(id: id, title: title, configuration: hero(row, stage: .upcoming(daysLeft: 3)))
     }
 
-    private static func live(_ id: String, _ title: String, day: Int?, count: Int, next: Bool = false, place: Bool = false, faces faceCount: Int = 0, today: Int = 0, todayCount: Int = 0, net: Int? = nil, tone: HomeRow.Tone = .neutral, status: String = "", readOnly: Bool = false) -> Sample {
+    private static func live(_ id: String, _ title: String, day: Int?, count: Int, next: Bool = false, place: Bool = false, faces faceCount: Int = 0, today: Int = 0, todayCount: Int = 0, net: Int? = nil, tone: HomeRow.Tone = .neutral, status: String = "", readOnly: Bool = false, unread: Int64 = 0) -> Sample {
         let start = "2026-10-01"
         let end = endDay(start, count: count)
         let ledger = book(name: "京都五日", cover: "fuji", settlement: "JPY", start: start, end: end)
@@ -137,7 +139,9 @@ final class DebugHeroGalleryViewController: UIViewController {
             net: net.map { Money(minor: Int64($0) * 100, currency: "CNY") }, today: cny(today), todayCount: todayCount,
             faces: Array(people.prefix(faceCount)), expenseCount: 12, isReadOnly: readOnly, plans: upcoming.map { [$0] } ?? [],
             month: cny(0), todayItems: todayCount > 0 ? spends : [])
-        return Sample(id: id, title: title, configuration: hero(row, day: day.map { TripDay(index: $0, count: count) }, stage: .inProgress(day: max(day ?? 1, 1), count: count), next: upcoming))
+        var configuration = hero(row, day: day.map { TripDay(index: $0, count: count) }, stage: .inProgress(day: max(day ?? 1, 1), count: count), next: upcoming)
+        configuration.unread = unread
+        return Sample(id: id, title: title, configuration: configuration)
     }
 
     private static func back(_ id: String, _ title: String, net: Int = 0, tone: HomeRow.Tone = .neutral, status: String = "", readOnly: Bool = false, receipts: Int = 0) -> Sample {
