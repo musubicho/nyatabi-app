@@ -9,6 +9,8 @@ extension LedgerStore {
         encoder.outputFormatting = [.sortedKeys]
         let encoded = String(decoding: try encoder.encode(model), as: UTF8.self)
         try writer.write { db in
+            // Form and receipt assistants run without an agentRun row; only chat runs can pause and resume.
+            guard try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM agentRun WHERE id=?)", arguments: [runId.description]) == true else { return }
             if let previous = try String.fetchOne(db, sql: "SELECT model FROM agentExecutionState WHERE runId=?", arguments: [runId.description]), previous != encoded {
                 throw AgentError.invalidResponse(String(localized: "The model configuration changed. Restore the original model to continue this reply.", bundle: .module))
             }

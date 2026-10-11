@@ -154,6 +154,18 @@ private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: St
     }
 }
 
+@Test func executionModelIsPinnedOnlyForChatRuns() throws {
+    let store = try LedgerStore.inMemory()
+    let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:9/v1")!)
+    let formRun = EntityID()
+    try store.requireExecutionModel(runId: formRun, model: model)
+    #expect(try store.executionModel(runId: formRun) == nil)
+    let conversation = try store.openConversation(scope: .home).id
+    let chatRun = try started(store, conversation, "Plan Kyoto").run.id
+    try store.requireExecutionModel(runId: chatRun, model: model)
+    #expect(try store.executionModel(runId: chatRun) != nil)
+}
+
 @Test func claimedCapsuleKeepsPendingCallAcrossRepeatedReplayAndRestart() throws {
     let store = try LedgerStore.inMemory()
     let conversation = try store.openConversation(scope: .home).id

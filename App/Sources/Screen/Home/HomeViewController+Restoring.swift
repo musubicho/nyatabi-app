@@ -20,7 +20,7 @@ extension HomeViewController {
     func hideRestoring(then completion: @escaping () -> Void = {}) {
         guard let controller = restoringScreen else { return completion() }
         restoringScreen = nil
-        controller.afterTransition { controller.dismiss(animated: true, completion: completion) }
+        controller.afterTransition { (controller.presentingViewController ?? controller).dismiss(animated: true, completion: completion) }
     }
 
     func leaveRestoring() {

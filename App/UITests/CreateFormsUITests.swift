@@ -16,7 +16,7 @@ final class CreateFormsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["新旅行"].waitForExistence(timeout: 10))
         let confirm = app.buttons["create-confirm"]
         XCTAssertFalse(confirm.isEnabled, "✓ is enabled on a blank trip")
-        XCTAssertEqual(label(app, "create-missing"), "还差：名称、日期、你的名字")
+        XCTAssertEqual(label(app, "create-missing"), "还差：名称、日期和你的名字")
         keep(app, "trip-blank")
 
         type(app.textFields["create-name"], "冲绳")
@@ -34,9 +34,9 @@ final class CreateFormsUITests: XCTestCase {
 
         confirm.tap()
         XCTAssertTrue(app.textFields["create-name"].waitForNonExistence(timeout: 10), "the form stayed open")
-        XCTAssertTrue(app.staticTexts["冲绳"].waitForExistence(timeout: 15), "the new trip did not open")
+        XCTAssertTrue(app.navigationBars["冲绳"].waitForExistence(timeout: 15), "the new trip did not open")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '第一日'")).firstMatch.exists, "the trip header shows no day")
-        XCTAssertTrue(app.descendants(matching: .any)["在这天添加行程"].firstMatch.waitForExistence(timeout: 10), "the trip page has no journey")
+        showJourney(app, "冲绳")
         keep(app, "trip-created")
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -129,7 +129,7 @@ final class CreateFormsUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.textViews["记一笔，或问问行程…"].waitForExistence(timeout: 10), "the input placeholder is still the ledger one")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '第一日'")).firstMatch.exists, "the header shows no trip day")
-        XCTAssertTrue(app.descendants(matching: .any)["在这天添加行程"].firstMatch.waitForExistence(timeout: 10), "the page did not switch to the journey")
+        showJourney(app, "702 合租")
         keep(app, "to-trip-page")
     }
 
@@ -153,7 +153,11 @@ final class CreateFormsUITests: XCTestCase {
         let span = app.staticTexts["create-span"]
         record(app, "reply", seconds: 2.5) { XCTAssertTrue(span.waitForExistence(timeout: 120), "the AI did not fill the dates") }
         XCTAssertTrue(name.isHittable, "the form above the panel is covered")
-        XCTAssertTrue(span.isHittable, "the span line above the panel is covered")
+        let top = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: name.frame.midX, dy: name.frame.midY))
+        for _ in 0..<3 where !span.isHittable {
+            top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: -80)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(span.isHittable, "the span line cannot be scrolled above the panel")
         XCTAssertTrue(app.descendants(matching: .any)["form-assistant-reply"].firstMatch.exists, "no reply under the bubble")
 
         type(input, "和小周一起")
@@ -259,7 +263,21 @@ final class CreateFormsUITests: XCTestCase {
         app.buttons["date-end"].tap()
         app.buttons["create-confirm"].tap()
         XCTAssertTrue(app.textFields["create-name"].waitForNonExistence(timeout: 10), "the form stayed open")
-        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 15), "the new trip did not open")
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 15), "the new trip did not open")
+        let footprint = app.buttons["footprint-permission-continue"]
+        if footprint.waitForExistence(timeout: 3) {
+            app.buttons["不用了"].firstMatch.tap()
+            XCTAssertTrue(footprint.waitForNonExistence(timeout: 5), "the footprint intro stayed open")
+        }
+        showJourney(app, name)
+    }
+
+    private func showJourney(_ app: XCUIApplication, _ name: String) {
+        app.navigationBars[name].buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch.tap()
+        let travel = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '旅行'")).firstMatch
+        XCTAssertTrue(travel.waitForExistence(timeout: 5), "the trip title has no view menu")
+        travel.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["在这天添加行程"].firstMatch.waitForExistence(timeout: 10), "the 旅行 view has no journey")
     }
 
     private func openSettings(_ app: XCUIApplication, _ title: String) {

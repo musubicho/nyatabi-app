@@ -47,10 +47,15 @@ final class SignInPanelUITests: XCTestCase {
         let app = launchSignedOut()
         createLedger(app, "日常")
         app.buttons["添加小票"].firstMatch.tap()
-        app.buttons["从相册扫小票"].firstMatch.tap()
-        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        app.buttons["小票"].firstMatch.tap()
+        let album = app.buttons["capture.album"]
+        XCTAssertTrue(album.waitForExistence(timeout: 10), "小票 did not open the capture page")
+        album.tap()
+        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH '照片,'")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 15), "the photo picker shows no photos")
         photo.tap()
+        let done = app.buttons.matching(NSPredicate(format: "label == '完成' OR label == '添加'")).firstMatch
+        if done.waitForExistence(timeout: 3), done.isEnabled { done.tap() }
 
         let title = app.staticTexts["sign-in-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 15), "no sign-in panel after picking a receipt")
@@ -154,7 +159,7 @@ final class SignInPanelUITests: XCTestCase {
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no inline sign-in card in the create form")
         XCTAssertEqual(heading.label, "登录后，饭团帮你填")
-        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这趟旅行")
+        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "让饭团帮你填")
         expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
         XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
@@ -165,6 +170,10 @@ final class SignInPanelUITests: XCTestCase {
     func testPlanFormShowsTheCompactCard() {
         let app = launchSignedOut()
         createLedger(app, "京都", dated: true)
+        app.navigationBars["京都"].buttons.matching(NSPredicate(format: "label BEGINSWITH '京都,'")).firstMatch.tap()
+        let travel = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '旅行'")).firstMatch
+        XCTAssertTrue(travel.waitForExistence(timeout: 5), "the trip title has no view menu")
+        travel.tap()
         let addPlan = app.descendants(matching: .any)["在这天添加行程"].firstMatch
         XCTAssertTrue(addPlan.waitForExistence(timeout: 10), "the trip has no journey")
         addPlan.tap()
@@ -175,7 +184,7 @@ final class SignInPanelUITests: XCTestCase {
         let heading = app.staticTexts["sign-in-title"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no compact sign-in card in the plan form")
         XCTAssertEqual(heading.label, "登录后，饭团帮你填这一项")
-        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "AI 只帮你填这一项")
+        XCTAssertEqual(app.staticTexts["form-assistant-title"].label, "让饭团帮你填")
         expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up over the card")
         XCTAssertTrue(app.buttons["sign-in-manual"].isHittable, "the card's 先自己填 is covered")
@@ -192,11 +201,13 @@ final class SignInPanelUITests: XCTestCase {
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-debug.aiSource", "local"]
         app.launch()
         send(app, "下个月和小周去京都三天")
+        let allow = app.buttons["ai-consent-allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
         let alert = app.alerts["没能完成"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "an unconfigured local AI raised no alert")
         XCTAssertFalse(app.staticTexts["sign-in-title"].exists, "the sign-in panel opened for the local AI")
-        alert.buttons["去设置"].tap()
-        XCTAssertTrue(app.navigationBars["本地 AI"].waitForExistence(timeout: 10), "去设置 did not open the local AI settings")
+        alert.buttons["设置"].tap()
+        XCTAssertTrue(app.navigationBars["本地 AI"].waitForExistence(timeout: 10), "设置 did not open the local AI settings")
     }
 
     private func launchSignedOut(debugSession: String? = nil) -> XCUIApplication {

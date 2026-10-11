@@ -173,7 +173,9 @@ final class LoginViewController: UIHostingController<LoginView> {
     init(onSignedIn: (() -> Void)? = nil) {
         super.init(rootView: LoginView(onClose: {}))
         rootView = LoginView(style: .full, onManual: { [weak self] in self?.dismiss(animated: true) }, onSignedIn: { [weak self] in
-            self?.dismiss(animated: true, completion: onSignedIn)
+            guard let self else { return }
+            // An alert raised over the postcard during sign-in (e.g. the chat transfer prompt) would otherwise be what dismiss() closes.
+            (presentingViewController ?? self).dismiss(animated: true, completion: onSignedIn)
         })
         modalPresentationStyle = .pageSheet
         sheetPresentationController?.detents = [.large()]

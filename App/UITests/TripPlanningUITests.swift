@@ -30,7 +30,8 @@ final class TripPlanningUITests: XCTestCase {
         waitForReply(app)
         keep(app, "trip-framing-card")
         build.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '已创建'")).firstMatch.waitForExistence(timeout: 20), "the trip was not created")
+        let created = app.buttons.matching(NSPredicate(format: "label == %@ AND value BEGINSWITH '已创建'", name)).firstMatch
+        XCTAssertTrue(created.waitForExistence(timeout: 20), "the trip was not created")
         app.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 10), "the new trip is not on the home screen")
         let home = app.buttons.matching(NSPredicate(format: "label == '新旅行' OR label BEGINSWITH '发到 '")).firstMatch
@@ -52,7 +53,7 @@ final class TripPlanningUITests: XCTestCase {
         XCTAssertTrue(tick.exists, "the ideas card has no rows")
         let title = String(tick.label.dropFirst(3).dropLast())
         add.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '已加入 '")).firstMatch.waitForExistence(timeout: 20), "ideas were not added")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '已加入 '")).firstMatch.waitForExistence(timeout: 20), "ideas were not added")
         keep(app, "ideas-added")
 
         app.buttons["打开行程"].firstMatch.tap()

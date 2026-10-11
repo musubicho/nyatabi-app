@@ -73,7 +73,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["账本设置"].exists)
         app.buttons["标记为已完成"].tap()
         XCTAssertTrue(app.staticTexts["下一趟去哪？"].waitForExistence(timeout: 10), "archiving everything left no empty state")
-        XCTAssertTrue(app.staticTexts["说去哪、几天、和谁，我帮你搭好每天的框架。"].exists)
+        XCTAssertTrue(app.staticTexts["说去哪、几天、和谁，我帮你把每天排好。"].exists)
         keep(app, "empty-next")
 
         app.buttons["home-empty-daily"].tap()
@@ -144,7 +144,7 @@ final class HomeUITests: XCTestCase {
         pickDay(app, picker: "date-end", daysFromToday: end)
         app.buttons["create-confirm"].tap()
         XCTAssertTrue(app.textFields["create-name"].waitForNonExistence(timeout: 10), "the form stayed open")
-        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 15), "\(name) did not open")
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 15), "\(name) did not open")
     }
 
     private func addExpense(_ app: XCUIApplication, _ amount: String, _ merchant: String) {
