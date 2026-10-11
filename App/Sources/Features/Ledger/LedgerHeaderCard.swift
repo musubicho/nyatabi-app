@@ -41,7 +41,7 @@ struct LedgerHeaderCard: View {
             if ledger.isTrip, !isReadOnly { FootprintStrip(ledger: ledger, stage: stage, sharingOnly: view != nil) }
             if let trail, stage == .finished {
                 TrailProLive {
-                    TripTrailCard(trip: trail, embedded: true, onReplay: { onTrail(.replay) }, onDays: { onTrail(.days) }, onExport: { onTrail(.export) })
+                    TripTrailCard(trip: trail, embedded: true, onReplay: { onTrail(.replay) }, onDays: { onTrail(.days) })
                 }
             }
             if !missingRates.isEmpty {

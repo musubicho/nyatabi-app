@@ -8448,28 +8448,6 @@
         }
       }
     },
-    "Day %lld · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Day %1$lld · %2$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld 日目 · %2$@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %1$lld 天 · %2$@"
-          }
-        }
-      }
-    },
     "Day %lld · Past": {
       "localizations": {
         "ja": {
@@ -10550,6 +10528,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出轨迹"
+          }
+        }
+      }
+    },
+    "Export Whole Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅全体を書き出す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出整趟旅行"
           }
         }
       }

@@ -6,7 +6,6 @@ struct TripTrailCard: View {
     var embedded = false
     var onReplay: () -> Void
     var onDays: () -> Void
-    var onExport: () -> Void
     @AppStorage("trail.lineStyle") private var style = TrailLineStyle.solid
     @Environment(\.trailPro) private var pro
 
@@ -47,18 +46,8 @@ struct TripTrailCard: View {
                         symbol: "calendar.day.timeline.left", color: .kin, chevron: true)
             }
             .tint(.primary)
-            .padding(.horizontal, inset).padding(.vertical, Spacing.m)
-            .accessibilityIdentifier("trail-card-days")
-            Divider().padding(.leading, inset + 44)
-            Button(action: onExport) {
-                TileRow(String(localized: "Export Track"), subtitle: String(localized: "GPX, CSV, GeoJSON or KML"),
-                        symbol: "square.and.arrow.up", color: .kin, chevron: true) {
-                    if !pro { TrailProBadge() }
-                }
-            }
-            .tint(.primary)
             .padding(.horizontal, inset).padding(.top, Spacing.m).padding(.bottom, embedded ? 0 : Spacing.m)
-            .accessibilityIdentifier("trail-card-export")
+            .accessibilityIdentifier("trail-card-days")
         }
         .background(embedded ? Color.clear : Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
     }

@@ -80,15 +80,18 @@ struct DebugTrailFinishedTrip: View {
                 .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     Text("This Trip's Footprint").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, Spacing.l)
-                    TripTrailCard(trip: trip, onReplay: { replaying = true }, onDays: onDays, onExport: { export = TrailExportRequest() })
+                    TripTrailCard(trip: trip, onReplay: { replaying = true }, onDays: onDays)
                 }
             }
             .padding(Spacing.l)
         }
         .background(Color.pageBackground)
         .navigationTitle(trip.title)
-        .fullScreenCover(isPresented: $replaying) { TrailReplayView(trip: trip) { .kyotoSample } }
-        .trailExportGate(trip: trip, request: $export)
+        .fullScreenCover(isPresented: $replaying) {
+            TrailReplayView(trip: trip, summary: { .kyotoSample }) { export = TrailExportRequest() }
+                .trailExportGate(trip: trip, request: $export)
+                .environment(\.trailPro, access.allows)
+        }
         .environment(\.trailPro, access.allows)
     }
 }
@@ -99,7 +102,7 @@ struct DebugTrailDays: View {
     @AppStorage("debug.trail.exportAccess") private var access = TrailExportAccess.account
 
     var body: some View {
-        TrailDayRecapView(trip: trip) { export = TrailExportRequest(days: [$0]) }
+        TrailDayRecapView(trip: trip) { export = TrailExportRequest(days: $0.map { [$0] }) }
             .trailExportGate(trip: trip, request: $export)
             .environment(\.trailPro, access.allows)
     }

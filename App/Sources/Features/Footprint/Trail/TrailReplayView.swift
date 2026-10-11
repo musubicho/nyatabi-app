@@ -4,6 +4,7 @@ import SwiftUI
 struct TrailReplayView: View {
     let trip: TrailTrip
     var summary: @MainActor () -> RecapSummary = { RecapSummary() }
+    var onExport: (() -> Void)?
     @State private var playback: TrailPlayback
     @State private var recap: RecapRequest?
     @AppStorage("trail.lineStyle") private var style = TrailLineStyle.solid
@@ -11,18 +12,19 @@ struct TrailReplayView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.trailPro) private var pro
 
-    init(trip: TrailTrip, summary: @escaping @MainActor () -> RecapSummary = { RecapSummary() }) {
+    init(trip: TrailTrip, summary: @escaping @MainActor () -> RecapSummary = { RecapSummary() }, onExport: (() -> Void)? = nil) {
         self.trip = trip
         self.summary = summary
+        self.onExport = onExport
         _playback = State(initialValue: TrailPlayback(trip: trip))
     }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             TrailPlaybackMap(playback: playback, style: style.available(pro: pro), follows: motion.available(pro: pro) == .follow,
-                             insets: UIEdgeInsets(top: 120, left: 40, bottom: 340, right: 40))
+                             insets: UIEdgeInsets(top: 120, left: 40, bottom: 320, right: 40))
                 .ignoresSafeArea()
-            TrailReplayPanel(trip: trip, playback: playback)
+            TrailReplayPanel(trip: trip, playback: playback, onExport: onExport)
         }
         .overlay(alignment: .top) { topBar }
         .background(Color.pageBackground)
@@ -78,24 +80,16 @@ private struct RecapRequest: Identifiable {
 private struct TrailReplayPanel: View {
     let trip: TrailTrip
     let playback: TrailPlayback
+    var onExport: (() -> Void)?
 
     var body: some View {
-        let day = playback.dayIndex
-        return VStack(alignment: .leading, spacing: Spacing.l) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Day \(day + 1) · \(trip.dayTitle(trip.days[day]))").font(.headline)
-                Spacer()
-                Text(trip.clock(playback.headTime))
-                    .font(.system(.headline, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            TrailNowRow(trip: trip, playback: playback)
             TrailScrubber(playback: playback)
-            TrailReplayControls(playback: playback)
-            now
+            TrailReplayControls(playback: playback, onExport: onExport)
         }
         .padding(.horizontal, Spacing.l)
-        .padding(.top, Spacing.l)
+        .padding(.top, Spacing.xl)
         .padding(.bottom, Spacing.s)
         .background {
             UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
@@ -104,27 +98,72 @@ private struct TrailReplayPanel: View {
                 .ignoresSafeArea(edges: .bottom)
         }
     }
+}
 
-    @ViewBuilder private var now: some View {
-        Group {
-            if let expense = playback.currentExpense {
-                TrailExpenseRow(trip: trip, expense: expense)
-            } else if let stay = playback.currentStay {
-                TileRow(trip.stopName(stay.latitude, stay.longitude),
-                        subtitle: String(localized: "Stayed \(TrailTrip.duration(stay.duration))"), symbol: "mappin.and.ellipse", color: .kin)
-            } else {
-                TileRow(String(localized: "On the move"), subtitle: trip.dayTitle(trip.days[playback.dayIndex]), symbol: "figure.walk", color: .kin)
+private struct TrailNowRow: View {
+    let trip: TrailTrip
+    let playback: TrailPlayback
+
+    private struct Now {
+        var key: String
+        var symbol: String
+        var color: Color
+        var title: String
+        var subtitle: String
+        var amount: String?
+    }
+
+    private var now: Now {
+        if let expense = playback.currentExpense {
+            return Now(key: "expense-\(expense.id)", symbol: CategoryStyle.symbol(for: expense.category),
+                       color: Color(uiColor: CategoryStyle.color(for: expense.category)), title: expense.title,
+                       subtitle: String(localized: "\(trip.clock(expense.at)) · \(expense.payer) paid"), amount: expense.amount)
+        }
+        if let stay = playback.currentStay {
+            return Now(key: "stay-\(stay.points.lowerBound)", symbol: "mappin.and.ellipse", color: .kin,
+                       title: trip.stopName(stay.latitude, stay.longitude), subtitle: String(localized: "Stayed \(TrailTrip.duration(stay.duration))"))
+        }
+        let day = playback.dayIndex
+        return Now(key: "move-\(day)", symbol: "figure.walk", color: .kin, title: String(localized: "On the move"), subtitle: trip.dayTitle(trip.days[day]))
+    }
+
+    var body: some View {
+        let now = now
+        HStack(spacing: Spacing.m) {
+            ZStack {
+                ForEach([now.symbol], id: \.self) { symbol in
+                    MusubiIcon(symbol: symbol, size: 26)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(now.color)
+                        .transition(.scale(scale: 0.5).combined(with: .opacity))
+                }
+            }
+            .frame(width: 48, height: 48)
+            .background(MusubiIcon.tileBackground, in: RoundedRectangle(cornerRadius: Spacing.m, style: .continuous))
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(now.title).font(.title3.weight(.semibold)).lineLimit(1)
+                Text(now.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .contentTransition(.numericText())
+            Spacer(minLength: Spacing.s)
+            if let amount = now.amount {
+                Text(amount)
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .padding(Spacing.m)
-        .frame(height: 64)
-        .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-        .animation(.snappy, value: playback.currentExpense?.id)
+        .frame(height: 48)
+        .animation(.snappy, value: now.key)
+        .accessibilityElement(children: .combine)
     }
 }
 
 private struct TrailReplayControls: View {
     let playback: TrailPlayback
+    var onExport: (() -> Void)?
 
     var body: some View {
         ZStack {
@@ -134,7 +173,7 @@ private struct TrailReplayControls: View {
                 }
                 .accessibilityLabel("Previous Stop")
                 Button { playback.toggle() } label: {
-                    PlayPauseIcon(playing: playback.isPlaying).frame(width: 20, height: 22).frame(width: 44, height: 44)
+                    PlayPauseIcon(playing: playback.isPlaying).frame(width: 20, height: 22).frame(width: 56, height: 56)
                 }
                 .buttonStyle(.capsule(.primary, circle: true))
                 .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
@@ -156,29 +195,23 @@ private struct TrailReplayControls: View {
                 .buttonStyle(.capsule(.neutral))
                 .controlSize(.small)
                 Spacer()
+                if let onExport {
+                    Button {
+                        playback.pause()
+                        onExport()
+                    } label: {
+                        MusubiIcon(symbol: "square.and.arrow.up", size: 20)
+                    }
+                    .buttonStyle(.capsule(.kin, circle: true))
+                    .accessibilityLabel("Export Track")
+                    .accessibilityIdentifier("trail-replay-export")
+                }
             }
         }
     }
 
     private static func speedLabel(_ speed: Double) -> String {
         "\(speed.formatted(.number.precision(.fractionLength(0...1))))×"
-    }
-}
-
-struct TrailExpenseRow: View {
-    let trip: TrailTrip
-    let expense: TrailExpense
-
-    var body: some View {
-        HStack(spacing: Spacing.m) {
-            IconTile(symbol: CategoryStyle.symbol(for: expense.category), color: Color(uiColor: CategoryStyle.color(for: expense.category)))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(expense.title).font(.body.weight(.medium)).lineLimit(1)
-                Text("\(trip.clock(expense.at)) · \(expense.payer) paid").font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer(minLength: Spacing.s)
-            Text(expense.amount).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
-        }
     }
 }
 

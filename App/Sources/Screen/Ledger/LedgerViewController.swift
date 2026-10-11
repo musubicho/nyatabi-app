@@ -128,8 +128,13 @@ final class LedgerViewController: UIViewController {
         let invite = UIAction(title: String(localized: "Invite"), musubi: "person.badge.plus", attributes: isReadOnly ? .disabled : []) { [weak self] _ in
             self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
         }
+        let exportTrack = trail.map { _ in
+            UIAction(title: String(localized: "Export Track"), subtitle: String(localized: "GPX, CSV, GeoJSON or KML"),
+                     musubi: "point.bottomleft.forward.to.point.topright.scurvepath") { [weak self] _ in self?.openTrail(.export) }
+        }
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
             UIAction(title: String(localized: "Export Excel Spreadsheet"), musubi: "square.and.arrow.up") { [weak self] _ in self?.exportLedger(to: .share) },
+        ] + [exportTrack].compactMap { $0 } + [
             UIAction(title: String(localized: "Save As…"), musubi: "folder") { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: String(localized: "Stats"), musubi: "chart.pie") { [weak self] _ in self?.openStats() },
         ] + (DeveloperMode.isSandbox ? [] : [invite]) + [
@@ -155,7 +160,6 @@ final class LedgerViewController: UIViewController {
         ledger = fresh
         loadTrail()
         navigationItem.backButtonTitle = ledger.name
-        configureNavigationMenu()
         if bottomBar.superview === view {
             bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
         }
@@ -743,25 +747,30 @@ final class LedgerViewController: UIViewController {
 
     private func loadTrail() {
         trail = ledger.isTrip && TripStage(ledger: ledger, now: .now) == .finished ? TrailTripLoader.load(ledger) : nil
+        configureNavigationMenu()
     }
 
-    private func openTrail(_ action: TrailAction, days: Set<String>? = nil) {
+    private func openTrail(_ action: TrailAction, days: Set<String>? = nil, from presenter: UIViewController? = nil) {
         guard let trail else { return }
         switch action {
         case .replay:
             let ledger = ledger
-            let replay = UIHostingController(rootView: TrailProLive { TrailReplayView(trip: trail) { RecapVideo.summary(ledger) } })
+            weak var host: UIViewController?
+            let replay = UIHostingController(rootView: TrailProLive {
+                TrailReplayView(trip: trail, summary: { RecapVideo.summary(ledger) }) { [weak self] in self?.openTrail(.export, from: host) }
+            })
+            host = replay
             replay.modalPresentationStyle = .fullScreen
             present(replay, animated: true)
         case .days:
             let recap = UIHostingController(rootView: TrailProLive {
-                TrailDayRecapView(trip: trail) { [weak self] date in self?.openTrail(.export, days: [date]) }
+                TrailDayRecapView(trip: trail) { [weak self] date in self?.openTrail(.export, days: date.map { [$0] }) }
             })
             recap.title = String(localized: "By Day")
             recap.navigationItem.largeTitleDisplayMode = .never
             navigationController?.pushViewController(recap, animated: true)
         case .export:
-            let host = navigationController?.topViewController ?? self
+            let host = presenter ?? navigationController?.topViewController ?? self
             let exportSheet = { host.present(UIHostingController(rootView: TrailExportSheet(trip: trail, days: days)), animated: true) }
             guard BillingModel.shared.isPro else {
                 return host.present(UIHostingController(rootView: PaywallSheet(context: .trackExport) { exportSheet() }), animated: true)

@@ -3,7 +3,7 @@ import SwiftUI
 
 struct TrailDayRecapView: View {
     let trip: TrailTrip
-    var onExport: (String) -> Void = { _ in }
+    var onExport: (String?) -> Void = { _ in }
     @State private var selected = 0
     @State private var jumping = false
     @AppStorage("trail.lineStyle") private var style = TrailLineStyle.solid
@@ -50,8 +50,13 @@ struct TrailDayRecapView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { onExport(day.date) } label: { Image(musubiGlyph: "square.and.arrow.up", side: 18) }
-                    .accessibilityLabel("Export This Day")
+                Menu {
+                    Button("Export This Day", menuMusubi: "calendar") { onExport(day.date) }
+                    Button("Export Whole Trip", menuMusubi: "point.bottomleft.forward.to.point.topright.scurvepath") { onExport(nil) }
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("Export Track")
             }
         }
         .sheet(isPresented: $jumping) { TrailDayJumpSheet(trip: trip, selected: $selected) }
