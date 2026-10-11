@@ -7,6 +7,7 @@ import UIKit
 extension GroupChatViewController {
     func configureComposer() {
         composer.placeholder = String(localized: "Message")
+        composer.sendLabel = String(localized: "Send")
         composer.attachmentLimit = 10
         composer.attachmentActions = composer.photoActions
         composer.attachmentLabel = String(localized: "Add Photos")

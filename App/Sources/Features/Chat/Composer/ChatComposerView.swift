@@ -6,6 +6,9 @@ import UIKit
 final class ChatComposerView: UIView, UITextViewDelegate {
     private static let maximumInputHeight: CGFloat = 140
     var attachmentLimit = MessageAttachments.placeLimit
+    var sendLabel = String(localized: "Send to Musubi") {
+        didSet { update() }
+    }
     private let container = UIVisualEffectView(effect: nil)
     private let edgeFade = ComposerEdgeFade()
     private let inputSurface = UIVisualEffectView(effect: nil)
@@ -201,7 +204,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         hint.isUserInteractionEnabled = false
 
         attach.accessibilityLabel = String(localized: "Add Receipt")
-        send.accessibilityLabel = String(localized: "Send to Musubi")
+        send.accessibilityLabel = sendLabel
         attach.tintColor = .label
         attach.addAction(UIAction { [weak self] _ in self?.showAttachmentMenu() }, for: .primaryActionTriggered)
         attachGlyph.image = Self.plusImage(pointSize: 17)
@@ -538,7 +541,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         input.isEditable = isEnabled
         hint.isHidden = !input.text.isEmpty
         let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        send.accessibilityLabel = isStreaming ? String(localized: "Stop") : String(localized: "Send to Musubi")
+        send.accessibilityLabel = isStreaming ? String(localized: "Stop") : sendLabel
         send.isEnabled = isEnabled && (isStreaming || (canSend && !hasUnresolvedPlaces && (hasContent || attachmentCount > 0)))
         if send.isEnabled && !isStreaming { sendFeedback.prepare() }
         sendVisual.render(isStreaming ? .stop : .send)
