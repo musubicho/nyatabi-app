@@ -39,7 +39,7 @@ final class RecentChatsView: UIView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.xs),
         ])
         configureCapsules()
-        NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: LedgerAccess.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: LedgerAccess.changed, object: LedgerAccess.shared)
         if mode != .home { stack.addArrangedSubview(capsuleRow) }
         refresh()
     }

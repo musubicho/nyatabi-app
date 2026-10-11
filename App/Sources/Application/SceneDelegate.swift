@@ -59,7 +59,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = loading
         window.makeKeyAndVisible()
         self.window = window
-        NotificationCenter.default.addObserver(self, selector: #selector(accessChanged), name: LedgerAccess.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(accessChanged), name: LedgerAccess.changed, object: LedgerAccess.shared)
         connection = Task {
             await DeveloperMode.prepare()
             connect(window, options: connectionOptions)

@@ -139,7 +139,7 @@ final class HomeViewController: UICollectionViewController {
         super.viewDidLoad()
         configureCollectionView()
         configureComposer()
-        NotificationCenter.default.addObserver(self, selector: #selector(ledgerAccessChanged), name: LedgerAccess.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(ledgerAccessChanged), name: LedgerAccess.changed, object: LedgerAccess.shared)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.significantTimeChangeNotification, object: nil)
         observeRows()
