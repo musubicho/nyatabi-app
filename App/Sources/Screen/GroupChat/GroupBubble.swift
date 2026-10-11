@@ -44,7 +44,7 @@ struct GroupBubble: View {
     private var textBubble: some View {
         Text(GroupText.attributed(row.body, mentions: row.mentionNames, mine: row.mine))
             .font(.body)
-            .foregroundStyle(row.mine ? Color.onAccent : Color.primary)
+            .foregroundStyle(row.mine ? Color.white : Color.primary)
             .padding(.vertical, 9)
             .padding(.horizontal, 14)
             .background(row.mine ? Color.accentColor : Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
