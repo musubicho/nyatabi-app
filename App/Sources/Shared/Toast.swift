@@ -97,7 +97,7 @@ final class ToastModel {
     }
 
     private func slot(of item: Item, at index: Int) -> CGSize {
-        fitted(listOpen || index == 0 ? item.size : items[0].size)
+        fitted(listOpen || index == 0 ? item.size : (items.first ?? item).size)
     }
 
     private func fitted(_ size: CGSize) -> CGSize {
