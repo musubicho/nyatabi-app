@@ -21,6 +21,7 @@ final class BackupRuntimeTests: XCTestCase {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Backup runtime tests require a disposable simulator.")
         #else
+        let account = Keychain.read(account: AccountModel.userIdKey).flatMap { $0.isEmpty ? nil : $0 }
         let old = AppServices.store
         try old.setBillingAccess(proExpiresAt: .distantFuture)
         let (ledger, _) = try old.createLedger(name: "Restore runtime", currency: "USD", myName: "Alice")
@@ -28,11 +29,11 @@ final class BackupRuntimeTests: XCTestCase {
         let root = AppServices.dataRoot.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let archive = root.appendingPathComponent("runtime.nyatabi-backup")
-        _ = try old.makeBackup(at: archive, deviceId: UUID(), deviceName: "QA", appVersion: "1", accountId: nil)
+        _ = try old.makeBackup(at: archive, deviceId: UUID(), deviceName: "QA", appVersion: "1", accountId: account)
         let prepared = root.appendingPathComponent("prepared")
-        _ = try BackupArchive.prepareRestore(from: archive, to: prepared, accountId: nil, actorId: AppServices.actorId)
+        _ = try BackupArchive.prepareRestore(from: archive, to: prepared, accountId: account, actorId: AppServices.actorId)
         let before = try AppServices.dataset.currentDirectory()
-        try await AppServices.installBackup(prepared: prepared)
+        try await AppServices.installBackup(prepared: prepared, accountId: account)
         XCTAssertFalse(AppServices.isRestoring)
         XCTAssertFalse(old === AppServices.store)
         XCTAssertNotEqual(try AppServices.dataset.currentDirectory(), before)
@@ -43,7 +44,7 @@ final class BackupRuntimeTests: XCTestCase {
         // A failed subsequent install reopens the same complete dataset and services.
         let current = try AppServices.dataset.currentDirectory()
         do {
-            try await AppServices.installBackup(prepared: root.appendingPathComponent("missing"))
+            try await AppServices.installBackup(prepared: root.appendingPathComponent("missing"), accountId: account)
             XCTFail("Missing prepared data must fail")
         } catch {}
         XCTAssertFalse(AppServices.isRestoring)
@@ -53,7 +54,7 @@ final class BackupRuntimeTests: XCTestCase {
         XCTAssertEqual(try AppServices.store.profile()?.displayName, "Restored Alice")
         // A corrupt working database still leaves a recovery screen and never erases the broken file.
         let recoveryPrepared = root.appendingPathComponent("recovery")
-        _ = try BackupArchive.prepareRestore(from: archive, to: recoveryPrepared, accountId: nil, actorId: AppServices.actorId)
+        _ = try BackupArchive.prepareRestore(from: archive, to: recoveryPrepared, accountId: account, actorId: AppServices.actorId)
         await AppServices.stopSync()
         try AppServices.store.close()
         let damaged = current.appendingPathComponent("ledger.sqlite")
@@ -62,7 +63,7 @@ final class BackupRuntimeTests: XCTestCase {
         XCTAssertTrue(AppServices.needsDataRecovery)
         XCTAssertEqual(try Data(contentsOf: damaged), Data("corrupt database".utf8))
         try fallback.close()
-        try await AppServices.installBackup(prepared: recoveryPrepared)
+        try await AppServices.installBackup(prepared: recoveryPrepared, accountId: account)
         XCTAssertFalse(AppServices.needsDataRecovery)
         XCTAssertEqual(try AppServices.store.receiptImage(id: receipt.id), Data([1, 2]))
         #endif

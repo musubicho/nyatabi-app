@@ -98,7 +98,7 @@ final class PaywallTests: XCTestCase {
 
     func testCatalogOpensEveryEntry() {
         let pages = PaywallCatalog.entries.compactMap { PaywallCatalog.sheet($0.id)?.context.page }
-        XCTAssertEqual(pages, [.pro, .images, .chat, .chat, .images, .pro, .pro, .pro])
+        XCTAssertEqual(pages, [.pro, .images, .chat, .chat, .images, .pro, .pro, .pro, .pro, .pro, .pro])
         XCTAssertEqual(PaywallCatalog.sheet("open-paywall:export")?.context, .export)
         XCTAssertNil(PaywallCatalog.sheet("open-paywall:nope"))
     }
