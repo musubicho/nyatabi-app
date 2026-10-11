@@ -348,9 +348,10 @@ private final class GridRowView: UIStackView {
     func showPlace(_ row: ProposalPlaceRow, onSelect: @escaping @MainActor (Candidate?) -> Void) {
         func placeMenu(_ candidates: [Candidate], selected: Candidate?, title: String, count: Int?) {
             menu.show(title: title, count: count, menu: ProposalMenus.place(candidates, selected: selected, onSelect: onSelect))
-            menu.accessibilityIdentifier = nil
             reveal(menu)
         }
+        value.accessibilityIdentifier = "proposal-place"
+        menu.accessibilityIdentifier = "proposal-place"
         switch row {
         case .searching: reveal(searching)
         case .fixed(let name, _): showText(name)

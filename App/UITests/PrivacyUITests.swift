@@ -2,14 +2,19 @@ import XCTest
 
 final class PrivacyUITests: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
+    private var device: String?
+    private var original: (consent: Bool, cloudSync: Bool)?
 
     override func setUp() { continueAfterFailure = false }
 
+    @MainActor override func tearDown() async throws { try await restoreAccount() }
+
     @MainActor func testRefusingAIPreservesTheDraftAndStillAllowsManualExpenses() async throws {
-        _ = try await consent("DELETE")
+        try await resetAccount()
         let app = try launch("open-ledger")
         let input = app.textViews.firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 15))
+        declineChatTransfers(app)
         input.tap()
         input.typeText("Private receipt draft")
         app.buttons["发送给饭团"].tap()
@@ -29,16 +34,19 @@ final class PrivacyUITests: XCTestCase {
         merchant.tap()
         merchant.typeText("Privacy manual expense")
         app.buttons["保存"].firstMatch.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 10), "the expense form stayed open")
+        let search = app.textFields.matching(NSPredicate(format: "placeholderValue == '搜索商户、地点、成员'")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Privacy manual")
         XCTAssertTrue(app.staticTexts["Privacy manual expense"].firstMatch.waitForExistence(timeout: 10))
         keep(app, "manual-after-refusal")
     }
 
     @MainActor func testSettingsRequiresExplicitConsentAndRevokesItOnTheServer() async throws {
-        _ = try await consent("DELETE")
+        try await resetAccount()
         let app = try launch("open-agent-settings")
-        let privacy = app.buttons["settings-privacy"]
-        XCTAssertTrue(privacy.waitForExistence(timeout: 15))
-        privacy.tap()
+        openPrivacy(app)
         let review = app.buttons["privacy-ai-allow"]
         XCTAssertTrue(review.waitForExistence(timeout: 10))
         review.tap()
@@ -57,11 +65,9 @@ final class PrivacyUITests: XCTestCase {
     }
 
     @MainActor func testConsentSheetTurnsOnCloudSyncAndSettingsTurnsItOff() async throws {
-        _ = try await consent("DELETE")
+        try await resetAccount()
         let app = try launch("open-agent-settings")
-        let privacy = app.buttons["settings-privacy"]
-        XCTAssertTrue(privacy.waitForExistence(timeout: 15))
-        privacy.tap()
+        openPrivacy(app)
         let setting = app.switches["privacy-cloud-sync"]
         XCTAssertTrue(setting.waitForExistence(timeout: 10))
         XCTAssertEqual(setting.value as? String, "0")
@@ -91,15 +97,66 @@ final class PrivacyUITests: XCTestCase {
         return app
     }
 
+    @MainActor private func openPrivacy(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["settings-footprint"].waitForExistence(timeout: 15))
+        declineChatTransfers(app)
+        let privacy = app.buttons["settings-privacy"]
+        for _ in 0..<6 where !privacy.isHittable { app.swipeUp() }
+        XCTAssertTrue(privacy.isHittable)
+        privacy.tap()
+    }
+
+    @MainActor private func declineChatTransfers(_ app: XCUIApplication) {
+        let notNow = app.alerts.buttons["不用了"]
+        for _ in 0..<5 where notNow.waitForExistence(timeout: 5) { notNow.tap() }
+    }
+
     @MainActor private func consent(_ method: String) async throws -> Bool {
-        var request = URLRequest(url: URL(string: (env["E2E_RELAY"] ?? "http://127.0.0.1:3000") + "/api/privacy/ai")!)
-        request.httpMethod = method
-        request.setValue("Bearer \(try XCTUnwrap(env["E2E_SESSION"]))", forHTTPHeaderField: "Authorization")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
-        let body = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let status = try XCTUnwrap(body["data"] as? [String: Any])
+        let response = try await request(method, "/api/privacy/ai", token: XCTUnwrap(env["E2E_SESSION"]))
+        let status = try XCTUnwrap(response as? [String: Any])
         return try XCTUnwrap(status["granted"] as? Bool)
+    }
+
+    @MainActor private func resetAccount() async throws {
+        let token = try await deviceToken()
+        let account = try await request("GET", "/api/account", token: token)
+        original = (try await consent("GET"), (account as? [String: Any])?["cloudSync"] as? Bool ?? false)
+        _ = try await consent("DELETE")
+        _ = try await request("PUT", "/api/account/cloud-sync", token: token, body: ["enabled": false])
+    }
+
+    @MainActor private func restoreAccount() async throws {
+        guard let original else { return }
+        let session = try XCTUnwrap(env["E2E_SESSION"])
+        if original.consent {
+            let disclosure = try await request("GET", "/api/privacy/ai", token: session)
+            let version = try XCTUnwrap((disclosure as? [String: Any])?["version"] as? String)
+            _ = try await request("PUT", "/api/privacy/ai", token: session, body: ["version": version])
+        }
+        _ = try await request("PUT", "/api/account/cloud-sync", token: try await deviceToken(), body: ["enabled": original.cloudSync])
+    }
+
+    @MainActor private func deviceToken() async throws -> String {
+        if let device { return device }
+        let registered = try await request("POST", "/api/devices", body: ["actorId": String(Int64.random(in: 1...Int64.max))])
+        let token = try XCTUnwrap((registered as? [String: Any])?["token"] as? String)
+        _ = try await request("POST", "/api/account/devices", token: XCTUnwrap(env["E2E_SESSION"]), body: ["deviceToken": token])
+        device = token
+        return token
+    }
+
+    @MainActor private func request(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) async throws -> Any? {
+        var request = URLRequest(url: URL(string: (env["E2E_RELAY"] ?? "http://127.0.0.1:3000") + path)!)
+        request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        XCTAssertTrue((200..<300).contains(status), "\(method) \(path) returned \(status): \(String(decoding: data, as: UTF8.self))")
+        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"]
     }
 
     @MainActor private func keep(_ app: XCUIApplication, _ name: String) {

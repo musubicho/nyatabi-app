@@ -13,8 +13,10 @@ final class BackupUITests: XCTestCase {
             app.launch()
             XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 20))
             app.buttons["home-profile"].tap()
+            XCTAssertTrue(app.buttons["settings-footprint"].waitForExistence(timeout: 10))
             let entry = app.buttons["settings-backup"]
-            XCTAssertTrue(entry.waitForExistence(timeout: 10))
+            for _ in 0..<6 where !entry.isHittable { app.swipeUp() }
+            XCTAssertTrue(entry.isHittable)
             entry.tap()
             let backup = app.buttons["backup-now"]
             XCTAssertTrue(backup.waitForExistence(timeout: 10))

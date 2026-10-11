@@ -32,7 +32,7 @@ final class GuestUITests: XCTestCase {
         app.buttons["取消"].firstMatch.tap()
 
         app.buttons["更多"].tap()
-        app.buttons["账本设置"].tap()
+        app.buttons["旅行设置"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["来宾"].waitForExistence(timeout: 5))
         let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '参与 1 笔' AND label CONTAINS '应付'")).firstMatch
         XCTAssertTrue(summary.waitForExistence(timeout: 5), "the guest summary does not show their expense and debt")
@@ -103,7 +103,7 @@ final class GuestUITests: XCTestCase {
     }
 
     private func join(_ app: XCUIApplication, name: String) {
-        type(app.textFields["guest-name"], name)
+        type(app.textFields["guest-name"], name + "\n")
         app.buttons["guest-join"].tap()
         XCTAssertTrue(app.textFields["guest-name"].waitForNonExistence(timeout: 5))
     }

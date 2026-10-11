@@ -28,6 +28,9 @@ final class LocalizationUITests: XCTestCase {
         app.launchArguments = ["-debug-fresh"]
         if let language, let locale { app.launchArguments += ["-AppleLanguages", "(\(language))", "-AppleLocale", locale] }
         app.launch()
+        let skip = app.buttons["onboarding-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 20), "no onboarding story")
+        skip.tap()
         return app
     }
 }

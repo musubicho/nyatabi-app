@@ -21,30 +21,29 @@ final class CloudAgentSearchUITests: XCTestCase {
 
     func testAVagueReceiptIsLocatedByWebSearchThenRecorded() throws {
         let app = launch()
-        let accepted = app.buttons.matching(identifier: "已记账")
+        let accepted = app.buttons.matching(NSPredicate(format: "label CONTAINS '已记账'"))
         let before = accepted.count
-        send(app, "又一张新小票，只看得清店名「むつみ橋かどや」，\(Int.random(in: 1_000...1_999)) 日元，我自己吃的")
-        let accept = app.buttons.matching(identifier: "记账")
+        send(app, "又一张新小票，只看得清店名和分店「ステーキハウス88 国際通り店」和电话 098-866-3760，没有地址，\(Int.random(in: 3_000...3_999)) 日元，我自己吃的")
+        let accept = app.buttons.matching(identifier: "proposal-accept")
         XCTAssertTrue(accept.firstMatch.waitForExistence(timeout: 180), "no expense card")
         waitForReply(app)
         app.collectionViews.firstMatch.swipeUp()
         keep(app, "vague-receipt-card", latestReply(app))
-        let place = try XCTUnwrap(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '📍'")).allElementsBoundByIndex.last, "the card has no place row")
-        XCTAssertTrue(NSPredicate(format: "NOT (label CONTAINS '正在解析')").wait(for: place, timeout: 30), "place never resolved")
+        let places = app.descendants(matching: .any).matching(identifier: "proposal-place")
+        XCTAssertTrue(places.firstMatch.waitForExistence(timeout: 30), "the card has no place row, or the place never resolved")
+        let place = places.element(boundBy: places.count - 1)
         let reply = latestReply(app)
         XCTAssertTrue(["那覇市牧志", "那霸市牧志"].contains { reply.contains($0) }, "the agent did not locate the shop: \(reply)")
-        var chosen = place.label
-        if place.label.contains("个候选") {
-            place.tap()
-            let menu = app.buttons.matching(NSPredicate(format: "NOT (label BEGINSWITH '📍') AND label CONTAINS ' · '"))
-            XCTAssertTrue(menu.firstMatch.waitForExistence(timeout: 5), "the candidate menu did not open")
-            let options = menu.allElementsBoundByIndex
-            let labels = options.map { $0.label }
-            keep(app, "vague-receipt-candidates", labels.joined(separator: "\n"))
-            XCTAssertFalse(labels.isEmpty, "the candidate menu is empty")
-            chosen = labels[0]
-            options[0].tap()
-        }
+        XCTAssertEqual(place.elementType, .button, "the place has no candidates: \(place.label)")
+        place.tap()
+        let menu = app.buttons.matching(NSPredicate(format: "identifier != 'proposal-place' AND label CONTAINS ' · '"))
+        XCTAssertTrue(menu.firstMatch.waitForExistence(timeout: 5), "the candidate menu did not open")
+        let options = menu.allElementsBoundByIndex
+        let labels = options.map { $0.label }
+        keep(app, "vague-receipt-candidates", labels.joined(separator: "\n"))
+        XCTAssertFalse(labels.isEmpty, "the candidate menu is empty")
+        let chosen = labels[0]
+        options[0].tap()
         keep(app, "vague-receipt", "\(reply)\n\n\(chosen)")
         XCTAssertFalse(["中国", "上海", "待确认"].contains { chosen.contains($0) }, "place did not resolve to Okinawa: \(chosen)")
         XCTAssertTrue(["那覇", "那霸", "沖縄", "冲绳", "Naha", "Okinawa"].contains { chosen.contains($0) }, "place is \(chosen)")
@@ -65,7 +64,8 @@ final class CloudAgentSearchUITests: XCTestCase {
 
     private func ensureLedger() {
         let app = XCUIApplication()
-        app.launchArguments = ["-relayBaseURL", env["E2E_RELAY"] ?? "https://api.nyatabi.app"]
+        app.launchArguments = ["-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "https://api.nyatabi.app"]
+        if let session = env["E2E_SESSION"] { app.launchArguments += ["-account-session", session] }
         app.launch()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ledger)).firstMatch
         let hero = app.staticTexts[ledger]
@@ -76,6 +76,9 @@ final class CloudAgentSearchUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
         name.typeText(ledger)
+        let me = app.textFields["create-my-name"]
+        if me.exists { me.tap(); me.typeText("QA") }
+        if app.keyboards.firstMatch.exists { app.typeText("\n") }
         app.buttons["create-confirm"].tap()
         XCTAssertTrue(app.staticTexts[ledger].waitForExistence(timeout: 15), "ledger was not created")
         app.terminate()
