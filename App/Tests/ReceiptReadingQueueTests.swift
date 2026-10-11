@@ -1,3 +1,4 @@
+import AgentClient
 import LedgerDomain
 import LedgerPersistence
 import XCTest
@@ -119,4 +120,63 @@ final class ReceiptReadingQueueTests: XCTestCase {
         XCTAssertEqual(cloud.failure("Model relay stream interrupted"), "Model relay stream interrupted")
     }
 
+    func testCloudFormsCanStartWithoutChatStateWhileChatKeepsItsModel() async throws {
+        let previousSession = Keychain.read(account: AccountModel.sessionKey)
+        let previousUser = Keychain.read(account: AccountModel.userIdKey)
+        let previousSource = UserDefaults.standard.object(forKey: AISource.debugKey)
+        URLProtocol.registerClass(CloudFormProtocol.self)
+        Keychain.write("cloud-form-test", account: AccountModel.sessionKey)
+        UserDefaults.standard.set(AISource.cloud.rawValue, forKey: AISource.debugKey)
+        defer {
+            URLProtocol.unregisterClass(CloudFormProtocol.self)
+            Keychain.write(previousSession ?? "", account: AccountModel.sessionKey)
+            Keychain.write(previousUser ?? "", account: AccountModel.userIdKey)
+            UserDefaults.standard.set(previousSource, forKey: AISource.debugKey)
+        }
+
+        let cloud = CloudAgent(store: store)
+        let runId = EntityID()
+        let session = try await cloud.session(runId: runId, conversationId: EntityID(), turnId: EntityID(),
+                                              ports: { _, _, _ in Data("null".utf8) }, onEvent: { _ in })
+        XCTAssertNil(try store.executionModel(runId: runId))
+        await session.close()
+
+        let conversation = try store.openConversation(ledgerId: ledger.id)
+        let run = try store.beginAgentRun(conversationId: conversation.id, text: "Read my receipt").run
+        let original = AgentModel(id: "original-model", api: .openAI, baseURL: URL(string: "https://model.invalid")!)
+        try store.requireExecutionModel(runId: run.id, model: original)
+        do {
+            let session = try await cloud.session(runId: run.id, conversationId: conversation.id, turnId: run.userMessageId,
+                                                  ports: { _, _, _ in Data("null".utf8) }, onEvent: { _ in })
+            await session.close()
+            XCTFail("A persisted chat must reject a changed model")
+        } catch AgentError.invalidResponse(let message) {
+            XCTAssertTrue(message.contains("model configuration changed"))
+        }
+    }
+}
+
+private final class CloudFormProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool {
+        request.value(forHTTPHeaderField: "Authorization") == "Bearer cloud-form-test"
+    }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let body: Data
+        switch request.url?.path {
+        case "/api/privacy/ai":
+            body = Data(#"{"data":{"userId":"cloud-form-test","version":"test","processors":[],"granted":true}}"#.utf8)
+        case "/api/agent/config":
+            let model = AgentModel(id: "current-model", api: .openAI, baseURL: URL(string: "https://model.invalid")!)
+            let encoded = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(model))
+            body = try! JSONSerialization.data(withJSONObject: ["data": ["model": encoded, "memoryEnabled": false]])
+        default:
+            client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
+            return
+        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
 }

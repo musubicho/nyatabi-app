@@ -36,8 +36,8 @@ final class CloudAgent {
         if relay.isSandbox { throw RelayError.sandbox }
         guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
         let config = try await relay.agentConfig(sessionToken: token)
-        try store.requireExecutionModel(runId: runId, model: config.model)
         if let conversation = try store.chatConversationKey(conversationId: conversationId) {
+            try store.requireExecutionModel(runId: runId, model: config.model)
             try await AppServices.chat.prepareTurn(conversation: conversation, turnId: turnId)
         }
         memoryJob = nil
