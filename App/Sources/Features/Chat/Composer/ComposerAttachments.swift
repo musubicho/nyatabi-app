@@ -36,7 +36,7 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
     }
 
     var actions: [UIAction] {
-        let full = (composer?.attachmentCount ?? 0) >= ChatComposerView.attachmentLimit
+        let full = (composer?.attachmentCount ?? 0) >= (composer?.attachmentLimit ?? 0)
         return [
             UIAction(title: String(localized: "Take Photo"), image: MusubiIcon.uiImage(for: "camera"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick(.camera) },
             UIAction(title: String(localized: "Photo Library"), image: MusubiIcon.uiImage(for: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in
@@ -60,7 +60,7 @@ final class ComposerPhotoPicker: NSObject, UIImagePickerControllerDelegate, UINa
             var configuration = PHPickerConfiguration()
             configuration.filter = .images
             configuration.selection = .ordered
-            configuration.selectionLimit = max(1, ChatComposerView.attachmentLimit - composer.attachmentCount)
+            configuration.selectionLimit = max(1, composer.attachmentLimit - composer.attachmentCount)
             let picker = PHPickerViewController(configuration: configuration)
             picker.delegate = self
             presenter.present(picker, animated: true)

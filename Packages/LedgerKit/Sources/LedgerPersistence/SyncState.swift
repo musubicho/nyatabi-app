@@ -61,6 +61,12 @@ extension LedgerStore {
         }
     }
 
+    public func markGroupShared(ledgerId: EntityID) throws {
+        try writer.write {
+            try $0.execute(sql: "UPDATE syncLedger SET shared = 1 WHERE ledgerId = ? AND shared = 0 AND state = 'active'", arguments: [ledgerId.description])
+        }
+    }
+
     public func setSyncState(ledgerId: EntityID, _ state: SyncLedgerState) throws {
         try writer.write { try $0.execute(sql: "UPDATE syncLedger SET state = ? WHERE ledgerId = ?", arguments: [state.rawValue, ledgerId.description]) }
     }

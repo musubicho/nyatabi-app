@@ -10,6 +10,7 @@ final class ComposerNoticeView: UIVisualEffectView {
     private let button = UIButton(type: .system)
 
     var onTap: (() -> Void)?
+    var symbol = "sparkles" { didSet { icon.image = MusubiIcon.uiImage(for: symbol) } }
 
     init() {
         super.init(effect: nil)

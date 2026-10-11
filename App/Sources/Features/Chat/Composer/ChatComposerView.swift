@@ -5,7 +5,7 @@ import UIKit
 
 final class ChatComposerView: UIView, UITextViewDelegate {
     private static let maximumInputHeight: CGFloat = 140
-    static let attachmentLimit = MessageAttachments.placeLimit
+    var attachmentLimit = MessageAttachments.placeLimit
     private let container = UIVisualEffectView(effect: nil)
     private let edgeFade = ComposerEdgeFade()
     private let inputSurface = UIVisualEffectView(effect: nil)
@@ -156,6 +156,10 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var isEnabled = true { didSet { update() } }
     var canSend = true { didSet { update() } }
     var notice: String? { didSet { update() } }
+    var noticeSymbol: String {
+        get { noticeView.symbol }
+        set { noticeView.symbol = newValue }
+    }
     var noticeAction: String? { didSet { update() } }
     var modelTitle = "" { didSet { update() } }
     var showsEdgeFade = true { didSet { edgeFade.isHidden = !showsEdgeFade } }
@@ -369,14 +373,14 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     }
 
     func addAttachment(_ image: UIImage, capturedAt: Date) {
-        guard attachmentCount < Self.attachmentLimit, let attachment = ComposerAttachment(image, capturedAt: capturedAt) else { return }
+        guard attachmentCount < attachmentLimit, let attachment = ComposerAttachment(image, capturedAt: capturedAt) else { return }
         _ = addAttachment(attachment)
     }
 
     @discardableResult
     func addAttachment(_ attachment: ComposerAttachment) -> Bool {
-        guard attachmentCount < Self.attachmentLimit else {
-            Toast.show(String(localized: "You can attach up to \(Self.attachmentLimit) items."), style: .failure)
+        guard attachmentCount < attachmentLimit else {
+            Toast.show(String(localized: "You can attach up to \(attachmentLimit) items."), style: .failure)
             return false
         }
         if case .place(let place) = attachment.content,

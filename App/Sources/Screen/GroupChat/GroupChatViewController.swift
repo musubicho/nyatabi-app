@@ -1,0 +1,298 @@
+import GRDB
+import LedgerDomain
+import LedgerPersistence
+import LedgerSync
+import SwiftUI
+import UIKit
+
+final class GroupChatViewController: UIViewController, UICollectionViewDelegate {
+    let ledger: Ledger
+    let composer = ChatComposerView()
+    var collectionView: UICollectionView!
+    private(set) var dataSource: UICollectionViewDiffableDataSource<Int, EntityID>!
+    private(set) var rows: [EntityID: GroupRow] = [:]
+    private(set) var timeline: GroupTimeline?
+    private(set) var people = GroupPeople()
+    private var me: GroupIdentity?
+    private var focus: EntityID?
+    private var limit = 200
+    private var observing: Task<Void, Never>?
+    private var membership: AnyDatabaseCancellable?
+    private var loadingEarlier = false
+    private var didPosition = false
+    private(set) var isReadOnly = false
+    var replyTo: EntityID? { didSet { updateComposerMode() } }
+    var editingId: EntityID? { didSet { updateComposerMode() } }
+    var chosenMentions: [String: String] = [:]
+    let mentionStrip = UIStackView()
+
+    init(ledger: Ledger, focus: EntityID? = nil) {
+        self.ledger = ledger
+        self.focus = focus
+        super.init(nibName: nil, bundle: nil)
+        hidesBottomBarWhenPushed = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    deinit {
+        observing?.cancel()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = ledger.name
+        view.backgroundColor = .pageBackground
+        navigationItem.largeTitleDisplayMode = .never
+        let settings = UIBarButtonItem(image: MusubiIcon.uiImage(for: "person.2.fill"), primaryAction: UIAction { [weak self] _ in self?.openSettings() })
+        settings.accessibilityLabel = String(localized: "Group Settings")
+        navigationItem.rightBarButtonItem = settings
+        people = GroupPeople.load(ledgerId: ledger.id)
+        configureList()
+        configureComposer()
+        observeMembership()
+        Task { [weak self] in
+            guard let self else { return }
+            me = await AppServices.group.me
+            observe()
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        GroupNotices.visibleLedgerId = ledger.id
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        GroupNotices.visibleLedgerId = ledger.id
+        markReadIfAtBottom()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if GroupNotices.visibleLedgerId == ledger.id { GroupNotices.visibleLedgerId = nil }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateBottomInset()
+        alignToBottom()
+    }
+
+    private func alignToBottom() {
+        let visible = collectionView.bounds.height - collectionView.safeAreaInsets.top - collectionView.safeAreaInsets.bottom - collectionView.contentInset.bottom
+        let top = max(0, visible - collectionView.contentSize.height).rounded()
+        guard abs(collectionView.contentInset.top - top) > 0.5 else { return }
+        collectionView.contentInset.top = top
+    }
+
+    func focus(on message: EntityID?) {
+        guard let message else { return scrollToBottom(animated: true) }
+        focus = message
+        positionOnFocus(animated: true)
+    }
+
+    private func configureList() {
+        var config = UICollectionLayoutListConfiguration(appearance: .plain)
+        config.showsSeparators = false
+        config.backgroundColor = .pageBackground
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewCompositionalLayout.list(using: config))
+        collectionView.keyboardDismissMode = .interactive
+        collectionView.delegate = self
+        collectionView.allowsSelection = false
+        collectionView.accessibilityIdentifier = "group-chat-list"
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(collectionView)
+        NSLayoutConstraint.activate([
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+        let cell = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [weak self] cell, _, id in
+            guard let self, let row = rows[id] else { return }
+            cell.contentConfiguration = UIHostingConfiguration {
+                GroupBubble(row: row, online: AppServices.group.isConnected,
+                            onReact: { [weak self] emoji in self?.toggle(emoji, on: id) },
+                            onPicture: { [weak self] index in self?.openPicture(index, in: id) },
+                            onRetry: { [weak self] in self?.retry(id) },
+                            onStorage: { [weak self] in self?.navigationController?.pushViewController(StorageViewController(), animated: true) })
+            }
+            .margins(.horizontal, Spacing.l)
+            .margins(.vertical, 3)
+            cell.backgroundConfiguration = .clear()
+        }
+        dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { collectionView, indexPath, id in
+            collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
+        }
+    }
+
+    private func observe() {
+        guard let me else { return }
+        observing?.cancel()
+        let values = AppServices.groupStore.timeline(ledgerId: ledger.id, limit: limit, me: me)
+        observing = Task { [weak self] in
+            do {
+                for try await timeline in values { self?.apply(timeline) }
+            } catch {}
+        }
+    }
+
+    private func observeMembership() {
+        membership = AppServices.store.observeSyncLedger(ledgerId: ledger.id)
+            .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] sync in
+                guard let self else { return }
+                isReadOnly = sync.map { $0.state != .active } ?? true
+                updateComposerMode()
+            }
+    }
+
+    private func apply(_ timeline: GroupTimeline) {
+        guard let me else { return }
+        let wasAtBottom = !didPosition || isNearBottom
+        let previousFirst = dataSource.snapshot().itemIdentifiers.first
+        let previousHeight = collectionView.contentSize.height
+        self.timeline = timeline
+        var next: [EntityID: GroupRow] = [:]
+        var order: [EntityID] = []
+        let byId = Dictionary(timeline.messages.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        let quoted: (EntityID?) -> GroupMessage? = { id in id.flatMap { byId[$0] ?? (try? AppServices.groupStore.message(id: $0)) ?? nil } }
+        var previous: GroupRow?
+        for message in timeline.messages {
+            var row = GroupRow(message: message, people: people, me: me, quoted: quoted(message.replyTo))
+            row.showsSender = previous.map { $0.recalled || $0.mine || $0.sender != row.sender } ?? true
+            next[row.id] = row
+            order.append(row.id)
+            previous = row
+        }
+        for draft in timeline.drafts {
+            let row = GroupRow(draft: draft, people: people, me: me, directory: AppServices.groupDrafts, quoted: quoted(draft.replyTo))
+            next[row.id] = row
+            order.append(row.id)
+        }
+        let changed = order.filter { rows[$0] != nil && rows[$0] != next[$0] }
+        rows = next
+        var snapshot = NSDiffableDataSourceSnapshot<Int, EntityID>()
+        snapshot.appendSections([0])
+        snapshot.appendItems(order)
+        snapshot.reconfigureItems(changed)
+        let prepended = previousFirst != nil && order.first != previousFirst && order.contains(previousFirst!)
+        dataSource.apply(snapshot, animatingDifferences: didPosition && !prepended) { [weak self] in
+            guard let self else { return }
+            if prepended {
+                collectionView.layoutIfNeeded()
+                collectionView.contentOffset.y += collectionView.contentSize.height - previousHeight
+            } else if !didPosition {
+                didPosition = true
+                if focus != nil { positionOnFocus(animated: false) } else { scrollToBottom(animated: false) }
+            } else if wasAtBottom {
+                scrollToBottom(animated: true)
+            }
+            alignToBottom()
+            markReadIfAtBottom()
+            loadingEarlier = false
+            loadEarlierIfAtTop()
+        }
+    }
+
+    private func positionOnFocus(animated: Bool) {
+        guard let focus, let indexPath = dataSource.indexPath(for: focus) else { return scrollToBottom(animated: animated) }
+        self.focus = nil
+        collectionView.layoutIfNeeded()
+        collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: animated)
+    }
+
+    func scrollToBottom(animated: Bool) {
+        guard collectionView.numberOfSections > 0 else { return }
+        let count = collectionView.numberOfItems(inSection: 0)
+        guard count > 0 else { return }
+        collectionView.layoutIfNeeded()
+        collectionView.scrollToItem(at: IndexPath(item: count - 1, section: 0), at: .bottom, animated: animated)
+    }
+
+    private var isNearBottom: Bool {
+        let inset = collectionView.adjustedContentInset
+        let bottom = collectionView.contentSize.height - collectionView.bounds.height + inset.bottom
+        return collectionView.contentOffset.y >= bottom - 80
+    }
+
+    private func updateBottomInset() {
+        guard composer.window != nil else { return }
+        let top = composer.convert(composer.bounds, to: view).minY
+        let strip = mentionStrip.isHidden ? 0 : mentionStrip.bounds.height + Spacing.s
+        let bottom = max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom) + strip + Spacing.s
+        guard collectionView.contentInset.bottom != bottom else { return }
+        let pinned = isNearBottom
+        collectionView.contentInset.bottom = bottom
+        collectionView.verticalScrollIndicatorInsets.bottom = bottom
+        if pinned { scrollToBottom(animated: false) }
+    }
+
+    private func markReadIfAtBottom() {
+        guard view.window != nil, isNearBottom, let last = timeline?.messages.last, (timeline?.unread ?? 0) > 0 || last.ordinal > (timeline?.state.readOrdinal ?? 0) else { return }
+        let ledgerId = ledger.id
+        Task { await AppServices.group.markRead(ledgerId: ledgerId, ordinal: last.ordinal) }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { loadEarlierIfAtTop() }
+
+    private func loadEarlierIfAtTop() {
+        guard didPosition, !loadingEarlier, collectionView.contentOffset.y < 240, let timeline else { return }
+        if timeline.messages.count >= limit {
+            loadingEarlier = true
+            limit += 200
+            observe()
+        } else if !timeline.state.historyComplete, AppServices.group.isConnected {
+            loadingEarlier = true
+            let ledgerId = ledger.id
+            Task { [weak self] in
+                try? await AppServices.group.loadEarlier(ledgerId: ledgerId)
+                try? await Task.sleep(for: .seconds(1))
+                self?.loadingEarlier = false
+            }
+        }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { markReadIfAtBottom() }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate { markReadIfAtBottom() }
+    }
+
+    private func openSettings() {
+        let settings = UIHostingController(rootView: GroupSettingsView(ledger: ledger, people: people))
+        settings.title = String(localized: "Group Settings")
+        navigationController?.pushViewController(settings, animated: true)
+    }
+
+    private func openPicture(_ index: Int, in id: EntityID) {
+        guard let row = rows[id] else { return }
+        let images: [UIImage] = row.pictures.compactMap { picture in
+            switch picture {
+            case let .local(url): UIImage(contentsOfFile: url.path)
+            case let .remote(image): GroupImageCache.shared.cached(ledgerId: row.ledgerId, sha256: image.sha256)
+            }
+        }
+        guard !images.isEmpty else { return }
+        present(ReceiptImageViewController(images: images, index: min(index, images.count - 1)), animated: true)
+    }
+
+    func toggle(_ emoji: String, on id: EntityID) {
+        guard let me = people.me, let message = timeline?.messages.first(where: { $0.id == id }) else { return }
+        let on = !(message.reactions[emoji]?.contains(me) ?? false)
+        let ledgerId = ledger.id
+        Task {
+            do {
+                try await AppServices.group.react(ledgerId: ledgerId, id: id, emoji: emoji, on: on, participantId: me)
+            } catch {
+                Toast.show(String(localized: "Couldn't react"), detail: NetworkFailure.message(error), style: .failure)
+            }
+        }
+    }
+
+    func retry(_ id: EntityID) {
+        Task { try? await AppServices.group.retry(id) }
+    }
+}

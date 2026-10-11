@@ -21,6 +21,7 @@ final class LedgerViewController: UIViewController {
     enum Item: Hashable {
         case receipt(EntityID)
         case balance
+        case groupChat
         case filterSpacer
         case filterResult
         case empty
@@ -83,6 +84,8 @@ final class LedgerViewController: UIViewController {
     var myParticipantId: EntityID?
     private(set) var participants: [Participant] = []
     var observations: [AnyDatabaseCancellable] = []
+    var groupChat: GroupChatEntry?
+    var groupChatWatch: Task<Void, Never>?
     var collectionView: UICollectionView!
     var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private(set) var isReadOnly = false
@@ -247,7 +250,10 @@ final class LedgerViewController: UIViewController {
         if !isReadOnly, presentedViewController == nil { FootprintIntro.presentIfNeeded(for: ledger, from: self) }
     }
 
-    isolated deinit { footprintWatch?.cancel() }
+    isolated deinit {
+        footprintWatch?.cancel()
+        groupChatWatch?.cancel()
+    }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -521,6 +527,9 @@ final class LedgerViewController: UIViewController {
                 content.image = MusubiIcon.uiImage(for: "doc.text.viewfinder")
                 cell.contentConfiguration = content
                 cell.accessories = [.disclosureIndicator()]
+            case .groupChat:
+                configureGroupChat(cell)
+                return
             case .balance:
                 cell.contentConfiguration = UIHostingConfiguration { headerCard }.margins(.all, 0)
                 cell.backgroundConfiguration = .clear()
@@ -619,6 +628,7 @@ final class LedgerViewController: UIViewController {
             self?.applyFilter()
         })
         observeStats()
+        observeGroupChat()
         observations.append(store.observeLedgerRows(ledgerId: ledger.id).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] rows in
             guard let self else { return }
             allRows = rows
@@ -667,7 +677,7 @@ final class LedgerViewController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         if !pastOnly {
             snapshot.appendSections([.summary])
-            snapshot.appendItems([.balance, .filterSpacer], toSection: .summary)
+            snapshot.appendItems([.balance] + (groupChat == nil ? [] : [.groupChat]) + [.filterSpacer], toSection: .summary)
         }
         let unprocessed = pastOnly ? [] : receipts.filter { $0.receipt.isUnprocessed }.map { Item.receipt($0.receipt.id) }
         if !unprocessed.isEmpty {

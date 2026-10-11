@@ -24,7 +24,7 @@ enum Toast {
 
     static func clear() { center.clear() }
 
-    private static let center = ToastCenter()
+    static let center = ToastCenter()
 }
 
 @MainActor @Observable
@@ -46,8 +46,10 @@ final class ToastModel {
         var revealed = false
         var ink: Double = 1
         var contentVisible = false
+        var notice: Toast.Notice?
 
         var duration: Duration {
+            if notice != nil { return .seconds(4) }
             if action != nil { return .seconds(8) }
             return style == .failure || detail != nil ? .seconds(4) : .milliseconds(2500)
         }
@@ -119,6 +121,16 @@ final class ToastCenter {
 
     func present(_ item: ToastModel.Item) {
         guard layout() else { return }
+        if let notice = item.notice, var front = model.items.first, let shown = front.notice, shown.key == notice.key {
+            let merged = shown.merged(with: notice)
+            front.notice = merged
+            front.message = merged.title
+            front.detail = merged.text
+            withAnimation(.snappy) { model.items[0] = front }
+            announce(front)
+            schedule(front.id)
+            return
+        }
         if let merge = item.merge, var front = model.items.first, front.merge?.key == merge.key,
            let previous = front.action, let latest = item.action {
             front.labels.append(merge.label)
@@ -162,6 +174,23 @@ final class ToastCenter {
         }
     }
 
+    func updateNotice(key: String, _ change: (inout Toast.Notice) -> Void) {
+        guard let index = model.items.firstIndex(where: { $0.notice?.key == key }) else { return }
+        withAnimation(.snappy) { change(&model.items[index].notice!) }
+    }
+
+    func tap(_ id: UUID) {
+        guard let notice = model.items.first(where: { $0.id == id })?.notice else { return setList(open: true) }
+        setList(open: false)
+        dismiss(id)
+        notice.open()
+    }
+
+    func hold(_ id: UUID, _ holding: Bool) {
+        guard !model.listOpen else { return }
+        if holding { timers.removeValue(forKey: id)?.cancel() } else { schedule(id) }
+    }
+
     func setList(open: Bool) {
         guard open != model.listOpen, !open || model.items.count > 1 else { return }
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { model.listOpen = open }
@@ -196,7 +225,9 @@ final class ToastCenter {
                 model: model,
                 onAction: { [weak self] id in self?.runAction(id) },
                 onDismiss: { [weak self] id in self?.dismiss(id) },
-                onList: { [weak self] open in self?.setList(open: open) }
+                onList: { [weak self] open in self?.setList(open: open) },
+                onTap: { [weak self] id in self?.tap(id) },
+                onHold: { [weak self] id, holding in self?.hold(id, holding) }
             )
             let controller = UIHostingController(rootView: overlay)
             controller.view.backgroundColor = .clear
@@ -282,6 +313,8 @@ private struct ToastOverlay: View {
     let onAction: (UUID) -> Void
     let onDismiss: (UUID) -> Void
     let onList: (Bool) -> Void
+    let onTap: (UUID) -> Void
+    let onHold: (UUID, Bool) -> Void
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -301,7 +334,10 @@ private struct ToastOverlay: View {
                     .position(model.center(of: item, at: index))
                     .zIndex(Double(ToastModel.depthLimit - index))
                     .transition(.asymmetric(insertion: .identity, removal: .opacity))
-                    .onTapGesture { onList(true) }
+                    .onTapGesture { onTap(item.id) }
+                    .simultaneousGesture(DragGesture(minimumDistance: 0)
+                        .onChanged { _ in onHold(item.id, true) }
+                        .onEnded { _ in onHold(item.id, false) })
                     .gesture(DragGesture(minimumDistance: 8).onEnded { value in
                         if value.translation.height < -12 { onDismiss(item.id) }
                     })
@@ -348,7 +384,15 @@ private struct ToastBody: View {
         .accessibilityHidden(!front)
     }
 
-    private var content: some View {
+    @ViewBuilder private var content: some View {
+        if let notice = item.notice {
+            NoticeContent(notice: notice)
+        } else {
+            plainContent
+        }
+    }
+
+    private var plainContent: some View {
         HStack(spacing: 11) {
             switch item.style {
             case .success:

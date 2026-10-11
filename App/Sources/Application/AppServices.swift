@@ -25,13 +25,17 @@ enum AppServices {
         let store: LedgerStore
         let sync: SyncEngine
         let chat: ChatSync
+        let group: GroupSync
         let agent: AgentRelayChannel
 
         init(store: LedgerStore) {
             self.store = store
             chat = ChatSync(store: store, client: AppServices.relay)
             Task { [chat] in await chat.onTransferRequest { await ChatHistoryTransfer.confirm($0) } }
-            sync = SyncEngine(store: store, client: AppServices.relay, chat: chat)
+            group = GroupSync(store: AppServices.groupStore, client: AppServices.relay, draftDirectory: AppServices.groupDrafts,
+                              userId: Keychain.read(account: AccountModel.userIdKey).flatMap { $0.isEmpty ? nil : $0 })
+            Task { [group] in await GroupNotices.attach(group) }
+            sync = SyncEngine(store: store, client: AppServices.relay, chat: chat, group: group)
             agent = AgentRelayChannel(engine: sync, client: AppServices.relay)
         }
     }
@@ -39,7 +43,16 @@ enum AppServices {
     static var store: LedgerStore { runtime.withLock { $0.store } }
     static var sync: SyncEngine { runtime.withLock { $0.sync } }
     static var chat: ChatSync { runtime.withLock { $0.chat } }
+    static var group: GroupSync { runtime.withLock { $0.group } }
     static var agentChannel: AgentRelayChannel { runtime.withLock { $0.agent } }
+
+    // Group messages are owned by the server, so this cache lives outside the backup dataset and is never restored.
+    static let groupStore: GroupStore = {
+        let file = dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/group.sqlite" : "group.sqlite")
+        return (try? GroupStore.onDisk(at: file)) ?? (try! GroupStore.inMemory())
+    }()
+    static let groupDrafts = dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/GroupDrafts" : "GroupDrafts")
+    static let groupImages = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "GroupImages")
 
     static func openStore() -> LedgerStore {
         let dir = dataRoot

@@ -421,7 +421,9 @@ public final class RelayClient: Sendable {
             default: throw RelayError.forbidden
             }
         case 410: throw RelayError.gone
-        case 413: throw RelayError.tooLarge
+        case 413:
+            let code = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code
+            throw code == "STORAGE_FULL" ? RelayError.rejected(413, "STORAGE_FULL") : RelayError.tooLarge
         case 400..<500: throw RelayError.rejected(http.statusCode, (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "")
         case let status: throw RelayError.server(status)
         }

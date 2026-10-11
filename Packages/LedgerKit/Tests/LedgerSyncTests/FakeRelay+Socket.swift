@@ -104,7 +104,13 @@ extension FakeRelay {
             return
         }
         switch type {
-        case "hello": hello(frame, from: socket)
+        case "hello":
+            helloFrames.append(frame)
+            hello(frame, from: socket)
+        case let group where group.hasPrefix("group."):
+            groupFrames.append(frame)
+            if group == "group.send" { groupSend(frame, from: socket) }
+        case "presence": break
         case "push" where badMessagePushes > 0 && !(frame["actions"] as? [Any] ?? []).isEmpty:
             badMessagePushes -= 1
             socket.deliver("error", ["code": "BAD_MESSAGE"])

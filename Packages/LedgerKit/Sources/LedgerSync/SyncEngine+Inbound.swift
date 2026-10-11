@@ -13,6 +13,7 @@ extension SyncEngine {
             if readyAt == nil { readyAt = timing.now() }
             for ledgerId in Array(feeds.keys) { try await fetchIfNeeded(ledgerId, more: false) }
             await drainOutbox()
+            await group?.connected()
         case .ping:
             break
         case let .ack(msgId, accepted, rejected):
@@ -39,8 +40,12 @@ extension SyncEngine {
             companionHandler?(update)
         case .agentEvent, .agentError:
             routeAgent(message)
+        case .group, .groupReset, .groupPage, .groupAck, .groupMember:
+            if let ledgerId = message.groupLedgerId { try store.markGroupShared(ledgerId: ledgerId) }
+            try await group?.receive(message)
         case let .error(code, retryAfter, msgId):
-            if let msgId { pushFailed(msgId, code) } else if code == "BAD_MESSAGE" { dropRound(code) }
+            if let msgId, msgId.hasPrefix("group-") { await group?.failed(msgId: msgId, code: code) }
+            else if let msgId { pushFailed(msgId, code) } else if code == "BAD_MESSAGE" { dropRound(code) }
             guard code == "RATE_LIMITED" else { break }
             coolDown(for: .seconds(retryAfter ?? 10))
             if msgId == nil { rehandshake() }
@@ -104,6 +109,7 @@ extension SyncEngine {
         case .removed:
             feeds[ledgerId] = nil
             if local?.state == .active { try store.setSyncState(ledgerId: ledgerId, .removed) }
+            await group?.removed(ledgerId: ledgerId)
             companionResetHandler?(ledgerId)
         case .unknown:
             feeds[ledgerId] = nil

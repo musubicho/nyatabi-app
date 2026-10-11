@@ -23,6 +23,7 @@ public actor SyncEngine {
     public let store: LedgerStore
     public let client: RelayClient
     let chat: ChatSync?
+    public nonisolated let group: GroupSync?
     let makeTransport: @Sendable () -> any SyncTransport
     let timing: SyncTiming
     public internal(set) var status: Status = .idle
@@ -77,16 +78,21 @@ public actor SyncEngine {
         companionResetHandler = handler
     }
 
-    public init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil) {
-        self.init(store: store, client: client, chat: chat, transport: { SyncSocket(client: client) }, timing: SyncTiming())
+    public init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil, group: GroupSync? = nil) {
+        self.init(store: store, client: client, chat: chat, group: group, transport: { SyncSocket(client: client) }, timing: SyncTiming())
     }
 
-    init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil, transport: @escaping @Sendable () -> any SyncTransport, timing: SyncTiming) {
+    init(store: LedgerStore, client: RelayClient, chat: ChatSync? = nil, group: GroupSync? = nil, transport: @escaping @Sendable () -> any SyncTransport, timing: SyncTiming) {
         self.store = store
         self.client = client
         self.chat = chat
+        self.group = group
         self.makeTransport = transport
         self.timing = timing
+        group?.link.withLock { $0 = { [weak self] message in
+            guard let self else { throw RelayError.offline }
+            try await self.send(message)
+        } }
         chat?.catchUp.withLock { $0 = { [weak self] in
             guard let self else { throw RelayError.offline }
             try await self.fetchChat()

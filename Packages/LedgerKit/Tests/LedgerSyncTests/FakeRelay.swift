@@ -63,6 +63,11 @@ final class FakeRelay: @unchecked Sendable {
     var agentFrames: [[String: Any]] = []
     var agentCancels: [String] = []
     var agentScripts: [([String: Any]) -> [(String, [String: Any])]] = []
+    var helloFrames: [[String: Any]] = []
+    var groupFrames: [[String: Any]] = []
+    var groupRows: [String: [[String: Any]]] = [:]
+    var refuseGroupSends: String?
+    var refuseGroupImages: (status: Int, code: String)?
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -162,6 +167,10 @@ final class FakeRelay: @unchecked Sendable {
                 members[ledger, default: [:]][principal(device)] = true
                 if joined { announce(ledger, to: principal(device)) }
                 return ok(200, ["ledgerId": ledger])
+            }
+            if method == "PUT", parts.count == 5, parts[1] == "group", parts[2] == "images" {
+                if let refusal = refuseGroupImages { return error(refusal.status, refusal.code) }
+                return (204, Data(), [:])
             }
             guard parts.count >= 3, parts[1] == "ledgers" else { return error(404, "NOT_FOUND") }
             let ledger = parts[2].lowercased()

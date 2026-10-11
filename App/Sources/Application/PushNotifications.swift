@@ -60,13 +60,21 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
-        let ledgerId = (response.notification.request.content.userInfo[CompanionShare.notificationLedgerKey] as? String).flatMap(EntityID.init)
+        let info = response.notification.request.content.userInfo
+        if info["kind"] as? String == "groupMessage", let ledgerId = (info["ledgerId"] as? String).flatMap(EntityID.init) {
+            let messageId = (info["messageId"] as? String).flatMap(EntityID.init)
+            Task { @MainActor in GroupRoute.open(ledgerId, message: messageId) }
+            return completionHandler()
+        }
+        let ledgerId = (info[CompanionShare.notificationLedgerKey] as? String).flatMap(EntityID.init)
         if let ledgerId { Task { @MainActor in CompanionRoute.open(ledgerId) } }
         completionHandler()
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        // A foreground device gets each group message over the socket and shows its own banner, so a late push must not show a second one.
+        if notification.request.content.userInfo["kind"] as? String == "groupMessage" { return completionHandler([]) }
         guard notification.request.content.userInfo["kind"] as? String == "replyReady" else { return completionHandler([.banner, .sound]) }
         Task { @MainActor in CloudCapsules.resume() }
         completionHandler([])

@@ -1,0 +1,170 @@
+import Foundation
+import LedgerDomain
+
+public struct GroupIdentity: Hashable, Sendable {
+    public var deviceId: EntityID
+    public var userId: String?
+
+    public init(deviceId: EntityID, userId: String?) {
+        self.deviceId = deviceId
+        self.userId = userId
+    }
+}
+
+public struct GroupImage: Hashable, Sendable, Codable {
+    public var sha256: String
+    public var width: Int
+    public var height: Int
+    public var deleted: Bool?
+
+    public init(sha256: String, width: Int, height: Int, deleted: Bool? = nil) {
+        self.sha256 = sha256
+        self.width = width
+        self.height = height
+        self.deleted = deleted
+    }
+
+    public var isDeleted: Bool { deleted == true }
+}
+
+public struct GroupMessage: Hashable, Sendable, Identifiable {
+    public enum Kind: String, Sendable, Codable {
+        case text, image
+    }
+
+    public var id: EntityID
+    public var ledgerId: EntityID
+    public var ordinal: Int64
+    public var seq: Int64
+    public var senderUserId: String?
+    public var senderDeviceId: EntityID
+    public var senderParticipantId: String
+    public var senderName: String
+    public var kind: Kind
+    public var body: String
+    public var mentions: [String]
+    public var replyTo: EntityID?
+    public var images: [GroupImage]
+    public var reactions: [String: [String]]
+    public var createdAt: Date
+    public var editedAt: Date?
+    public var deletedAt: Date?
+
+    public init(id: EntityID, ledgerId: EntityID, ordinal: Int64, seq: Int64, senderUserId: String?, senderDeviceId: EntityID, senderParticipantId: String,
+                senderName: String, kind: Kind, body: String, mentions: [String], replyTo: EntityID?, images: [GroupImage], reactions: [String: [String]],
+                createdAt: Date, editedAt: Date?, deletedAt: Date?) {
+        self.id = id
+        self.ledgerId = ledgerId
+        self.ordinal = ordinal
+        self.seq = seq
+        self.senderUserId = senderUserId
+        self.senderDeviceId = senderDeviceId
+        self.senderParticipantId = senderParticipantId
+        self.senderName = senderName
+        self.kind = kind
+        self.body = body
+        self.mentions = mentions
+        self.replyTo = replyTo
+        self.images = images
+        self.reactions = reactions
+        self.createdAt = createdAt
+        self.editedAt = editedAt
+        self.deletedAt = deletedAt
+    }
+
+    public var isRecalled: Bool { deletedAt != nil }
+
+    public func isMine(_ me: GroupIdentity) -> Bool {
+        senderDeviceId == me.deviceId || (senderUserId != nil && senderUserId == me.userId)
+    }
+}
+
+public struct GroupState: Hashable, Sendable {
+    public var ledgerId: EntityID
+    public var cursor: Int64
+    public var readOrdinal: Int64
+    public var unreadBase: Int64
+    public var unreadAsOf: Int64
+    public var mutedUntil: Date?
+    public var historyComplete: Bool
+
+    public init(ledgerId: EntityID, cursor: Int64 = 0, readOrdinal: Int64 = 0, unreadBase: Int64 = 0, unreadAsOf: Int64 = 0, mutedUntil: Date? = nil, historyComplete: Bool = false) {
+        self.ledgerId = ledgerId
+        self.cursor = cursor
+        self.readOrdinal = readOrdinal
+        self.unreadBase = unreadBase
+        self.unreadAsOf = unreadAsOf
+        self.mutedUntil = mutedUntil
+        self.historyComplete = historyComplete
+    }
+
+    public func isMuted(at now: Date = Date()) -> Bool { mutedUntil.map { $0 > now } ?? false }
+}
+
+public struct GroupMemberUpdate: Hashable, Sendable {
+    public var ledgerId: EntityID
+    public var readOrdinal: Int64
+    public var mutedUntil: Date?
+    public var unread: Int64
+    public var asOfOrdinal: Int64
+
+    public init(ledgerId: EntityID, readOrdinal: Int64, mutedUntil: Date?, unread: Int64, asOfOrdinal: Int64) {
+        self.ledgerId = ledgerId
+        self.readOrdinal = readOrdinal
+        self.mutedUntil = mutedUntil
+        self.unread = unread
+        self.asOfOrdinal = asOfOrdinal
+    }
+}
+
+public struct GroupDraftImage: Hashable, Sendable, Codable {
+    public var sha256: String
+    public var width: Int
+    public var height: Int
+    public var file: String
+
+    public init(sha256: String, width: Int, height: Int, file: String) {
+        self.sha256 = sha256
+        self.width = width
+        self.height = height
+        self.file = file
+    }
+}
+
+public struct GroupDraft: Hashable, Sendable, Identifiable {
+    public enum State: String, Sendable {
+        case queued, uploading, sending, failed
+    }
+
+    public var id: EntityID
+    public var ledgerId: EntityID
+    public var body: String
+    public var mentions: [String]
+    public var replyTo: EntityID?
+    public var images: [GroupDraftImage]
+    public var participantId: String
+    public var senderName: String
+    public var createdAt: Date
+    public var state: State
+    public var error: String?
+
+    public init(id: EntityID, ledgerId: EntityID, body: String, mentions: [String], replyTo: EntityID?, images: [GroupDraftImage], participantId: String,
+                senderName: String, createdAt: Date, state: State = .queued, error: String? = nil) {
+        self.id = id
+        self.ledgerId = ledgerId
+        self.body = body
+        self.mentions = mentions
+        self.replyTo = replyTo
+        self.images = images
+        self.participantId = participantId
+        self.senderName = senderName
+        self.createdAt = createdAt
+        self.state = state
+        self.error = error
+    }
+}
+
+public enum GroupApply: Hashable, Sendable {
+    case applied(inserted: [GroupMessage])
+    case gap
+}

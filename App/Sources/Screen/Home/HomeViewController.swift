@@ -58,6 +58,8 @@ final class HomeViewController: UICollectionViewController {
             .flatMap { featured in active.first { $0.id == featured.id } }
     }
     private var observation: AnyDatabaseCancellable?
+    private var groupUnread: [EntityID: Int64] = [:]
+    private var groupWatch: Task<Void, Never>?
     private var observedDay: Date?
     private var clockTimer: Timer?
     private var profileObservation: AnyDatabaseCancellable?
@@ -140,9 +142,30 @@ final class HomeViewController: UICollectionViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.significantTimeChangeNotification, object: nil)
         observeRows()
+        watchGroupChats()
         let actorId = AppServices.actorId
         profileObservation = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId) }.start(
             in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] _ in self?.refreshProfile() })
+    }
+
+    isolated deinit { groupWatch?.cancel() }
+
+    private func watchGroupChats() {
+        groupWatch = Task { [weak self] in
+            let me = await AppServices.group.me
+            do {
+                for try await summaries in AppServices.groupStore.summaries(me: me) {
+                    guard let self else { return }
+                    let unread = summaries.mapValues(\.unread)
+                    guard unread != groupUnread else { continue }
+                    groupUnread = unread
+                    guard let hero, dataSource.snapshot().indexOfItem(.hero(hero.id)) != nil else { continue }
+                    var snapshot = dataSource.snapshot()
+                    snapshot.reconfigureItems([.hero(hero.id)])
+                    await dataSource.apply(snapshot, animatingDifferences: false)
+                }
+            } catch {}
+        }
     }
 
     private func observeRows() {
@@ -334,7 +357,8 @@ final class HomeViewController: UICollectionViewController {
                     onOpen: { [weak self] in self?.openLedger(row.ledger) },
                     onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
                     onFinish: { [weak self] in self?.confirmArchive(row) },
-                    directions: { [weak self] plan in self?.directions(to: plan) })
+                    directions: { [weak self] plan in self?.directions(to: plan) },
+                    unread: groupUnread[row.id] ?? 0)
                 cell.backgroundConfiguration = .clear()
                 return
             case .tripPrompt:

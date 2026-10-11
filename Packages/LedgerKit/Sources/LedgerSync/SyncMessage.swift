@@ -6,11 +6,13 @@ public struct SyncLedgerCursor: Hashable, Sendable {
     public var id: EntityID
     public var cursor: Int64
     public var generation: String?
+    public var group: GroupCursor?
 
-    public init(id: EntityID, cursor: Int64, generation: String?) {
+    public init(id: EntityID, cursor: Int64, generation: String?, group: GroupCursor? = nil) {
         self.id = id
         self.cursor = cursor
         self.generation = generation
+        self.group = group
     }
 }
 
@@ -23,6 +25,15 @@ public enum SyncOutbound: Sendable {
     case chatAck(seq: Int64)
     case agentModel(streamId: String, delta: Bool, messages: Int, text: String)
     case agentCancel(streamId: String)
+    case groupSend(msgId: String, draft: GroupDraft)
+    case groupEdit(msgId: String, ledgerId: EntityID, id: EntityID, body: String, mentions: [String])
+    case groupRecall(msgId: String, ledgerId: EntityID, id: EntityID)
+    case groupReact(msgId: String, ledgerId: EntityID, id: EntityID, emoji: String, on: Bool, participantId: String)
+    case groupRead(ledgerId: EntityID, ordinal: Int64)
+    case groupMute(ledgerId: EntityID, until: Date?)
+    case groupFetch(ledgerId: EntityID, after: Int64)
+    case groupHistory(ledgerId: EntityID, before: Int64)
+    case presence(foreground: Bool)
 
     public var type: String {
         switch self {
@@ -34,13 +45,30 @@ public enum SyncOutbound: Sendable {
         case .chatAck: "chat.ack"
         case .agentModel: "agent.model"
         case .agentCancel: "agent.cancel"
+        case .groupSend: "group.send"
+        case .groupEdit: "group.edit"
+        case .groupRecall: "group.recall"
+        case .groupReact: "group.react"
+        case .groupRead: "group.read"
+        case .groupMute: "group.mute"
+        case .groupFetch: "group.fetch"
+        case .groupHistory: "group.history"
+        case .presence: "presence"
         }
     }
 
     public func encoded() throws -> String {
         switch self {
         case let .hello(ledgers, chatCursor):
-            let items = ledgers.map { ["id": $0.id.description, "cursor": $0.cursor, "generation": $0.generation as Any? ?? NSNull()] as [String: Any] }
+            let items = ledgers.map { ledger in
+                var item: [String: Any] = ["id": ledger.id.description, "cursor": ledger.cursor, "generation": ledger.generation as Any? ?? NSNull()]
+                if let group = ledger.group {
+                    item["groupCursor"] = group.cursor
+                    item["groupRead"] = group.read
+                    item["groupMutedUntil"] = group.mutedUntil.map(Self.timestamp) as Any? ?? NSNull()
+                }
+                return item
+            }
             return try json(["ledgers": items, "chatCursor": chatCursor])
         case let .push(msgId, restore, actions):
             var head: [String: Any] = ["type": type, "msgId": msgId]
@@ -66,10 +94,12 @@ public enum SyncOutbound: Sendable {
             return text
         case let .agentCancel(streamId):
             return try json(["streamId": streamId])
+        default:
+            return try json(groupFields)
         }
     }
 
-    private func json(_ fields: [String: Any]) throws -> String {
+    func json(_ fields: [String: Any]) throws -> String {
         String(decoding: try JSONSerialization.data(withJSONObject: fields.merging(["type": type]) { $1 }, options: [.sortedKeys]), as: UTF8.self)
     }
 }
@@ -122,6 +152,11 @@ public enum SyncInbound: Sendable {
     case error(code: String, retryAfter: Int?, msgId: String?)
     case agentEvent(streamId: String, event: Data, kind: String)
     case agentError(streamId: String, status: Int, body: Data)
+    case group(ledgerId: EntityID, prevSeq: Int64, messages: [GroupMessage], hasMore: Bool)
+    case groupReset(ledgerId: EntityID, lastSeq: Int64, messages: [GroupMessage], more: Bool)
+    case groupPage(ledgerId: EntityID, messages: [GroupMessage], more: Bool)
+    case groupAck(msgId: String, id: EntityID, seq: Int64, ordinal: Int64)
+    case groupMember(GroupMemberUpdate)
 }
 
 struct SyncFrameError: Error, Equatable {
@@ -170,13 +205,13 @@ extension SyncInbound {
             guard let code = frame["code"] as? String else { throw malformed }
             return .error(code: code, retryAfter: (frame["retryAfter"] as? NSNumber)?.intValue, msgId: frame["msgId"] as? String)
         default:
-            return nil
+            return try group(type, frame, malformed)
         }
     }
 
-    private static func entityID(_ value: Any?) -> EntityID? { (value as? String).flatMap { EntityID($0) } }
+    static func entityID(_ value: Any?) -> EntityID? { (value as? String).flatMap { EntityID($0) } }
 
-    private static func int64(_ value: Any?) -> Int64? { (value as? NSNumber)?.int64Value }
+    static func int64(_ value: Any?) -> Int64? { (value as? NSNumber)?.int64Value }
 
     private static func inboundAction(_ item: [String: Any], _ malformed: SyncFrameError) throws -> SyncInboundAction {
         guard let id = item["id"] as? String, let entity = (item["entity"] as? String).flatMap(SyncEntity.init(rawValue:)),

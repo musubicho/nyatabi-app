@@ -110,6 +110,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
             ShareImport.run(in: window?.rootViewController as? UINavigationController)
             CompanionRoute.run(in: window?.rootViewController as? UINavigationController)
+            GroupRoute.run(in: window?.rootViewController as? UINavigationController)
+            await AppServices.group.setForeground(true)
             CloudCapsules.resume()
             await BackupModel.shared.start()
             await PushNotifications.shared.refresh()
@@ -131,6 +133,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let background = BackgroundTask(name: "backup")
         Task {
             await connection?.value
+            await AppServices.group.setForeground(false)
             await BackupModel.shared.start()
             background.end()
         }

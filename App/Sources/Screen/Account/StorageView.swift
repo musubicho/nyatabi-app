@@ -21,16 +21,19 @@ enum SystemCache {
     }
 
     static func size() -> Int64 {
-        directories.reduce(0) { total, directory in
-            let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.fileSizeKey])?.compactMap { $0 as? URL } ?? []
-            return total + files.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
-        }
+        directories.reduce(0) { $0 + size(of: $1) } - size(of: AppServices.groupImages)
+    }
+
+    static func size(of directory: URL) -> Int64 {
+        let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.fileSizeKey])?.compactMap { $0 as? URL } ?? []
+        return files.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
     }
 
     static func clear() {
         URLCache.shared.removeAllCachedResponses()
         for directory in directories {
-            for item in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
+            for item in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+            where item.standardizedFileURL != AppServices.groupImages.standardizedFileURL {
                 try? FileManager.default.removeItem(at: item)
             }
         }
@@ -40,25 +43,28 @@ enum SystemCache {
 struct StorageSnapshot: Equatable {
     var usage = StorageUsage()
     var systemCache: Int64 = 0
+    var groupPhotos: Int64 = 0
 
-    var total: Int64 { usage.cloudPhotos + usage.localPhotos + usage.receiptOriginals + usage.contextCache + usage.database + systemCache }
+    var total: Int64 { usage.cloudPhotos + usage.localPhotos + usage.receiptOriginals + usage.contextCache + usage.database + systemCache + groupPhotos }
 
     static func load() async -> StorageSnapshot {
         let store = AppServices.store
         return await Task.detached(priority: .userInitiated) {
-            StorageSnapshot(usage: (try? store.storageUsage()) ?? StorageUsage(), systemCache: SystemCache.size())
+            StorageSnapshot(usage: (try? store.storageUsage()) ?? StorageUsage(), systemCache: SystemCache.size(),
+                            groupPhotos: SystemCache.size(of: AppServices.groupImages))
         }.value
     }
 }
 
 private enum CacheKind: CaseIterable, Identifiable {
-    case cloudPhotos, context, system
+    case cloudPhotos, groupPhotos, context, system
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .cloudPhotos: String(localized: "Cloud Chat Photos")
+        case .groupPhotos: String(localized: "Group Chat Photos")
         case .context: String(localized: "AI Context Cache")
         case .system: String(localized: "System Cache")
         }
@@ -67,6 +73,7 @@ private enum CacheKind: CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .cloudPhotos: String(localized: "Kept in Cloud, downloads again when opened")
+        case .groupPhotos: String(localized: "Downloads again when you open the group chat")
         case .context: String(localized: "Rebuilt with your next message")
         case .system: String(localized: "Maps and network requests")
         }
@@ -75,6 +82,7 @@ private enum CacheKind: CaseIterable, Identifiable {
     var color: Color {
         switch self {
         case .cloudPhotos: .accentColor
+        case .groupPhotos: .accentColor.opacity(0.8)
         case .context: .accentColor.opacity(0.6)
         case .system: .accentColor.opacity(0.3)
         }
@@ -83,6 +91,7 @@ private enum CacheKind: CaseIterable, Identifiable {
     func bytes(_ snapshot: StorageSnapshot) -> Int64 {
         switch self {
         case .cloudPhotos: snapshot.usage.cloudPhotos
+        case .groupPhotos: snapshot.groupPhotos
         case .context: snapshot.usage.contextCache
         case .system: snapshot.systemCache
         }
@@ -152,7 +161,7 @@ struct StorageView: View {
             .listRowBackground(Color.cardBackground)
             if let cloud = billing.status?.storage {
                 Section {
-                    Button { onOpenPhotos(.cloud) } label: {
+                    Button { onOpenPhotos(.group) } label: {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             TileRow(String(localized: "Cloud Photos"), symbol: "icloud", color: .accentColor, chevron: true) {
                                 Text("\(cloud.used.byteText) of \(cloud.limit.byteText)").monospacedDigit()
@@ -164,7 +173,7 @@ struct StorageView: View {
                 } header: {
                     Text("Cloud")
                 } footer: {
-                    Text("Your plan includes \(cloud.limit.byteText) for chat photos. When it's full, new photos can't be sent until you delete some here.")
+                    Text("Your plan includes \(cloud.limit.byteText) for photos you send to group chats. When it's full, new photos can't be sent until you delete some here.")
                 }
                 .listRowBackground(Color.cardBackground)
             }
@@ -197,7 +206,7 @@ struct StorageView: View {
 
     private var ring: some View {
         let segments: [(Int64, Color)] = [
-            (usage.cloudPhotos, CacheKind.cloudPhotos.color), (usage.contextCache, CacheKind.context.color), (snapshot.systemCache, CacheKind.system.color),
+            (usage.cloudPhotos, CacheKind.cloudPhotos.color), (snapshot.groupPhotos, CacheKind.groupPhotos.color), (usage.contextCache, CacheKind.context.color), (snapshot.systemCache, CacheKind.system.color),
             (usage.localPhotos, .kin), (usage.receiptOriginals, .kin.opacity(0.55)), (usage.database, .secondary),
         ]
         let total = max(Double(snapshot.total), 1)
@@ -255,6 +264,7 @@ struct StorageView: View {
         isClearing = true
         let kinds = picked
         let store = AppServices.store
+        if kinds.contains(.groupPhotos) { GroupImageCache.shared.clear() }
         await Task.detached(priority: .userInitiated) {
             if kinds.contains(.cloudPhotos) { try? store.clearCloudPhotoFiles() }
             if kinds.contains(.context) { try? store.clearContextCache() }

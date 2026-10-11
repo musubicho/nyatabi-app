@@ -14,8 +14,9 @@ final class ReceiptImageViewController: UIViewController, UIScrollViewDelegate {
 
     convenience init(image: UIImage) { self.init(images: [image]) }
 
-    init(images: [UIImage]) {
+    init(images: [UIImage], index: Int = 0) {
         self.images = images
+        self.index = min(max(index, 0), max(images.count - 1, 0))
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
         overrideUserInterfaceStyle = .dark

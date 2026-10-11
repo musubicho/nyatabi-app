@@ -556,6 +556,22 @@
         }
       }
     },
+    "%@ recalled a message": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がメッセージを取り消しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 撤回了一条消息"
+          }
+        }
+      }
+    },
     "%@ recognitions": {
       "localizations": {
         "ja": {
@@ -1100,6 +1116,22 @@
         }
       }
     },
+    "%@: ": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@："
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@："
+          }
+        }
+      }
+    },
     "%lld": {
       "shouldTranslate": false
     },
@@ -1429,6 +1461,22 @@
         }
       }
     },
+    "%lld new": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新着 %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条新消息"
+          }
+        }
+      }
+    },
     "%lld nights": {
       "localizations": {
         "en": {
@@ -1613,6 +1661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 张"
+          }
+        }
+      }
+    },
+    "%lld photos · ": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真 %lld 枚 · "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 张图片 · "
           }
         }
       }
@@ -2001,6 +2065,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未包含 %lld 个不可用或已移除的图片文件。"
+          }
+        }
+      }
+    },
+    "%lld unread group messages": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未読のグループメッセージ %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条未读群消息"
           }
         }
       }
@@ -6107,6 +6187,22 @@
         }
       }
     },
+    "Cloud storage is full": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドの容量がいっぱいです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端空间已满"
+          }
+        }
+      }
+    },
     "Code or name": {
       "localizations": {
         "ja": {
@@ -6753,6 +6849,22 @@
         }
       }
     },
+    "Couldn't change mute": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュートを変更できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更改静音"
+          }
+        }
+      }
+    },
     "Couldn't change the plans": {
       "localizations": {
         "ja": {
@@ -6861,6 +6973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能丢弃"
+          }
+        }
+      }
+    },
+    "Couldn't edit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法编辑"
           }
         }
       }
@@ -7091,6 +7219,22 @@
         }
       }
     },
+    "Couldn't react": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リアクションできませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法添加回应"
+          }
+        }
+      }
+    },
     "Couldn't read it": {
       "localizations": {
         "ja": {
@@ -7135,6 +7279,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "读不了分享的内容"
+          }
+        }
+      }
+    },
+    "Couldn't recall": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消せませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法撤回"
           }
         }
       }
@@ -8197,22 +8357,6 @@
         }
       }
     },
-    "Deleting removes the photo from Cloud and from this iPhone.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "削除すると、写真はクラウドとこの iPhone の両方から消えます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除后，照片会从云端和本机一起移除。"
-          }
-        }
-      }
-    },
     "Departure": {
       "localizations": {
         "ja": {
@@ -8715,6 +8859,22 @@
         }
       }
     },
+    "Downloads again when you open the group chat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットを開くと再ダウンロードされます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开群聊时会重新下载"
+          }
+        }
+      }
+    },
     "Draw On": {
       "localizations": {
         "ja": {
@@ -8983,6 +9143,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑消费"
+          }
+        }
+      }
+    },
+    "Edited": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已编辑"
+          }
+        }
+      }
+    },
+    "Editing message": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージを編集中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在编辑消息"
           }
         }
       }
@@ -9271,6 +9463,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "日常记账"
+          }
+        }
+      }
+    },
+    "Everyone on the trip will see that you recalled a message.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅のメンバー全員に、メッセージを取り消したことが表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行的人会看到你撤回了一条消息。"
           }
         }
       }
@@ -10235,6 +10443,54 @@
         }
       }
     },
+    "For 1 Day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 天"
+          }
+        }
+      }
+    },
+    "For 1 Hour": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 小时"
+          }
+        }
+      }
+    },
+    "For 8 Hours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 小时"
+          }
+        }
+      }
+    },
     "For example, Alipay charges in CNY while the receipt is in JPY.": {
       "localizations": {
         "ja": {
@@ -10539,6 +10795,29 @@
         }
       }
     },
+    "GROUP_PHOTO": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: [Photo]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：[写真]"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：[图片]"
+          }
+        }
+      }
+    },
     "Gamer": {
       "localizations": {
         "ja": {
@@ -10711,6 +10990,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "多人 / 个人 / 外币"
+          }
+        }
+      }
+    },
+    "Group Chat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群聊"
+          }
+        }
+      }
+    },
+    "Group Chat Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットの写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群聊图片"
+          }
+        }
+      }
+    },
+    "Group Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループ設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群设置"
           }
         }
       }
@@ -11877,6 +12204,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅途结束，好好收好"
+          }
+        }
+      }
+    },
+    "Keep it under %lld characters.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 文字以内にしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请控制在 %lld 字以内。"
           }
         }
       }
@@ -13216,6 +13559,22 @@
         }
       }
     },
+    "Manage Storage": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストレージを管理"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理存储空间"
+          }
+        }
+      }
+    },
     "Manage Subscription": {
       "localizations": {
         "ja": {
@@ -13654,6 +14013,54 @@
         }
       }
     },
+    "Message": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息"
+          }
+        }
+      }
+    },
+    "Message is too long": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージが長すぎます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息太长"
+          }
+        }
+      }
+    },
+    "Message recalled": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消されたメッセージ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息已撤回"
+          }
+        }
+      }
+    },
     "Missing %@ exchange rates; not included": {
       "localizations": {
         "ja": {
@@ -14019,6 +14426,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "饭团一路记下你走过的路，每笔花销都钉在花钱的地方。回家后把整趟旅行再放一遍。"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静音"
+          }
+        }
+      }
+    },
+    "Muted chats still notify you when someone mentions you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュート中でも、@ でメンションされたときは通知されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静音后，有人 @ 你时仍会通知。"
           }
         }
       }
@@ -16795,6 +17234,22 @@
         }
       }
     },
+    "Photo is too large": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真のサイズが大きすぎます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片太大"
+          }
+        }
+      }
+    },
     "Photo recognition and chat AI are counted separately. Chats run in the cloud and keep going after you leave the app.": {
       "localizations": {
         "ja": {
@@ -16875,6 +17330,22 @@
         }
       }
     },
+    "Photo · ": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真 · "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片 · "
+          }
+        }
+      }
+    },
     "Photos": {
       "localizations": {
         "ja": {
@@ -16919,6 +17390,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本机照片"
+          }
+        }
+      }
+    },
+    "Photos you sent to group chats. Deleting removes them from Cloud for everyone on the trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットに送った写真です。削除するとクラウドから消え、旅のメンバー全員から見えなくなります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你发到群聊里的图片。删除后会从云端移除，同行的人也看不到了。"
           }
         }
       }
@@ -17979,6 +18466,38 @@
         }
       }
     },
+    "Recall": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回"
+          }
+        }
+      }
+    },
+    "Recall this message?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメッセージを取り消しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回这条消息？"
+          }
+        }
+      }
+    },
     "Recap videos you make leave out the mascot badge.": {
       "localizations": {
         "ja": {
@@ -18809,6 +19328,22 @@
         }
       }
     },
+    "Removed Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除された旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除的旅行"
+          }
+        }
+      }
+    },
     "Renews monthly; cancel anytime": {
       "localizations": {
         "ja": {
@@ -19062,6 +19597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复好了"
+          }
+        }
+      }
+    },
+    "Replying to %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に返信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复 %@"
           }
         }
       }
@@ -19922,6 +20473,22 @@
         }
       }
     },
+    "Say hi to everyone on the trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅のメンバーにあいさつしよう"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和同行的人打个招呼吧"
+          }
+        }
+      }
+    },
     "Say it, and it's fixed": {
       "localizations": {
         "ja": {
@@ -20399,6 +20966,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "把聊天记录发到新设备？"
+          }
+        }
+      }
+    },
+    "Sending…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送中…"
           }
         }
       }
@@ -24709,6 +25292,22 @@
         }
       }
     },
+    "Turn Off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
     "Turn Off Cloud Sync?": {
       "localizations": {
         "ja": {
@@ -26400,6 +26999,22 @@
         }
       }
     },
+    "You recalled a message": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージを取り消しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你撤回了一条消息"
+          }
+        }
+      }
+    },
     "You signed in before, so your ledgers are in the cloud.\nThis will only take a moment.": {
       "localizations": {
         "ja": {
@@ -26492,6 +27107,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你已不在成员中"
+          }
+        }
+      }
+    },
+    "You're no longer on this trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅のメンバーではなくなりました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已不在这趟旅行里"
           }
         }
       }
@@ -26656,18 +27287,18 @@
         }
       }
     },
-    "Your plan includes %@ for chat photos. When it's full, new photos can't be sent until you delete some here.": {
+    "Your plan includes %@ for photos you send to group chats. When it's full, new photos can't be sent until you delete some here.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ご利用のプランにはチャット写真用に %@ が含まれます。いっぱいになると、ここで写真を削除するまで新しい写真を送れません。"
+            "value": "プランには、グループチャットに送る写真用に %@ が含まれます。いっぱいになると、ここで削除するまで新しい写真は送れません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的方案含 %@ 聊天照片空间。满了以后，需要在这里删除一些照片才能发送新照片。"
+            "value": "你的方案包含 %@ 空间，用于你发到群聊的图片。用满后，需要先在这里删除一些才能继续发图。"
           }
         }
       }

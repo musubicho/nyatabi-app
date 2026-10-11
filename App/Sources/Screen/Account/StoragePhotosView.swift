@@ -1,3 +1,4 @@
+import GRDB
 import LedgerDomain
 import LedgerPersistence
 import LedgerSync
@@ -5,10 +6,15 @@ import SwiftUI
 import UIKit
 
 struct StoragePhotosView: View {
-    enum Kind { case local, cloud, receipts }
+    enum Kind { case local, group, receipts }
+
+    enum Source: Hashable {
+        case stored(EntityID)
+        case group(ledgerId: EntityID, sha256: String)
+    }
 
     private struct Item: Identifiable, Hashable {
-        let id: EntityID
+        let id: Source
         let byteCount: Int64
     }
 
@@ -21,7 +27,7 @@ struct StoragePhotosView: View {
 
     let kind: Kind
     @State private var groups: [Group] = []
-    @State private var selected: Set<EntityID> = []
+    @State private var selected: Set<Source> = []
     @State private var confirmsDelete = false
     @State private var isDeleting = false
     @State private var error: String?
@@ -56,7 +62,7 @@ struct StoragePhotosView: View {
     private var note: String {
         switch kind {
         case .local: String(localized: "Only on this iPhone. Deleting can't be undone.")
-        case .cloud: String(localized: "Deleting removes the photo from Cloud and from this iPhone.")
+        case .group: String(localized: "Photos you sent to group chats. Deleting removes them from Cloud for everyone on the trip.")
         case .receipts: String(localized: "Deleting removes only the original photo. The receipt, its record and the copy read by the AI stay.")
         }
     }
@@ -77,7 +83,7 @@ struct StoragePhotosView: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: 3), spacing: Spacing.xs) {
                 ForEach(group.items) { item in
-                    StoredPhotoTile(kind: kind, id: item.id, isSelected: selected.contains(item.id)) {
+                    StoredPhotoTile(kind: kind, source: item.id, isSelected: selected.contains(item.id)) {
                         if selected.contains(item.id) { selected.remove(item.id) } else { selected.insert(item.id) }
                     }
                 }
@@ -104,32 +110,58 @@ struct StoragePhotosView: View {
     private func load() async {
         let kind = kind
         let store = AppServices.store
+        if kind == .group {
+            do {
+                groups = Self.groups(try await AppServices.relay.myGroupImages(), store: store)
+                error = nil
+            } catch {
+                self.error = NetworkFailure.message(error)
+            }
+            selected.formIntersection(groups.flatMap(\.items).map(\.id))
+            return
+        }
         groups = await Task.detached(priority: .userInitiated) {
             switch kind {
-            case .local, .cloud:
-                return ((try? store.photoGroups(source: kind == .cloud ? .cloud : .local)) ?? []).map { group in
+            case .local, .group:
+                return ((try? store.photoGroups(source: .local)) ?? []).map { group in
                     Group(id: group.id.description, title: group.ledgerName ?? String(localized: "Home Chat"),
-                          items: group.photos.map { Item(id: $0.id, byteCount: $0.byteCount) })
+                          items: group.photos.map { Item(id: .stored($0.id), byteCount: $0.byteCount) })
                 }
             case .receipts:
                 let originals = (try? store.receiptOriginals()) ?? []
                 return Dictionary(grouping: originals, by: \.ledgerName)
-                    .map { Group(id: $0.key, title: $0.key, items: $0.value.map { Item(id: $0.id, byteCount: $0.byteCount) }) }
+                    .map { Group(id: $0.key, title: $0.key, items: $0.value.map { Item(id: .stored($0.id), byteCount: $0.byteCount) }) }
                     .sorted { $0.byteCount > $1.byteCount }
             }
         }.value
         selected.formIntersection(groups.flatMap(\.items).map(\.id))
     }
 
+    private static func groups(_ images: [GroupImageUsage], store: LedgerStore) -> [Group] {
+        let names = (try? store.writer.read { db in
+            try Ledger.filter(keys: Set(images.map(\.ledgerId.description))).fetchAll(db)
+        }).map { Dictionary($0.map { ($0.id, $0.name) }, uniquingKeysWith: { $1 }) } ?? [:]
+        return Dictionary(grouping: images, by: \.ledgerId)
+            .map { ledgerId, images in
+                Group(id: ledgerId.description, title: names[ledgerId] ?? String(localized: "Removed Trip"),
+                      items: images.sorted { $0.createdAt > $1.createdAt }.map { Item(id: .group(ledgerId: $0.ledgerId, sha256: $0.sha256), byteCount: $0.byteCount) })
+            }
+            .sorted { $0.byteCount > $1.byteCount }
+    }
+
     private func delete() async {
         isDeleting = true
         defer { isDeleting = false }
-        let ids = Array(selected)
+        let stored = selected.compactMap { if case let .stored(id) = $0 { id } else { nil } }
+        let shared = selected.compactMap { if case let .group(ledgerId, sha256) = $0 { (ledgerId: ledgerId, sha256: sha256) } else { nil } }
         let store = AppServices.store
         do {
             switch kind {
-            case .local, .cloud: try store.deleteImages(ids: ids)
-            case .receipts: try store.deleteReceiptOriginals(ids: ids)
+            case .local: try store.deleteImages(ids: stored)
+            case .group:
+                try await AppServices.relay.deleteGroupImages(shared)
+                await BillingModel.shared.refresh()
+            case .receipts: try store.deleteReceiptOriginals(ids: stored)
             }
             error = nil
             selected = []
@@ -142,7 +174,7 @@ struct StoragePhotosView: View {
 
 private struct StoredPhotoTile: View {
     let kind: StoragePhotosView.Kind
-    let id: EntityID
+    let source: StoragePhotosView.Source
     let isSelected: Bool
     let toggle: () -> Void
     @State private var image: UIImage?
@@ -155,7 +187,7 @@ private struct StoredPhotoTile: View {
                     if let image {
                         Image(uiImage: image).resizable().scaledToFill()
                     } else {
-                        MusubiIcon(symbol: kind == .cloud ? "icloud" : "photo", size: 28).opacity(0.5)
+                        MusubiIcon(symbol: kind == .group ? "icloud" : "photo", size: 28).opacity(0.5)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Spacing.s, style: .continuous))
@@ -175,8 +207,13 @@ private struct StoredPhotoTile: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Photo")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .task(id: id) {
-            let kind = kind, id = id, store = AppServices.store
+        .task(id: source) {
+            let kind = kind, store = AppServices.store
+            if case let .group(ledgerId, sha256) = source {
+                image = await GroupImageCache.shared.image(ledgerId: ledgerId, sha256: sha256)?.preparingThumbnail(of: CGSize(width: 240, height: 240))
+                return
+            }
+            guard case let .stored(id) = source else { return }
             image = await Task.detached(priority: .utility) {
                 let data = kind == .receipts ? (try? store.receiptImage(id: id, original: false)) : (try? store.messageImageData(id: id)) ?? nil
                 return data.flatMap(UIImage.init(data:))?.preparingThumbnail(of: CGSize(width: 240, height: 240))
@@ -190,7 +227,7 @@ final class StoragePhotosViewController: UIHostingController<StoragePhotosView> 
         super.init(rootView: StoragePhotosView(kind: kind))
         title = switch kind {
         case .local: String(localized: "Chat Photos")
-        case .cloud: String(localized: "Cloud Photos")
+        case .group: String(localized: "Cloud Photos")
         case .receipts: String(localized: "Receipt Originals")
         }
     }

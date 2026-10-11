@@ -115,7 +115,8 @@ extension SyncEngine {
         hellos += 1
         connection = .handshaking
         status = .syncing
-        let cursors = ledgers.map { SyncLedgerCursor(id: $0.ledgerId, cursor: $0.cursor, generation: $0.generation) }
+        let cursors = ledgers.map { SyncLedgerCursor(id: $0.ledgerId, cursor: $0.cursor, generation: $0.generation, group: $0.shared ? group?.cursor(for: $0.ledgerId) : nil) }
+        await group?.handshaking()
         try await send(.hello(ledgers: cursors, chatCursor: try store.chatCursor()))
     }
 
@@ -131,6 +132,7 @@ extension SyncEngine {
                 try await connect()
             } catch RelayError.identityLost {
                 disconnect()
+                await group?.disconnected()
                 connection = .identityLost
                 status = .identityLost
                 while connection == .identityLost, !stopped, !Task.isCancelled { await pause(.seconds(3600)) }
@@ -139,6 +141,7 @@ extension SyncEngine {
                 status = .offline
             }
             disconnect()
+            await group?.disconnected()
             guard !stopped, !Task.isCancelled else { return }
             await pause(nextDelay())
         }

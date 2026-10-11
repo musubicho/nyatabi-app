@@ -1,0 +1,173 @@
+import CryptoKit
+import LedgerDomain
+import LedgerPersistence
+import LedgerSync
+import UIKit
+
+extension GroupChatViewController {
+    func configureComposer() {
+        composer.placeholder = String(localized: "Message")
+        composer.attachmentLimit = 10
+        composer.attachmentActions = composer.photoActions
+        composer.attachmentLabel = String(localized: "Add Photos")
+        composer.showsLocation = false
+        composer.onTextChange = { [weak self] text in self?.updateMentions(text) }
+        composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
+        composer.onNoticeTap = { [weak self] in
+            self?.replyTo = nil
+            if self?.editingId != nil {
+                self?.editingId = nil
+                self?.composer.clear()
+            }
+        }
+        composer.onSend = { [weak self] text in self?.send(text) }
+        composer.attachScrollEdge(to: collectionView)
+        composer.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(composer)
+        mentionStrip.axis = .horizontal
+        mentionStrip.spacing = Spacing.s
+        mentionStrip.isHidden = true
+        mentionStrip.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(mentionStrip)
+        NSLayoutConstraint.activate([
+            composer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            composer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            mentionStrip.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.l),
+            mentionStrip.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -Spacing.l),
+            mentionStrip.bottomAnchor.constraint(equalTo: composer.topAnchor, constant: -Spacing.s),
+        ])
+        updateComposerMode()
+    }
+
+    func updateComposerMode() {
+        guard isViewLoaded else { return }
+        let member = people.me != nil
+        composer.isEnabled = !isReadOnly && member
+        composer.showsAttachments = editingId == nil && !isReadOnly
+        if isReadOnly || !member {
+            composer.noticeSymbol = "person.crop.circle.badge.xmark"
+            composer.notice = String(localized: "You're no longer on this trip")
+            composer.noticeAction = nil
+        } else if editingId != nil {
+            composer.noticeSymbol = "pencil"
+            composer.notice = String(localized: "Editing message")
+            composer.noticeAction = String(localized: "Cancel")
+        } else if let replyTo, let row = rows[replyTo] {
+            composer.noticeSymbol = "arrowshape.turn.up.left"
+            composer.notice = String(localized: "Replying to \(row.sender)")
+            composer.noticeAction = String(localized: "Cancel")
+        } else {
+            composer.notice = nil
+            composer.noticeAction = nil
+        }
+    }
+
+    func startReply(to id: EntityID) {
+        editingId = nil
+        replyTo = id
+        composer.focusInput(true)
+    }
+
+    func startEditing(_ message: GroupMessage) {
+        replyTo = nil
+        editingId = message.id
+        chosenMentions = Dictionary(message.mentions.compactMap { id in people.participants[id].map { ($0.name, id) } }, uniquingKeysWith: { $1 })
+        composer.clear()
+        composer.text = message.body
+        composer.focusInput(true)
+    }
+
+    private func send(_ text: String) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard body.utf16.count <= GroupSync.bodyLimit else {
+            return Toast.show(String(localized: "Message is too long"), detail: String(localized: "Keep it under \(GroupSync.bodyLimit) characters."), style: .failure)
+        }
+        let mentions = chosenMentions.filter { body.contains("@" + $0.key) }.map(\.value).sorted()
+        let ledgerId = ledger.id
+        if let editingId {
+            guard !body.isEmpty else { return }
+            self.editingId = nil
+            composer.clear()
+            chosenMentions = [:]
+            updateMentions("")
+            Task {
+                do {
+                    try await AppServices.group.edit(ledgerId: ledgerId, id: editingId, body: body, mentions: mentions)
+                } catch {
+                    Toast.show(String(localized: "Couldn't edit"), detail: NetworkFailure.message(error), style: .failure)
+                }
+            }
+            return
+        }
+        guard let participantId = people.me else { return }
+        let jpegs = composer.agentImages.map(\.data)
+        guard !body.isEmpty || !jpegs.isEmpty else { return }
+        let senderName = people.participants[participantId]?.name ?? ""
+        let replyTo = replyTo
+        self.replyTo = nil
+        chosenMentions = [:]
+        composer.clear()
+        updateMentions("")
+        do {
+            let images = try jpegs.map { try Self.draftImage($0, ledgerId: ledgerId) }
+            Task {
+                do {
+                    try await AppServices.group.send(ledgerId: ledgerId, body: body, mentions: mentions, replyTo: replyTo, images: images,
+                                                     participantId: participantId, senderName: senderName)
+                } catch {
+                    Toast.show(String(localized: "Couldn't send"), detail: NetworkFailure.message(error), style: .failure)
+                }
+            }
+            scrollToBottom(animated: true)
+        } catch {
+            Toast.show(String(localized: "Couldn't send"), detail: NetworkFailure.message(error), style: .failure)
+        }
+    }
+
+    private static func draftImage(_ jpeg: Data, ledgerId: EntityID) throws -> GroupDraftImage {
+        let sha256 = SHA256.hash(data: jpeg).map { String(format: "%02x", $0) }.joined()
+        let size = UIImage(data: jpeg)?.size ?? .zero
+        let file = "\(sha256).jpg"
+        try FileManager.default.createDirectory(at: AppServices.groupDrafts, withIntermediateDirectories: true)
+        try jpeg.write(to: AppServices.groupDrafts.appending(path: file))
+        Task { @MainActor in GroupImageCache.shared.store(jpeg, ledgerId: ledgerId, sha256: sha256) }
+        return GroupDraftImage(sha256: sha256, width: Int(size.width), height: Int(size.height), file: file)
+    }
+
+    private func updateMentions(_ text: String) {
+        mentionStrip.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard let query = Self.mentionQuery(in: text) else {
+            mentionStrip.isHidden = true
+            return view.setNeedsLayout()
+        }
+        let candidates = people.participants.values
+            .filter { $0.id.description != people.me && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .prefix(5)
+        for participant in candidates {
+            let button = UIButton.capsule(.neutral)
+            button.configuration?.title = participant.name
+            button.addAction(UIAction { [weak self] _ in self?.choose(participant) }, for: .primaryActionTriggered)
+            mentionStrip.addArrangedSubview(button)
+        }
+        mentionStrip.isHidden = candidates.isEmpty
+        view.setNeedsLayout()
+    }
+
+    private func choose(_ participant: Participant) {
+        var text = composer.text
+        guard let at = text.lastIndex(of: "@") else { return }
+        text.replaceSubrange(at..., with: "@\(participant.name) ")
+        chosenMentions[participant.name] = participant.id.description
+        composer.text = text
+        updateMentions(text)
+    }
+
+    static func mentionQuery(in text: String) -> String? {
+        guard let at = text.lastIndex(of: "@") else { return nil }
+        if at > text.startIndex, !text[text.index(before: at)].isWhitespace { return nil }
+        let query = text[text.index(after: at)...]
+        return query.contains(where: \.isWhitespace) ? nil : String(query)
+    }
+}

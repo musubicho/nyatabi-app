@@ -28,7 +28,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
     init(composer: ChatComposerView) { self.composer = composer }
 
     var action: UIAction {
-        let full = (composer?.attachmentCount ?? 0) >= ChatComposerView.attachmentLimit
+        let full = (composer?.attachmentCount ?? 0) >= (composer?.attachmentLimit ?? 0)
         return UIAction(title: String(localized: "Choose Places"), image: MusubiIcon.uiImage(for: "mappin.and.ellipse"), attributes: full ? .disabled : []) { [weak self] _ in
             self?.pickPlaces()
         }
@@ -53,7 +53,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
 
     private func pickPlaces() {
         guard let composer, composer.isEnabled, composer.showsAttachments else { return }
-        let remaining = ChatComposerView.attachmentLimit - composer.attachmentCount
+        let remaining = composer.attachmentLimit - composer.attachmentCount
         guard remaining > 0 else { return }
         let coordinate = composer.agentPlaces.last.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
         let controller = PlaceChooserViewController(query: "", coordinate: coordinate, region: nil, startRegion: { [weak self] in await self?.initialRegion() },
@@ -355,7 +355,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
     func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnd session: UIDropSession) { composer?.showPlaceDropTarget(false) }
 
     func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
-        UIDropProposal(operation: (composer?.attachmentCount ?? 0) < ChatComposerView.attachmentLimit ? .copy : .cancel)
+        UIDropProposal(operation: (composer?.attachmentCount ?? 0) < (composer?.attachmentLimit ?? 0) ? .copy : .cancel)
     }
 
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {

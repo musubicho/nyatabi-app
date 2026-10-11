@@ -23,6 +23,20 @@ extension SyncInspector {
             return "\(delta ? "delta" : "full") · \(Self.count(messages, "message"))"
         case let .agentCancel(streamId):
             return String(streamId.prefix(8))
+        case let .groupSend(msgId, draft):
+            return [name(of: draft.ledgerId), draft.images.isEmpty ? "text" : Self.count(draft.images.count, "photo"), "msg \(msgId.suffix(8))"].joined(separator: " · ")
+        case let .groupEdit(msgId, ledgerId, _, _, _), let .groupRecall(msgId, ledgerId, _), let .groupReact(msgId, ledgerId, _, _, _, _):
+            return "\(name(of: ledgerId)) · msg \(msgId.suffix(8))"
+        case let .groupRead(ledgerId, ordinal):
+            return "\(name(of: ledgerId)) · ordinal \(ordinal)"
+        case let .groupMute(ledgerId, until):
+            return "\(name(of: ledgerId)) · \(until == nil ? "unmuted" : "muted")"
+        case let .groupFetch(ledgerId, after):
+            return "\(name(of: ledgerId)) · after \(after)"
+        case let .groupHistory(ledgerId, before):
+            return "\(name(of: ledgerId)) · before \(before)"
+        case let .presence(foreground):
+            return foreground ? "foreground" : "background"
         }
     }
 
@@ -61,6 +75,16 @@ extension SyncInspector {
         case let .agentError(streamId, status, body):
             let code = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["code"] as? String
             return ([String(streamId.prefix(8)), "\(status)", code ?? ""]).filter { !$0.isEmpty }.joined(separator: " · ")
+        case let .group(ledgerId, prevSeq, messages, hasMore):
+            return "\(name(of: ledgerId)) · after \(prevSeq) · \(Self.count(messages.count, "message"))" + (hasMore ? " · more" : "")
+        case let .groupReset(ledgerId, lastSeq, messages, _):
+            return "\(name(of: ledgerId)) · reset to \(lastSeq) · \(Self.count(messages.count, "message"))"
+        case let .groupPage(ledgerId, messages, more):
+            return "\(name(of: ledgerId)) · \(Self.count(messages.count, "message"))" + (more ? " · more" : "")
+        case let .groupAck(msgId, _, seq, _):
+            return "msg \(msgId.suffix(8)) · seq \(seq)"
+        case let .groupMember(update):
+            return "\(name(of: update.ledgerId)) · read \(update.readOrdinal) · unread \(update.unread)"
         }
     }
 
@@ -83,8 +107,11 @@ extension SyncOutbound {
         case let .register(ledgerId, _): "ledger:\(ledgerId)"
         case let .fetch(ledgerId, _, _): Self.fetchKey(ledgerId)
         case .chatFetch: "chat"
-        case .chatAck, .agentCancel: nil
+        case .chatAck, .agentCancel, .groupRead, .groupMute, .presence: nil
         case let .agentModel(streamId, _, _, _): "agent:\(streamId)"
+        case let .groupSend(msgId, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupReact(msgId, _, _, _, _, _): "ack:\(msgId)"
+        case let .groupFetch(ledgerId, _): "group:\(ledgerId)"
+        case let .groupHistory(ledgerId, _): "groupPage:\(ledgerId)"
         }
     }
 }
@@ -103,6 +130,11 @@ extension SyncInbound {
         case .error: "error"
         case .agentEvent: "agent.event"
         case .agentError: "agent.error"
+        case .group: "group"
+        case .groupReset: "group.reset"
+        case .groupPage: "group.page"
+        case .groupAck: "group.ack"
+        case .groupMember: "group.member"
         }
     }
 
@@ -115,6 +147,9 @@ extension SyncInbound {
         case let .actions(ledgerId, _, _): SyncOutbound.fetchKey(ledgerId)
         case .chat: "chat"
         case let .agentEvent(streamId, _, _), let .agentError(streamId, _, _): "agent:\(streamId)"
+        case let .groupAck(msgId, _, _, _): "ack:\(msgId)"
+        case let .group(ledgerId, _, _, _): "group:\(ledgerId)"
+        case let .groupPage(ledgerId, _, _): "groupPage:\(ledgerId)"
         default: nil
         }
     }

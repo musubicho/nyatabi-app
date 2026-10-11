@@ -15,6 +15,7 @@ final class HomeHeroView: UIView, UIContentView {
         var onSettle: () -> Void
         var onFinish: () -> Void
         var directions: (Plan) -> MapsDirections?
+        var unread: Int64 = 0
 
         func makeContentView() -> UIView & UIContentView { HomeHeroView(self) }
         func updated(for state: UIConfigurationState) -> Configuration { self }
@@ -28,6 +29,7 @@ final class HomeHeroView: UIView, UIContentView {
     private let name = UILabel()
     private let meta = UILabel()
     private let cover = UIImageView()
+    private let chatBadge = UILabel()
 
     private let ledger = UIStackView()
     private let monthTitle = UILabel()
@@ -242,8 +244,21 @@ final class HomeHeroView: UIView, UIContentView {
         cover.layer.shadowOffset = CGSize(width: 0, height: 6)
         cover.translatesAutoresizingMaskIntoConstraints = false
         addSubview(cover)
+        chatBadge.font = .systemFont(ofSize: 13, weight: .bold)
+        chatBadge.textColor = .onAccent
+        chatBadge.backgroundColor = .accent
+        chatBadge.textAlignment = .center
+        chatBadge.layer.cornerRadius = 11
+        chatBadge.layer.masksToBounds = true
+        chatBadge.translatesAutoresizingMaskIntoConstraints = false
+        chatBadge.accessibilityIdentifier = "hero-chat-badge"
+        addSubview(chatBadge)
 
         NSLayoutConstraint.activate([
+            chatBadge.topAnchor.constraint(equalTo: cover.topAnchor, constant: -2),
+            chatBadge.trailingAnchor.constraint(equalTo: cover.trailingAnchor, constant: 4),
+            chatBadge.heightAnchor.constraint(equalToConstant: 22),
+            chatBadge.widthAnchor.constraint(greaterThanOrEqualToConstant: 22),
             card.topAnchor.constraint(equalTo: topAnchor, constant: Self.coverLift),
             card.leadingAnchor.constraint(equalTo: leadingAnchor),
             card.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -272,6 +287,9 @@ final class HomeHeroView: UIView, UIContentView {
         name.text = row.ledger.name
         meta.text = Self.meta(row, returned: model.returned)
         cover.image = UIImage(named: "cover-" + LedgerCovers.cover(type: row.ledger.type, name: row.ledger.name))
+        chatBadge.isHidden = model.unread == 0
+        chatBadge.text = model.unread > 99 ? " 99+ " : " \(model.unread) "
+        chatBadge.accessibilityLabel = String(localized: "\(model.unread) unread group messages")
 
         let upcoming = row.ledger.isTrip && row.ledger.startsOn != nil && row.ledger.endsOn != nil && { if case .upcoming = model.stage { true } else { false } }()
         let mode: Mode = !row.ledger.isTrip ? .ledger : upcoming ? .upcoming : model.returned ? .back : .live
