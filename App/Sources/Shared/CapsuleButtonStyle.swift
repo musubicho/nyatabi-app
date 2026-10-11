@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-enum CapsuleKind { case primary, neutral, tint }
+enum CapsuleKind { case primary, neutral, tint, kin }
 
 struct CapsuleButtonStyle: ButtonStyle {
     var kind: CapsuleKind
@@ -108,11 +108,11 @@ private enum CapsuleLook {
     static let pressedScale: CGFloat = 0.96
 
     static func font(_ kind: CapsuleKind, small: Bool) -> Font {
-        small ? .subheadline.weight(kind == .neutral ? .medium : .semibold) : .body.weight(.semibold)
+        small ? .subheadline.weight(kind == .neutral || kind == .kin ? .medium : .semibold) : .body.weight(.semibold)
     }
 
     static func uiFont(_ kind: CapsuleKind, small: Bool) -> UIFont {
-        .preferredFont(small ? .subheadline : .body, weight: small && kind == .neutral ? .medium : .semibold)
+        .preferredFont(small ? .subheadline : .body, weight: small && (kind == .neutral || kind == .kin) ? .medium : .semibold)
     }
 
     static func text(_ kind: CapsuleKind) -> UIColor {
@@ -120,6 +120,7 @@ private enum CapsuleLook {
         case .primary: .onAccent
         case .neutral: .label
         case .tint: dynamic(light: UIColor(hex: 0xB3341D), dark: UIColor(hex: 0xFF8A6E))
+        case .kin: .iconInk
         }
     }
 
@@ -133,6 +134,9 @@ private enum CapsuleLook {
         case .tint:
             dynamic(light: UIColor(hex: 0xC23B22).withAlphaComponent(pressed ? 0.18 : 0.10),
                     dark: UIColor(hex: 0xFF7A5C).withAlphaComponent(pressed ? 0.26 : 0.16))
+        case .kin:
+            dynamic(light: UIColor(hex: 0x8A6200).withAlphaComponent(pressed ? 0.10 : 0.06),
+                    dark: UIColor(hex: 0xE0A526).withAlphaComponent(pressed ? 0.09 : 0.05))
         }
     }
 
@@ -141,6 +145,7 @@ private enum CapsuleLook {
         case .primary: dynamic(light: .white.withAlphaComponent(0.14), dark: .white.withAlphaComponent(0.16))
         case .neutral: dynamic(light: .white.withAlphaComponent(0.55), dark: .white.withAlphaComponent(0.06))
         case .tint: dynamic(light: .white.withAlphaComponent(0.45), dark: .white.withAlphaComponent(0.05))
+        case .kin: .clear
         }
     }
 

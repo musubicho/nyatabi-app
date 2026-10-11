@@ -125,15 +125,15 @@ final class LedgerViewController: UIViewController {
     private func configureNavigationMenu() {
         let ledger = self.ledger
         navigationItem.titleMenuProvider = canSwitchTripView ? { [weak self] _ in self?.tripViewMenu() } : nil
-        let invite = UIAction(title: String(localized: "Invite"), image: MusubiIcon.uiImage(for: "person.badge.plus"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+        let invite = UIAction(title: String(localized: "Invite"), musubi: "person.badge.plus", attributes: isReadOnly ? .disabled : []) { [weak self] _ in
             self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
         }
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: String(localized: "Export Excel Spreadsheet"), image: MusubiIcon.uiImage(for: "square.and.arrow.up")) { [weak self] _ in self?.exportLedger(to: .share) },
-            UIAction(title: String(localized: "Save As…"), image: MusubiIcon.uiImage(for: "folder")) { [weak self] _ in self?.exportLedger(to: .files) },
-            UIAction(title: String(localized: "Stats"), image: MusubiIcon.uiImage(for: "chart.pie")) { [weak self] _ in self?.openStats() },
+            UIAction(title: String(localized: "Export Excel Spreadsheet"), musubi: "square.and.arrow.up") { [weak self] _ in self?.exportLedger(to: .share) },
+            UIAction(title: String(localized: "Save As…"), musubi: "folder") { [weak self] _ in self?.exportLedger(to: .files) },
+            UIAction(title: String(localized: "Stats"), musubi: "chart.pie") { [weak self] _ in self?.openStats() },
         ] + (DeveloperMode.isSandbox ? [] : [invite]) + [
-            UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: MusubiIcon.uiImage(for: "gearshape"), attributes: isReadOnly ? .disabled : []) { [weak self] _ in
+            UIAction(title: ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), musubi: "gearshape", attributes: isReadOnly ? .disabled : []) { [weak self] _ in
                 self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             },
         ]))]
@@ -479,9 +479,9 @@ final class LedgerViewController: UIViewController {
         bottomBar.attachmentActions = { [weak self] in
             guard let self else { return [] }
             return [
-                UIAction(title: String(localized: "Receipt"), image: MusubiIcon.uiImage(for: "doc.viewfinder")) { [weak self] _ in self?.scanReceipt(source: .camera) },
+                UIAction(title: String(localized: "Receipt"), musubi: "doc.viewfinder") { [weak self] _ in self?.scanReceipt(source: .camera) },
             ] + bottomBar.photoActions() + [
-                UIAction(title: String(localized: "Chat History"), image: MusubiIcon.uiImage(for: "bubble.left.and.bubble.right")) { [weak self] _ in self?.openChat() },
+                UIAction(title: String(localized: "Chat History"), musubi: "bubble.left.and.bubble.right") { [weak self] _ in self?.openChat() },
             ]
         }
         bottomBar.onSend = { [weak self] text in

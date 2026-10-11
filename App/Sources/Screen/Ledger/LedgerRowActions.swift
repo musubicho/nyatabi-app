@@ -23,24 +23,24 @@ extension LedgerViewController {
         let store = AppServices.store
         let locked: UIMenuElement.Attributes = isReadOnly ? .disabled : []
         var changes: [UIMenuElement] = [
-            UIAction(title: String(localized: "Edit"), image: MusubiIcon.uiImage(for: "pencil"), attributes: locked) { [weak self] _ in self?.editExpense(id: id) },
-            UIAction(title: String(localized: "Duplicate"), image: MusubiIcon.uiImage(for: "doc.on.doc"), attributes: locked) { [weak self] _ in self?.duplicateExpense(id: id) },
+            UIAction(title: String(localized: "Edit"), musubi: "pencil", attributes: locked) { [weak self] _ in self?.editExpense(id: id) },
+            UIAction(title: String(localized: "Duplicate"), musubi: "doc.on.doc", attributes: locked) { [weak self] _ in self?.duplicateExpense(id: id) },
         ]
         if (try? store.moveTargets(expenseId: id))?.contains(where: { $0.blocked == nil }) == true {
-            changes.append(UIAction(title: String(localized: "Move to Ledger…"), image: MusubiIcon.uiImage(for: "folder"), attributes: locked) { [weak self] _ in self?.moveExpense(id: id) })
+            changes.append(UIAction(title: String(localized: "Move to Ledger…"), musubi: "folder", attributes: locked) { [weak self] _ in self?.moveExpense(id: id) })
         }
         var links: [UIMenuElement] = []
         if let placeId = rows[id]?.placeId {
-            links.append(UIAction(title: String(localized: "Show on Map"), image: MusubiIcon.uiImage(for: "map")) { [weak self] _ in self?.openMap(placeId: placeId, expenseId: id) })
+            links.append(UIAction(title: String(localized: "Show on Map"), musubi: "map") { [weak self] _ in self?.openMap(placeId: placeId, expenseId: id) })
         }
         if let receipt = try? store.expenseReceipts(expenseId: id).first {
-            links.append(UIAction(title: String(localized: "View Receipt"), image: MusubiIcon.uiImage(for: "receipt")) { [weak self] _ in self?.showReceipt(receipt) })
+            links.append(UIAction(title: String(localized: "View Receipt"), musubi: "receipt") { [weak self] _ in self?.showReceipt(receipt) })
         }
         return UIMenu(children: [
             UIMenu(options: .displayInline, children: changes),
             UIMenu(options: .displayInline, children: links),
             UIMenu(options: .displayInline, children: [
-                UIAction(title: String(localized: "Delete"), image: MusubiIcon.uiImage(for: "trash"), attributes: isReadOnly ? [.destructive, .disabled] : .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
+                UIAction(title: String(localized: "Delete"), musubi: "trash", attributes: isReadOnly ? [.destructive, .disabled] : .destructive) { [weak self] _ in self?.deleteExpense(id: id) },
             ]),
         ])
     }
@@ -129,7 +129,7 @@ extension LedgerViewController {
 
     func receiptMenu(id: EntityID) -> UIMenu {
         UIMenu(children: [
-            UIAction(title: String(localized: "Discard Receipt"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in
+            UIAction(title: String(localized: "Discard Receipt"), musubi: "trash", attributes: .destructive) { [weak self] _ in
                 self?.discardReceipt(id: id)
             },
         ])

@@ -1797,40 +1797,6 @@
         }
       }
     },
-    "%lld places selected": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld place selected"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld places selected"
-                }
-              }
-            }
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld件の場所を選択"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已选 %lld 个地点"
-          }
-        }
-      }
-    },
     "%lld plans": {
       "localizations": {
         "en": {
@@ -6054,22 +6020,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择月份"
-          }
-        }
-      }
-    },
-    "Choose Place": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所を選択"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择地点"
           }
         }
       }
@@ -12229,6 +12179,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "在账本里"
+          }
+        }
+      }
+    },
+    "In this ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本账本"
+          }
+        }
+      }
+    },
+    "In this trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次旅行"
           }
         }
       }
@@ -18863,22 +18845,6 @@
         }
       }
     },
-    "Pin a spot on the map": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地図に場所をピン"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在地图上标记位置"
-          }
-        }
-      }
-    },
     "Pin on Map": {
       "localizations": {
         "ja": {
@@ -23151,6 +23117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享…"
+          }
+        }
+      }
+    },
+    "Sheet Grabber": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シートのつまみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面板拖动条"
           }
         }
       }
@@ -27449,6 +27431,23 @@
         }
       }
     },
+    "Unlock Ledger": {
+      "extractionState": "stale",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿をロック解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁账本"
+          }
+        }
+      }
+    },
     "Unlock the ledger before continuing.": {
       "localizations": {
         "ja": {
@@ -27509,6 +27508,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "解锁后即可查看此页面。"
+          }
+        }
+      }
+    },
+    "Unlock to view this ledger.": {
+      "extractionState": "stale",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿を見るにはロックを解除してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁后即可查看此账本。"
           }
         }
       }
@@ -28970,6 +28986,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你"
+          }
+        }
+      }
+    },
+    "You can add up to %lld places.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加できる場所は %lld 件までです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多可添加 %lld 个地点。"
           }
         }
       }

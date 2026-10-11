@@ -199,18 +199,18 @@ struct JourneyPlanDetails: View {
                     .buttonStyle(.glassProminent)
             } else {
                 DirectionsMenu(directions: directions) { roundLabel("arrow.triangle.turn.up.right.diamond") }
-                    .buttonStyle(.glass).buttonBorderShape(.circle)
+                    .buttonStyle(.capsule(.kin, circle: true))
                     .accessibilityLabel("Directions")
             }
         }
         if !model.readOnly { round("Edit", symbol: "pencil") { onEdit(plan) } }
         if plan.startDate != nil, schedule == nil {
             Menu {
-                Button { onReveal(plan) } label: { Label("View in Journey", menuMusubi: "list.bullet") }
+                Button("View in Journey", menuMusubi: "list.bullet") { onReveal(plan) }
             } label: {
-                Image(systemName: "ellipsis").frame(width: 22, height: 22)
+                MusubiIcon(symbol: "ellipsis", size: 24)
             }
-            .buttonStyle(.glass).buttonBorderShape(.circle)
+            .buttonStyle(.capsule(.kin, circle: true))
             .accessibilityLabel("More actions")
         }
     }
@@ -222,7 +222,7 @@ struct JourneyPlanDetails: View {
 
     private func round(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { roundLabel(symbol) }
-            .buttonStyle(.glass).buttonBorderShape(.circle)
+            .buttonStyle(.capsule(.kin, circle: true))
             .accessibilityLabel(title)
     }
 

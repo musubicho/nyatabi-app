@@ -75,11 +75,11 @@ final class HomeViewController: UICollectionViewController {
         let brand = UIBarButtonItem(customView: mark)
         brand.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = brand
-        let newTrip = UIAction(title: String(localized: "New Trip"), image: MusubiIcon.uiImage(for: "airplane")) { [weak self] _ in self?.create(.trip) }
+        let newTrip = UIAction(title: String(localized: "New Trip"), musubi: "airplane") { [weak self] _ in self?.create(.trip) }
         newTrip.accessibilityIdentifier = "home-new-trip"
-        let newLedger = UIAction(title: String(localized: "New Ledger"), image: MusubiIcon.uiImage(for: "book.closed")) { [weak self] _ in self?.create(.ledger) }
+        let newLedger = UIAction(title: String(localized: "New Ledger"), musubi: "book.closed") { [weak self] _ in self?.create(.ledger) }
         newLedger.accessibilityIdentifier = "home-new-ledger"
-        let joinNearby = UIAction(title: String(localized: "Join a Nearby Trip or Ledger"), image: MusubiIcon.uiImage(for: "person.2.wave.2")) { [weak self] _ in
+        let joinNearby = UIAction(title: String(localized: "Join a Nearby Trip or Ledger"), musubi: "person.2.wave.2") { [weak self] _ in
             self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
         }
         joinNearby.accessibilityIdentifier = "home-join-nearby"
@@ -484,12 +484,12 @@ final class HomeViewController: UICollectionViewController {
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             guard let self else { return nil }
             var actions: [UIMenuElement] = [
-                UIAction(title: String(localized: "Add Expense"), image: MusubiIcon.uiImage(for: "square.and.pencil")) { [weak self] _ in self?.writeManually(in: row.ledger) },
-                UIAction(title: String(localized: "Mark as Done"), image: MusubiIcon.uiImage(for: "checkmark.seal")) { [weak self] _ in self?.confirmArchive(row) },
-                UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), image: MusubiIcon.uiImage(for: "gearshape")) { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) },
+                UIAction(title: String(localized: "Add Expense"), musubi: "square.and.pencil") { [weak self] _ in self?.writeManually(in: row.ledger) },
+                UIAction(title: String(localized: "Mark as Done"), musubi: "checkmark.seal") { [weak self] _ in self?.confirmArchive(row) },
+                UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), musubi: "gearshape") { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) },
             ]
             actions.append(UIMenu(options: .displayInline, children: [
-                UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
+                UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), musubi: "trash", attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
             ]))
             return UIMenu(children: actions)
         })

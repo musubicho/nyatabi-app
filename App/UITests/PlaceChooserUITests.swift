@@ -22,10 +22,10 @@ final class PlaceChooserUITests: XCTestCase {
         XCTAssertTrue(addPlace.isHittable)
         addPlace.tap()
 
-        let chooser = app.navigationBars["Choose Place"]
-        XCTAssertTrue(chooser.waitForExistence(timeout: 10))
-        XCTAssertFalse(chooser.waitForNonExistence(timeout: 3), "The first place chooser dismissed itself")
-        chooser.buttons["Close"].tap()
+        let close = app.buttons["place-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        XCTAssertFalse(close.waitForNonExistence(timeout: 3), "The first place chooser dismissed itself")
+        close.tap()
         XCTAssertTrue(addPlace.waitForExistence(timeout: 5))
         addPlace.tap()
         let name = app.textFields["place-pin-name"]

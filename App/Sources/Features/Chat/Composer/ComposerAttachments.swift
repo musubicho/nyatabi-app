@@ -36,7 +36,7 @@ final class ComposerPhotoPicker {
     var actions: [UIAction] {
         let full = (composer?.attachmentCount ?? 0) >= (composer?.attachmentLimit ?? 0)
         return [
-            UIAction(title: String(localized: "Photo"), image: MusubiIcon.uiImage(for: "photo.on.rectangle"), attributes: full ? .disabled : []) { [weak self] _ in self?.pick() },
+            UIAction(title: String(localized: "Photo"), musubi: "photo.on.rectangle", attributes: full ? .disabled : []) { [weak self] _ in self?.pick() },
         ]
     }
 

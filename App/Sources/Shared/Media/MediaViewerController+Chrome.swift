@@ -125,17 +125,17 @@ extension MediaViewerController {
     static func standardActions(image: UIImage?, sourceView: UIView) -> [UIMenuElement] {
         guard let image else { return [] }
         return [
-            UIAction(title: String(localized: "Save to Photos"), image: MusubiIcon.uiImage(for: "square.and.arrow.down")) { _ in
+            UIAction(title: String(localized: "Save to Photos"), musubi: "square.and.arrow.down") { _ in
                 UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
                 Toast.show(String(localized: "Saved to Photos"), style: .success)
             },
             shareAction(items: [image], sourceView: sourceView),
-            UIAction(title: String(localized: "Copy"), image: MusubiIcon.uiImage(for: "doc.on.doc")) { _ in UIPasteboard.general.image = image },
+            UIAction(title: String(localized: "Copy"), musubi: "doc.on.doc") { _ in UIPasteboard.general.image = image },
         ]
     }
 
     static func shareAction(items: [Any], sourceView: UIView) -> UIAction {
-        UIAction(title: String(localized: "Share…"), image: MusubiIcon.uiImage(for: "square.and.arrow.up")) { [weak sourceView] _ in
+        UIAction(title: String(localized: "Share…"), musubi: "square.and.arrow.up") { [weak sourceView] _ in
             guard let sourceView, let presenter = sourceView.window?.rootViewController?.topPresented else { return }
             let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
             activity.popoverPresentationController?.sourceView = sourceView
@@ -160,9 +160,7 @@ extension MediaViewerController {
     }
 
     private static func style(_ button: UIButton, symbol: String, label: String) {
-        button.configuration?.image = MusubiIcon.assetName(for: symbol) == nil
-            ? UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-            : MusubiIcon.glyph(for: symbol, side: 18)
+        button.configuration?.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
         button.configuration?.baseForegroundColor = .white
         button.configuration?.cornerStyle = .capsule
         button.accessibilityLabel = label

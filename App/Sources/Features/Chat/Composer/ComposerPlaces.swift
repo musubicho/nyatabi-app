@@ -29,7 +29,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
 
     var action: UIAction {
         let full = (composer?.attachmentCount ?? 0) >= (composer?.attachmentLimit ?? 0)
-        return UIAction(title: String(localized: "Choose Places"), image: MusubiIcon.uiImage(for: "mappin.and.ellipse"), attributes: full ? .disabled : []) { [weak self] _ in
+        return UIAction(title: String(localized: "Choose Places"), musubi: "mappin.and.ellipse", attributes: full ? .disabled : []) { [weak self] _ in
             self?.pickPlaces()
         }
     }
@@ -56,7 +56,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
         let remaining = composer.attachmentLimit - composer.attachmentCount
         guard remaining > 0 else { return }
         let coordinate = composer.agentPlaces.last.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-        let controller = PlaceChooserViewController(query: "", coordinate: coordinate, region: nil, startRegion: { [weak self] in await self?.initialRegion() },
+        let controller = PlaceChooserViewController(query: "", coordinate: coordinate, region: nil, ledgerId: composer.placeLedgerId?(), startRegion: { [weak self] in await self?.initialRegion() },
             search: { [weak self] in await self?.search($0) ?? [] }, onSelect: { _ in }, onCancel: { [weak self] in self?.closeSheet() },
             selectionLimit: remaining, attachedPlaces: composer.agentPlaces, onFinish: { [weak self] places in
                 guard let self else { return }
@@ -67,7 +67,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
                 }
             })
         chooser = controller
-        _ = presentSheet(UINavigationController(rootViewController: controller))
+        _ = presentSheet(controller)
     }
 
     func open(_ id: UUID) {
@@ -93,7 +93,8 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
     }
 
     private func change(_ id: UUID, place: Candidate) {
-        let controller = PlaceChooserViewController(query: "", coordinate: .init(latitude: place.latitude, longitude: place.longitude), region: nil, startRegion: nil,
+        let controller = PlaceChooserViewController(query: "", coordinate: .init(latitude: place.latitude, longitude: place.longitude), region: nil,
+            ledgerId: composer?.placeLedgerId?(), startRegion: nil,
             search: { [weak self] in await self?.search($0) ?? [] }, onSelect: { [weak self] replacement in
                 self?.closeSheet { [weak self] in
                     guard let self, let composer = self.composer else { return }
@@ -107,7 +108,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
                 }
             }, onCancel: { [weak self] in self?.closeSheet() })
         chooser = controller
-        _ = presentSheet(UINavigationController(rootViewController: controller))
+        _ = presentSheet(controller)
     }
 
     private func presentSheet(_ controller: UIViewController, detents: [UISheetPresentationController.Detent] = [.large()]) -> Bool {
@@ -258,7 +259,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
                 search: { _ in candidates }, onSelect: { finish($0) }, onCancel: { finish(nil) })
             cancelSelection = { finish(nil) }
             chooser = controller
-            if !presentSheet(UINavigationController(rootViewController: controller)) {
+            if !presentSheet(controller) {
                 cancelSelection = nil
                 finished = true
                 continuation.resume(returning: nil)

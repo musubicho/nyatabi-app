@@ -220,12 +220,12 @@ extension JourneyLegMenu {
             for option in [TravelMode.walk, .transit, .car] {
                 if let seconds = estimate?.times[option] {
                     modes.append(UIAction(title: TravelModeStyle.name(option), subtitle: TravelModeStyle.duration(seconds),
-                                          image: MusubiIcon.uiImage(for: TravelModeStyle.symbol(option)), state: option == mode ? .on : .off) { _ in
+                                          musubi: TravelModeStyle.symbol(option), state: option == mode ? .on : .off) { _ in
                         model.choose(option, for: leg)
                     })
                 } else if estimate?.noRoute.contains(option) == true {
                     modes.append(UIAction(title: TravelModeStyle.name(option), subtitle: String(localized: "No route"),
-                                          image: MusubiIcon.uiImage(for: TravelModeStyle.symbol(option)), attributes: .disabled) { _ in })
+                                          musubi: TravelModeStyle.symbol(option), attributes: .disabled) { _ in })
                 }
             }
             var notes: [String] = []
@@ -235,7 +235,7 @@ extension JourneyLegMenu {
             }
             if let instant = leg.to.instant, instant <= .now { notes.append(String(localized: "General estimate, not historical travel time")) }
             let info = notes.map { UIAction(title: $0, attributes: .disabled) { _ in } }
-            let refresh = UIAction(title: String(localized: "Refresh Estimates"), image: MusubiIcon.uiImage(for: "arrow.clockwise")) { _ in
+            let refresh = UIAction(title: String(localized: "Refresh Estimates"), musubi: "arrow.clockwise") { _ in
                 model.refresh(leg.from.date)
             }
             let navigate = leg.directions(mode).map { [UIMenu(title: String(localized: "Navigate This Leg"), options: .displayInline, children: MapsApp.actions($0))] } ?? []

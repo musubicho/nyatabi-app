@@ -59,12 +59,13 @@ struct RecapPhotoPicks: View {
             Spacer(minLength: Spacing.s)
             Menu {
                 if others > 0, let photo = stop.photo {
-                    Button { studio.skip(photo) } label: { Label("Use Another Photo", menuMusubi: "arrow.2.squarepath") }
+                    Button("Use Another Photo", menuMusubi: "arrow.2.squarepath") { studio.skip(photo) }
                 }
                 Button("Remove Photo", systemImage: "minus.circle", role: .destructive) { studio.remove(stop) }
             } label: {
-                Image(systemName: "ellipsis").frame(width: 32, height: 32)
+                MusubiIcon(symbol: "ellipsis", size: 24)
             }
+            .buttonStyle(.capsule(.kin, circle: true))
             .accessibilityLabel("Photo Options")
         }
     }

@@ -32,7 +32,7 @@ struct JourneyLegMenu: View {
                 if !estimate.isFresh() { Text("Previous estimate — refresh when online") }
             }
             if let instant = leg.to.instant, instant <= .now { Text("General estimate, not historical travel time") }
-            Button { model.refresh(leg.from.date) } label: { Label("Refresh Estimates", menuMusubi: "arrow.clockwise") }
+            Button("Refresh Estimates", menuMusubi: "arrow.clockwise") { model.refresh(leg.from.date) }
         } label: {
             HStack(spacing: compact ? 3 : 6) {
                 Group {

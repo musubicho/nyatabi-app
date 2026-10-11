@@ -68,6 +68,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         return photoPicker.actions + [placesPicker.action]
     } }
     var placeRegion: (() async -> MKCoordinateRegion?)?
+    var placeLedgerId: (() -> EntityID?)?
     var agentImages: [AgentImage] { attachments.compactMap {
         guard case .photo(_, let jpeg, _) = $0.content else { return nil }
         return AgentImage(mimeType: "image/jpeg", data: jpeg)

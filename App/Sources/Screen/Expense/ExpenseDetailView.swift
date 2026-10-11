@@ -25,11 +25,12 @@ struct ExpenseDetailView: View {
             }
         }
         // Present from the stable detail root; List sections can be recycled as the sheet opens.
-        .sheet(item: $searchRequest) { request in
+        .fullScreenCover(item: $searchRequest) { request in
             if let detail {
                 PlaceResultsSheet(
                     initialHint: request.hint,
                     initialCoordinate: detail.place.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) },
+                    ledgerId: detail.expense.ledgerId,
                     startRegion: { await PlaceSearch.destinationRegion(ledgerId: detail.expense.ledgerId, date: detail.expense.occurredAt) },
                     search: { hint in await PlaceSearch.search(hint: hint, ledgerId: detail.expense.ledgerId, occurredAt: detail.expense.occurredAt, expenseId: detail.expense.id) },
                     onSelect: { candidate in
@@ -284,8 +285,8 @@ final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> 
         navigationItem.largeTitleDisplayMode = .never
         title = String(localized: "Expense Details")
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-            UIAction(title: String(localized: "Edit"), image: MusubiIcon.uiImage(for: "pencil")) { [weak self] _ in self?.edit() },
-            UIAction(title: String(localized: "Delete"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDelete() },
+            UIAction(title: String(localized: "Edit"), musubi: "pencil") { [weak self] _ in self?.edit() },
+            UIAction(title: String(localized: "Delete"), musubi: "trash", attributes: .destructive) { [weak self] _ in self?.confirmDelete() },
         ]))
         rootView.onOpenMap = { [weak self] placeId in self?.openMap(placeId: placeId) }
         let store = AppServices.store

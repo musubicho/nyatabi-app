@@ -284,11 +284,11 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
 
     private func pictureMenu(_ entry: GroupMedia.Entry, image: UIImage?, viewer: MediaViewerController) -> [UIMenuElement] {
         var actions = MediaViewerController.standardActions(image: image, sourceView: viewer.more)
-        actions.append(UIAction(title: String(localized: "Show in Chat"), image: MusubiIcon.uiImage(for: "bubble.left.and.bubble.right")) { [weak self, weak viewer] _ in
+        actions.append(UIAction(title: String(localized: "Show in Chat"), musubi: "bubble.left.and.bubble.right") { [weak self, weak viewer] _ in
             viewer?.closeViewer { self?.focus(on: entry.messageId) }
         })
         if entry.mine, let image = entry.image {
-            let delete = UIAction(title: String(localized: "Delete Photo"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self, weak viewer] _ in
+            let delete = UIAction(title: String(localized: "Delete Photo"), musubi: "trash", attributes: .destructive) { [weak self, weak viewer] _ in
                 guard let viewer else { return }
                 self?.confirmDelete(image, from: viewer)
             }

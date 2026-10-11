@@ -25,7 +25,7 @@ final class ReceiptResultViewController: UIViewController {
     private var placeChoice: ProposalPlaceChoice?
     private var planChoice: ProposalPlanChoice?
     private lazy var discardItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
-        UIAction(title: String(localized: "Discard Receipt"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in self?.discard() },
+        UIAction(title: String(localized: "Discard Receipt"), musubi: "trash", attributes: .destructive) { [weak self] _ in self?.discard() },
     ]))
 
     private var hasOriginal: Bool {

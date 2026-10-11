@@ -126,8 +126,8 @@ struct PlanFormView: View {
                         .disabled(saving || title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            .sheet(item: $picking) { target in
-                PlaceResultsSheet(initialHint: PlaceHint(name: target == .start ? title : ""), initialCoordinate: nil,
+            .fullScreenCover(item: $picking) { target in
+                PlaceResultsSheet(initialHint: PlaceHint(name: target == .start ? title : ""), initialCoordinate: nil, ledgerId: base.ledgerId,
                                   startRegion: { await PlaceSearch.destinationRegion(ledgerId: base.ledgerId, date: start) },
                                   search: { hint in await PlaceSearch.search(hint: hint, ledgerId: base.ledgerId, occurredAt: start) }) { candidate in
                     if target == .start { place = candidate } else { endPlace = candidate }

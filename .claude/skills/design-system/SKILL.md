@@ -74,14 +74,21 @@ Two sets. Pick the set by **where the button sits**, then the variant by **what 
 | `.primary` (accent fill, `OnAccent` text) | The one action the content is asking for, at its natural width. At most one per card or screen. | Empty-state 重试 / 登录 / 切到云端, 记住它, 再试一次 |
 | `.tint` (accent 10% fill, accent text) | A single inline action that should be noticed but isn't the main ask, including undo and destructive inline actions. | Chat 重试, 撤销, 足迹条「记录」, 同行 定位, 照片 删除 |
 | `.neutral` (ink 6% fill, label text) | The dismissive or secondary choice, or one next to a `.primary`. | 不对, 忘掉它, 取消, 足迹条「停止」, 倍速 |
+| `.kin` (Kin 6% fill, dark 5%; pressed +4%; no sheen) | An icon-only action inside content, carrying a colored Musubi icon. Always `circle: true`. | 消费详情地点 路线 / ⋯, 同行 路线 |
 
 - Inline actions inside a row or card use `.controlSize(.small)`; empty-state CTAs use the default size.
 - Never stretch a capsule to full width; that is set A (see above).
 - A pair is `.neutral` on the left, `.primary` on the right, trailing.
 - Icon-only buttons pass `circle: true` (the label sets the size: a 15pt glyph gives a 28pt circle).
+- Never put a Musubi icon on a system gray fill (`tertiarySystemFill` and friends): the cool gray clashes with the warm icons. An icon-only button inside content is `.capsule(.kin, circle: true)` with the colored icon.
 - Disabled state comes from `.disabled(_:)`; don't fade the button yourself.
 
 Outside both sets: Apple / LobeHub provider buttons, form selection chips, the ledger filter bar, the black composer 登录 pill, and media transport controls other than play. Never make an inline button 44pt tall.
+
+## Icons in nav bars and menus
+
+- Navigation bar items (`UIBarButtonItem`, SwiftUI `ToolbarItem`) use SF Symbols only, never Musubi icons: they sit next to the system back button, and a hand-drawn icon there reads as a different style.
+- Menu items carry Musubi icons through the shared helpers, never a hand-picked image: UIKit `UIAction(title:musubi:attributes:)`, SwiftUI `Button(_:menuMusubi:role:)`. A non-destructive item gets the colored icon; a destructive one gets the one-color glyph, which the system tints red to match its title.
 
 ## Checklist before shipping a screen
 

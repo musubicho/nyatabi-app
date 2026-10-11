@@ -103,9 +103,9 @@ final class DoneLedgersViewController: UICollectionViewController {
         guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isMembershipReadOnly else { return nil }
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             UIMenu(children: [
-                UIAction(title: String(localized: "Reopen"), image: MusubiIcon.uiImage(for: "arrow.uturn.backward")) { [weak self] _ in self?.reopen(row) },
+                UIAction(title: String(localized: "Reopen"), musubi: "arrow.uturn.backward") { [weak self] _ in self?.reopen(row) },
                 UIMenu(options: .displayInline, children: [
-                    UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
+                    UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), musubi: "trash", attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
                 ]),
             ])
         })

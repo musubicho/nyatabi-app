@@ -85,6 +85,7 @@ struct MusubiIcon: View {
         case "bubble.left.and.bubble.right", "bubble.left.and.text.bubble.right", "bubble.left.fill": "musubi-chats"
         case "line.3.horizontal.decrease.circle": "musubi-filter"
         case "xmark.circle": "musubi-clear"
+        case "ellipsis": "musubi-more"
         case "eye.slash": "musubi-hide"
         case "text.alignleft": "musubi-note"
         case "magnifyingglass": "musubi-search"
@@ -183,12 +184,12 @@ extension Image {
 extension Label where Title == Text, Icon == Image {
     // Menu items bridge to UIMenu: a resizable SwiftUI asset image there keeps its raw size and drops the item's accessibility and tap target.
     init(_ title: LocalizedStringKey, menuMusubi symbol: String) {
-        self.init { Text(title) } icon: { Image(musubiGlyph: symbol, side: 17) }
+        self.init { Text(title) } icon: { Image(uiImage: MusubiIcon.menuImage(for: symbol) ?? UIImage()) }
     }
 
     @_disfavoredOverload
     init(_ title: some StringProtocol, menuMusubi symbol: String) {
-        self.init { Text(title) } icon: { Image(musubiGlyph: symbol, side: 17) }
+        self.init { Text(title) } icon: { Image(uiImage: MusubiIcon.menuImage(for: symbol) ?? UIImage()) }
     }
 }
 

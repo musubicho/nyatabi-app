@@ -215,7 +215,7 @@ final class JourneyMapViewController: UIViewController {
                 items.append(UIMenu(options: .displayInline, children: [action]))
             }
             if let date {
-                items.append(UIAction(title: String(localized: "Refresh Estimates"), image: MusubiIcon.uiImage(for: "arrow.clockwise")) { [weak self] _ in
+                items.append(UIAction(title: String(localized: "Refresh Estimates"), musubi: "arrow.clockwise") { [weak self] _ in
                     self?.model.refresh(date)
                 })
             }

@@ -50,17 +50,17 @@ extension GroupChatViewController {
             })
         }
         if !row.body.isEmpty {
-            actions.append(UIAction(title: String(localized: "Copy"), image: MusubiIcon.uiImage(for: "doc.on.doc")) { _ in
+            actions.append(UIAction(title: String(localized: "Copy"), musubi: "doc.on.doc") { _ in
                 UIPasteboard.general.string = row.body
             })
         }
         if row.mine, !isReadOnly, let message = timeline?.messages.first(where: { $0.id == row.id }) {
             if !message.body.isEmpty, message.createdAt > Date().addingTimeInterval(-48 * 3600) {
-                let edit = UIAction(title: String(localized: "Edit"), image: MusubiIcon.uiImage(for: "pencil")) { [weak self] _ in self?.startEditing(message) }
+                let edit = UIAction(title: String(localized: "Edit"), musubi: "pencil") { [weak self] _ in self?.startEditing(message) }
                 if !online { edit.attributes = .disabled }
                 actions.append(edit)
             }
-            let recall = UIAction(title: String(localized: "Recall"), image: MusubiIcon.uiImage(for: "arrow.uturn.backward"),
+            let recall = UIAction(title: String(localized: "Recall"), musubi: "arrow.uturn.backward",
                                   attributes: online ? .destructive : [.destructive, .disabled]) { [weak self] _ in self?.confirmRecall(row.id) }
             actions.append(recall)
         }
@@ -70,12 +70,12 @@ extension GroupChatViewController {
     private func draftMenu(_ row: GroupRow) -> UIMenu {
         var actions: [UIMenuElement] = []
         if case .failed = row.status {
-            actions.append(UIAction(title: String(localized: "Retry"), image: MusubiIcon.uiImage(for: "arrow.clockwise")) { [weak self] _ in self?.retry(row.id) })
+            actions.append(UIAction(title: String(localized: "Retry"), musubi: "arrow.clockwise") { [weak self] _ in self?.retry(row.id) })
         }
         if !row.body.isEmpty {
-            actions.append(UIAction(title: String(localized: "Copy"), image: MusubiIcon.uiImage(for: "doc.on.doc")) { _ in UIPasteboard.general.string = row.body })
+            actions.append(UIAction(title: String(localized: "Copy"), musubi: "doc.on.doc") { _ in UIPasteboard.general.string = row.body })
         }
-        actions.append(UIAction(title: String(localized: "Delete"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { _ in
+        actions.append(UIAction(title: String(localized: "Delete"), musubi: "trash", attributes: .destructive) { _ in
             Task { try? await AppServices.group.discard(row.id) }
         })
         return UIMenu(children: actions)

@@ -56,6 +56,7 @@ extension HomeViewController {
         composer.leadingChip = targetButton
         composer.attachmentActions = composer.attachmentMenuActions
         composer.attachmentLabel = String(localized: "Add Attachment")
+        composer.placeLedgerId = { [weak self] in self?.target?.ledger.id }
         composer.placeRegion = { [weak self] in
             guard let ledger = self?.target?.ledger, !LedgerAccess.shared.isLocked(ledger.id) else { return nil }
             return await PlaceSearch.destinationRegion(ledgerId: ledger.id, date: .now)
@@ -156,7 +157,7 @@ extension HomeViewController {
                 self?.updateComposer()
             })
         }
-        let newTripAction = UIAction(title: String(localized: "New Trip"), image: MusubiIcon.uiImage(for: "airplane"), state: target == nil ? .on : .off) { [weak self] _ in
+        let newTripAction = UIAction(title: String(localized: "New Trip"), musubi: "airplane", state: target == nil ? .on : .off) { [weak self] _ in
             self?.targetChoice = .newTrip
             self?.targetChosenExplicitly = true
             self?.updateComposer()

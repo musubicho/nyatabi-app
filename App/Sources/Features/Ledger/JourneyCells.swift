@@ -169,16 +169,16 @@ struct JourneyDayHeaderView: View {
             Spacer(minLength: 0)
             Text(totals.map(\.formatted).joined(separator: " · ")).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
             if let onMap {
-                Button(action: onMap) { MusubiIcon(symbol: "map", size: 22).frame(width: 32, height: 32) }
-                    .foregroundStyle(.secondary).accessibilityLabel("Open day map")
+                Button(action: onMap) { MusubiIcon(symbol: "map", size: 18) }
+                    .buttonStyle(.capsule(.kin, circle: true)).controlSize(.small)
+                    .accessibilityLabel("Open day map")
                     .accessibilityIdentifier("journey-day-map-\(date)")
             }
             if let onAdd {
                 Button(action: onAdd) {
-                    Image(systemName: "plus").font(.footnote.weight(.bold)).frame(width: 28, height: 28)
-                        .background(Color.cardBackground, in: Circle())
+                    Image(systemName: "plus").font(.footnote.weight(.bold)).foregroundStyle(Color.accentColor)
                 }
-                .foregroundStyle(Color.accentColor)
+                .buttonStyle(.capsule(.kin, circle: true)).controlSize(.small)
                 .accessibilityLabel("Add a plan on this day")
             }
         }

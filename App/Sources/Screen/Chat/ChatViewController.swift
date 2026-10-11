@@ -202,6 +202,7 @@ final class ChatViewController: UIViewController {
         composer.showsAttachments = true
         composer.attachmentActions = composer.attachmentMenuActions
         composer.attachmentLabel = String(localized: "Add Attachment")
+        composer.placeLedgerId = { [weak self] in self?.session.scope.ledger?.id }
         composer.placeRegion = { [weak self] in
             guard let ledger = self?.session.scope.ledger else { return nil }
             return await PlaceSearch.destinationRegion(ledgerId: ledger.id, date: .now)

@@ -109,10 +109,9 @@ extension LedgerViewController {
                     Spacer(minLength: 0)
                     if let add = onAdd(nil) {
                         Button(action: add) {
-                            Image(systemName: "plus").font(.footnote.weight(.bold)).frame(width: 28, height: 28)
-                                .background(Color.cardBackground, in: Circle())
+                            Image(systemName: "plus").font(.footnote.weight(.bold)).foregroundStyle(Color.accentColor)
                         }
-                        .foregroundStyle(Color.accentColor)
+                        .buttonStyle(.capsule(.kin, circle: true)).controlSize(.small)
                         .accessibilityLabel("Add a place you want to go")
                     }
                 }

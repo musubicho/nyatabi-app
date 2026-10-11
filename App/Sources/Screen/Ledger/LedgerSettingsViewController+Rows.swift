@@ -170,8 +170,9 @@ extension LedgerSettingsViewController {
     }
 
     private func guestMenu(_ participant: Participant) -> UIButton {
-        let button = UIButton(configuration: .plain())
-        button.configuration?.image = UIImage(systemName: "ellipsis")
+        let button = UIButton.capsule(.kin)
+        button.configuration?.image = MusubiIcon.uiImage(for: "ellipsis")
+        button.configuration?.contentInsets = NSDirectionalEdgeInsets(top: Spacing.xs, leading: Spacing.xs, bottom: Spacing.xs, trailing: Spacing.xs)
         button.accessibilityLabel = String(localized: "How \(participant.name) takes part")
         button.showsMenuAsPrimaryAction = true
         button.isEnabled = !content.isReadOnly

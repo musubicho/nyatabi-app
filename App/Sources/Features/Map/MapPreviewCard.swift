@@ -21,7 +21,7 @@ struct MapPreviewCard: View {
                 DirectionsMenu(directions: MapsDirections(destination: pin.place)) {
                     MusubiIcon(symbol: "arrow.triangle.turn.up.right.diamond", size: 20).frame(width: 22, height: 22)
                 }
-                .buttonStyle(.glass).buttonBorderShape(.circle)
+                .buttonStyle(.capsule(.kin, circle: true))
                 .accessibilityLabel("Directions")
             }
             if pin.expenses.count == 1, let expense = pin.expenses.first {

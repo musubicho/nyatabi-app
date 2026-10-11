@@ -230,8 +230,8 @@ final class HomeHeroView: UIView, UIContentView {
         write.addAction(UIAction { [weak self] _ in self?.onWrite() }, for: .primaryActionTriggered)
         scan.addAction(UIAction { [weak self] _ in self?.onScan(.camera) }, for: .primaryActionTriggered)
         scan.menu = UIMenu(children: [
-            UIAction(title: String(localized: "Take Photo"), image: MusubiIcon.uiImage(for: "camera")) { [weak self] _ in self?.onScan(.camera) },
-            UIAction(title: String(localized: "Photo Library"), image: MusubiIcon.uiImage(for: "photo.on.rectangle")) { [weak self] _ in self?.onScan(.library) },
+            UIAction(title: String(localized: "Take Photo"), musubi: "camera") { [weak self] _ in self?.onScan(.camera) },
+            UIAction(title: String(localized: "Photo Library"), musubi: "photo.on.rectangle") { [weak self] _ in self?.onScan(.library) },
         ])
         scan.showsMenuAsPrimaryAction = false
         primary.addAction(UIAction { [weak self] _ in self?.onPrimary() }, for: .primaryActionTriggered)
@@ -684,7 +684,7 @@ private final class UpNextRow: UIView {
     private let tile = UIImageView()
     private let when = UILabel()
     private let title = UILabel()
-    private let directionsButton = UIButton(type: .system)
+    private let directionsButton = UIButton.capsule(.kin, small: false)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -705,11 +705,8 @@ private final class UpNextRow: UIView {
         let text = UIStackView(arrangedSubviews: [when, title])
         text.axis = .vertical
         text.spacing = 2
-        directionsButton.setImage(MusubiIcon.uiImage(for: "arrow.triangle.turn.up.right.diamond.fill"), for: .normal)
-        directionsButton.tintColor = .accent
-        directionsButton.backgroundColor = .tertiarySystemFill
-        directionsButton.layer.cornerRadius = 22
-        directionsButton.clipsToBounds = true
+        directionsButton.configuration?.image = MusubiIcon.uiImage(for: "arrow.triangle.turn.up.right.diamond.fill")
+        directionsButton.configuration?.contentInsets = .zero
         directionsButton.translatesAutoresizingMaskIntoConstraints = false
         let row = UIStackView(arrangedSubviews: [plate, text, directionsButton])
         row.alignment = .center

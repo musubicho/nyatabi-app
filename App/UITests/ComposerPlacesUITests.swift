@@ -80,7 +80,7 @@ final class ComposerPlacesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["place-selected-0"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["place-done"].isEnabled)
         screenshot(app, "picker-selected-point")
-        app.buttons["Close"].tap()
+        app.buttons["place-close"].tap()
         XCTAssertFalse(app.buttons["composer.attachment.QA selected point"].exists)
         XCTAssertTrue(app.buttons["composer.attachment.QA Tokyo anchor"].exists)
         app.buttons["Add Attachment"].tap()

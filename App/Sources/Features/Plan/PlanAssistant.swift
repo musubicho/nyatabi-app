@@ -40,7 +40,7 @@ struct PlanAssistantBar: View {
     }
 
     private var actions: [UIAction] {
-        [UIAction(title: String(localized: "Choose a Screenshot"), image: MusubiIcon.uiImage(for: "photo.on.rectangle")) { _ in pickingPhoto = true }]
+        [UIAction(title: String(localized: "Choose a Screenshot"), musubi: "photo.on.rectangle") { _ in pickingPhoto = true }]
     }
 
     private func send(_ value: String, images: [AgentImage]) -> Bool {

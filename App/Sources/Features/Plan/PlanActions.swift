@@ -90,26 +90,26 @@ extension LedgerViewController {
         if plan.startTime != nil {
             sections.append(UIMenu(options: .displayInline, children: [(30, String(localized: "Push Back 30 Minutes")), (60, String(localized: "Push Back 1 Hour"))].map { minutes, title in
                 let later = plan.draft.postponed(minutes: minutes)
-                let action = UIAction(title: title, image: MusubiIcon.uiImage(for: "clock.arrow.circlepath")) { [weak self] _ in self?.update(id, later) }
+                let action = UIAction(title: title, musubi: "clock.arrow.circlepath") { [weak self] _ in self?.update(id, later) }
                 action.subtitle = later.startTime
                 return action
             }))
         }
         var schedule: [UIMenuElement] = []
         if plan.startDate != nil {
-            schedule.append(UIAction(title: String(localized: "Change Time…"), image: MusubiIcon.uiImage(for: "calendar.badge.clock")) { [weak self] _ in self?.openPlan(id) })
+            schedule.append(UIAction(title: String(localized: "Change Time…"), musubi: "calendar.badge.clock") { [weak self] _ in self?.openPlan(id) })
             schedule.append(UIMenu(title: String(localized: "Move to Another Day…"), image: MusubiIcon.uiImage(for: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
-            schedule.append(UIAction(title: String(localized: "Move Back to Want to Go"), image: MusubiIcon.uiImage(for: "star")) { [weak self] _ in self?.update(id, plan.draft.asIdea()) })
+            schedule.append(UIAction(title: String(localized: "Move Back to Want to Go"), musubi: "star") { [weak self] _ in self?.update(id, plan.draft.asIdea()) })
         } else {
             schedule.append(UIMenu(title: String(localized: "Schedule for a Day…"), image: MusubiIcon.uiImage(for: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
         }
         sections.append(UIMenu(options: .displayInline, children: schedule))
         let toggle = plan.canceledAt == nil
-            ? UIAction(title: String(localized: "Cancel This Plan"), image: MusubiIcon.uiImage(for: "xmark.circle")) { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, true) } }
-            : UIAction(title: String(localized: "Restore"), image: MusubiIcon.uiImage(for: "arrow.uturn.backward")) { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, false) } }
+            ? UIAction(title: String(localized: "Cancel This Plan"), musubi: "xmark.circle") { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, true) } }
+            : UIAction(title: String(localized: "Restore"), musubi: "arrow.uturn.backward") { [weak self] _ in self?.change(id) { try AppServices.store.setPlanCanceled(id: id, false) } }
         sections.append(UIMenu(options: .displayInline, children: [
             toggle,
-            UIAction(title: String(localized: "Delete"), image: MusubiIcon.uiImage(for: "trash"), attributes: .destructive) { _ in PlanForm.delete(plan) },
+            UIAction(title: String(localized: "Delete"), musubi: "trash", attributes: .destructive) { _ in PlanForm.delete(plan) },
         ]))
         return UIMenu(children: sections)
     }

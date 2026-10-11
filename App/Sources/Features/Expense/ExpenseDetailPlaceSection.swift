@@ -23,22 +23,17 @@ struct ExpensePlaceSection: View {
                         PlaceSummary(place: place)
                         Spacer(minLength: 0)
                         DirectionsMenu(directions: MapsDirections(destination: place)) {
-                            MusubiIcon(symbol: "arrow.triangle.turn.up.right.diamond.fill", size: 22)
-                                .frame(width: 36, height: 36)
-                                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                            MusubiIcon(symbol: "arrow.triangle.turn.up.right.diamond.fill", size: 20)
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.capsule(.kin, circle: true))
                         .accessibilityLabel("Directions Here")
                         Menu {
-                            Button { onSearch(.name(place.name)) } label: { Label("Change Place", menuMusubi: "arrow.2.squarepath") }
-                            Button(role: .destructive, action: onRemove) { Label("Remove Place", menuMusubi: "trash") }
+                            Button("Change Place", menuMusubi: "arrow.2.squarepath") { onSearch(.name(place.name)) }
+                            Button("Remove Place", menuMusubi: "trash", role: .destructive, action: onRemove)
                         } label: {
-                            Image(systemName: "ellipsis")
-                                .foregroundStyle(.primary)
-                                .frame(width: 36, height: 36)
-                                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                            MusubiIcon(symbol: "ellipsis", size: 24)
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.capsule(.kin, circle: true))
                         .accessibilityLabel("Change or Remove Place")
                         .disabled(isReadOnly)
                     }

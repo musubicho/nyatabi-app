@@ -79,7 +79,7 @@ extension LedgerViewController {
 
     func checklistMenu(_ item: TripChecklistItem) -> UIContextMenuConfiguration {
         UIContextMenuConfiguration(actionProvider: { [weak self] _ in
-            UIMenu(children: [UIAction(title: String(localized: "Not Needed"), image: MusubiIcon.uiImage(for: "eye.slash")) { _ in self?.dismissChecklistItem(item) }])
+            UIMenu(children: [UIAction(title: String(localized: "Not Needed"), musubi: "eye.slash") { _ in self?.dismissChecklistItem(item) }])
         })
     }
 

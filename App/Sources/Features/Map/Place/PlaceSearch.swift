@@ -73,6 +73,25 @@ enum PlaceSearch {
         return captured == nil ? await openStreetMap(hint) : []
     }
 
+    struct Suggestions {
+        var title: String
+        var trip: [PlaceSuggestion]
+        var recent: [Place]
+    }
+
+    @MainActor static func suggestions(ledgerId: EntityID?) -> Suggestions {
+        let locked = LedgerAccess.shared.lockedIds
+        let open = ledgerId.flatMap { locked.contains($0) ? nil : $0 }
+        return (try? AppServices.store.writer.read { db -> Suggestions in
+            let ledger = try open.flatMap { try Ledger.fetchOne(db, key: $0.description) }
+            let zone = ledger?.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
+            let trip = try ledger.map { try LedgerStore.fetchTripPlaceSuggestions(db, ledgerId: $0.id, timeZone: zone) } ?? []
+            let recent = try LedgerStore.fetchRecentPlaces(db, excluding: locked.union([ledgerId].compactMap { $0 }), limit: 5)
+            let title = ledger?.isTrip == false ? String(localized: "In this ledger") : String(localized: "In this trip")
+            return Suggestions(title: title, trip: trip, recent: recent)
+        }) ?? Suggestions(title: "", trip: [], recent: [])
+    }
+
     static func destinationRegion(ledgerId: EntityID, date: Date) async -> MKCoordinateRegion? {
         if let region = biasRegion(ledgerId: ledgerId, occurredAt: date) { return region }
         guard let area = tripContext(ledgerId: ledgerId, occurredAt: date).area else { return nil }

@@ -15,7 +15,7 @@ extension LedgerViewController {
     func tripViewMenu() -> UIMenu {
         let current = tripView
         return UIMenu(children: TripView.allCases.map { view in
-            UIAction(title: view.title, subtitle: view.subtitle, image: MusubiIcon.uiImage(for: view.symbol), state: view == current ? .on : .off) { [weak self] _ in
+            UIAction(title: view.title, subtitle: view.subtitle, musubi: view.symbol, state: view == current ? .on : .off) { [weak self] _ in
                 guard let self else { return }
                 TripView.remember(view, ledgerId: ledger.id)
                 applyFilter()

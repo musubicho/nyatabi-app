@@ -6,45 +6,11 @@ import MapKit
 import SwiftUI
 import UIKit
 
-struct PlaceResultsSheet: View {
-    var initialHint: PlaceHint
-    var initialCoordinate: CLLocationCoordinate2D?
-    var initialRegion: MKCoordinateRegion? = nil
-    var startRegion: (() async -> MKCoordinateRegion?)? = nil
-    var search: (PlaceHint) async -> [Candidate]
-    var onSelect: (Candidate) -> Void
-
-    var body: some View {
-        PlaceChooserRepresentable(initialHint: initialHint, initialCoordinate: initialCoordinate, initialRegion: initialRegion,
-                                  startRegion: startRegion, search: search, onSelect: onSelect)
-            .ignoresSafeArea()
-    }
-}
-
-private struct PlaceChooserRepresentable: UIViewControllerRepresentable {
-    var initialHint: PlaceHint
-    var initialCoordinate: CLLocationCoordinate2D?
-    var initialRegion: MKCoordinateRegion?
-    var startRegion: (() async -> MKCoordinateRegion?)?
-    var search: (PlaceHint) async -> [Candidate]
-    var onSelect: (Candidate) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    func makeUIViewController(context: Context) -> UINavigationController {
-        let query = initialHint.address?.isEmpty == false ? initialHint.address! :
-            [initialHint.name, initialHint.branch, initialHint.area].compactMap { $0 }.joined(separator: " ")
-        let chooser = PlaceChooserViewController(query: query, coordinate: initialCoordinate, region: initialRegion, startRegion: startRegion, search: search,
-                                                 onSelect: { candidate in onSelect(candidate); dismiss() }, onCancel: { dismiss() })
-        return UINavigationController(rootViewController: chooser)
-    }
-
-    func updateUIViewController(_ controller: UINavigationController, context: Context) {}
-}
-
 final class PlaceChooserViewController: UIViewController {
     private let initialQuery: String
     private let initialCoordinate: CLLocationCoordinate2D?
     private let initialRegion: MKCoordinateRegion?
+    private let ledgerId: EntityID?
     private let startRegion: (() async -> MKCoordinateRegion?)?
     private let search: (PlaceHint) async -> [Candidate]
     private let onSelect: (Candidate) -> Void
@@ -53,45 +19,47 @@ final class PlaceChooserViewController: UIViewController {
     private let attachedPlaces: [Candidate]
     private let model = PlaceChooserModel()
     private let mapView = MKMapView()
-    private let searchField = UISearchTextField()
-    private let searchBar = UIVisualEffectView(effect: UIGlassEffect())
-    private let panelBackground = UIVisualEffectView(effect: UIGlassEffect())
     private let pin = UIImageView(image: MusubiIcon.uiImage(for: "mappin"))
+    private let closeButton = UIButton(configuration: .glass())
     private let locateButton = UIButton(configuration: .glass())
+    private let drawer = PlaceDrawerView()
     private let locationManager = CLLocationManager()
-    private lazy var panel = UIHostingController(rootView: PlaceChooserPanel(
+    private lazy var panel = PlaceChooserPanelController(
         model: model,
-        onPick: { [weak self] in self?.pick($0) },
-        onPinMode: { [weak self] in self?.enterPinMode() },
         onNearby: { [weak self] in self?.chooseNearby($0) },
         onUse: { [weak self] in self?.usePin() },
-        onRemove: { [weak self] in self?.removeSelection($0) }))
+        onRemove: { [weak self] in self?.removeSelection($0) },
+        onDone: { [weak self] in self?.done() })
+    private var searchField: UISearchTextField { panel.searchField }
     private var searchTask: Task<Void, Never>?
+    private lazy var keyboardBottom = drawer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Spacing.s)
+    private lazy var frozenBottom = drawer.bottomAnchor.constraint(equalTo: view.bottomAnchor)
     private var lookupTask: Task<Void, Never>?
     private var resultAnnotations: [MKPointAnnotation] = []
     private var attachedAnnotations: [MKPointAnnotation] = []
     private var selectedAnnotations: [MKPointAnnotation] = []
-    private var doneButton: UIBarButtonItem?
     private var centersOnUser = false
     private var movingToNearby = false
+    private var finishing = false
     var visibleRegion: MKCoordinateRegion { mapView.region }
 
-    init(query: String, coordinate: CLLocationCoordinate2D?, region: MKCoordinateRegion?, startRegion: (() async -> MKCoordinateRegion?)?,
-         search: @escaping (PlaceHint) async -> [Candidate],
+    init(query: String, coordinate: CLLocationCoordinate2D?, region: MKCoordinateRegion?, ledgerId: EntityID? = nil,
+         startRegion: (() async -> MKCoordinateRegion?)?, search: @escaping (PlaceHint) async -> [Candidate],
          onSelect: @escaping (Candidate) -> Void, onCancel: @escaping () -> Void,
          selectionLimit: Int? = nil, attachedPlaces: [Candidate] = [], onFinish: (([Candidate]) -> Void)? = nil) {
         initialQuery = query
         initialCoordinate = coordinate
         initialRegion = region
+        self.ledgerId = ledgerId
         self.startRegion = startRegion
         self.search = search
         self.onSelect = onSelect
         self.onCancel = onCancel
         self.onFinish = onFinish
         self.attachedPlaces = attachedPlaces
-        model.selectionLimit = selectionLimit
+        model.selectionLimit = onFinish == nil ? nil : selectionLimit ?? 1
         super.init(nibName: nil, bundle: nil)
-        title = onFinish == nil ? String(localized: "Choose Place") : String(localized: "Choose Places")
+        modalPresentationStyle = .fullScreen
     }
 
     @available(*, unavailable)
@@ -100,23 +68,12 @@ final class PlaceChooserViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .pageBackground
-        let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.onCancel() })
-        close.accessibilityLabel = String(localized: "Close")
-        navigationItem.leftBarButtonItem = close
-        if onFinish != nil {
-            let done = UIBarButtonItem(image: UIImage(systemName: "checkmark"), primaryAction: UIAction { [weak self] _ in
-                guard let self, !model.selected.isEmpty else { return }
-                onFinish?(model.selected)
-            })
-            done.style = .prominent
-            done.isEnabled = false
-            done.accessibilityIdentifier = "place-done"
-            doneButton = done
-            navigationItem.rightBarButtonItem = done
-            mapView.selectableMapFeatures = [.pointsOfInterest]
-        }
-
+        if onFinish != nil { mapView.selectableMapFeatures = [.pointsOfInterest] }
         mapView.delegate = self
+        // MapKit registers the map for the status bar scroll edge effect and offers no switch to turn it off.
+        for interaction in mapView.interactions where NSStringFromClass(type(of: interaction)) == "_UIScrollEdgeEffectViewInteraction" {
+            mapView.removeInteraction(interaction)
+        }
         mapView.pointOfInterestFilter = onFinish == nil ? .excludingAll : .includingAll
         mapView.register(JourneyPinView.self, forAnnotationViewWithReuseIdentifier: JourneyPinView.reuseIdentifier)
         if let initialCoordinate {
@@ -130,47 +87,29 @@ final class PlaceChooserViewController: UIViewController {
             }
         }
 
-        searchField.placeholder = String(localized: "Store, address, or city")
-        searchField.text = initialQuery
-        searchField.returnKeyType = .search
-        searchField.backgroundColor = .clear
-        searchField.borderStyle = .none
-        searchField.accessibilityLabel = String(localized: "Place search keywords")
-        searchField.accessibilityIdentifier = "place-search"
-        searchField.delegate = self
-        searchField.addAction(UIAction { [weak self] _ in
-            if self?.searchField.text?.isEmpty == true { self?.enterPinMode() }
-        }, for: .editingChanged)
-        searchBar.cornerConfiguration = .capsule()
-        searchBar.contentView.addSubview(searchField)
-
         pin.layer.shadowColor = UIColor.black.cgColor
         pin.layer.shadowOpacity = 0.2
         pin.layer.shadowRadius = 2
         pin.layer.shadowOffset = CGSize(width: 0, height: 1)
         pin.isAccessibilityElement = false
 
-        locateButton.configuration?.image = MusubiIcon.glyph(for: "location.fill", side: 17)
-        locateButton.configuration?.cornerStyle = .capsule
-        locateButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
+        for (button, glyph) in [(closeButton, "xmark"), (locateButton, "location.fill")] {
+            button.configuration?.image = MusubiIcon.glyph(for: glyph, side: 17)
+            button.configuration?.cornerStyle = .capsule
+            button.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 13, leading: 13, bottom: 13, trailing: 13)
+        }
+        closeButton.tintColor = .label
+        closeButton.accessibilityLabel = String(localized: "Close")
+        closeButton.accessibilityIdentifier = "place-close"
+        closeButton.addAction(UIAction { [weak self] _ in self?.finish { [weak self] in self?.onCancel() } }, for: .primaryActionTriggered)
         locateButton.tintColor = .accent
         locateButton.accessibilityLabel = String(localized: "Show My Location")
         locateButton.addAction(UIAction { [weak self] _ in self?.locate() }, for: .primaryActionTriggered)
 
-        panelBackground.cornerConfiguration = .uniformCorners(radius: .fixed(32))
-        panelBackground.clipsToBounds = true
-        addChild(panel)
-        panel.sizingOptions = .intrinsicContentSize
-        panel.view.backgroundColor = .clear
-        panelBackground.contentView.addSubview(panel.view)
-        panel.didMove(toParent: self)
-
-        for subview in [mapView, pin, searchBar, locateButton, panelBackground] as [UIView] {
+        for subview in [mapView, pin, closeButton, locateButton, drawer] as [UIView] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(subview)
         }
-        searchField.translatesAutoresizingMaskIntoConstraints = false
-        panel.view.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             mapView.topAnchor.constraint(equalTo: view.topAnchor),
             mapView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -181,29 +120,35 @@ final class PlaceChooserViewController: UIViewController {
             pin.heightAnchor.constraint(equalToConstant: 44),
             // The pin's tip sits at y 37 of the 48 canvas, above the ground ellipse.
             pin.centerYAnchor.constraint(equalTo: mapView.centerYAnchor, constant: -44 * 13 / 48),
-            searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Spacing.s),
-            searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.l),
-            searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.l),
-            searchBar.heightAnchor.constraint(equalToConstant: 48),
-            searchField.leadingAnchor.constraint(equalTo: searchBar.contentView.leadingAnchor, constant: Spacing.m),
-            searchField.trailingAnchor.constraint(equalTo: searchBar.contentView.trailingAnchor, constant: -Spacing.m),
-            searchField.centerYAnchor.constraint(equalTo: searchBar.contentView.centerYAnchor),
-            panelBackground.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.s),
-            panelBackground.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.s),
-            panelBackground.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Spacing.s),
-            panelBackground.heightAnchor.constraint(lessThanOrEqualTo: view.heightAnchor, multiplier: 0.6),
-            panelBackground.topAnchor.constraint(greaterThanOrEqualTo: searchBar.bottomAnchor, constant: Spacing.s),
-            panel.view.topAnchor.constraint(equalTo: panelBackground.contentView.topAnchor),
-            panel.view.leadingAnchor.constraint(equalTo: panelBackground.contentView.leadingAnchor),
-            panel.view.trailingAnchor.constraint(equalTo: panelBackground.contentView.trailingAnchor),
-            panel.view.bottomAnchor.constraint(equalTo: panelBackground.contentView.bottomAnchor),
+            closeButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Spacing.s),
+            closeButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.l),
             locateButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.l),
-            locateButton.bottomAnchor.constraint(equalTo: panelBackground.topAnchor, constant: -Spacing.m),
+            locateButton.bottomAnchor.constraint(equalTo: drawer.topAnchor, constant: -Spacing.m),
+            drawer.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.s),
+            drawer.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.s),
+            keyboardBottom,
+            drawer.topAnchor.constraint(greaterThanOrEqualTo: closeButton.bottomAnchor, constant: Spacing.m),
         ])
         view.keyboardLayoutGuide.usesBottomSafeArea = false
 
-        if initialQuery.trimmingCharacters(in: .whitespaces).isEmpty { enterPinMode() } else { runSearch(initialQuery) }
+        setUpPanel()
+        loadSuggestions()
+        if initialQuery.trimmingCharacters(in: .whitespaces).isEmpty { enterPinMode() } else { searchField.text = initialQuery; runSearch(initialQuery) }
         updateSelections()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        frozenBottom.isActive = false
+        keyboardBottom.isActive = true
+    }
+
+    // The keyboard guide follows the keyboard in window space, so while the cover slides down it rises inside the view and drags the drawer off the map.
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        frozenBottom.constant = drawer.frame.maxY - view.bounds.height
+        keyboardBottom.isActive = false
+        frozenBottom.isActive = true
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -212,15 +157,83 @@ final class PlaceChooserViewController: UIViewController {
         lookupTask?.cancel()
     }
 
-    private func runSearch(_ text: String) {
+    private func setUpPanel() {
+        panel.onPick = { [weak self] in self?.pick($0) }
+        panel.onPinMode = { [weak self] in self?.searchField.text = ""; self?.searchField.resignFirstResponder(); self?.enterPinMode() }
+        panel.onCompactHeight = { [weak self] in self?.drawer.compactHeight = $0 }
+        addChild(panel)
+        panel.view.translatesAutoresizingMaskIntoConstraints = false
+        drawer.contentView.addSubview(panel.view)
+        NSLayoutConstraint.activate([
+            panel.view.topAnchor.constraint(equalTo: drawer.contentView.topAnchor),
+            panel.view.leadingAnchor.constraint(equalTo: drawer.contentView.leadingAnchor),
+            panel.view.trailingAnchor.constraint(equalTo: drawer.contentView.trailingAnchor),
+            panel.view.bottomAnchor.constraint(equalTo: drawer.contentView.bottomAnchor),
+        ])
+        panel.didMove(toParent: self)
+        drawer.scrollView = panel.scrollView
+        drawer.onDetentChange = { [weak self] detent in
+            self?.panel.glass = detent != .tall
+            self?.locateButton.isHidden = detent == .tall
+        }
+        searchField.delegate = self
+        searchField.addAction(UIAction { [weak self] _ in self?.queryChanged() }, for: .editingChanged)
+        searchField.addAction(UIAction { [weak self] _ in self?.beganEditing() }, for: .editingDidBegin)
+        searchField.addAction(UIAction { [weak self] _ in self?.endedEditing() }, for: .editingDidEnd)
+    }
+
+    private func setDetent(_ detent: PlaceDrawerView.Detent) {
+        drawer.detents = model.mode == .pin ? [.compact] : PlaceDrawerView.Detent.allCases
+        drawer.setDetent(detent, animated: view.window != nil)
+    }
+
+    private func loadSuggestions() {
+        let suggestions = PlaceSearch.suggestions(ledgerId: ledgerId)
+        model.tripTitle = suggestions.title
+        model.trip = suggestions.trip
+        model.recent = suggestions.recent
+    }
+
+    private func beganEditing() {
+        if searchField.text?.isEmpty != false {
+            searchTask?.cancel()
+            model.mode = .suggestions
+            pin.isHidden = true
+        }
+        setDetent(.tall)
+    }
+
+    private func endedEditing() {
+        guard !finishing else { return }
+        if searchField.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false { enterPinMode() }
+        else if drawer.detent == .tall { setDetent(.medium) }
+    }
+
+    private func queryChanged() {
+        let text = searchField.text ?? ""
+        searchTask?.cancel()
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            model.loading = false
+            mapView.removeAnnotations(resultAnnotations)
+            resultAnnotations = []
+            model.results = []
+            model.mode = searchField.isFirstResponder ? .suggestions : .pin
+            return
+        }
+        runSearch(text, after: .milliseconds(400))
+    }
+
+    private func runSearch(_ text: String, after delay: Duration? = nil) {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return enterPinMode() }
         searchTask?.cancel()
         lookupTask?.cancel()
-        model.mode = .searching
-        pin.isHidden = true
         searchTask = Task { [weak self] in
-            guard let self else { return }
+            if let delay { try? await Task.sleep(for: delay) }
+            guard !Task.isCancelled, let self else { return }
+            model.loading = true
+            if model.mode != .results { model.mode = .searching }
+            pin.isHidden = true
             let results = await search(PlaceHint(name: query))
             guard !Task.isCancelled else { return }
             show(results)
@@ -228,12 +241,14 @@ final class PlaceChooserViewController: UIViewController {
     }
 
     private func show(_ results: [Candidate]) {
+        model.loading = false
         model.results = results
         model.mode = results.isEmpty ? .empty : .results
+        if !searchField.isFirstResponder { setDetent(.medium) }
         mapView.removeAnnotations(resultAnnotations)
         resultAnnotations = results.map { candidate in
             let annotation = MKPointAnnotation()
-            annotation.coordinate = CLLocationCoordinate2D(latitude: candidate.latitude, longitude: candidate.longitude)
+            annotation.coordinate = candidate.coordinate
             annotation.title = candidate.name
             return annotation
         }
@@ -241,8 +256,9 @@ final class PlaceChooserViewController: UIViewController {
         guard !resultAnnotations.isEmpty else { return }
         view.layoutIfNeeded()
         let safe = mapView.safeAreaInsets
-        let padding = UIEdgeInsets(top: max(Spacing.m, searchBar.frame.maxY + Spacing.l - safe.top), left: Spacing.xl,
-                                   bottom: max(Spacing.m, view.bounds.height - panelBackground.frame.minY + Spacing.l - safe.bottom), right: Spacing.xl)
+        let covered = min(view.bounds.height - drawer.frame.minY, view.bounds.height * 0.55)
+        let padding = UIEdgeInsets(top: max(Spacing.m, closeButton.frame.maxY + Spacing.l - safe.top), left: Spacing.xl,
+                                   bottom: max(Spacing.m, covered + Spacing.l - safe.bottom), right: Spacing.xl)
         let rect = resultAnnotations.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1.coordinate), size: MKMapSize(width: 1, height: 1))) }
         let minimum = MKMapPointsPerMeterAtLatitude(resultAnnotations[0].coordinate.latitude) * 400
         mapView.setVisibleMapRect(rect.insetBy(dx: -max(rect.width * 0.1, minimum), dy: -max(rect.height * 0.1, minimum)),
@@ -253,9 +269,12 @@ final class PlaceChooserViewController: UIViewController {
         searchTask?.cancel()
         mapView.removeAnnotations(resultAnnotations)
         resultAnnotations = []
+        model.results = []
+        model.loading = false
         model.mode = .pin
         model.added = false
         pin.isHidden = false
+        setDetent(.compact)
         lookUpCenter()
     }
 
@@ -271,7 +290,7 @@ final class PlaceChooserViewController: UIViewController {
             let nearby = try? await NetworkDiagnostics.measure("maps.nearby", { try await MKLocalSearch(request: MKLocalPointsOfInterestRequest(center: center, radius: 150)).start().mapItems })
             guard !Task.isCancelled, let self else { return }
             model.address = item?.address?.fullAddress
-            if !model.nameEdited, model.chosenNearby == nil { model.name = item?.name ?? (onFinish == nil ? "" : String(localized: "Pinned spot")) }
+            if !model.nameEdited, model.chosenNearby == nil { model.name = item?.name ?? (model.multi ? String(localized: "Pinned spot") : "") }
             model.nearby = Array((nearby ?? []).compactMap(PlaceSearch.makeCandidate).prefix(6))
         }
     }
@@ -283,47 +302,39 @@ final class PlaceChooserViewController: UIViewController {
         model.nameEdited = false
         model.added = false
         movingToNearby = true
-        mapView.setCenter(CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude), animated: true)
+        mapView.setCenter(place.coordinate, animated: true)
     }
 
     private func usePin() {
-        if model.mode == .preview, let place = model.preview { return addSelection(place) }
         let name = model.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
-        if let chosen = model.chosenNearby, chosen.name == name { return use(chosen) }
+        if let chosen = model.chosenNearby, chosen.name == name { return pick(chosen) }
         let center = mapView.centerCoordinate
-        use(Candidate(name: name, address: model.address, latitude: center.latitude, longitude: center.longitude))
-    }
-
-    private func use(_ place: Candidate) {
-        if onFinish != nil { addSelection(place) } else { onSelect(place) }
+        pick(Candidate(name: name, address: model.address, latitude: center.latitude, longitude: center.longitude))
     }
 
     private func pick(_ place: Candidate) {
-        guard onFinish != nil else { return onSelect(place) }
-        lookupTask?.cancel()
-        searchField.resignFirstResponder()
-        model.preview = place
-        model.name = place.name
-        model.added = model.selected.contains { $0.representsSamePlace(as: place) }
-        model.mode = .preview
-        pin.isHidden = true
-        mapView.setCenter(CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude), animated: true)
+        guard model.multi else { return finish { [weak self] in self?.onSelect(place) } }
+        if let index = model.selected.firstIndex(where: { $0.representsSamePlace(as: place) }) { return removeSelection(index) }
+        addSelection(place)
     }
 
     private func addSelection(_ place: Candidate) {
         guard (try? MessageAttachments(places: [place])) != nil else { return }
-        guard !(attachedPlaces + model.selected).contains(where: { $0.representsSamePlace(as: place) }) else {
+        guard !attachedPlaces.contains(where: { $0.representsSamePlace(as: place) }) else {
             Toast.show(String(localized: "\(place.name) is already attached."))
             return
         }
-        guard model.selected.count < (model.selectionLimit ?? 1) else { return }
-        view.endEditing(true)
+        let limit = model.selectionLimit ?? 1
+        guard model.selected.count < limit else {
+            Toast.show(String(localized: "You can add up to \(limit) places."))
+            return
+        }
         model.selected.append(place)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         updateSelections()
-        model.added = true
         if model.mode == .pin {
+            model.added = true
             model.nameEdited = false
             pin.isHidden = true
         }
@@ -331,18 +342,30 @@ final class PlaceChooserViewController: UIViewController {
 
     private func removeSelection(_ index: Int) {
         guard model.selected.indices.contains(index) else { return }
-        let removed = model.selected.remove(at: index)
-        if model.mode == .preview, model.preview.map(removed.representsSamePlace) == true { model.added = false }
+        model.selected.remove(at: index)
+        if model.mode == .pin { model.added = false; pin.isHidden = false }
         updateSelections()
     }
 
+    private func done() {
+        guard !model.selected.isEmpty else { return }
+        let places = model.selected
+        finish { [weak self] in self?.onFinish?(places) }
+    }
+
+    private func finish(_ action: @escaping () -> Void) {
+        guard !finishing else { return }
+        finishing = true
+        searchTask?.cancel()
+        lookupTask?.cancel()
+        action()
+    }
+
     private func updateSelections() {
-        doneButton?.accessibilityLabel = String(localized: "Add \(model.selected.count) places")
-        doneButton?.isEnabled = !model.selected.isEmpty
         mapView.removeAnnotations(attachedAnnotations + selectedAnnotations)
         let annotation = { (place: Candidate) in
             let annotation = MKPointAnnotation()
-            annotation.coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+            annotation.coordinate = place.coordinate
             annotation.title = place.name
             return annotation
         }
@@ -350,7 +373,9 @@ final class PlaceChooserViewController: UIViewController {
         selectedAnnotations = model.selected.map(annotation)
         mapView.addAnnotations(attachedAnnotations + selectedAnnotations)
     }
+}
 
+extension PlaceChooserViewController {
     private func locate() {
         switch locationManager.authorizationStatus {
         case .notDetermined:
@@ -368,7 +393,7 @@ final class PlaceChooserViewController: UIViewController {
 
     private func center(on coordinate: CLLocationCoordinate2D) {
         centersOnUser = false
-        if model.mode != .pin { searchField.text = ""; enterPinMode() }
+        if model.mode != .pin { searchField.text = ""; searchField.resignFirstResponder(); enterPinMode() }
         mapView.setRegion(MKCoordinateRegion(center: coordinate, latitudinalMeters: 800, longitudinalMeters: 800), animated: true)
     }
 }
@@ -393,7 +418,7 @@ extension PlaceChooserViewController: MKMapViewDelegate {
 
     func mapView(_ mapView: MKMapView, didSelect annotation: MKAnnotation) {
         mapView.deselectAnnotation(annotation, animated: false)
-        if let feature = annotation as? MKMapFeatureAnnotation, onFinish != nil {
+        if let feature = annotation as? MKMapFeatureAnnotation, model.multi {
             lookupTask?.cancel()
             lookupTask = Task { [weak self] in
                 do {
@@ -407,8 +432,9 @@ extension PlaceChooserViewController: MKMapViewDelegate {
             }
             return
         }
-        guard let point = annotation as? MKPointAnnotation, let index = resultAnnotations.firstIndex(of: point),
-              model.results.indices.contains(index) else { return }
+        guard let point = annotation as? MKPointAnnotation else { return }
+        if let index = selectedAnnotations.firstIndex(of: point) { return removeSelection(index) }
+        guard let index = resultAnnotations.firstIndex(of: point), model.results.indices.contains(index) else { return }
         pick(model.results[index])
     }
 
