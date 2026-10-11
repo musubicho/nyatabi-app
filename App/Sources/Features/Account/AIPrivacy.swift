@@ -10,7 +10,7 @@ final class AIPrivacy {
     static let shared = AIPrivacy()
     private let recordsKey = "privacy.ai.grants"
     private let blockedCloudKey = "privacy.ai.cloudBlocked"
-    private var cloudKey: String?
+    private var cloudDisclosure: Disclosure?
     private var pending: Task<Bool, Error>?
     private weak var prompt: UIViewController?
     private var decision: CheckedContinuation<(allowed: Bool, cloudSync: Bool), Never>?
@@ -84,7 +84,7 @@ final class AIPrivacy {
             guard token == AISource.sessionToken, AISource.isCloud else { throw CancellationError() }
             Keychain.write(status.userId, account: AccountModel.userIdKey)
             let result = Disclosure(source: .cloud, account: status.userId, version: status.version, processors: status.processors, granted: status.granted && !blockedCloudAccounts.contains(status.userId))
-            cloudKey = result.granted ? result.key : nil
+            cloudDisclosure = result
             return result
         }
         if AISource.current == .lobehub {
@@ -96,12 +96,12 @@ final class AIPrivacy {
         return try localDisclosure()
     }
 
-    var isAuthorized: Bool {
-        if AISource.isCloud {
-            guard let accountId, let cloudKey else { return false }
-            return cloudKey.hasPrefix("cloud:\(accountId):")
-        }
-        return (try? localDisclosure().granted) == true
+    var isAuthorized: Bool { knownDisclosure?.granted == true }
+
+    var knownDisclosure: Disclosure? {
+        guard AISource.isCloud else { return try? localDisclosure() }
+        guard let accountId, cloudDisclosure?.account == accountId else { return nil }
+        return cloudDisclosure
     }
 
     func require() async throws {
@@ -151,7 +151,8 @@ final class AIPrivacy {
                 catch RelayError.rejected(409, _) { throw AIPrivacyError.changed }
                 guard token == AISource.sessionToken, AISource.isCloud, granted.userId == shown.account else { throw CancellationError() }
                 if granted.granted { blockedCloudAccounts.remove(shown.account) }
-                cloudKey = granted.granted ? shown.key : nil
+                cloudDisclosure = shown
+                cloudDisclosure?.granted = granted.granted
                 // Consent stands even if this fails; Settings → Privacy then shows the switch off.
                 if granted.granted, choice.cloudSync { Task { try? await AccountModel.shared.setCloudSync(true) } }
                 return granted.granted
@@ -210,7 +211,7 @@ final class AIPrivacy {
         prompt?.dismiss(animated: true)
         finishDecision(false)
         pending?.cancel()
-        cloudKey = nil
+        cloudDisclosure = nil
         for cancel in Array(cancellations.values) { cancel() }
     }
 }

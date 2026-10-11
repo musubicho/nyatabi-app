@@ -3600,18 +3600,34 @@
         }
       }
     },
-    "Allowed for %@ AI": {
+    "Allowed": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ AIに同意済み"
+            "value": "同意済み"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已同意使用%@ AI"
+            "value": "已同意"
+          }
+        }
+      }
+    },
+    "Allowed for %@ AI. Chat with the assistant and scan receipts anytime.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ AIに同意済み。アシスタントとのチャットやレシートの読み取りがいつでも使えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已同意使用%@ AI。可以随时和助手聊天、识别小票。"
           }
         }
       }

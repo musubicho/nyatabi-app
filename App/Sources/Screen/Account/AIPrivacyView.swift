@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 
 struct AIPrivacyView: View {
-    @State private var disclosure: AIPrivacy.Disclosure?
+    @State private var disclosure = AIPrivacy.shared.knownDisclosure
     @State private var message: String?
     @State private var busy = false
     @State private var confirmingSyncOff = false
@@ -16,14 +16,16 @@ struct AIPrivacyView: View {
     var onOpenMemory: () -> Void
 
     private var granted: Bool { disclosure?.granted == true }
+    private var showsGranted: Bool { disclosure == nil || granted }
+    private static let placeholderProcessor = AIProcessor(kind: "model", name: "Processor", host: "example.com")
 
     var body: some View {
         Form {
-            if let disclosure { status(disclosure) }
+            status
             Section {
                 TileRow(String(localized: "Messages & Photos"), subtitle: String(localized: "What you type and attach, plus related chat history"), symbol: "photo", color: .secondary)
                 TileRow(String(localized: "Ledger Details"), subtitle: String(localized: "Amounts, people and itinerary"), symbol: "book.closed", color: .secondary)
-                Button { openURL(URL(string: UIApplication.openSettingsURLString)!) } label: {
+                Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
                     TileRow(String(localized: "Location"), subtitle: String(localized: "Only when you turn it on or allow once"), symbol: "mappin", color: .secondary, chevron: true) {
                         Text(locationTitle)
                     }
@@ -36,24 +38,23 @@ struct AIPrivacyView: View {
                     .accessibilityIdentifier("privacy-memories")
                 }
             } header: {
-                if disclosure == nil || granted { Text("What AI Receives") } else { Text("If You Allow AI, It Receives") }
+                if showsGranted { Text("What AI Receives") } else { Text("If You Allow AI, It Receives") }
             } footer: {
                 if granted { Text("Sent only when you use AI. Data already sent isn't recalled if you withdraw.") }
             }
             .listRowBackground(Color.cardBackground)
-            if let disclosure {
-                Section {
-                    ForEach(disclosure.processors) { processor in
-                        TileRow(processor.name, subtitle: processor.name == processor.host ? Self.kindTitle(processor.kind) : "\(Self.kindTitle(processor.kind)) · \(processor.host)",
-                                symbol: processor.kind == "memory" ? "bookmark" : "cpu", color: .secondary)
-                    }
-                } header: {
-                    if granted { Text("Processed By") } else { Text("Would Be Processed By") }
-                } footer: {
-                    if !granted { Text("Nothing is sent until you allow AI.") }
+            Section {
+                ForEach(disclosure?.processors ?? [Self.placeholderProcessor]) { processor in
+                    TileRow(processor.name, subtitle: processor.name == processor.host ? Self.kindTitle(processor.kind) : "\(Self.kindTitle(processor.kind)) · \(processor.host)",
+                            symbol: processor.kind == "memory" ? "bookmark" : "cpu", color: .secondary)
                 }
-                .listRowBackground(Color.cardBackground)
+                .redacted(reason: disclosure == nil ? .placeholder : [])
+            } header: {
+                if showsGranted { Text("Processed By") } else { Text("Would Be Processed By") }
+            } footer: {
+                if !showsGranted { Text("Nothing is sent until you allow AI.") }
             }
+            .listRowBackground(Color.cardBackground)
             if AccountModel.shared.isSignedIn {
                 Section {
                     Toggle(isOn: Binding(
@@ -112,39 +113,58 @@ struct AIPrivacyView: View {
         }
     }
 
-    private func status(_ disclosure: AIPrivacy.Disclosure) -> some View {
+    private var status: some View {
         Section {
-            VStack(alignment: .leading, spacing: Spacing.m) {
-                HStack(spacing: Spacing.m) {
-                    MusubiIcon(symbol: "sparkles")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(granted ? Color.accentColor : .secondary)
-                        .frame(width: 44, height: 44)
-                        .background((granted ? Color.accentColor : .secondary).opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.m, style: .continuous))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        if granted {
-                            Text("AI Is On").font(.headline)
-                            Text("Allowed for \(disclosure.source.title) AI").font(.footnote).foregroundStyle(.secondary)
-                        } else {
-                            Text("AI Is Off").font(.headline)
-                            Text("Recording by hand works without it. Allow AI to chat with the assistant and scan receipts.").font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                if !granted {
-                    HStack {
-                        Spacer()
-                        Button("Review and Allow", action: allow)
-                            .buttonStyle(.capsule(.primary))
-                            .controlSize(.small)
-                            .accessibilityIdentifier("privacy-ai-allow")
-                    }
+            // Both layouts are always laid out so loading, on and off never change the row's height.
+            ZStack(alignment: .topLeading) {
+                ForEach([true, false], id: \.self) { on in
+                    statusContent(granted: on)
+                        .opacity(on == showsGranted ? 1 : 0)
+                        .allowsHitTesting(on == showsGranted)
+                        .accessibilityHidden(on != showsGranted)
                 }
             }
+            .redacted(reason: disclosure == nil ? .placeholder : [])
             .padding(.vertical, Spacing.xs)
         }
         .listRowBackground(Color.cardBackground)
+    }
+
+    private func statusContent(granted: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack(spacing: Spacing.m) {
+                MusubiIcon(symbol: "sparkles")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(granted ? Color.accentColor : .secondary)
+                    .frame(width: 44, height: 44)
+                    .background((granted ? Color.accentColor : .secondary).opacity(0.16), in: RoundedRectangle(cornerRadius: Spacing.m, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    if granted {
+                        Text("AI Is On").font(.headline)
+                        Text("Allowed for \((disclosure?.source ?? AISource.current).title) AI. Chat with the assistant and scan receipts anytime.").font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Text("AI Is Off").font(.headline)
+                        Text("Recording by hand works without it. Allow AI to chat with the assistant and scan receipts.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            HStack {
+                Spacer()
+                if granted {
+                    Label("Allowed", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.matcha)
+                        .frame(height: 28)
+                } else {
+                    Button("Review and Allow", action: allow)
+                        .buttonStyle(.capsule(.primary))
+                        .controlSize(.small)
+                        .accessibilityIdentifier("privacy-ai-allow")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var locationTitle: String {
