@@ -2268,9 +2268,6 @@
     "0": {
       "shouldTranslate": false
     },
-    "1 %@ =": {
-      "shouldTranslate": false
-    },
     "1 Month": {
       "localizations": {
         "ja": {
@@ -3813,6 +3810,22 @@
         }
       }
     },
+    "Apartment": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェアハウス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合租"
+          }
+        }
+      }
+    },
     "App and system versions": {
       "localizations": {
         "ja": {
@@ -4184,6 +4197,22 @@
         }
       }
     },
+    "Baby": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赤ちゃん"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宝宝"
+          }
+        }
+      }
+    },
     "Back Up Now": {
       "localizations": {
         "ja": {
@@ -4484,6 +4513,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "默认省电"
+          }
+        }
+      }
+    },
+    "Beer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビール"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啤酒"
           }
         }
       }
@@ -5021,6 +5066,38 @@
         }
       }
     },
+    "Café": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カフェ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "咖啡"
+          }
+        }
+      }
+    },
+    "Cake": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ケーキ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蛋糕"
+          }
+        }
+      }
+    },
     "Calculated after the first expense": {
       "localizations": {
         "ja": {
@@ -5065,6 +5142,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "调用"
+          }
+        }
+      }
+    },
+    "Camping": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンプ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "露营"
           }
         }
       }
@@ -5469,6 +5562,22 @@
         }
       }
     },
+    "Change Icon": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンを変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换图标"
+          }
+        }
+      }
+    },
     "Change Place": {
       "localizations": {
         "ja": {
@@ -5869,6 +5978,22 @@
         }
       }
     },
+    "Cherry Blossoms": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桜"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "樱花"
+          }
+        }
+      }
+    },
     "Choose": {
       "localizations": {
         "ja": {
@@ -5897,6 +6022,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择头像"
+          }
+        }
+      }
+    },
+    "Choose Icon": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンを選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择图标"
           }
         }
       }
@@ -6089,6 +6230,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "去过的城市和走过的路线"
+          }
+        }
+      }
+    },
+    "City": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都市"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "城市"
           }
         }
       }
@@ -6681,6 +6838,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "组件"
+          }
+        }
+      }
+    },
+    "Concert": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "演唱会"
           }
         }
       }
@@ -7905,6 +8078,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "计入这趟旅行"
+          }
+        }
+      }
+    },
+    "Couple": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カップル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "情侣"
           }
         }
       }
@@ -10511,6 +10700,22 @@
         }
       }
     },
+    "Family": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家族"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家庭"
+          }
+        }
+      }
+    },
     "File size": {
       "localizations": {
         "ja": {
@@ -11814,6 +12019,38 @@
         }
       }
     },
+    "Hot Pot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍋"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "火锅"
+          }
+        }
+      }
+    },
+    "Hot Spring": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温泉"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温泉"
+          }
+        }
+      }
+    },
     "Hotel": {
       "localizations": {
         "ja": {
@@ -12352,6 +12589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "与我有关"
+          }
+        }
+      }
+    },
+    "Island": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "島"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海岛"
           }
         }
       }
@@ -16804,6 +17057,22 @@
         }
       }
     },
+    "Notebook": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "笔记本"
+          }
+        }
+      }
+    },
     "Nothing Here": {
       "localizations": {
         "ja": {
@@ -18290,6 +18559,22 @@
         }
       }
     },
+    "Pet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宠物"
+          }
+        }
+      }
+    },
     "Photo": {
       "localizations": {
         "ja": {
@@ -19538,6 +19823,22 @@
         }
       }
     },
+    "Ramen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ラーメン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拉面"
+          }
+        }
+      }
+    },
     "Rate missing. This currency isn't included in balances yet.": {
       "localizations": {
         "ja": {
@@ -20396,6 +20697,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "每天记下走过的街道，更耗电。"
+          }
+        }
+      }
+    },
+    "Red Envelope": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お祝い袋"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "红包"
           }
         }
       }
@@ -21421,6 +21738,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "小凛"
+          }
+        }
+      }
+    },
+    "Road Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドライブ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自驾"
           }
         }
       }
@@ -22838,6 +23171,22 @@
         }
       }
     },
+    "Shopping": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "買い物"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购物"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "ja": {
@@ -22978,6 +23327,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前显示上次更新的信息。"
+          }
+        }
+      }
+    },
+    "Shrine": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "神社"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "神社"
           }
         }
       }
@@ -23458,6 +23823,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拍一下，就记好了"
+          }
+        }
+      }
+    },
+    "Snow": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雪山"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雪山"
           }
         }
       }
@@ -23972,6 +24353,22 @@
         }
       }
     },
+    "Sports": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スポーツ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运动"
+          }
+        }
+      }
+    },
     "Spreadsheet saved": {
       "localizations": {
         "ja": {
@@ -24342,6 +24739,22 @@
         }
       }
     },
+    "Study": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "勉強"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "学习"
+          }
+        }
+      }
+    },
     "Subscribe Monthly": {
       "localizations": {
         "ja": {
@@ -24402,6 +24815,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅年付 · %@"
+          }
+        }
+      }
+    },
+    "Suitcase": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーツケース"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行李箱"
           }
         }
       }
@@ -25318,6 +25747,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行和其中的 %lld 笔消费都会移除，可以撤销。"
+          }
+        }
+      }
+    },
+    "Theme Park": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマパーク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游乐园"
           }
         }
       }
@@ -27930,6 +28375,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "微信支付"
+          }
+        }
+      }
+    },
+    "Wedding": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結婚式"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "婚礼"
           }
         }
       }

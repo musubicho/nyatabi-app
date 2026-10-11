@@ -10,7 +10,7 @@ extension LedgerViewController: LedgerProtectedScreen {
 }
 
 extension LedgerSettingsViewController: LedgerProtectedScreen {
-    var protectedLedgerIds: Set<EntityID> { [rootView.model.ledgerId] }
+    var protectedLedgerIds: Set<EntityID> { [model.ledgerId] }
 }
 
 extension GroupChatViewController: LedgerProtectedScreen {

@@ -330,8 +330,11 @@ final class CreateFormsUITests: XCTestCase {
     }
 
     private func scrollTo(_ app: XCUIApplication, _ element: XCUIElement) {
+        _ = element.waitForExistence(timeout: 3)
+        for up in [true, true, true, true, false, false, false, false] where !(element.exists && element.isHittable) {
+            up ? app.swipeUp() : app.swipeDown()
+        }
         XCTAssertTrue(element.waitForExistence(timeout: 10))
-        for _ in 0..<5 where !element.isHittable { app.swipeUp() }
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {

@@ -51,3 +51,14 @@ private func fetch(_ store: LedgerStore, _ id: EntityID) throws -> Ledger? {
     let cleared = try #require(try fetch(store, ledger.id))
     #expect(cleared.startsOn == nil && cleared.endsOn == nil)
 }
+
+@Test func ledgerCoverTakesOnlyKnownCovers() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "东京五日游", currency: "JPY", myName: "我")
+    try store.setLedgerCover(id: ledger.id, cover: "hotpot")
+    let covered = try #require(try fetch(store, ledger.id))
+    #expect(LedgerCovers.cover(type: covered.type, name: covered.name) == "hotpot")
+    #expect(covered.version == ledger.version + 1)
+    try store.setLedgerCover(id: ledger.id, cover: "rocket")
+    #expect(try fetch(store, ledger.id)?.type == "hotpot")
+}

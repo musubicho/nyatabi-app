@@ -8,8 +8,8 @@ export const ledgerSchema = {
   properties: {
     cover: {
       type: 'string',
-      enum: ['snow', 'camping', 'island', 'hotpot', 'cake', 'beer', 'apartment', 'couple', 'family', 'football', 'hongbao', 'cart', 'fuji', 'city', 'suitcase', 'notebook'],
-      description: 'Cover that best fits the theme: fuji Japan; city sightseeing; island beach; snow skiing; camping hiking; suitcase other travel; hotpot dinners; cake birthday; beer parties; apartment roommates; couple; family; football sports team; hongbao gifts; cart group buying; notebook other.',
+      enum: ['snow', 'camping', 'island', 'onsen', 'sakura', 'torii', 'themepark', 'car', 'train', 'hotpot', 'ramen', 'cafe', 'cake', 'beer', 'concert', 'wedding', 'apartment', 'couple', 'family', 'baby', 'pet', 'study', 'football', 'hongbao', 'cart', 'fuji', 'city', 'suitcase', 'notebook'],
+      description: 'Cover that best fits the theme: fuji Japan; torii temples and shrines; sakura cherry blossoms; onsen hot springs; themepark theme parks; city sightseeing; island beach; snow skiing; camping hiking; car road trip; train rail trip; suitcase other travel; hotpot dinners; ramen Japanese food; cafe cafés; cake birthday; beer parties; concert concerts and festivals; wedding; apartment roommates; couple; family; baby; pet; study school and courses; football sports team; hongbao gifts; cart group buying; notebook other.',
     },
     currency: text('ISO 4217 currency expenses are recorded in, e.g. JPY.'),
     endsOn: text('End date yyyy-MM-dd.'),

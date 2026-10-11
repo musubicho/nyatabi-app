@@ -39,32 +39,3 @@ final class LedgerMemberMemories {
         await load()
     }
 }
-
-struct MemberMemoryChips: View {
-    var memories: [CloudMemory]
-    var isMe: Bool
-    var onForget: (CloudMemory) -> Void
-
-    var body: some View {
-        if isMe {
-            Text("Only you can see your own memories. Manage them in AI Assistant › Saved Memories.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        ForEach(memories) { memory in
-            HStack(spacing: Spacing.s) {
-                Text(memory.text)
-                    .font(.subheadline)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(Color.pageBackground, in: Capsule())
-                Text(MemoryLabels.recorded(memory))
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                Button { onForget(memory) } label: {
-                    Image(systemName: "xmark").font(.caption.weight(.semibold)).foregroundStyle(.secondary).frame(width: 32, height: 32)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Forget \(memory.text)")
-            }
-        }
-    }
-}

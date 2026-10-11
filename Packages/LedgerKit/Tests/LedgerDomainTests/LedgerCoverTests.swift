@@ -21,3 +21,24 @@ import Testing
     let bogus = try LedgerProposal.decode(#"{"name":"周末","currency":"CNY","members":[],"cover":"spaceship"}"#)
     #expect(bogus.cover == nil)
 }
+
+@Test func specificThemesWinOverTheirDestination() {
+    #expect(LedgerCovers.cover(for: "箱根温泉两日") == "onsen")
+    #expect(LedgerCovers.cover(for: "京都赏樱") == "sakura")
+    #expect(LedgerCovers.cover(for: "奈良寺庙巡礼") == "torii")
+    #expect(LedgerCovers.cover(for: "大阪环球影城") == "themepark")
+    #expect(LedgerCovers.cover(for: "日本自驾") == "car")
+    #expect(LedgerCovers.cover(for: "新干线关西行") == "train")
+    #expect(LedgerCovers.cover(for: "日料聚餐") == "ramen")
+    #expect(LedgerCovers.cover(for: "周末咖啡探店") == "cafe")
+    #expect(LedgerCovers.cover(for: "上海演唱会") == "concert")
+    #expect(LedgerCovers.cover(for: "备婚开销") == "wedding")
+    #expect(LedgerCovers.cover(for: "宝宝奶粉") == "baby")
+    #expect(LedgerCovers.cover(for: "养猫开销") == "pet")
+    #expect(LedgerCovers.cover(for: "考研学费") == "study")
+    #expect(LedgerCovers.cover(for: "Peter's carpet") == LedgerCovers.fallback)
+}
+
+@Test func coverIdsAreUnique() {
+    #expect(Set(LedgerCovers.all).count == LedgerCovers.all.count)
+}

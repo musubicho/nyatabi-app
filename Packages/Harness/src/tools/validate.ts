@@ -15,7 +15,7 @@ const invalidAmount = (text: string) => fail(`金额无效：${text}`);
 const invalidCurrency = (code: string) => fail(`币种无效：${code}`);
 const invalidDate = (raw: string) => fail(`时间无效：${raw}`);
 
-export const COVERS = ['snow', 'camping', 'island', 'hotpot', 'cake', 'beer', 'apartment', 'couple', 'family', 'football', 'hongbao', 'cart', 'fuji', 'city', 'suitcase', 'notebook'];
+export const COVERS = ['snow', 'camping', 'island', 'onsen', 'sakura', 'torii', 'themepark', 'car', 'train', 'hotpot', 'ramen', 'cafe', 'cake', 'beer', 'concert', 'wedding', 'apartment', 'couple', 'family', 'baby', 'pet', 'study', 'football', 'hongbao', 'cart', 'fuji', 'city', 'suitcase', 'notebook'];
 
 type Json = Record<string, unknown>;
 
