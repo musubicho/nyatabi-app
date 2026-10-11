@@ -45,7 +45,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         title = ledger.name
         view.backgroundColor = .pageBackground
         navigationItem.largeTitleDisplayMode = .never
-        let settings = UIBarButtonItem(image: MusubiIcon.uiImage(for: "person.2.fill"), primaryAction: UIAction { [weak self] _ in self?.openSettings() })
+        let settings = UIBarButtonItem(image: UIImage(systemName: "person.2.fill"), primaryAction: UIAction { [weak self] _ in self?.openSettings() })
         settings.accessibilityLabel = String(localized: "Group Settings")
         navigationItem.rightBarButtonItem = settings
         people = GroupPeople.load(ledgerId: ledger.id)
