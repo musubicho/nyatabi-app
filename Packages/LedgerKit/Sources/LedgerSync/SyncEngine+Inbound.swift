@@ -11,24 +11,30 @@ extension SyncEngine {
             settled = Set(feeds.keys)
             updateStatus()
             if readyAt == nil { readyAt = timing.now() }
+            try store.retryParked()
             for ledgerId in Array(feeds.keys) { try await fetchIfNeeded(ledgerId, more: false) }
             await drainOutbox()
             await group?.connected()
         case .ping:
             break
-        case let .ack(msgId, accepted, rejected):
+        case let .ack(msgId, accepted, rejected, ranges):
             syncFrames += 1
-            try await acknowledged(msgId, accepted, rejected)
-        case let .actions(ledgerId, actions, hasMore):
-            progress[ledgerId, default: 0] += 1
+            try await acknowledged(msgId, accepted, rejected, ranges)
+        case let .actions(frame):
+            progress[frame.ledgerId, default: 0] += 1
             syncFrames += 1
-            try await receive(ledgerId, actions, hasMore: hasMore)
-        case let .ledger(ledgerId, state, generation, shared):
+            try await receive(frame)
+        case let .ledger(ledgerId, state, generation, shared, role):
             awaitingRegister.remove(ledgerId)
             progress[ledgerId, default: 0] += 1
             syncFrames += 1
             replies[ledgerId] = ((replies[ledgerId]?.count ?? 0) + 1, state)
             try await ledger(ledgerId, state, generation: generation, shared: shared)
+            if let role, state == .registered || state == .reset { try store.setRole(ledgerId: ledgerId, role) }
+        case let .roles(entries):
+            for entry in entries { try store.setRole(ledgerId: entry.ledgerId, entry.role) }
+        case let .ledgerRole(ledgerId, role):
+            try store.setRole(ledgerId: ledgerId, role)
         case let .chat(events, _):
             guard let chat else { break }
             try await chat.receive(events)
@@ -53,36 +59,32 @@ extension SyncEngine {
     }
 
     // Only a reply to our own fetch continues on `hasMore`; handshake, register and join catch-ups are paged to the end by the server.
-    private func receive(_ ledgerId: EntityID, _ actions: [SyncInboundAction], hasMore: Bool) async throws {
-        guard var feed = feeds[ledgerId] else { return }
-        let reply = feed.fetching.map { after in actions.first.map { $0.seq == after + 1 } ?? true } ?? false
+    private func receive(_ frame: SyncFrame) async throws {
+        guard var feed = feeds[frame.ledgerId] else { return }
+        let reply = feed.fetching == frame.prevSeq
         if reply { feed.fetching = nil }
-        for action in actions where action.seq > feed.position { feed.held[action.seq] = action }
-        try applyHeld(ledgerId, &feed)
-        feeds[ledgerId] = feed
-        if connection == .online { try await fetchIfNeeded(ledgerId, more: reply && hasMore) }
+        feed.held.append(frame)
+        try applyHeld(frame.ledgerId, &feed)
+        feeds[frame.ledgerId] = feed
+        if connection == .online { try await fetchIfNeeded(frame.ledgerId, more: reply && frame.hasMore) }
     }
 
-    // Fan-out skips the writer, so seqs taken by our own pushes are only known from their acks.
-    func advance(_ ledgerId: EntityID, over own: Set<Int64>) async throws {
-        guard var feed = feeds[ledgerId] else { return }
-        var moved = true
-        while moved {
-            let start = feed.position
-            while own.contains(feed.position + 1) { feed.position += 1 }
-            try applyHeld(ledgerId, &feed)
-            moved = feed.position != start
-        }
-        feeds[ledgerId] = feed
-        if connection == .online { try await fetchIfNeeded(ledgerId, more: false) }
+    // Fan-out skips the writer, so the range our own push covered only arrives in its ack.
+    func covered(_ range: SyncAckRange) async throws {
+        guard var feed = feeds[range.ledgerId] else { return }
+        feed.held.append(SyncFrame(ledgerId: range.ledgerId, prevSeq: range.prevSeq, through: range.through, actions: [], unknown: [], hasMore: false))
+        try applyHeld(range.ledgerId, &feed)
+        feeds[range.ledgerId] = feed
+        if connection == .online { try await fetchIfNeeded(range.ledgerId, more: false) }
     }
 
     private func applyHeld(_ ledgerId: EntityID, _ feed: inout Feed) throws {
-        var run: [SyncInboundAction] = []
-        while let next = feed.held.removeValue(forKey: feed.position + Int64(run.count) + 1) { run.append(next) }
-        guard let last = run.last else { return }
-        try store.receive(ledgerId: ledgerId, actions: run.map { $0.action(in: ledgerId) })
-        feed.position = last.seq
+        while let index = feed.held.firstIndex(where: { $0.prevSeq <= feed.position }) {
+            let frame = feed.held.remove(at: index)
+            guard frame.through > feed.position else { continue }
+            try store.receive(ledgerId: ledgerId, actions: frame.actions.map { $0.action(in: ledgerId) }, unknown: frame.unknown, through: frame.through)
+            feed.position = frame.through
+        }
     }
 
     private func fetchIfNeeded(_ ledgerId: EntityID, more: Bool) async throws {
@@ -102,8 +104,8 @@ extension SyncEngine {
                 return
             }
             if local == nil { try store.markShared(ledgerId: ledgerId) }
-            try store.prepareSync(ledgerId: ledgerId, generation: generation, shared: shared)
-            let kept = local.flatMap { $0.generation == generation ? $0.cursor : nil }
+            try store.prepareSync(ledgerId: ledgerId, generation: generation, shared: shared, restart: state == .reset)
+            let kept = state == .reset ? nil : local.flatMap { $0.generation == generation ? $0.cursor : nil }
             if kept == nil || feeds[ledgerId] == nil { feeds[ledgerId] = Feed(position: kept ?? 0) }
             scheduleOutbox()
         case .removed:

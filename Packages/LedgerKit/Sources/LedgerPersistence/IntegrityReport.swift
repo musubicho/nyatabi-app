@@ -27,7 +27,7 @@ extension SyncLog {
     static func drift(_ db: Database) throws -> [String] {
         let latest = try SyncAction.fetchAll(db, sql: """
             SELECT a.* FROM action a
-            JOIN (SELECT entity, entityId, MAX(id) AS id FROM action GROUP BY entity, entityId) m ON m.id = a.id
+            JOIN (SELECT entity, entityId, MAX(id) AS id FROM action WHERE \(notRefused) GROUP BY entity, entityId) m ON m.id = a.id
             WHERE a.ledgerId NOT IN (SELECT ledgerId FROM syncLedger WHERE state = 'discarded')
             ORDER BY a.entity, a.entityId
             """)

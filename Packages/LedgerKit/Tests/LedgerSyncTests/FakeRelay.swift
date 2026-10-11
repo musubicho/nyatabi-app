@@ -19,6 +19,7 @@ final class FakeRelay: @unchecked Sendable {
     var devices: [String: String] = [:]
     var members: [String: [String: Bool]] = [:]
     var log: [String: [StoredAction]] = [:]
+    var lastSeqs: [String: Int64] = [:]
     var generations: [String: String] = [:]
     private var invites: [String: String] = [:]
     private var sessions: [String: String] = [:]
@@ -30,6 +31,8 @@ final class FakeRelay: @unchecked Sendable {
     var offline = false
     var transportError: URLError.Code?
     var rejectedIds: Set<String> = []
+    var ledgerOwners: [String: String] = [:]
+    var completed: Set<String> = []
     var forcedPushStatus: Int?
     var failPushes = false
     var dropBeforeAck = false
@@ -99,7 +102,7 @@ final class FakeRelay: @unchecked Sendable {
     }
 
     func eraseReplica(_ ledger: EntityID) {
-        withState { $0.members[ledger.description] = nil; $0.log[ledger.description] = nil; $0.generations[ledger.description] = nil }
+        withState { $0.members[ledger.description] = nil; $0.log[ledger.description] = nil; $0.lastSeqs[ledger.description] = nil; $0.generations[ledger.description] = nil }
     }
 
     func remove(device: EntityID, from ledger: EntityID) {
@@ -156,7 +159,7 @@ final class FakeRelay: @unchecked Sendable {
                     deleted = members.keys.filter { ledger in
                         !shared.contains(ledger) && members[ledger]?.filter(\.value).keys.sorted() == ["user:\(user)"]
                     }.sorted()
-                    for ledger in deleted { members[ledger] = nil; log[ledger] = nil }
+                    for ledger in deleted { members[ledger] = nil; log[ledger] = nil; lastSeqs[ledger] = nil }
                 }
                 return ok(200, ["cloudSync": enabled, "deletedLedgerIds": deleted])
             default: break
@@ -187,6 +190,7 @@ final class FakeRelay: @unchecked Sendable {
                     guard markShared || owners[device].map(cloudSync.contains) == true else { return error(403, "CLOUD_SYNC_OFF") }
                     if markShared { shared.insert(ledger) }
                     members[ledger] = [principal(device): true]
+                    ledgerOwners[ledger] = principal(device)
                     generations[ledger] = UUID().uuidString
                     announce(ledger, to: principal(device))
                     return ok(201, ["ledgerId": ledger, "generation": generations[ledger]!, "shared": shared.contains(ledger)])
@@ -204,21 +208,16 @@ final class FakeRelay: @unchecked Sendable {
                 if batch.contains(where: { rejectedIds.contains($0["id"] as! String) }) { return error(422, "VALIDATION_FAILED") }
                 var accepted: [[String: Any]] = []
                 var inserted: [StoredAction] = []
+                let prevSeq = lastSeq(ledger)
                 for item in batch {
                     let id = item["id"] as! String
-                    if let known = log[ledger, default: []].first(where: { $0.id == id }) {
-                        accepted.append(["id": id, "seq": known.seq])
-                        continue
-                    }
-                    let seq = Int64(log[ledger, default: []].count + 1)
                     let payload = String(decoding: try JSONSerialization.data(withJSONObject: item["payload"]!, options: [.sortedKeys]), as: UTF8.self)
-                    log[ledger, default: []].append(StoredAction(id: id, ledgerId: ledger, entity: item["entity"] as! String,
-                                                                 entityId: (item["entityId"] as! String).lowercased(), payload: payload,
-                                                                 actorId: restoring ? HLC(id)!.deviceId.description : device, seq: seq))
-                    accepted.append(["id": id, "seq": seq])
-                    inserted.append(log[ledger]!.last!)
+                    let stored = store(ledger, id: id, entity: item["entity"] as! String, entityId: (item["entityId"] as! String).lowercased(),
+                                       payload: payload, actorId: restoring ? HLC(id)!.deviceId.description : device)
+                    accepted.append(["id": id, "seq": stored.seq])
+                    if let row = stored.written { inserted.append(row) }
                 }
-                fanOut(ledger, inserted, except: device)
+                fanOut(ledger, inserted, prevSeq: prevSeq, except: device)
                 return ok(200, ["accepted": accepted])
             case ("GET", "actions"):
                 let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -229,7 +228,7 @@ final class FakeRelay: @unchecked Sendable {
                     ["id": row.id, "ledgerId": row.ledgerId, "entity": row.entity, "entityId": row.entityId,
                      "payload": row.payload, "actorId": row.actorId, "serverSeq": row.seq]
                 }
-                return ok(200, ["actions": page, "lastSeq": log[ledger, default: []].count, "hasMore": rows.count > limit])
+                return ok(200, ["actions": page, "lastSeq": lastSeq(ledger), "hasMore": rows.count > limit])
             case ("POST", "invites"):
                 let token = "invite-\(EntityID().description)"
                 invites[token] = ledger
@@ -313,7 +312,7 @@ final class FakeRelay: @unchecked Sendable {
             let held = members.keys.filter { members[$0]?["user:\(user)"] == true }
             for ledger in held { members[ledger]?["user:\(user)"] = false }
             let solo = held.filter { members[$0]?.values.contains(true) != true }.sorted()
-            for ledger in solo { members[ledger] = nil; log[ledger] = nil }
+            for ledger in solo { members[ledger] = nil; log[ledger] = nil; lastSeqs[ledger] = nil }
             owners = owners.filter { $0.value != user }
             sessions = sessions.filter { $0.value != user }
             return ok(200, ["soloLedgerIds": solo])
@@ -382,6 +381,8 @@ final class FakeRelay: @unchecked Sendable {
         }
     }
 
+    func role(_ device: String, _ ledger: String) -> String { ledgerOwners[ledger] == principal(device) ? "owner" : "member" }
+
     func principal(_ device: String) -> String { owners[device].map { "user:\($0)" } ?? device }
 
     func isMember(_ device: String, _ ledger: String) -> Bool { members[ledger]?[principal(device)] == true }
@@ -441,4 +442,24 @@ final class FakeRelayProtocol: URLProtocol {
     }
 
     override func stopLoading() {}
+}
+
+extension FakeRelay {
+    func lastSeq(_ ledger: String) -> Int64 { lastSeqs[ledger] ?? 0 }
+
+    func store(_ ledger: String, id: String, entity: String, entityId: String, payload: String, actorId: String) -> (seq: Int64, written: StoredAction?, conflict: Bool) {
+        var rows = log[ledger, default: []]
+        if let index = rows.firstIndex(where: { $0.entityId == entityId }) {
+            let row = rows[index]
+            if row.id == id { return (row.seq, nil, row.payload != payload) }
+            guard id > row.id else { return (row.seq, nil, false) }
+            rows.remove(at: index)
+        }
+        let seq = lastSeq(ledger) + 1
+        lastSeqs[ledger] = seq
+        let row = StoredAction(id: id, ledgerId: ledger, entity: entity, entityId: entityId, payload: payload, actorId: actorId, seq: seq)
+        rows.append(row)
+        log[ledger] = rows
+        return (seq, row, false)
+    }
 }

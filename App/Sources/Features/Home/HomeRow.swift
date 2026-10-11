@@ -25,6 +25,7 @@ struct HomeRow: Identifiable {
     var lastActivity: Date?
     var isReadOnly = false
     var isMembershipReadOnly = false
+    var isOwner = true
     var plans: [Plan] = []
     var open = false
     var openItems = 0
@@ -67,7 +68,8 @@ struct HomeRow: Identifiable {
                 firstAt: activity?["first"], lastAt: activity?["last"],
                 lastActivity: activity?["touched"],
                 isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id),
-                isMembershipReadOnly: try LedgerStore.isLedgerMembershipReadOnly(db, ledgerId: ledger.id)
+                isMembershipReadOnly: try LedgerStore.isLedgerMembershipReadOnly(db, ledgerId: ledger.id),
+                isOwner: try LedgerStore.isOwner(db, ledgerId: ledger.id)
             )
             guard ledger.archivedAt == nil else { return row }
             let todayStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: today)

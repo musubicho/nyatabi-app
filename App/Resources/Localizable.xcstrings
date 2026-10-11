@@ -1221,6 +1221,40 @@
         }
       }
     },
+    "%lld changes weren't saved": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change wasn't saved"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes weren't saved"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の変更は保存されませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条改动没有保存"
+          }
+        }
+      }
+    },
     "%lld cloud photos are not included in this backup.": {
       "localizations": {
         "ja": {
@@ -17658,6 +17692,38 @@
         }
       }
     },
+    "Only the owner can change the dates and settlement currency.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日程と精算通貨はオーナーだけが変更できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有所有者能修改日期和结算币种。"
+          }
+        }
+      }
+    },
+    "Only the owner can change the ledger settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿の設定はオーナーだけが変更できます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有所有者能修改账本设置"
+          }
+        }
+      }
+    },
     "Only the track this iPhone recorded. Companions' tracks are never exported.": {
       "localizations": {
         "ja": {
@@ -18082,6 +18148,22 @@
         }
       }
     },
+    "Owner": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーナー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有者"
+          }
+        }
+      }
+    },
     "PDF": {
       "localizations": {
         "ja": {
@@ -18291,6 +18373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "唐伞"
+          }
+        }
+      }
+    },
+    "Parked actions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留中の変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂存的改动"
           }
         }
       }
@@ -25999,6 +26097,22 @@
         }
       }
     },
+    "This ledger has ended": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿は終了しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本已结束"
+          }
+        }
+      }
+    },
     "This month · %@": {
       "localizations": {
         "ja": {
@@ -26189,6 +26303,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这趟旅行有 %lld 项行程"
+          }
+        }
+      }
+    },
+    "This trip has ended": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅行は終了しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行已结束"
           }
         }
       }
@@ -29374,6 +29504,22 @@
         }
       }
     },
+    "Your change was undone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更は取り消されました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的改动已撤回"
+          }
+        }
+      }
+    },
     "Your current location and nearby restaurants and cafés are sent to the current AI service, only for this answer.": {
       "localizations": {
         "ja": {
@@ -30404,6 +30550,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」"
+          }
+        }
+      }
+    },
+    "“%@” has ended": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は終了しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」已结束"
           }
         }
       }

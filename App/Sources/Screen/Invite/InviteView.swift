@@ -57,11 +57,13 @@ struct InviteView: View {
                 } else if model.loading {
                     HStack { ProgressView(); Text("Preparing the invitation…").foregroundStyle(.secondary) }
                 }
-                Button("Revoke All Invite Links") { confirmingRevoke = true }
-                    .disabled(model.inviteURL == nil)
-                    .confirmationDialog("Invite links you've sent will no longer work. Members who already joined aren't affected.", isPresented: $confirmingRevoke, titleVisibility: .visible) {
-                        Button("Revoke Links", role: .destructive) { Task { await model.revokeLinks() } }
-                    }
+                if model.amOwner {
+                    Button("Revoke All Invite Links") { confirmingRevoke = true }
+                        .disabled(model.inviteURL == nil)
+                        .confirmationDialog("Invite links you've sent will no longer work. Members who already joined aren't affected.", isPresented: $confirmingRevoke, titleVisibility: .visible) {
+                            Button("Revoke Links", role: .destructive) { Task { await model.revokeLinks() } }
+                        }
+                }
             } header: {
                 Text("Remote Invite")
             }
@@ -73,9 +75,13 @@ struct InviteView: View {
                         HStack(spacing: Spacing.m) {
                             AvatarView(name: member.name, avatar: member.avatar, size: 32)
                             Text(member.isMe ? String(localized: "\(member.name) (you)") : member.name)
+                            if member.isOwner {
+                                Spacer()
+                                Text("Owner").font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                         .swipeActions {
-                            if !member.isMe {
+                            if model.amOwner, !member.isMe {
                                 Button("Remove", role: .destructive) { Task { await model.remove(member) } }
                             }
                         }

@@ -43,9 +43,9 @@ func syncOverHTTP(_ store: LedgerStore, _ client: RelayClient, _ ledgerId: Entit
     var after = try store.syncLedgers().first { $0.ledgerId == ledgerId }?.cursor ?? 0
     while true {
         let page = try await client.pull(ledgerId: ledgerId, after: after, limit: 500)
-        guard let last = page.actions.last?.serverSeq else { return }
-        try store.receive(ledgerId: ledgerId, actions: page.actions)
-        after = last
+        let through = page.hasMore ? page.actions.last?.serverSeq ?? after : page.lastSeq
+        try store.receive(ledgerId: ledgerId, actions: page.actions, through: through)
+        after = through
         if !page.hasMore { return }
     }
 }

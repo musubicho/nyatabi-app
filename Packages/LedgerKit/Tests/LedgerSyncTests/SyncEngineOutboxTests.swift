@@ -235,7 +235,7 @@ private func lonePhone(_ relay: FakeRelay) async throws -> (SyncDevice, EntityID
     let (a, _, ledgerId, me) = try await sharedPair(relay)
     try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
     try await a.engine.sync(ledgerId: ledgerId)
-    let last = relay.withState { Int64($0.log[ledgerId.description.lowercased()]?.count ?? 0) }
+    let last = relay.withState { $0.lastSeq(ledgerId.description.lowercased()) }
     #expect(try a.store.syncLedgers().first { $0.ledgerId == ledgerId }?.cursor == last)
     relay.dropSockets()
     #expect(await a.reconnect())
@@ -280,6 +280,25 @@ private func lonePhone(_ relay: FakeRelay) async throws -> (SyncDevice, EntityID
     a.time.advance(.seconds(1))
     #expect(try await eventually { try merchants(b.store) == ["便利店", "晚饭"] })
     #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
+}
+
+@Test func anActionOverTheServerPayloadLimitIsRejectedWithoutBeingSent() async throws {
+    let relay = FakeRelay()
+    let (a, b, ledgerId, me) = try await sharedPair(relay)
+    try await settled(a)
+    let entityId = EntityID()
+    let padding = String(repeating: "x", count: 260 * 1024)
+    let huge = SyncAction(id: HLC(physicalMs: Int64(Date().timeIntervalSince1970 * 1000), counter: 0, deviceId: a.store.actorId).id, ledgerId: ledgerId,
+                          entity: .participant, entityId: entityId, payload: #"{"participant":[{"id":"\#(entityId)","ledgerId":"\#(ledgerId)","name":"\#(padding)"}]}"#,
+                          actorId: a.store.actorId, serverSeq: nil)
+    try await a.store.writer.write { try huge.insert($0) }
+    let naps = a.time.naps.count
+    try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "便利店"))
+    #expect(await windowOpens(a, after: naps))
+    a.time.advance(SyncEngine.outboxWindow)
+    #expect(try await eventually { try merchants(b.store) == ["便利店", "晚饭"] })
+    #expect(try a.store.rejectedActionCount() == 1)
+    #expect(relay.withState { $0.log[ledgerId.description.lowercased()]?.contains { $0.id == huge.id } } == false)
 }
 
 @Test func aRehelloAnsweringUnknownMidRestoreStillRegistersTheLedger() async throws {

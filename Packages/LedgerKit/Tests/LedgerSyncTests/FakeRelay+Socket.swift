@@ -145,12 +145,19 @@ extension FakeRelay {
         }
     }
 
-    func fanOut(_ ledger: String, _ rows: [StoredAction], except device: String) {
+    func fanOut(_ ledger: String, _ rows: [StoredAction], prevSeq: Int64, except device: String) {
+        let current = rows.filter { row in log[ledger, default: []].contains { $0.id == row.id && $0.seq == row.seq } }
         guard !rows.isEmpty else { return }
+        var frames: [[String: Any]] = []
+        var previous = prevSeq
+        for start in stride(from: 0, to: current.count, by: socketPageSize) {
+            let chunk = Array(current[start..<min(start + socketPageSize, current.count)])
+            frames.append(["ledgerId": ledger, "prevSeq": previous, "through": chunk.last!.seq, "actions": actionItems(chunk), "hasMore": false])
+            previous = chunk.last!.seq
+        }
+        if previous < lastSeq(ledger) { frames.append(["ledgerId": ledger, "prevSeq": previous, "through": lastSeq(ledger), "actions": [], "hasMore": false]) }
         for socket in sockets where socket.subscribed && socket.device != device && isMember(socket.device!, ledger) {
-            for start in stride(from: 0, to: rows.count, by: socketPageSize) {
-                socket.deliver("actions", ["ledgerId": ledger, "actions": actionItems(Array(rows[start..<min(start + socketPageSize, rows.count)])), "hasMore": false])
-            }
+            for frame in frames { socket.deliver("actions", frame) }
         }
     }
 
@@ -183,15 +190,15 @@ extension FakeRelay {
             let cursor = (item["cursor"] as! NSNumber).int64Value
             mentioned.insert(ledger)
             guard isMember(device, ledger) else { sendMembershipState(ledger, to: socket); continue }
-            if item["generation"] as? String != generations[ledger] {
-                socket.deliver("ledger", ["ledgerId": ledger, "state": "reset", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
+            if item["generation"] as? String != generations[ledger] || cursor > lastSeq(ledger) {
+                socket.deliver("ledger", ["ledgerId": ledger, "state": "reset", "generation": generations[ledger]!, "shared": shared.contains(ledger), "role": role(device, ledger)])
                 sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
             } else {
                 sendActions(ledger, after: cursor, limit: nil, to: socket, drain: true)
             }
         }
         for ledger in members.keys.sorted() where isMember(device, ledger) && !mentioned.contains(ledger) {
-            socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
+            socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger), "role": role(device, ledger)])
             sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
         }
         socket.following = Set(members.keys.filter { isMember(device, $0) })
@@ -200,6 +207,7 @@ extension FakeRelay {
         for (id, transfer) in chatTransfers where transfer.user == user && transfer.to != device && transfer.claimedBy == nil {
             socket.deliver("transfer", ["id": id, "deviceId": transfer.to])
         }
+        socket.deliver("roles", ["ledgers": members.keys.sorted().filter { isMember(device, $0) }.map { ["ledgerId": $0, "role": role(device, $0)] }])
         socket.deliver("ready")
     }
 
@@ -210,6 +218,7 @@ extension FakeRelay {
         var accepted: [[String: Any]] = []
         var rejected: [[String: Any]] = []
         var inserted: [String: [StoredAction]] = [:]
+        var prevSeqs: [String: Int64] = [:]
         for item in frame["actions"] as? [[String: Any]] ?? [] {
             let id = item["id"] as! String
             let ledger = (item["ledgerId"] as! String).lowercased()
@@ -217,30 +226,43 @@ extension FakeRelay {
                 rejected.append(["id": id, "code": members[ledger]?[principal(device)] == false ? "MEMBERSHIP_REMOVED" : "NOT_MEMBER"])
                 continue
             }
-            if let known = log[ledger, default: []].first(where: { $0.id == id }) {
-                accepted.append(["id": id, "seq": known.seq])
-                continue
-            }
             if (!restoring && HLC(id)?.deviceId.description != device) || rejectedIds.contains(id) {
                 rejected.append(["id": id, "code": "VALIDATION_FAILED"])
                 continue
             }
-            let seq = Int64(log[ledger, default: []].count + 1)
+            let entity = item["entity"] as! String
+            if let winner = log[ledger]?.first(where: { $0.entityId == (item["entityId"] as! String).lowercased() }), winner.id > id {
+                accepted.append(["id": id, "seq": winner.seq])
+                continue
+            }
+            if entity == "ledger", role(device, ledger) != "owner" {
+                rejected.append(["id": id, "code": "NOT_OWNER"])
+                continue
+            }
+            if entity != "ledger", completed.contains(ledger) {
+                rejected.append(["id": id, "code": "LEDGER_COMPLETED"])
+                continue
+            }
+            if prevSeqs[ledger] == nil { prevSeqs[ledger] = lastSeq(ledger) }
             let payload = String(decoding: try! JSONSerialization.data(withJSONObject: item["payload"]!, options: [.sortedKeys]), as: UTF8.self)
-            let row = StoredAction(id: id, ledgerId: ledger, entity: item["entity"] as! String, entityId: (item["entityId"] as! String).lowercased(),
-                                   payload: payload, actorId: restoring ? HLC(id)!.deviceId.description : device, seq: seq)
-            log[ledger, default: []].append(row)
-            inserted[ledger, default: []].append(row)
-            accepted.append(["id": id, "seq": seq])
+            let stored = store(ledger, id: id, entity: item["entity"] as! String, entityId: (item["entityId"] as! String).lowercased(),
+                               payload: payload, actorId: restoring ? HLC(id)!.deviceId.description : device)
+            if stored.conflict {
+                rejected.append(["id": id, "code": "ACTION_ID_CONFLICT"])
+                continue
+            }
+            if let row = stored.written { inserted[ledger, default: []].append(row) }
+            accepted.append(["id": id, "seq": stored.seq])
         }
+        let ranges: [[String: Any]] = inserted.keys.sorted().map { ["ledgerId": $0, "prevSeq": prevSeqs[$0]!, "through": lastSeq($0)] }
         if dropBeforeAck, !(frame["actions"] as? [Any] ?? []).isEmpty {
             dropBeforeAck = false
             sockets.removeAll { $0 === socket }
             socket.fail(RelayError.network(URLError.networkConnectionLost.rawValue))
         } else {
-            socket.deliver("ack", ["msgId": frame["msgId"] as! String, "accepted": accepted, "rejected": rejected])
+            socket.deliver("ack", ["msgId": frame["msgId"] as! String, "accepted": accepted, "rejected": rejected, "ledgers": ranges])
         }
-        for (ledger, rows) in inserted { fanOut(ledger, rows, except: device) }
+        for (ledger, rows) in inserted { fanOut(ledger, rows, prevSeq: prevSeqs[ledger]!, except: device) }
     }
 
     private func register(_ frame: [String: Any], from socket: FakeSocket) {
@@ -253,6 +275,7 @@ extension FakeRelay {
             }
             if markShared { shared.insert(ledger) }
             members[ledger] = [principal(device): true]
+            ledgerOwners[ledger] = principal(device)
             generations[ledger] = UUID().uuidString
             return announce(ledger, to: principal(device))
         } else if isMember(device, ledger) {
@@ -260,14 +283,14 @@ extension FakeRelay {
         } else {
             return sendMembershipState(ledger, to: socket)
         }
-        socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
+        socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger), "role": role(device, ledger)])
         if socket.following.insert(ledger).inserted { sendActions(ledger, after: 0, limit: nil, to: socket, drain: true) }
     }
 
     func announce(_ ledger: String, to principal: String) {
         for socket in sockets where self.principal(socket.device!) == principal && isMember(socket.device!, ledger) {
             socket.following.insert(ledger)
-            socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger)])
+            socket.deliver("ledger", ["ledgerId": ledger, "state": "registered", "generation": generations[ledger]!, "shared": shared.contains(ledger), "role": role(socket.device!, ledger)])
             sendActions(ledger, after: 0, limit: nil, to: socket, drain: true)
         }
     }
@@ -282,11 +305,15 @@ extension FakeRelay {
         var cursor = after
         while true {
             let rows = log[ledger, default: []].filter { $0.seq > cursor }
-            guard !rows.isEmpty else { return }
+            if rows.isEmpty {
+                if !drain { socket.deliver("actions", ["ledgerId": ledger, "prevSeq": cursor, "through": max(cursor, lastSeq(ledger)), "actions": [], "hasMore": false]) }
+                return
+            }
             let page = Array(rows.prefix(size))
             let more = rows.count > size
-            socket.deliver("actions", ["ledgerId": ledger, "actions": actionItems(page), "hasMore": more])
-            cursor = page.last!.seq
+            let through = more ? page.last!.seq : lastSeq(ledger)
+            socket.deliver("actions", ["ledgerId": ledger, "prevSeq": cursor, "through": through, "actions": actionItems(page), "hasMore": more])
+            cursor = through
             if !more || !drain { return }
         }
     }

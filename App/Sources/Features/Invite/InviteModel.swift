@@ -11,6 +11,7 @@ final class InviteModel {
         var name: String
         var avatar: String?
         var isMe: Bool
+        var isOwner = false
     }
 
     let ledger: Ledger
@@ -19,9 +20,11 @@ final class InviteModel {
     private(set) var inviteURL: URL?
     private(set) var members: [MemberRow] = []
     private(set) var loading = false
+    private(set) var amOwner: Bool
 
     init(ledger: Ledger) {
         self.ledger = ledger
+        amOwner = (try? AppServices.store.isOwner(ledgerId: ledger.id)) ?? true
         myName = (try? AppServices.store.profile()?.displayName) ?? UIDevice.current.name
         nearby = NearbyChannel(role: .inviter(ledgerName: ledger.name), displayName: myName)
         nearby.onTouch = { [weak self] peer in Task { await self?.inviteNearby(peer) } }
@@ -97,8 +100,10 @@ final class InviteModel {
         }
         members = devices.map { device in
             let known = byActor[device.deviceId]
-            return MemberRow(id: device.deviceId, name: known?.name ?? String(localized: "No name chosen yet"), avatar: known?.avatar, isMe: device.deviceId == AppServices.actorId)
+            return MemberRow(id: device.deviceId, name: known?.name ?? String(localized: "No name chosen yet"), avatar: known?.avatar,
+                             isMe: device.deviceId == AppServices.actorId, isOwner: device.role == .owner)
         }
+        if let me = members.first(where: \.isMe) { amOwner = me.isOwner }
     }
 
     private func attempt(_ failure: String, _ work: () async throws -> Void) async {

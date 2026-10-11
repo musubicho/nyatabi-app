@@ -153,7 +153,8 @@ public enum BackupArchive {
                                         blobDirectory: destination.appendingPathComponent("Blobs")).migrate(queue)
                 try queue.write { db in
                     try sanitize(db)
-                    try db.execute(sql: "UPDATE syncLedger SET cursor = 0, generation = NULL; UPDATE action SET serverSeq = NULL WHERE serverSeq > 0")
+                    try db.execute(sql: "UPDATE syncLedger SET cursor = 0, generation = NULL")
+                    try LedgerStore.requeueLatest(db, ledgerIds: nil)
                     try db.execute(sql: "INSERT OR IGNORE INTO billingActor (actorId) VALUES (?)", arguments: [actorId.description])
                     // Keep the old author's profile as history and seed the new installation's display name only.
                     try db.execute(sql: "INSERT OR IGNORE INTO profile (actorId, displayName, avatar, updatedAt) SELECT ?, displayName, avatar, updatedAt FROM profile WHERE actorId = ?", arguments: [actorId.description, value.actorId])

@@ -4,7 +4,7 @@ import LedgerDomain
 
 public enum SyncEntity: String, Sendable, Codable, CaseIterable {
     // Case order is flush order: referenced rows get smaller action ids, so peers applying in id order never miss a foreign key.
-    case ledger, participant, member, place, plan, expense, transfer, receipt, visit
+    case ledger, exchangeRate, participant, member, place, plan, expense, transfer, receipt, visit
 
     var table: String { rawValue }
 }
@@ -57,6 +57,9 @@ public enum SyncLog {
             if enforceReadOnly, let state = try SyncLedger.fetchOne(db, key: ledgerId.description)?.state, state != .active {
                 throw SyncWriteError.ledgerReadOnly
             }
+            if enforceReadOnly, entity == .ledger, try !LedgerStore.isOwner(db, ledgerId: ledgerId) {
+                throw SyncWriteError.notOwner
+            }
             if enforceReadOnly, !(entity == .ledger && allowCompletedLedgerChange),
                try Ledger.fetchOne(db, key: ledgerId.description)?.archivedAt != nil {
                 throw BillingAccessError.ledgerCompleted
@@ -88,14 +91,28 @@ public enum SyncLog {
         var clock = try loadClock(db)
         clock.observe(hlc, now: now)
         try saveClock(db, clock)
-        let latest = try String.fetchOne(db, sql: "SELECT MAX(id) FROM action WHERE entity = ? AND entityId = ?",
+        let latest = try String.fetchOne(db, sql: "SELECT MAX(id) FROM action WHERE entity = ? AND entityId = ? AND \(notRefused)",
                                          arguments: [action.entity.rawValue, action.entityId.description])
         guard latest == action.id else { return }
         try materialize(db, action.entity, action.entityId, tables)
     }
 
+    static let notRefused = "(serverSeq IS NULL OR serverSeq >= 0)"
+
     static func restore(_ db: Database, _ action: SyncAction) throws {
         try materialize(db, action.entity, action.entityId, try decode(action.payload))
+    }
+
+    static func retire(_ db: Database, _ entity: SyncEntity, _ id: EntityID) throws {
+        let key = id.description
+        if entity == .expense || entity == .transfer {
+            try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = ? AND sourceId = ?", arguments: [entity.rawValue, key])
+        }
+        if try db.columns(in: entity.table).contains(where: { $0.name == "deletedAt" }) {
+            try db.execute(sql: "UPDATE \"\(entity.table)\" SET deletedAt = ? WHERE id = ? AND deletedAt IS NULL", arguments: [Date(), key])
+        } else {
+            try db.execute(sql: "DELETE FROM \"\(entity.table)\" WHERE id = ?", arguments: [key])
+        }
     }
 
     private static func createPending(_ db: Database) throws {
@@ -122,11 +139,6 @@ public enum SyncLog {
             }
         }
         switch entity {
-        case .ledger:
-            return [
-                "ledger": try rows("SELECT * FROM ledger WHERE id = ?"),
-                "exchangeRate": try rows("SELECT * FROM exchangeRate WHERE ledgerId = ? ORDER BY currency"),
-            ]
         case .expense:
             return [
                 "expense": try rows("SELECT * FROM expense WHERE id = ?"),
@@ -217,7 +229,7 @@ public enum SyncLog {
         let ledger = action.ledgerId
         guard let roots = tables[action.entity.table], roots.count == 1, uuid(roots[0], "id") == action.entityId else { throw invalid }
         if action.entity == .ledger {
-            guard action.entityId == ledger, (tables["exchangeRate"] ?? []).allSatisfy({ uuid($0, "ledgerId") == ledger }) else { throw invalid }
+            guard action.entityId == ledger else { throw invalid }
         } else {
             guard uuid(roots[0], "ledgerId") == ledger else { throw invalid }
             let stored = try EntityID.fetchOne(db, sql: "SELECT ledgerId FROM \(action.entity.table) WHERE id = ?", arguments: [action.entityId])
@@ -234,10 +246,6 @@ public enum SyncLog {
     private static func materialize(_ db: Database, _ entity: SyncEntity, _ id: EntityID, _ tables: Tables) throws {
         let key = id.description
         switch entity {
-        case .ledger:
-            try upsert(db, "ledger", tables["ledger"]![0])
-            try db.execute(sql: "DELETE FROM exchangeRate WHERE ledgerId = ?", arguments: [key])
-            for row in tables["exchangeRate"] ?? [] { try upsert(db, "exchangeRate", row) }
         case .expense:
             try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'expense' AND sourceId = ?", arguments: [key])
             try upsert(db, "expense", tables["expense"]![0])
@@ -303,17 +311,15 @@ extension LedgerStore {
         try writer.write { db in try apply(db, actions) }
     }
 
-    // The cursor only moves through contiguous seqs and stops before the first deferred action, so the next handshake resends it.
-    public func receive(ledgerId: EntityID, actions: [SyncAction]) throws {
+    // A frame covers (prevSeq, through]; what cannot apply yet is parked, so the cursor can still move to `through`.
+    public func receive(ledgerId: EntityID, actions: [SyncAction], unknown: [RawSyncAction] = [], through: Int64) throws {
         try writer.write { db in
-            guard var cursor = try Int64.fetchOne(db, sql: "SELECT cursor FROM syncLedger WHERE ledgerId = ?", arguments: [ledgerId.description]) else { return }
-            let deferred = Set(try apply(db, actions).map(\.id))
-            for action in actions {
-                guard let seq = action.serverSeq, seq > cursor else { continue }
-                guard seq == cursor + 1, !deferred.contains(action.id) else { break }
-                cursor = seq
-            }
-            try Self.moveCursor(db, ledgerId: ledgerId.description, from: cursor)
+            guard try SyncLedger.exists(db, key: ledgerId.description) else { return }
+            let now = clock()
+            for action in actions { try SyncParking.applyOrPark(db, action, now: now) }
+            for raw in unknown { try SyncParking.park(db, raw, ledgerId: ledgerId, reason: .unsupported, now: now) }
+            try SyncParking.retry(db, now: now)
+            try db.execute(sql: "UPDATE syncLedger SET cursor = MAX(cursor, ?) WHERE ledgerId = ?", arguments: [through, ledgerId.description])
         }
     }
 

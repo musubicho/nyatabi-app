@@ -45,6 +45,7 @@ public struct RelayInvite: Hashable, Sendable, Decodable {
 public struct RelayMember: Hashable, Sendable, Decodable {
     public var deviceId: EntityID
     public var joinedAt: String
+    public var role: SyncLedgerRole?
 }
 
 public struct RelayAccount: Hashable, Sendable, Decodable {

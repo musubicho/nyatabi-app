@@ -46,7 +46,11 @@ extension GroupChatViewController {
         let member = people.me != nil
         composer.isEnabled = !isReadOnly && member
         composer.showsAttachments = editingId == nil && !isReadOnly
-        if isReadOnly || !member {
+        if isEnded {
+            composer.noticeSymbol = "checkmark.seal"
+            composer.notice = String(localized: "This trip has ended")
+            composer.noticeAction = nil
+        } else if isReadOnly || !member {
             composer.noticeSymbol = "person.crop.circle.badge.xmark"
             composer.notice = String(localized: "You're no longer on this trip")
             composer.noticeAction = nil

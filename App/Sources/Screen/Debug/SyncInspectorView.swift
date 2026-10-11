@@ -1,3 +1,4 @@
+import LedgerPersistence
 import LedgerSync
 import SwiftUI
 import UIKit
@@ -36,6 +37,7 @@ struct SyncInspectorView: View {
     var onShare: ([SyncInspector.Entry]) -> Void
     @State private var filter = Filter.all
     @State private var hidePing = true
+    @State private var parked: [ParkedAction] = []
 
     private var visible: [SyncInspector.Entry] {
         feed.entries.reversed().filter { filter.includes($0) && !(hidePing && $0.type == "ping") }
@@ -50,8 +52,15 @@ struct SyncInspectorView: View {
 
     var body: some View {
         List {
-            Section { SyncStatusCard(status: feed.status, counts: feed.counts) }
-                .listRowBackground(Color.cardBackground)
+            Section {
+                SyncStatusCard(status: feed.status, counts: feed.counts)
+                if !parked.isEmpty {
+                    LabeledContent("Parked actions") {
+                        Text(verbatim: Dictionary(grouping: parked, by: \.reason).map { "\($0.value.count) \($0.key.rawValue)" }.sorted().joined(separator: " · "))
+                    }
+                }
+            }
+            .listRowBackground(Color.cardBackground)
             Section {
                 chips
             } footer: {
@@ -76,6 +85,7 @@ struct SyncInspectorView: View {
             }
         }
         .settingsStyle()
+        .task { parked = (try? AppServices.store.parkedActions()) ?? [] }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button(feed.isPaused ? "Resume Capture" : "Pause Capture", systemImage: feed.isPaused ? "play.fill" : "pause.fill") {

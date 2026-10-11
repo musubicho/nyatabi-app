@@ -228,7 +228,29 @@ func concurrentEditsConvergeUnderAnyDeliveryOrderAndClockSkew(seed: UInt64) thro
     #expect(try #require(HLC(local.id)).physicalMs < 9_999_999_999_999)
 }
 
-@Test func ratesTravelWithTheSettlementCurrency() throws {
+@Test func aPeersRateNoLongerRewritesTheLedgerRow() throws {
+    let a = try LedgerStore.inMemory()
+    let (ledger, _) = try a.createLedger(name: "冲绳", currency: "JPY", settlementCurrency: "CNY", myName: "innei")
+    let b = try LedgerStore.inMemory(clock: { Date().addingTimeInterval(600) })
+    try deliver(delivered(try actions(a)), to: b)
+    let shared = Set(try actions(a).map(\.id))
+    try a.setLedgerDates(id: ledger.id, startsOn: "2026-12-01", endsOn: "2026-12-05")
+    try b.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.047")!], source: .manual)
+    let fromA = try actions(a).filter { !shared.contains($0.id) }
+    let fromB = try actions(b).filter { !shared.contains($0.id) }
+    #expect(fromB.map(\.entity) == [.exchangeRate])
+    try deliver(delivered(fromB), to: a)
+    try deliver(delivered(fromA), to: b)
+    let views = try [a, b].map { store in
+        try store.writer.read { db in
+            (try Ledger.fetchOne(db, key: ledger.id.description)!.startsOn, try LedgerStore.fetchRates(db, ledgerId: ledger.id).map(\.currency))
+        }
+    }
+    #expect(views.map(\.0) == ["2026-12-01", "2026-12-01"])
+    #expect(views.map(\.1) == [["JPY"], ["JPY"]])
+}
+
+@Test func aRateWrittenAgainstAnOldSettlementCurrencyStopsCounting() throws {
     let a = try LedgerStore.inMemory()
     let (ledger, _) = try a.createLedger(name: "冲绳", currency: "JPY", settlementCurrency: "CNY", myName: "innei")
     let b = try LedgerStore.inMemory(clock: { Date().addingTimeInterval(600) })
@@ -236,17 +258,28 @@ func concurrentEditsConvergeUnderAnyDeliveryOrderAndClockSkew(seed: UInt64) thro
     let shared = Set(try actions(a).map(\.id))
     try a.setSettlementCurrency(ledgerId: ledger.id, currency: "USD")
     try b.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.047")!], source: .manual)
-    let fromA = try actions(a).filter { !shared.contains($0.id) }
-    let fromB = try actions(b).filter { !shared.contains($0.id) }
-    try deliver(delivered(fromB), to: a)
-    try deliver(delivered(fromA), to: b)
-    let views = try [a, b].map { store in
-        try store.writer.read { db in
-            (try Ledger.fetchOne(db, key: ledger.id.description)!.settlementCurrency, try LedgerStore.fetchRates(db, ledgerId: ledger.id).map(\.currency))
+    try deliver(delivered(try actions(b).filter { !shared.contains($0.id) }), to: a)
+    try deliver(delivered(try actions(a).filter { !shared.contains($0.id) && $0.entity == .ledger }), to: b)
+    for store in [a, b] {
+        let (currency, rates) = try store.writer.read { db in
+            (try Ledger.fetchOne(db, key: ledger.id.description)!.settlementCurrency, try LedgerStore.fetchRates(db, ledgerId: ledger.id))
         }
+        #expect(currency == "USD")
+        #expect(rates.isEmpty)
     }
-    #expect(views.map(\.0) == ["CNY", "CNY"])
-    #expect(views.map(\.1) == [["JPY"], ["JPY"]])
+}
+
+@Test func twoDevicesAddingTheSameRateReadAsTheNewestOne() throws {
+    let a = try LedgerStore.inMemory()
+    let (ledger, _) = try a.createLedger(name: "冲绳", currency: "JPY", settlementCurrency: "CNY", myName: "innei")
+    let b = try LedgerStore.inMemory(clock: { Date().addingTimeInterval(600) })
+    try deliver(delivered(try actions(a)), to: b)
+    let shared = Set(try actions(a).map(\.id))
+    try a.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.040")!], source: .manual)
+    try b.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.050")!], source: .manual)
+    try deliver(delivered(try actions(b).filter { !shared.contains($0.id) }), to: a)
+    let rates = try a.writer.read { try LedgerStore.fetchRates($0, ledgerId: ledger.id) }
+    #expect(rates.map(\.rate) == [Decimal(string: "0.050")!])
 }
 
 @Test func everyEntityIDColumnStoresIntegers() throws {

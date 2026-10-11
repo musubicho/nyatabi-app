@@ -13,10 +13,10 @@ extension LedgerViewController {
     func observeGroupChat() {
         guard !pastOnly else { return }
         let ledgerId = ledger.id
-        observations.append(AppServices.store.observeSyncLedger(ledgerId: ledgerId)
-            .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] sync in
+        let me = AppServices.actorId
+        observations.append(ValueObservation.tracking { db in try Self.offersGroupChat(db, ledgerId: ledgerId, me: me) }
+            .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] shared in
                 guard let self else { return }
-                let shared = sync.map { $0.shared && $0.state == .active } ?? false
                 if shared, groupChatWatch == nil { watchGroupChat() }
                 if !shared {
                     groupChatWatch?.cancel()
@@ -24,6 +24,15 @@ extension LedgerViewController {
                 }
                 updateGroupChat(shared ? (groupChat ?? GroupChatEntry(preview: nil, unread: 0)) : nil)
             })
+    }
+
+    nonisolated static func offersGroupChat(_ db: Database, ledgerId: EntityID, me: EntityID) throws -> Bool {
+        guard try Ledger.fetchOne(db, key: ledgerId)?.isTrip == true,
+              let sync = try SyncLedger.fetchOne(db, key: ledgerId), sync.shared, sync.state == .active else { return false }
+        return try Bool.fetchOne(db, sql: """
+            SELECT EXISTS (SELECT 1 FROM member WHERE ledgerId = ?1 AND deletedAt IS NULL
+                AND participantId NOT IN (SELECT participantId FROM member WHERE ledgerId = ?1 AND actorId = ?2))
+            """, arguments: [ledgerId.description, me.description]) ?? false
     }
 
     private func watchGroupChat() {

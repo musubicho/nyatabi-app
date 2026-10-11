@@ -37,6 +37,7 @@ extension AppServices {
         let engine = sync
         syncTask = Task.detached {
             await CompanionLocations.listen(to: engine)
+            await engine.onRefused { refusal in Task { @MainActor in SyncRefusalNotice.show(refusal) } }
             await engine.run()
         }
     }

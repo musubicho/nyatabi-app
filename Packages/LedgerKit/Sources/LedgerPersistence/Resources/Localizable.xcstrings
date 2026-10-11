@@ -878,6 +878,22 @@
         }
       }
     },
+    "Only the ledger owner can change this": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿のオーナーだけが変更できます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有账本所有者能修改"
+          }
+        }
+      }
+    },
     "Original Amount": {
       "localizations": {
         "ja": {

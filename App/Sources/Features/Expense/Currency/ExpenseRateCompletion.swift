@@ -38,9 +38,8 @@ enum ExpenseRateCompletion {
             }
             // Preserve a rate entered elsewhere while the request or alert was pending.
             guard !(try LedgerStore.fetchRates(db, ledgerId: ledgerId)).contains(where: { $0.currency == currency && $0.rate > 0 }) else { return }
-            try ExchangeRate(ledgerId: ledgerId, currency: currency, rate: rate, source: source,
-                             asOf: source == .fetched ? result?.asOf : nil, updatedAt: Date()).upsert(db)
-            try SyncLog.touch(db, .ledger, ledgerId)
+            try LedgerStore.saveRate(db, ledgerId: ledgerId, currency: currency, rate: rate, source: source,
+                                     asOf: source == .fetched ? result?.asOf : nil, now: Date())
         }
         return true
     }

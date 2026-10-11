@@ -14,7 +14,7 @@ extension LedgerSettingsViewController {
         cell.accessibilityValue = nil
         cell.accessibilityTraits = []
         cell.accessibilityIdentifier = nil
-        paint(cell, selectable: enabled && item == .settlement)
+        paint(cell, selectable: content.ownerEditable && item == .settlement)
         switch item {
         case .icon:
             let cover = model.cover
@@ -32,7 +32,7 @@ extension LedgerSettingsViewController {
             }
             describe(cell, String(localized: "Change Icon"), value: LedgerCoverPickerView.label(for: cover), identifier: "ledger-settings-icon")
         case .settlement:
-            var configuration = valueRow(String(localized: "Settlement Currency"), enabled: enabled)
+            var configuration = valueRow(String(localized: "Settlement Currency"), enabled: content.ownerEditable)
             configuration.secondaryText = CurrencyPresets.label(content.settlement)
             cell.contentConfiguration = configuration
             cell.accessories = [.disclosureIndicator()]
@@ -66,7 +66,7 @@ extension LedgerSettingsViewController {
             configuration.textProperties.color = .systemRed
             cell.contentConfiguration = configuration
         case .timeZone:
-            cell.contentConfiguration = valueRow(String(localized: "Time Zone"), enabled: enabled)
+            cell.contentConfiguration = valueRow(String(localized: "Time Zone"), enabled: content.ownerEditable)
             cell.accessories = [accessory(timeZoneButton)]
         case .shareLocation:
             cell.contentConfiguration = UIHostingConfiguration { TileRow(String(localized: "Share My Location"), symbol: "location", color: .accentColor) }
@@ -93,11 +93,11 @@ extension LedgerSettingsViewController {
                 self?.addMember()
             }
         case .toLedger:
-            cell.configure(String(localized: "Remove Dates and Convert to Ledger"), color: .systemRed, identifier: "settings-to-ledger", enabled: enabled) { [weak self] in
+            cell.configure(String(localized: "Remove Dates and Convert to Ledger"), color: .systemRed, identifier: "settings-to-ledger", enabled: content.ownerEditable) { [weak self] in
                 self?.convertToLedger()
             }
         case .toTrip:
-            cell.configure(String(localized: "Add Dates and Convert to Trip"), identifier: "settings-to-trip", enabled: enabled) { [weak self] in
+            cell.configure(String(localized: "Add Dates and Convert to Trip"), identifier: "settings-to-trip", enabled: content.ownerEditable) { [weak self] in
                 self?.addingDates = true
                 self?.setNeedsUpdateProperties()
             }
@@ -116,7 +116,7 @@ extension LedgerSettingsViewController {
         let isStart = item == .dateStart
         let hasValue = isStart ? (content.dates?.start ?? draftStart) != nil : (content.dates?.end ?? draftEnd) != nil
         cell.title.text = isStart ? String(localized: "Departure") : String(localized: "Return")
-        cell.title.textColor = content.isReadOnly ? .secondaryLabel : .label
+        cell.title.textColor = content.ownerEditable ? .label : .secondaryLabel
         cell.setControl(hasValue ? (isStart ? startPicker : endPicker) : (isStart ? startSet : endSet))
     }
 
@@ -217,7 +217,8 @@ extension LedgerSettingsViewController {
         if let start, startPicker.date != start { startPicker.date = start }
         endPicker.minimumDate = start
         if let end, endPicker.date != end { endPicker.date = end }
-        for control in [startPicker, endPicker, startSet, endSet, timeZoneButton, trackButton, shareSwitch] as [UIControl] { control.isEnabled = enabled }
+        for control in [trackButton, shareSwitch] as [UIControl] { control.isEnabled = enabled }
+        for control in [startPicker, endPicker, startSet, endSet, timeZoneButton] as [UIControl] { control.isEnabled = content.ownerEditable }
 
         let zone = content.timeZone
         timeZoneButton.configuration?.title = PlanFormView.zoneName(zone)

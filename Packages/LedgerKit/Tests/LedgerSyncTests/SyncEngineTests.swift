@@ -78,16 +78,16 @@ private func sharedPair(_ relay: FakeRelay) async throws -> (SyncDevice, SyncDev
     #expect(try merchants(b.store).count == 4)
 }
 
-@Test func deferredActionHoldsTheCursorBack() async throws {
+@Test func anActionFromTheFutureIsParkedWhileTheCursorMovesOn() async throws {
     let relay = FakeRelay()
     let (a, b, ledgerId, _) = try await sharedPair(relay)
-    let before = try #require(try b.store.syncLedgers().first?.cursor)
     let payload = try #require(try await a.store.writer.read { try SyncAction.filter(Column("entity") == "ledger").fetchOne($0)?.payload })
     let future = SyncAction(id: HLC(physicalMs: 9_999_999_999_999, counter: 0, deviceId: a.store.actorId).id, ledgerId: ledgerId,
                             entity: .ledger, entityId: ledgerId, payload: payload, actorId: a.store.actorId, serverSeq: nil)
     _ = try await a.client.push(ledgerId: ledgerId, actions: [future])
     try await b.engine.sync(ledgerId: ledgerId)
-    #expect(try b.store.syncLedgers().first?.cursor == before)
+    #expect(try b.store.syncLedgers().first?.cursor == relay.withState { $0.lastSeq(ledgerId.description.lowercased()) })
+    #expect(try b.store.parkedActions().map(\.reason) == [.future])
 }
 
 @Test func aFailedPushKeepsTheActionsPendingAndTheLedgerWritable() async throws {
@@ -105,10 +105,9 @@ private func sharedPair(_ relay: FakeRelay) async throws -> (SyncDevice, SyncDev
     #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).isEmpty)
 }
 
-@Test func deferredActionDoesNotHideLaterPages() async throws {
+@Test func aParkedActionDoesNotHideLaterPages() async throws {
     let relay = FakeRelay()
     let (a, b, ledgerId, me) = try await sharedPair(relay)
-    let before = try #require(try b.store.syncLedgers().first?.cursor)
     relay.withState { relay in
         relay.socketPageSize = 2
         relay.sockets.forEach { $0.subscribed = false }
@@ -123,7 +122,8 @@ private func sharedPair(_ relay: FakeRelay) async throws -> (SyncDevice, SyncDev
     await b.engine.refresh()
     try await b.engine.sync(ledgerId: ledgerId)
     #expect(try merchants(b.store).count == 6)
-    #expect(try b.store.syncLedgers().first?.cursor == before)
+    #expect(try b.store.syncLedgers().first?.cursor == relay.withState { $0.lastSeq(ledgerId.description.lowercased()) })
+    #expect(try b.store.parkedActionCount() == 1)
 }
 
 @Test func rejoiningAfterDiscardRestoresTheLedgerInsteadOfDeletingIt() async throws {

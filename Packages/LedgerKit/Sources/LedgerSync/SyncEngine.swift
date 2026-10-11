@@ -13,7 +13,7 @@ public actor SyncEngine {
 
     struct Feed {
         var position: Int64
-        var held: [Int64: SyncInboundAction] = [:]
+        var held: [SyncFrame] = []
         var fetching: Int64?
     }
 
@@ -72,6 +72,11 @@ public actor SyncEngine {
     }
 
     var companionResetHandler: (@Sendable (EntityID?) -> Void)?
+    var refusedHandler: (@Sendable (SyncRefusal) -> Void)?
+
+    public func onRefused(_ handler: @escaping @Sendable (SyncRefusal) -> Void) {
+        refusedHandler = handler
+    }
 
     // A new connection replays every position that is still shared, so positions kept from before the reconnect are dropped first.
     public func onCompanionReset(_ handler: @escaping @Sendable (EntityID?) -> Void) {

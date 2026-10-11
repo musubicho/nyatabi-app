@@ -21,6 +21,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     private var loadingEarlier = false
     private var didPosition = false
     private(set) var isReadOnly = false
+    private(set) var isEnded = false
     var replyTo: EntityID? { didSet { updateComposerMode() } }
     var editingId: EntityID? { didSet { updateComposerMode() } }
     var chosenMentions: [String: String] = [:]
@@ -142,12 +143,16 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     }
 
     private func observeMembership() {
-        membership = AppServices.store.observeSyncLedger(ledgerId: ledger.id)
-            .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] sync in
-                guard let self else { return }
-                isReadOnly = sync.map { $0.state != .active } ?? true
-                updateComposerMode()
-            }
+        let ledgerId = ledger.id
+        membership = ValueObservation.tracking { db in
+            (try SyncLedger.fetchOne(db, key: ledgerId), try Ledger.fetchOne(db, key: ledgerId)?.archivedAt != nil)
+        }
+        .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] sync, ended in
+            guard let self else { return }
+            isEnded = ended
+            isReadOnly = ended || sync.map { $0.state != .active } ?? true
+            updateComposerMode()
+        }
     }
 
     private func apply(_ timeline: GroupTimeline) {

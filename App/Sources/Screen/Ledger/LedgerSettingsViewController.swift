@@ -34,8 +34,10 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         var locked = false
         var authenticating = false
         var isReadOnly = false
+        var isOwner = true
 
         var isTrip: Bool { ledger?.isTrip == true }
+        var ownerEditable: Bool { !isReadOnly && isOwner }
     }
 
     let model: LedgerSettingsModel
@@ -183,6 +185,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         content.locked = LedgerAccess.shared.protectedIds.contains(model.ledgerId)
         content.authenticating = LedgerAccess.shared.authenticating
         content.isReadOnly = snapshot.isReadOnly
+        content.isOwner = snapshot.isOwner
         return content
     }
 
@@ -231,6 +234,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
 
     private func signature(_ item: Item) -> [AnyHashable] {
         let readOnly = content.isReadOnly
+        let ownerEditable = content.ownerEditable
         switch item {
         case .icon: return [model.cover, readOnly]
         case .participant(let id): return [content.participants.first { $0.id == id }, content.statuses[id], readOnly]
@@ -239,15 +243,16 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
             return [memory?.text, memory.map(MemoryLabels.recorded)]
         case .memberDraft: return [draftName, readOnly]
         case .addMember: return [draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, readOnly]
-        case .dateStart: return [content.dates == nil && draftStart == nil, readOnly]
-        case .dateEnd: return [content.dates == nil && draftEnd == nil, readOnly]
-        case .settlement: return [content.settlement, readOnly]
+        case .dateStart: return [content.dates == nil && draftStart == nil, ownerEditable]
+        case .dateEnd: return [content.dates == nil && draftEnd == nil, ownerEditable]
+        case .settlement: return [content.settlement, ownerEditable]
         case .rate(let currency):
             let rate = content.rates.first { $0.currency == currency }
             return [rate, content.settlement, readOnly]
         case .updateRates: return [content.fetching, content.foreign.isEmpty, readOnly]
         case .memoryNote, .note, .lock: return []
-        case .timeZone, .toLedger, .toTrip, .shareLocation, .trackDetail: return [readOnly]
+        case .timeZone, .toLedger, .toTrip: return [ownerEditable]
+        case .shareLocation, .trackDetail: return [readOnly]
         }
     }
 
@@ -272,7 +277,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         case .dates: content.dates == nil ? String(localized: "With dates, Home and the ledger show plans day by day.") : String(localized: "The time zone sets the local time for plans.")
         case .location: String(localized: "During the trip, companions see your last location on the map and can ask your iPhone for a fresh one. When off, they only see the cities you check in to.")
         case .footprint: String(localized: "Today's choice in the map menu comes first, then this trip, then Settings › Footprint. Only affects this iPhone.")
-        case .settlement: String(localized: "Balances are converted to this currency. Changing it clears existing exchange rates.")
+        case .settlement: content.isOwner ? String(localized: "Balances are converted to this currency. Changing it clears existing exchange rates.") : String(localized: "Only the owner can change the dates and settlement currency.")
         case .rates: content.rateMessage ?? String(localized: "Rates don't update automatically. Tap Update Rates to fetch them once from the European Central Bank; you can still edit them afterward.")
         case .privacy: String(localized: "Protects access on this device. The ledger locks when Nyatabi goes into the background. Your companions' devices keep their own settings.")
         }
@@ -302,7 +307,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
 
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         guard !content.isReadOnly, let item = dataSource.itemIdentifier(for: indexPath) else { return false }
-        return item == .icon || item == .settlement
+        return item == .icon || (item == .settlement && content.isOwner)
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {

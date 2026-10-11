@@ -57,7 +57,7 @@ func eventually(_ condition: () async throws -> Bool) async rethrows -> Bool {
     return try await condition()
 }
 
-private struct Peer {
+struct Peer {
     let store: LedgerStore
     let client: RelayClient
     let engine: SyncEngine
@@ -84,7 +84,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     try store.writer.read { try String.fetchAll($0, sql: "SELECT merchant FROM expense WHERE deletedAt IS NULL ORDER BY merchant") }
 }
 
-private struct Pair {
+struct Pair {
     let relay = FakeRelay()
     let a: Peer
     let b: Peer
@@ -112,10 +112,10 @@ private struct Pair {
         if !announce { relay.withState { $0.sockets.forEach { $0.subscribed = true } } }
     }
 
-    func serverSeq() -> Int64 { relay.withState { Int64($0.log[ledgerId.description.lowercased()]?.count ?? 0) } }
+    func serverSeq() -> Int64 { relay.withState { $0.lastSeq(ledgerId.description.lowercased()) } }
 }
 
-private func run(_ peer: Peer) -> Task<Void, Never> {
+func run(_ peer: Peer) -> Task<Void, Never> {
     Task { await peer.engine.run() }
 }
 
@@ -341,4 +341,51 @@ private func run(_ peer: Peer) -> Task<Void, Never> {
     #expect(await eventually { await pair.b.online() })
     pair.relay.dropSockets(with: RelayError.identityLost)
     #expect(await eventually { await pair.b.engine.connection == .identityLost })
+}
+
+@Test func aPeerThatWasAwayCatchesUpAcrossSeqsLeftByOverwrittenRows() async throws {
+    let pair = try await Pair()
+    let ledger = pair.ledgerId.description.lowercased()
+    pair.relay.withState { $0.sockets.forEach { $0.subscribed = false } }
+    let first = try pair.a.store.createExpense(draft(pair.ledgerId, payer: pair.me.id, merchant: "早饭"))
+    try pair.a.store.createExpense(draft(pair.ledgerId, payer: pair.me.id, merchant: "午饭"))
+    try await syncOverHTTP(pair.a.store, pair.a.client, pair.ledgerId)
+    let version = try pair.a.store.editableExpense(id: first.id).version
+    _ = try pair.a.store.updateExpense(id: first.id, draft(pair.ledgerId, payer: pair.me.id, merchant: "宵夜"), expectedVersion: version)
+    try await syncOverHTTP(pair.a.store, pair.a.client, pair.ledgerId)
+    pair.relay.withState { $0.sockets.forEach { $0.subscribed = true } }
+    let rows = pair.relay.withState { $0.log[ledger]!.map(\.seq) }
+    #expect(rows.count < Int(pair.serverSeq()))
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(try await eventually { try merchants(pair.b.store) == ["午饭", "宵夜", "晚饭"] })
+    #expect(try await eventually { try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq() })
+}
+
+@Test func anExpenseThatArrivesBeforeItsRenamedPayerIsParkedThenApplied() async throws {
+    let pair = try await Pair()
+    pair.relay.withState { $0.sockets.forEach { $0.subscribed = false }; $0.socketPageSize = 1 }
+    let guest = try pair.a.store.addParticipant(ledgerId: pair.ledgerId, name: "阿明")
+    try pair.a.store.createExpense(draft(pair.ledgerId, payer: guest.id, merchant: "冰淇淋"))
+    try pair.a.store.setParticipantGuest(id: guest.id, isGuest: true)
+    try await syncOverHTTP(pair.a.store, pair.a.client, pair.ledgerId)
+    pair.relay.withState { $0.sockets.forEach { $0.subscribed = true } }
+    let task = run(pair.b)
+    defer { task.cancel() }
+    #expect(try await eventually { try merchants(pair.b.store) == ["冰淇淋", "晚饭"] })
+    #expect(try await eventually { try pair.b.store.syncLedgers().first?.cursor == pair.serverSeq() })
+    #expect(try pair.b.store.parkedActionCount() == 0)
+}
+
+@Test func theWritersCursorFollowsTheRangeInItsAck() async throws {
+    let pair = try await Pair()
+    let task = run(pair.a)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.a.online() })
+    try pair.a.store.createExpense(draft(pair.ledgerId, payer: pair.me.id, merchant: "咖啡"))
+    #expect(try await eventually {
+        pair.a.time.advance(.milliseconds(250))
+        return try pair.a.store.pendingUploads(limit: 10).isEmpty
+    })
+    #expect(try await eventually { try pair.a.store.syncLedgers().first?.cursor == pair.serverSeq() })
 }

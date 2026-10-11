@@ -324,7 +324,7 @@ final class HomeHeroView: UIView, UIContentView {
         let primaryTitle: String?
         let primaryID: String?
         switch mode {
-        case .upcoming:
+        case .upcoming, .back where writes && (row.net?.minor ?? 0) == 0 && !row.isOwner:
             primaryTitle = String(localized: "Open Trip")
             primaryID = "hero-open"
             onPrimary = model.onOpen

@@ -46,22 +46,22 @@ extension SyncInspector {
             return "handshake done"
         case .ping:
             return "keep-alive"
-        case let .actions(ledgerId, actions, hasMore):
-            let catchUp = isCatchUp(ledgerId)
-            let range = switch (actions.first?.seq, actions.last?.seq) {
-            case let (first?, last?) where first == last: "seq \(first)"
-            case let (first?, last?): "seq \(first)–\(last)"
-            default: "no actions"
-            }
-            return "\(name(of: ledgerId)) · \(range) · \(catchUp ? "catch-up" : "live")" + (hasMore ? " · more" : "")
-        case let .ack(msgId, accepted, rejected):
+        case let .actions(frame):
+            let catchUp = isCatchUp(frame.ledgerId)
+            let count = Self.count(frame.actions.count + frame.unknown.count, "action")
+            return "\(name(of: frame.ledgerId)) · seq \(frame.prevSeq)–\(frame.through) · \(count) · \(catchUp ? "catch-up" : "live")" + (frame.hasMore ? " · more" : "")
+        case let .ack(msgId, accepted, rejected, _):
             var parts = ["msg \(msgId.prefix(8))", "\(accepted.count) accepted"]
             if let seq = accepted.map(\.seq).max() { parts.append("seq \(seq)") }
             if !rejected.isEmpty { parts.append("\(rejected.count) rejected (\(Set(rejected.map(\.code)).sorted().joined(separator: ", ")))") }
             return parts.joined(separator: " · ")
-        case let .ledger(ledgerId, state, generation, shared):
-            return ([name(of: ledgerId), state.rawValue, shared.map { $0 ? "shared" : "solo" } ?? "", generation.map { "gen \($0.prefix(6))" } ?? ""])
+        case let .ledger(ledgerId, state, generation, shared, role):
+            return ([name(of: ledgerId), state.rawValue, shared.map { $0 ? "shared" : "solo" } ?? "", generation.map { "gen \($0.prefix(6))" } ?? "", role?.rawValue ?? ""])
                 .filter { !$0.isEmpty }.joined(separator: " · ")
+        case let .roles(entries):
+            return entries.map { "\(name(of: $0.ledgerId)) \($0.role.rawValue)" }.joined(separator: " · ")
+        case let .ledgerRole(ledgerId, role):
+            return "\(name(of: ledgerId)) · \(role.rawValue)"
         case let .chat(events, hasMore):
             return Self.count(events.count, "event") + (events.last.map { " · seq \($0.seq)" } ?? "") + (hasMore ? " · more" : "")
         case let .transfer(transfer):
@@ -124,6 +124,8 @@ extension SyncInbound {
         case .actions: "actions"
         case .ack: "ack"
         case .ledger: "ledger"
+        case .roles: "roles"
+        case .ledgerRole: "role"
         case .chat: "chat"
         case .transfer: "transfer"
         case .location: "location"
@@ -141,10 +143,10 @@ extension SyncInbound {
     var replyKey: String? {
         switch self {
         case .ready: "ready"
-        case let .ack(msgId, _, _): "ack:\(msgId)"
+        case let .ack(msgId, _, _, _): "ack:\(msgId)"
         case let .error(_, _, msgId?): "ack:\(msgId)"
-        case let .ledger(ledgerId, _, _, _): "ledger:\(ledgerId)"
-        case let .actions(ledgerId, _, _): SyncOutbound.fetchKey(ledgerId)
+        case let .ledger(ledgerId, _, _, _, _): "ledger:\(ledgerId)"
+        case let .actions(frame): SyncOutbound.fetchKey(frame.ledgerId)
         case .chat: "chat"
         case let .agentEvent(streamId, _, _), let .agentError(streamId, _, _): "agent:\(streamId)"
         case let .groupAck(msgId, _, _, _): "ack:\(msgId)"

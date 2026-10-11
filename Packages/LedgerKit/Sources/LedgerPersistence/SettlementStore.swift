@@ -29,8 +29,26 @@ public struct Settlement: Hashable, Sendable {
 }
 
 extension LedgerStore {
+    // Only rates written against the current settlement currency count; two devices adding the same rate leave two rows and the newest wins.
+    static let currentRatesSQL = """
+        SELECT r.* FROM exchangeRate r JOIN ledger l ON l.id = r.ledgerId
+        WHERE r.ledgerId = ? AND r.base = l.settlementCurrency AND r.id = (
+            SELECT n.id FROM exchangeRate n WHERE n.ledgerId = r.ledgerId AND n.base = r.base AND n.currency = r.currency
+            ORDER BY n.updatedAt DESC, n.id DESC LIMIT 1)
+        ORDER BY r.currency
+        """
+
     public static func fetchRates(_ db: Database, ledgerId: EntityID) throws -> [ExchangeRate] {
-        try ExchangeRate.filter(Column("ledgerId") == ledgerId.description).order(Column("currency")).fetchAll(db)
+        try ExchangeRate.fetchAll(db, sql: currentRatesSQL, arguments: [ledgerId.description])
+    }
+
+    public static func saveRate(_ db: Database, ledgerId: EntityID, currency: String, rate: Decimal, source: RateSource, asOf: String?, now: Date) throws {
+        guard let base = try String.fetchOne(db, sql: "SELECT settlementCurrency FROM ledger WHERE id = ?", arguments: [ledgerId.description]) else { return }
+        let existing = try ExchangeRate.filter(Column("ledgerId") == ledgerId.description && Column("base") == base && Column("currency") == currency)
+            .order(Column("updatedAt").desc, Column("id").desc).fetchOne(db)
+        let row = ExchangeRate(id: existing?.id ?? EntityID(), ledgerId: ledgerId, base: base, currency: currency, rate: rate, source: source, asOf: asOf, updatedAt: now)
+        try row.save(db)
+        try SyncLog.touch(db, .exchangeRate, row.id)
     }
 
     public static func fetchCurrenciesInUse(_ db: Database, ledgerId: EntityID) throws -> [String] {
@@ -77,18 +95,16 @@ extension LedgerStore {
                 sql: "UPDATE ledger SET settlementCurrency = ?, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ?",
                 arguments: [currency, Date(), actorId.description, ledgerId.description]
             )
-            try ExchangeRate.filter(Column("ledgerId") == ledgerId.description).deleteAll(db)
             try SyncLog.touch(db, .ledger, ledgerId)
         }
     }
 
     public func setRates(ledgerId: EntityID, _ rates: [String: Decimal], source: RateSource, asOf: String? = nil) throws {
-        let now = Date()
+        let now = clock()
         try syncWrite { db in
-            for (currency, rate) in rates {
-                try ExchangeRate(ledgerId: ledgerId, currency: currency, rate: rate, source: source, asOf: asOf, updatedAt: now).upsert(db)
+            for (currency, rate) in rates.sorted(by: { $0.key < $1.key }) {
+                try Self.saveRate(db, ledgerId: ledgerId, currency: currency, rate: rate, source: source, asOf: asOf, now: now)
             }
-            try SyncLog.touch(db, .ledger, ledgerId)
         }
     }
 }

@@ -451,6 +451,7 @@ enum Migrations {
                 try db.execute(sql: "UPDATE receiptPage SET thumbnailHash = ? WHERE imageHash = ?", arguments: [try blobs.put(thumbnail), image])
             }
         }
+        registerSyncMigrations(&migrator)
         return migrator
     }
 

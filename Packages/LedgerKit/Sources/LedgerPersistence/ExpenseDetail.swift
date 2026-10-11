@@ -99,9 +99,7 @@ extension LedgerStore {
                                WHERE l.expenseId = ? AND lc.weight = 0 AND lc.exactMinor IS NULL)
                 ORDER BY p.name, p.id
                 """, arguments: [id]).filter { person in !shares.contains { $0.participantId == person.participantId } }
-        let rate = try ExchangeRate
-            .filter(Column("ledgerId") == ledger.id.description && Column("currency") == expense.currency)
-            .fetchOne(db)?.rate
+        let rate = try LedgerStore.fetchRates(db, ledgerId: ledger.id).first { $0.currency == expense.currency }?.rate
         var place = try expense.placeId.flatMap { try Place.fetchOne(db, key: $0.description) }
         if place == nil, let latitude = expense.latitude, let longitude = expense.longitude,
            (-90...90).contains(latitude), (-180...180).contains(longitude) {

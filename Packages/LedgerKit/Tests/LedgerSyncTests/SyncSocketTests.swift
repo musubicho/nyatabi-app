@@ -75,21 +75,25 @@ private struct Rig {
     let ledger = EntityID(), device = EntityID(), turn = EntityID()
     guard case .ready? = try SyncInbound.decode(#"{"type":"ready"}"#), case .ping? = try SyncInbound.decode(#"{"type":"ping"}"#) else { Issue.record("ready/ping"); return }
 
-    let actions = try SyncInbound.decode(#"{"type":"actions","ledgerId":"\#(ledger)","hasMore":true,"actions":[{"id":"a1","entity":"expense","entityId":"\#(device)","actorId":"\#(device)","payload":{"expense":[{"id":"E"}]},"seq":4}]}"#)
-    guard case let .actions(ledgerId, items, hasMore)? = actions else { Issue.record("actions"); return }
-    #expect(ledgerId == ledger && hasMore && items.count == 1 && items[0].seq == 4 && items[0].entity == .expense && items[0].actorId == device)
+    let actions = try SyncInbound.decode(#"{"type":"actions","ledgerId":"\#(ledger)","prevSeq":2,"through":7,"hasMore":true,"actions":[{"id":"a1","entity":"expense","entityId":"\#(device)","actorId":"\#(device)","payload":{"expense":[{"id":"E"}]},"seq":4},{"id":"a2","entity":"hologram","entityId":"\#(device)","actorId":"\#(device)","payload":{"hologram":[{"id":"H"}]},"seq":7}]}"#)
+    guard case let .actions(frame)? = actions else { Issue.record("actions"); return }
+    let items = frame.actions
+    #expect(frame.ledgerId == ledger && frame.hasMore && frame.prevSeq == 2 && frame.through == 7)
+    #expect(items.count == 1 && items[0].seq == 4 && items[0].entity == .expense && items[0].actorId == device)
+    #expect(frame.unknown.map(\.entity) == ["hologram"] && frame.unknown.first?.serverSeq == 7)
     #expect(try object(items[0].payload) == ["expense": [["id": "E"]]] as NSDictionary)
     #expect(items[0].action(in: ledger).serverSeq == 4)
 
-    let ack = try SyncInbound.decode(#"{"type":"ack","msgId":"m1","accepted":[{"id":"a1","seq":4}],"rejected":[{"id":"a2","code":"VALIDATION_FAILED"}]}"#)
-    guard case let .ack(msgId, accepted, rejected)? = ack else { Issue.record("ack"); return }
+    let ack = try SyncInbound.decode(#"{"type":"ack","msgId":"m1","accepted":[{"id":"a1","seq":4}],"rejected":[{"id":"a2","code":"VALIDATION_FAILED"}],"ledgers":[{"ledgerId":"\#(ledger)","prevSeq":3,"through":4}]}"#)
+    guard case let .ack(msgId, accepted, rejected, ranges)? = ack else { Issue.record("ack"); return }
     #expect(msgId == "m1" && accepted == [SyncAccepted(id: "a1", seq: 4)] && rejected == [SyncRejected(id: "a2", code: "VALIDATION_FAILED")])
+    #expect(ranges == [SyncAckRange(ledgerId: ledger, prevSeq: 3, through: 4)])
 
     for state in ["registered", "reset", "removed", "unknown", "cloudSyncOff"] {
-        guard case let .ledger(id, parsed, generation, shared)? = try SyncInbound.decode(#"{"type":"ledger","ledgerId":"\#(ledger)","state":"\#(state)","generation":"g","shared":true}"#) else { Issue.record("ledger \(state)"); return }
+        guard case let .ledger(id, parsed, generation, shared, _)? = try SyncInbound.decode(#"{"type":"ledger","ledgerId":"\#(ledger)","state":"\#(state)","generation":"g","shared":true}"#) else { Issue.record("ledger \(state)"); return }
         #expect(id == ledger && parsed.rawValue == state && generation == "g" && shared == true)
     }
-    guard case let .ledger(_, _, none, noShared)? = try SyncInbound.decode(#"{"type":"ledger","ledgerId":"\#(ledger)","state":"removed"}"#) else { Issue.record("ledger bare"); return }
+    guard case let .ledger(_, _, none, noShared, _)? = try SyncInbound.decode(#"{"type":"ledger","ledgerId":"\#(ledger)","state":"removed"}"#) else { Issue.record("ledger bare"); return }
     #expect(none == nil && noShared == nil)
 
     let chat = try SyncInbound.decode(#"{"type":"chat","hasMore":false,"events":[{"seq":2,"conversation":"c","turnId":"\#(turn)","deviceId":"\#(device)","payload":{"k":1}}]}"#)
@@ -150,21 +154,21 @@ private struct Rig {
     let writes = (0..<3).map { action(actor, ledger: rig.ledger, counter: $0) }
     try await sender.send(.push(msgId: "m1", restore: false, actions: writes))
     let received = try await collect(sender) { isAck($0) }
-    guard case let .ack(_, accepted, rejected)? = received.last else { Issue.record("no ack"); return }
+    guard case let .ack(_, accepted, rejected, _)? = received.last else { Issue.record("no ack"); return }
     #expect(accepted.map(\.seq) == [1, 2, 3] && rejected.isEmpty)
 
     let behind = rig.relay.transport(for: rig.b)
     try await behind.connect()
     try await behind.send(.hello(ledgers: [SyncLedgerCursor(id: rig.ledger, cursor: 0, generation: nil)], chatCursor: 0))
     let catchUp = try await collect(behind) { isReady($0) }
-    guard catchUp.count == 3, case .ledger(_, .reset, let generation?, _) = catchUp[0], case let .actions(_, items, false) = catchUp[1], case .ready = catchUp[2] else { Issue.record("unexpected \(catchUp)"); return }
-    #expect(items.map(\.seq) == [1, 2, 3])
+    guard catchUp.count == 4, case .ledger(_, .reset, let generation?, _, .member?) = catchUp[0], case let .actions(page) = catchUp[1], !page.hasMore, case .roles = catchUp[2], case .ready = catchUp[3] else { Issue.record("unexpected \(catchUp)"); return }
+    #expect(page.actions.map(\.seq) == [1, 2, 3] && page.prevSeq == 0 && page.through == 3)
 
     let current = rig.relay.transport(for: rig.b)
     try await current.connect()
     try await current.send(.hello(ledgers: [SyncLedgerCursor(id: rig.ledger, cursor: 3, generation: generation)], chatCursor: 0))
     let upToDate = try await collect(current) { isReady($0) }
-    #expect(upToDate.count == 1)
+    #expect(upToDate.count == 2)
     #expect(rig.relay.withState { $0.clientMessages["hello"] } == 3)
     #expect(rig.relay.withState { $0.clientMessages["push"] } == 1)
 }
@@ -176,14 +180,14 @@ private struct Rig {
     try await socket.connect()
     try await socket.send(.hello(ledgers: [SyncLedgerCursor(id: stranger, cursor: 0, generation: "x")], chatCursor: 0))
     let first = try await collect(socket) { isReady($0) }
-    guard first.count == 3, case .ledger(let unknownId, .unknown, nil, nil) = first[0], case .ledger(let registeredId, .registered, _?, true?) = first[1], case .ready = first[2] else { Issue.record("unexpected \(first)"); return }
+    guard first.count == 4, case .ledger(let unknownId, .unknown, nil, nil, nil) = first[0], case .ledger(let registeredId, .registered, _?, true?, .member?) = first[1], case .roles = first[2], case .ready = first[3] else { Issue.record("unexpected \(first)"); return }
     #expect(unknownId == stranger && registeredId == rig.ledger)
 
     rig.relay.remove(device: rig.b.actorId, from: rig.ledger)
     let removed = rig.relay.transport(for: rig.b)
     try await removed.connect()
     try await removed.send(.hello(ledgers: [SyncLedgerCursor(id: rig.ledger, cursor: 0, generation: "x")], chatCursor: 0))
-    guard case .ledger(_, .removed, _, _) = try await collect(removed, until: isReady)[0] else { Issue.record("not removed"); return }
+    guard case .ledger(_, .removed, _, _, _) = try await collect(removed, until: isReady)[0] else { Issue.record("not removed"); return }
 }
 
 @Test func handshakePagesLargeCatchUpsAndFetchContinuesFromTheCursor() async throws {
@@ -198,13 +202,13 @@ private struct Rig {
     try await reader.connect()
     try await reader.send(.hello(ledgers: [SyncLedgerCursor(id: rig.ledger, cursor: 0, generation: nil)], chatCursor: 0))
     let pages = try await collect(reader, until: isReady).compactMap { message -> [Int]? in
-        if case let .actions(_, items, more) = message { [items.count, more ? 1 : 0] } else { nil }
+        if case let .actions(page) = message { [page.actions.count, page.hasMore ? 1 : 0] } else { nil }
     }
     #expect(pages == [[2, 1], [2, 1], [1, 0]])
 
     try await reader.send(.fetch(ledgerId: rig.ledger, after: 3, limit: nil))
-    guard case let .actions(_, tail, more) = try await collect(reader, until: { _ in true })[0] else { Issue.record("fetch"); return }
-    #expect(tail.map(\.seq) == [4, 5] && !more)
+    guard case let .actions(tail) = try await collect(reader, until: { _ in true })[0] else { Issue.record("fetch"); return }
+    #expect(tail.actions.map(\.seq) == [4, 5] && !tail.hasMore && tail.prevSeq == 3 && tail.through == 5)
 }
 
 @Test func pushRejectsPerActionAndKeepsOriginalSeqForDuplicates() async throws {
@@ -216,12 +220,12 @@ private struct Rig {
     let foreign = action(EntityID(), ledger: rig.ledger, counter: 1)
     let elsewhere = action(rig.a.actorId, ledger: outsider, counter: 2)
     try await socket.send(.push(msgId: "m1", restore: false, actions: [good, foreign, elsewhere]))
-    guard case let .ack(_, accepted, rejected)? = try await collect(socket, until: isAck).last else { Issue.record("no ack"); return }
+    guard case let .ack(_, accepted, rejected, _)? = try await collect(socket, until: isAck).last else { Issue.record("no ack"); return }
     #expect(accepted == [SyncAccepted(id: good.id, seq: 1)])
     #expect(rejected.map(\.code) == ["VALIDATION_FAILED", "NOT_MEMBER"])
 
     try await socket.send(.push(msgId: "m2", restore: false, actions: [good]))
-    guard case let .ack(id, again, _)? = try await collect(socket, until: isAck).last else { Issue.record("no second ack"); return }
+    guard case let .ack(id, again, _, _)? = try await collect(socket, until: isAck).last else { Issue.record("no second ack"); return }
     #expect(id == "m2" && again == [SyncAccepted(id: good.id, seq: 1)])
 }
 
@@ -237,8 +241,8 @@ private struct Rig {
     try await writer.send(.push(msgId: "m1", restore: false, actions: [action(rig.a.actorId, ledger: rig.ledger)]))
     let own = try await collect(writer, until: isAck)
     #expect(own.count == 1)
-    guard case let .actions(ledgerId, items, hasMore) = try await collect(watcher, until: { _ in true })[0] else { Issue.record("no fan-out"); return }
-    #expect(ledgerId == rig.ledger && items.map(\.seq) == [1] && !hasMore)
+    guard case let .actions(live) = try await collect(watcher, until: { _ in true })[0] else { Issue.record("no fan-out"); return }
+    #expect(live.ledgerId == rig.ledger && live.actions.map(\.seq) == [1] && !live.hasMore && live.prevSeq == 0 && live.through == 1)
 }
 
 @Test func registerRepliesWithLedgerStateAndCountsMessages() async throws {
@@ -248,9 +252,9 @@ private struct Rig {
     try await socket.connect()
     let ledger = EntityID()
     try await socket.send(.register(ledgerId: ledger, shared: false))
-    guard case .ledger(_, .cloudSyncOff, _, _) = try await collect(socket, until: { _ in true })[0] else { Issue.record("expected cloudSyncOff"); return }
+    guard case .ledger(_, .cloudSyncOff, _, _, _) = try await collect(socket, until: { _ in true })[0] else { Issue.record("expected cloudSyncOff"); return }
     try await socket.send(.register(ledgerId: ledger, shared: true))
-    guard case .ledger(_, .registered, _?, true?) = try await collect(socket, until: { _ in true })[0] else { Issue.record("expected registered"); return }
+    guard case .ledger(_, .registered, _?, true?, _) = try await collect(socket, until: { _ in true })[0] else { Issue.record("expected registered"); return }
     #expect(relay.withState { $0.clientMessages["register"] } == 2)
 }
 

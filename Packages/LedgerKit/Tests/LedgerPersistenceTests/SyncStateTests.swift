@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import LedgerDomain
 import LedgerPersistence
+import Synchronization
 import Testing
 
 private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "晚饭", amount: Int64 = 3000) -> ExpenseDraft {
@@ -212,27 +213,57 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
     #expect(try named.profile()?.displayName == "阿林")
 }
 
-@Test func receivingAppliesAndAdvancesTheCursorUntilTheFirstDeferredAction() throws {
+@Test func receivingParksAnActionMissingItsDependencyAndStillMovesTheCursorToTheFrameEnd() throws {
     let source = try LedgerStore.inMemory()
     let (ledger, me) = try source.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
-    for merchant in ["一", "二"] { try source.createExpense(dinner(ledger.id, payer: me.id, merchant: merchant)) }
+    try source.createExpense(dinner(ledger.id, payer: me.id, merchant: "一"))
+    let log = delivered(try actions(source))
+    let target = try LedgerStore.inMemory()
+    try target.markShared(ledgerId: ledger.id)
+    let expense = try #require(log.last { $0.entity == .expense })
+    try target.receive(ledgerId: ledger.id, actions: [expense], through: 9)
+    #expect(try target.syncLedgers().first?.cursor == 9)
+    #expect(try target.parkedActions().map(\.reason) == [.dependency])
+
+    try target.receive(ledgerId: ledger.id, actions: log.filter { $0.entity != .expense }, through: 9)
+    #expect(try target.parkedActionCount() == 0)
+    #expect(try target.writer.read { try String.fetchAll($0, sql: "SELECT merchant FROM expense") } == ["一"])
+}
+
+@Test func anActionFromTheFutureIsParkedUntilTheClockCatchesUp() throws {
+    let source = try LedgerStore.inMemory()
+    let (ledger, me) = try source.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    try source.createExpense(dinner(ledger.id, payer: me.id, merchant: "未来"))
+    var log = delivered(try actions(source))
+    let index = try #require(log.lastIndex { $0.entity == .expense })
+    let ahead = Date().addingTimeInterval(2 * 86_400)
+    log[index].id = HLC(physicalMs: Int64(ahead.timeIntervalSince1970 * 1000), counter: 0, deviceId: source.actorId).id
+    let now = Mutex(Date())
+    let target = try LedgerStore.inMemory(clock: { now.withLock { $0 } })
+    try target.markShared(ledgerId: ledger.id)
+    try target.receive(ledgerId: ledger.id, actions: log, through: Int64(log.count))
+    #expect(try target.syncLedgers().first?.cursor == Int64(log.count))
+    #expect(try target.parkedActions().map(\.reason) == [.future])
+
+    now.withLock { $0 = ahead.addingTimeInterval(60) }
+    try target.retryParked()
+    #expect(try target.parkedActionCount() == 0)
+    #expect(try target.writer.read { try String.fetchAll($0, sql: "SELECT merchant FROM expense") } == ["未来"])
+}
+
+@Test func anActionThisBuildCannotStoreIsParkedInsteadOfDropped() throws {
+    let source = try LedgerStore.inMemory()
+    let (ledger, _) = try source.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
     var log = delivered(try actions(source))
     let target = try LedgerStore.inMemory()
-    try target.receive(ledgerId: ledger.id, actions: log)
-    #expect(try target.writer.read { try SyncAction.fetchCount($0) } == 0)
-
     try target.markShared(ledgerId: ledger.id)
-    try target.receive(ledgerId: ledger.id, actions: Array(log.prefix(log.count - 1)))
-    #expect(try target.syncLedgers().first?.cursor == Int64(log.count - 1))
-
-    log[log.count - 1].id = HLC(physicalMs: 9_999_999_999_999, counter: 0, deviceId: source.actorId).id
-    try source.createExpense(dinner(ledger.id, payer: me.id, merchant: "三"))
-    var later = try #require(try actions(source).last)
-    later.serverSeq = Int64(log.count + 1)
-    try target.receive(ledgerId: ledger.id, actions: Array(log.suffix(1)) + [later])
-    try target.receive(ledgerId: ledger.id, actions: [later])
-    #expect(try target.syncLedgers().first?.cursor == Int64(log.count - 1))
-    #expect(try target.writer.read { try SyncAction.fetchOne($0, key: later.id) } != nil)
+    let participant = try #require(log.firstIndex { $0.entity == .participant })
+    log[participant].payload = #"{"participantV2":[{"id":"\#(log[participant].entityId)","ledgerId":"\#(ledger.id)"}]}"#
+    try target.receive(ledgerId: ledger.id, actions: log, through: Int64(log.count))
+    #expect(try target.syncLedgers().first?.cursor == Int64(log.count))
+    let parked = try target.parkedActions()
+    #expect(parked.first { $0.reason == .unsupported }?.actionId == log[participant].id)
+    #expect(parked.filter { $0.reason == .unsupported }.count == 1)
 }
 
 @Test func aFailedReceiveKeepsNeitherTheRowsNorTheCursor() throws {
@@ -242,7 +273,65 @@ private func dinner(_ ledgerId: EntityID, payer: EntityID, merchant: String = "�
     let target = try LedgerStore.inMemory()
     try target.markShared(ledgerId: ledger.id)
     try target.writer.write { try $0.execute(sql: "CREATE TEMP TRIGGER killed BEFORE UPDATE OF cursor ON syncLedger BEGIN SELECT RAISE(ABORT, 'killed'); END") }
-    #expect(throws: (any Error).self) { try target.receive(ledgerId: ledger.id, actions: delivered(try actions(source))) }
+    #expect(throws: (any Error).self) { try target.receive(ledgerId: ledger.id, actions: delivered(try actions(source)), through: 99) }
     #expect(try target.writer.read { try SyncAction.fetchCount($0) } == 0)
     #expect(try target.syncLedgers().first?.cursor == 0)
+}
+
+private func versions(_ store: LedgerStore, _ expenseId: EntityID) throws -> [SyncAction] {
+    try store.writer.read { try SyncAction.filter(Column("entityId") == expenseId.description).order(Column("id")).fetchAll($0) }
+}
+
+private func editedTwice(_ store: LedgerStore) throws -> (EntityID, EntityID) {
+    let (ledger, me) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    try store.markShared(ledgerId: ledger.id)
+    let expense = try store.createExpense(dinner(ledger.id, payer: me.id, merchant: "一"))
+    var version = try store.updateExpense(id: expense.id, dinner(ledger.id, payer: me.id, merchant: "二"), expectedVersion: expense.version)
+    version = try store.updateExpense(id: expense.id, dinner(ledger.id, payer: me.id, merchant: "三"), expectedVersion: version)
+    return (ledger.id, expense.id)
+}
+
+@Test func pendingUploadsOfferOnlyTheNewestVersionOfEachEntity() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, expenseId) = try editedTwice(store)
+    let all = try versions(store, expenseId)
+    #expect(all.count == 3)
+    let pending = try store.pendingUploads(limit: 100).filter { $0.entityId == expenseId }
+    #expect(pending.map(\.id) == [all[2].id])
+}
+
+@Test func acceptingTheNewestVersionCoversTheOlderOnes() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, expenseId) = try editedTwice(store)
+    let all = try versions(store, expenseId)
+    try store.markUploaded([(all[2].id, 7)])
+    #expect(try versions(store, expenseId).map(\.serverSeq) == [0, 0, 7])
+    #expect(try store.pendingUploads(limit: 100).contains { $0.entityId == expenseId } == false)
+}
+
+@Test func rejectingTheNewestVersionOffersTheNextOlderOne() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, expenseId) = try editedTwice(store)
+    let all = try versions(store, expenseId)
+    try store.markRejected(all[2].id)
+    #expect(try store.pendingUploads(limit: 100).filter { $0.entityId == expenseId }.map(\.id) == [all[1].id])
+}
+
+@Test func aGenerationChangeRequeuesOnlyEachEntitysLatestVersion() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledgerId, expenseId) = try editedTwice(store)
+    try store.prepareSync(ledgerId: ledgerId, generation: "g1", shared: true)
+    let all = try versions(store, expenseId)
+    try store.markUploaded(all.enumerated().map { ($0.element.id, Int64($0.offset + 1)) })
+    try store.prepareSync(ledgerId: ledgerId, generation: "g2", shared: true)
+    #expect(try versions(store, expenseId).map(\.serverSeq) == [0, 0, nil])
+}
+
+@Test func turningCloudSyncOffRequeuesOnlyEachEntitysLatestVersion() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledgerId, expenseId) = try editedTwice(store)
+    let all = try versions(store, expenseId)
+    try store.markUploaded(all.enumerated().map { ($0.element.id, Int64($0.offset + 1)) })
+    try store.detachAccount(soloLedgerIds: [ledgerId])
+    #expect(try versions(store, expenseId).map(\.serverSeq) == [0, 0, nil])
 }

@@ -12,6 +12,7 @@ final class LedgerSettingsModel {
         var rates: [ExchangeRate] = []
         var inUse: [String] = []
         var isReadOnly = false
+        var isOwner = true
         var planCount = 0
         var balances: [SettlementRow] = []
         var missingRates: [String] = []
@@ -45,6 +46,7 @@ final class LedgerSettingsModel {
                 rates: try LedgerStore.fetchRates(db, ledgerId: ledgerId),
                 inUse: try LedgerStore.fetchCurrenciesInUse(db, ledgerId: ledgerId),
                 isReadOnly: try LedgerStore.isLedgerReadOnly(db, ledgerId: ledgerId),
+                isOwner: try LedgerStore.isOwner(db, ledgerId: ledgerId),
                 planCount: try LedgerStore.fetchPlans(db, ledgerId: ledgerId).count,
                 balances: balances.rows, missingRates: balances.missingRates,
                 guestExpenseCounts: Dictionary(uniqueKeysWithValues: counts.map { row -> (EntityID, Int) in (row["participantId"], row["count"]) })

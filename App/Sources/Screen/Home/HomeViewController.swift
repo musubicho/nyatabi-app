@@ -310,7 +310,7 @@ final class HomeViewController: UICollectionViewController {
         var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
         configuration.backgroundColor = .clear
         configuration.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isMembershipReadOnly else { return nil }
+            guard let self, case .ledger = dataSource.itemIdentifier(for: indexPath), let row = row(at: indexPath), !row.isMembershipReadOnly, row.isOwner else { return nil }
             let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
                 self?.confirmDeleteLedger(row)
                 done(false)
@@ -374,7 +374,7 @@ final class HomeViewController: UICollectionViewController {
                     onSettle: { [weak self] in self?.openLedger(row.ledger, opensSettlement: true) },
                     onFinish: { [weak self] in self?.confirmArchive(row) },
                     directions: { [weak self] plan in self?.directions(to: plan) },
-                    unread: groupUnread[row.id] ?? 0)
+                    unread: row.ledger.isTrip ? groupUnread[row.id] ?? 0 : 0)
                 cell.backgroundConfiguration = .clear()
                 return
             case .tripPrompt:
@@ -485,9 +485,12 @@ final class HomeViewController: UICollectionViewController {
             guard let self else { return nil }
             var actions: [UIMenuElement] = [
                 UIAction(title: String(localized: "Add Expense"), musubi: "square.and.pencil") { [weak self] _ in self?.writeManually(in: row.ledger) },
-                UIAction(title: String(localized: "Mark as Done"), musubi: "checkmark.seal") { [weak self] _ in self?.confirmArchive(row) },
-                UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), musubi: "gearshape") { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) },
             ]
+            if row.isOwner {
+                actions.append(UIAction(title: String(localized: "Mark as Done"), musubi: "checkmark.seal") { [weak self] _ in self?.confirmArchive(row) })
+            }
+            actions.append(UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), musubi: "gearshape") { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
+            guard row.isOwner else { return UIMenu(children: actions) }
             actions.append(UIMenu(options: .displayInline, children: [
                 UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), musubi: "trash", attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
             ]))

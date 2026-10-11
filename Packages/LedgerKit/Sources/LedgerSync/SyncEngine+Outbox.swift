@@ -6,6 +6,8 @@ extension SyncEngine {
     static let outboxWindow: Duration = .milliseconds(200)
     static let drainLimit = 2000
     static let pushBytes = 1024 * 1024
+    static let actionBytes = 256 * 1024
+    static let settlingCodes: Set<String> = ["VALIDATION_FAILED", "ACTION_ID_CONFLICT", "NOT_MEMBER", "MEMBERSHIP_REMOVED", "NOT_OWNER", "LEDGER_COMPLETED"]
     static let pushActions = 500
     private static let pushOverhead = 128
 
@@ -98,28 +100,34 @@ extension SyncEngine {
     private static func size(_ action: SyncAction) -> Int { action.payload.utf8.count + 256 }
 
     private static func sendable(_ action: SyncAction) -> Bool {
-        pushOverhead + size(action) <= pushBytes && (try? JSONSerialization.jsonObject(with: Data(action.payload.utf8))) is [String: Any]
+        action.payload.utf8.count <= actionBytes && (try? JSONSerialization.jsonObject(with: Data(action.payload.utf8))) is [String: Any]
     }
 
-    func acknowledged(_ msgId: String, _ accepted: [SyncAccepted], _ rejected: [SyncRejected]) async throws {
+    func acknowledged(_ msgId: String, _ accepted: [SyncAccepted], _ rejected: [SyncRejected], _ ranges: [SyncAckRange]) async throws {
         let batch = inFlight.removeValue(forKey: msgId) ?? [:]
         if barriers.contains(msgId) { acked.insert(msgId) }
         if !accepted.isEmpty { try store.markUploaded(accepted.map { ($0.id, $0.seq) }) }
         var lost: [EntityID: SyncLedgerState] = [:]
+        var refusedIds: [SyncRefusal: [String]] = [:]
         for item in rejected {
             switch item.code {
-            case "VALIDATION_FAILED": try store.markRejected(item.id)
+            case "VALIDATION_FAILED", "ACTION_ID_CONFLICT": try store.markRejected(item.id)
             case "NOT_MEMBER": if let ledgerId = batch[item.id] { lost[ledgerId] = .unknown }
             case "MEMBERSHIP_REMOVED": if let ledgerId = batch[item.id] { lost[ledgerId] = .removed }
+            case "NOT_OWNER", "LEDGER_COMPLETED":
+                guard let ledgerId = batch[item.id] else { break }
+                refusedIds[SyncRefusal(ledgerId: ledgerId, reason: item.code == "NOT_OWNER" ? .notOwner : .ledgerCompleted, count: 0), default: []].append(item.id)
             default: break
             }
         }
-        var own: [EntityID: Set<Int64>] = [:]
-        for item in accepted { if let ledgerId = batch[item.id] { own[ledgerId, default: []].insert(item.seq) } }
-        for (ledgerId, seqs) in own { try await advance(ledgerId, over: seqs) }
+        for (refusal, ids) in refusedIds.sorted(by: { $0.key.ledgerId.description < $1.key.ledgerId.description }) {
+            let count = try store.rollBackRefused(ids)
+            if count > 0 { refusedHandler?(SyncRefusal(ledgerId: refusal.ledgerId, reason: refusal.reason, count: count)) }
+        }
+        for range in ranges { try await covered(range) }
         for (ledgerId, state) in lost { try await ledger(ledgerId, state, generation: nil, shared: nil) }
         if !batch.isEmpty {
-            let settled = !accepted.isEmpty || rejected.contains { ["VALIDATION_FAILED", "NOT_MEMBER", "MEMBERSHIP_REMOVED"].contains($0.code) }
+            let settled = !accepted.isEmpty || rejected.contains { Self.settlingCodes.contains($0.code) }
             if settled { outboxRetry = nil } else { backOffOutbox() }
         }
         roundEnded()

@@ -40,7 +40,7 @@ extension LedgerStore {
         let expenses = try HarnessJSON.rows(db, "SELECT * FROM expense WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId])
         return [
             "ledger": ledger,
-            "exchangeRates": try HarnessJSON.rows(db, "SELECT * FROM exchangeRate WHERE ledgerId = ? ORDER BY currency", [ledgerId]),
+            "exchangeRates": try HarnessJSON.rows(db, LedgerStore.currentRatesSQL, [ledgerId]),
             "participants": try HarnessJSON.rows(db, "SELECT * FROM participant WHERE ledgerId = ? ORDER BY createdAt, rowid", [ledgerId]),
             "members": try HarnessJSON.rows(db, "SELECT * FROM member WHERE ledgerId = ? ORDER BY createdAt, rowid", [ledgerId]),
             "places": try HarnessJSON.rows(db, "SELECT * FROM place WHERE ledgerId = ? ORDER BY rowid", [ledgerId]),

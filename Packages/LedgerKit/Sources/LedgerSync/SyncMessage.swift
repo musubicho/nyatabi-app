@@ -126,6 +126,12 @@ public struct SyncInboundAction: Hashable, Sendable {
     }
 }
 
+extension RawSyncAction {
+    func known(_ entity: SyncEntity) -> SyncInboundAction {
+        SyncInboundAction(id: id, entity: entity, entityId: entityId, actorId: actorId, payload: payload, seq: serverSeq)
+    }
+}
+
 public struct SyncAccepted: Hashable, Sendable {
     public var id: String
     public var seq: Int64
@@ -136,16 +142,46 @@ public struct SyncRejected: Hashable, Sendable {
     public var code: String
 }
 
+public struct SyncAckRange: Hashable, Sendable {
+    public var ledgerId: EntityID
+    public var prevSeq: Int64
+    public var through: Int64
+}
+
+public struct SyncFrame: Sendable {
+    public var ledgerId: EntityID
+    public var prevSeq: Int64
+    public var through: Int64
+    public var actions: [SyncInboundAction]
+    public var unknown: [RawSyncAction]
+    public var hasMore: Bool
+}
+
 public enum SyncLedgerState: String, Sendable {
     case registered, reset, removed, unknown, cloudSyncOff
+}
+
+public struct SyncRoleEntry: Hashable, Sendable {
+    public var ledgerId: EntityID
+    public var role: SyncLedgerRole
+}
+
+public struct SyncRefusal: Hashable, Sendable {
+    public enum Reason: Hashable, Sendable { case notOwner, ledgerCompleted }
+
+    public var ledgerId: EntityID
+    public var reason: Reason
+    public var count: Int
 }
 
 public enum SyncInbound: Sendable {
     case ready
     case ping
-    case actions(ledgerId: EntityID, actions: [SyncInboundAction], hasMore: Bool)
-    case ack(msgId: String, accepted: [SyncAccepted], rejected: [SyncRejected])
-    case ledger(ledgerId: EntityID, state: SyncLedgerState, generation: String?, shared: Bool?)
+    case actions(SyncFrame)
+    case ack(msgId: String, accepted: [SyncAccepted], rejected: [SyncRejected], ranges: [SyncAckRange])
+    case ledger(ledgerId: EntityID, state: SyncLedgerState, generation: String?, shared: Bool?, role: SyncLedgerRole?)
+    case roles([SyncRoleEntry])
+    case ledgerRole(ledgerId: EntityID, role: SyncLedgerRole)
     case chat(events: [ChatIncoming], hasMore: Bool)
     case transfer(ChatTransfer)
     case location(CompanionUpdate)
@@ -171,8 +207,15 @@ extension SyncInbound {
         case "ready": return .ready
         case "ping": return .ping
         case "actions":
-            guard let ledgerId = entityID(frame["ledgerId"]), let items = frame["actions"] as? [[String: Any]] else { throw malformed }
-            return .actions(ledgerId: ledgerId, actions: try items.map { try inboundAction($0, malformed) }, hasMore: frame["hasMore"] as? Bool ?? false)
+            guard let ledgerId = entityID(frame["ledgerId"]), let items = frame["actions"] as? [[String: Any]],
+                  let prevSeq = int64(frame["prevSeq"]), let through = int64(frame["through"]) else { throw malformed }
+            var known: [SyncInboundAction] = []
+            var unknown: [RawSyncAction] = []
+            for item in items {
+                let action = try inboundAction(item, malformed)
+                if let entity = SyncEntity(rawValue: action.entity) { known.append(action.known(entity)) } else { unknown.append(action) }
+            }
+            return .actions(SyncFrame(ledgerId: ledgerId, prevSeq: prevSeq, through: through, actions: known, unknown: unknown, hasMore: frame["hasMore"] as? Bool ?? false))
         case "ack":
             guard let msgId = frame["msgId"] as? String else { throw malformed }
             let accepted = (frame["accepted"] as? [[String: Any]] ?? []).compactMap { item in
@@ -181,10 +224,23 @@ extension SyncInbound {
             let rejected = (frame["rejected"] as? [[String: Any]] ?? []).compactMap { item in
                 (item["id"] as? String).flatMap { id in (item["code"] as? String).map { SyncRejected(id: id, code: $0) } }
             }
-            return .ack(msgId: msgId, accepted: accepted, rejected: rejected)
+            let ranges = (frame["ledgers"] as? [[String: Any]] ?? []).compactMap { item in
+                entityID(item["ledgerId"]).flatMap { ledgerId in
+                    int64(item["prevSeq"]).flatMap { prevSeq in int64(item["through"]).map { SyncAckRange(ledgerId: ledgerId, prevSeq: prevSeq, through: $0) } }
+                }
+            }
+            return .ack(msgId: msgId, accepted: accepted, rejected: rejected, ranges: ranges)
         case "ledger":
             guard let ledgerId = entityID(frame["ledgerId"]), let state = (frame["state"] as? String).flatMap(SyncLedgerState.init(rawValue:)) else { throw malformed }
-            return .ledger(ledgerId: ledgerId, state: state, generation: frame["generation"] as? String, shared: frame["shared"] as? Bool)
+            return .ledger(ledgerId: ledgerId, state: state, generation: frame["generation"] as? String, shared: frame["shared"] as? Bool,
+                           role: (frame["role"] as? String).flatMap(SyncLedgerRole.init(rawValue:)))
+        case "roles":
+            return .roles((frame["ledgers"] as? [[String: Any]] ?? []).compactMap { item in
+                entityID(item["ledgerId"]).flatMap { ledgerId in (item["role"] as? String).flatMap(SyncLedgerRole.init(rawValue:)).map { SyncRoleEntry(ledgerId: ledgerId, role: $0) } }
+            })
+        case "role":
+            guard let ledgerId = entityID(frame["ledgerId"]), let role = (frame["role"] as? String).flatMap(SyncLedgerRole.init(rawValue:)) else { throw malformed }
+            return .ledgerRole(ledgerId: ledgerId, role: role)
         case "chat":
             return .chat(events: try (frame["events"] as? [[String: Any]] ?? []).map { try chatEvent($0, malformed) }, hasMore: frame["hasMore"] as? Bool ?? false)
         case "transfer":
@@ -213,12 +269,12 @@ extension SyncInbound {
 
     static func int64(_ value: Any?) -> Int64? { (value as? NSNumber)?.int64Value }
 
-    private static func inboundAction(_ item: [String: Any], _ malformed: SyncFrameError) throws -> SyncInboundAction {
-        guard let id = item["id"] as? String, let entity = (item["entity"] as? String).flatMap(SyncEntity.init(rawValue:)),
+    private static func inboundAction(_ item: [String: Any], _ malformed: SyncFrameError) throws -> RawSyncAction {
+        guard let id = item["id"] as? String, let entity = item["entity"] as? String,
               let entityId = entityID(item["entityId"]), let actorId = entityID(item["actorId"]), let seq = int64(item["seq"]),
               let payload = item["payload"], JSONSerialization.isValidJSONObject(payload) else { throw malformed }
-        return SyncInboundAction(id: id, entity: entity, entityId: entityId, actorId: actorId,
-                                 payload: String(decoding: try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]), as: UTF8.self), seq: seq)
+        return RawSyncAction(id: id, entity: entity, entityId: entityId, actorId: actorId,
+                             payload: String(decoding: try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]), as: UTF8.self), serverSeq: seq)
     }
 
     private static func chatEvent(_ event: [String: Any], _ malformed: SyncFrameError) throws -> ChatIncoming {

@@ -51,15 +51,19 @@ public enum RateSource: String, Sendable, Codable {
 }
 
 public struct ExchangeRate: Hashable, Sendable, Codable {
+    public var id: EntityID
     public var ledgerId: EntityID
+    public var base: String
     public var currency: String
     public var rate: Decimal
     public var source: RateSource
     public var asOf: String?
     public var updatedAt: Date
 
-    public init(ledgerId: EntityID, currency: String, rate: Decimal, source: RateSource, asOf: String? = nil, updatedAt: Date) {
+    public init(id: EntityID = EntityID(), ledgerId: EntityID, base: String, currency: String, rate: Decimal, source: RateSource, asOf: String? = nil, updatedAt: Date) {
+        self.id = id
         self.ledgerId = ledgerId
+        self.base = base
         self.currency = currency
         self.rate = rate
         self.source = source
