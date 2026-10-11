@@ -136,7 +136,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         LedgerAccess.shared.lockAll()
-        if !LedgerAccess.shared.protectedIds.isEmpty, let window {
+        if let window, showsProtectedLedger(in: window) {
             privacyCover.promptOnResume = true
             privacyCover.show(in: window)
         }
@@ -153,10 +153,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneWillResignActive(_ scene: UIScene) {
         // The Face ID sheet itself resigns the scene; swapping in the snapshot then would flash over the locked cover.
-        guard !LedgerAccess.shared.protectedIds.isEmpty, !LedgerAccess.shared.authenticating, let window else { return }
+        guard !LedgerAccess.shared.authenticating, let window, showsProtectedLedger(in: window) else { return }
         window.endEditing(true)
         privacyCover.show(in: window)
         Toast.clear()
+    }
+
+    private func showsProtectedLedger(in window: UIWindow) -> Bool {
+        !(window.rootViewController?.ledgerAccessIds ?? []).isDisjoint(with: LedgerAccess.shared.protectedIds)
     }
 
     @objc private func accessChanged() {
