@@ -313,9 +313,9 @@ final class ReceiptResultViewController: UIViewController {
         guard let image = page.state.image else { return }
         let data = (try? store.receiptImages(id: receiptId)) ?? (try? store.receiptImages(id: receiptId, original: false)) ?? []
         let images = data.compactMap(UIImage.init(data:))
-        let preview = ReceiptImageViewController(images: images.isEmpty ? [image] : images)
-        preview.preferredTransition = .zoom { [weak self] _ in self?.page.zoomSource }
-        present(preview, animated: true)
+        let preview = MediaViewerController.images(images.isEmpty ? [image] : images, label: String(localized: "Receipt"))
+        preview.sourceView = { [weak self] _ in self?.page.zoomSource }
+        preview.present(from: self)
     }
 
     private func fail(message: String) {

@@ -40,3 +40,11 @@ private func solid(width: Int, height: Int, rgba: (UInt8, UInt8, UInt8, UInt8)) 
     }
     #expect(ThumbHash.encode(width: 100, height: 75, rgba: pixels).count <= 25)
 }
+
+@Test func thumbHashRejectsTruncatedOrEmptyHashes() {
+    let hash = ThumbHash.encode(width: 60, height: 40, rgba: solid(width: 60, height: 40, rgba: (90, 160, 220, 255)))
+    #expect(ThumbHash.isValid(hash))
+    #expect(!ThumbHash.isValid(hash.prefix(hash.count - 1)))
+    #expect(!ThumbHash.isValid(Data([1, 2, 3])))
+    #expect(!ThumbHash.isValid(Data()))
+}

@@ -58,9 +58,9 @@ final class DebugReceiptScreens: UIViewController {
         page.state.phase = .recognizing
         page.onZoom = { [weak self] in
             guard let self else { return }
-            let viewer = ReceiptImageViewController(image: image)
-            viewer.preferredTransition = .zoom { [weak self] _ in self?.page.zoomSource }
-            present(viewer, animated: true)
+            let viewer = MediaViewerController.images([image], label: String(localized: "Receipt"))
+            viewer.sourceView = { [weak self] _ in self?.page.zoomSource }
+            viewer.present(from: self)
         }
         page.onAccept = { [weak self] in self?.showResult(recorded: true) }
         page.onRetry = { [weak self] in self?.page.state.phase = .recognizing }

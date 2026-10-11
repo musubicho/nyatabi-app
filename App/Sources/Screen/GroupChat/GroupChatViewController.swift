@@ -276,7 +276,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             }
         }
         guard !images.isEmpty else { return }
-        present(ReceiptImageViewController(images: images, index: min(index, images.count - 1)), animated: true)
+        MediaViewerController.images(images, index: min(index, images.count - 1)).present(from: self)
     }
 
     func toggle(_ emoji: String, on id: EntityID) {

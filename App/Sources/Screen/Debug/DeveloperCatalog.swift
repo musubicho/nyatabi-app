@@ -35,6 +35,10 @@ enum DeveloperCatalog {
             }
             return true
         }
+        if id.hasPrefix("open-media:") {
+            DebugMediaViewer.open(String(id.dropFirst("open-media:".count)), from: controller)
+            return true
+        }
         if id.hasPrefix("open-trip-view:") {
             openTrip(stage: String(id.dropFirst("open-trip-view:".count)), from: controller)
             return true
@@ -175,6 +179,15 @@ struct DeveloperCatalogView: View {
                 #endif
                 row("open-trail-lab", "Footprint Recap", "point.bottomleft.forward.to.point.topright.scurvepath", subtitle: "Kyoto sample: replay, by day, export")
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
+                Menu {
+                    ForEach(DebugMediaViewer.states, id: \.id) { state in
+                        Button(state.title) { onOpen("open-media:\(state.id)") }
+                    }
+                } label: {
+                    TileRow("Media Viewer", symbol: "photo.on.rectangle", color: .accentColor) { Text(verbatim: "\(DebugMediaViewer.states.count) states") }
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("catalog-media-viewer")
                 row("open-scan-receipt", "Scan Receipt", "viewfinder", subtitle: "Sample receipt and recognition states")
                 row("open-expense-detail", "ExpenseDetail", "doc.text", subtitle: "Sample expense with a receipt")
             }

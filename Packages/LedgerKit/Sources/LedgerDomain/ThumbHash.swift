@@ -470,6 +470,26 @@ public enum ThumbHash {
         rgbaToThumbHash(w: width, h: height, rgba: rgba)
     }
 
+    public static func isValid(_ hash: Data) -> Bool {
+        guard hash.count >= 5 else { return false }
+        let bytes = [UInt8](hash)
+        let hasAlpha = bytes[2] & 0x80 != 0
+        let isLandscape = bytes[4] & 0x80 != 0
+        let short = Int(bytes[3] & 7)
+        let long = hasAlpha ? 5 : 7
+        let lx = max(3, isLandscape ? long : short), ly = max(3, isLandscape ? short : long)
+        let terms = acTerms(lx, ly) + 2 * acTerms(3, 3) + (hasAlpha ? acTerms(5, 5) : 0)
+        return bytes.count >= (hasAlpha ? 6 : 5) + (terms + 1) / 2
+    }
+
+    private static func acTerms(_ nx: Int, _ ny: Int) -> Int {
+        (0..<ny).reduce(0) { count, cy in
+            var cx = cy > 0 ? 0 : 1, terms = 0
+            while cx * ny < nx * (ny - cy) { terms += 1; cx += 1 }
+            return count + terms
+        }
+    }
+
     public static func decode(_ hash: Data) -> (width: Int, height: Int, rgba: Data) {
         let (width, height, rgba) = thumbHashToRGBA(hash: hash)
         return (width, height, rgba)
