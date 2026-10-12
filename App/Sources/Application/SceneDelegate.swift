@@ -75,7 +75,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task { await BackupModel.shared.start() }
         guard !AppServices.needsDataRecovery else { return }
         let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL
-        let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? false
+        let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? ClipHandover.openAdoptedLedger(in: navigation)
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if !joining, !arguments.contains("-debug-open") { FirstLaunch.begin(in: navigation) }

@@ -54,7 +54,7 @@ final class InviteModel {
         await attempt(String(localized: "Couldn't prepare the invitation")) {
             AppServices.startSync()
             try await AppServices.sync.share(ledgerId: ledger.id)
-            inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
+            inviteURL = JoinLink.url(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
             try await reloadMembers()
         }
     }
@@ -73,7 +73,7 @@ final class InviteModel {
     func revokeLinks() async {
         await attempt(String(localized: "Couldn't revoke the links")) {
             try await AppServices.relay.revokeInvites(ledgerId: ledger.id)
-            inviteURL = AppServices.inviteURL(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
+            inviteURL = JoinLink.url(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
             Toast.show(String(localized: "Old links revoked"), detail: String(localized: "Links you send from now on are new"), style: .success)
         }
     }

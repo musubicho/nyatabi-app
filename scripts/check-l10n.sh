@@ -16,9 +16,10 @@ if [ "$1" = "--sync" ]; then
   }
   sync App/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/Nyatabi.build Nyatabi.build/Debug-iphonesimulator/NyatabiNotifications.build
   sync App/Share/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiShare.build
+  sync App/Clip/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiClip.build
   sync App/LocationPush/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiLocationPush.build
   sync App/Watch/Resources/Localizable.xcstrings Nyatabi.build/Debug-watchsimulator/NyatabiWatch.build
-  for target in LedgerDomain LedgerPersistence LedgerSync; do
+  for target in LedgerDomain LedgerPersistence LedgerSync LedgerAgent; do
     sync "Packages/LedgerKit/Sources/$target/Resources/Localizable.xcstrings" "LedgerKit.build/Debug-iphonesimulator/$target-t.build"
   done
 fi
@@ -34,12 +35,13 @@ const catalogs = [
   'App/Resources/Localizable.xcstrings',
   'App/Resources/InfoPlist.xcstrings',
   'App/Share/Resources/Localizable.xcstrings',
+  'App/Clip/Resources/Localizable.xcstrings',
   'App/LocationPush/Resources/Localizable.xcstrings',
   'App/Watch/Resources/Localizable.xcstrings',
   'App/Watch/Resources/InfoPlist.xcstrings',
-  ...['LedgerDomain', 'LedgerPersistence', 'LedgerSync'].map((t) => `Packages/LedgerKit/Sources/${t}/Resources/Localizable.xcstrings`),
+  ...['LedgerDomain', 'LedgerPersistence', 'LedgerSync', 'LedgerAgent'].map((t) => `Packages/LedgerKit/Sources/${t}/Resources/Localizable.xcstrings`),
 ];
-const scanned = ['App/Sources', 'App/Share', 'App/LocationPush', 'App/Watch', 'Packages/LedgerKit/Sources'];
+const scanned = ['App/Sources', 'App/Shared', 'App/Clip', 'App/Share', 'App/LocationPush', 'App/Watch', 'Packages/LedgerKit/Sources'];
 const skipped = ['App/Sources/Screen/Debug/Debug', 'App/Sources/Features/Debug/Seed/', 'App/Sources/Shared/KanjiNumber.swift', 'Packages/LedgerKit/Sources/LedgerDomain/CategoryPresets.swift', 'Packages/LedgerKit/Sources/LedgerDomain/LedgerCovers.swift'];
 const cjk = /"(?:[^"\\\n]|\\.)*[぀-ヿ㐀-鿿！-｠]/;
 const problems = [];

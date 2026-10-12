@@ -4,7 +4,6 @@ import LedgerSync
 
 extension AppServices {
     static let relayURLKey = "relayBaseURL"
-    static let inviteHost = "api.nyatabi.app"
 
     static let relayBaseURL: URL = {
         if let raw = DeveloperMode.serverOverride, let url = URL(string: raw) { return url }
@@ -12,7 +11,7 @@ extension AppServices {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "QARelayBaseURL") as? String, let url = URL(string: raw) { return url }
         return URL(string: "http://localhost:3000")!
         #else
-        guard let url = URL(string: "https://\(inviteHost)") else { preconditionFailure("invalid invite host \(inviteHost)") }
+        guard let url = URL(string: "https://\(JoinLink.host)") else { preconditionFailure("invalid invite host \(JoinLink.host)") }
         return url
         #endif
     }()
@@ -41,19 +40,6 @@ extension AppServices {
             await engine.onRefused { refusal in Task { @MainActor in SyncRefusalNotice.show(refusal) } }
             await engine.run()
         }
-    }
-
-    static func inviteURL(token: String) -> URL {
-        guard let base = URL(string: "https://\(inviteHost)/join/") else { preconditionFailure("invalid invite host \(inviteHost)") }
-        return base.appending(path: token)
-    }
-
-    static func joinToken(from url: URL) -> String? {
-        if url.scheme == "nyatabi", url.host == "join" {
-            return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "token" }?.value
-        }
-        guard url.host == inviteHost, url.pathComponents.count == 3, url.pathComponents[1] == "join" else { return nil }
-        return url.pathComponents[2]
     }
 
     static func syncMessage(for error: Error) -> String {

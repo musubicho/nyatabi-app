@@ -9,7 +9,7 @@ Warm paper, one vermilion accent, system type. Never ship stock `systemGroupedBa
 
 ## Color tokens
 
-Asset catalog colors in `App/Resources/Assets.xcassets`, exposed as generated symbols (`Color.pageBackground`, `UIColor.pageBackground`, `Color.accentColor`, `.kin`, `.matcha`).
+Asset catalog colors in `App/Resources/Colors.xcassets` (shared by the app and the App Clip), exposed as generated symbols (`Color.pageBackground`, `UIColor.pageBackground`, `Color.accentColor`, `.kin`, `.matcha`).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|

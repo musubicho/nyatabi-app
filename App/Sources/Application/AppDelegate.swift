@@ -21,6 +21,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             Keychain.write("", account: LobeHub.refreshAccount)
         }
         #endif
+        ClipHandover.adoptIfPresent()
         PushNotifications.shared.start()
         Task {
             await DeveloperMode.prepare()

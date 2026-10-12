@@ -34,6 +34,7 @@ targets:
         excludes:
           - "**/.swiftlint.yml"
       - App/Resources
+      - App/Shared
       - App/Share/Shared
       - App/LocationPush/Shared
       - App/NotificationService/Shared
@@ -58,6 +59,7 @@ targets:
         product: AgentClient
       - package: AgentSDK
         product: AppDiagnostics
+      - target: NyatabiClip
       - target: NyatabiShare
       - target: NyatabiLocationPush
       - target: NyatabiNotifications
@@ -135,6 +137,69 @@ targets:
         Release:
           APNS_ENVIRONMENT: production
           CODE_SIGN_ENTITLEMENTS: App/Nyatabi.entitlements
+  NyatabiClip:
+    type: application.on-demand-install-capable
+    platform: iOS
+    sources:
+      - path: App/Clip/Sources
+      - App/Clip/Resources
+      - App/Shared
+      - App/Resources/Colors.xcassets
+      - App/Resources/MusubiIcons.xcassets
+      - App/Resources/Avatars.xcassets
+      - App/Resources/LedgerCat.icon
+      - App/Sources/Shared/AvatarView.swift
+      - App/Sources/Shared/CapsuleButtonStyle.swift
+      - App/Sources/Shared/CategoryStyle.swift
+      - App/Sources/Shared/DayFormat.swift
+      - App/Sources/Shared/IconTile.swift
+      - App/Sources/Shared/MusubiIcon.swift
+      - App/Sources/Shared/MusubiMenuIcon.swift
+      - App/Sources/Shared/Spacing.swift
+      - App/Sources/Shared/UIFont+Weight.swift
+      - App/NotificationService/Shared/AvatarArtwork.swift
+    dependencies:
+      - package: LedgerKit
+        product: LedgerDomain
+      - package: LedgerKit
+        product: LedgerPersistence
+      - package: LedgerKit
+        product: LedgerSync
+    info:
+      path: App/Clip/Info.plist
+      properties:
+        CFBundleDisplayName: Nyatabi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).ClipSceneDelegate
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSAppClip:
+          NSAppClipRequestEphemeralUserNotification: false
+          NSAppClipRequestLocationConfirmation: false
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.Clip
+        TARGETED_DEVICE_FAMILY: 1
+        ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCat
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+        GENERATE_INFOPLIST_FILE: false
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: App/Clip/NyatabiClip.Debug.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: App/Clip/NyatabiClip.entitlements
   NyatabiShare:
     type: app-extension
     platform: iOS
