@@ -61,8 +61,7 @@ extension ChatViewController {
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
         // Swap the draft for the stored card in one snapshot so the list never shows both or neither.
         let handOff = session.draftCard.flatMap { draft in list.first { $0.kind == draft.kind && previous[$0.id]?.kind != draft.kind } }
-        let frozen = handOff.flatMap { _ in dataSource.indexPath(for: Self.statusItem) }
-            .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: ChatCardView.self)?.freeze() }
+        let draft = handOff.flatMap { _ in detachDraft() }
         if let handOff {
             adoptDraftRoute(handOff)
             session.handOffDraft()
@@ -103,8 +102,22 @@ extension ChatViewController {
         }
         if let handOff, let path = dataSource.indexPath(for: Item(id: handOff.id)) {
             collectionView.layoutIfNeeded()
-            collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: frozen)
+            collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: draft)
         }
+    }
+
+    // The draft and stored layouts don't line up, so the stored card wipes over the draft rather than morphing from it. The draft's own
+    // view moves under the wipe instead of a snapshot, so its border keeps running and its loaded map stays until the band passes.
+    func detachDraft() -> UIView? {
+        guard let path = dataSource.indexPath(for: Self.statusItem),
+              let cell = collectionView.cellForItem(at: path) as? UICollectionViewListCell,
+              let card = cell.firstSubview(of: ChatCardView.self), let draft = card.superview else { return nil }
+        let origin = card.frame.origin
+        cell.contentConfiguration = nil
+        draft.removeFromSuperview()
+        draft.frame.origin = CGPoint(x: -origin.x, y: -origin.y)
+        draft.isUserInteractionEnabled = false
+        return draft
     }
 
     // Height, scroll position and the content swap of a confirmed or dismissed card share one spring; the list update

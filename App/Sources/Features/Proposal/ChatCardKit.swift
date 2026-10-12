@@ -139,12 +139,7 @@ final class ChatCardView: UIView {
         marquee?.fit(bounds, radius: layer.cornerRadius)
     }
 
-    func freeze() -> UIView? {
-        running = false
-        return snapshotView(afterScreenUpdates: true)
-    }
-
-    func shine(revealing frozen: UIView? = nil) {
+    func shine(revealing draft: UIView? = nil) {
         guard bounds.width > 0, !UIAccessibility.isReduceMotionEnabled else { return }
         let width: CGFloat = 56
         let angle = CATransform3DMakeRotation(.pi / 10, 0, 0, 1)
@@ -161,17 +156,16 @@ final class ChatCardView: UIView {
         band.position = CGPoint(x: end, y: bounds.midY)
         band.transform = angle
         var wipe: CAGradientLayer?
-        // The frozen frame must cover the whole new card, or its taller parts show before the band reaches them.
-        let previous = frozen.map { frozen -> UIView in
-            let cover = UIView(frame: CGRect(x: 0, y: 0, width: bounds.width, height: max(bounds.height, frozen.bounds.height)))
+        // The draft must cover the whole new card, or its taller parts show before the band reaches them.
+        let previous = draft.map { draft -> UIView in
+            let cover = UIView(frame: CGRect(x: 0, y: 0, width: bounds.width, height: max(bounds.height, draft.frame.maxY)))
             cover.backgroundColor = backgroundColor
-            frozen.frame.origin = .zero
-            cover.addSubview(frozen)
+            cover.addSubview(draft)
             return cover
         }
         if let previous {
             addSubview(previous)
-            // The frozen draft stays visible to the right of the band; the final card shows through behind it.
+            // The live draft stays visible to the right of the band; the final card shows through behind it.
             let mask = CAGradientLayer()
             let span = (bounds.width + width) * 2
             mask.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor]
