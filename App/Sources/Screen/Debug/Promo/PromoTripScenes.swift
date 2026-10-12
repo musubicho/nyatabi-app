@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 
 extension PromoScene {
-    static let tripScenes: [PromoScene] = [ep1Invite, ep3Recap, fullJourney]
+    static let tripScenes: [PromoScene] = [ep1Invite, ep1InviteGuest, ep3Recap, fullJourney]
 
     static let ep1Invite = PromoScene(id: "ep1-invite", stage: .upcoming, beat: 6, screen: .custom { director in
         TripView.remember(.travel, ledgerId: director.cast.trip.id)

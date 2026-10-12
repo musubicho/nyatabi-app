@@ -16,6 +16,8 @@ struct JoinNearbyView: View {
                 .accessibilityHidden(true)
             Text("Waiting for a nearby friend to invite you")
                 .font(.system(.title2, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Spacing.xl)
             Text(channel.supportsUWB
                  ? "Ask them to open Invite. Touch the two iPhones together, or tap your name in their list."
                  : "Ask them to open Invite and tap your name under Nearby iPhones.")
@@ -46,10 +48,14 @@ struct JoinNearbyView: View {
 }
 
 final class JoinNearbyViewController: UIHostingController<JoinNearbyView> {
+    let channel: NearbyChannel
+
     init() {
         weak var weakSelf: JoinNearbyViewController?
         let name = (try? AppServices.store.profile()?.displayName) ?? UIDevice.current.name
-        super.init(rootView: JoinNearbyView(channel: NearbyChannel(role: .joiner(deviceId: AppServices.actorId), displayName: name)) { token in
+        let channel = NearbyChannel(role: .joiner(deviceId: AppServices.actorId), displayName: name)
+        self.channel = channel
+        super.init(rootView: JoinNearbyView(channel: channel) { token in
             guard let navigation = weakSelf?.navigationController else { return }
             JoinCoordinator.join(token: token, in: navigation)
         })
