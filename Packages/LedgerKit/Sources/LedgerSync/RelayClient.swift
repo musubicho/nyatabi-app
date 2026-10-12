@@ -357,7 +357,7 @@ public final class RelayClient: Sendable {
         try await request("GET", "usage/summary", body: nil, token: sessionToken, as: UsageSummary.self).value
     }
 
-    struct Ignored: Decodable {}
+    package struct Ignored: Decodable {}
     private struct Envelope<T: Decodable>: Decodable { var data: T }
 
     func token() async throws -> String {
@@ -386,7 +386,7 @@ public final class RelayClient: Sendable {
         }
     }
 
-    func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
+    package func request<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, as type: T.Type) async throws -> (value: T, status: Int) {
         let (data, response) = try await load(method, path, query: query, body: body, token: token)
         if let ignored = Ignored() as? T { return (ignored, response.statusCode) }
         do { return (try JSONDecoder().decode(Envelope<T>.self, from: data).data, response.statusCode) }
@@ -398,7 +398,7 @@ public final class RelayClient: Sendable {
         }
     }
 
-    func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
+    package func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
         if isSandbox { throw RelayError.sandbox }
         guard var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }

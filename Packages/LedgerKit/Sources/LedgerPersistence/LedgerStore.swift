@@ -56,7 +56,7 @@ public final class LedgerStore: Sendable {
         }
     }
 
-    public static func onDisk(at url: URL, actorId: EntityID) throws -> LedgerStore {
+    public static func onDisk(at url: URL, actorId: EntityID, observesSuspension: Bool = false) throws -> LedgerStore {
         let receipts = url.deletingLastPathComponent().appendingPathComponent("Receipts")
         let attachments = url.deletingLastPathComponent().appendingPathComponent("Attachments")
         let blobs = url.deletingLastPathComponent().appendingPathComponent("Blobs")
@@ -69,6 +69,7 @@ public final class LedgerStore: Sendable {
         }
         var config = Configuration()
         config.foreignKeysEnabled = true
+        config.observesSuspensionNotifications = observesSuspension
         return try LedgerStore(writer: try DatabasePool(path: url.path, configuration: config), actorId: actorId, receiptDirectory: receipts,
                                attachmentDirectory: attachments, blobDirectory: blobs)
     }

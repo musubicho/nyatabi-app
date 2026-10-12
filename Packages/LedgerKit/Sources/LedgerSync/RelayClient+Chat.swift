@@ -43,7 +43,7 @@ extension RelayClient {
         try await putChatBlob(sha256: image.sha256, mimeType: image.mimeType, data: data)
     }
 
-    func putChatBlob(sha256: String, mimeType: String, data: Data) async throws {
+    package func putChatBlob(sha256: String, mimeType: String, data: Data) async throws {
         _ = try await load("PUT", "chat/blobs/\(sha256)", body: data, token: try await token(), contentType: mimeType)
     }
 

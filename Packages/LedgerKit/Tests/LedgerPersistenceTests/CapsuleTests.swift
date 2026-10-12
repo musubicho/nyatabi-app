@@ -1,6 +1,7 @@
 import AgentClient
 import Foundation
 import GRDB
+import LedgerAgent
 import LedgerDomain
 @testable import LedgerPersistence
 import Testing

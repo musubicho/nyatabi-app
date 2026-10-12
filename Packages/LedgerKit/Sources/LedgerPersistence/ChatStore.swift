@@ -68,6 +68,11 @@ public struct Message: Hashable, Sendable, Codable, Identifiable, FetchableRecor
         return Message(id: draftId, conversationId: conversationId, role: .assistant, text: "", status: .streaming,
                        createdAt: now, updatedAt: now, kind: kind, payload: payload, proposalState: .drafting, targetLedgerId: targetLedgerId)
     }
+
+    package static func executionLocation(id: EntityID, conversationId: EntityID, createdAt: Date, payload: String, agentRunId: EntityID) -> Message {
+        Message(id: id, conversationId: conversationId, role: .assistant, text: "", status: .complete,
+                createdAt: createdAt, updatedAt: Date(), kind: .executionLocation, payload: payload, agentRunId: agentRunId)
+    }
 }
 
 extension LedgerStore {

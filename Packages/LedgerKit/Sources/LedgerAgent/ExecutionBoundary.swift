@@ -2,6 +2,7 @@ import AgentClient
 import Foundation
 import GRDB
 import LedgerDomain
+import LedgerPersistence
 
 extension LedgerStore {
     public func requireExecutionModel(runId: EntityID, model: AgentModel) throws {
@@ -42,8 +43,8 @@ extension LedgerStore {
                 """, arguments: [boundary.runId, generation, payload])
             guard db.changesCount == 1 else { throw AgentStoreError.staleRun }
             let existing = try Message.filter(Column("agentRunId") == boundary.runId && Column("kind") == "executionLocation").fetchOne(db)
-            try Message(id: existing?.id ?? EntityID(), conversationId: run.conversationId, role: .assistant, text: "", status: .complete,
-                        createdAt: existing?.createdAt ?? Date(), updatedAt: Date(), kind: .executionLocation, payload: payload, agentRunId: run.id).save(db)
+            try Message.executionLocation(id: existing?.id ?? EntityID(), conversationId: run.conversationId,
+                                          createdAt: existing?.createdAt ?? Date(), payload: payload, agentRunId: run.id).save(db)
         }
     }
 

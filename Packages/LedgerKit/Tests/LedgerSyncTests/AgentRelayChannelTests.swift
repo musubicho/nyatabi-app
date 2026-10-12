@@ -1,6 +1,7 @@
 import AgentClient
 import CryptoKit
 import Foundation
+import LedgerAgent
 import LedgerDomain
 import LedgerPersistence
 @testable import LedgerSync

@@ -2,6 +2,7 @@ import AgentClient
 import Foundation
 import LedgerDomain
 import LedgerPersistence
+import LedgerSync
 
 public struct CloudAgentConfig: Decodable, Sendable {
     public var model: AgentModel

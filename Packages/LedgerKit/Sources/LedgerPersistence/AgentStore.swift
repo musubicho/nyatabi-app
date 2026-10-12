@@ -31,6 +31,12 @@ public struct PreparedAgentRun: Sendable {
     public let historyJSON: String
     // nil means continue from the restored user/toolResult tail, without adding another user input.
     public let inputJSON: String?
+
+    package init(run: AgentRunRecord, historyJSON: String, inputJSON: String?) {
+        self.run = run
+        self.historyJSON = historyJSON
+        self.inputJSON = inputJSON
+    }
 }
 
 public struct AgentImage: Sendable {
@@ -286,13 +292,13 @@ extension LedgerStore {
         if try AgentRunRecord.filter(Column("conversationId") == conversationId.description && Column("status") == "running").fetchCount(db) > 0 { throw AgentStoreError.busy }
     }
 
-    static func transcript(_ db: Database, _ conversationId: EntityID) throws -> [AgentTranscriptEntry] {
+    package static func transcript(_ db: Database, _ conversationId: EntityID) throws -> [AgentTranscriptEntry] {
         let entries = try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.description).order(Column("sequence")).fetchAll(db)
         guard entries.allSatisfy({ $0.formatVersion == 1 }) else { throw AgentStoreError.invalidMessage }
         return entries
     }
 
-    static func contextEntries(_ entries: [AgentTranscriptEntry]) throws -> [AgentTranscriptEntry] {
+    package static func contextEntries(_ entries: [AgentTranscriptEntry]) throws -> [AgentTranscriptEntry] {
         let incompleteIds = Set(try entries.filter { AgentJSON.incomplete(try AgentJSON.object($0.payload)) }.map(\.id))
         return entries.filter { !incompleteIds.contains($0.id) && !incompleteIds.contains($0.sourceMessageId ?? "") }
     }
@@ -323,7 +329,7 @@ extension LedgerStore {
         try AgentTranscriptEntry(conversationId: conversationId, id: id, sequence: sequence, runId: runId, sourceMessageId: source, payload: payload).insert(db)
     }
 
-    static func pendingCalls(_ entries: [AgentTranscriptEntry]) throws -> [(AgentTranscriptEntry, AgentJSON.Call)] {
+    package static func pendingCalls(_ entries: [AgentTranscriptEntry]) throws -> [(AgentTranscriptEntry, AgentJSON.Call)] {
         var pending: [(AgentTranscriptEntry, AgentJSON.Call)] = []
         for entry in entries {
             let message = try AgentJSON.object(entry.payload)
@@ -443,8 +449,8 @@ extension LedgerStore {
     }
 }
 
-enum AgentJSON {
-    struct Call { let id: String; let name: String; let arguments: String }
+package enum AgentJSON {
+    package struct Call { package let id: String; package let name: String; package let arguments: String }
     static func encode(_ value: Any) throws -> String {
         String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed]), as: UTF8.self)
     }

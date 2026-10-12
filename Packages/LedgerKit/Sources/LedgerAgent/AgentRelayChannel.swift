@@ -1,6 +1,9 @@
 import AgentClient
 import CryptoKit
 import Foundation
+import LedgerDomain
+import LedgerPersistence
+import LedgerSync
 
 public actor AgentRelayChannel: ModelRelayChannel {
     private struct Held {

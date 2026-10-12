@@ -1604,22 +1604,6 @@
         }
       }
     },
-    "The model configuration changed. Restore the original model to continue this reply.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "モデル設定が変更されました。この返信を続けるには、元のモデルに戻してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "模型配置已更改。恢复原来的模型后，即可继续这条回复。"
-          }
-        }
-      }
-    },
     "The name can't be empty": {
       "localizations": {
         "ja": {

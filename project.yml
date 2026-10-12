@@ -52,6 +52,8 @@ targets:
         product: LedgerPersistence
       - package: LedgerKit
         product: LedgerSync
+      - package: LedgerKit
+        product: LedgerAgent
       - package: AgentSDK
         product: AgentClient
       - package: AgentSDK

@@ -1,7 +1,7 @@
 import Foundation
 
 extension SyncEngine {
-    func agentConnection() async throws -> Int {
+    package func agentConnection() async throws -> Int {
         if connection == .identityLost { throw RelayError.identityLost }
         if connection == .handshaking || connection == .online { return epoch }
         guard running || !started else { throw RelayError.offline }
@@ -17,19 +17,19 @@ extension SyncEngine {
         }
     }
 
-    func agentFrames(_ streamId: String) -> AsyncThrowingStream<SyncInbound, Error> {
+    package func agentFrames(_ streamId: String) -> AsyncThrowingStream<SyncInbound, Error> {
         let (frames, continuation) = AsyncThrowingStream<SyncInbound, Error>.makeStream()
         agentStreams[streamId] = continuation
         return frames
     }
 
     // Agent frames skip the sync cooldown: the server does not rate-limit them, and a reply must not stall behind sync traffic.
-    func sendAgent(_ message: SyncOutbound) async throws {
+    package func sendAgent(_ message: SyncOutbound) async throws {
         guard let transport else { throw RelayError.offline }
         try await transport.send(message)
     }
 
-    func endAgentStream(_ streamId: String) async {
+    package func endAgentStream(_ streamId: String) async {
         guard let continuation = agentStreams.removeValue(forKey: streamId) else { return }
         continuation.finish()
         try? await sendAgent(.agentCancel(streamId: streamId))
