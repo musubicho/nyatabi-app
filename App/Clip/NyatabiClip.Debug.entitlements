@@ -12,7 +12,7 @@
 	</array>
 	<key>com.apple.developer.parent-application-identifiers</key>
 	<array>
-		<string>$(AppIdentifierPrefix)dev.innei.musubicho</string>
+		<string>433DLLA855.dev.innei.musubicho</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
