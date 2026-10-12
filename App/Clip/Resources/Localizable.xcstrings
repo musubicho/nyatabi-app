@@ -39,6 +39,22 @@
         }
       }
     },
+    "%@ pays you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ から受け取る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 付给你"
+          }
+        }
+      }
+    },
     "%lld people": {
       "localizations": {
         "ja": {
@@ -56,7 +72,6 @@
       }
     },
     "0": {
-      "localizations": {},
       "shouldTranslate": false
     },
     "Add Expense": {
@@ -1211,22 +1226,6 @@
         }
       }
     },
-    "To %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ へ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "付给 %@"
-          }
-        }
-      }
-    },
     "Traveler": {
       "localizations": {
         "ja": {
@@ -1303,6 +1302,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你应付"
+          }
+        }
+      }
+    },
+    "You pay %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に支払う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你付给 %@"
           }
         }
       }

@@ -14,6 +14,7 @@ final class ClipHomeViewController: UIViewController {
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: Self.layout())
     private lazy var dataSource = makeDataSource()
     private let addButton = UIButton(configuration: .prominentGlass())
+    private let footer = UIView()
 
     init(ledger: Ledger) {
         ledgerId = ledger.id
@@ -31,6 +32,7 @@ final class ClipHomeViewController: UIViewController {
         collectionView.backgroundColor = .clear
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.contentInset.bottom = 96
+        collectionView.bottomEdgeEffect.style = .soft
         collectionView.delegate = self
         view.addSubview(collectionView)
 
@@ -45,13 +47,23 @@ final class ClipHomeViewController: UIViewController {
         addButton.configuration = config
         addButton.translatesAutoresizingMaskIntoConstraints = false
         addButton.addAction(UIAction { [weak self] _ in self?.addExpense() }, for: .primaryActionTriggered)
-        view.addSubview(addButton)
+        let edge = UIScrollEdgeElementContainerInteraction()
+        edge.scrollView = collectionView
+        edge.edge = .bottom
+        footer.addInteraction(edge)
+        footer.translatesAutoresizingMaskIntoConstraints = false
+        footer.addSubview(addButton)
+        view.addSubview(footer)
 
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            footer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            footer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            footer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            addButton.topAnchor.constraint(equalTo: footer.topAnchor, constant: Spacing.m),
             addButton.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
             addButton.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
             addButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Spacing.s),

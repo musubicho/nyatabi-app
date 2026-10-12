@@ -52,8 +52,8 @@ struct ClipBalanceCard: View {
 
     private func counterpartLabel(_ line: PersonalBalance.Line) -> String {
         let name = state.name(line.counterpart)
-        if case .receives = state.balance?.state { return String(localized: "From \(name)") }
-        return String(localized: "To \(name)")
+        if case .receives = state.balance?.state { return String(localized: "\(name) pays you") }
+        return String(localized: "You pay \(name)")
     }
 
     private func avatar(_ id: EntityID) -> String? {

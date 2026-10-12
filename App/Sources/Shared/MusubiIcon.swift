@@ -131,6 +131,7 @@ struct MusubiIcon: View {
         "globe.asia.australia": "musubi-earth",
         "selection.pin.in.out": "musubi-select-text",
         "square.and.arrow.down": "musubi-download",
+        "arrow.down.app": "musubi-get-app",
         "checkmark.circle": "musubi-done",
         "doc.questionmark": "musubi-failed",
     ]

@@ -21,7 +21,7 @@ enum ClipAccount {
                 }
                 completion([isSignedIn ? signedIn : signIn])
             },
-            UIAction(title: String(localized: "Get the Full App")) { [weak controller] _ in
+            UIAction(title: String(localized: "Get the Full App"), musubi: "arrow.down.app") { [weak controller] _ in
                 guard let controller else { return }
                 offerFullApp(from: controller)
             },
