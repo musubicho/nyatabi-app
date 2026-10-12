@@ -7,38 +7,40 @@ import UIKit
 
 extension PromoScene {
     static let ep1Plan = PromoScene(id: "ep1-plan", stage: .upcoming, beat: 7, screen: .trip(.travel)) { director in
-        let chat = PromoChat.begin(director, places: PromoKyotoPlan.places)
+        let chat = PromoChat.begin(director, places: PromoPlan.places)
         guard let composer = director.require((director.top as? LedgerViewController)?.bottomBar, "the trip screen is not on top"),
-              await chat.send("3 days in Kyoto, 3 of us, ramen & temples", from: composer) != nil else { return }
-        let payload = PromoKyotoPlan.payload(stage: .upcoming)
+              await chat.send(PromoContent.current.planPrompt, from: composer) != nil else { return }
+        let payload = PromoPlan.payload(stage: .upcoming)
         guard let id = await chat.card("propose_plans", payload: payload, lead: 0.2, chunk: 60, tick: 0.03,
-                                       hold: (PromoKyotoPlan.firstDayEnd(in: payload), 1.2)) else { return }
-        guard await chat.until(seconds: 3, { chat.routeResolved(id, stops: PromoKyotoPlan.stops.count) }) else {
+                                       hold: (PromoPlan.firstDayEnd(in: payload), 1.2)) else { return }
+        guard await chat.until(seconds: 3, { chat.routeResolved(id, stops: PromoPlan.stops.count) }) else {
             return director.fail("the route map did not place every stop")
         }
-        guard await chat.shown("Add \(PromoKyotoPlan.stops.count)") else { return }
+        let add = String(localized: "Add \(PromoPlan.stops.count)")
+        guard await chat.shown(add) else { return }
         await director.wait(0.35)
-        guard await chat.press("Add \(PromoKyotoPlan.stops.count)", "accept") else { return }
+        guard await chat.press(add, "accept") else { return }
         director.mark("accepted")
         guard await chat.accepted(id) else { return }
         director.mark("receipt")
     } setup: { store, cast in
-        let titles = Set(PromoKyotoPlan.stops.map(\.title))
+        let titles = Set(PromoPlan.stops.map(\.title))
         let plans = try store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: cast.trip.id) }
         for plan in plans where titles.contains(plan.title) { try store.deletePlan(id: plan.id) }
     }
 
     static let ep1Adjust = PromoScene(id: "ep1-adjust", stage: .upcoming, beat: 6, screen: .trip(.travel)) { director in
         let chat = PromoChat.begin(director)
+        let apply = String(localized: "Apply \(PromoContent.current.adjustMoves.count)")
         guard let ledger = director.require(director.top as? LedgerViewController, "the trip screen is not on top"),
               let day = director.require(PromoSeed.tripDay(1, stage: .upcoming), "no date for Day 2"),
-              await chat.send("Move Fushimi Inari to the morning", from: ledger.bottomBar) != nil,
-              let id = await chat.card("propose_plan_changes", payload: PromoKyotoPlan.morningSwap(day: day), lead: 0.2, chunk: 30),
-              await chat.shown("Apply 4") else { return }
+              await chat.send(PromoContent.current.adjustPrompt, from: ledger.bottomBar) != nil,
+              let id = await chat.card("propose_plan_changes", payload: PromoPlan.morningSwap(day: day), lead: 0.2, chunk: 30),
+              await chat.shown(apply) else { return }
         await director.wait(0.3)
         ledger.journeyTarget = day
         ledger.didPositionJourney = false
-        guard await chat.press("Apply 4", "accept") else { return }
+        guard await chat.press(apply, "accept") else { return }
         director.mark("accepted")
         guard await chat.accepted(id) else { return }
         director.mark("receipt")
@@ -47,7 +49,7 @@ extension PromoScene {
     }
 }
 
-enum PromoKyotoPlan {
+enum PromoPlan {
     struct Stop {
         var day: Int
         var time: String
@@ -57,7 +59,9 @@ enum PromoKyotoPlan {
         var place: Candidate
     }
 
-    static let stops: [Stop] = [
+    static var stops: [Stop] { PromoWorld.current == .bangkok ? bangkokStops : kansaiStops }
+
+    private static let kansaiStops: [Stop] = [
         Stop(day: 1, time: "09:30", kind: .sight, title: "Kiyomizu-dera", area: "Higashiyama", place: PromoSpot.kiyomizu),
         Stop(day: 1, time: "12:30", kind: .meal, title: "Ramen Kazan", area: "Kawaramachi", place: PromoSpot.ramen),
         Stop(day: 1, time: "14:30", kind: .sight, title: "Fushimi Inari Taisha", area: "Fushimi", place: PromoSpot.fushimi),
@@ -88,8 +92,9 @@ enum PromoKyotoPlan {
     }
 
     static func morningSwap(day: String) -> String {
-        let moves = [("Fushimi Inari Taisha", "08:00"), ("Kiyomizu-dera", "10:30"), ("Sannenzaka", "12:00"), ("Ramen Kazan", "13:00")]
-        let changes = moves.map { #"{"plan":"\#($0.0)","date":"\#(day)","action":"reschedule","startTime":"\#($0.1)"}"# }
+        let changes = PromoContent.current.adjustMoves.map {
+            #"{"plan":"\#($0.plan)","date":"\#(day)","action":"reschedule","startTime":"\#($0.time)"}"#
+        }
         return #"{"changes":[\#(changes.joined(separator: ","))]}"#
     }
 }

@@ -20,7 +20,7 @@ extension PromoScene {
             return director.fail("the Join alert did not open")
         }
         await director.wait(0.25)
-        guard let button = director.require(alert.view.firstLabel("Join"), "no Join button in the alert") else { return }
+        guard let button = director.require(alert.view.firstLabel(String(localized: "Join")), "no Join button in the alert") else { return }
         director.tap(button, "join") {
             join.channel.offer = nil
             UIView.animate(withDuration: 0.15) { alert.view.superview?.alpha = 0 }

@@ -6,7 +6,7 @@ import LedgerPersistence
 
 @MainActor
 enum PromoInvite {
-    static var url: URL { AppServices.inviteURL(token: "promo") }
+    static var url: URL { JoinLink.url(token: "promo") }
 
     static func members(_ ledgerId: EntityID) throws -> [InviteModel.MemberRow] {
         let me = AppServices.actorId

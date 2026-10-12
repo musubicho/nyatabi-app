@@ -1,16 +1,33 @@
 #!/bin/bash
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-[ $# -eq 1 ] || { echo "usage: scripts/promo/record.sh <scene-id>|all"; exit 2; }
+USAGE="usage: scripts/promo/record.sh [--lang en|zh-Hans] <scene-id>|all"
+LANGUAGE=en
+if [ "${1:-}" = --lang ]; then
+  [ $# -ge 2 ] || { echo "$USAGE"; exit 2; }
+  LANGUAGE=$2
+  shift 2
+fi
+[ $# -eq 1 ] || { echo "$USAGE"; exit 2; }
+case "$LANGUAGE" in
+  en) LOCALE=en_US; WORLD=kansai; SUBDIR= ;;
+  zh-Hans) LOCALE=zh_SG; WORLD=bangkok; SUBDIR=/zh ;;
+  *) echo "unknown language $LANGUAGE; $USAGE"; exit 2 ;;
+esac
 
 NAME="Nyatabi Promo"
 BUNDLE=dev.innei.musubicho
 APP=${PROMO_APP:-$ROOT/DerivedData/Build/Products/Debug-iphonesimulator/Nyatabi.app}
-OUT=${PROMO_RECORDINGS:-~/git/innei-repo/nyatabi-promo/recordings}
+OUT=${PROMO_RECORDINGS:-~/git/innei-repo/nyatabi-promo/recordings}$SUBDIR
 ASSETS=${PROMO_ASSETS:-~/git/innei-repo/nyatabi-promo/assets/generated}
 RECAP_SCENES=(ep3-recap)
-MEDIA=(flight-confirmation.png ramen-receipt.jpg electricity-bill.png kyoto-{1..8}.jpg)
-BASE_ARGS=(-debug-fresh -onboarded YES -footprint.introShown YES -account-signed-out -developer.sandbox YES -developer.enabled '<false/>' -AppleLanguages "(en)" -AppleLocale en_US)
+if [ "$WORLD" = bangkok ]; then
+  MEDIA=(flight-confirmation-zh.png:flight-confirmation.png bangkok-receipt.jpg:ramen-receipt.jpg electricity-bill-zh.png:electricity-bill.png)
+  for n in {1..8}; do MEDIA+=("bangkok-$n.jpg:kyoto-$n.jpg"); done
+else
+  MEDIA=(flight-confirmation.png ramen-receipt.jpg electricity-bill.png kyoto-{1..8}.jpg)
+fi
+BASE_ARGS=(-debug-fresh -onboarded YES -footprint.introShown YES -account-signed-out -developer.sandbox YES -developer.enabled '<false/>' -AppleLanguages "($LANGUAGE)" -AppleLocale "$LOCALE" -promo-world "$WORLD")
 
 [ -d "$APP" ] || { echo "no Debug build at $APP; build the Nyatabi scheme for the $NAME simulator first"; exit 1; }
 mkdir -p "$OUT"
@@ -22,8 +39,8 @@ if [ -z "$UDID" ]; then
 fi
 xcrun simctl bootstatus "$UDID" -b > /dev/null
 xcrun simctl ui "$UDID" appearance light
-xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array en
-xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string en_US
+xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array "$LANGUAGE"
+xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string "$LOCALE"
 xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState discharging --batteryLevel 100
 xcrun simctl install "$UDID" "$APP"
@@ -104,10 +121,16 @@ record() {
   rm -f "$timeline" "${OUT:?}/${id:?}.recap.mp4"
   rm -rf "${container:?}/tmp/recap"
   mkdir -p "$container/Documents/promo" || { echo "$id: FAILED, could not create $container/Documents/promo"; rm -f "$log"; return 1; }
-  for name in "${MEDIA[@]}"; do
-    if [ ! -f "$ASSETS/$name" ]; then
+  for entry in "${MEDIA[@]}"; do
+    name=${entry%%:*}
+    source=$ASSETS/$name
+    if [ ! -f "$source" ] && [ -f "$ASSETS/${entry#*:}" ]; then
+      source=$ASSETS/${entry#*:}
+      echo "$id: no $name yet, standing in ${entry#*:}"
+    fi
+    if [ ! -f "$source" ]; then
       echo "$id: missing $ASSETS/$name"
-    elif ! cp "$ASSETS/$name" "$container/Documents/promo/$name"; then
+    elif ! cp "$source" "$container/Documents/promo/$name"; then
       echo "$id: FAILED, could not stage $name"
       rm -f "$log"
       return 1

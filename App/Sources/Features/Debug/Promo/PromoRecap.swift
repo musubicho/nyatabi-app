@@ -12,7 +12,20 @@ enum PromoRecap {
         var spot: Candidate
     }
 
-    private static let shots = [
+    private static var shots: [Shot] { PromoWorld.current == .bangkok ? bangkokShots : kansaiShots }
+
+    private static let bangkokShots = [
+        Shot(file: "bangkok-1.jpg", day: 0, spot: PromoBangkokSpot.khaoSan),
+        Shot(file: "bangkok-2.jpg", day: 1, spot: PromoBangkokSpot.palace),
+        Shot(file: "bangkok-3.jpg", day: 1, spot: PromoBangkokSpot.watArun),
+        Shot(file: "bangkok-4.jpg", day: 2, spot: PromoBangkokSpot.chatuchak),
+        Shot(file: "bangkok-5.jpg", day: 2, spot: PromoBangkokSpot.yaowarat),
+        Shot(file: "bangkok-6.jpg", day: 3, spot: PromoBangkokSpot.goldenMount),
+        Shot(file: "bangkok-7.jpg", day: 3, spot: PromoBangkokSpot.iconsiam),
+        Shot(file: "bangkok-8.jpg", day: 4, spot: PromoBangkokSpot.jimThompson),
+    ]
+
+    private static let kansaiShots = [
         Shot(file: "kyoto-2.jpg", day: 0, spot: PromoSpot.kyotoStation),
         Shot(file: "kyoto-3.jpg", day: 1, spot: PromoSpot.kiyomizu),
         Shot(file: "kyoto-7.jpg", day: 1, spot: PromoSpot.sannenzaka),

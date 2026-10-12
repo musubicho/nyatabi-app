@@ -18,23 +18,25 @@ extension PromoScene {
         director.tap(composer.attach, "attach") { composer.addAttachment(screenshot, capturedAt: Date()) }
         await director.wait(0.4)
         chat.photo = composer.agentImages.first?.data
-        guard await chat.send("Add our flight", from: composer) != nil,
+        let confirm = String(localized: "Confirm")
+        guard await chat.send(PromoContent.current.flightPrompt, from: composer) != nil,
               let id = await chat.card("propose_booking", payload: PromoFlight.booking(day: day), chunk: 24),
-              await chat.shown("Confirm") else { return }
+              await chat.shown(confirm) else { return }
         await director.wait(0.35)
-        guard await chat.press("Confirm", "accept") else { return }
+        guard await chat.press(confirm, "accept") else { return }
         director.mark("accepted")
         guard await chat.accepted(id) else { return }
         director.mark("receipt")
         await director.wait(0.5)
-        guard await chat.press("Open", "open") else { return }
+        guard await chat.press(String(localized: "Open"), "open") else { return }
         guard await chat.until(seconds: 2, { director.top is LedgerViewController }) else { return director.fail("the Journey did not open") }
         director.mark("journey")
     } setup: { store, cast in
         let (plans, expenses) = try store.writer.read { db in
-            let plans = try LedgerStore.fetchPlans(db, ledgerId: cast.trip.id).filter { $0.kind == .flight && $0.title.contains("NRT → KIX") }
+            let flight = PromoContent.current.flight.title
+            let plans = try LedgerStore.fetchPlans(db, ledgerId: cast.trip.id).filter { $0.kind == .flight && $0.title == flight }
             let expenses = try Expense.filter(Column("ledgerId") == cast.trip.id.description && Column("deletedAt") == nil).fetchAll(db)
-                .filter { expense in expense.merchant.contains("NRT → KIX") || plans.contains { $0.id == expense.planId } }
+                .filter { expense in expense.merchant.hasPrefix(flight) || plans.contains { $0.id == expense.planId } }
             return (plans, expenses)
         }
         for expense in expenses { try store.deleteExpense(id: expense.id) }
@@ -78,24 +80,25 @@ extension PromoScene {
 }
 
 enum PromoFlight {
-    static let screenshot = "flight-confirmation.png"
+    static var screenshot: String { PromoContent.current.flightScreenshot }
 
     static func booking(day: String) -> String {
-        #"{"booking":{"kind":"flight","title":"Skyline Air · NRT → KIX","startDate":""# + day + #"","startTime":"09:20","endDate":""# + day
-            + #"","endTime":"10:55","timeZone":"Asia/Tokyo","confirmation":"K7QM2D"},"payment":{"merchant":"Skyline Air · NRT → KIX ×3","amount":"18900","currency":"JPY","payer":"Innei","category":"flights"}}"#
+        let flight = PromoContent.current.flight
+        let endZone = flight.endZone.map { #","endTimeZone":"\#($0)""# } ?? ""
+        return #"{"booking":{"kind":"flight","title":"\#(flight.title)","startDate":"\#(day)","startTime":"\#(flight.departs)","endDate":"\#(day)","#
+            + #""endTime":"\#(flight.arrives)","timeZone":"\#(flight.zone)"\#(endZone),"confirmation":"\#(flight.confirmation)"},"#
+            + #""payment":{"merchant":"\#(flight.merchant)","amount":"\#(flight.amount)","currency":"\#(PromoContent.current.tripCurrency)","payer":"Innei","category":"flights"}}"#
     }
 }
 
 enum PromoRamen {
-    static let photo = "ramen-receipt.jpg"
-    static let payload = #"""
-        {"merchant":"Menya Kuromame","amount":"3200","currency":"JPY","payer":"Innei","category":"food","items":[{"name":"Shoyu Ramen","amount":"1100","consumers":["Innei"]},{"name":"Gyoza","amount":"700","consumers":["Sam"]},{"name":"Tonkotsu Ramen","amount":"1400","consumers":["Alex"]}]}
-        """#
+    static var photo: String { PromoContent.current.receiptPhoto }
+    static var payload: String { PromoContent.current.receiptPayload }
 }
 
 enum PromoBill {
-    static let screenshot = "electricity-bill.png"
-    static let payload = #"{"merchant":"Electricity","amount":"86","currency":"USD","payer":"Innei","category":"utilities","note":"Brightgrid Energy · Sep 1 – Sep 30"}"#
+    static var screenshot: String { PromoContent.current.billScreenshot }
+    static var payload: String { PromoContent.current.billPayload }
 }
 
 @MainActor

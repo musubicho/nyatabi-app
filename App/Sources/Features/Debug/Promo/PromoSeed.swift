@@ -16,8 +16,8 @@ struct PromoCast: Sendable {
 }
 
 enum PromoSeed {
-    static let tripName = "Kansai with friends"
-    static let homeName = "Home"
+    static var tripName: String { PromoContent.current.tripName }
+    static var homeName: String { PromoContent.current.homeName }
     static let myName = "Innei"
     static let alexActor = EntityID(rawValue: 1_001)
     static let samActor = EntityID(rawValue: 1_002)
@@ -90,9 +90,14 @@ enum PromoSeed {
         }
     }
 
-    static let syncedBill = (merchant: "Groceries", amount: Int64(6_400))
+    static let syncedAmount: Int64 = 6_400
+    private static let kansaiSyncedBill = "Groceries"
 
-    private struct Bill {
+    static var syncedBill: (merchant: String, amount: Int64) {
+        (PromoWorld.current == .bangkok ? bangkokSyncedBill : kansaiSyncedBill, syncedAmount)
+    }
+
+    struct Bill {
         var merchant: String
         var category: String
         var amount: Int64
@@ -100,13 +105,15 @@ enum PromoSeed {
         var shared = true
     }
 
-    private static let bills: [Bill] = [
+    private static var bills: [Bill] { PromoWorld.current == .bangkok ? bangkokBills : kansaiBills }
+
+    private static let kansaiBills: [Bill] = [
         Bill(merchant: "Green Basket Market", category: "groceries", amount: 14_260),
         Bill(merchant: "Bolt Fiber", category: "utilities", amount: 6_500, samPaid: true),
         Bill(merchant: "Corner Cafe", category: "drinks", amount: 480, shared: false),
         Bill(merchant: "City Water", category: "utilities", amount: 4_820),
         Bill(merchant: "Thai takeout", category: "takeout", amount: 3_840, samPaid: true),
-        Bill(merchant: syncedBill.merchant, category: "groceries", amount: syncedBill.amount, samPaid: true),
+        Bill(merchant: kansaiSyncedBill, category: "groceries", amount: syncedAmount, samPaid: true),
         Bill(merchant: "Hearth & Home", category: "household", amount: 5_420),
         Bill(merchant: "Pizza night", category: "takeout", amount: 3_260),
         Bill(merchant: "Northwind Gas", category: "utilities", amount: 4_100, samPaid: true),
@@ -124,7 +131,7 @@ enum PromoSeed {
     ]
 
     private static func seedHome(_ store: LedgerStore, now: Date = Date()) throws {
-        let (home, me) = try store.createLedger(name: homeName, type: "notebook", currency: "USD", myName: myName)
+        let (home, me) = try store.createLedger(name: homeName, type: "notebook", currency: PromoContent.current.homeCurrency, myName: myName)
         let sam = try addCompanion(store, ledgerId: home.id, name: "Sam", avatar: "neko", actor: samActor)
         try share(store, ledgerId: home.id)
         let calendar = Calendar.current
@@ -139,7 +146,7 @@ enum PromoSeed {
             let consumers = bill.shared ? [me, sam] : [payer]
             try store.createExpense(ExpenseDraft(
                 ledgerId: home.id, merchant: bill.merchant, category: bill.category, occurredAt: date, timeZone: TimeZone.current.identifier,
-                currency: "USD", lines: [LineDraft(name: bill.merchant, amountMinor: bill.amount, consumers: consumers.map { ConsumerDraft($0.id) })],
+                currency: PromoContent.current.homeCurrency, lines: [LineDraft(name: bill.merchant, amountMinor: bill.amount, consumers: consumers.map { ConsumerDraft($0.id) })],
                 payments: [PaymentDraft(payer.id, amountMinor: bill.amount)]
             ))
         }

@@ -27,11 +27,11 @@ extension PromoScene {
 
     static let ep2Trail = PromoScene(id: "ep2-trail", stage: .inProgress, beat: 5, screen: .custom { director in
         let screen = PromoJourney.open(director, day: 2)
-        let spots = PromoTrail.walk(PromoTrail.live, spacing: 12) + [(PromoSpot.bamboo.latitude, PromoSpot.bamboo.longitude)]
+        let spots = PromoTrail.walk(PromoTrail.live, spacing: 12) + [(PromoTrail.liveAnchor.latitude, PromoTrail.liveAnchor.longitude)]
         PromoJourney.framing = Task { await PromoJourney.frame(director, spots) }
         return screen
     }) { director in
-        guard let framing = director.require(PromoJourney.framing, "the Arashiyama framing never started"), await framing.value,
+        guard let framing = director.require(PromoJourney.framing, "the live walk framing never started"), await framing.value,
               let map = director.require(await PromoJourney.map(director), "the Journey map did not open") else { return }
         let walked = PromoTrail.walk(PromoTrail.live, spacing: 12)
         director.mark("drawing")
@@ -61,9 +61,9 @@ extension PromoScene {
         }
         await director.wait(0.5)
         do {
-            guard try PromoTrail.checkIn(director.store, trip: director.cast.trip) != nil else { return director.fail("the Kyoto check-in was not recorded") }
+            guard try PromoTrail.checkIn(director.store, trip: director.cast.trip) != nil else { return director.fail("the check-in was not recorded") }
         } catch {
-            return director.fail("the Kyoto check-in failed: \(error)")
+            return director.fail("the check-in failed: \(error)")
         }
         director.mark("checked-in")
         director.mark("receipt")
@@ -184,8 +184,15 @@ enum PromoJourney {
 
 @MainActor
 enum PromoCompanions {
-    private static let alex: [PromoTrail.Spot] = [(35.0051, 135.7626), (35.0050, 135.7644)]
-    private static let sam: [PromoTrail.Spot] = [(35.0037, 135.7713), (35.0040, 135.7692), (35.0045, 135.7674), (35.0048, 135.7662)]
+    private static var alex: [PromoTrail.Spot] {
+        PromoWorld.current == .bangkok ? [(13.7405, 100.5070), (13.7401, 100.5085)] : [(35.0051, 135.7626), (35.0050, 135.7644)]
+    }
+
+    private static var sam: [PromoTrail.Spot] {
+        PromoWorld.current == .bangkok
+            ? [(13.7385, 100.5130), (13.7390, 100.5115), (13.7394, 100.5104), (13.7397, 100.5097)]
+            : [(35.0037, 135.7713), (35.0040, 135.7692), (35.0045, 135.7674), (35.0048, 135.7662)]
+    }
 
     static func place(_ director: PromoDirector, at progress: Double) {
         let ledgerId = director.cast.trip.id
@@ -211,13 +218,13 @@ enum PromoCompanions {
     nonisolated static func seedChat(trip: Ledger, me: Participant, sam: Participant) throws {
         let now = Date()
         _ = try AppServices.groupStore.apply(ledgerId: trip.id, prevSeq: 0, messages: [
-            message(1, trip: trip, from: me, device: AppServices.actorId, body: "Meet at Nishiki Market?", at: now.addingTimeInterval(-26 * 60)),
-            message(2, trip: trip, from: sam, device: PromoSeed.samActor, body: "On my way", at: now.addingTimeInterval(-21 * 60)),
+            message(1, trip: trip, from: me, device: AppServices.actorId, body: PromoContent.current.meetChat.ask, at: now.addingTimeInterval(-26 * 60)),
+            message(2, trip: trip, from: sam, device: PromoSeed.samActor, body: PromoContent.current.meetChat.reply, at: now.addingTimeInterval(-21 * 60)),
         ])
     }
 
     static func message(_ director: PromoDirector) async -> Bool {
-        let incoming = message(3, trip: director.cast.trip, from: director.cast.alex, device: PromoSeed.alexActor, body: "where are you?", at: Date())
+        let incoming = message(3, trip: director.cast.trip, from: director.cast.alex, device: PromoSeed.alexActor, body: PromoContent.current.meetChat.incoming, at: Date())
         do {
             _ = try AppServices.groupStore.apply(ledgerId: director.cast.trip.id, prevSeq: 2, messages: [incoming])
         } catch {

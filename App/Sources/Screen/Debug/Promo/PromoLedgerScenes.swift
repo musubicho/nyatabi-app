@@ -40,7 +40,7 @@ extension PromoScene {
             return director.fail("the repayment alert did not open")
         }
         await director.wait(1.0)
-        guard let record = director.require(alert.view.firstLabel("Record"), "no Record button in the repayment alert") else { return }
+        guard let record = director.require(alert.view.firstLabel(String(localized: "Record")), "no Record button in the repayment alert") else { return }
         director.tap(record, "confirm") {
             alert.dismiss(animated: true)
             do {
@@ -66,7 +66,7 @@ extension PromoScene {
         let cast = director.cast
         do {
             _ = try director.store.createExpense(ExpenseDraft(
-                ledgerId: cast.home.id, merchant: PromoSeed.syncedBill.merchant, category: "groceries", occurredAt: Date(), currency: "USD",
+                ledgerId: cast.home.id, merchant: PromoSeed.syncedBill.merchant, category: "groceries", occurredAt: Date(), currency: PromoContent.current.homeCurrency,
                 lines: [LineDraft(name: PromoSeed.syncedBill.merchant, amountMinor: PromoSeed.syncedBill.amount,
                                   consumers: [ConsumerDraft(cast.homeMe.id), ConsumerDraft(cast.homeSam.id)])],
                 payments: [PaymentDraft(cast.homeSam.id, amountMinor: PromoSeed.syncedBill.amount)]

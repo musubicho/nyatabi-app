@@ -21,23 +21,29 @@ enum PromoTrail {
 
     static let footprintFile = AppServices.dataRoot.appending(path: "Sandbox/Footprint/footprint.sqlite")
     static let nowCutoff = "11:15"
-    static let live: [Spot] = [(35.0158, 135.6737), (35.0149, 135.6745), (35.0141, 135.6758), (35.0136, 135.6772),
-                               (35.0130, 135.6785), (35.0137, 135.6792), (35.0145, 135.6787), (35.0150, 135.6780)]
+    static var live: [Spot] { PromoWorld.current == .bangkok ? bangkokLive : kansaiLive }
+    static var liveAnchor: Candidate { PromoWorld.current == .bangkok ? PromoBangkokSpot.chatuchak : PromoSpot.bamboo }
+    private static var visits: [CityVisit] { PromoWorld.current == .bangkok ? bangkokVisits : kansaiVisits }
+    private static var days: [(Int, [Step])] { PromoWorld.current == .bangkok ? bangkokDays : kansaiDays }
+
+    private static let kansaiLive: [Spot] = [(35.0158, 135.6737), (35.0149, 135.6745), (35.0141, 135.6758), (35.0136, 135.6772),
+                                              (35.0130, 135.6785), (35.0137, 135.6792), (35.0145, 135.6787), (35.0150, 135.6780)]
 
     static func seed(_ store: LedgerStore, trip: Ledger, stage: PromoStage, now: Date = Date()) throws {
         let footprint = try FootprintStore.onDisk(at: footprintFile)
         try footprint.append(points(stage: stage, now: now))
-        for visit in visits where stage == .finished || visit.city == "Tokyo" {
+        for (index, visit) in visits.enumerated() where stage == .finished || index == 0 {
             guard let date = PromoSeed.tripDay(visit.day, stage: stage, now: now),
                   let arrivedAt = LocalClock.instant(date, visit.time, PromoSeed.tripZone.identifier) else { throw PromoSeed.Failure.clock }
-            _ = try store.recordVisit(VisitDraft(ledgerId: trip.id, countryCode: "JP", region: nil, city: visit.city, latitude: visit.spot.latitude,
+            _ = try store.recordVisit(VisitDraft(ledgerId: trip.id, countryCode: visit.country, region: nil, city: visit.city, latitude: visit.spot.latitude,
                                                  longitude: visit.spot.longitude, arrivedAt: arrivedAt, timeZone: PromoSeed.tripZone.identifier))
         }
     }
 
     static func checkIn(_ store: LedgerStore, trip: Ledger, at date: Date = Date()) throws -> Visit? {
-        try store.recordVisit(VisitDraft(ledgerId: trip.id, countryCode: "JP", region: nil, city: "Kyoto", latitude: live[0].latitude,
-                                         longitude: live[0].longitude, arrivedAt: date, timeZone: PromoSeed.tripZone.identifier))
+        let city = PromoContent.current.checkIn
+        return try store.recordVisit(VisitDraft(ledgerId: trip.id, countryCode: city.country, region: nil, city: city.city, latitude: live[0].latitude,
+                                                longitude: live[0].longitude, arrivedAt: date, timeZone: PromoSeed.tripZone.identifier))
     }
 
     static func points(stage: PromoStage, now: Date = Date()) -> [TrackPoint] {
@@ -122,13 +128,15 @@ enum PromoTrail {
         }
     }
 
-    private static let visits: [(day: Int, time: String, city: String, spot: Spot)] = [
-        (0, "08:10", "Tokyo", (35.7720, 140.3929)),
-        (0, "12:50", "Kyoto", (34.9858, 135.7588)),
-        (3, "14:30", "Osaka", (34.7025, 135.4959)),
+    typealias CityVisit = (day: Int, time: String, city: String, country: String, spot: Spot)
+
+    private static let kansaiVisits: [CityVisit] = [
+        (0, "08:10", "Tokyo", "JP", (35.7720, 140.3929)),
+        (0, "12:50", "Kyoto", "JP", (34.9858, 135.7588)),
+        (3, "14:30", "Osaka", "JP", (34.7025, 135.4959)),
     ]
 
-    private static let days: [(Int, [Step])] = [
+    private static let kansaiDays: [(Int, [Step])] = [
         (0, [
             .stay("12:50", "13:10", PromoSpot.kyotoStation),
             .move("13:10", "13:35", [(34.9858, 135.7588), (34.9905, 135.7640), (34.9960, 135.7690), (35.0010, 135.7705), (35.0046, 135.7712)]),

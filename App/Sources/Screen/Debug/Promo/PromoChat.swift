@@ -94,14 +94,25 @@ final class PromoChat {
             session.draftTool = nil
             session.onStreamingStateChange?()
         }
-        let words = text.split(separator: " ", omittingEmptySubsequences: false)
+        let breaks = Self.wordBreaks(in: text)
         var end = 0
-        while end < words.count {
-            end = min(words.count, end + wordsPerTick)
-            try? session.store.updateAssistantTurn(messageId: assistantId, text: words[..<end].joined(separator: " "), status: .streaming)
+        while end < breaks.count {
+            end = min(breaks.count, end + wordsPerTick)
+            try? session.store.updateAssistantTurn(messageId: assistantId, text: String(text[..<breaks[end - 1]]), status: .streaming)
             await director.wait(tick)
         }
         try? session.store.updateAssistantTurn(messageId: assistantId, text: text, status: .complete)
+    }
+
+    private static func wordBreaks(in text: String) -> [String.Index] {
+        var breaks: [String.Index] = []
+        for index in text.indices {
+            let next = text.index(after: index)
+            let wide = text[index].unicodeScalars.first.map { $0.properties.isIdeographic || (0x3000...0x303F).contains($0.value) || (0xFF00...0xFFEF).contains($0.value) }
+            let found = text[index] == " " ? index : wide == true ? next : nil
+            if let found, breaks.last != found { breaks.append(found) }
+        }
+        return breaks.last == text.endIndex ? breaks : breaks + [text.endIndex]
     }
 
     func finish() {

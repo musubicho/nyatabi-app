@@ -17,8 +17,8 @@ extension PromoScene {
         let model = invite.rootView.model
         guard await director.until(seconds: 2, { model.inviteURL != nil }) else { return director.fail("the invitation was not prepared") }
         let phones = [
-            PromoNearby.Phone(id: "alex-iphone", name: "Alex's iPhone", actor: PromoSeed.alexActor, person: director.cast.alex, appears: 0),
-            PromoNearby.Phone(id: "sam-iphone", name: "Sam's iPhone", actor: PromoSeed.samActor, person: director.cast.sam, appears: 1.4),
+            PromoNearby.Phone(id: "alex-iphone", name: PromoContent.current.phones.alex, actor: PromoSeed.alexActor, person: director.cast.alex, appears: 0),
+            PromoNearby.Phone(id: "sam-iphone", name: PromoContent.current.phones.sam, actor: PromoSeed.samActor, person: director.cast.sam, appears: 1.4),
         ]
         guard await PromoNearby.approach(phones, model: model, director) else { return }
         director.mark("receipt")

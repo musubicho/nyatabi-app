@@ -14,7 +14,7 @@ extension PromoStage {
 }
 
 extension PromoSeed {
-    static let tripZone = TimeZone(identifier: "Asia/Tokyo") ?? .current
+    static var tripZone: TimeZone { TimeZone(identifier: PromoContent.current.tripZone) ?? .current }
     private static let todayAnchor = 11 * 60 + 20
 
     enum Traveler: CaseIterable {
@@ -40,7 +40,7 @@ extension PromoSeed {
             guard let day = tripDay(index, stage: stage, now: now) else { throw Failure.clock }
             return day
         }
-        let (trip, me) = try store.createLedger(name: tripName, currency: "JPY", startsOn: day(0), endsOn: day(4), myName: myName)
+        let (trip, me) = try store.createLedger(name: tripName, currency: PromoContent.current.tripCurrency, startsOn: day(0), endsOn: day(4), myName: myName)
         try store.setLedgerTimeZone(id: trip.id, timeZone: tripZone.identifier)
         let alex = try addCompanion(store, ledgerId: trip.id, name: "Alex", avatar: "shiba", actor: alexActor)
         let sam = try addCompanion(store, ledgerId: trip.id, name: "Sam", avatar: "neko", actor: samActor)
@@ -52,7 +52,8 @@ extension PromoSeed {
             let plan = try store.savePlan(id: nil, PlanDraft(
                 ledgerId: trip.id, kind: stop.kind, title: stop.title, startDate: day(stop.day), startTime: tripClock(stop.time, day: stop.day, stage: stage, now: now),
                 endDate: stop.endTime == nil ? nil : day(stop.endDay ?? stop.day), endTime: stop.endTime,
-                timeZone: tripZone.identifier, endTimeZone: stop.endTime == nil ? nil : tripZone.identifier, confirmation: stop.confirmation
+                timeZone: stop.zone ?? tripZone.identifier, endTimeZone: stop.endTime == nil ? nil : stop.endZone ?? tripZone.identifier,
+                confirmation: stop.confirmation
             ), place: stop.place, endPlace: stop.to)
             plans[stop.title] = (plan.id, stop.place)
         }
@@ -65,14 +66,14 @@ extension PromoSeed {
             let consumers = spend.consumers.compactMap { people[$0] }.map { ConsumerDraft($0.id) }
             let expense = try store.createExpense(ExpenseDraft(
                 ledgerId: trip.id, merchant: spend.merchant, category: spend.category, occurredAt: occurredAt, timeZone: tripZone.identifier,
-                currency: "JPY", lines: [LineDraft(name: spend.merchant, amountMinor: spend.amount, consumers: consumers)],
+                currency: PromoContent.current.tripCurrency, lines: [LineDraft(name: spend.merchant, amountMinor: spend.amount, consumers: consumers)],
                 payments: [PaymentDraft(payer.id, amountMinor: spend.amount)], planId: linked?.id
             ))
             if let place = spend.place ?? linked?.place { try store.setExpensePlace(expenseId: expense.id, candidate: place) }
         }
     }
 
-    private struct Stop {
+    struct Stop {
         var day: Int
         var time: String
         var kind: PlanKind
@@ -82,9 +83,11 @@ extension PromoSeed {
         var endTime: String?
         var endDay: Int?
         var confirmation: String?
+        var zone: String?
+        var endZone: String?
     }
 
-    private struct Spend {
+    struct Spend {
         var day: Int
         var time: String
         var merchant: String
@@ -104,7 +107,10 @@ extension PromoSeed {
         }
     }
 
-    private static let stops: [Stop] = [
+    private static var stops: [Stop] { PromoWorld.current == .bangkok ? bangkokStops : kansaiStops }
+    private static var spends: [Spend] { PromoWorld.current == .bangkok ? bangkokSpends : kansaiSpends }
+
+    private static let kansaiStops: [Stop] = [
         Stop(day: 0, time: "09:20", kind: .flight, title: "Skyline Air · NRT → KIX", place: PromoSpot.narita, to: PromoSpot.kansaiAirport, endTime: "10:55", confirmation: "K7QM2D"),
         Stop(day: 0, time: "11:30", kind: .train, title: "Haruka to Kyoto", place: PromoSpot.kansaiStation, to: PromoSpot.kyotoStation, endTime: "12:50"),
         Stop(day: 0, time: "15:00", kind: .lodging, title: "Kamo River Inn", place: PromoSpot.inn, endTime: "10:00", endDay: 3, confirmation: "KR-2048"),
@@ -133,7 +139,7 @@ extension PromoSeed {
         Stop(day: 4, time: "18:20", kind: .flight, title: "Skyline Air · KIX → NRT", place: PromoSpot.kansaiAirport, to: PromoSpot.narita, endTime: "19:40", confirmation: "K7QR8F"),
     ]
 
-    private static let spends: [Spend] = [
+    private static let kansaiSpends: [Spend] = [
         Spend(day: -30, time: "21:00", merchant: "Skyline Air · NRT → KIX ×3", category: "flights", payer: .me, amount: 18_900, plan: "Skyline Air · NRT → KIX"),
         Spend(day: -28, time: "22:10", merchant: "Kamo River Inn · 3 nights", category: "lodging", payer: .alex, amount: 35_700, plan: "Kamo River Inn"),
         Spend(day: -26, time: "20:40", merchant: "Namba Lantern Hotel · 1 night", category: "lodging", payer: .sam, amount: 15_000, plan: "Namba Lantern Hotel"),
