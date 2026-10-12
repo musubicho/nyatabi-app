@@ -27,7 +27,12 @@ final class BrandMark: UIView {
             word.heightAnchor.constraint(equalToConstant: 26),
             word.widthAnchor.constraint(equalTo: word.heightAnchor, multiplier: mark.map { $0.size.width / max($0.size.height, 1) } ?? 3.27),
         ])
-        if DeveloperMode.isSandbox {
+        #if DEBUG
+        let showsSample = DeveloperMode.isSandbox && PromoScene.launched == nil
+        #else
+        let showsSample = DeveloperMode.isSandbox
+        #endif
+        if showsSample {
             let chip = SampleChip()
             chip.translatesAutoresizingMaskIntoConstraints = false
             addSubview(chip)

@@ -229,6 +229,9 @@ enum AIPrivacyError: LocalizedError {
 
 extension UIViewController {
     func withAIConsent(_ work: @escaping @MainActor () -> Void) {
+        #if DEBUG
+        if PromoScene.launched != nil { return work() }
+        #endif
         Task { [weak self] in
             guard let self else { return }
             do { if try await AIPrivacy.shared.authorize(from: self) { work() } }

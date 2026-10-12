@@ -78,7 +78,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? ClipHandover.openAdoptedLedger(in: navigation)
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        if !joining, !arguments.contains("-debug-open") { FirstLaunch.begin(in: navigation) }
+        if !joining, !arguments.contains("-debug-open"), PromoScene.launched == nil { FirstLaunch.begin(in: navigation) }
+        PromoDirector.start(in: navigation)
         if let index = arguments.firstIndex(of: "-debug-open") {
             let debug = DebugViewController()
             Task {

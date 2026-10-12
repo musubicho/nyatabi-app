@@ -69,6 +69,9 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         super.viewDidAppear(animated)
         GroupNotices.visibleLedgerId = ledger.id
         markReadIfAtBottom()
+        #if DEBUG
+        if PromoScene.launched != nil { return }
+        #endif
         Task { await PushNotifications.shared.refresh(requestPermission: true) }
     }
 

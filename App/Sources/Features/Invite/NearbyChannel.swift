@@ -42,7 +42,9 @@ final class NearbyChannel: NSObject {
     static let touchHold: Duration = .milliseconds(500)
     static let retryDelay: Duration = .seconds(2)
 
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) && DEBUG
+    let supportsUWB = PromoScene.launched != nil
+    #elseif targetEnvironment(simulator)
     // The simulator claims precise ranging and then reports 0 m, which would auto-send every invite.
     let supportsUWB = false
     #else
@@ -70,6 +72,9 @@ final class NearbyChannel: NSObject {
     }
 
     func start() {
+        #if DEBUG
+        if PromoScene.launched != nil { return }
+        #endif
         guard !started else { return }
         started = true
         NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -115,6 +120,10 @@ final class NearbyChannel: NSObject {
         endpoints.removeAll()
         peers.removeAll()
     }
+
+    #if DEBUG
+    func debugSet(_ peers: [Peer]) { self.peers = peers }
+    #endif
 
     func claimInvite(for peer: String) -> Bool {
         guard let index = peers.firstIndex(where: { $0.id == peer }), peers[index].connected, !peers[index].invited else { return false }

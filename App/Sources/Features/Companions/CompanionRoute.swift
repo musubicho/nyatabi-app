@@ -34,6 +34,9 @@ import UserNotifications
 
     // Asked the first time a companions map opens, so the "is viewing your location" notice can reach this phone.
     static func requestNotificationsIfNeeded() {
+        #if DEBUG
+        if PromoScene.launched != nil { return }
+        #endif
         Task {
             let center = UNUserNotificationCenter.current()
             guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }

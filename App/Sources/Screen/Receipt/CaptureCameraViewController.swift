@@ -33,6 +33,9 @@ final class CaptureCameraViewController: UIViewController, PHPickerViewControlle
     }
 
     init(mode: Mode, limit: Int, sample: Sample? = nil, onFinish: @escaping ([CapturedPhoto]) -> Void) {
+        #if DEBUG
+        let sample = sample ?? PromoMedia.cameraSample
+        #endif
         self.sample = sample
         self.mode = mode
         self.onFinish = onFinish

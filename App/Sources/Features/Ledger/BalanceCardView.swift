@@ -7,7 +7,11 @@ struct BalanceCardView: View {
     var myParticipantId: EntityID?
     var participants: [Participant] = []
     var onSettle: (PlannedTransfer) -> Void = { _ in }
+    #if DEBUG
+    @State private var showsTransfers = PromoScene.launched != nil
+    #else
     @State private var showsTransfers = false
+    #endif
 
     var body: some View {
         if !settlement.missingRates.isEmpty {

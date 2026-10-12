@@ -20,7 +20,7 @@ struct MusubiIcon: View {
         }
     }
 
-    private static let assetNames: [String: String] = [
+    nonisolated private static let assetNames: [String: String] = [
         "book.closed": "musubi-ledger",
         "mappin": "musubi-pin", "mappin.and.ellipse": "musubi-pin",
         "airplane": "musubi-plane",
@@ -136,7 +136,7 @@ struct MusubiIcon: View {
         "doc.questionmark": "musubi-failed",
     ]
 
-    static func assetName(for symbol: String) -> String? { assetNames[symbol] }
+    nonisolated static func assetName(for symbol: String) -> String? { assetNames[symbol] }
 
     static func uiImage(for symbol: String) -> UIImage? {
         guard let name = assetName(for: symbol) else { return UIImage(systemName: symbol) }
@@ -144,7 +144,7 @@ struct MusubiIcon: View {
     }
 
     // Icons cover different parts of the 48 canvas, so `side` sizes the drawn ink, the way an SF Symbol fills its box.
-    static func glyph(for symbol: String, side: CGFloat) -> UIImage? {
+    nonisolated static func glyph(for symbol: String, side: CGFloat) -> UIImage? {
         guard let name = assetName(for: symbol), let image = UIImage(named: name + "-glyph"),
               let ink = inkBounds(of: image) else { return UIImage(systemName: symbol) }
         let scale = side / max(ink.width, ink.height)
@@ -153,7 +153,7 @@ struct MusubiIcon: View {
         return UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: canvas) }.withRenderingMode(.alwaysTemplate)
     }
 
-    private static func inkBounds(of image: UIImage) -> CGRect? {
+    nonisolated private static func inkBounds(of image: UIImage) -> CGRect? {
         let pixels = 192
         guard let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: pixels,
                                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }

@@ -46,6 +46,9 @@ final class TrailStopNames {
     func name(_ latitude: Double, _ longitude: Double) -> String? {
         let key = String(format: "%.4f,%.4f", latitude, longitude)
         if let name = names[key] { return name }
+        #if DEBUG
+        if PromoScene.launched != nil { return nil }
+        #endif
         guard !pending.contains(key), let request = MKReverseGeocodingRequest(location: CLLocation(latitude: latitude, longitude: longitude)) else { return nil }
         pending.insert(key)
         Task {

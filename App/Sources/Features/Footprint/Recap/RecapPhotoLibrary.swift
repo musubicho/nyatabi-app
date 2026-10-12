@@ -21,6 +21,9 @@ enum RecapPhotoLibrary {
     }
 
     static func photos(for trip: TrailTrip) async -> [RecapPhoto] {
+        #if DEBUG
+        if let photos = PromoRecap.photos(for: trip) { return photos }
+        #endif
         guard isAuthorized, let first = trip.points.first?.at, let last = trip.points.last?.at else { return [] }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = trip.timeZone
@@ -50,6 +53,9 @@ enum RecapPhotoLibrary {
     }
 
     static func images(_ ids: [String], side: CGFloat = renderSide) async -> [String: UIImage] {
+        #if DEBUG
+        if let images = PromoRecap.images(ids, side: side) { return images }
+        #endif
         let assets = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
         var list: [PHAsset] = []
         assets.enumerateObjects { asset, _, _ in list.append(asset) }

@@ -95,6 +95,9 @@ extension ChatViewController {
             composer.notice = String(localized: "Editing · Sending replaces the reply below")
             composer.noticeAction = String(localized: "Cancel")
         }
+        #if DEBUG
+        if PromoScene.launched != nil { return }
+        #endif
         if AISource.current == .lobehub {
             navigationItem.subtitle = "LobeHub · \(LobeHub.storedModel?.name ?? "LobeHub")"
         }

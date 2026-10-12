@@ -146,6 +146,13 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         return meters
     }
 
+    #if DEBUG
+    func debugAppend(_ points: [TrackPoint]) throws {
+        try store.append(points)
+        revision += 1
+    }
+    #endif
+
     func clearAll() {
         WatchFootprints.shared.discardHistory()
         try? store.clearAll()
@@ -274,6 +281,9 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     private func record(_ samples: [(CLLocation, TrackSource, Date)]) {
+        #if DEBUG
+        if PromoScene.launched != nil { return }
+        #endif
         guard started else { return }
         if applied == nil || Date().timeIntervalSince(refreshedAt) > 60 { refresh() }
         guard let latest = samples.last?.0 else { return }

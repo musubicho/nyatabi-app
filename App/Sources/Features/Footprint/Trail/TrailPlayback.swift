@@ -22,6 +22,9 @@ final class TrailPlayback {
         self.motion = motion
         keys = Self.keys(trip, motion)
         stays = TrailRecap.stays(trip.points, in: trip.points.indices)
+        #if DEBUG
+        if PromoScene.launched != nil { speed = 4 }
+        #endif
     }
 
     // Saver tracks sit silent for hours; capping each step keeps nights and gaps from eating the timeline.

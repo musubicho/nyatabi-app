@@ -58,6 +58,9 @@ enum PlanRouteLoader {
     }
 
     nonisolated(unsafe) static var debugPlaces: [String: Candidate]?
+    #if DEBUG
+    nonisolated(unsafe) static var debugETA: (@MainActor (TravelMode, CLLocationDistance) async -> TimeInterval)?
+    #endif
 
     private static func resolve(_ hints: [(Int, PlanProposal.Place)], ledgerId: EntityID) async -> [PlanRoute.Stop] {
         if let fixed = debugPlaces {
@@ -77,6 +80,9 @@ enum PlanRouteLoader {
 
     @MainActor static func eta(_ mode: TravelMode, from: CLLocation, to: CLLocation, arrival: Date?) async -> Outcome {
         guard !Task.isCancelled else { return .failed }
+        #if DEBUG
+        if let debugETA { return .time(await debugETA(mode, from.distance(from: to))) }
+        #endif
         let request = MKDirections.Request()
         request.source = MKMapItem(location: from, address: nil)
         request.destination = MKMapItem(location: to, address: nil)

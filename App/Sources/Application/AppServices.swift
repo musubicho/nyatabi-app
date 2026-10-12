@@ -60,6 +60,12 @@ enum AppServices {
         let dir = dataRoot
         if DeveloperMode.isSandbox {
             let store = openSandbox(in: dir.appending(path: "Sandbox"))
+            #if DEBUG
+            if let scene = PromoScene.launched {
+                PromoSeed.prepare(store, for: scene)
+                return store
+            }
+            #endif
             try? DebugSeed.seedIfEmpty(store)
             DebugSeedTrail.seedIfEmpty(store, footprintFolder: dir.appending(path: "Sandbox/Footprint"))
             try? store.setBillingAccess(proExpiresAt: .distantFuture)

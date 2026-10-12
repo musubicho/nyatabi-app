@@ -39,6 +39,9 @@ final class RecapStudio {
         self.summary = summary
         self.options = options
         board = RecapVideo.storyboard(self.trip)
+        #if DEBUG
+        PromoRecap.opened(self)
+        #endif
     }
 
     var picks: [(stop: RecapStop, name: String)] {
@@ -78,6 +81,12 @@ final class RecapStudio {
     }
 
     func generate() {
+        #if DEBUG
+        if let rendered = PromoRecap.rendered {
+            phase = .finished(rendered)
+            return
+        }
+        #endif
         rendering?.cancel()
         phase = .rendering(0)
         let board = board, options = options

@@ -83,6 +83,9 @@ final class FootprintPlaceNames {
     func name(for city: CityVisit) -> String {
         let key = "\(city.countryCode)|\(city.city)"
         if let name = names[key] { return name }
+        #if DEBUG
+        if PromoScene.launched != nil { return city.city }
+        #endif
         if !pending.contains(key), let request = MKReverseGeocodingRequest(location: CLLocation(latitude: city.latitude, longitude: city.longitude)) {
             pending.insert(key)
             Task {

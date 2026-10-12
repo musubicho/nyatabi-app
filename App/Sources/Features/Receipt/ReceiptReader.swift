@@ -21,7 +21,10 @@ enum ReceiptReader {
     private enum Kind: String { case receipt, expense }
 
     static func read(pages: [Data], note: String, ledgerId: EntityID) async throws -> ReceiptReadingResult {
-        try await run(.receipt, form: nil, pages: pages, note: note, ledgerId: ledgerId)
+        #if DEBUG
+        if let read = PromoMedia.receiptRead { return try await read(pages, note, ledgerId) }
+        #endif
+        return try await run(.receipt, form: nil, pages: pages, note: note, ledgerId: ledgerId)
     }
 
     static func fill(_ form: Data, pages: [Data], ledgerId: EntityID) async throws -> ReceiptReadingResult {

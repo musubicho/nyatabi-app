@@ -29,6 +29,15 @@ final class LedgerAccess {
         self.updatePrivacy = updatePrivacy
     }
 
+    #if DEBUG
+    static var debugAuthenticate: (@MainActor () async throws -> Bool)?
+
+    func debugProtect(_ id: EntityID) {
+        protectedIds.insert(id)
+        notify()
+    }
+    #endif
+
     var lockedIds: Set<EntityID> { protectedIds.subtracting(unlockedIds) }
     func isLocked(_ id: EntityID) -> Bool { lockedIds.contains(id) }
 
@@ -40,6 +49,9 @@ final class LedgerAccess {
             authenticating = true
             authentication = Task { [self] in
                 if let authenticate { return try await authenticate() }
+                #if DEBUG
+                if let authenticate = Self.debugAuthenticate { return try await authenticate() }
+                #endif
                 let context = LAContext()
                 self.context = context
                 var error: NSError?

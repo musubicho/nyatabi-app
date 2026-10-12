@@ -82,6 +82,9 @@ extension LedgerViewController {
     }
 
     func openReceipt(_ id: EntityID, recognize: Bool = false) {
+        #if DEBUG
+        if recognize { PromoMedia.startReading(id) }
+        #endif
         navigationController?.pushViewController(ReceiptResultViewController(ledger: ledger, receiptId: id, recognize: recognize, readOnly: isReadOnly), animated: true)
     }
 

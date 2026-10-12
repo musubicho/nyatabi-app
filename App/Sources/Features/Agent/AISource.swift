@@ -46,7 +46,10 @@ enum AISource: String, CaseIterable, Identifiable {
     }
 
     @MainActor static var unavailableReason: String? {
-        switch current {
+        #if DEBUG
+        if PromoScene.launched != nil { return nil }
+        #endif
+        return switch current {
         case .cloud: AccountModel.shared.isSignedIn ? nil : signInNotice
         case .local: AgentSettings.load().isConfigured ? nil : String(localized: "Local AI isn't set up. Tap to set it up.")
         case .lobehub: LobeHubAccount.shared.isSignedIn ? nil : String(localized: "Sign in to LobeHub to use the AI assistant")

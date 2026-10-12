@@ -37,6 +37,9 @@ final class InviteModel {
 
     func inviteNearby(_ peer: String) async {
         guard let found = nearby.peers.first(where: { $0.id == peer }), !isMember(found), nearby.claimInvite(for: peer) else { return }
+        #if DEBUG
+        if PromoScene.launched != nil { return }
+        #endif
         await attempt(String(localized: "Couldn't send the invitation")) {
             do {
                 let invite = try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .nearby)
@@ -52,6 +55,13 @@ final class InviteModel {
         loading = true
         defer { loading = false }
         await attempt(String(localized: "Couldn't prepare the invitation")) {
+            #if DEBUG
+            if PromoScene.launched != nil {
+                inviteURL = PromoInvite.url
+                try await reloadMembers()
+                return
+            }
+            #endif
             AppServices.startSync()
             try await AppServices.sync.share(ledgerId: ledger.id)
             inviteURL = JoinLink.url(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
@@ -88,6 +98,12 @@ final class InviteModel {
     }
 
     private func reloadMembers() async throws {
+        #if DEBUG
+        if PromoScene.launched != nil {
+            members = try PromoInvite.members(ledger.id)
+            return
+        }
+        #endif
         let devices = try await AppServices.relay.members(ledgerId: ledger.id)
         let ledgerId = ledger.id
         let byActor = try await AppServices.store.writer.read { db in

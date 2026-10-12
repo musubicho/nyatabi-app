@@ -53,6 +53,9 @@ final class ChatViewController: UIViewController {
     }
 
     convenience init(scope: ChatScope, defaultTargetId: EntityID? = nil, composer: ChatComposerView? = nil) throws {
+        #if DEBUG
+        if let session = PromoChat.session(for: scope) { self.init(session: session, composer: composer); return }
+        #endif
         self.init(session: try ChatSession(scope: scope, defaultTargetId: defaultTargetId), composer: composer)
     }
 
