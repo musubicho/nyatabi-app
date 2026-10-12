@@ -66,6 +66,7 @@
 
 - Nyatabi Icons: https://claude.ai/artifact/S684tfPb4GrivN8NmKLAGN
 - landing page: https://claude.ai/artifact/Y4XFGxY3jzDU7LUTdoxZxC
+- Nyatabi Waitlist Admin: https://claude.ai/artifact/LJNba7XoiFogz1xQPtR2xj
 
 # 其他页面
 
