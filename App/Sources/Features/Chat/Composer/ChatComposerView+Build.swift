@@ -68,6 +68,7 @@ extension ChatComposerView {
         modelButton.addAction(UIAction { [weak self] _ in self?.onModelTap?() }, for: .primaryActionTriggered)
 
         noticeView.onTap = { [weak self] in self?.onNoticeTap?() }
+        floatingNotice.notice.onTap = { [weak self] in self?.onNoticeTap?() }
     }
 
     func buildHierarchy() {
@@ -81,14 +82,14 @@ extension ChatComposerView {
         chipStack.spacing = 8
         chipStack.addArrangedSubview(chipDivider)
         chipDivider.backgroundColor = .separator
-        container.contentView.addSubview(noticeView)
+        container.contentView.addSubview(floatingNotice)
         container.contentView.addSubview(attachSurface)
         container.contentView.addSubview(inputSurface)
         attachSurface.contentView.addSubview(attach)
-        for view in [input, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
+        for view in [noticeView, input, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
         accessoryBar.addSubview(modelButton)
         accessoryBar.addSubview(locationButton)
-        for view in [chipRow, trailingSlot, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, input, hint, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
+        for view in [chipRow, trailingSlot, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, floatingNotice, input, hint, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
     }
@@ -98,7 +99,9 @@ extension ChatComposerView {
         accessoryHeight = accessoryBar.heightAnchor.constraint(equalToConstant: 0)
         modelLeading = modelButton.leadingAnchor.constraint(equalTo: accessoryBar.leadingAnchor, constant: 54)
         hintTop = hint.topAnchor.constraint(equalTo: input.topAnchor, constant: 13)
+        hintLeading = hint.leadingAnchor.constraint(equalTo: input.leadingAnchor, constant: 21)
         noticeHeight = noticeView.heightAnchor.constraint(equalToConstant: 0)
+        floatingNoticeHeight = floatingNotice.heightAnchor.constraint(equalToConstant: 0)
         chipRowHeight = chipRow.heightAnchor.constraint(equalToConstant: 0)
         // While a send flies the composer in a fixed frame, the row collapses without dragging the input up.
         let chipRowTop = chipRow.topAnchor.constraint(equalTo: topAnchor)
@@ -132,11 +135,11 @@ extension ChatComposerView {
             container.leadingAnchor.constraint(equalTo: leadingAnchor),
             container.trailingAnchor.constraint(equalTo: trailingAnchor),
             container.bottomAnchor.constraint(equalTo: bottomAnchor),
-            noticeView.topAnchor.constraint(equalTo: container.topAnchor),
-            noticeView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
-            noticeView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
-            noticeHeight,
-            inputSurface.topAnchor.constraint(equalTo: noticeView.bottomAnchor, constant: 8),
+            floatingNotice.topAnchor.constraint(equalTo: container.topAnchor),
+            floatingNotice.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            floatingNotice.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            floatingNoticeHeight,
+            inputSurface.topAnchor.constraint(equalTo: floatingNotice.bottomAnchor, constant: 8),
             inputSurface.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
             inputSurface.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
             attachSurface.widthAnchor.constraint(equalToConstant: 44),
@@ -147,7 +150,11 @@ extension ChatComposerView {
 
     func layoutInput() {
         NSLayoutConstraint.activate([
-            input.topAnchor.constraint(equalTo: inputSurface.contentView.topAnchor),
+            noticeView.topAnchor.constraint(equalTo: inputSurface.contentView.topAnchor),
+            noticeView.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
+            noticeView.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
+            noticeHeight,
+            input.topAnchor.constraint(equalTo: noticeView.bottomAnchor),
             input.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
             input.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
             inputHeight,
@@ -156,7 +163,7 @@ extension ChatComposerView {
             accessoryBar.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
             accessoryBar.bottomAnchor.constraint(equalTo: inputSurface.contentView.bottomAnchor),
             accessoryHeight,
-            hint.leadingAnchor.constraint(equalTo: input.leadingAnchor, constant: 21),
+            hintLeading,
             hintTop,
             hint.trailingAnchor.constraint(lessThanOrEqualTo: send.leadingAnchor),
             send.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),

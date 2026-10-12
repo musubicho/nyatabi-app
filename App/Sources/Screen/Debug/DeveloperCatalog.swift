@@ -154,6 +154,7 @@ enum DeveloperCatalog {
         guard let gallery = DebugGallery(rawValue: id) else { return nil }
         if gallery == .hero { return DebugHeroGalleryViewController() }
         if gallery == .groupChat { return DebugGroupChatGalleryController() }
+        if gallery == .composer { return DebugComposerGalleryController() }
         let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: sampleStore)))
         controller.title = gallery.title
         return controller

@@ -59,6 +59,9 @@ extension ChatViewController {
         retainVisibleBottom()
         let followsReply = list.contains { previous[$0.id] == nil || previous[$0.id]?.text != $0.text }
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
+        if !pinnedToBottom, previous.values.first?.conversationId == list.first?.conversationId {
+            unseenCount += list.count(where: { previous[$0.id] == nil && $0.role == .assistant && !Self.unannouncedKinds.contains($0.kind) })
+        }
         // Swap the draft for the stored card in one snapshot so the list never shows both or neither.
         let handOff = session.draftCard.flatMap { draft in list.first { $0.kind == draft.kind && previous[$0.id]?.kind != draft.kind } }
         let draft = handOff.flatMap { _ in detachDraft() }

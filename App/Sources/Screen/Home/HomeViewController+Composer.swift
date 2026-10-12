@@ -125,6 +125,7 @@ extension HomeViewController {
     func updateSignInNotice() {
         guard composer.superview === bottomBar else { return }
         let needsSignIn = AISource.needsSignIn
+        composer.noticeFloats = true
         composer.notice = needsSignIn ? AISource.signInNotice : nil
         composer.noticeAction = needsSignIn ? String(localized: "Sign In") : nil
     }

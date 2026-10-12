@@ -25,15 +25,20 @@ final class ChatViewController: UIViewController {
     var observation: AnyDatabaseCancellable?
     var ledgerObservation: AnyDatabaseCancellable?
     var collectionView: ChatCollectionView!
-    private let jumpButton = UIButton(configuration: .glass())
-    private var jumpBottom: NSLayoutConstraint!
+    let jumpButton = UIButton(configuration: .glass())
+    var jumpBottom: NSLayoutConstraint!
     var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     let composer: ChatComposerView
     var pendingSend: (id: EntityID, origin: ChatSendOrigin, arcs: Bool)?
     var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
     private var revisingCard: EntityID?
-    var pinnedToBottom = true
+    var pinnedToBottom = true {
+        didSet { if pinnedToBottom { unseenCount = 0 } }
+    }
+    var unseenCount = 0 {
+        didSet { if unseenCount != oldValue { updateJumpButtonContent() } }
+    }
     // Keep the occupied viewport when a status row disappears or a card contracts. Released by the next user turn.
     var minimumBottomOffset: CGFloat?
     var placeLookups: [EntityID: PlaceLookup] = [:]
@@ -172,7 +177,7 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    private var bottomOffset: CGFloat {
+    var bottomOffset: CGFloat {
         let inset = collectionView.adjustedContentInset
         return max(-inset.top, collectionView.contentSize.height - collectionView.bounds.height + inset.bottom)
     }
@@ -238,38 +243,6 @@ final class ChatViewController: UIViewController {
         composer.onNoticeTap = { [weak self] in self?.openNotice() }
         composer.modelTitle = ""
         composer.onModelTap = nil
-    }
-
-    private func configureJumpButton() {
-        jumpButton.configuration?.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(textStyle: .body, scale: .medium))
-        jumpButton.configuration?.cornerStyle = .capsule
-        jumpButton.accessibilityLabel = String(localized: "Scroll to Bottom")
-        jumpButton.accessibilityIdentifier = "chat-scroll-bottom"
-        jumpButton.alpha = 0
-        jumpButton.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
-        jumpButton.addAction(UIAction { [weak self] _ in self?.jumpToBottom() }, for: .primaryActionTriggered)
-        jumpButton.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(jumpButton)
-        jumpBottom = jumpButton.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        NSLayoutConstraint.activate([jumpButton.centerXAnchor.constraint(equalTo: view.centerXAnchor), jumpBottom])
-    }
-
-    private func jumpToBottom() {
-        pinnedToBottom = true
-        updateBottomInset()
-        collectionView.preservedOffset = nil
-        collectionView.setContentOffset(CGPoint(x: 0, y: bottomOffset), animated: true)
-    }
-
-    func updateJumpButton() {
-        let distance = bottomOffset - collectionView.contentOffset.y
-        let shows = !pinnedToBottom && distance > collectionView.bounds.height / 4
-        guard shows != (jumpButton.alpha > 0) else { return }
-        jumpButton.isUserInteractionEnabled = shows
-        UIView.animate(springDuration: 0.3, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
-            self.jumpButton.alpha = shows ? 1 : 0
-            self.jumpButton.transform = shows ? .identity : CGAffineTransform(scaleX: 0.8, y: 0.8)
-        }
     }
 
     private func mountComposer() {

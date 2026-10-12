@@ -72,6 +72,7 @@ extension ChatViewController {
         composer.showsLocation = !isReadOnlyLedger
         composer.placeholder = currentLedger.map { ChatScope.ledger($0).placeholder } ?? session.scope.placeholder
         composer.canSend = !quotaExceeded
+        composer.noticeFloats = editingMessage == nil
         if session.fakeReply != nil {
             composer.notice = nil
             composer.isEnabled = true

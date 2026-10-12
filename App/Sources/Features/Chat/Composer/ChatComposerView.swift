@@ -16,6 +16,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     let input = ComposerTextView()
     let hint = UILabel()
     let noticeView = ComposerNoticeView()
+    let floatingNotice = ComposerFloatingNotice()
     let send = UIButton(type: .system)
     let sendVisual = ChatComposerActionVisual()
     private let sendFeedback = UIImpactFeedbackGenerator(style: .medium)
@@ -36,11 +37,17 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var accessoryHeight: NSLayoutConstraint!
     var modelLeading: NSLayoutConstraint!
     var hintTop: NSLayoutConstraint!
+    var hintLeading: NSLayoutConstraint!
     var noticeHeight: NSLayoutConstraint!
+    var floatingNoticeHeight: NSLayoutConstraint!
     var separateLayout: [NSLayoutConstraint] = []
     var focusedLayout: [NSLayoutConstraint] = []
     private var attachPlacement: [NSLayoutConstraint] = []
     private var expanded = false
+    private var embedsAttach = false
+    var shownChips = false
+    var shownNotice = false
+    var shownFloatingNotice = false
     var dropPlaceholder: String?
     private var measuredWidth: CGFloat = 0
     private lazy var dismissOnOutsideTouch = ComposerDismissGesture { [weak self] in
@@ -145,7 +152,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         if focused { input.becomeFirstResponder() } else { input.resignFirstResponder() }
     }
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: (inputHeight?.constant ?? 44) + (accessoryHeight?.constant ?? 0) + (noticeHeight?.constant ?? 0)
+        CGSize(width: UIView.noIntrinsicMetric, height: (inputHeight?.constant ?? 44) + (accessoryHeight?.constant ?? 0) + (noticeHeight?.constant ?? 0) + (floatingNoticeHeight?.constant ?? 0)
             + (chipRowHeight?.constant ?? 0) + 16)
     }
 
@@ -160,9 +167,10 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var isEnabled = true { didSet { update() } }
     var canSend = true { didSet { update() } }
     var notice: String? { didSet { update() } }
+    var noticeFloats = true { didSet { if noticeFloats != oldValue { update() } } }
     var noticeSymbol: String {
         get { noticeView.symbol }
-        set { noticeView.symbol = newValue }
+        set { noticeView.symbol = newValue; floatingNotice.notice.symbol = newValue }
     }
     var noticeAction: String? { didSet { update() } }
     var modelTitle = "" { didSet { update() } }
@@ -215,12 +223,12 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
     private func placeAttach() {
         NSLayoutConstraint.deactivate(attachPlacement)
-        let host = expanded ? inputSurface.contentView : attachSurface.contentView
+        let host = embedsAttach ? inputSurface.contentView : attachSurface.contentView
         let frame = attach.convert(attach.bounds, to: host)
         host.addSubview(attach)
         if !attach.bounds.isEmpty { attach.frame = frame }
         attachPlacement = [
-            attach.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: expanded ? 6 : 0),
+            attach.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: embedsAttach ? 6 : 0),
             attach.bottomAnchor.constraint(equalTo: host.bottomAnchor),
             attach.widthAnchor.constraint(equalToConstant: 44),
             attach.heightAnchor.constraint(equalToConstant: 44),
@@ -230,7 +238,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
     func showAttachmentMenu() {
         guard showsAttachments, isEnabled, let actions = attachmentActions?() else { return }
-        DropletMenu.present(actions, from: expanded ? attach : attachSurface, glyph: attachGlyph.image)
+        DropletMenu.present(actions, from: embedsAttach ? attach : attachSurface, glyph: attachGlyph.image)
     }
 
     func submit() {
@@ -249,13 +257,16 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         let expansionChanged = expanded != nowExpanded
         if expansionChanged && window != nil { layoutIfNeeded() }
         expanded = nowExpanded
-        if expansionChanged {
-            attachSurface.isUserInteractionEnabled = !expanded
-            if !expanded { placeAttach() }
+        let accessoriesChanged = updateAccessories()
+        let embeddingChanged = embedsAttach != (expanded || shownNotice)
+        embedsAttach = expanded || shownNotice
+        if embeddingChanged {
+            attachSurface.isUserInteractionEnabled = !embedsAttach
+            if !embedsAttach { placeAttach() }
         }
 
         NSLayoutConstraint.deactivate(separateLayout + focusedLayout)
-        NSLayoutConstraint.activate(expanded || !showsAttachments ? focusedLayout : separateLayout)
+        NSLayoutConstraint.activate(embedsAttach || !showsAttachments ? focusedLayout : separateLayout)
         attachSurface.isHidden = !showsAttachments
         attach.isHidden = !showsAttachments
         attach.isAccessibilityElement = showsAttachments
@@ -276,27 +287,26 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         sendVisual.render(isStreaming ? .stop : .send)
         sendVisual.alpha = send.isEnabled ? 1 : 0.35
 
-        let showsChips = leadingChip != nil || !attachments.isEmpty
-        chipRow.isHidden = !showsChips
-        trailingSlot.isHidden = !showsChips
-        chipRowHeight.constant = showsChips ? 44 : 0
-        chipDivider.isHidden = leadingChip == nil || attachments.isEmpty
-        noticeView.configure(text: notice, action: noticeAction)
-        noticeHeight.constant = (notice ?? "").isEmpty ? 0 : ComposerNoticeView.height
-        noticeView.isHidden = (notice ?? "").isEmpty
 
         modelButton.configuration?.title = modelTitle
         modelButton.isHidden = !expanded || modelTitle.isEmpty
         accessoryHeight.constant = expanded ? 44 : 0
         let verticalInset = expanded ? 13 : max(0, (44 - (input.font ?? .preferredFont(forTextStyle: .body)).lineHeight) / 2)
-        input.textContainerInset = UIEdgeInsets(top: verticalInset, left: 16, bottom: verticalInset, right: expanded ? 16 : 46)
+        let leadingInset: CGFloat = embedsAttach && !expanded && showsAttachments ? 46 : 16
+        input.textContainerInset = UIEdgeInsets(top: verticalInset, left: leadingInset, bottom: verticalInset, right: expanded ? 16 : 46)
         hintTop.constant = verticalInset
+        hintLeading.constant = leadingInset + 5
         let height = input.sizeThatFits(CGSize(width: max(1, input.bounds.width), height: .greatestFiniteMagnitude)).height
         inputHeight.constant = min(Self.maximumInputHeight, max(expanded ? 68 : 44, height))
         input.isScrollEnabled = height > Self.maximumInputHeight
         setNeedsLayout()
         invalidateIntrinsicContentSize()
         onHeightChange?()
+        if accessoriesChanged || window == nil {
+            settleAccessories(animated: accessoriesChanged && !expansionChanged) { [weak self] in
+                if embeddingChanged && !expansionChanged { self?.completeTransition() }
+            }
+        }
 
         guard expansionChanged else { return }
         if window != nil && !UIAccessibility.isReduceMotionEnabled {
@@ -312,15 +322,14 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     }
 
     private func completeTransition() {
-        attachGlyph.image = Self.plusImage(pointSize: expanded ? 14 : 17)
+        attachGlyph.image = Self.plusImage(pointSize: embedsAttach ? 14 : 17)
         UIView.performWithoutAnimation {
-            if expanded { placeAttach() }
+            if embedsAttach { placeAttach() }
             attach.layoutIfNeeded()
         }
     }
 }
 
-// Same cosine fade as lody-ios's LodyEdgeFade; only the opaque tail stretches.
 extension ChatComposerView {
     func clear() {
         input.text = ""
@@ -435,39 +444,6 @@ extension ChatComposerView {
             hint.text = dropPlaceholder
             self.dropPlaceholder = nil
         }
-    }
-}
-
-final class ComposerEdgeFade: UIView {
-    private static let fadeMask: UIImage = {
-        let height: CGFloat = 60
-        let colors = (0...24).map { step in
-            UIColor(white: 0, alpha: (1 - cos(.pi * CGFloat(step) / 24)) / 2).cgColor
-        }
-        guard let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil) else { return UIImage() }
-        return UIGraphicsImageRenderer(size: CGSize(width: 1, height: height + 1)).image { context in
-            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: height), options: [])
-            UIColor.black.setFill()
-            context.fill(CGRect(x: 0, y: height, width: 1, height: 1))
-        }.resizableImage(withCapInsets: UIEdgeInsets(top: height, left: 0, bottom: 0, right: 0), resizingMode: .stretch)
-    }()
-    private let fadeMask = UIImageView(image: ComposerEdgeFade.fadeMask)
-
-    init() {
-        super.init(frame: .zero)
-        isUserInteractionEnabled = false
-        accessibilityElementsHidden = true
-        backgroundColor = .pageBackground
-        alpha = 0.85
-        mask = fadeMask
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        fadeMask.frame = bounds
     }
 }
 

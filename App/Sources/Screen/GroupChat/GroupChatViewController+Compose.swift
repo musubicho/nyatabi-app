@@ -46,6 +46,8 @@ extension GroupChatViewController {
         let member = people.me != nil
         composer.isEnabled = !isReadOnly && member
         composer.showsAttachments = editingId == nil && !isReadOnly
+        let draftNotice = !isEnded && !isReadOnly && member && (editingId != nil || replyTo.flatMap { rows[$0] } != nil)
+        composer.noticeFloats = !draftNotice
         if isEnded {
             composer.noticeSymbol = "checkmark.seal"
             composer.notice = String(localized: "This trip has ended")
@@ -66,6 +68,11 @@ extension GroupChatViewController {
             composer.notice = nil
             composer.noticeAction = nil
         }
+    }
+
+    func replyAction(at indexPath: IndexPath) -> (() -> Void)? {
+        guard !isReadOnly, let id = dataSource.itemIdentifier(for: indexPath), let row = rows[id], !row.recalled, row.status == .sent else { return nil }
+        return { [weak self] in self?.startReply(to: id) }
     }
 
     func startReply(to id: EntityID) {

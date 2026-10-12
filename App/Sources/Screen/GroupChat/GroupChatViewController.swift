@@ -26,6 +26,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var editingId: EntityID? { didSet { updateComposerMode() } }
     var chosenMentions: [String: String] = [:]
     let mentionStrip = UIStackView()
+    private var replySwipe: GroupReplySwipe?
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -107,6 +108,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         collectionView.keyboardDismissMode = .interactive
         collectionView.delegate = self
         collectionView.allowsSelection = false
+        replySwipe = GroupReplySwipe(in: collectionView, host: self) { [weak self] in self?.replyAction(at: $0) }
         collectionView.accessibilityIdentifier = "group-chat-list"
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(collectionView)
