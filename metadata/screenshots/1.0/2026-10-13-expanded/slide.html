@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1206px; height: 2622px; overflow: hidden; }
+body { position: relative; color: #29251f; background: radial-gradient(ellipse at 50% 12%, #fffaf2 0%, #f5eee4 68%, #ece3d6 100%); -webkit-font-smoothing: antialiased; }
+.copy { position: absolute; top: 123px; left: 72px; right: 72px; text-align: center; }
+.brand { color: #bf381d; font: 500 28px 'Hiragino Sans', 'PingFang SC', sans-serif; letter-spacing: 0.18em; margin-bottom: 38px; }
+h1 { margin: 0; font: 600 78px/1.26 'Songti SC', 'Hiragino Mincho ProN', serif; letter-spacing: 0.01em; white-space: pre-line; }
+html[lang='en-US'] h1 { font-family: Georgia, serif; font-size: 77px; }
+html[lang='ja'] h1 { font-family: 'Hiragino Mincho ProN', 'Songti SC', serif; font-size: 73px; }
+p { margin: 29px 0 0; color: #746b60; font: 400 28px/1.5 'Hiragino Sans', 'PingFang SC', sans-serif; }
+.phone { position: absolute; top: 650px; left: 50%; transform: translateX(-50%); }
+.phone img { position: absolute; }
+.device { z-index: 1; }
+.folio { position: absolute; bottom: 45px; left: 90px; right: 90px; display: flex; justify-content: space-between; color: #8a7d6b; font: 500 20px 'Hiragino Sans', 'PingFang SC', sans-serif; letter-spacing: 0.12em; }
+</style>
+<div class="copy"><div class="brand"></div><h1></h1><p></p></div>
+<div class="phone"><img class="shadow" alt=""><img class="device" alt=""></div>
+<div class="folio"><span>NYATABI</span><span id="number"></span></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const locale = q.get('locale');
+const id = q.get('id');
+const deck = await (await fetch('./deck.json')).json();
+const slide = deck[locale].slides.find(s => s.id === id);
+const geometry = await (await fetch(`./frames/${locale}/${id}.json`)).json();
+document.documentElement.lang = locale;
+document.querySelector('.brand').textContent = deck[locale].name;
+document.querySelector('h1').textContent = slide.title;
+document.querySelector('p').textContent = slide.subtitle;
+document.querySelector('#number').textContent = `${id.slice(0,2)} / ${String(deck[locale].slides.length).padStart(2, '0')}`;
+document.querySelector('.phone').style.width = `${geometry.width}px`;
+const phone = document.querySelector('.device');
+phone.src = `./frames/${locale}/${id}.png`;
+phone.width = geometry.width;
+phone.height = geometry.height;
+const shadow = document.querySelector('.shadow');
+shadow.src = `./frames/${locale}/${id}-shadow.png`;
+shadow.style.left = `${geometry.shadow[0]}px`;
+shadow.style.top = `${geometry.shadow[1]}px`;
+await Promise.all([phone.decode(), shadow.decode(), document.fonts.ready]);
+document.body.dataset.ready = 'true';
+</script>
+</html>

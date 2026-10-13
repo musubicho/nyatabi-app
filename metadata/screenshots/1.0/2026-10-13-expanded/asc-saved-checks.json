@@ -1,0 +1,392 @@
+[
+  {
+    "locale": "en-US",
+    "button": "English (U.S.)",
+    "checks": [
+      {
+        "counts": [
+          "1 of 3 App Previews"
+        ],
+        "images": [
+          {
+            "height": 479,
+            "loaded": true,
+            "width": 221
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          }
+        ],
+        "screenshots": [
+          "Screenshot 01-trip.jpg",
+          "Screenshot 02-ai-plan.jpg",
+          "Screenshot 03-map.jpg",
+          "Screenshot 04-receipt.jpg",
+          "Screenshot 05-spending.jpg",
+          "Screenshot 06-settle.jpg",
+          "Screenshot 07-currency.jpg",
+          "Screenshot 08-daily.jpg"
+        ]
+      },
+      {
+        "counts": [
+          "0 of 3 App Previews"
+        ],
+        "images": [
+          {
+            "height": 479,
+            "loaded": true,
+            "width": 221
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          }
+        ],
+        "screenshots": [
+          "Screenshot 01-trip.jpg",
+          "Screenshot 02-ai-plan.jpg",
+          "Screenshot 03-map.jpg",
+          "Screenshot 04-receipt.jpg",
+          "Screenshot 05-spending.jpg",
+          "Screenshot 06-settle.jpg",
+          "Screenshot 07-currency.jpg",
+          "Screenshot 08-daily.jpg"
+        ]
+      }
+    ]
+  },
+  {
+    "locale": "zh-Hans",
+    "button": "Chinese (Simplified)",
+    "checks": [
+      {
+        "counts": [
+          "1 of 3 App Previews"
+        ],
+        "images": [
+          {
+            "height": 479,
+            "loaded": true,
+            "width": 221
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          }
+        ],
+        "screenshots": [
+          "Screenshot 01-trip.jpg",
+          "Screenshot 02-ai-plan.jpg",
+          "Screenshot 03-map.jpg",
+          "Screenshot 04-receipt.jpg",
+          "Screenshot 05-spending.jpg",
+          "Screenshot 06-settle.jpg",
+          "Screenshot 07-currency.jpg",
+          "Screenshot 08-daily.jpg"
+        ]
+      },
+      {
+        "counts": [
+          "0 of 3 App Previews"
+        ],
+        "images": [
+          {
+            "height": 479,
+            "loaded": true,
+            "width": 221
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          }
+        ],
+        "screenshots": [
+          "Screenshot 01-trip.jpg",
+          "Screenshot 02-ai-plan.jpg",
+          "Screenshot 03-map.jpg",
+          "Screenshot 04-receipt.jpg",
+          "Screenshot 05-spending.jpg",
+          "Screenshot 06-settle.jpg",
+          "Screenshot 07-currency.jpg",
+          "Screenshot 08-daily.jpg"
+        ]
+      }
+    ]
+  },
+  {
+    "locale": "ja",
+    "button": "Japanese",
+    "checks": [
+      {
+        "counts": [
+          "0 of 3 App Previews"
+        ],
+        "images": [
+          {
+            "height": 479,
+            "loaded": true,
+            "width": 221
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          }
+        ],
+        "screenshots": [
+          "Screenshot 01-trip.jpg",
+          "Screenshot 02-ai-plan.jpg",
+          "Screenshot 03-map.jpg",
+          "Screenshot 04-receipt.jpg",
+          "Screenshot 05-spending.jpg",
+          "Screenshot 06-settle.jpg",
+          "Screenshot 07-currency.jpg",
+          "Screenshot 08-daily.jpg"
+        ]
+      },
+      {
+        "counts": [
+          "0 of 3 App Previews"
+        ],
+        "images": [
+          {
+            "height": 479,
+            "loaded": true,
+            "width": 221
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          },
+          {
+            "height": 478,
+            "loaded": true,
+            "width": 220
+          }
+        ],
+        "screenshots": [
+          "Screenshot 01-trip.jpg",
+          "Screenshot 02-ai-plan.jpg",
+          "Screenshot 03-map.jpg",
+          "Screenshot 04-receipt.jpg",
+          "Screenshot 05-spending.jpg",
+          "Screenshot 06-settle.jpg",
+          "Screenshot 07-currency.jpg",
+          "Screenshot 08-daily.jpg"
+        ]
+      }
+    ]
+  }
+]

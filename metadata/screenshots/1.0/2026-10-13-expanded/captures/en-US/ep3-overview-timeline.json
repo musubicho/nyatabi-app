@@ -1,0 +1,42 @@
+{
+  "duration": 8.006114959716797,
+  "events": [
+    {
+      "kind": "mark",
+      "label": "sync",
+      "t": -1.5965549945831299,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "kind": "mark",
+      "label": "overview-shown",
+      "t": 1.0192370414733887,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "kind": "mark",
+      "label": "receipt",
+      "t": 1.0192409753799438,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "kind": "tap",
+      "label": "stats",
+      "t": 2.643779993057251,
+      "x": 58,
+      "y": 169
+    },
+    {
+      "kind": "mark",
+      "label": "categories",
+      "t": 4.207764029502869,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "scene": "ep3-overview",
+  "startedAt": 1791887290.614676
+}

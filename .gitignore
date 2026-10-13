@@ -33,3 +33,10 @@ verification/**/*.jsonl
 verification/**/*.txt
 verification/**/*.pdf
 verification/**/*.xlsx
+
+# metadata/ — App Store Connect material. Canonical copy and the written evidence are tracked;
+# image and video assets stay out of git, recovering them from ASC or from the capture scripts.
+metadata/**/*.png
+metadata/**/*.jpg
+metadata/**/*.jpeg
+metadata/**/*.mp4

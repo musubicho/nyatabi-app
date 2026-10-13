@@ -1,0 +1,218 @@
+[
+  {
+    "locale": "en-US",
+    "id": "01-trip",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "en-US",
+    "id": "02-ai-plan",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "en-US",
+    "id": "03-map",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "en-US",
+    "id": "04-receipt",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "en-US",
+    "id": "05-spending",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "en-US",
+    "id": "06-settle",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "en-US",
+    "id": "07-currency",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "en-US",
+    "id": "08-daily",
+    "copyBottom": 468.03125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "01-trip",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "02-ai-plan",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "03-map",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "04-receipt",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "05-spending",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "06-settle",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "07-currency",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "zh-Hans",
+    "id": "08-daily",
+    "copyBottom": 470.546875,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "01-trip",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "02-ai-plan",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "03-map",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "04-receipt",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "05-spending",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "06-settle",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "07-currency",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  },
+  {
+    "locale": "ja",
+    "id": "08-daily",
+    "copyBottom": 457.953125,
+    "images": true,
+    "overflow": false,
+    "phoneTop": 650,
+    "ready": "true"
+  }
+]

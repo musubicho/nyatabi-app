@@ -1,0 +1,16 @@
+{
+  "enUS": [
+    {
+      "currentTime": 0,
+      "duration": 29.869333,
+      "error": null,
+      "paused": true,
+      "readyState": 4
+    }
+  ],
+  "zhHans": {
+    "duration": 29.869333,
+    "readyState": 4,
+    "error": null
+  }
+}

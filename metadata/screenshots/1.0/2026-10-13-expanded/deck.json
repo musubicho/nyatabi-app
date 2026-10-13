@@ -1,0 +1,137 @@
+{
+  "en-US": {
+    "name": "Nyatabi",
+    "slides": [
+      {
+        "id": "01-trip",
+        "title": "A whole trip.\nAll in one place.",
+        "subtitle": "Plans, shared expenses and memories, together."
+      },
+      {
+        "id": "02-ai-plan",
+        "title": "Say where.\nMusubi plans the days.",
+        "subtitle": "Turn a few words into an itinerary you can edit."
+      },
+      {
+        "id": "03-map",
+        "title": "A good route.\nFor every day.",
+        "subtitle": "Sights, meals and stays, connected on the map."
+      },
+      {
+        "id": "04-receipt",
+        "title": "Snap the receipt.\nShare every item.",
+        "subtitle": "Read the bill and split it by who had what."
+      },
+      {
+        "id": "05-spending",
+        "title": "See where\nyour money goes.",
+        "subtitle": "Explore spending by category and traveler."
+      },
+      {
+        "id": "06-settle",
+        "title": "Go home happy.\nSettle up simply.",
+        "subtitle": "See who owes whom, then mark repayments done."
+      },
+      {
+        "id": "07-currency",
+        "title": "Local currency.\nA shared balance.",
+        "subtitle": "Record in one currency, split in another."
+      },
+      {
+        "id": "08-daily",
+        "title": "For trips.\nAnd everyday life.",
+        "subtitle": "Coffee, groceries and rent. Record and share it all."
+      }
+    ]
+  },
+  "zh-Hans": {
+    "name": "喵旅",
+    "slides": [
+      {
+        "id": "01-trip",
+        "title": "一趟旅行，\n一目了然。",
+        "subtitle": "花费、分账、足迹，都在一起。"
+      },
+      {
+        "id": "02-ai-plan",
+        "title": "说好去哪，\n饭团排好每天。",
+        "subtitle": "几句话变成行程，确认后再保存。"
+      },
+      {
+        "id": "03-map",
+        "title": "每一天，\n都有好路线。",
+        "subtitle": "景点、餐厅与住宿，跟着地图走。"
+      },
+      {
+        "id": "04-receipt",
+        "title": "拍下小票，\n按每一道菜分账。",
+        "subtitle": "读出明细，谁吃了什么，就分给谁。"
+      },
+      {
+        "id": "05-spending",
+        "title": "钱花在哪里，\n看一眼就知道。",
+        "subtitle": "按类别看花费，分清共同和个人支出。"
+      },
+      {
+        "id": "06-settle",
+        "title": "旅程结束，\n账也轻松结清。",
+        "subtitle": "谁该转给谁，算清楚，再记下还款。"
+      },
+      {
+        "id": "07-currency",
+        "title": "用当地的钱，\n算大家的账。",
+        "subtitle": "多币种记账，换算后一起分。"
+      },
+      {
+        "id": "08-daily",
+        "title": "旅行之外，\n也记好每一天。",
+        "subtitle": "买菜、房租、小日子，一起记，一起分。"
+      }
+    ]
+  },
+  "ja": {
+    "name": "にゃ旅",
+    "slides": [
+      {
+        "id": "01-trip",
+        "title": "旅のすべてを、\nひと目で。",
+        "subtitle": "出費も、割り勘も、歩いた道も。"
+      },
+      {
+        "id": "02-ai-plan",
+        "title": "行き先を話す。\n毎日の予定ができる。",
+        "subtitle": "むすびが旅程を提案。確認してから保存。"
+      },
+      {
+        "id": "03-map",
+        "title": "今日の寄り道を、\nひとつの地図に。",
+        "subtitle": "観光、食事、宿泊。毎日の予定をたどろう。"
+      },
+      {
+        "id": "04-receipt",
+        "title": "レシートを撮って、\n品目ごとに割り勘。",
+        "subtitle": "明細を読み取り、食べた人に振り分ける。"
+      },
+      {
+        "id": "05-spending",
+        "title": "何に使ったか、\nすぐわかる。",
+        "subtitle": "カテゴリ別の集計で、共同と個人の出費を確認。"
+      },
+      {
+        "id": "06-settle",
+        "title": "旅の終わりに、\nすっきり精算。",
+        "subtitle": "誰が誰にいくら返すか、ひと目で確認。"
+      },
+      {
+        "id": "07-currency",
+        "title": "現地の通貨で記録。\nみんなの通貨で精算。",
+        "subtitle": "外貨の出費も、換算して割り勘に。"
+      },
+      {
+        "id": "08-daily",
+        "title": "旅の日も、\nふだんの日も。",
+        "subtitle": "買い物も家賃も、一緒に記録して割り勘に。"
+      }
+    ]
+  }
+}

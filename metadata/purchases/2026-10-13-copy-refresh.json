@@ -1,0 +1,76 @@
+{
+  "status": "applied-and-submitted",
+  "checkedAt": "2026-10-13T15:00:10+00:00",
+  "reason": "User explicitly approved withdrawal and replacement. The old seven-item submission was Removed. All five product descriptions were saved in en-US, zh-Hans and ja; Monthly, Yearly and Lifetime received new real App purchase screenshots. All seven replacement items are Waiting for Review.",
+  "products": [
+    {
+      "appleId": "6818582350",
+      "product": "Monthly",
+      "descriptions": {
+        "en-US": "Growing Pro travel tools + 1,500 AI points/month.",
+        "zh-Hans": "持续进化的 Pro 旅行体验，每期 1,500 AI 点数。",
+        "ja": "進化する Pro の旅体験。毎月 1,500 AI ポイント。"
+      },
+      "reviewScreenshot": "metadata/review/2026-10-13/pro-monthly-review-99.jpg"
+    },
+    {
+      "appleId": "6818583985",
+      "product": "Yearly",
+      "descriptions": {
+        "en-US": "Growing Pro travel tools + 1,500 AI points/month.",
+        "zh-Hans": "持续进化的 Pro 旅行体验，每期 1,500 AI 点数。",
+        "ja": "進化する Pro の旅体験。毎月 1,500 AI ポイント。"
+      },
+      "reviewScreenshot": "metadata/review/2026-10-13/pro-yearly-review-99.jpg"
+    },
+    {
+      "appleId": "6822210877",
+      "product": "Lifetime",
+      "descriptions": {
+        "en-US": "Evolving Pro travel tools. 15,000 AI points once.",
+        "zh-Hans": "长期解锁持续进化的 Pro 旅行体验，一次附赠 15,000 AI 点数。",
+        "ja": "進化する Pro の旅体験を買い切りで。15,000 AI ポイントが一度だけ。"
+      },
+      "reviewNotes": "Open Settings from the profile button on the home screen, select Nyatabi Pro, then choose Lifetime. Sign in with Apple before purchasing. This non-consumable unlocks the growing Pro travel toolkit permanently and adds 15,000 AI points once. It does not renew or add monthly points.",
+      "reviewScreenshot": "metadata/review/2026-10-13/pro-lifetime-review-99.jpg"
+    },
+    {
+      "appleId": "6822210900",
+      "product": "500 Points",
+      "descriptions": {
+        "en-US": "Travel planning, photos and chat with Musubi.",
+        "zh-Hans": "和饭团计划旅程、读懂照片，发现更多旅行可能。",
+        "ja": "むすびと旅を計画し、写真を読み取り、次の冒険へ。"
+      }
+    },
+    {
+      "appleId": "6822211039",
+      "product": "1500 Points",
+      "descriptions": {
+        "en-US": "Travel planning, photos and chat with Musubi.",
+        "zh-Hans": "和饭团计划旅程、读懂照片，发现更多旅行可能。",
+        "ja": "むすびと旅を計画し、写真を読み取り、次の冒険へ。"
+      }
+    }
+  ],
+  "replacementBuild": {
+    "version": "0.1.0",
+    "number": 174,
+    "id": "9d2703bc-8212-45e3-82bd-74389e5fb154",
+    "commit": "02a2e4f73d51c4cf74401900c3874cc9c6b7fdde",
+    "state": "Ready to Submit",
+    "appStoreReviewState": "Waiting for Review"
+  },
+  "appVersionDescriptions": {
+    "state": "applied-and-submitted",
+    "directory": "metadata/version/1.0",
+    "locales": [
+      "en-US",
+      "zh-Hans",
+      "ja"
+    ]
+  },
+  "previousSubmissionId": "61074100-d541-4e14-9a49-f4746fd5d0a0",
+  "submissionId": "7ef36041-95ed-41a0-849c-3edee42791e2",
+  "submittedAt": "2026-10-13T14:52Z"
+}
