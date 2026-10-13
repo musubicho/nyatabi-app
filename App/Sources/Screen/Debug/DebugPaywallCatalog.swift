@@ -14,10 +14,9 @@ struct PaywallPreview {
 enum PaywallCatalog {
     static let entries: [(id: String, title: String, context: PaywallContext)] = [
         ("open-pro", "Pro (Settings)", .settings(.pro)),
-        ("open-credits", "Recognitions (Settings)", .settings(.images)),
-        ("open-chat-credits", "Chat AI (Settings)", .settings(.chat)),
-        ("open-paywall:chat-quota", "Chat Quota Used Up", .chatQuota(pro: false, resetsAt: .now.addingTimeInterval(12 * 86_400))),
-        ("open-paywall:image-quota", "Recognitions Used Up", .imageQuota(pro: false, resetsAt: .now.addingTimeInterval(9 * 3_600))),
+        ("open-points", "AI Points (Settings)", .settings(.points)),
+        ("open-paywall:points-quota", "Not Enough Points", .pointsQuota(subscribed: false, resetsAt: nil)),
+        ("open-paywall:monthly-points", "Monthly Points Used Up", .pointsQuota(subscribed: true, resetsAt: .now.addingTimeInterval(12 * 86_400))),
         ("open-ledger-limit", "Ledger Limit", .ledgerLimit),
         ("open-paywall:export", "Excel Export", .export),
         ("open-paywall:track-export", "Track Export", .trackExport),
@@ -31,9 +30,9 @@ enum PaywallCatalog {
     static let states: [(id: String, title: String, page: PaywallPage, preview: PaywallPreview)] = [
         ("open-paywall-state:signed-in", "Signed In", .pro, PaywallPreview()),
         ("open-paywall-state:offline", "App Store Unreachable", .pro, PaywallPreview(offline: true)),
-        ("open-paywall-state:pending", "Waiting for Approval", .chat,
+        ("open-paywall-state:pending", "Waiting for Approval", .points,
          PaywallPreview(notice: PaywallNotice(text: String(localized: "Waiting for approval. It arrives once approved."), isError: false))),
-        ("open-paywall-state:paid-not-recorded", "Paid, Not Recorded", .chat,
+        ("open-paywall-state:paid-not-recorded", "Paid, Not Recorded", .points,
          PaywallPreview(notice: PaywallNotice(text: String(localized: "Payment received. It will be added once Nyatabi is reachable."), isError: false, blocksBuying: true))),
         ("open-paywall-state:stamped", "Stamped", .pro, PaywallPreview(stamped: .pro)),
         ("open-paywall-state:active-pro", "Already Pro", .pro, PaywallPreview(pro: true)),

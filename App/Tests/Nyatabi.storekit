@@ -3,33 +3,48 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "0.99",
+      "displayPrice" : "119.00",
       "familyShareable" : false,
-      "internalID" : "6818585200",
+      "internalID" : "6822210877",
       "localizations" : [
         {
-          "description" : "100 photo recognitions",
-          "displayName" : "100 Recognitions",
+          "description" : "Pro features forever, with 1,500 AI points once",
+          "displayName" : "Nyatabi Pro Lifetime",
           "locale" : "en_US"
         }
       ],
-      "productID" : "dev.innei.musubicho.credits.images100",
-      "referenceName" : "100 Recognitions",
-      "type" : "Consumable"
+      "productID" : "dev.innei.musubicho.pro.lifetime",
+      "referenceName" : "Nyatabi Pro Lifetime",
+      "type" : "NonConsumable"
     },
     {
       "displayPrice" : "1.99",
       "familyShareable" : false,
-      "internalID" : "6818590001",
+      "internalID" : "6822210900",
       "localizations" : [
         {
-          "description" : "About half a month of Pro chat AI",
-          "displayName" : "Chat AI Pack",
+          "description" : "500 AI points for chat, photos and nearby search",
+          "displayName" : "500 AI Points",
           "locale" : "en_US"
         }
       ],
-      "productID" : "dev.innei.musubicho.credits.chat",
-      "referenceName" : "Chat AI Pack",
+      "productID" : "dev.innei.musubicho.points.500",
+      "referenceName" : "500 AI Points",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6822211039",
+      "localizations" : [
+        {
+          "description" : "1,500 AI points for chat, photos and nearby search",
+          "displayName" : "1,500 AI Points",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "dev.innei.musubicho.points.1500",
+      "referenceName" : "1,500 AI Points",
       "type" : "Consumable"
     }
   ],
@@ -101,7 +116,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Nyatabi Pro, billed monthly",
+              "description" : "Nyatabi Pro with 1,500 AI points every month, billed monthly",
               "displayName" : "Monthly",
               "locale" : "en_US"
             }
@@ -123,7 +138,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Nyatabi Pro, billed yearly",
+              "description" : "Nyatabi Pro with 1,500 AI points every month, billed yearly",
               "displayName" : "Yearly",
               "locale" : "en_US"
             }

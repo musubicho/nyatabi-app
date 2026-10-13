@@ -26,37 +26,24 @@ extension ChatViewController {
 
     var quotaExceeded: Bool {
         guard session.cloud != nil else { return false }
-        let status = BillingModel.shared.status
-        if !composer.attachments.isEmpty {
-            return status.map { ($0.images.resetsAt > Date() ? $0.images.remaining : $0.images.limit) + $0.imageCredits < composer.attachments.count }
-                ?? ((session.cloud?.imageQuota?.resetsAt ?? .distantPast) > Date())
+        if let status = BillingModel.shared.status {
+            return status.availablePoints() < BillingStatus.pointsNeeded(photos: composer.attachments.count)
         }
-        return (session.cloud?.quota?.resetsAt ?? .distantPast) > Date()
-            || (status.map { $0.resetsAt > Date() && $0.percentUsed >= 100 && $0.chatCredits == 0 } ?? false)
+        return session.cloud?.quota.map { ($0.resetsAt ?? .distantFuture) > Date() } ?? false
+    }
+
+    private var refillsAt: Date? {
+        BillingModel.shared.status.map { $0.subscribed ? $0.resetsAt : nil } ?? session.cloud?.quota?.resetsAt
     }
 
     var paywallContext: PaywallContext {
-        let status = BillingModel.shared.status
-        if composer.attachments.isEmpty {
-            return .chatQuota(pro: session.cloud?.quota?.isPro ?? (status?.plan == .pro), resetsAt: session.cloud?.quota?.resetsAt ?? status?.resetsAt)
-        }
-        let quota = session.cloud?.imageQuota
-        return .imageQuota(pro: quota?.isPro ?? BillingModel.shared.isPro, resetsAt: quota?.resetsAt ?? status?.images.resetsAt)
+        .pointsQuota(subscribed: refillsAt != nil, resetsAt: refillsAt)
     }
 
     var quotaNotice: String? {
         guard quotaExceeded else { return nil }
-        if !composer.attachments.isEmpty {
-            let quota = session.cloud?.imageQuota
-            let pro = quota?.isPro ?? BillingModel.shared.isPro
-            let reset = quota?.resetsAt ?? BillingModel.shared.status?.images.resetsAt
-            let time = reset.map { $0.formatted(.dateTime.month().day().hour().minute()) } ?? ""
-            return pro ? String(localized: "Photo recognitions for this period are used up; resets \(time) · Buy more") : String(localized: "Today's free photo recognitions are used up; resets \(time) · Buy more")
-        }
-        let pro = session.cloud?.quota?.isPro ?? (BillingModel.shared.status?.plan == .pro)
-        let resetsAt = session.cloud?.quota?.resetsAt ?? BillingModel.shared.status?.resetsAt
-        let day = resetsAt.map { $0.formatted(.dateTime.month().day()) } ?? ""
-        return pro ? String(localized: "AI quota for this period is used up. It resets when you renew on \(day) · Buy more") : String(localized: "This month's free AI quota is used up. It resets on \(day) · Buy more or upgrade")
+        guard let refillsAt else { return String(localized: "Not enough AI points · Buy points or subscribe") }
+        return String(localized: "This month's AI points are used up. They refill on \(refillsAt.formatted(.dateTime.month().day())) · Buy points")
     }
 
     override func updateProperties() {

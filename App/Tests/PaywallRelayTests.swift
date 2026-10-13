@@ -18,13 +18,13 @@ final class PaywallRelayTests: XCTestCase {
         session.clearTransactions()
         let client = RelayClient(baseURL: relay, actorId: AppServices.actorId)
         let before = try await client.billingStatus(sessionToken: token)
-        let products = try await Product.products(for: [BillingModel.chatCreditProductId])
+        let products = try await Product.products(for: [BillingModel.smallPackProductId])
         let product = try XCTUnwrap(products.first)
         guard case .success(let result) = try await product.purchase(options: [.appAccountToken(before.appAccountToken)]) else {
             return XCTFail("the local StoreKit purchase did not complete")
         }
         let recorded = try await client.recordTransaction(sessionToken: token, signedTransaction: result.jwsRepresentation)
         XCTAssertFalse(recorded.sandboxPurchaseSkipped)
-        XCTAssertEqual(recorded.status.chatCredits, before.chatCredits + 100)
+        XCTAssertEqual(recorded.status.points.purchased, before.points.purchased + 500)
     }
 }

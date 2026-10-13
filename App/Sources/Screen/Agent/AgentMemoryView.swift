@@ -62,7 +62,6 @@ struct AgentMemoryView: View {
                 section("Always Used", footer: "Shared with Musubi in every chat, so recommendations and plans always take it into account.", confirmed.filter(\.resident))
                 section("Used When Relevant", footer: "Shared with Musubi only when that kind of topic comes up; not used otherwise.", confirmed.filter { !$0.resident })
                 Section { companionsLink }
-                if let status = BillingModel.shared.status { quota(status) }
             }
         }
         .listStyle(.insetGrouped)
@@ -111,23 +110,6 @@ struct AgentMemoryView: View {
             }
         }
         .listRowBackground(Color.cardBackground)
-    }
-
-    private func quota(_ status: BillingStatus) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Memory quota this period").font(.subheadline)
-                    Spacer()
-                    Text(status.memoryPercentUsed, format: .percent).font(.system(.footnote, design: .rounded, weight: .semibold)).monospacedDigit()
-                    Text("· resets \(status.resetsAt.formatted(MemoryLabels.monthDay))").font(.footnote).foregroundStyle(.secondary)
-                }
-                ProgressView(value: Double(min(status.memoryPercentUsed, 100)), total: 100).tint(Color.kin)
-                Text(status.memoryPercentUsed >= 100 ? "This period's quota is used up. Chat works as usual; new memories just aren't saved." : "Once it's used up, chat works as usual; new memories just aren't saved.")
-                    .font(.caption).foregroundStyle(status.memoryPercentUsed >= 100 ? .orange : .secondary)
-            }
-            .listRowBackground(Color.cardBackground)
-        }
     }
 
     private func emptyState(_ title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {

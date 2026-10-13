@@ -4,8 +4,9 @@ import SwiftUI
 
 struct DebugUsageOverview: View {
     private static let samples = [
-        #"{"plan":"free","percentUsed":38,"resetsAt":1792000000000,"appAccountToken":"00000000-0000-0000-0000-000000000001","images":{"limit":3,"used":1,"remaining":2,"resetsAt":1791900000000},"imageCredits":0,"chatCredits":0,"chatDebt":0,"mapPoints":{"limit":5,"used":4,"remaining":1,"resetsAt":1792000000000}}"#,
-        #"{"plan":"pro","percentUsed":104,"resetsAt":1792000000000,"appAccountToken":"00000000-0000-0000-0000-000000000002","images":{"limit":200,"used":12,"remaining":188,"resetsAt":1792000000000},"imageCredits":20,"chatCredits":0,"chatDebt":0,"mapPoints":{"limit":100,"used":100,"remaining":0,"resetsAt":1792000000000}}"#,
+        #"{"plan":"free","subscribed":false,"lifetime":false,"resetsAt":null,"appAccountToken":"00000000-0000-0000-0000-000000000001","points":{"available":62,"allowance":null,"gifted":62,"purchased":0}}"#,
+        #"{"plan":"pro","subscribed":true,"lifetime":false,"resetsAt":1792000000000,"proExpiresAt":1792000000000,"appAccountToken":"00000000-0000-0000-0000-000000000002","points":{"available":1240,"allowance":{"limit":1500,"used":360,"remaining":1140,"resetsAt":1792000000000},"gifted":0,"purchased":100}}"#,
+        #"{"plan":"pro","subscribed":false,"lifetime":true,"resetsAt":null,"appAccountToken":"00000000-0000-0000-0000-000000000003","points":{"available":0,"allowance":null,"gifted":0,"purchased":0}}"#,
     ].compactMap { try? JSONDecoder().decode(BillingStatus.self, from: Data($0.utf8)) }
 
     var body: some View {

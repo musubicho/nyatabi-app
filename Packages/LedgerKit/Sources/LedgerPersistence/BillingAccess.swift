@@ -16,8 +16,8 @@ public enum BillingAccessError: Error, Equatable, Sendable, LocalizedError {
 extension LedgerStore {
     public static let freeLedgerLimit = 2
 
-    public func setBillingAccess(proExpiresAt: Date?) throws {
-        try writer.write { try $0.execute(sql: "UPDATE billingAccess SET proExpiresAt = ? WHERE id = 1", arguments: [proExpiresAt]) }
+    public func setBillingAccess(proExpiresAt: Date?, lifetime: Bool = false) throws {
+        try writer.write { try $0.execute(sql: "UPDATE billingAccess SET proExpiresAt = ?, lifetime = ? WHERE id = 1", arguments: [proExpiresAt, lifetime]) }
     }
 
     public func setBillingActors(_ ids: [EntityID]) throws {
@@ -47,7 +47,9 @@ extension LedgerStore {
     }
 
     static func hasProAccess(_ db: Database, now: Date) throws -> Bool {
-        (try Date.fetchOne(db, sql: "SELECT proExpiresAt FROM billingAccess WHERE id = 1")).map { $0 > now } ?? false
+        guard let row = try Row.fetchOne(db, sql: "SELECT proExpiresAt, lifetime FROM billingAccess WHERE id = 1") else { return false }
+        let expiresAt: Date? = row["proExpiresAt"]
+        return row["lifetime"] || (expiresAt ?? .distantPast) > now
     }
 
     static func requireLedgerSlot(_ db: Database, creator: EntityID, now: Date = Date()) throws {

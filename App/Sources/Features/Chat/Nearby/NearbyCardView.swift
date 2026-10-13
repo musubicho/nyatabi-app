@@ -33,7 +33,7 @@ final class NearbyCardContentView: ChatCardContentView<NearbyCardConfiguration> 
         let cost = NearbyCard.draftCost(current.payload)
         let note = switch cost {
         case 0: String(localized: "Apple Maps")
-        case let points?: String(localized: "Enhanced searches: uses \(points)")
+        case let points?: String(localized: "Uses \(points) AI points")
         case nil: ""
         }
         return [header(query), skeleton(), ChatCardParts.note(note)]
@@ -47,10 +47,11 @@ final class NearbyCardContentView: ChatCardContentView<NearbyCardConfiguration> 
         case .ok: return [header(card.query), chips(card)].compactMap { $0 } + rows(card, detailed: true) + [attribution()] + footer(card)
         case .proRequired:
             return [header(card.query), text(String(localized: "Filtering by rating, reviews or opening hours needs Nyatabi Pro.")),
-                    actions(String(localized: "Skip filters · 1 search"), message: String(localized: "Just recommend some nearby without the filters."))]
+                    actions(String(localized: "Skip filters · 7 points"), message: String(localized: "Just recommend some nearby without the filters."))]
         case .quotaExceeded:
-            let day = card.resetsAt.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.month().day()) } ?? ""
-            return [header(card.query), text(String(localized: "Enhanced place searches for this period are used up. They reset on \(day).")),
+            let notice = card.resetsAt.map { String(localized: "Not enough AI points for this search. They refill on \(Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.month().day())).") }
+                ?? String(localized: "Not enough AI points for this search.")
+            return [header(card.query), text(notice),
                     actions(String(localized: "Names and distance only"), message: String(localized: "Just look up names and distances nearby."))]
         case .unavailable: return [ChatCardParts.note(String(localized: "Place search is unavailable right now"))]
         case .failed: return [ChatCardParts.note(String(localized: "The place search didn't go through"))]
@@ -66,7 +67,7 @@ final class NearbyCardContentView: ChatCardContentView<NearbyCardConfiguration> 
             label.numberOfLines = 0
             views.append(label)
             if current.isPro {
-                let loosen = button(String(localized: "Loosen and search again · 5"), kind: .tint) { [weak self] in
+                let loosen = button(String(localized: "Loosen and search again · 35"), kind: .tint) { [weak self] in
                     self?.current.onSend(String(localized: "Loosen the filters a little and search again."))
                 }
                 views.append(ChatCardParts.trailing([loosen]))
@@ -136,7 +137,7 @@ final class NearbyCardContentView: ChatCardContentView<NearbyCardConfiguration> 
 
     private func footer(_ card: NearbyCard) -> [UIView] {
         guard let points = card.points else { return [] }
-        return [ChatCardParts.note(String(localized: "Enhanced searches: used \(points.charged), \(points.remaining) left"))]
+        return [ChatCardParts.note(String(localized: "Used \(points.charged) AI points, \(points.remaining) left"))]
     }
 
     private func actions(_ fallback: String, message: String) -> UIView {

@@ -167,22 +167,6 @@
         }
       }
     },
-    "AI quota for this period is used up": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期の AI 枠を使い切りました"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期 AI 额度已用完"
-          }
-        }
-      }
-    },
     "Add exchange rates in ledger settings first: %@": {
       "localizations": {
         "ja": {
@@ -820,6 +804,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "金额为 — 时无需转账"
+          }
+        }
+      }
+    },
+    "Not enough AI points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイントが足りません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数不足"
           }
         }
       }
@@ -1620,22 +1620,6 @@
         }
       }
     },
-    "The photo recognition quota is used up": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写真の読み取り枠を使い切りました"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图片识别额度已用完"
-          }
-        }
-      }
-    },
     "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry, or turn on Cloud Sync in Settings → Privacy so replies can finish in the background.": {
       "localizations": {
         "ja": {
@@ -1828,18 +1812,18 @@
         }
       }
     },
-    "This month's free AI quota is used up": {
+    "This month's AI points are used up": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今月の無料 AI 枠を使い切りました"
+            "value": "今月の AI ポイントを使い切りました"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本月免费 AI 额度已用完"
+            "value": "本月 AI 点数已用完"
           }
         }
       }

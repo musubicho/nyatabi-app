@@ -50,7 +50,7 @@ struct PaywallSheet: View {
             path.removeAll { $0 == .signIn }
             Task {
                 await model.refresh()
-                guard waiting.page.stillWanted(isPro: model.isPro) else { return }
+                guard model.stillWanted(waiting.product.id) else { return }
                 buy(waiting.product, on: waiting.page)
             }
         }
@@ -104,6 +104,10 @@ struct PaywallSheet: View {
                 Toast.show(String(localized: "TestFlight test purchase"),
                            detail: String(localized: "This account isn't on the test purchase allowlist. No benefits were added."))
             case .purchased:
+                if product.id == BillingModel.lifetimeProductId, model.status?.subscribed == true {
+                    Toast.show(String(localized: "Lifetime Pro unlocked"),
+                               detail: String(localized: "Your subscription still renews. Cancel it in Settings if you don't need monthly points."))
+                }
                 stamped = page
                 try? await Task.sleep(for: .seconds(1.1))
                 finish(unlocked: context.unlocks(page))

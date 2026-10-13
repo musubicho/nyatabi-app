@@ -1,3 +1,4 @@
+import LedgerSync
 import StoreKit
 import StoreKitTest
 import XCTest
@@ -29,7 +30,7 @@ final class PaywallTests: XCTestCase {
     func testAskToBuyLeavesThePurchasePending() async throws {
         session.askToBuyEnabled = true
         let model = await loaded()
-        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.chatCreditProductId]), token: UUID())
+        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.smallPackProductId]), token: UUID())
         XCTAssertEqual(outcome, .pending)
         XCTAssertFalse(model.purchasing)
     }
@@ -37,13 +38,13 @@ final class PaywallTests: XCTestCase {
     func testAStoreFailureReportsAnError() async throws {
         session.failTransactionsEnabled = true
         let model = await loaded()
-        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.creditProductId]), token: UUID())
+        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.largePackProductId]), token: UUID())
         guard case .failed = outcome else { return XCTFail("expected failure, got \(outcome)") }
     }
 
     func testAPurchaseTheServerCannotRecordStaysUnfinished() async throws {
         let model = await loaded()
-        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.chatCreditProductId]), token: UUID())
+        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.smallPackProductId]), token: UUID())
         XCTAssertEqual(outcome, .paidNotRecorded)
         var unfinished = 0
         for await _ in Transaction.unfinished { unfinished += 1 }
@@ -58,16 +59,16 @@ final class PaywallTests: XCTestCase {
     }
 
     func testEachEntryOpensItsPage() {
-        XCTAssertEqual(PaywallContext.chatQuota(pro: false, resetsAt: nil).page, .chat)
-        XCTAssertEqual(PaywallContext.imageQuota(pro: true, resetsAt: nil).page, .images)
-        XCTAssertEqual(PaywallContext.settings(.images).page, .images)
+        XCTAssertEqual(PaywallContext.pointsQuota(subscribed: false, resetsAt: nil).page, .points)
+        XCTAssertEqual(PaywallContext.pointsQuota(subscribed: true, resetsAt: .now).page, .points)
+        XCTAssertEqual(PaywallContext.settings(.points).page, .points)
         for context in [PaywallContext.ledgerLimit, .export, .backup] { XCTAssertEqual(context.page, .pro) }
     }
 
     func testASecondTapWhilePurchasingIsIgnored() async throws {
         session.askToBuyEnabled = true
         let model = await loaded()
-        let product = try XCTUnwrap(model.products[BillingModel.chatCreditProductId])
+        let product = try XCTUnwrap(model.products[BillingModel.smallPackProductId])
         let first = Task { await model.purchase(product, token: UUID()) }
         await Task.yield()
         let second = await model.purchase(product, token: UUID())
@@ -77,28 +78,46 @@ final class PaywallTests: XCTestCase {
     }
 
     func testAPartialProductLoadCountsAsFailed() {
-        XCTAssertTrue(BillingModel.incomplete([BillingModel.monthlyProductId, BillingModel.yearlyProductId, BillingModel.creditProductId]))
+        XCTAssertTrue(BillingModel.incomplete([BillingModel.monthlyProductId, BillingModel.yearlyProductId, BillingModel.lifetimeProductId]))
         XCTAssertFalse(BillingModel.incomplete(BillingModel.allProductIds))
     }
 
     func testOnlyAPurchaseThatCoversTheGateContinuesTheCaller() {
         XCTAssertTrue(PaywallContext.export.unlocks(.pro))
-        XCTAssertFalse(PaywallContext.export.unlocks(.chat))
-        XCTAssertFalse(PaywallContext.ledgerLimit.unlocks(.images))
-        XCTAssertTrue(PaywallContext.chatQuota(pro: false, resetsAt: nil).unlocks(.chat))
-        XCTAssertTrue(PaywallContext.chatQuota(pro: false, resetsAt: nil).unlocks(.pro))
-        XCTAssertFalse(PaywallContext.imageQuota(pro: false, resetsAt: nil).unlocks(.chat))
+        XCTAssertFalse(PaywallContext.export.unlocks(.points))
+        XCTAssertFalse(PaywallContext.ledgerLimit.unlocks(.points))
+        XCTAssertTrue(PaywallContext.pointsQuota(subscribed: false, resetsAt: nil).unlocks(.points))
+        XCTAssertTrue(PaywallContext.pointsQuota(subscribed: false, resetsAt: nil).unlocks(.pro))
     }
 
-    func testSigningInToAProAccountDropsTheWaitingSubscription() {
-        XCTAssertFalse(PaywallPage.pro.stillWanted(isPro: true))
-        XCTAssertTrue(PaywallPage.pro.stillWanted(isPro: false))
-        XCTAssertTrue(PaywallPage.chat.stillWanted(isPro: true))
+    func testSigningInToAProAccountDropsOnlyWhatItAlreadyHas() {
+        XCTAssertFalse(BillingModel.stillWanted(BillingModel.yearlyProductId, subscribed: true, lifetime: false))
+        XCTAssertTrue(BillingModel.stillWanted(BillingModel.yearlyProductId, subscribed: false, lifetime: false))
+        XCTAssertTrue(BillingModel.stillWanted(BillingModel.monthlyProductId, subscribed: false, lifetime: true))
+        XCTAssertTrue(BillingModel.stillWanted(BillingModel.lifetimeProductId, subscribed: true, lifetime: false))
+        XCTAssertFalse(BillingModel.stillWanted(BillingModel.lifetimeProductId, subscribed: true, lifetime: true))
+        XCTAssertTrue(BillingModel.stillWanted(BillingModel.smallPackProductId, subscribed: true, lifetime: true))
+    }
+
+    func testProPageOffersOnlyWhatTheAccountLacks() {
+        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: false), [.yearly, .monthly, .lifetime])
+        XCTAssertEqual(ProPlan.offered(subscribed: true, lifetime: false), [.lifetime])
+        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: true), [.yearly, .monthly])
+        XCTAssertEqual(ProPlan.offered(subscribed: true, lifetime: true), [])
+    }
+
+    func testPointsNeededCoverTheHoldAndARefilledAllowance() throws {
+        XCTAssertEqual(BillingStatus.pointsNeeded(photos: 0), 15)
+        XCTAssertEqual(BillingStatus.pointsNeeded(photos: 2), 31)
+        let json = #"{"plan":"pro","subscribed":true,"lifetime":false,"resetsAt":1000,"appAccountToken":"00000000-0000-0000-0000-000000000001","points":{"available":10,"allowance":{"limit":1500,"used":1500,"remaining":0,"resetsAt":1000},"gifted":0,"purchased":10}}"#
+        let status = try JSONDecoder().decode(BillingStatus.self, from: Data(json.utf8))
+        XCTAssertEqual(status.availablePoints(at: Date(timeIntervalSince1970: 0)), 10)
+        XCTAssertEqual(status.availablePoints(at: Date(timeIntervalSince1970: 2)), 1510)
     }
 
     func testCatalogOpensEveryEntry() {
         let pages = PaywallCatalog.entries.compactMap { PaywallCatalog.sheet($0.id)?.context.page }
-        XCTAssertEqual(pages, [.pro, .images, .chat, .chat, .images, .pro, .pro, .pro, .pro, .pro, .pro])
+        XCTAssertEqual(pages, [.pro, .points, .points, .points, .pro, .pro, .pro, .pro, .pro, .pro, .pro])
         XCTAssertEqual(PaywallCatalog.sheet("open-paywall:export")?.context, .export)
         XCTAssertNil(PaywallCatalog.sheet("open-paywall:nope"))
     }
@@ -110,16 +129,16 @@ final class PaywallTests: XCTestCase {
         XCTAssertEqual(offline.context, .settings(.pro))
         XCTAssertEqual(offline.preview?.offline, true)
         let pending = try XCTUnwrap(PaywallCatalog.sheet("open-paywall-state:pending"))
-        XCTAssertEqual(pending.context, .settings(.chat))
+        XCTAssertEqual(pending.context, .settings(.points))
         XCTAssertEqual(pending.preview?.notice?.blocksBuying, false)
         XCTAssertEqual(PaywallCatalog.sheet("open-paywall-state:paid-not-recorded")?.preview?.notice?.blocksBuying, true)
         XCTAssertEqual(PaywallCatalog.sheet("open-paywall-state:stamped")?.preview?.stamped, .pro)
         XCTAssertEqual(PaywallCatalog.sheet("open-paywall-state:active-pro")?.preview?.pro, true)
     }
 
-    func testLobeHubModeHidesTheChatPackCrossSell() {
+    func testLobeHubModeHidesThePointsCrossSell() {
         XCTAssertNil(PaywallPage.pro.crossSell(lobeHub: true))
-        XCTAssertEqual(PaywallPage.pro.crossSell(lobeHub: false), .chat)
-        XCTAssertEqual(PaywallPage.images.crossSell(lobeHub: true), .pro)
+        XCTAssertEqual(PaywallPage.pro.crossSell(lobeHub: false), .points)
+        XCTAssertEqual(PaywallPage.points.crossSell(lobeHub: true), .pro)
     }
 }

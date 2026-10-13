@@ -12,7 +12,7 @@ struct NearbyCard: Decodable, Equatable {
     struct Points: Decodable, Equatable {
         var charged: Int
         var remaining: Int
-        var resetsAt: Double
+        var resetsAt: Double?
     }
 
     struct Conditions: Decodable, Equatable {
@@ -66,7 +66,7 @@ struct NearbyCard: Decodable, Equatable {
               let need = object["need"] as? String else { return nil }
         if need == "lookup" { return 0 }
         let strict = object["minRating"] != nil || object["minReviews"] != nil || object["openNow"] as? Bool == true || object["sortByRating"] as? Bool == true
-        return strict ? 5 : 1
+        return strict ? 35 : 7
     }
 
     static func waitsForReply(_ message: Message, streaming: Bool) -> Bool {

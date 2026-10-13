@@ -92,3 +92,15 @@ import Testing
     #expect(throws: BillingAccessError.ledgerLimit) { try store.acceptLedgerProposal(messageId: card.id) }
     #expect(try store.writer.read { try Message.fetchOne($0, key: card.id)?.proposalState } == .pending)
 }
+
+@Test func lifetimeAccessNeedsNoExpiryAndEndsWhenCleared() throws {
+    let store = try LedgerStore.inMemory()
+    try store.setBillingAccess(proExpiresAt: nil, lifetime: true)
+    #expect(try store.hasProAccess())
+    _ = try store.createLedger(name: "一", currency: "CNY", myName: "我")
+    _ = try store.createLedger(name: "二", currency: "CNY")
+    _ = try store.createLedger(name: "三", currency: "CNY")
+    try store.setBillingAccess(proExpiresAt: nil)
+    #expect(try !store.hasProAccess())
+    #expect(throws: BillingAccessError.ledgerLimit) { try store.createLedger(name: "四", currency: "CNY") }
+}

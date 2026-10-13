@@ -14,7 +14,8 @@ struct PaywallPageView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model = BillingModel.shared
     @State private var account = AccountModel.shared
-    @State private var yearly = true
+    @State private var plan = ProPlan.yearly
+    @State private var pack = PointPack.large
     @State private var managesSubscription = false
 
     #if DEBUG
@@ -29,20 +30,27 @@ struct PaywallPageView: View {
     private var productsFailed: Bool { model.productsFailed }
     private var products: [String: Product] { model.products }
     #endif
+    private var lifetime: Bool { model.status?.lifetime ?? false }
+    private var offered: [ProPlan] { ProPlan.offered(subscribed: model.status?.subscribed ?? false, lifetime: lifetime) }
+    private var chosenPlan: ProPlan { offered.contains(plan) ? plan : offered.first ?? plan }
 
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.l) {
                 if let context { PaywallContextCard(context: context) }
                 ticket.overlay(alignment: .topTrailing) {
-                    if stamped { PaywallStamp(text: page == .pro ? String(localized: "Pro active") : String(localized: "Credits added")) }
+                    if stamped { PaywallStamp(text: page == .pro ? String(localized: "Pro active") : String(localized: "Points added")) }
                 }
                 if page == .pro {
-                    if isPro { ActiveProStub(expiresAt: model.status?.proExpiresAt) { managesSubscription = true }.padding(.top, Spacing.m) } else { plans }
+                    if isPro {
+                        ActiveProStub(expiresAt: model.status?.proExpiresAt, lifetime: lifetime, subscribed: model.status?.subscribed ?? false) {
+                            managesSubscription = true
+                        }
+                        .padding(.top, Spacing.m)
+                    }
+                    if !offered.isEmpty { plans }
                 }
-                if page == .chat, let debt = model.status?.chatDebt, debt > 0 {
-                    Text("This purchase first covers earlier overage of \(debt.formatted(.percent))").font(.footnote).foregroundStyle(.secondary)
-                }
+                if page == .points { packs }
                 if context == .ledgerLimit { PaywallLedgerList(onDone: onLedgerDone) }
                 if let target = page.crossSell(lobeHub: AISource.current == .lobehub) { CrossSellLink(target: target, action: onCrossSell) }
             }
@@ -52,7 +60,7 @@ struct PaywallPageView: View {
         }
         .scrollEdgeEffectStyle(.hard, for: .bottom)
         .safeAreaBar(edge: .bottom) {
-            if !(page == .pro && isPro) {
+            if !(page == .pro && offered.isEmpty) {
                 PaywallBar(title: buttonTitle, busy: model.purchasing || restoring, enabled: product != nil && notice?.blocksBuying != true, terms: terms,
                            notice: shownNotice, onRetry: productsFailed ? { Task { await model.loadProducts() } } : nil, onRestore: onRestore) {
                     if let product { onBuy(product) }
@@ -76,33 +84,46 @@ struct PaywallPageView: View {
         switch page {
         case .pro:
             ProTicketView(title: String(localized: "Next trip,\nlet's go together"), subtitle: String(localized: "Let Musubi keep you company on every trip"))
-        case .chat:
-            ProTicketView(title: "½", unit: String(localized: "month of Pro chat AI"), subtitle: String(localized: "Buy once, use as needed"), kind: .chat,
-                          balance: isSignedIn ? model.status?.chatCredits ?? 0 : nil)
-        case .images:
-            ProTicketView(title: "100", unit: String(localized: "recognitions"), subtitle: String(localized: "Buy once, use as needed"), kind: .images,
-                          balance: isSignedIn ? model.status?.imageCredits ?? 0 : nil)
+        case .points:
+            ProTicketView(title: pack.points.formatted(), unit: String(localized: "AI points"), subtitle: String(localized: "Buy once, use as needed"), kind: .points,
+                          balance: isSignedIn ? model.status?.points.available ?? 0 : nil)
         }
     }
 
     private var plans: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            stub(yearly: true)
-            stub(yearly: false)
+        VStack(spacing: Spacing.l) {
+            if offered.contains(.yearly) {
+                HStack(alignment: .top, spacing: Spacing.m) {
+                    choice(.yearly)
+                    choice(.monthly)
+                }
+            }
+            if offered.contains(.lifetime) { choice(.lifetime) }
         }
         .buttonStyle(.plain)
         .padding(.top, Spacing.m)
     }
 
-    private func stub(yearly isYearly: Bool) -> some View {
-        Button { yearly = isYearly } label: {
-            if let product = products[isYearly ? BillingModel.yearlyProductId : BillingModel.monthlyProductId] {
-                PlanStub(product: product, isSelected: yearly == isYearly)
-            } else {
-                PlanStub(yearly: isYearly, price: "¥000.00", perMonth: "¥00.00", isSelected: yearly == isYearly).redacted(reason: .placeholder)
+    private func choice(_ option: ProPlan) -> some View {
+        Button { plan = option } label: {
+            let product = products[option.productId]
+            ChoiceStub(plan: option, product: product, isSelected: chosenPlan == option).redacted(reason: product == nil ? .placeholder : [])
+        }
+        .accessibilityIdentifier("paywall-\(option)")
+    }
+
+    private var packs: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            ForEach(PointPack.allCases, id: \.self) { option in
+                Button { pack = option } label: {
+                    let product = products[option.productId]
+                    ChoiceStub(pack: option, product: product, isSelected: pack == option).redacted(reason: product == nil ? .placeholder : [])
+                }
+                .accessibilityIdentifier("paywall-pack-\(option.points)")
             }
         }
-        .accessibilityIdentifier(isYearly ? "paywall-yearly" : "paywall-monthly")
+        .buttonStyle(.plain)
+        .padding(.top, Spacing.m)
     }
 
     private var shownNotice: PaywallNotice? {
@@ -113,36 +134,43 @@ struct PaywallPageView: View {
 
     private var product: Product? {
         switch page {
-        case .pro: products[yearly ? BillingModel.yearlyProductId : BillingModel.monthlyProductId]
-        case .images: products[BillingModel.creditProductId]
-        case .chat: products[BillingModel.chatCreditProductId]
+        case .pro: products[chosenPlan.productId]
+        case .points: products[pack.productId]
         }
     }
 
     private var title: LocalizedStringKey {
         switch page {
         case .pro: "Nyatabi Pro"
-        case .images: "Buy More Recognitions"
-        case .chat: "Buy More Chat AI"
+        case .points: "Buy AI Points"
         }
     }
 
     private var buttonTitle: String {
-        if !isSignedIn { return page == .pro ? String(localized: "Sign In and Subscribe") : String(localized: "Sign In and Buy") }
-        guard let price = product?.displayPrice else {
-            return page == .pro ? (yearly ? String(localized: "Subscribe Yearly") : String(localized: "Subscribe Monthly")) : String(localized: "Buy")
-        }
-        switch page {
-        case .pro: return yearly ? String(localized: "Subscribe Yearly · \(price)") : String(localized: "Subscribe Monthly · \(price)")
-        case .images: return String(localized: "Buy 100 · \(price)")
-        case .chat: return String(localized: "Buy · \(price)")
+        let subscribing = page == .pro && chosenPlan != .lifetime
+        if !isSignedIn { return subscribing ? String(localized: "Sign In and Subscribe") : String(localized: "Sign In and Buy") }
+        let price = product?.displayPrice
+        switch (page, chosenPlan, price) {
+        case (.points, _, let price?): return String(localized: "Buy \(pack.points) Points · \(price)")
+        case (.points, _, nil): return String(localized: "Buy")
+        case (.pro, .yearly, let price?): return String(localized: "Subscribe Yearly · \(price)")
+        case (.pro, .yearly, nil): return String(localized: "Subscribe Yearly")
+        case (.pro, .monthly, let price?): return String(localized: "Subscribe Monthly · \(price)")
+        case (.pro, .monthly, nil): return String(localized: "Subscribe Monthly")
+        case (.pro, .lifetime, let price?): return String(localized: "Buy Lifetime · \(price)")
+        case (.pro, .lifetime, nil): return String(localized: "Buy Lifetime")
         }
     }
 
     private var terms: String? {
         guard page == .pro, let price = product?.displayPrice else { return nil }
-        return yearly
-            ? String(localized: "\(price) per year, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.")
-            : String(localized: "\(price) per month, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.")
+        switch chosenPlan {
+        case .yearly:
+            return String(localized: "\(price) per year, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.")
+        case .monthly:
+            return String(localized: "\(price) per month, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.")
+        case .lifetime:
+            return String(localized: "\(price) once. Unlocks Pro features for good and adds 1,500 AI points one time; it doesn't refill monthly points or cancel an existing subscription.")
+        }
     }
 }

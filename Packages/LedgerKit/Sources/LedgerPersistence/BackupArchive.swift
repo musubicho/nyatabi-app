@@ -185,7 +185,7 @@ public enum BackupArchive {
 
     static func sanitize(_ db: Database) throws {
         try db.execute(sql: """
-            UPDATE billingAccess SET proExpiresAt = NULL;
+            UPDATE billingAccess SET proExpiresAt = NULL, lifetime = 0;
             DELETE FROM contextRequest;
             DELETE FROM contextSession;
             DELETE FROM journeyMapCache;

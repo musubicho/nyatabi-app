@@ -13,15 +13,15 @@ extension DebugCardDraftChat {
 
     static let nearbyCards: [(text: String, card: String)] = [
         ("Here is what Google Maps says about cafés nearby.",
-         #"{"backend":"lite","cited":[],"summary":"Sample Roastery [1] is quiet for working; Example Kissa [2] has a long counter.","eligible":[1,2,3],"fetchedAt":1790000000000,"points":{"charged":1,"remaining":4,"resetsAt":1792000000000},"query":"cafe","status":"ok","places":\#(places)}"#),
+         #"{"backend":"lite","cited":[],"summary":"Sample Roastery [1] is quiet for working; Example Kissa [2] has a long counter.","eligible":[1,2,3],"fetchedAt":1790000000000,"points":{"charged":7,"remaining":93,"resetsAt":null},"query":"cafe","status":"ok","places":\#(places)}"#),
         ("Highest rated first: Placeholder Tea House [3], then Sample Roastery [1].",
-         #"{"backend":"places","cited":[3,1],"conditions":{"minRating":4.5,"sortByRating":true},"eligible":[3,1],"fetchedAt":1790000000000,"points":{"charged":5,"remaining":90,"resetsAt":1792000000000},"query":"cafe","status":"ok","places":\#(places)}"#),
+         #"{"backend":"places","cited":[3,1],"conditions":{"minRating":4.5,"sortByRating":true},"eligible":[3,1],"fetchedAt":1790000000000,"points":{"charged":35,"remaining":1430,"resetsAt":1792000000000},"query":"cafe","status":"ok","places":\#(places)}"#),
         ("The nearest one is Sample Roastery [1], about 240 m away.",
          #"{"backend":"mapkit","cited":[1],"eligible":[1,2,3],"fetchedAt":1790000000000,"query":"convenience store","status":"ok","places":\#(places)}"#),
         ("Nothing nearby met all three conditions this time.",
-         #"{"backend":"places","cited":[],"conditions":{"minRating":4.5,"minReviews":500,"openNow":true},"eligible":[],"fetchedAt":1790000000000,"points":{"charged":5,"remaining":85,"resetsAt":1792000000000},"query":"ramen","status":"ok","places":\#(places)}"#),
+         #"{"backend":"places","cited":[],"conditions":{"minRating":4.5,"minReviews":500,"openNow":true},"eligible":[],"fetchedAt":1790000000000,"points":{"charged":35,"remaining":1395,"resetsAt":1792000000000},"query":"ramen","status":"ok","places":\#(places)}"#),
         ("Filtering by rating needs Pro.", #"{"backend":"places","cited":[],"conditions":{"openNow":true},"query":"ramen","status":"pro_required"}"#),
-        ("The enhanced searches for this month are used up.", #"{"backend":"lite","cited":[],"query":"bakery","remaining":0,"resetsAt":1792000000000,"status":"quota_exceeded"}"#),
+        ("Not enough AI points for this search.", #"{"backend":"lite","cited":[],"query":"bakery","remaining":3,"resetsAt":null,"status":"quota_exceeded"}"#),
         ("", #"{"backend":"lite","cited":[1,2],"places":[{"ref":1,"placeId":"qa-1"},{"ref":2,"placeId":"qa-2"}],"status":"expired"}"#),
     ]
 

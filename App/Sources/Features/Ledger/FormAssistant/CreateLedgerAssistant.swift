@@ -28,7 +28,6 @@ final class FormAssistant<Draft: Decodable & Sendable> {
     private(set) var pendingSignIn: (text: String, images: [AgentImage])?
     private(set) var revision = 0
     private(set) var offersUpgrade = false
-    private(set) var offersImageCredits = false
     private var task: Task<Void, Never>?
     private var snapshot = AgentSnapshot()
     private let conversationId = EntityID()
@@ -52,7 +51,6 @@ final class FormAssistant<Draft: Decodable & Sendable> {
 
     private func run(_ text: String, current: some Encodable, knowsMe: Bool, trip: [String: String], images: [AgentImage]) {
         offersUpgrade = false
-        offersImageCredits = false
         messages.append(Message(isUser: false, text: ""))
         if let reason = AISource.unavailableReason {
             reply = String(localized: "\(reason) You can also fill in the form yourself.")
@@ -128,8 +126,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
 
     private func cloudFailure(_ cloud: CloudAgent, _ message: String) -> String {
         let code = cloud.failure(message)
-        offersImageCredits = cloud.imageQuota != nil
-        offersUpgrade = offersImageCredits || cloud.quota?.isPro == false
+        offersUpgrade = cloud.quota != nil
         return code
     }
 

@@ -101,14 +101,14 @@ final class ReceiptReadingQueueTests: XCTestCase {
         XCTAssertNil(try reading())
     }
 
-    func testCloudQuotaFailuresKeepThePlanAndResetDate() throws {
+    func testCloudQuotaFailuresKeepTheRefillDateOnlyForSubscribers() throws {
         let cloud = CloudAgent(store: store)
-        let ai = #"402 {"error":{"code":"AI_QUOTA_EXCEEDED","message":"Budget exhausted","details":{"plan":"pro","resetsAt":1800000000000}}}"#
-        XCTAssertEqual(cloud.failure(ai), "quotaExceededPro")
-        XCTAssertEqual(cloud.quota, CloudQuota(isPro: true, resetsAt: Date(timeIntervalSince1970: 1_800_000_000)))
-        let image = #"402 {"error":{"code":"IMAGE_QUOTA_EXCEEDED","message":"Image quota exhausted","details":{"plan":"free","resetsAt":1800000000000}}}"#
-        XCTAssertEqual(cloud.failure(image), "imageQuotaExceeded")
-        XCTAssertEqual(cloud.imageQuota, CloudQuota(isPro: false, resetsAt: Date(timeIntervalSince1970: 1_800_000_000)))
+        let subscribed = #"402 {"error":{"code":"AI_QUOTA_EXCEEDED","message":"Not enough AI points","details":{"plan":"pro","resetsAt":1800000000000}}}"#
+        XCTAssertEqual(cloud.failure(subscribed), "quotaExceededPro")
+        XCTAssertEqual(cloud.quota, CloudQuota(subscribed: true, resetsAt: Date(timeIntervalSince1970: 1_800_000_000)))
+        let lifetime = #"402 {"error":{"code":"AI_QUOTA_EXCEEDED","message":"Not enough AI points","details":{"plan":"pro","resetsAt":null}}}"#
+        XCTAssertEqual(cloud.failure(lifetime), "quotaExceeded")
+        XCTAssertEqual(cloud.quota, CloudQuota(subscribed: false, resetsAt: nil))
     }
 
     func testCloudConsentAndAvailabilityFailuresKeepTheirUserFeedback() {

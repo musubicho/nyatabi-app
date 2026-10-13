@@ -315,5 +315,8 @@ extension Migrations {
                 try db.execute(sql: "UPDATE receiptPage SET thumbnailHash = ? WHERE imageHash = ?", arguments: [try blobs.put(thumbnail), image])
             }
         }
+        migrator.registerMigration("billing-lifetime-v1") { db in
+            try db.execute(sql: "ALTER TABLE billingAccess ADD COLUMN lifetime BOOLEAN NOT NULL DEFAULT 0")
+        }
     }
 }

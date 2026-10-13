@@ -93,7 +93,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
         .background(Color.pageBackground.opacity(showsHeader ? 0 : 1))
         .overlay(alignment: .topLeading) { flyingBubble }
         .coordinateSpace(.named(Self.space))
-        .sheet(isPresented: $showsStore) { PaywallSheet(context: assistant.offersImageCredits ? .imageQuota(pro: BillingModel.shared.isPro, resetsAt: BillingModel.shared.status?.images.resetsAt) : .settings(.pro)) }
+        .sheet(isPresented: $showsStore) { PaywallSheet(context: .pointsQuota(subscribed: BillingModel.shared.status?.subscribed ?? false, resetsAt: BillingModel.shared.status?.resetsAt)) }
         .onChange(of: assistant.messages.count) { old, new in
             guard new > old, flight == nil, !expanded else { return }
             expand()
@@ -153,7 +153,7 @@ struct FormAssistantPanel<Draft: Decodable & Sendable, Footer: View>: View {
                             .accessibilityHidden(flight != nil)
                     }
                     Color.clear.frame(height: 1).id("form-assistant-bottom")
-                    if assistant.offersUpgrade { Button(assistant.offersImageCredits ? "Buy More Recognitions" : "Upgrade to Pro") { showsStore = true } }
+                    if assistant.offersUpgrade { Button("Buy AI Points") { showsStore = true } }
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.vertical, Spacing.s)

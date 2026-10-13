@@ -1,7 +1,7 @@
 import XCTest
 
 final class BillingUITests: XCTestCase {
-    @MainActor func testChatPackKeepsSettingsPresented() throws {
+    @MainActor func testPointsPackKeepsUsagePresented() throws {
         let env = ProcessInfo.processInfo.environment
         let session = try XCTUnwrap(env["E2E_SESSION"], "Run with scripts/sim-e2e.sh")
         continueAfterFailure = false
@@ -13,22 +13,25 @@ final class BillingUITests: XCTestCase {
         let profile = app.buttons["home-profile"]
         XCTAssertTrue(profile.waitForExistence(timeout: 15))
         profile.tap()
-        let chat = app.buttons.containing(.staticText, identifier: "Buy More Chat AI").firstMatch
-        XCTAssertTrue(chat.waitForExistence(timeout: 15))
-        for _ in 0..<4 where !chat.isHittable { app.swipeUp() }
+        let usage = app.buttons["settings-usage"]
+        XCTAssertTrue(usage.waitForExistence(timeout: 15))
+        for _ in 0..<4 where !usage.isHittable { app.swipeUp() }
+        usage.tap()
+        let points = app.buttons.containing(.staticText, identifier: "Buy AI Points").firstMatch
+        XCTAssertTrue(points.waitForExistence(timeout: 15))
         for _ in 0..<2 {
-            chat.tap()
+            points.tap()
             let close = app.buttons["pro-close"]
             XCTAssertTrue(close.waitForExistence(timeout: 5))
             XCTAssertFalse(close.waitForNonExistence(timeout: 3), "Opening a pack must not dismiss the presentation stack")
             close.tap()
             XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-            XCTAssertTrue(app.navigationBars["Settings"].exists)
-            XCTAssertTrue(chat.isHittable, "Closing the pack must return to Settings")
+            XCTAssertTrue(app.navigationBars["Usage"].exists)
+            XCTAssertTrue(points.isHittable, "Closing the pack must return to Usage")
         }
     }
 
-    @MainActor func testSwitchingBetweenSubscriptionAndPacks() throws {
+    @MainActor func testSwitchingBetweenProAndPoints() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -39,13 +42,14 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["不限自建账本"].exists)
         XCTAssertEqual(app.buttons["paywall-buy"].label, "登录并订阅")
         XCTAssertTrue(app.buttons["paywall-yearly"].exists)
-        let chat = app.buttons["billing-show-chat"]
-        scroll(app, above: chat)
-        chat.tap()
+        XCTAssertTrue(app.buttons["paywall-lifetime"].exists)
+        let points = app.buttons["billing-show-points"]
+        scroll(app, above: points)
+        points.tap()
         XCTAssertTrue(app.staticTexts["单次购买，不自动续费"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["paywall-buy"].label, "登录并购买")
         let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "chat-pack-sheet"
+        capture.name = "points-pack-sheet"
         capture.lifetime = .keepAlways
         add(capture)
         let pro = app.buttons["billing-show-pro"]

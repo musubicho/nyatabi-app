@@ -15,8 +15,8 @@ struct BillingSection: View {
     var body: some View {
         Section {
             if let status = model.status {
-                Button { if model.isPro { managesSubscription = true } else { purchase = .pro } } label: {
-                    TileRow(Brand.pro, subtitle: model.isPro ? nil : String(localized: "More ledgers, photo recognition, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                Button { if status.subscribed { managesSubscription = true } else { purchase = .pro } } label: {
+                    TileRow(Brand.pro, subtitle: model.isPro ? nil : String(localized: "More ledgers, monthly AI points, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         if model.isPro {
                             Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
                                 .padding(.horizontal, 6).padding(.vertical, 2)

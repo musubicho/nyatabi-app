@@ -66,6 +66,22 @@
         }
       }
     },
+    "%@ AI points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ AI ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ AI 点数"
+          }
+        }
+      }
+    },
     "%@ Settlement Report": {
       "localizations": {
         "ja": {
@@ -116,22 +132,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@，%2$@"
-          }
-        }
-      }
-    },
-    "%@ chat AI": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@チャット AI 枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@对话额度"
           }
         }
       }
@@ -410,6 +410,22 @@
         }
       }
     },
+    "%@ once. Unlocks Pro features for good and adds 1,500 AI points one time; it doesn't refill monthly points or cancel an existing subscription.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@、1回きりの購入です。Pro 機能をずっと使えるようになり、AI ポイント 1,500 が1回だけ追加されます。毎月のポイント補充はなく、既存のサブスクリプションも解約されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，一次性购买。永久解锁 Pro 功能，并一次性加入 1,500 AI 点数；不会每月补充点数，也不会取消已有订阅。"
+          }
+        }
+      }
+    },
     "%@ only": {
       "localizations": {
         "ja": {
@@ -584,22 +600,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 撤回了一条消息"
-          }
-        }
-      }
-    },
-    "%@ recognitions": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@読み取り枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@识别额度"
           }
         }
       }
@@ -1116,18 +1116,18 @@
         }
       }
     },
-    "%@/month": {
+    "%@/month · 1,500 points every month": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "月あたり %@"
+            "value": "%@/月 · 毎月 1,500 ポイント"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "折合 %@/月"
+            "value": "%@/月 · 每月 1,500 点"
           }
         }
       }
@@ -1169,6 +1169,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld 天"
+          }
+        }
+      }
+    },
+    "%lld AI points left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイント残り %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余 %lld AI 点数"
           }
         }
       }
@@ -1899,36 +1915,18 @@
         }
       }
     },
-    "%lld purchased recognitions left": {
+    "%lld points": {
       "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld purchased recognition left"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld purchased recognitions left"
-                }
-              }
-            }
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "追加購入の残り %lld 枚"
+            "value": "%lld ポイント"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加购剩余 %lld 张"
+            "value": "%lld 点"
           }
         }
       }
@@ -2382,6 +2380,54 @@
         }
       }
     },
+    "1,500 AI points every month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月 AI ポイント 1,500"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 1,500 AI 点数"
+          }
+        }
+      }
+    },
+    "1,500 points a month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月 1,500 ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 1,500 点"
+          }
+        }
+      }
+    },
+    "1,500 points every month · cancel anytime": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月 1,500 ポイント · いつでも解約"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 1,500 点 · 随时取消"
+          }
+        }
+      }
+    },
     "12.4 km · %@": {
       "localizations": {
         "ja": {
@@ -2416,70 +2462,6 @@
     },
     "2026.10": {
       "shouldTranslate": false
-    },
-    "300 cloud recognitions every 30 days": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "30 日ごとに 300 枚のクラウド読み取り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每 30 天 300 张云端识别"
-          }
-        }
-      }
-    },
-    "300 recognitions every 30 days": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "30 日ごとに 300 枚の読み取り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每 30 天 300 张识别"
-          }
-        }
-      }
-    },
-    "50× AI quota": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI 枠 50 倍"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "50 倍 AI 额度"
-          }
-        }
-      }
-    },
-    "50× cloud AI quota": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウド AI 枠 50 倍"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "50 倍云端 AI 额度"
-          }
-        }
-      }
     },
     "A Month in Kyoto": {
       "localizations": {
@@ -2525,38 +2507,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "移动较远才记一个点。想记下走过的街道，在 设置 › 足迹 里选「精细」。"
-          }
-        }
-      }
-    },
-    "A recommendation uses 1. Filtering by rating, reviews or opening hours needs Pro. Name and distance lookups are free.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "おすすめ検索は 1 回 1 ポイント。評価・レビュー数・営業時間での絞り込みには Pro が必要です。名前と距離だけの検索はポイントを使いません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一般推荐每次用 1 点；按评分、评价数或营业时间筛选需要 Pro。只查名称和距离不扣点。"
-          }
-        }
-      }
-    },
-    "A recommendation uses 1; filtering by rating, reviews or opening hours uses 5. Name and distance lookups are free.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "おすすめ検索は 1 回 1 ポイント、評価・レビュー数・営業時間での絞り込みは 1 回 5 ポイント。名前と距離だけの検索はポイントを使いません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一般推荐每次用 1 点；按评分、评价数或营业时间筛选每次用 5 点。只查名称和距离不扣点。"
           }
         }
       }
@@ -2721,34 +2671,34 @@
         }
       }
     },
-    "AI quota for this period is used up": {
+    "AI points": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今期の AI 枠を使い切りました"
+            "value": "AI ポイント"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本期 AI 额度已用完"
+            "value": "AI 点数"
           }
         }
       }
     },
-    "AI quota for this period is used up. It resets when you renew on %@ · Buy more": {
+    "AI points available": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今期の AI 枠を使い切りました。%@ の更新後にリセット · 追加購入"
+            "value": "使える AI ポイント"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本期 AI 额度已用完，%@续订后重置 · 加购"
+            "value": "可用 AI 点数"
           }
         }
       }
@@ -4953,66 +4903,72 @@
         }
       }
     },
-    "Buy 100 · %@": {
+    "Buy %lld Points · %@": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Buy %1$lld Points · %2$@"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "100 枚を購入 · %@"
+            "value": "%lld ポイントを購入 · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买 100 张 · %@"
+            "value": "购买 %lld 点 · %@"
           }
         }
       }
     },
-    "Buy More Chat AI": {
+    "Buy AI Points": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チャット AI 枠を追加購入"
+            "value": "AI ポイントを購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加购对话额度"
+            "value": "购买 AI 点数"
           }
         }
       }
     },
-    "Buy More Recognitions": {
+    "Buy Lifetime": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み取り枠を追加購入"
+            "value": "買い切りで購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加购识别额度"
+            "value": "购买永久版"
           }
         }
       }
     },
-    "Buy chat AI once": {
+    "Buy Lifetime · %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チャット AI 枠を単発購入"
+            "value": "買い切りで購入 · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "单次加购对话额度"
+            "value": "购买永久版 · %@"
           }
         }
       }
@@ -5033,34 +4989,34 @@
         }
       }
     },
-    "Buy recognitions once": {
+    "Buy points once": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み取り枠を単発で購入"
+            "value": "ポイントを単発購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "单次加购识别额度"
+            "value": "单次购买点数"
           }
         }
       }
     },
-    "Buy · %@": {
+    "Buy points to keep using AI now, or subscribe for 1,500 points every month. Anything you saved stays, and you can still record by hand.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "購入 · %@"
+            "value": "ポイントを購入すればすぐに AI を使い続けられます。サブスクリプションなら毎月 1,500 ポイント。保存した内容はそのままで、手入力での記録もできます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买 · %@"
+            "value": "现在购买点数即可继续使用 AI，或订阅每月获得 1,500 点。已保存的内容都在，也可以继续手动记账。"
           }
         }
       }
@@ -5884,38 +5840,6 @@
         }
       }
     },
-    "Chat AI left this month": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今月のチャット AI 残り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本月普通 AI 剩余"
-          }
-        }
-      }
-    },
-    "Chat AI left this period": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期のチャット AI 残り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期普通 AI 剩余"
-          }
-        }
-      }
-    },
     "Chat History": {
       "localizations": {
         "ja": {
@@ -5980,18 +5904,18 @@
         }
       }
     },
-    "Chat pack balance: %@": {
+    "Chat, photo reading and nearby search share these points. A reply or a receipt takes about 3; a nearby recommendation 7; a filtered search 35. Name and distance lookups are free.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チャット追加購入の残り %@"
+            "value": "チャット、写真の読み取り、周辺検索でこのポイントを共有します。返信やレシート1枚は約 3、周辺のおすすめは 7、絞り込み検索は 35 ポイント。名前と距離の検索は無料です。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对话加购剩余 %@"
+            "value": "对话、识图和附近搜索共用这些点数。一次回复或一张小票约 3 点，附近推荐 7 点，筛选搜索 35 点。查名称和距离免费。"
           }
         }
       }
@@ -6024,22 +5948,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "对话保存在本机，用量计入你的 LobeHub 额度。"
-          }
-        }
-      }
-    },
-    "Chats run in the cloud and keep going after you leave the app.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "チャットはクラウドで動くので、アプリを離れても続きます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "对话在云端运行，离开 App 后也会继续。"
           }
         }
       }
@@ -8452,22 +8360,6 @@
         }
       }
     },
-    "Credits added": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "追加済み"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已到账"
-          }
-        }
-      }
-    },
     "Currency": {
       "localizations": {
         "ja": {
@@ -9880,22 +9772,6 @@
         }
       }
     },
-    "Each pack adds about half a month of Pro chat AI": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 パックで Pro の約半月分のチャット AI 枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每包约等于 Pro 半个月的对话额度"
-          }
-        }
-      }
-    },
     "Each person's share": {
       "localizations": {
         "ja": {
@@ -9908,22 +9784,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "每人应承担"
-          }
-        }
-      }
-    },
-    "Each photo counts as one recognition": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写真 1 枚で 1 回の読み取り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每张图片算一次识别"
           }
         }
       }
@@ -10164,76 +10024,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "结束时间"
-          }
-        }
-      }
-    },
-    "Enhanced place searches for this period are used up. They reset on %@.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期の拡張スポット検索は使い切りました。%@ にリセットされます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期增强地点查询额度已用完，%@ 重置。"
-          }
-        }
-      }
-    },
-    "Enhanced place searches left": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拡張スポット検索の残り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "增强地点查询剩余"
-          }
-        }
-      }
-    },
-    "Enhanced searches: used %lld, %lld left": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Enhanced searches: used %1$lld, %2$lld left"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拡張検索：%1$lld ポイント使用・残り %2$lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "增强查询：用了 %1$lld 点，剩 %2$lld 点"
-          }
-        }
-      }
-    },
-    "Enhanced searches: uses %lld": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拡張検索：%lld ポイント使用"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "增强查询：用 %lld 点"
           }
         }
       }
@@ -11774,22 +11564,6 @@
         }
       }
     },
-    "Free or subscription quota is used first": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無料枠やサブスク枠を先に使います"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先用免费或订阅额度"
-          }
-        }
-      }
-    },
     "Frog": {
       "localizations": {
         "ja": {
@@ -11969,6 +11743,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "应收"
+          }
+        }
+      }
+    },
+    "Gifted points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレゼントされたポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赠送点数"
           }
         }
       }
@@ -13401,18 +13191,18 @@
         }
       }
     },
-    "Just need a few more recognitions?": {
+    "Just need a few more AI points?": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み取りをもう少しだけ増やしたいですか？"
+            "value": "AI ポイントを少し足したいだけ？"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只想多识别几张？"
+            "value": "只是想多一点 AI 点数？"
           }
         }
       }
@@ -13429,22 +13219,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "不加条件，推荐几家附近的就好。"
-          }
-        }
-      }
-    },
-    "Just want to chat a bit more?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "もう少しだけ話したい？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只想多聊几句？"
           }
         }
       }
@@ -13493,22 +13267,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "完成前请保持喵旅在前台。视频全程在这台 iPhone 上合成。"
-          }
-        }
-      }
-    },
-    "Keep chatting when the quota runs out": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "枠を使い切っても会話を続けられます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "额度用完也能继续聊"
           }
         }
       }
@@ -14314,6 +14072,38 @@
         }
       }
     },
+    "Lifetime": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "買い切り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久版"
+          }
+        }
+      }
+    },
+    "Lifetime Pro unlocked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "買い切り Pro を有効にしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久版 Pro 已开通"
+          }
+        }
+      }
+    },
     "Like “Jojoen at 7 pm on the 25th, 4 people”": {
       "localizations": {
         "ja": {
@@ -15005,18 +14795,18 @@
         }
       }
     },
-    "Loosen and search again · 5": {
+    "Loosen and search again · 35": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "条件をゆるめて再検索 · 5"
+            "value": "条件をゆるめて再検索 · 35"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "放宽再查 · 5 点"
+            "value": "放宽条件再搜 · 35"
           }
         }
       }
@@ -15052,9 +14842,6 @@
           }
         }
       }
-    },
-    "MONTHLY": {
-      "shouldTranslate": false
     },
     "Make Companion": {
       "localizations": {
@@ -15510,22 +15297,6 @@
         }
       }
     },
-    "Memory quota this period": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期のメモリ枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期记忆额度"
-          }
-        }
-      }
-    },
     "Mention food restrictions, allergies, or travel habits in a chat and Musubi will save them automatically.": {
       "localizations": {
         "ja": {
@@ -15734,6 +15505,54 @@
         }
       }
     },
+    "Monthly and gifted points are used first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月のポイントとプレゼント分から先に使います"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "优先使用每月点数和赠送点数"
+          }
+        }
+      }
+    },
+    "Monthly and yearly plans. Chat, photo reading and nearby search share them": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月払い・年払いに付属。チャット、写真の読み取り、周辺検索で共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月付和年付均含。对话、识图和附近搜索共用"
+          }
+        }
+      }
+    },
+    "Monthly points left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今月の残りポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月剩余点数"
+          }
+        }
+      }
+    },
     "More": {
       "localizations": {
         "ja": {
@@ -15782,18 +15601,18 @@
         }
       }
     },
-    "More ledgers, photo recognition, and Excel export": {
+    "More ledgers, monthly AI points, and Excel export": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "帳簿の追加・写真の読み取り・Excel 書き出し"
+            "value": "帳簿の追加、毎月の AI ポイント、Excel 書き出し"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "更多账本、图片识别与 Excel 导出"
+            "value": "更多账本、每月 AI 点数和 Excel 导出"
           }
         }
       }
@@ -16018,22 +15837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "音乐"
-          }
-        }
-      }
-    },
-    "Musubi can help you a bit more": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "むすびがもう少し手伝います"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让饭团多帮你一点"
           }
         }
       }
@@ -16359,6 +16162,22 @@
         }
       }
     },
+    "Never expire · used after monthly and gifted points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期限なし · 毎月分とプレゼント分のあとに使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永不过期 · 在每月和赠送点数之后使用"
+          }
+        }
+      }
+    },
     "New Ledger": {
       "localizations": {
         "ja": {
@@ -16637,34 +16456,18 @@
         }
       }
     },
-    "No Pro subscription needed. This only adds chat AI, without member benefits.": {
+    "No Pro subscription needed. This only adds AI points, without member benefits.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro の登録は不要です。追加購入はチャット AI 枠だけで、会員特典は含まれません。"
+            "value": "Pro の登録は不要です。AI ポイントだけが追加され、会員特典は含まれません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无需订阅 Pro。加购只增加对话额度，不含会员权益。"
-          }
-        }
-      }
-    },
-    "No Pro subscription needed. This only adds photo recognitions, without member benefits.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro の登録は不要です。追加購入は写真の読み取り枠だけで、会員特典は含まれません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无需订阅 Pro。加购只增加图片识别额度，不含会员权益。"
+            "value": "无需订阅 Pro。只增加 AI 点数，不含会员权益。"
           }
         }
       }
@@ -17437,6 +17240,70 @@
         }
       }
     },
+    "Not enough AI points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイントが足りません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数不足"
+          }
+        }
+      }
+    },
+    "Not enough AI points for this search.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この検索には AI ポイントが足りません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数不足，无法进行这次搜索。"
+          }
+        }
+      }
+    },
+    "Not enough AI points for this search. They refill on %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この検索には AI ポイントが足りません。%@ に補充されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数不足，无法进行这次搜索。%@ 补充。"
+          }
+        }
+      }
+    },
+    "Not enough AI points · Buy points or subscribe": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイントが足りません · 購入または登録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数不足 · 购买点数或订阅"
+          }
+        }
+      }
+    },
     "Not in this ledger": {
       "localizations": {
         "ja": {
@@ -18004,22 +17871,6 @@
         }
       }
     },
-    "Once it's used up, chat works as usual; new memories just aren't saved.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使い切っても会話はいつもどおりできますが、新しいメモリは保存されません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用完后聊天照常，只是不再记新的。"
-          }
-        }
-      }
-    },
     "One Line": {
       "localizations": {
         "ja": {
@@ -18052,6 +17903,22 @@
         }
       }
     },
+    "One balance for chat, photos and nearby search": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット・写真・周辺検索でひとつの残高"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话、识图和附近搜索共用一个余额"
+          }
+        }
+      }
+    },
     "One-time purchase, no auto-renewal": {
       "localizations": {
         "ja": {
@@ -18068,18 +17935,18 @@
         }
       }
     },
-    "One-time purchase; the balance never expires": {
+    "One-time purchase; points never expire": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自動更新なし。残高は無期限"
+            "value": "単発購入、ポイントの期限なし"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不自动续费，余额长期有效"
+            "value": "单次购买，点数永不过期"
           }
         }
       }
@@ -19361,86 +19228,6 @@
         }
       }
     },
-    "Photo recognition and chat AI are counted separately.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写真の読み取りとチャット AI は別々にカウントされます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "照片识别和对话 AI 分开计算。"
-          }
-        }
-      }
-    },
-    "Photo recognitions for this period are used up": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期の読み取り枠を使い切りました"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期识别额度已用完"
-          }
-        }
-      }
-    },
-    "Photo recognitions for this period are used up; resets %@ · Buy more": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期の写真読み取り枠を使い切りました。%@ にリセット · 追加購入"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期图片识别额度不足，%@重置 · 加购额度"
-          }
-        }
-      }
-    },
-    "Photo recognitions left this period": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期の写真読み取り残り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期图片识别剩余"
-          }
-        }
-      }
-    },
-    "Photo recognitions left today": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日の写真読み取り残り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日图片识别剩余"
-          }
-        }
-      }
-    },
     "Photo · ": {
       "localizations": {
         "ja": {
@@ -19921,6 +19708,22 @@
         }
       }
     },
+    "Points added": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到账"
+          }
+        }
+      }
+    },
     "Portrait 9:16": {
       "localizations": {
         "ja": {
@@ -20289,18 +20092,66 @@
         }
       }
     },
-    "Pro filters nearby places by rating, reviews and opening hours, with 100 enhanced searches each period.": {
+    "Pro features forever, with 1,500 points once. No monthly points.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro なら近くのスポットを評価・レビュー数・営業時間で絞り込めます。拡張検索は各期間 100 ポイント。"
+            "value": "Pro 機能をずっと利用でき、1,500 ポイントが1回付属。毎月のポイントはありません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro 可按评分、评价数和营业时间筛选附近地点，每期 100 点增强查询额度。"
+            "value": "永久解锁 Pro 功能，一次性附赠 1,500 点。不含每月点数。"
+          }
+        }
+      }
+    },
+    "Pro filters nearby places by rating, reviews and opening hours. Each filtered search uses 35 AI points.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro では評価・レビュー数・営業時間で周辺スポットを絞り込めます。絞り込み検索は1回 35 AI ポイントです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 可按评分、评价数和营业时间筛选附近地点。每次筛选搜索使用 35 AI 点数。"
+          }
+        }
+      }
+    },
+    "Pro is yours for good. Buy points when you need more AI.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro はずっと使えます。AI をもっと使いたいときはポイントを購入してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 已永久解锁。需要更多 AI 时可购买点数。"
+          }
+        }
+      }
+    },
+    "Pro is yours for good. Your subscription still renews; cancel it if you no longer need monthly points.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro はずっと使えます。サブスクリプションは引き続き更新されます。毎月のポイントが不要なら解約してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 已永久解锁。你的订阅仍会续费；如不再需要每月点数，可以取消订阅。"
           }
         }
       }
@@ -20449,18 +20300,34 @@
         }
       }
     },
-    "Purchased balance is used after that": {
+    "Purchased points are used after that": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "使い切ったら購入分を使います"
+            "value": "購入したポイントはそのあとに使います"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用完再扣加购余额"
+            "value": "之后才使用购买的点数"
+          }
+        }
+      }
+    },
+    "Purchased points never expire": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "購入したポイントに期限はありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买的点数永不过期"
           }
         }
       }
@@ -20653,6 +20520,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只读。清理仍在「设置 › 存储空间」。"
+          }
+        }
+      }
+    },
+    "Reading a receipt or a chat reply takes about 3 points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシート1枚の読み取りやチャットの返信は約 3 ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别一张小票或一次对话回复约 3 点"
           }
         }
       }
@@ -20941,22 +20824,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "小票 · %@"
-          }
-        }
-      }
-    },
-    "Receipts, payments, and booking screenshots": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "レシート・支払い・予約のスクリーンショット"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小票、支付与预订截图"
           }
         }
       }
@@ -21455,6 +21322,22 @@
         }
       }
     },
+    "Refills on %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に補充"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 补充"
+          }
+        }
+      }
+    },
     "Refresh Estimates": {
       "localizations": {
         "ja": {
@@ -21659,22 +21542,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已删除的旅行"
-          }
-        }
-      }
-    },
-    "Renews monthly; cancel anytime": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月更新、いつでも解約できます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按月续费，随时可取消"
           }
         }
       }
@@ -22044,70 +21911,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请先在调试页重置示例数据。"
-          }
-        }
-      }
-    },
-    "Resets %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ にリセット"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@重置"
-          }
-        }
-      }
-    },
-    "Resets %@. The photo is saved, and you can still record it by hand.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ にリセット。写真は保存済みで、手入力でも記録できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@重置。这张图片已保存，也可以手动记账。"
-          }
-        }
-      }
-    },
-    "Resets on %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ にリセット"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@重置"
-          }
-        }
-      }
-    },
-    "Resets on %@. Buy a pack to keep chatting now.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ にリセット。今すぐ追加購入すれば続けて話せます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@重置。现在加购，马上就能继续聊。"
           }
         }
       }
@@ -23193,18 +22996,18 @@
         }
       }
     },
-    "See Pro subscription": {
+    "See Nyatabi Pro": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro サブスクリプションを見る"
+            "value": "にゃ旅 Pro を見る"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "了解 Pro 订阅"
+            "value": "查看喵旅 Pro"
           }
         }
       }
@@ -24693,18 +24496,18 @@
         }
       }
     },
-    "Skip filters · 1 search": {
+    "Skip filters · 7 points": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "条件なしで探す · 1"
+            "value": "絞り込まない · 7 ポイント"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "改成一般推荐 · 1 点"
+            "value": "不筛选 · 7 点"
           }
         }
       }
@@ -26685,22 +26488,6 @@
         }
       }
     },
-    "The purchased balance never expires": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "購入した残高は無期限"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加购余额长期有效"
-          }
-        }
-      }
-    },
     "The reply and its cards will be removed.": {
       "localizations": {
         "ja": {
@@ -26859,6 +26646,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只在你选中的消费里参与分摊。"
+          }
+        }
+      }
+    },
+    "They refill on %@. Buy points to keep using AI now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に補充されます。今すぐ使うならポイントを購入してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 补充。现在购买点数即可继续使用 AI。"
           }
         }
       }
@@ -27087,50 +26890,34 @@
         }
       }
     },
-    "This month's free AI quota is used up": {
+    "This month's AI points are used up": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今月の無料 AI 枠を使い切りました"
+            "value": "今月の AI ポイントを使い切りました"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本月免费 AI 额度已用完"
+            "value": "本月 AI 点数已用完"
           }
         }
       }
     },
-    "This month's free AI quota is used up. It resets on %@ · Buy more or upgrade": {
+    "This month's AI points are used up. They refill on %@ · Buy points": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今月の無料 AI 枠を使い切りました。%@ にリセット · 追加購入または Pro にアップグレード"
+            "value": "今月の AI ポイントを使い切りました。%@ に補充 · ポイントを購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本月免费 AI 额度已用完，%@重置 · 加购或升级 Pro"
-          }
-        }
-      }
-    },
-    "This period's quota is used up. Chat works as usual; new memories just aren't saved.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期の枠を使い切りました。会話はいつもどおりできますが、新しいメモリは保存されません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本期额度已用完。聊天照常，只是不再记新的。"
+            "value": "本月 AI 点数已用完，%@ 补充 · 购买点数"
           }
         }
       }
@@ -27179,22 +26966,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这笔购买已属于另一个喵旅账号。"
-          }
-        }
-      }
-    },
-    "This purchase first covers earlier overage of %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今回の購入から、以前の超過分 %@ が先に差し引かれます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本次加购会先抵扣之前超出的 %@"
           }
         }
       }
@@ -27565,38 +27336,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "地图菜单里的今天设置优先，其次是这趟旅行，最后是 设置 › 足迹。只影响这台 iPhone。"
-          }
-        }
-      }
-    },
-    "Today's free photo recognitions are used up": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日の無料読み取りを使い切りました"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今天的免费识别已用完"
-          }
-        }
-      }
-    },
-    "Today's free photo recognitions are used up; resets %@ · Buy more": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日の無料写真読み取り枠を使い切りました。%@ にリセット · 追加購入"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日免费图片识别额度不足，%@重置 · 加购额度"
           }
         }
       }
@@ -28562,7 +28301,7 @@
       }
     },
     "Unlock Ledger": {
-      "extractionState": "stale",
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -28643,7 +28382,7 @@
       }
     },
     "Unlock to view this ledger.": {
-      "extractionState": "stale",
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -29043,6 +28782,28 @@
         }
       }
     },
+    "Used %lld AI points, %lld left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Used %1$lld AI points, %2$lld left"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld AI ポイント使用、残り %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 %lld AI 点数，剩余 %lld"
+          }
+        }
+      }
+    },
     "Used %lld memories": {
       "localizations": {
         "en": {
@@ -29121,6 +28882,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "用户"
+          }
+        }
+      }
+    },
+    "Uses %lld AI points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld AI ポイントを使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 %lld AI 点数"
           }
         }
       }
@@ -30053,9 +29830,6 @@
         }
       }
     },
-    "YEARLY": {
-      "shouldTranslate": false
-    },
     "Yakiniku Hiro": {
       "localizations": {
         "ja": {
@@ -30686,6 +30460,22 @@
         }
       }
     },
+    "Your subscription still renews. Cancel it in Settings if you don't need monthly points.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションは引き続き更新されます。毎月のポイントが不要なら設定から解約してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的订阅仍会续费。如不需要每月点数，可在设置中取消。"
+          }
+        }
+      }
+    },
     "Your trips and ledgers are on this iPhone again.": {
       "localizations": {
         "ja": {
@@ -31067,22 +30857,6 @@
         }
       }
     },
-    "month of Pro chat AI": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "か月分の Pro チャット AI 枠"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "个月 Pro 对话额度"
-          }
-        }
-      }
-    },
     "not selected": {
       "localizations": {
         "ja": {
@@ -31095,6 +30869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未选择"
+          }
+        }
+      }
+    },
+    "once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1回"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次性"
           }
         }
       }
@@ -31173,22 +30963,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已用额度 %@"
-          }
-        }
-      }
-    },
-    "recognitions": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "枚の読み取り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "张识别"
           }
         }
       }
@@ -31537,22 +31311,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "· %lld 个候选"
-          }
-        }
-      }
-    },
-    "· resets %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %@ にリセット"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %@重置"
           }
         }
       }

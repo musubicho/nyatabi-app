@@ -60,7 +60,7 @@ private final class BillingDiagnosticProtocol: URLProtocol, @unchecked Sendable 
     override func startLoading() {
         let error = Self.lock.withLock { Self.requests += 1; return Self.failure }
         if let error { client?.urlProtocol(self, didFailWithError: URLError(error)); return }
-        let body = #"{"data":{"plan":"free","percentUsed":10,"resetsAt":1792000000000,"appAccountToken":"7a1f3c2e-0000-4000-8000-000000000000","images":{"limit":5,"used":1,"remaining":4,"resetsAt":1792000000000},"imageCredits":0,"chatCredits":0,"chatDebt":0}}"#
+        let body = #"{"data":{"plan":"free","subscribed":false,"lifetime":false,"resetsAt":null,"appAccountToken":"7a1f3c2e-0000-4000-8000-000000000000","points":{"available":100,"allowance":null,"gifted":100,"purchased":0}}}"#
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))
         client?.urlProtocolDidFinishLoading(self)

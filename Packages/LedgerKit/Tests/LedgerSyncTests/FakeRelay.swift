@@ -325,13 +325,11 @@ final class FakeRelay: @unchecked Sendable {
 
     private func billingStatus(_ user: String) -> [String: Any] {
         let pro = subscriptions.values.contains(user)
-        return ["plan": pro ? "pro" : "free", "percentUsed": pro ? 3 : 40, "resetsAt": 1_792_000_000_000,
+        let allowance: Any = pro ? ["limit": 1500, "used": 40, "remaining": 1460, "resetsAt": 1_792_000_000_000] : NSNull()
+        return ["plan": pro ? "pro" : "free", "subscribed": pro, "lifetime": false, "resetsAt": pro ? 1_792_000_000_000 : NSNull(),
                 "proExpiresAt": pro ? 1_792_000_000_000 : NSNull(),
-                "images": ["limit": pro ? 300 : 3, "used": 1, "remaining": pro ? 299 : 2, "resetsAt": 1_792_000_000_000],
-                "imageCredits": 100,
-                "chatCredits": 50, "chatDebt": 0,
+                "points": ["available": pro ? 1560 : 100, "allowance": allowance, "gifted": 100, "purchased": 0],
                 "storage": ["used": 64_200_000, "limit": pro ? 1_000_000_000 : 100_000_000],
-                "mapPoints": ["limit": pro ? 100 : 5, "used": 2, "remaining": pro ? 98 : 3, "resetsAt": 1_792_000_000_000],
                 "appAccountToken": "7a1f3c2e-0000-4000-8000-\(String(user.utf8.reduce(0) { $0 &+ Int($1) }, radix: 16).padding(toLength: 12, withPad: "0", startingAt: 0))"]
     }
 

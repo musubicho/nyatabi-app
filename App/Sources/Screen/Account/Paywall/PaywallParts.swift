@@ -2,24 +2,44 @@ import StoreKit
 import SwiftUI
 
 enum PaywallPage: Hashable, Identifiable {
-    case pro, images, chat
+    case pro, points
 
     var id: Self { self }
 
-    func stillWanted(isPro: Bool) -> Bool { self != .pro || !isPro }
-
     func crossSell(lobeHub: Bool) -> PaywallPage? {
         switch self {
-        case .pro: lobeHub ? nil : .chat
-        case .images, .chat: .pro
+        case .pro: lobeHub ? nil : .points
+        case .points: .pro
         }
     }
 }
 
+enum ProPlan: Hashable, CaseIterable {
+    case yearly, monthly, lifetime
+
+    static func offered(subscribed: Bool, lifetime: Bool) -> [ProPlan] {
+        allCases.filter { $0 == .lifetime ? !lifetime : !subscribed }
+    }
+
+    var productId: String {
+        switch self {
+        case .yearly: BillingModel.yearlyProductId
+        case .monthly: BillingModel.monthlyProductId
+        case .lifetime: BillingModel.lifetimeProductId
+        }
+    }
+}
+
+enum PointPack: Hashable, CaseIterable {
+    case small, large
+
+    var productId: String { self == .small ? BillingModel.smallPackProductId : BillingModel.largePackProductId }
+    var points: Int { self == .small ? 500 : 1500 }
+}
+
 enum PaywallContext: Equatable {
     case settings(PaywallPage)
-    case chatQuota(pro: Bool, resetsAt: Date?)
-    case imageQuota(pro: Bool, resetsAt: Date?)
+    case pointsQuota(subscribed: Bool, resetsAt: Date?)
     case ledgerLimit
     case export
     case trackExport
@@ -31,8 +51,7 @@ enum PaywallContext: Equatable {
     var page: PaywallPage {
         switch self {
         case .settings(let page): page
-        case .chatQuota: .chat
-        case .imageQuota: .images
+        case .pointsQuota: .points
         case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup, .placeSearch: .pro
         }
     }
@@ -118,14 +137,13 @@ struct PaywallContextCard: View {
         switch context {
         case .settings:
             return nil
-        case .chatQuota(let pro, let resetsAt):
-            let day = resetsAt.map { $0.formatted(.dateTime.month().day()) } ?? ""
-            return ("bubble.left", pro ? String(localized: "AI quota for this period is used up") : String(localized: "This month's free AI quota is used up"),
-                    String(localized: "Resets on \(day). Buy a pack to keep chatting now."))
-        case .imageQuota(let pro, let resetsAt):
-            let time = resetsAt.map { $0.formatted(.dateTime.month().day().hour().minute()) } ?? ""
-            return ("viewfinder", pro ? String(localized: "Photo recognitions for this period are used up") : String(localized: "Today's free photo recognitions are used up"),
-                    String(localized: "Resets \(time). The photo is saved, and you can still record it by hand."))
+        case .pointsQuota(let subscribed, let resetsAt):
+            guard subscribed, let resetsAt else {
+                return ("sparkles", String(localized: "Not enough AI points"),
+                        String(localized: "Buy points to keep using AI now, or subscribe for 1,500 points every month. Anything you saved stays, and you can still record by hand."))
+            }
+            return ("sparkles", String(localized: "This month's AI points are used up"),
+                    String(localized: "They refill on \(resetsAt.formatted(.dateTime.month().day())). Buy points to keep using AI now."))
         case .ledgerLimit:
             return ("book.closed", String(localized: "Ledger limit reached"),
                     String(localized: "The free plan allows 2 active ledgers you created. Upgrade to Pro to make room for the next trip."))
@@ -144,7 +162,7 @@ struct PaywallContextCard: View {
             return ("icloud.and.arrow.up", String(localized: "iCloud Backup needs Pro"), String(localized: "Back up this iPhone and restore on a new one"))
         case .placeSearch:
             return ("mappin", String(localized: "Strict place filters need Pro"),
-                    String(localized: "Pro filters nearby places by rating, reviews and opening hours, with 100 enhanced searches each period."))
+                    String(localized: "Pro filters nearby places by rating, reviews and opening hours. Each filtered search uses 35 AI points."))
         }
     }
 }
@@ -192,16 +210,14 @@ struct CrossSellLink: View {
     private var question: LocalizedStringKey {
         switch target {
         case .pro: "Want more member benefits?"
-        case .images: "Just need a few more recognitions?"
-        case .chat: "Just want to chat a bit more?"
+        case .points: "Just need a few more AI points?"
         }
     }
 
     private var offer: LocalizedStringKey {
         switch target {
-        case .pro: "See Pro subscription"
-        case .images: "Buy recognitions once"
-        case .chat: "Buy chat AI once"
+        case .pro: "See Nyatabi Pro"
+        case .points: "Buy points once"
         }
     }
 }
@@ -223,93 +239,44 @@ struct PaywallSignIn: View {
     }
 }
 
-private func isYearly(_ product: Product) -> Bool {
-    product.subscription?.subscriptionPeriod.unit == .year
-}
-
-struct PlanStub: View {
-    var yearly: Bool
-    var price: String
-    var perMonth: String
-    var isSelected: Bool
-
-    var body: some View {
-        Ticket(stroke: isSelected ? Color.accentColor : Color.kin.opacity(0.2), radius: 18) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(yearly ? "YEARLY" : "MONTHLY").font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
-                    .foregroundStyle(Color.kin)
-                Text(yearly ? "Yearly" : "Monthly").font(.headline)
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(price).font(.system(.title3, design: .rounded, weight: .heavy)).monospacedDigit()
-                    Text(yearly ? "/year" : "/month").font(.footnote).foregroundStyle(.secondary)
-                }
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.top, Spacing.s)
-            }
-            .padding(Spacing.m + 2)
-        } content: {
-            Text(yearly ? "\(perMonth)/month" : "Renews monthly; cancel anytime")
-                .font(.caption).foregroundStyle(.secondary)
-                .padding(Spacing.m + 2)
-        }
-        .foregroundStyle(Color.primary)
-        .overlay(alignment: .topTrailing) {
-            if isSelected {
-                Text(verbatim: "选").font(.system(size: 16, weight: .black, design: .serif))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 34, height: 34)
-                    .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
-                    .rotationEffect(.degrees(-14))
-                    .opacity(0.9)
-                    .padding(Spacing.s + 2)
-                    .transition(.scale(scale: 1.6).combined(with: .opacity))
-                    .accessibilityHidden(true)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if yearly {
-                Text("Best value").font(.system(.caption2, design: .rounded, weight: .bold))
-                    .foregroundStyle(Color.cardBackground)
-                    .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
-                    .background(Color.kin, in: Capsule())
-                    .offset(x: Spacing.m + 2, y: -10)
-            }
-        }
-        .shadow(color: Color.accentColor.opacity(isSelected ? 0.14 : 0), radius: 12, y: 6)
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: isSelected)
-    }
-}
-
 struct ActiveProStub: View {
     var expiresAt: Date?
+    var lifetime: Bool
+    var subscribed: Bool
     var onManage: () -> Void
 
     var body: some View {
         Ticket(stroke: Color.kin.opacity(0.2), radius: 18) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(verbatim: "ACTIVE").font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
+                Text(verbatim: lifetime ? "LIFETIME" : "ACTIVE").font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
                     .foregroundStyle(Color.kin)
                 Text("Nyatabi Pro is active").font(.headline)
-                if let expiresAt {
+                if lifetime {
+                    Text(subscribed ? "Pro is yours for good. Your subscription still renews; cancel it if you no longer need monthly points."
+                                    : "Pro is yours for good. Buy points when you need more AI.")
+                        .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                } else if let expiresAt {
                     Text("Renews or ends on \(expiresAt.formatted(date: .abbreviated, time: .omitted))").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .padding(.trailing, 44)
             .padding(Spacing.m + 2)
         } content: {
-            Button(action: onManage) {
-                HStack(spacing: Spacing.xs) {
-                    Text("Manage Subscription").fontWeight(.semibold)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
+            if subscribed {
+                Button(action: onManage) {
+                    HStack(spacing: Spacing.xs) {
+                        Text("Manage Subscription").fontWeight(.semibold)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.horizontal, Spacing.m + 2)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }
-                .font(.subheadline)
-                .foregroundStyle(Color.accentColor)
-                .padding(.horizontal, Spacing.m + 2)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .foregroundStyle(Color.primary)
         .overlay(alignment: .topTrailing) {
@@ -322,12 +289,5 @@ struct ActiveProStub: View {
                 .padding(Spacing.s + 2)
                 .accessibilityHidden(true)
         }
-    }
-}
-
-extension PlanStub {
-    init(product: Product, isSelected: Bool) {
-        self.init(yearly: isYearly(product), price: product.displayPrice,
-                  perMonth: (product.price / 12).formatted(product.priceFormatStyle), isSelected: isSelected)
     }
 }

@@ -8,12 +8,13 @@ import StoreKit
 @MainActor @Observable
 final class BillingModel {
     static let shared = BillingModel()
-    static let monthlyProductId = "dev.innei.musubicho.pro.monthly"
-    static let yearlyProductId = "dev.innei.musubicho.pro.yearly"
-    static let productIds = [monthlyProductId, yearlyProductId]
-    static let creditProductId = "dev.innei.musubicho.credits.images100"
-    static let chatCreditProductId = "dev.innei.musubicho.credits.chat"
-    static let allProductIds = [monthlyProductId, yearlyProductId, creditProductId, chatCreditProductId]
+    nonisolated static let monthlyProductId = "dev.innei.musubicho.pro.monthly"
+    nonisolated static let yearlyProductId = "dev.innei.musubicho.pro.yearly"
+    nonisolated static let productIds = [monthlyProductId, yearlyProductId]
+    nonisolated static let lifetimeProductId = "dev.innei.musubicho.pro.lifetime"
+    nonisolated static let smallPackProductId = "dev.innei.musubicho.points.500"
+    nonisolated static let largePackProductId = "dev.innei.musubicho.points.1500"
+    nonisolated static let allProductIds = [monthlyProductId, yearlyProductId, lifetimeProductId, smallPackProductId, largePackProductId]
 
     enum PurchaseOutcome: Equatable { case purchased(skipped: Bool), paidNotRecorded, pending, cancelled, failed(String) }
 
@@ -32,15 +33,27 @@ final class BillingModel {
 
     var isPro: Bool {
         if DeveloperMode.isSandbox { return true }
-        return session != nil && (status?.proExpiresAt ?? .distantPast) > Date() && ((try? AppServices.store.hasProAccess()) ?? false)
+        return session != nil && status?.hasPro == true && ((try? AppServices.store.hasProAccess()) ?? false)
+    }
+
+    func stillWanted(_ productId: String) -> Bool {
+        Self.stillWanted(productId, subscribed: status?.subscribed == true, lifetime: status?.lifetime == true)
+    }
+
+    nonisolated static func stillWanted(_ productId: String, subscribed: Bool, lifetime: Bool) -> Bool {
+        switch productId {
+        case lifetimeProductId: !lifetime
+        case let id where productIds.contains(id): !subscribed
+        default: true
+        }
     }
 
     func reapplyAccess() throws {
-        try AppServices.store.setBillingAccess(proExpiresAt: session == nil ? nil : status?.proExpiresAt)
+        try AppServices.store.setBillingAccess(proExpiresAt: session == nil ? nil : status?.proExpiresAt, lifetime: session != nil && status?.lifetime == true)
     }
 
     private func remember(_ status: BillingStatus) throws {
-        try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt)
+        try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt, lifetime: status.lifetime)
         UserDefaults.standard.set(try JSONEncoder().encode(status), forKey: Self.cacheKey)
         self.status = status
         lastUpdated = Date()
@@ -180,5 +193,14 @@ final class BillingModel {
         }
         await refresh()
         if let failure { message = failure }
+    }
+}
+
+extension BillingStatus {
+    static func pointsNeeded(photos: Int) -> Int { 15 + 8 * photos }
+
+    func availablePoints(at now: Date = Date()) -> Int {
+        guard let allowance = points.allowance, allowance.resetsAt <= now else { return points.available }
+        return points.available + allowance.used
     }
 }

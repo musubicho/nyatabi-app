@@ -164,7 +164,7 @@ private func read(_ fixture: Fixture, draft: String = lunch) throws {
     #expect(try detail("The Internet connection appears to be offline.") == "No internet connection. Check your connection and try again.")
     #expect(try detail("relay unavailable") == "AI is temporarily unavailable")
     #expect(try detail("serverNoResponse") == "Can't reach the server. Try again later.")
-    #expect(try detail("quotaExceeded") == "This month's free AI quota is used up")
+    #expect(try detail("quotaExceeded") == "Not enough AI points")
     #expect(try detail("TypeError: x is undefined") == "看不清这张图")
     #expect(try detail(nil) == "看不清这张图")
     #expect(try detail("TypeError: x is undefined", reply: nil) == nil)

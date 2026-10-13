@@ -31,8 +31,8 @@ private let places = #"""
 }
 
 @Test func theDraftCostFollowsTheToolArguments() {
-    #expect(NearbyCard.draftCost(#"{"query":"cafe","need":"recommend"}"#) == 1)
-    #expect(NearbyCard.draftCost(#"{"query":"cafe","need":"recommend","openNow":true}"#) == 5)
+    #expect(NearbyCard.draftCost(#"{"query":"cafe","need":"recommend"}"#) == 7)
+    #expect(NearbyCard.draftCost(#"{"query":"cafe","need":"recommend","openNow":true}"#) == 35)
     #expect(NearbyCard.draftCost(#"{"query":"7-Eleven","need":"lookup"}"#) == 0)
     #expect(NearbyCard.draftCost(#"{"query":"caf"#) == nil)
 }

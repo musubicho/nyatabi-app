@@ -66,11 +66,18 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         public var used: Int64
         public var limit: Int64
     }
-    public struct Images: Sendable, Equatable, Codable {
+    public struct Allowance: Sendable, Equatable, Codable {
         public var limit: Int
         public var used: Int
         public var remaining: Int
         public var resetsAt: Date
+
+        public init(limit: Int, used: Int, remaining: Int, resetsAt: Date) {
+            self.limit = limit
+            self.used = used
+            self.remaining = remaining
+            self.resetsAt = resetsAt
+        }
 
         private enum CodingKeys: String, CodingKey { case limit, used, remaining, resetsAt }
         public init(from decoder: Decoder) throws {
@@ -78,62 +85,73 @@ public struct BillingStatus: Sendable, Equatable, Codable {
             limit = try c.decode(Int.self, forKey: .limit)
             used = try c.decode(Int.self, forKey: .used)
             remaining = try c.decode(Int.self, forKey: .remaining)
-            resetsAt = Date(timeIntervalSince1970: Double(try c.decode(Int64.self, forKey: .resetsAt)) / 1000)
+            resetsAt = try c.decode(Int64.self, forKey: .resetsAt).epochDate
         }
         public func encode(to encoder: Encoder) throws {
             var c = encoder.container(keyedBy: CodingKeys.self)
             try c.encode(limit, forKey: .limit)
             try c.encode(used, forKey: .used)
             try c.encode(remaining, forKey: .remaining)
-            try c.encode(Int64(resetsAt.timeIntervalSince1970 * 1000), forKey: .resetsAt)
+            try c.encode(resetsAt.epochMilliseconds, forKey: .resetsAt)
+        }
+    }
+    public struct Points: Sendable, Equatable, Codable {
+        public var available: Int
+        public var allowance: Allowance?
+        public var gifted: Int
+        public var purchased: Int
+
+        public init(available: Int, allowance: Allowance?, gifted: Int, purchased: Int) {
+            self.available = available
+            self.allowance = allowance
+            self.gifted = gifted
+            self.purchased = purchased
         }
     }
     public var plan: Plan
-    public var percentUsed: Int
-    public var memoryPercentUsed: Int
-    public var resetsAt: Date
-    public var appAccountToken: UUID
+    public var subscribed: Bool
+    public var lifetime: Bool
     public var proExpiresAt: Date?
-    public var images: Images
-    public var imageCredits: Int
-    public var chatCredits: Int
-    public var chatDebt: Int
+    public var resetsAt: Date?
+    public var points: Points
+    public var appAccountToken: UUID
     public var storage: Storage?
-    public var mapPoints: Images?
 
-    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits, chatCredits, chatDebt, storage, mapPoints }
+    public var hasPro: Bool { lifetime || (proExpiresAt ?? .distantPast) > Date() }
+
+    private enum CodingKeys: String, CodingKey { case plan, subscribed, lifetime, proExpiresAt, resetsAt, points, appAccountToken, storage }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         plan = try container.decode(Plan.self, forKey: .plan)
-        percentUsed = try container.decode(Int.self, forKey: .percentUsed)
-        memoryPercentUsed = try container.decodeIfPresent(Int.self, forKey: .memoryPercentUsed) ?? 0
-        resetsAt = Date(timeIntervalSince1970: Double(try container.decode(Int64.self, forKey: .resetsAt)) / 1000)
+        subscribed = try container.decode(Bool.self, forKey: .subscribed)
+        lifetime = try container.decode(Bool.self, forKey: .lifetime)
+        proExpiresAt = try container.decodeIfPresent(Int64.self, forKey: .proExpiresAt)?.epochDate
+        resetsAt = try container.decodeIfPresent(Int64.self, forKey: .resetsAt)?.epochDate
+        points = try container.decode(Points.self, forKey: .points)
         appAccountToken = try container.decode(UUID.self, forKey: .appAccountToken)
-        proExpiresAt = try container.decodeIfPresent(Int64.self, forKey: .proExpiresAt).map { Date(timeIntervalSince1970: Double($0) / 1000) }
-        images = try container.decode(Images.self, forKey: .images)
-        imageCredits = try container.decode(Int.self, forKey: .imageCredits)
-        chatCredits = try container.decode(Int.self, forKey: .chatCredits)
-        chatDebt = try container.decode(Int.self, forKey: .chatDebt)
         storage = try container.decodeIfPresent(Storage.self, forKey: .storage)
-        mapPoints = try container.decodeIfPresent(Images.self, forKey: .mapPoints)
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(plan, forKey: .plan)
-        try c.encode(percentUsed, forKey: .percentUsed)
-        try c.encode(memoryPercentUsed, forKey: .memoryPercentUsed)
-        try c.encode(Int64(resetsAt.timeIntervalSince1970 * 1000), forKey: .resetsAt)
+        try c.encode(subscribed, forKey: .subscribed)
+        try c.encode(lifetime, forKey: .lifetime)
+        try c.encodeIfPresent(proExpiresAt?.epochMilliseconds, forKey: .proExpiresAt)
+        try c.encodeIfPresent(resetsAt?.epochMilliseconds, forKey: .resetsAt)
+        try c.encode(points, forKey: .points)
         try c.encode(appAccountToken, forKey: .appAccountToken)
-        try c.encodeIfPresent(proExpiresAt.map { Int64($0.timeIntervalSince1970 * 1000) }, forKey: .proExpiresAt)
-        try c.encode(images, forKey: .images)
-        try c.encode(imageCredits, forKey: .imageCredits)
-        try c.encode(chatCredits, forKey: .chatCredits)
-        try c.encode(chatDebt, forKey: .chatDebt)
         try c.encodeIfPresent(storage, forKey: .storage)
-        try c.encodeIfPresent(mapPoints, forKey: .mapPoints)
     }
+}
+
+private extension Int64 {
+    var epochDate: Date { Date(timeIntervalSince1970: Double(self) / 1000) }
+}
+
+private extension Date {
+    var epochMilliseconds: Int64 { Int64(timeIntervalSince1970 * 1000) }
 }
 
 public struct PlaceCity: Sendable, Decodable, Equatable {
@@ -313,7 +331,7 @@ public final class RelayClient: Sendable {
     }
 
     public func billingStatus(sessionToken: String) async throws -> BillingStatus {
-        try await request("GET", "billing/status", query: ["timeZone": TimeZone.current.identifier], body: nil, token: sessionToken, as: BillingStatus.self).value
+        try await request("GET", "billing/status", body: nil, token: sessionToken, as: BillingStatus.self).value
     }
 
     public func recordTransaction(sessionToken: String, signedTransaction: String) async throws -> BillingTransactionResult {

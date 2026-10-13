@@ -6,14 +6,13 @@ import LedgerPersistence
 import LedgerSync
 
 struct CloudQuota: Equatable {
-    var isPro: Bool
+    var subscribed: Bool
     var resetsAt: Date?
 }
 
 @MainActor
 final class CloudAgent {
     private(set) var quota: CloudQuota?
-    private(set) var imageQuota: CloudQuota?
     private(set) var isUnavailable = false
     private let store: LedgerStore
     private var memoryJob: Data?
@@ -25,7 +24,6 @@ final class CloudAgent {
 
     func clearQuota() {
         quota = nil
-        imageQuota = nil
     }
 
     func session(runId: EntityID, conversationId: EntityID, turnId: EntityID, ports: @escaping HarnessSession.Ports,
@@ -109,15 +107,11 @@ final class CloudAgent {
     func failure(_ text: String) -> String {
         guard let start = text.firstIndex(of: "{"),
               let error = try? JSONDecoder().decode(RelayErrorEnvelope.self, from: Data(text[start...].utf8)).error else { return text }
-        let plan = error.details?.plan
         let resetsAt = error.details?.resetsAt.map { Date(timeIntervalSince1970: $0 / 1000) }
         switch error.code {
         case "AI_QUOTA_EXCEEDED":
-            quota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt)
-            return plan == "pro" ? "quotaExceededPro" : "quotaExceeded"
-        case "IMAGE_QUOTA_EXCEEDED":
-            imageQuota = CloudQuota(isPro: plan == "pro", resetsAt: resetsAt)
-            return "imageQuotaExceeded"
+            quota = CloudQuota(subscribed: resetsAt != nil, resetsAt: resetsAt)
+            return resetsAt != nil ? "quotaExceededPro" : "quotaExceeded"
         case "AGENT_DISABLED", "AGENT_FORBIDDEN", "FORBIDDEN":
             isUnavailable = true
             return "unavailable"

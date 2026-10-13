@@ -28,10 +28,9 @@ public enum AgentFailure {
         case "lobehubModel": return String(localized: "This LobeHub model isn't available", bundle: .module)
         case "lobehubRateLimit": return String(localized: "Too many LobeHub requests. Try again shortly.", bundle: .module)
         case "lobehubUnavailable", "lobehubFailed": return String(localized: "LobeHub is unavailable. Please try again later.", bundle: .module)
-        case "quotaExceeded": return String(localized: "This month's free AI quota is used up", bundle: .module)
-        case "quotaExceededPro": return String(localized: "AI quota for this period is used up", bundle: .module)
+        case "quotaExceeded": return String(localized: "Not enough AI points", bundle: .module)
+        case "quotaExceededPro": return String(localized: "This month's AI points are used up", bundle: .module)
         case "ledgerUnavailable": return String(localized: "The target ledger was deleted or marked done", bundle: .module)
-        case "imageQuotaExceeded": return String(localized: "The photo recognition quota is used up", bundle: .module)
         case "storageQuotaExceeded": return String(localized: "Cloud photo storage is full. Free up space in Settings › Storage.", bundle: .module)
         default: break
         }
