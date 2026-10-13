@@ -223,7 +223,17 @@ final class JourneyMapViewController: UIViewController {
         }])
         let item = UIBarButtonItem(title: String(localized: "Map Layers"), image: MusubiIcon.glyph(for: "square.3.layers.3d", side: 18), menu: menu)
         item.accessibilityIdentifier = "journey-map-layers"
-        navigationItem.rightBarButtonItem = item
+        var buttons = [item]
+        if !DeveloperMode.isSandbox, (try? model.store.isOwner(ledgerId: model.ledger.id)) == true {
+            let share = UIBarButtonItem(image: MusubiIcon.glyph(for: "square.and.arrow.up", side: 18), primaryAction: UIAction { [weak self] _ in
+                guard let self else { return }
+                (presentedViewController ?? self).present(UINavigationController(rootViewController: JourneyShareManageController(ledger: model.ledger, date: date)), animated: true)
+            })
+            share.accessibilityLabel = String(localized: "Share Itinerary")
+            share.accessibilityIdentifier = "journey-map-share"
+            buttons.insert(share, at: 0)
+        }
+        navigationItem.rightBarButtonItems = buttons
     }
 
     private func toggleIdeas() {

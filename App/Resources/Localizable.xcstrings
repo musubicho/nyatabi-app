@@ -3604,6 +3604,38 @@
         }
       }
     },
+    "All existing itinerary and day-route links for this trip will stop working. Companion invitations are unaffected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅の行程と日別ルートの既存リンクはすべて無効になります。同行者への招待には影響しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此旅程所有已发出的行程和单日路线链接都会失效，同行邀请不受影响。"
+          }
+        }
+      }
+    },
+    "All itinerary share links have been stopped.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程の共有リンクをすべて停止しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有行程分享链接已停用。"
+          }
+        }
+      }
+    },
     "Allergies": {
       "localizations": {
         "ja": {
@@ -3920,6 +3952,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "动物"
+          }
+        }
+      }
+    },
+    "Anyone with the link can view the selected itinerary and places, including later changes. Expenses, chat, notes, confirmation codes and live locations are not shared. Your itinerary will sync to the server to keep the link updated.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを知っている人は、選択した行程と場所、その後の変更を閲覧できます。支出、チャット、メモ、予約確認番号、現在地は共有されません。リンクを最新に保つため、行程はサーバーに同期されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持有链接的人都能查看所选行程和地点，包括后续修改。不会分享账单、聊天、备注、预订确认码和实时位置。行程会同步到服务器，让链接内容保持更新。"
           }
         }
       }
@@ -7732,6 +7780,22 @@
         }
       }
     },
+    "Couldn't load the itinerary. Check your connection and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程を読み込めませんでした。接続を確認して再試行してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载行程，请检查网络后重试。"
+          }
+        }
+      }
+    },
     "Couldn't load this place. Try again or choose it on the map.": {
       "localizations": {
         "ja": {
@@ -8292,6 +8356,22 @@
         }
       }
     },
+    "Create Share Link": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有リンクを作成"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建分享链接"
+          }
+        }
+      }
+    },
     "Create Trip": {
       "localizations": {
         "ja": {
@@ -8512,6 +8592,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "达摩"
+          }
+        }
+      }
+    },
+    "Dashed lines show stop order": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破線は訪問順を示します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "虚线表示地点顺序"
           }
         }
       }
@@ -9652,6 +9748,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "酒水 %@ · 只算 2 人"
+          }
+        }
+      }
+    },
+    "Drive": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "車"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "驾车"
           }
         }
       }
@@ -13017,6 +13129,22 @@
         }
       }
     },
+    "Itinerary Overview": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅程の概要"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程概览"
+          }
+        }
+      }
+    },
     "Its receipt and place move with it": {
       "localizations": {
         "ja": {
@@ -14282,6 +14410,22 @@
         }
       }
     },
+    "Link created. Later itinerary changes will appear at the same link.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを作成しました。今後の行程の変更も同じリンクに反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接已创建，后续行程修改会显示在同一个链接中。"
+          }
+        }
+      }
+    },
     "Linked to this %@": {
       "localizations": {
         "ja": {
@@ -14454,6 +14598,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "加载中"
+          }
+        }
+      }
+    },
+    "Loading itinerary…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程を読み込み中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载行程…"
           }
         }
       }
@@ -16925,6 +17085,22 @@
         }
       }
     },
+    "No plans yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定はまだありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无行程安排"
+          }
+        }
+      }
+    },
     "No prompt was recorded for this request.": {
       "localizations": {
         "ja": {
@@ -18324,6 +18500,22 @@
         }
       }
     },
+    "Open in Maps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マップで開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在地图中打开"
+          }
+        }
+      }
+    },
     "Open now": {
       "localizations": {
         "ja": {
@@ -19697,6 +19889,22 @@
         }
       }
     },
+    "Please wait…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お待ちください…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请稍候…"
+          }
+        }
+      }
+    },
     "Point at the receipt. A long one can span up to %lld pages.": {
       "localizations": {
         "ja": {
@@ -19885,6 +20093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在场"
+          }
+        }
+      }
+    },
+    "Preview Shared Itinerary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有する行程をプレビュー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览分享内容"
           }
         }
       }
@@ -22320,6 +22544,38 @@
         }
       }
     },
+    "Route Map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルートマップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路线地图"
+          }
+        }
+      }
+    },
+    "Route unavailable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルートを取得できません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路线暂不可用"
+          }
+        }
+      }
+    },
     "Routes, cities and spending on one map; replay it or export GPX": {
       "localizations": {
         "ja": {
@@ -23449,6 +23705,38 @@
         }
       }
     },
+    "Share Day Route": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この日のルートを共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享单日路线"
+          }
+        }
+      }
+    },
+    "Share Itinerary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程を共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享行程"
+          }
+        }
+      }
+    },
     "Share Location Automatically": {
       "localizations": {
         "ja": {
@@ -23547,6 +23835,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁分摊"
+          }
+        }
+      }
+    },
+    "Shared Itinerary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有された行程"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享的行程"
           }
         }
       }
@@ -25059,6 +25363,22 @@
         }
       }
     },
+    "Stay": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滞在"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入住期间"
+          }
+        }
+      }
+    },
     "Stay %lld nights": {
       "localizations": {
         "en": {
@@ -25185,6 +25505,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止生成"
+          }
+        }
+      }
+    },
+    "Stop All Itinerary Shares": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程の共有をすべて停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止所有行程分享"
+          }
+        }
+      }
+    },
+    "Stop All Itinerary Shares?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程の共有をすべて停止しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止所有行程分享？"
+          }
+        }
+      }
+    },
+    "Stop Sharing": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有を停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止分享"
           }
         }
       }
@@ -25409,6 +25777,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅年付 · %@"
+          }
+        }
+      }
+    },
+    "Suggested: %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Suggested: %1$@ · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補：%@ · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议：%@ · %@"
           }
         }
       }
@@ -26805,6 +27195,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本次搜索没有返回符合条件的地点。"
+          }
+        }
+      }
+    },
+    "This share is unavailable.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この共有は停止されたか利用できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此分享已停用或不可用。"
           }
         }
       }
@@ -28779,6 +29185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看这笔"
+          }
+        }
+      }
+    },
+    "View Map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図を見る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看地图"
           }
         }
       }

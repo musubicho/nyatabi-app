@@ -15,6 +15,10 @@ final class ClipFlow {
 
     func start(url: URL?) {
         joining?.cancel()
+        if let url, let token = JourneyShareLink.token(from: url) {
+            navigation.setViewControllers([JourneyShareViewController(token: token, baseURL: ClipServices.relayBaseURL)], animated: false)
+            return
+        }
         ClipServices.startSync()
         if let url, let token = JoinLink.token(from: url) {
             if let ledger = ClipServices.ledgerId(forInvite: token).flatMap(Self.ledger) { return route(ledger) }

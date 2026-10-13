@@ -155,6 +155,7 @@ targets:
       - App/Sources/Shared/IconTile.swift
       - App/Sources/Shared/MusubiIcon.swift
       - App/Sources/Shared/MusubiMenuIcon.swift
+      - App/Sources/Shared/PlanStyle.swift
       - App/Sources/Shared/Spacing.swift
       - App/Sources/Shared/UIFont+Weight.swift
       - App/NotificationService/Shared/AvatarArtwork.swift

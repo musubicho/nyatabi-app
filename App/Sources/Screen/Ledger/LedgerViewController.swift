@@ -128,13 +128,19 @@ final class LedgerViewController: UIViewController {
         let invite = UIAction(title: String(localized: "Invite"), musubi: "person.badge.plus", attributes: isReadOnly ? .disabled : []) { [weak self] _ in
             self?.navigationController?.pushViewController(InviteViewController(ledger: ledger), animated: true)
         }
+        let shareJourney: UIAction? = ledger.isTrip && !DeveloperMode.isSandbox ? UIAction(
+            title: String(localized: "Share Itinerary"), musubi: "square.and.arrow.up",
+            attributes: (try? AppServices.store.isOwner(ledgerId: ledger.id)) == true ? [] : .disabled
+        ) { [weak self] _ in
+            self?.present(UINavigationController(rootViewController: JourneyShareManageController(ledger: ledger, date: nil)), animated: true)
+        } : nil
         let exportTrack = trail.map { _ in
             UIAction(title: String(localized: "Export Track"), subtitle: String(localized: "GPX, CSV, GeoJSON or KML"),
                      musubi: "point.bottomleft.forward.to.point.topright.scurvepath") { [weak self] _ in self?.openTrail(.export) }
         }
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
             UIAction(title: String(localized: "Export Excel Spreadsheet"), musubi: "square.and.arrow.up") { [weak self] _ in self?.exportLedger(to: .share) },
-        ] + [exportTrack].compactMap { $0 } + [
+        ] + [shareJourney, exportTrack].compactMap { $0 } + [
             UIAction(title: String(localized: "Save As…"), musubi: "folder") { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: String(localized: "Stats"), musubi: "chart.pie") { [weak self] _ in self?.openStats() },
         ] + (DeveloperMode.isSandbox ? [] : [invite]) + [
