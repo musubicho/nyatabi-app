@@ -116,6 +116,7 @@ final class PaywallTests: XCTestCase {
             if case .verified(let current) = result { unfinished.append(current.productID) }
         }
         XCTAssertFalse(unfinished.contains(BillingModel.localProductId), "StoreKit only; unfinished=\(unfinished), legacy queue=\(queued)")
+        XCTAssertTrue(unfinished.contains(BillingModel.largePackProductId), "Undelivered point packs must remain recoverable")
     }
 
     func testRefundRevokesTheCachedLocalBuyoutWithoutAnAccount() async throws {
