@@ -109,10 +109,10 @@ final class PaywallTests: XCTestCase {
     func testPointsNeededCoverTheHoldAndARefilledAllowance() throws {
         XCTAssertEqual(BillingStatus.pointsNeeded(photos: 0), 15)
         XCTAssertEqual(BillingStatus.pointsNeeded(photos: 2), 31)
-        let json = #"{"plan":"pro","subscribed":true,"lifetime":false,"resetsAt":1000,"appAccountToken":"00000000-0000-0000-0000-000000000001","points":{"available":10,"allowance":{"limit":1500,"used":1500,"remaining":0,"resetsAt":1000},"gifted":0,"purchased":10}}"#
+        let json = #"{"plan":"pro","subscribed":true,"lifetime":false,"resetsAt":1000,"appAccountToken":"00000000-0000-0000-0000-000000000001","points":{"available":10,"allowance":{"limit":600,"used":600,"remaining":0,"resetsAt":1000},"gifted":0,"purchased":10}}"#
         let status = try JSONDecoder().decode(BillingStatus.self, from: Data(json.utf8))
         XCTAssertEqual(status.availablePoints(at: Date(timeIntervalSince1970: 0)), 10)
-        XCTAssertEqual(status.availablePoints(at: Date(timeIntervalSince1970: 2)), 1510)
+        XCTAssertEqual(status.availablePoints(at: Date(timeIntervalSince1970: 2)), 610)
     }
 
     func testCatalogOpensEveryEntry() {

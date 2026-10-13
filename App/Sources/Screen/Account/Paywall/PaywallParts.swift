@@ -140,7 +140,7 @@ struct PaywallContextCard: View {
         case .pointsQuota(let subscribed, let resetsAt):
             guard subscribed, let resetsAt else {
                 return ("sparkles", String(localized: "Not enough AI points"),
-                        String(localized: "Buy points to keep using AI now, or subscribe for 1,500 points every month. Anything you saved stays, and you can still record by hand."))
+                        String(localized: "Buy points to keep using AI now, or subscribe for 600 points every month. Anything you saved stays, and you can still record by hand."))
             }
             return ("sparkles", String(localized: "This month's AI points are used up"),
                     String(localized: "They refill on \(resetsAt.formatted(.dateTime.month().day())). Buy points to keep using AI now."))

@@ -151,7 +151,7 @@ struct ProTicketView: View {
         ]
         case .pro: [
             Benefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
-            Benefit(symbol: "sparkles", title: String(localized: "1,500 AI points every month"), short: String(localized: "1,500 points a month"),
+            Benefit(symbol: "sparkles", title: String(localized: "600 AI points every month"), short: String(localized: "600 points a month"),
                     detail: String(localized: "Monthly and yearly plans. Chat, photo reading and nearby search share them")),
             Benefit(symbol: "point.bottomleft.forward.to.point.topright.scurvepath", title: String(localized: "Trip footprint"),
                     detail: String(localized: "Routes, cities and spending on one map; replay it or export GPX")),

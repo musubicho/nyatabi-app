@@ -109,14 +109,14 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
-          "displayPrice" : "5.00",
+          "displayPrice" : "3.00",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6818582350",
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Nyatabi Pro with 1,500 AI points every month, billed monthly",
+              "description" : "Nyatabi Pro with 600 AI points every month, billed monthly",
               "displayName" : "Monthly",
               "locale" : "en_US"
             }
@@ -131,14 +131,14 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
-          "displayPrice" : "50.00",
+          "displayPrice" : "30.00",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6818583985",
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Nyatabi Pro with 1,500 AI points every month, billed yearly",
+              "description" : "Nyatabi Pro with 600 AI points every month, billed yearly",
               "displayName" : "Yearly",
               "locale" : "en_US"
             }

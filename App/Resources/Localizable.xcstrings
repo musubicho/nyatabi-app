@@ -1138,18 +1138,18 @@
         }
       }
     },
-    "%@/month · 1,500 points every month": {
+    "%@/month · 600 points every month": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@/月 · 毎月 1,500 ポイント"
+            "value": "%@/月 · 毎月 600 ポイント"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@/月 · 每月 1,500 点"
+            "value": "%@/月 · 每月 600 点"
           }
         }
       }
@@ -2402,54 +2402,6 @@
         }
       }
     },
-    "1,500 AI points every month": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月 AI ポイント 1,500"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每月 1,500 AI 点数"
-          }
-        }
-      }
-    },
-    "1,500 points a month": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月 1,500 ポイント"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每月 1,500 点"
-          }
-        }
-      }
-    },
-    "1,500 points every month · cancel anytime": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月 1,500 ポイント · いつでも解約"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每月 1,500 点 · 随时取消"
-          }
-        }
-      }
-    },
     "12.4 km · %@": {
       "localizations": {
         "ja": {
@@ -2484,6 +2436,54 @@
     },
     "2026.10": {
       "shouldTranslate": false
+    },
+    "600 AI points every month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月 AI ポイント 600"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 600 AI 点数"
+          }
+        }
+      }
+    },
+    "600 points a month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月 600 ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 600 点"
+          }
+        }
+      }
+    },
+    "600 points every month · cancel anytime": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月 600 ポイント · いつでも解約"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 600 点 · 随时取消"
+          }
+        }
+      }
     },
     "A Month in Kyoto": {
       "localizations": {
@@ -5027,18 +5027,18 @@
         }
       }
     },
-    "Buy points to keep using AI now, or subscribe for 1,500 points every month. Anything you saved stays, and you can still record by hand.": {
+    "Buy points to keep using AI now, or subscribe for 600 points every month. Anything you saved stays, and you can still record by hand.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ポイントを購入すればすぐに AI を使い続けられます。サブスクリプションなら毎月 1,500 ポイント。保存した内容はそのままで、手入力での記録もできます。"
+            "value": "ポイントを購入すればすぐに AI を使い続けられます。サブスクリプションなら毎月 600 ポイント。保存した内容はそのままで、手入力での記録もできます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "现在购买点数即可继续使用 AI，或订阅每月获得 1,500 点。已保存的内容都在，也可以继续手动记账。"
+            "value": "现在购买点数即可继续使用 AI，或订阅每月获得 600 点。已保存的内容都在，也可以继续手动记账。"
           }
         }
       }

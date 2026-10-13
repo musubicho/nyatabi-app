@@ -65,10 +65,10 @@ extension ChoiceStub {
         case .yearly:
             let perMonth = product.map { ($0.price / 12).formatted($0.priceFormatStyle) } ?? "¥00.00"
             self.init(tag: "YEARLY", title: "Yearly", price: price, suffix: "/year",
-                      footnote: String(localized: "\(perMonth)/month · 1,500 points every month"), badge: "Best value", isSelected: isSelected)
+                      footnote: String(localized: "\(perMonth)/month · 600 points every month"), badge: "Best value", isSelected: isSelected)
         case .monthly:
             self.init(tag: "MONTHLY", title: "Monthly", price: price, suffix: "/month",
-                      footnote: String(localized: "1,500 points every month · cancel anytime"), isSelected: isSelected)
+                      footnote: String(localized: "600 points every month · cancel anytime"), isSelected: isSelected)
         case .lifetime:
             self.init(tag: "LIFETIME", title: "Lifetime", price: price, suffix: "once",
                       footnote: String(localized: "Pro features forever, with 15,000 points once. No monthly points."), isSelected: isSelected)
