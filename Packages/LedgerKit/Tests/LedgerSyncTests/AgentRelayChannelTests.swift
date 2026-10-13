@@ -12,7 +12,7 @@ private func assistant(_ text: String) -> [String: Any] { ["role": "assistant", 
 
 private func body(_ conversation: String, _ messages: [[String: Any]], kind: String = "turn", system: String = "system") throws -> Data {
     let prompt: [String: Any] = ["role": "system", "content": system, "toolsAdded": [["name": "t", "description": "d", "parameters": [String: Any]()]], "timestamp": 0]
-    try JSONSerialization.data(withJSONObject: [
+    return try JSONSerialization.data(withJSONObject: [
         "runId": "1", "conversationId": conversation, "turnId": "2", "timeZone": "UTC", "kind": kind, "maxTokens": 128,
         "context": ["messages": [prompt] + messages],
     ])
