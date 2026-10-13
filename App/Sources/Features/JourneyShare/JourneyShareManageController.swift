@@ -5,7 +5,8 @@ final class JourneyShareManageController: UIViewController {
     private let ledger: Ledger
     private let date: String?
     private let shareButton = UIButton(configuration: .prominentGlass())
-    private let stopButton = UIButton(configuration: .glass())
+    private let settingsButton = UIButton(configuration: .plain())
+    private let previewCard = UIButton(type: .custom)
     private let status = UILabel()
     private var working = false
 
@@ -13,51 +14,130 @@ final class JourneyShareManageController: UIViewController {
         self.ledger = ledger
         self.date = date
         super.init(nibName: nil, bundle: nil)
+        navigationItem.largeTitleDisplayMode = .never
         title = date == nil ? String(localized: "Share Itinerary") : String(localized: "Share Day Route")
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if let sheet = navigationController?.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+            sheet.animateChanges { sheet.selectedDetentIdentifier = .medium }
+        }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .pageBackground
-        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
-        let heading = UILabel()
-        heading.text = [ledger.name, date].compactMap { $0 }.joined(separator: " · ")
-        heading.font = .preferredFont(forTextStyle: .title2)
+        navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        configurePreview()
         let explanation = UILabel()
-        explanation.text = String(localized: "Anyone with the link can view the selected itinerary and places, including later changes. Expenses, chat, notes, confirmation codes and live locations are not shared. Your itinerary will sync to the server to keep the link updated.")
-        explanation.font = .preferredFont(forTextStyle: .body)
+        explanation.text = String(localized: "Anyone with the link can view your itinerary. No app needed.")
+            + "\n" + String(localized: "Expenses, chats and private notes stay private.")
+        explanation.font = .preferredFont(forTextStyle: .footnote)
+        explanation.textColor = .secondaryLabel
         status.font = .preferredFont(forTextStyle: .footnote)
         status.textColor = .secondaryLabel
-        for label in [heading, explanation, status] { label.numberOfLines = 0; label.adjustsFontForContentSizeCategory = true }
-        shareButton.configuration?.title = String(localized: "Create Share Link")
+        status.isHidden = true
+        for label in [explanation, status] { label.numberOfLines = 0; label.adjustsFontForContentSizeCategory = true }
+        shareButton.configuration?.title = String(localized: "Share Link")
+        shareButton.configuration?.image = MusubiIcon.glyph(for: "square.and.arrow.up", side: 18)
+        shareButton.configuration?.imagePadding = 8
+        shareButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 20)
         shareButton.accessibilityIdentifier = "create-journey-share"
         shareButton.addAction(UIAction { [weak self] _ in self?.create() }, for: .primaryActionTriggered)
-        stopButton.configuration?.title = String(localized: "Stop All Itinerary Shares")
-        stopButton.accessibilityIdentifier = "stop-journey-shares"
-        stopButton.addAction(UIAction { [weak self] _ in self?.confirmStop() }, for: .primaryActionTriggered)
-        let preview = UIButton(configuration: .glass())
-        preview.configuration?.title = String(localized: "Preview Shared Itinerary")
-        preview.addAction(UIAction { [weak self] _ in self?.preview() }, for: .primaryActionTriggered)
-        let stack = UIStackView(arrangedSubviews: [heading, explanation, preview, shareButton, stopButton, status])
+        settingsButton.configuration?.title = String(localized: "Sharing Settings")
+        settingsButton.configuration?.baseForegroundColor = .secondaryLabel
+        settingsButton.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .preferredFont(forTextStyle: .footnote)
+            return attributes
+        }
+        settingsButton.accessibilityIdentifier = "journey-sharing-settings"
+        settingsButton.addAction(UIAction { [weak self] _ in self?.settings() }, for: .primaryActionTriggered)
+        let stack = UIStackView(arrangedSubviews: [previewCard, explanation, shareButton, settingsButton, status])
         stack.axis = .vertical
-        stack.spacing = 20
+        stack.spacing = 16
+        stack.setCustomSpacing(8, after: shareButton)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
         scroll.addSubview(stack)
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scroll.topAnchor.constraint(equalTo: view.topAnchor), scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
-            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
-            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -24),
-            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20),
+            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
+            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40),
         ])
+        setContentScrollView(scroll, for: .top)
+    }
+
+    private func configurePreview() {
+        previewCard.backgroundColor = .cardBackground
+        previewCard.layer.cornerRadius = 16
+        previewCard.accessibilityIdentifier = "preview-journey-share"
+        previewCard.accessibilityTraits = .button
+        previewCard.addAction(UIAction { [weak self] _ in self?.preview() }, for: .primaryActionTriggered)
+        let icon = UIImageView(image: MusubiIcon.uiImage(for: "map"))
+        icon.contentMode = .scaleAspectFit
+        icon.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 36).isActive = true
+        let heading = UILabel()
+        heading.text = ledger.name
+        heading.font = .preferredFont(.subheadline, weight: .semibold)
+        heading.numberOfLines = 0
+        let subtitle = UILabel()
+        subtitle.text = date.map(JourneySharePageController.dateLabel)
+            ?? [ledger.startsOn, ledger.endsOn].compactMap { $0 }.map(JourneySharePageController.dateLabel).joined(separator: " – ")
+        subtitle.font = .preferredFont(forTextStyle: .caption1)
+        subtitle.textColor = .secondaryLabel
+        subtitle.numberOfLines = 0
+        let caption = UILabel()
+        caption.text = String(localized: "Preview") + " ›"
+        caption.font = .preferredFont(forTextStyle: .footnote)
+        caption.textColor = .tintColor
+        caption.setContentCompressionResistancePriority(.required, for: .horizontal)
+        caption.setContentHuggingPriority(.required, for: .horizontal)
+        for label in [heading, subtitle, caption] { label.adjustsFontForContentSizeCategory = true }
+        let text = UIStackView(arrangedSubviews: [heading, subtitle])
+        text.axis = .vertical
+        text.spacing = 4
+        let row = UIStackView(arrangedSubviews: [icon, text, caption])
+        row.alignment = .center
+        row.spacing = 12
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        previewCard.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: previewCard.topAnchor, constant: 16),
+            row.bottomAnchor.constraint(equalTo: previewCard.bottomAnchor, constant: -16),
+            row.leadingAnchor.constraint(equalTo: previewCard.leadingAnchor, constant: 16),
+            row.trailingAnchor.constraint(equalTo: previewCard.trailingAnchor, constant: -16),
+        ])
+        previewCard.isAccessibilityElement = true
+        previewCard.accessibilityLabel = [heading.text, subtitle.text, caption.text].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private func settings() {
+        let sheet = UIAlertController(title: String(localized: "Sharing Settings"),
+                                      message: String(localized: "Anyone with the link can view the selected itinerary and places, including later changes. Expenses, chat, notes, confirmation codes and live locations are not shared. Your itinerary will sync to the server to keep the link updated."), preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: String(localized: "Stop All Itinerary Shares"), style: .destructive) { [weak self] _ in self?.confirmStop() })
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        sheet.popoverPresentationController?.sourceView = settingsButton
+        present(sheet, animated: true)
+    }
+
+    private func showStatus(_ text: String) {
+        status.text = text
+        status.isHidden = false
     }
 
     private func preview() {
@@ -70,7 +150,15 @@ final class JourneyShareManageController: UIViewController {
         let places = model.places.values.map { JourneyShare.Stop(id: $0.id, name: $0.name, address: $0.address, latitude: $0.latitude, longitude: $0.longitude) }
         let share = JourneyShare(name: ledger.name, timeZone: ledger.timeZone ?? "UTC", startsOn: ledger.startsOn, endsOn: ledger.endsOn,
                                  date: date, plans: plans, places: places)
-        navigationController?.pushViewController(JourneyShareViewController(preview: share), animated: true)
+        let preview = JourneyShareViewController(preview: share)
+        preview.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak preview] _ in
+            preview?.dismiss(animated: true)
+        })
+        preview.navigationItem.rightBarButtonItem?.accessibilityIdentifier = "close-journey-preview"
+        let navigation = UINavigationController(rootViewController: preview)
+        navigation.sheetPresentationController?.detents = [.large()]
+        navigation.sheetPresentationController?.prefersGrabberVisible = true
+        present(navigation, animated: true)
     }
 
     private func create() {
@@ -85,8 +173,8 @@ final class JourneyShareManageController: UIViewController {
                 let activity = UIActivityViewController(activityItems: [JourneyShareLink.url(token: token)], applicationActivities: nil)
                 activity.popoverPresentationController?.sourceView = shareButton
                 present(activity, animated: true)
-                status.text = String(localized: "Link created. Later itinerary changes will appear at the same link.")
-            } catch { status.text = AppServices.syncMessage(for: error) }
+                showStatus(String(localized: "Link created. Later itinerary changes will appear at the same link."))
+            } catch { showStatus(AppServices.syncMessage(for: error)) }
         }
     }
 
@@ -105,17 +193,19 @@ final class JourneyShareManageController: UIViewController {
             defer { setWorking(false) }
             do {
                 try await AppServices.relay.revokeJourneyShares(ledgerId: ledger.id)
-                status.text = String(localized: "All itinerary share links have been stopped.")
-            } catch { status.text = AppServices.syncMessage(for: error) }
+                showStatus(String(localized: "All itinerary share links have been stopped."))
+            } catch { showStatus(AppServices.syncMessage(for: error)) }
         }
     }
 
     private func setWorking(_ value: Bool) {
         working = value
         shareButton.isEnabled = !value
-        stopButton.isEnabled = !value
+        settingsButton.isEnabled = !value
+        previewCard.isEnabled = !value
+        shareButton.configuration?.showsActivityIndicator = value
         isModalInPresentation = value
-        navigationItem.leftBarButtonItem?.isEnabled = !value
-        if value { status.text = String(localized: "Please wait…") }
+        navigationItem.rightBarButtonItem?.isEnabled = !value
+        if value { status.isHidden = true }
     }
 }

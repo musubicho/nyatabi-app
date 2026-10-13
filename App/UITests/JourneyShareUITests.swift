@@ -6,6 +6,35 @@ final class JourneyShareUITests: XCTestCase {
     private let token = String(repeating: "a", count: 43)
 
     @MainActor
+    func testCompactSharingSheet() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-seed", "-debug-open", "open-journey-share", "-debug-hold-sync",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let share = app.buttons["create-journey-share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 15))
+        XCTAssertTrue(share.isHittable)
+        XCTAssertFalse(app.buttons["停止所有行程分享"].exists)
+        keep(app, "compact-sharing-sheet")
+        app.buttons["journey-sharing-settings"].tap()
+        XCTAssertTrue(app.buttons["停止所有行程分享"].waitForExistence(timeout: 5))
+        app.buttons["停止所有行程分享"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.buttons["取消"].tap()
+        let preview = app.buttons["preview-journey-share"]
+        let originalPosition = preview.frame.minY
+        for x in [0.9, 0.5] {
+            preview.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["shared-journey-tab-overview"].waitForExistence(timeout: 5))
+            keep(app, "opened-sharing-preview")
+            app.buttons["close-journey-preview"].tap()
+            XCTAssertTrue(preview.waitForExistence(timeout: 5))
+            XCTAssertTrue(share.isHittable)
+            XCTAssertEqual(preview.frame.minY, originalPosition, accuracy: 2)
+        }
+    }
+
+    @MainActor
     func testClipBrowsesWithoutJoiningAndClearsRevokedContent() throws {
         let relay = try JourneyShareRelay()
         defer { relay.stop() }

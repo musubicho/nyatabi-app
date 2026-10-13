@@ -3972,6 +3972,22 @@
         }
       }
     },
+    "Anyone with the link can view your itinerary. No app needed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクから旅程を閲覧できます。アプリのインストールは不要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方可通过链接查看行程，无需安装 App。"
+          }
+        }
+      }
+    },
     "Apartment": {
       "localizations": {
         "ja": {
@@ -8356,22 +8372,6 @@
         }
       }
     },
-    "Create Share Link": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共有リンクを作成"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创建分享链接"
-          }
-        }
-      }
-    },
     "Create Trip": {
       "localizations": {
         "ja": {
@@ -10762,6 +10762,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这项行程的消费"
+          }
+        }
+      }
+    },
+    "Expenses, chats and private notes stay private.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出、チャット、個人メモは共有されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账目、聊天及私人备注不会分享。"
           }
         }
       }
@@ -19889,22 +19905,6 @@
         }
       }
     },
-    "Please wait…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お待ちください…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请稍候…"
-          }
-        }
-      }
-    },
     "Point at the receipt. A long one can span up to %lld pages.": {
       "localizations": {
         "ja": {
@@ -20097,18 +20097,18 @@
         }
       }
     },
-    "Preview Shared Itinerary": {
+    "Preview": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "共有する行程をプレビュー"
+            "value": "プレビュー"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "预览分享内容"
+            "value": "预览"
           }
         }
       }
@@ -23737,6 +23737,22 @@
         }
       }
     },
+    "Share Link": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享链接"
+          }
+        }
+      }
+    },
     "Share Location Automatically": {
       "localizations": {
         "ja": {
@@ -23985,6 +24001,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享…"
+          }
+        }
+      }
+    },
+    "Sharing Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享设置"
           }
         }
       }

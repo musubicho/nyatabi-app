@@ -65,6 +65,10 @@ final class DebugViewController: UIHostingController<DebugView> {
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
         if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
+        if id == "open-journey-share", let fixtures = DebugFixtures.load(store: AppServices.store) {
+            present(UINavigationController(rootViewController: JourneyShareManageController(ledger: fixtures.ledger, date: nil)), animated: false)
+            return
+        }
         guard let controller = makeController(id) else { return }
         if id == "open-detail-receipt" {
             present(UINavigationController(rootViewController: controller), animated: false)
