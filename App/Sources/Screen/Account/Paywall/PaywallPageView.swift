@@ -170,7 +170,7 @@ struct PaywallPageView: View {
         case .monthly:
             return String(localized: "\(price) per month, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.")
         case .lifetime:
-            return String(localized: "\(price) once. Unlocks Pro features for good and adds 1,500 AI points one time; it doesn't refill monthly points or cancel an existing subscription.")
+            return String(localized: "\(price) once. Unlocks Pro features for good and adds 15,000 AI points one time; it doesn't refill monthly points or cancel an existing subscription.")
         }
     }
 }

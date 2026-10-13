@@ -432,18 +432,18 @@
         }
       }
     },
-    "%@ once. Unlocks Pro features for good and adds 1,500 AI points one time; it doesn't refill monthly points or cancel an existing subscription.": {
+    "%@ once. Unlocks Pro features for good and adds 15,000 AI points one time; it doesn't refill monthly points or cancel an existing subscription.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@、1回きりの購入です。Pro 機能をずっと使えるようになり、AI ポイント 1,500 が1回だけ追加されます。毎月のポイント補充はなく、既存のサブスクリプションも解約されません。"
+            "value": "%@、1回きりの購入です。Pro 機能をずっと使えるようになり、AI ポイント 15,000 が1回だけ追加されます。毎月のポイント補充はなく、既存のサブスクリプションも解約されません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@，一次性购买。永久解锁 Pro 功能，并一次性加入 1,500 AI 点数；不会每月补充点数，也不会取消已有订阅。"
+            "value": "%@，一次性购买。永久解锁 Pro 功能，并一次性加入 15,000 AI 点数；不会每月补充点数，也不会取消已有订阅。"
           }
         }
       }
@@ -20136,18 +20136,18 @@
         }
       }
     },
-    "Pro features forever, with 1,500 points once. No monthly points.": {
+    "Pro features forever, with 15,000 points once. No monthly points.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro 機能をずっと利用でき、1,500 ポイントが1回付属。毎月のポイントはありません。"
+            "value": "Pro 機能をずっと利用でき、15,000 ポイントが1回付属。毎月のポイントはありません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "永久解锁 Pro 功能，一次性附赠 1,500 点。不含每月点数。"
+            "value": "永久解锁 Pro 功能，一次性附赠 15,000 点。不含每月点数。"
           }
         }
       }

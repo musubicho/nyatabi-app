@@ -71,7 +71,7 @@ extension ChoiceStub {
                       footnote: String(localized: "1,500 points every month · cancel anytime"), isSelected: isSelected)
         case .lifetime:
             self.init(tag: "LIFETIME", title: "Lifetime", price: price, suffix: "once",
-                      footnote: String(localized: "Pro features forever, with 1,500 points once. No monthly points."), isSelected: isSelected)
+                      footnote: String(localized: "Pro features forever, with 15,000 points once. No monthly points."), isSelected: isSelected)
         }
     }
 

@@ -3,12 +3,12 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "119.00",
+      "displayPrice" : "99.00",
       "familyShareable" : false,
       "internalID" : "6822210877",
       "localizations" : [
         {
-          "description" : "Pro features forever, with 1,500 AI points once",
+          "description" : "Pro features forever, with 15,000 AI points once",
           "displayName" : "Nyatabi Pro Lifetime",
           "locale" : "en_US"
         }
