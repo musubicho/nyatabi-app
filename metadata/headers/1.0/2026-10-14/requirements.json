@@ -1,0 +1,38 @@
+{
+  "placement": "product-page-header",
+  "targetSize": [
+    5244,
+    2950
+  ],
+  "aspect": "16:9",
+  "alpha": false,
+  "locales": [
+    "en-US",
+    "zh-Hans",
+    "ja"
+  ],
+  "text": "none",
+  "references": [
+    "nyatabi-org-profile/profile/banner-nyatabi.png",
+    "App/Resources/LedgerCat.icon/Assets/musubi-cat.png"
+  ],
+  "method": "built-in imagegen",
+  "specification": "https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/",
+  "status": "uploaded-prepare-for-submission",
+  "source": "~/.codex/generated_images/01a1349e-16c5-7221-b2ef-b57500fb9834/exec-c6d0e3d8-ce31-4937-8b69-2a6af9723f6b.png",
+  "export": "nyatabi-app-store-header-5244x2950.png",
+  "sha256": "f6946acbbab2ef8e05e4f5c5db3c1e5604428dfef63c12da4a634a2fffcef348",
+  "alternateExport": {
+    "file": "nyatabi-app-store-header-3840x1646.jpg",
+    "size": [
+      3840,
+      1646
+    ],
+    "sha256": "3e6ab703eac22d74fb029a529f1dffce27c4ab0de470760f0eded3f09719a331",
+    "ascResult": "rejected: File dimensions are invalid"
+  },
+  "adaptationPrompt": "prompt-universal.txt",
+  "ascAssetId": "a6800019-64b2-88d2-803b-91c0f415c681",
+  "assignedToVersion": false,
+  "submitted": false
+}
