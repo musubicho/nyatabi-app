@@ -3,22 +3,37 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "99.00",
+      "displayPrice" : "14.99",
+      "familyShareable" : false,
+      "internalID" : "6822432957",
+      "localizations" : [
+        {
+          "description" : "Local Pro features forever; no AI points or extra online quotas",
+          "displayName" : "App Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "dev.innei.musubicho.pro.local",
+      "referenceName" : "App Lifetime",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "59.99",
       "familyShareable" : false,
       "internalID" : "6822210877",
       "localizations" : [
         {
-          "description" : "Pro features forever, with 15,000 AI points once",
-          "displayName" : "Nyatabi Pro Lifetime",
+          "description" : "Local Pro features forever, plus 10,000 AI points once",
+          "displayName" : "App + AI Bundle",
           "locale" : "en_US"
         }
       ],
       "productID" : "dev.innei.musubicho.pro.lifetime",
-      "referenceName" : "Nyatabi Pro Lifetime",
+      "referenceName" : "App + AI Bundle",
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
+      "displayPrice" : "2.99",
       "familyShareable" : false,
       "internalID" : "6822210900",
       "localizations" : [
@@ -33,7 +48,7 @@
       "type" : "Consumable"
     },
     {
-      "displayPrice" : "4.99",
+      "displayPrice" : "7.99",
       "familyShareable" : false,
       "internalID" : "6822211039",
       "localizations" : [

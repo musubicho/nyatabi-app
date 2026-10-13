@@ -15,9 +15,18 @@ final class PaywallTests: XCTestCase {
         session.clearTransactions()
     }
 
+    override func tearDown() async throws {
+        for await result in Transaction.unfinished {
+            if case .verified(let transaction) = result { await transaction.finish() }
+        }
+        session.clearTransactions()
+    }
+
     private func loaded() async -> BillingModel {
+        try? await AppStore.sync()
         let model = BillingModel()
         await model.loadProducts()
+        await model.refreshAppOwnership()
         return model
     }
 
@@ -49,6 +58,89 @@ final class PaywallTests: XCTestCase {
         var unfinished = 0
         for await _ in Transaction.unfinished { unfinished += 1 }
         XCTAssertEqual(unfinished, 1)
+    }
+
+    func testLocalBuyoutWorksWithoutRelayAndSurvivesSignOutAndRelaunch() async throws {
+        let model = await loaded()
+        let pendingPoints = await model.purchase(try XCTUnwrap(model.products[BillingModel.largePackProductId]), token: UUID())
+        XCTAssertEqual(pendingPoints, .paidNotRecorded)
+        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.localProductId]))
+        XCTAssertEqual(outcome, .purchased(skipped: false))
+        XCTAssertTrue(model.ownsApp)
+        XCTAssertTrue(model.isPro)
+        XCTAssertFalse(model.hasCloudPro)
+        try model.signedOut()
+        XCTAssertTrue(model.isPro)
+        let relaunched = BillingModel()
+        XCTAssertTrue(relaunched.isPro)
+        // StoreKitTest keeps a stale unfinished snapshot until it synchronizes after finish().
+        try await AppStore.sync()
+        let deadline = ContinuousClock.now + .seconds(2)
+        var unfinished: [String] = []
+        repeat {
+            unfinished = []
+            for await result in Transaction.unfinished {
+                if case .verified(let transaction) = result, transaction.productID == BillingModel.localProductId {
+                    unfinished.append("id=\(transaction.id), original=\(transaction.originalID), revoked=\(transaction.revocationDate != nil)")
+                }
+            }
+            if unfinished.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(20))
+        } while ContinuousClock.now < deadline
+        XCTAssertTrue(unfinished.isEmpty, "Local purchases must finish; unfinished=\(unfinished)")
+    }
+
+    func testAIBundleUnlocksLocalFeaturesWhileItsGiftWaitsForTheRelay() async throws {
+        let model = await loaded()
+        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.lifetimeProductId]), token: UUID())
+        XCTAssertEqual(outcome, .paidNotRecorded)
+        XCTAssertTrue(model.isPro)
+        XCTAssertFalse(model.hasCloudPro)
+        var unfinished = 0
+        for await _ in Transaction.unfinished { unfinished += 1 }
+        XCTAssertEqual(unfinished, 1)
+    }
+
+    func testStoreKitCanFinishAnAccountlessPurchaseWithAnUnfinishedPointPack() async throws {
+        let products = try await Product.products(for: [BillingModel.largePackProductId, BillingModel.localProductId])
+        let points = try XCTUnwrap(products.first { $0.id == BillingModel.largePackProductId })
+        let local = try XCTUnwrap(products.first { $0.id == BillingModel.localProductId })
+        _ = try await points.purchase(options: [.appAccountToken(UUID())])
+        let result = try await local.purchase()
+        guard case .success(.verified(let transaction)) = result else { return XCTFail("No verified local transaction") }
+        await transaction.finish()
+        try await AppStore.sync()
+        let queued = SKPaymentQueue.default().transactions.map { $0.payment.productIdentifier }
+        var unfinished: [String] = []
+        for await result in Transaction.unfinished {
+            if case .verified(let current) = result { unfinished.append(current.productID) }
+        }
+        XCTAssertFalse(unfinished.contains(BillingModel.localProductId), "StoreKit only; unfinished=\(unfinished), legacy queue=\(queued)")
+    }
+
+    func testRefundRevokesTheCachedLocalBuyoutWithoutAnAccount() async throws {
+        let model = await loaded()
+        let transaction = try await session.buyProduct(identifier: BillingModel.localProductId)
+        await model.refreshAppOwnership()
+        XCTAssertTrue(model.isPro)
+        await transaction.finish()
+        let refunded = expectation(description: "verified StoreKit refund update")
+        let updates = Task {
+            for await result in Transaction.updates {
+                if case .verified(let current) = result, current.productID == BillingModel.localProductId, current.revocationDate != nil {
+                    await model.record(result)
+                    refunded.fulfill()
+                    break
+                }
+            }
+        }
+        defer { updates.cancel() }
+        await Task.yield()
+        try session.refundTransaction(identifier: UInt(transaction.id))
+        await fulfillment(of: [refunded], timeout: 5)
+        XCTAssertFalse(model.ownsApp)
+        XCTAssertFalse(model.isPro)
+        XCTAssertFalse(BillingModel().isPro)
     }
 
     func testLegalLinksFollowTheAppLanguage() {
@@ -100,8 +192,8 @@ final class PaywallTests: XCTestCase {
     }
 
     func testProPageOffersOnlyWhatTheAccountLacks() {
-        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: false), [.yearly, .monthly, .lifetime])
-        XCTAssertEqual(ProPlan.offered(subscribed: true, lifetime: false), [.lifetime])
+        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: false), [.yearly, .monthly, .local, .lifetime])
+        XCTAssertEqual(ProPlan.offered(subscribed: true, lifetime: false), [.local, .lifetime])
         XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: true), [.yearly, .monthly])
         XCTAssertEqual(ProPlan.offered(subscribed: true, lifetime: true), [])
     }
@@ -113,6 +205,13 @@ final class PaywallTests: XCTestCase {
         let status = try JSONDecoder().decode(BillingStatus.self, from: Data(json.utf8))
         XCTAssertEqual(status.availablePoints(at: Date(timeIntervalSince1970: 0)), 10)
         XCTAssertEqual(status.availablePoints(at: Date(timeIntervalSince1970: 2)), 610)
+    }
+
+    func testExpiredSubscriptionCannotBorrowLifetimeAccessForOnlineServices() throws {
+        let json = #"{"plan":"pro","subscribed":true,"lifetime":true,"proExpiresAt":1000,"resetsAt":1000,"appAccountToken":"00000000-0000-0000-0000-000000000001","points":{"available":100,"allowance":null,"gifted":100,"purchased":0}}"#
+        let status = try JSONDecoder().decode(BillingStatus.self, from: Data(json.utf8))
+        XCTAssertTrue(status.hasPro)
+        XCTAssertFalse(status.hasSubscription)
     }
 
     func testCatalogOpensEveryEntry() {

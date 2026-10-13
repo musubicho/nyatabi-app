@@ -12,9 +12,11 @@ final class BillingModel {
     nonisolated static let yearlyProductId = "dev.innei.musubicho.pro.yearly"
     nonisolated static let productIds = [monthlyProductId, yearlyProductId]
     nonisolated static let lifetimeProductId = "dev.innei.musubicho.pro.lifetime"
+    nonisolated static let localProductId = "dev.innei.musubicho.pro.local"
+    nonisolated static let appProductIds = [localProductId, lifetimeProductId]
     nonisolated static let smallPackProductId = "dev.innei.musubicho.points.500"
     nonisolated static let largePackProductId = "dev.innei.musubicho.points.1500"
-    nonisolated static let allProductIds = [monthlyProductId, yearlyProductId, lifetimeProductId, smallPackProductId, largePackProductId]
+    nonisolated static let allProductIds = [monthlyProductId, yearlyProductId, localProductId, lifetimeProductId, smallPackProductId, largePackProductId]
 
     enum PurchaseOutcome: Equatable { case purchased(skipped: Bool), paidNotRecorded, pending, cancelled, failed(String) }
 
@@ -23,6 +25,10 @@ final class BillingModel {
     private(set) var purchasing = false
 
     private static let cacheKey = "billing.status"
+    private static let appOwnershipKey = "billing.appProducts"
+    private(set) var ownedAppProducts = (UserDefaults.standard.dictionary(forKey: appOwnershipKey) as? [String: UInt64] ?? [:])
+        .filter { appProductIds.contains($0.key) }
+    var ownsApp: Bool { !ownedAppProducts.isEmpty }
     private(set) var status: BillingStatus? = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? JSONDecoder().decode(BillingStatus.self, from: $0) }
     var message: String?
     var refreshing: Bool { refreshTask != nil }
@@ -31,29 +37,35 @@ final class BillingModel {
     private var updates: Task<Void, Never>?
     private var refreshTask: (session: String, task: Task<Void, Never>)?
 
+    isolated deinit { updates?.cancel() }
+
     var isPro: Bool {
         if DeveloperMode.isSandbox { return true }
-        return session != nil && status?.hasPro == true && ((try? AppServices.store.hasProAccess()) ?? false)
+        return (ownsApp || hasSubscription)
+            && ((try? AppServices.store.hasProAccess()) ?? false)
     }
 
+    var hasSubscription: Bool { session != nil && status?.hasSubscription == true }
+    var hasCloudPro: Bool { DeveloperMode.isSandbox || hasSubscription }
+
     func stillWanted(_ productId: String) -> Bool {
-        Self.stillWanted(productId, subscribed: status?.subscribed == true, lifetime: status?.lifetime == true)
+        Self.stillWanted(productId, subscribed: hasSubscription, lifetime: ownsApp)
     }
 
     nonisolated static func stillWanted(_ productId: String, subscribed: Bool, lifetime: Bool) -> Bool {
         switch productId {
-        case lifetimeProductId: !lifetime
+        case localProductId, lifetimeProductId: !lifetime
         case let id where productIds.contains(id): !subscribed
         default: true
         }
     }
 
     func reapplyAccess() throws {
-        try AppServices.store.setBillingAccess(proExpiresAt: session == nil ? nil : status?.proExpiresAt, lifetime: session != nil && status?.lifetime == true)
+        try AppServices.store.setBillingAccess(proExpiresAt: session == nil ? nil : status?.proExpiresAt, lifetime: ownsApp)
     }
 
     private func remember(_ status: BillingStatus) throws {
-        try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt, lifetime: status.lifetime)
+        try AppServices.store.setBillingAccess(proExpiresAt: status.proExpiresAt, lifetime: ownsApp)
         UserDefaults.standard.set(try JSONEncoder().encode(status), forKey: Self.cacheKey)
         self.status = status
         lastUpdated = Date()
@@ -63,7 +75,7 @@ final class BillingModel {
     }
 
     func signedOut() throws {
-        if !DeveloperMode.isSandbox { try AppServices.store.setBillingAccess(proExpiresAt: nil) }
+        if !DeveloperMode.isSandbox { try AppServices.store.setBillingAccess(proExpiresAt: nil, lifetime: ownsApp) }
         status = nil
         lastUpdated = nil
         refreshFailed = false
@@ -80,12 +92,37 @@ final class BillingModel {
         guard updates == nil else { return }
         if !DeveloperMode.isSandbox { try? reapplyAccess() }
         updates = Task { [weak self] in
+            await self?.refreshAppOwnership()
             for await result in Transaction.updates { await self?.record(result) }
         }
     }
 
+    func refreshAppOwnership() async {
+        var owned: [String: UInt64] = [:]
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result, Self.appProductIds.contains(transaction.productID), transaction.revocationDate == nil {
+                owned[transaction.productID] = transaction.originalID
+            }
+        }
+        rememberAppOwnership(owned)
+    }
+
+    private func rememberAppOwnership(_ owned: [String: UInt64]) {
+        ownedAppProducts = owned
+        UserDefaults.standard.set(owned, forKey: Self.appOwnershipKey)
+        if !DeveloperMode.isSandbox { try? reapplyAccess() }
+    }
+
+    private func rememberAppPurchase(_ transaction: Transaction) {
+        var owned = ownedAppProducts
+        if transaction.revocationDate == nil { owned[transaction.productID] = transaction.originalID }
+        else if owned[transaction.productID] == transaction.originalID { owned.removeValue(forKey: transaction.productID) }
+        rememberAppOwnership(owned)
+    }
+
     func refresh() async {
         guard !DeveloperMode.isSandbox else { return }
+        await refreshAppOwnership()
         guard let session else { return status = nil }
         if let pending = refreshTask, pending.session == session { await pending.task.value; return }
         let task = Task { await refreshStatus(session: session) }
@@ -107,10 +144,19 @@ final class BillingModel {
             message = NetworkFailure.message(error)
         }
         for await result in Transaction.unfinished { await record(result) }
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result, Self.appProductIds.contains(transaction.productID) { await record(result) }
+        }
     }
 
     @discardableResult
     func record(_ result: VerificationResult<Transaction>) async -> BillingTransactionResult? {
+        var localOnly = false
+        if case .verified(let transaction) = result, Self.appProductIds.contains(transaction.productID) {
+            rememberAppPurchase(transaction)
+            localOnly = transaction.productID == Self.localProductId
+            if localOnly { await transaction.finish() }
+        }
         guard !DeveloperMode.isSandbox, let session else { return nil }
         do {
             let current = try await AppServices.relay.recordTransaction(sessionToken: session, signedTransaction: result.jwsRepresentation)
@@ -119,9 +165,9 @@ final class BillingModel {
             if case .verified(let transaction) = result { await transaction.finish() }
             return current
         } catch RelayError.rejected(409, _) {
-            message = String(localized: "This purchase already belongs to another Nyatabi account.")
+            if !localOnly { message = String(localized: "This purchase already belongs to another Nyatabi account.") }
         } catch {
-            message = NetworkFailure.message(error)
+            if !localOnly { message = NetworkFailure.message(error) }
         }
         return nil
     }
@@ -149,6 +195,7 @@ final class BillingModel {
         guard !purchasing else { return .cancelled }
         purchasing = true
         defer { purchasing = false }
+        if product.id == Self.localProductId { return await perform(product, token: status?.appAccountToken) }
         if status == nil { await refresh() }
         guard let token = status?.appAccountToken else { return .failed(message ?? String(localized: "Couldn't reach Nyatabi. Try again in a moment.")) }
         return await perform(product, token: token)
@@ -161,15 +208,21 @@ final class BillingModel {
         return await perform(product, token: token)
     }
 
-    private func perform(_ product: Product, token: UUID) async -> PurchaseOutcome {
+    private func perform(_ product: Product, token: UUID?) async -> PurchaseOutcome {
         let trace = NetworkDiagnostics.Request("storekit.purchase")
         await NetworkDiagnostics.shared.record(trace, phase: "started")
         do {
-            let result = try await product.purchase(options: [.appAccountToken(token)])
+            let options: Set<Product.PurchaseOption> = token.map { [.appAccountToken($0)] } ?? []
+            let result = try await product.purchase(options: options)
             await NetworkDiagnostics.shared.record(trace, phase: "completed")
             switch result {
             case .success(let result):
-                guard case .verified = result else { return .failed(String(localized: "Apple couldn't verify this purchase.")) }
+                guard case .verified(let transaction) = result else { return .failed(String(localized: "Apple couldn't verify this purchase.")) }
+                if product.id == Self.localProductId {
+                    rememberAppPurchase(transaction)
+                    await transaction.finish()
+                    return .purchased(skipped: false)
+                }
                 guard let recorded = await record(result) else { return .paidNotRecorded }
                 return .purchased(skipped: recorded.sandboxPurchaseSkipped)
             case .pending:
@@ -187,6 +240,7 @@ final class BillingModel {
 
     func restore() async {
         do { try await NetworkDiagnostics.measure("storekit.restore") { try await AppStore.sync() } } catch { return message = NetworkFailure.message(error) }
+        await refreshAppOwnership()
         var failure: String?
         for await result in Transaction.all {
             if await record(result) == nil { failure = message }
@@ -197,6 +251,7 @@ final class BillingModel {
 }
 
 extension BillingStatus {
+    var hasSubscription: Bool { (proExpiresAt ?? .distantPast) > Date() }
     static func pointsNeeded(photos: Int) -> Int { 15 + 8 * photos }
 
     func availablePoints(at now: Date = Date()) -> Int {

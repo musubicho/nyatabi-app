@@ -19,9 +19,11 @@ struct AIAssistantSection: View {
         case nil where DeveloperMode.isSandbox:
             EmptyView()
         case nil:
+            BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsCloudUsage: false,
+                           onShowMemory: onShowMemory, onShowUsage: onShowUsage)
             Section("AI Assistant") {
                 Button(action: onLogin) {
-                    TileRow(Brand.cloud, subtitle: String(localized: "Sign in to use · free quota every month"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                    TileRow(Brand.cloud, subtitle: String(localized: "Sign in for AI and cloud sync"), symbol: "sparkles", color: .accentColor, chevron: true) {
                         Text("Sign In")
                     }
                 }

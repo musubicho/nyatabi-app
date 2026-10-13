@@ -30,8 +30,11 @@ struct PaywallPageView: View {
     private var productsFailed: Bool { model.productsFailed }
     private var products: [String: Product] { model.products }
     #endif
-    private var lifetime: Bool { model.status?.lifetime ?? false }
-    private var offered: [ProPlan] { ProPlan.offered(subscribed: model.status?.subscribed ?? false, lifetime: lifetime) }
+    private var lifetime: Bool { model.ownsApp }
+    private var offered: [ProPlan] {
+        ProPlan.offered(subscribed: model.hasSubscription, lifetime: lifetime)
+            .filter { context != .placeSearch || $0 == .monthly || $0 == .yearly }
+    }
     private var chosenPlan: ProPlan { offered.contains(plan) ? plan : offered.first ?? plan }
 
     var body: some View {
@@ -43,7 +46,7 @@ struct PaywallPageView: View {
                 }
                 if page == .pro {
                     if isPro {
-                        ActiveProStub(expiresAt: model.status?.proExpiresAt, lifetime: lifetime, subscribed: model.status?.subscribed ?? false) {
+                        ActiveProStub(expiresAt: model.status?.proExpiresAt, lifetime: lifetime, subscribed: model.hasSubscription) {
                             managesSubscription = true
                         }
                         .padding(.top, Spacing.m)
@@ -98,6 +101,7 @@ struct PaywallPageView: View {
                     choice(.monthly)
                 }
             }
+            if offered.contains(.local) { choice(.local) }
             if offered.contains(.lifetime) { choice(.lifetime) }
         }
         .buttonStyle(.plain)
@@ -147,8 +151,10 @@ struct PaywallPageView: View {
     }
 
     private var buttonTitle: String {
-        let subscribing = page == .pro && chosenPlan != .lifetime
-        if !isSignedIn { return subscribing ? String(localized: "Sign In and Subscribe") : String(localized: "Sign In and Buy") }
+        let subscribing = page == .pro && (chosenPlan == .monthly || chosenPlan == .yearly)
+        if !isSignedIn && product?.id != BillingModel.localProductId {
+            return subscribing ? String(localized: "Sign In and Subscribe") : String(localized: "Sign In and Buy")
+        }
         let price = product?.displayPrice
         switch (page, chosenPlan, price) {
         case (.points, _, let price?): return String(localized: "Buy \(pack.points) Points · \(price)")
@@ -157,8 +163,10 @@ struct PaywallPageView: View {
         case (.pro, .yearly, nil): return String(localized: "Subscribe Yearly")
         case (.pro, .monthly, let price?): return String(localized: "Subscribe Monthly · \(price)")
         case (.pro, .monthly, nil): return String(localized: "Subscribe Monthly")
-        case (.pro, .lifetime, let price?): return String(localized: "Buy Lifetime · \(price)")
-        case (.pro, .lifetime, nil): return String(localized: "Buy Lifetime")
+        case (.pro, .local, let price?): return String(localized: "Buy App Lifetime · \(price)")
+        case (.pro, .local, nil): return String(localized: "Buy App Lifetime")
+        case (.pro, .lifetime, let price?): return String(localized: "Buy App + AI Bundle · \(price)")
+        case (.pro, .lifetime, nil): return String(localized: "Buy App + AI Bundle")
         }
     }
 
@@ -169,8 +177,10 @@ struct PaywallPageView: View {
             return String(localized: "\(price) per year, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.")
         case .monthly:
             return String(localized: "\(price) per month, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.")
+        case .local:
+            return String(localized: "\(price) once. Unlocks local Pro features permanently without a Nyatabi account. No AI points or additional online service quotas. An existing subscription keeps renewing.")
         case .lifetime:
-            return String(localized: "\(price) once. Unlocks Pro features for good and adds 15,000 AI points one time; it doesn't refill monthly points or cancel an existing subscription.")
+            return String(localized: "\(price) once. Unlocks local Pro features permanently and adds 10,000 AI points once. No monthly points or additional online service quotas. An existing subscription keeps renewing.")
         }
     }
 }

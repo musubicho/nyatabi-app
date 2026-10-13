@@ -14,18 +14,18 @@ struct BillingSection: View {
 
     var body: some View {
         Section {
-            if let status = model.status {
-                Button { if status.subscribed { managesSubscription = true } else { purchase = .pro } } label: {
-                    TileRow(Brand.pro, subtitle: model.isPro ? nil : String(localized: "More ledgers, monthly AI points, and Excel export"), symbol: "sparkles", color: .accentColor, chevron: true) {
-                        if model.isPro {
-                            Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(Color.accentColor, in: .rect(cornerRadius: 5))
-                        } else {
-                            Text("Free")
-                        }
+            Button { if model.hasSubscription { managesSubscription = true } else { purchase = .pro } } label: {
+                TileRow(Brand.pro, subtitle: model.isPro ? nil : String(localized: "A growing travel toolkit, your way"), symbol: "sparkles", color: .accentColor, chevron: true) {
+                    if model.isPro {
+                        Text("PRO").font(.caption2.weight(.bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Color.accentColor, in: .rect(cornerRadius: 5))
+                    } else {
+                        Text("Free")
                     }
                 }
+            }
+            if let status = model.status {
                 if showsCloudUsage {
                     UsageOverview(status: status, onOpen: { onShowUsage(true) })
                 } else {
@@ -36,7 +36,7 @@ struct BillingSection: View {
                     }
                     .accessibilityIdentifier("settings-usage")
                 }
-            } else if !model.refreshFailed {
+            } else if AccountModel.shared.isSignedIn && !model.refreshFailed {
                 ProgressView().frame(maxWidth: .infinity)
             }
             if model.refreshFailed {
@@ -61,7 +61,9 @@ struct BillingSection: View {
                 }
                 .accessibilityIdentifier("billing-refresh-error")
             }
-            if showsCloudUsage { Button(action: onShowMemory) { TileRow(String(localized: "Saved Memories"), symbol: "bookmark", color: .kin, chevron: true) } }
+            if showsCloudUsage && AccountModel.shared.isSignedIn {
+                Button(action: onShowMemory) { TileRow(String(localized: "Saved Memories"), symbol: "bookmark", color: .kin, chevron: true) }
+            }
         } header: {
             if showsHeader { Text("Nyatabi Pro") }
         } footer: {

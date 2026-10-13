@@ -432,18 +432,34 @@
         }
       }
     },
-    "%@ once. Unlocks Pro features for good and adds 15,000 AI points one time; it doesn't refill monthly points or cancel an existing subscription.": {
+    "%@ once. Unlocks local Pro features permanently and adds 10,000 AI points once. No monthly points or additional online service quotas. An existing subscription keeps renewing.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@、1回きりの購入です。Pro 機能をずっと使えるようになり、AI ポイント 15,000 が1回だけ追加されます。毎月のポイント補充はなく、既存のサブスクリプションも解約されません。"
+            "value": "%@ の一度の支払いでローカル Pro 機能を永久に解放し、10,000 AI ポイントを一度付与。毎月のポイントや追加のオンライン枠はありません。既存の購読は引き続き自動更新されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@，一次性购买。永久解锁 Pro 功能，并一次性加入 15,000 AI 点数；不会每月补充点数，也不会取消已有订阅。"
+            "value": "一次支付 %@，永久解锁本机 Pro 功能，一次附赠 10,000 AI 点数。不含每月点数或额外在线配额。已有订阅会继续续费。"
+          }
+        }
+      }
+    },
+    "%@ once. Unlocks local Pro features permanently without a Nyatabi account. No AI points or additional online service quotas. An existing subscription keeps renewing.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の一度の支払いでローカル Pro 機能を永久に解放。Nyatabi アカウント不要。AI ポイントや追加のオンライン枠はありません。既存の購読は引き続き自動更新されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次支付 %@，永久解锁本机 Pro 功能，无需 Nyatabi 账号。不含 AI 点数或额外在线配额。已有订阅会继续续费。"
           }
         }
       }
@@ -2437,38 +2453,6 @@
     "2026.10": {
       "shouldTranslate": false
     },
-    "600 AI points every month": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月 AI ポイント 600"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每月 600 AI 点数"
-          }
-        }
-      }
-    },
-    "600 points a month": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月 600 ポイント"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每月 600 点"
-          }
-        }
-      }
-    },
     "600 points every month · cancel anytime": {
       "localizations": {
         "ja": {
@@ -2501,6 +2485,22 @@
         }
       }
     },
+    "A Pro subscription includes advanced online place filters. Each filtered search uses 35 AI points.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro の購読には高度なオンライン場所フィルターが含まれます。絞り込み検索は 1 回 35 AI ポイント。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 订阅包含进阶在线地点筛选。每次筛选搜索消耗 35 AI 点数。"
+          }
+        }
+      }
+    },
     "A device just signed in to your account. Your chats go to it through Nyatabi's server and are deleted there once it has them.": {
       "localizations": {
         "ja": {
@@ -2513,6 +2513,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "有一台设备刚登录了你的账号。聊天记录会经由喵旅的服务器发过去，对方收到后即从服务器删除。"
+          }
+        }
+      }
+    },
+    "A growing travel toolkit, your way": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成長する旅の道具を、あなたに合う形で"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持续成长的旅行工具，按你的方式拥有"
           }
         }
       }
@@ -2737,6 +2753,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI 将不再收到新的请求。已发送的数据不会被撤回。"
+          }
+        }
+      }
+    },
+    "AI when you need it": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要なときに AI と一緒に"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要时，让 AI 陪你同行"
           }
         }
       }
@@ -3976,6 +4008,38 @@
         }
       }
     },
+    "App + AI Bundle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "買い切り＋AI パック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "买断＋AI 礼包"
+          }
+        }
+      }
+    },
+    "App Lifetime": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ買い切り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 纯买断"
+          }
+        }
+      }
+    },
     "App and system versions": {
       "localizations": {
         "ja": {
@@ -3988,6 +4052,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "App 和系统版本"
+          }
+        }
+      }
+    },
+    "App purchases restored. Sign in to restore AI points.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの購入を復元しました。AI ポイントの復元にはサインインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复 App 买断。登录后可恢复 AI 点数。"
           }
         }
       }
@@ -4963,34 +5043,66 @@
         }
       }
     },
-    "Buy Lifetime": {
+    "Buy App + AI Bundle": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "買い切りで購入"
+            "value": "買い切り＋AI パックを購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买永久版"
+            "value": "购买买断＋AI 礼包"
           }
         }
       }
     },
-    "Buy Lifetime · %@": {
+    "Buy App + AI Bundle · %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "買い切りで購入 · %@"
+            "value": "買い切り＋AI パックを購入 · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买永久版 · %@"
+            "value": "购买买断＋AI 礼包 · %@"
+          }
+        }
+      }
+    },
+    "Buy App Lifetime": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ買い切りを購入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买 App 纯买断"
+          }
+        }
+      }
+    },
+    "Buy App Lifetime · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ買い切りを購入 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买 App 纯买断 · %@"
           }
         }
       }
@@ -11176,6 +11288,22 @@
         }
       }
     },
+    "Flexible AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選べる AI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "灵活选择 AI"
+          }
+        }
+      }
+    },
     "Flight": {
       "localizations": {
         "ja": {
@@ -14116,22 +14244,6 @@
         }
       }
     },
-    "Lifetime": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "買い切り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "永久版"
-          }
-        }
-      }
-    },
     "Lifetime Pro unlocked": {
       "localizations": {
         "ja": {
@@ -14615,6 +14727,22 @@
         }
       }
     },
+    "Local App features are unlocked. AI points will be added once Nyatabi is reachable.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカル機能は解放済みです。Nyatabi に接続でき次第、AI ポイントを追加します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机 App 功能已解锁。连接到 Nyatabi 后会发放 AI 点数。"
+          }
+        }
+      }
+    },
     "Local Currency": {
       "localizations": {
         "ja": {
@@ -14627,6 +14755,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "当地币种"
+          }
+        }
+      }
+    },
+    "Local Pro features forever. No AI points or extra online quotas.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカル Pro 機能を永久に解放。AI ポイントや追加のオンライン枠は含みません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久解锁本机 Pro 功能。不含 AI 点数或额外在线配额。"
           }
         }
       }
@@ -15565,22 +15709,6 @@
         }
       }
     },
-    "Monthly and yearly plans. Chat, photo reading and nearby search share them": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "月払い・年払いに付属。チャット、写真の読み取り、周辺検索で共有"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "月付和年付均含。对话、识图和附近搜索共用"
-          }
-        }
-      }
-    },
     "Monthly points left": {
       "localizations": {
         "ja": {
@@ -15641,22 +15769,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "更多操作"
-          }
-        }
-      }
-    },
-    "More ledgers, monthly AI points, and Excel export": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "帳簿の追加、毎月の AI ポイント、Excel 書き出し"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更多账本、每月 AI 点数和 Excel 导出"
           }
         }
       }
@@ -20136,38 +20248,6 @@
         }
       }
     },
-    "Pro features forever, with 15,000 points once. No monthly points.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro 機能をずっと利用でき、15,000 ポイントが1回付属。毎月のポイントはありません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "永久解锁 Pro 功能，一次性附赠 15,000 点。不含每月点数。"
-          }
-        }
-      }
-    },
-    "Pro filters nearby places by rating, reviews and opening hours. Each filtered search uses 35 AI points.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro では評価・レビュー数・営業時間で周辺スポットを絞り込めます。絞り込み検索は1回 35 AI ポイントです。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro 可按评分、评价数和营业时间筛选附近地点。每次筛选搜索使用 35 AI 点数。"
-          }
-        }
-      }
-    },
     "Pro is yours for good. Buy points when you need more AI.": {
       "localizations": {
         "ja": {
@@ -22471,6 +22551,22 @@
         }
       }
     },
+    "Same local Pro features, plus 10,000 AI points once. No extra online quotas.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じローカル Pro 機能に 10,000 AI ポイントを一度付与。追加のオンライン枠はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同的本机 Pro 功能，一次附赠 10,000 AI 点数。不增加在线配额。"
+          }
+        }
+      }
+    },
     "Sample": {
       "localizations": {
         "ja": {
@@ -24252,6 +24348,22 @@
         }
       }
     },
+    "Sign in for AI and cloud sync": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインして AI とクラウド同期を利用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后使用 AI 和云同步"
+          }
+        }
+      }
+    },
     "Sign in so your purchase stays with your account": {
       "localizations": {
         "ja": {
@@ -24328,22 +24440,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录后用 AI · 每月有免费额度"
-          }
-        }
-      }
-    },
-    "Sign in to use · free quota every month": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインして利用 · 毎月無料枠あり"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录后使用，每月有免费额度"
           }
         }
       }
@@ -25548,18 +25644,18 @@
         }
       }
     },
-    "Strict place filters need Pro": {
+    "Strict place filters need a subscription": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スポットの絞り込みには Pro が必要です"
+            "value": "高度な場所フィルターには購読が必要"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "严格筛选地点需要 Pro"
+            "value": "进阶地点筛选需要订阅"
           }
         }
       }
@@ -25656,6 +25752,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅年付 · %@"
+          }
+        }
+      }
+    },
+    "Subscribe for 600 points a month, choose the AI bundle, or buy points as needed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "購読で毎月 600 ポイント、AI パック、必要に応じたポイント購入から選べます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅每期获得 600 点，也可选择 AI 礼包或按需购买点数"
           }
         }
       }

@@ -254,7 +254,7 @@ final class BackupModel: NSObject {
         due?.cancel()
         due = nil
         guard !AppServices.needsDataRecovery, automatic, available, !busy, !waitingToUpload, prepared == nil,
-              BillingModel.shared.isPro, AccountModel.shared.isSignedIn else { return }
+              BillingModel.shared.isPro else { return }
         let sameDataset = saved.successDataset == AppServices.store.writer.path
         if BackupArchive.automaticBackupIsDue(last: saved.success, revision: sameDataset ? revision : nil) { backUp(); return }
         if let last = saved.success, !sameDataset || last.revision != revision {

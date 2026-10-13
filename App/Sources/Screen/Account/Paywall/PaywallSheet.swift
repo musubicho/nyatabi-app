@@ -80,19 +80,19 @@ struct PaywallSheet: View {
 
     private func restore() {
         notice = nil
-        guard account.isSignedIn else { return path.append(.signIn) }
         restoring = true
         Task {
             await model.restore()
             restoring = false
             notice = model.message.map { PaywallNotice(text: $0, isError: true) }
-                ?? PaywallNotice(text: String(localized: "Purchases restored."), isError: false)
+                ?? PaywallNotice(text: account.isSignedIn ? String(localized: "Purchases restored.")
+                                 : String(localized: "App purchases restored. Sign in to restore AI points."), isError: false)
         }
     }
 
     private func buy(_ product: Product, on page: PaywallPage) {
         notice = nil
-        guard account.isSignedIn else {
+        guard account.isSignedIn || product.id == BillingModel.localProductId else {
             waiting = (product, page)
             path.append(.signIn)
             return
@@ -104,7 +104,7 @@ struct PaywallSheet: View {
                 Toast.show(String(localized: "TestFlight test purchase"),
                            detail: String(localized: "This account isn't on the test purchase allowlist. No benefits were added."))
             case .purchased:
-                if product.id == BillingModel.lifetimeProductId, model.status?.subscribed == true {
+                if BillingModel.appProductIds.contains(product.id), model.hasSubscription {
                     Toast.show(String(localized: "Lifetime Pro unlocked"),
                                detail: String(localized: "Your subscription still renews. Cancel it in Settings if you don't need monthly points."))
                 }
@@ -112,7 +112,9 @@ struct PaywallSheet: View {
                 try? await Task.sleep(for: .seconds(1.1))
                 finish(unlocked: context.unlocks(page))
             case .paidNotRecorded:
-                notice = PaywallNotice(text: String(localized: "Payment received. It will be added once Nyatabi is reachable."), isError: false, blocksBuying: true)
+                notice = PaywallNotice(text: product.id == BillingModel.lifetimeProductId
+                                      ? String(localized: "Local App features are unlocked. AI points will be added once Nyatabi is reachable.")
+                                      : String(localized: "Payment received. It will be added once Nyatabi is reachable."), isError: false, blocksBuying: true)
             case .pending:
                 notice = PaywallNotice(text: String(localized: "Waiting for approval. It arrives once approved."), isError: false)
             case .cancelled:

@@ -69,9 +69,12 @@ extension ChoiceStub {
         case .monthly:
             self.init(tag: "MONTHLY", title: "Monthly", price: price, suffix: "/month",
                       footnote: String(localized: "600 points every month · cancel anytime"), isSelected: isSelected)
+        case .local:
+            self.init(tag: "APP", title: "App Lifetime", price: price, suffix: "once",
+                      footnote: String(localized: "Local Pro features forever. No AI points or extra online quotas."), isSelected: isSelected)
         case .lifetime:
-            self.init(tag: "LIFETIME", title: "Lifetime", price: price, suffix: "once",
-                      footnote: String(localized: "Pro features forever, with 15,000 points once. No monthly points."), isSelected: isSelected)
+            self.init(tag: "APP + AI", title: "App + AI Bundle", price: price, suffix: "once",
+                      footnote: String(localized: "Same local Pro features, plus 10,000 AI points once. No extra online quotas."), isSelected: isSelected)
         }
     }
 

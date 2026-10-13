@@ -15,16 +15,17 @@ enum PaywallPage: Hashable, Identifiable {
 }
 
 enum ProPlan: Hashable, CaseIterable {
-    case yearly, monthly, lifetime
+    case yearly, monthly, local, lifetime
 
     static func offered(subscribed: Bool, lifetime: Bool) -> [ProPlan] {
-        allCases.filter { $0 == .lifetime ? !lifetime : !subscribed }
+        allCases.filter { $0 == .lifetime || $0 == .local ? !lifetime : !subscribed }
     }
 
     var productId: String {
         switch self {
         case .yearly: BillingModel.yearlyProductId
         case .monthly: BillingModel.monthlyProductId
+        case .local: BillingModel.localProductId
         case .lifetime: BillingModel.lifetimeProductId
         }
     }
@@ -161,8 +162,8 @@ struct PaywallContextCard: View {
         case .backup:
             return ("icloud.and.arrow.up", String(localized: "iCloud Backup needs Pro"), String(localized: "Back up this iPhone and restore on a new one"))
         case .placeSearch:
-            return ("mappin", String(localized: "Strict place filters need Pro"),
-                    String(localized: "Pro filters nearby places by rating, reviews and opening hours. Each filtered search uses 35 AI points."))
+            return ("mappin", String(localized: "Strict place filters need a subscription"),
+                    String(localized: "A Pro subscription includes advanced online place filters. Each filtered search uses 35 AI points."))
         }
     }
 }
