@@ -2,6 +2,7 @@ import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { Model, ModelThinkingLevel } from '@earendil-works/pi-ai';
 import { streamSimple as anthropic } from '@earendil-works/pi-ai/api/anthropic-messages';
 import { streamSimple as completions } from '@earendil-works/pi-ai/api/openai-completions';
+import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { LOBEHUB_API, streamLobeHub } from './lobehub.ts';
 
 const DEEPSEEK_WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search' };
@@ -55,7 +56,7 @@ export function createRuntimeStreamFn(apiKey: string, fetch: typeof globalThis.f
     const request = { ...options, apiKey, fetch, maxRetries: 0 };
     if (model.api === 'anthropic-messages') {
       if (!hasWebSearch(model)) return anthropic(model as Model<'anthropic-messages'>, context, request);
-      const hasTools = !!context.tools?.length;
+      const hasTools = getCurrentTools(context.messages).length > 0;
       const found: DeepSeekUsage = { searches: 0 };
       const stream = anthropic(model as Model<'anthropic-messages'>, context, { ...request, fetch: scanUsage(fetch, found), onPayload: async (params, payloadModel) => {
         const next = (await options?.onPayload?.(params, payloadModel) ?? params) as { tools?: unknown[] };

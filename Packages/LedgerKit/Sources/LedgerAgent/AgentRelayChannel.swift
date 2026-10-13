@@ -44,7 +44,7 @@ public actor AgentRelayChannel: ModelRelayChannel {
         let turn = request["kind"] as? String == "turn"
         var photos: [String: Photo] = [:]
         let messages = try original.map { try Self.reference($0, into: &photos) }
-        let chain = try Self.chain(context, messages)
+        let chain = try Self.chain(messages)
         try await upload(photos)
         var whole = !turn
         var reuploaded: Set<String> = []
@@ -54,7 +54,7 @@ public actor AgentRelayChannel: ModelRelayChannel {
                 held.epoch == epoch && held.count >= 1 && held.count <= messages.count && chain[held.count] == held.head ? held : nil
             }
             let appended = Array(messages[(base?.count ?? 0)...])
-            request["context"] = base == nil ? context.merging(["messages": appended]) { $1 } : ["messages": appended]
+            request["context"] = ["messages": appended]
             let streamId = UUID().uuidString.lowercased()
             var frame: [String: Any] = ["type": "agent.model", "streamId": streamId, "head": chain[messages.count], "request": request]
             if let base { frame["base"] = ["count": base.count, "digest": base.head] }
@@ -166,8 +166,8 @@ public actor AgentRelayChannel: ModelRelayChannel {
         return copy
     }
 
-    private static func chain(_ context: [String: Any], _ messages: [[String: Any]]) throws -> [String] {
-        var link = hex(SHA256.hash(data: try canonical(["systemPrompt": context["systemPrompt"] ?? NSNull(), "tools": context["tools"] ?? NSNull()])))
+    private static func chain(_ messages: [[String: Any]]) throws -> [String] {
+        var link = hex(SHA256.hash(data: Data()))
         var chain = [link]
         for message in messages {
             link = hex(SHA256.hash(data: Data(link.utf8) + (try canonical(message))))

@@ -1,5 +1,6 @@
-import type { AssistantMessage, AssistantMessageEventStream, Context, Model, SimpleStreamOptions, ToolCall } from '@earendil-works/pi-ai';
+import type { AssistantMessage, AssistantMessageEventStream, Model, SimpleStreamOptions, ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
+import { getCurrentSystemPrompt, getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 
 export const LOBEHUB_API = 'lobehub-webapi';
 
@@ -32,9 +33,11 @@ function parseEvents(buffer: string): { events: { event: string | null; data: st
   };
 }
 
-function lobehubMessages(context: Context): Json[] {
-  const messages: Json[] = context.systemPrompt ? [{ role: 'system', content: context.systemPrompt }] : [];
+function lobehubMessages(context: TranscriptContext): Json[] {
+  const systemPrompt = getCurrentSystemPrompt(context.messages);
+  const messages: Json[] = systemPrompt ? [{ role: 'system', content: systemPrompt }] : [];
   for (const message of context.messages) {
+    if (message.role === 'system') continue;
     if (message.role === 'user') {
       const content = typeof message.content === 'string'
         ? message.content
@@ -72,7 +75,8 @@ export function usageOf(raw: Json): AssistantMessage['usage'] {
   };
 }
 
-async function run(stream: AssistantMessageEventStream, output: AssistantMessage, model: Model<any>, context: Context, options: LobeHubOptions) {
+async function run(stream: AssistantMessageEventStream, output: AssistantMessage, model: Model<any>, context: TranscriptContext, options: LobeHubOptions) {
+  const tools = getCurrentTools(context.messages);
   let activeText: number | null = null;
   let activeThinking: number | null = null;
   const calls: { id: string; name: string; args: string }[] = [];
@@ -88,7 +92,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
         model: model.id,
         messages: lobehubMessages(context),
         stream: true,
-        ...(context.tools?.length ? { tools: context.tools.map((tool) => ({ type: 'function', function: tool })) } : {}),
+        ...(tools.length ? { tools: tools.map((tool) => ({ type: 'function', function: tool })) } : {}),
         ...(options.maxTokens === undefined ? {} : { max_tokens: options.maxTokens }),
       }),
       signal: options.signal,
@@ -189,7 +193,7 @@ async function run(stream: AssistantMessageEventStream, output: AssistantMessage
   }
 }
 
-export function streamLobeHub(model: Model<any>, context: Context, options: LobeHubOptions): AssistantMessageEventStream {
+export function streamLobeHub(model: Model<any>, context: TranscriptContext, options: LobeHubOptions): AssistantMessageEventStream {
   const output: AssistantMessage = {
     role: 'assistant', content: [], api: LOBEHUB_API, provider: model.provider, model: model.id,
     usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },

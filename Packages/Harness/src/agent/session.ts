@@ -1,5 +1,6 @@
 import type { AgentMessage, AgentTool, AgentToolResult, AgentContext, ToolExecutionMode, BeforeToolCallResult, ThinkingLevel, StreamFn } from '@earendil-works/pi-agent-core';
 import type { AssistantMessage, TSchema, UserMessage } from '@earendil-works/pi-ai';
+import { createInitialSystemMessage, getCurrentSystemPrompt, toToolDeclaration } from '@earendil-works/pi-ai/utils/transcript';
 import { createAgentSession as createTurnSession } from './agentSession.ts';
 import { draftArguments, type JsonSchema } from './draft.ts';
 import { LOBEHUB_API } from './lobehub.ts';
@@ -117,9 +118,20 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       }
     },
   }));
+  const declarations = tools.map(toToolDeclaration);
+  // pi carries the prompt and tool declarations as a leading system message. Stores and hosts never see it:
+  // it is rebuilt from the configuration here, so pi finds no tool changes to declare mid-run.
+  function withSystem(messages: AgentMessage[], systemPrompt: string): AgentMessage[] {
+    const system = createInitialSystemMessage(systemPrompt, declarations);
+    const rest = withoutSystem(messages);
+    return system ? [system, ...rest] : rest;
+  }
+  function withoutSystem(messages: AgentMessage[]): AgentMessage[] {
+    return messages.filter(message => message.role !== 'system');
+  }
   function context(value: AgentContext): HookRequest['context'] {
     if (!active) throw new Error('Run is not active');
-    return { ...active.identity, systemPrompt: value.systemPrompt, messages: structuredClone(value.messages) };
+    return { ...active.identity, systemPrompt: getCurrentSystemPrompt(value.messages), messages: structuredClone(withoutSystem(value.messages)) };
   }
   function toolCall(name: string, id: string, args: unknown): NonNullable<HookRequest['call']> {
     if (!active) throw new Error('Run is not active');
@@ -141,7 +153,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     sessionId: config.conversationId,
     toolExecution: config.toolExecution ?? 'sequential',
     transformContext: enabled.has('transformContext') ? async (messages, signal) =>
-      hook('transformContext', { context: context({ systemPrompt: agent.state.systemPrompt, messages }) }, signal) : undefined,
+      withSystem(await hook('transformContext', { context: context({ messages }) }, signal), getCurrentSystemPrompt(messages)) : undefined,
     beforeToolCall: enabled.has('beforeToolCall') ? async (ctx, signal) =>
       (await hook('beforeToolCall', { context: context(ctx.context), call: toolCall(ctx.toolCall.name, ctx.toolCall.id, ctx.args) }, signal)) as BeforeToolCallResult ?? undefined : undefined,
     afterToolCall: enabled.has('afterToolCall') ? async (ctx, signal) => {
@@ -150,9 +162,12 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
         outcome: { result: structuredClone(ctx.result), isError: ctx.isError } }, signal);
       return outcome ? { ...outcome.result, isError: outcome.isError } : undefined;
     } : undefined,
-    shouldStopAfterTurn: enabled.has('shouldStopAfterTurn') ? async (ctx, signal) =>
-      hook('shouldStopAfterTurn', { context: context(ctx.context), message: structuredClone(ctx.message),
-        toolResults: structuredClone(ctx.toolResults) }, signal) : undefined,
+    finishTurn: enabled.has('shouldStopAfterTurn') ? async (ctx, signal) => {
+      if (ctx.message.stopReason === 'error' || ctx.message.stopReason === 'aborted') return undefined;
+      const stop = await hook('shouldStopAfterTurn', { context: context(ctx.context), message: structuredClone(ctx.message),
+        toolResults: structuredClone(ctx.toolResults) }, signal);
+      return stop ? { action: 'end' } : undefined;
+    } : undefined,
     prepareNextTurnWithContext: enabled.has('prepareNextTurn') ? async (ctx, signal) => {
       const next: { systemPrompt?: string; messages?: AgentMessage[]; model?: AiModel; thinkingLevel?: ThinkingLevel } | null =
         await hook('prepareNextTurn', { context: context(ctx.context), message: structuredClone(ctx.message),
@@ -165,8 +180,8 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
         throw new Error(active!.failure);
       }
       return {
-        context: { ...ctx.context, systemPrompt: next.systemPrompt ?? ctx.context.systemPrompt,
-          messages: next.messages ?? ctx.context.messages },
+        context: { ...ctx.context,
+          messages: withSystem(next.messages ?? ctx.context.messages, next.systemPrompt ?? getCurrentSystemPrompt(ctx.context.messages)) },
         model: next.model, thinkingLevel: next.thinkingLevel,
       };
     } : undefined,
@@ -205,6 +220,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
 
   agent.subscribe(async event => {
     if (!active || active.failure) return;
+    if ((event.type === 'message_start' || event.type === 'message_end') && event.message.role === 'system') return;
     const identity = active.identity;
     try {
       if (event.type === 'message_start') {
@@ -255,7 +271,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     if (active) throw new Error('Conversation already running');
     if (!runId || (input && (!input.id || ids.has(input.id)))) throw new Error('Invalid run or input ID');
     // Each run is rehydrated from durable messages, including after a failed checkpoint.
-    agent.state.messages = structuredClone(history.map(entry => entry.message));
+    agent.state.messages = withSystem(structuredClone(history.map(entry => entry.message)), config.systemPrompt);
     const prior = history.map(entry => entry.id.startsWith(`${runId}:`) ? Number(entry.id.slice(runId.length + 1)) : 0)
       .filter(value => Number.isSafeInteger(value) && value >= 0);
     active = { identity: { conversationId: config.conversationId, runId }, aborted: false, counter: Math.max(config.messageOffset ?? 0, ...prior) };

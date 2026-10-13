@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AssistantMessage, Context, Model } from '@earendil-works/pi-ai';
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript';
 import { createRuntimeStreamFn } from '../src/agent/modelsRuntime.ts';
 
 const model = {
@@ -9,11 +10,11 @@ const model = {
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128_000, maxTokens: 8192,
 } as unknown as Model<'openai-completions'>;
 
-const context: Context = {
+const context = normalizeContext({
   systemPrompt: '只生成卡片',
   messages: [{ role: 'user', content: [{ type: 'text', text: '晚饭 1200' }, { type: 'image', mimeType: 'image/jpeg', data: 'AAAA' }], timestamp: 1 }],
   tools: [{ name: 'propose_expense', description: 'card', parameters: { type: 'object', properties: {} } as never }],
-};
+} satisfies Context);
 
 function stream(events: string[], status = 200) {
   const bytes = new TextEncoder().encode(events.join(''));

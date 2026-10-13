@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Context, Model } from '@earendil-works/pi-ai';
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript';
 import { createRuntimeStreamFn } from '../src/agent/modelsRuntime.ts';
 
 const model = {
@@ -22,7 +23,7 @@ async function sent(context: Context) {
     ];
     return new Response(events.join(''), { status: 200, headers: { 'content-type': 'text/event-stream' } });
   }) as typeof globalThis.fetch;
-  await (await createRuntimeStreamFn('key', fetch)(model, context, {})).result();
+  await (await createRuntimeStreamFn('key', fetch)(model, normalizeContext(context), {})).result();
   return bodies[0]!;
 }
 
@@ -56,7 +57,7 @@ test('keeps the usage of the request itself apart from the tokens web search add
       controller.close();
     },
   }), { status: 200, headers: { 'content-type': 'text/event-stream' } })) as unknown as typeof globalThis.fetch;
-  const message = await (await createRuntimeStreamFn('key', fetch)(model, { systemPrompt: 's', messages: [{ role: 'user', content: '附近去哪', timestamp: 1 }], tools }, {})).result();
+  const message = await (await createRuntimeStreamFn('key', fetch)(model, normalizeContext({ systemPrompt: 's', messages: [{ role: 'user', content: '附近去哪', timestamp: 1 }], tools }), {})).result();
   assert.deepEqual([message.usage.input, message.usage.cacheRead], [17958, 11008]);
   assert.deepEqual((message.usage as unknown as { request: unknown }).request, { input: 269, cacheRead: 5248, cacheWrite: 0 });
   assert.equal((message.usage as unknown as { searches: number }).searches, 2);

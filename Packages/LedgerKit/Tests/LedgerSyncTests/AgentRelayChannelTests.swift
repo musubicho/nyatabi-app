@@ -10,10 +10,11 @@ import Testing
 private func user(_ content: Any) -> [String: Any] { ["role": "user", "content": content, "timestamp": 1] }
 private func assistant(_ text: String) -> [String: Any] { ["role": "assistant", "content": [["type": "text", "text": text]], "timestamp": 2] }
 
-private func body(_ conversation: String, _ messages: [[String: Any]], kind: String = "turn") throws -> Data {
+private func body(_ conversation: String, _ messages: [[String: Any]], kind: String = "turn", system: String = "system") throws -> Data {
+    let prompt: [String: Any] = ["role": "system", "content": system, "toolsAdded": [["name": "t", "description": "d", "parameters": [String: Any]()]], "timestamp": 0]
     try JSONSerialization.data(withJSONObject: [
         "runId": "1", "conversationId": conversation, "turnId": "2", "timeZone": "UTC", "kind": kind, "maxTokens": 128,
-        "context": ["systemPrompt": "system", "messages": messages, "tools": [["name": "t", "description": "d", "parameters": [String: Any]()]]],
+        "context": ["messages": [prompt] + messages],
     ])
 }
 
@@ -43,8 +44,8 @@ private struct Agent {
         channel = AgentRelayChannel(engine: device.engine, client: device.client, firstFrameTimeout: firstFrameTimeout)
     }
 
-    func ask(_ messages: [[String: Any]], kind: String = "turn") async throws -> String {
-        let response = try await channel.open(try body(conversation, messages, kind: kind))
+    func ask(_ messages: [[String: Any]], kind: String = "turn", system: String = "system") async throws -> String {
+        let response = try await channel.open(try body(conversation, messages, kind: kind, system: system))
         #expect(response.status == 200)
         return try await text(response)
     }
@@ -58,13 +59,13 @@ struct AgentRelayChannelTests {
         _ = try await agent.ask([user("A"), assistant("a"), user("B")])
         let frames = agent.relay.sentAgentFrames
         #expect(frames.count == 2)
-        #expect(frames[0]["base"] == nil && messages(frames[0]).count == 1)
+        #expect(frames[0]["base"] == nil && messages(frames[0]).count == 2)
         let base = try #require(frames[1]["base"] as? [String: Any])
-        #expect(base["count"] as? Int == 1)
+        #expect(base["count"] as? Int == 2)
         #expect(base["digest"] as? String == frames[0]["head"] as? String)
         #expect(messages(frames[1]).map { $0["role"] as? String } == ["assistant", "user"])
         let context = { (frame: [String: Any]) in ((frame["request"] as! [String: Any])["context"] as! [String: Any]).keys.sorted() }
-        #expect(context(frames[0]) == ["messages", "systemPrompt", "tools"])
+        #expect(context(frames[0]) == ["messages"])
         #expect(context(frames[1]) == ["messages"])
         #expect(frames[1]["head"] as? String != frames[0]["head"] as? String)
     }
@@ -74,7 +75,15 @@ struct AgentRelayChannelTests {
         _ = try await agent.ask([user("A")])
         _ = try await agent.ask([user("summary of A"), assistant("a"), user("B")])
         let frames = agent.relay.sentAgentFrames
-        #expect(frames[1]["base"] == nil && messages(frames[1]).count == 3)
+        #expect(frames[1]["base"] == nil && messages(frames[1]).count == 4)
+    }
+
+    @Test func aChangedSystemPromptSendsTheWholeContextAgain() async throws {
+        let agent = try await Agent()
+        _ = try await agent.ask([user("A")])
+        _ = try await agent.ask([user("A"), assistant("a"), user("B")], system: "another system")
+        let frames = agent.relay.sentAgentFrames
+        #expect(frames[1]["base"] == nil && messages(frames[1]).count == 4)
     }
 
     @Test func onlyChatTurnsSendDeltas() async throws {
@@ -102,7 +111,7 @@ struct AgentRelayChannelTests {
         let frames = agent.relay.sentAgentFrames
         #expect(frames.count == 3)
         #expect(frames[1]["base"] != nil)
-        #expect(frames[2]["base"] == nil && messages(frames[2]).count == 3)
+        #expect(frames[2]["base"] == nil && messages(frames[2]).count == 4)
     }
 
     @Test func imagesGoUpAsBlobsAndTravelAsReferences() async throws {
@@ -112,7 +121,7 @@ struct AgentRelayChannelTests {
         let message = user([["type": "text", "text": "这张"], ["type": "image", "mimeType": "image/jpeg", "imageId": "9", "data": photo.base64EncodedString()]])
         _ = try await agent.ask([message])
         #expect(agent.relay.withState { $0.chatBlobs["alice/\(sha)"]?.data } == photo)
-        let block = try #require((messages(agent.relay.sentAgentFrames[0])[0]["content"] as? [[String: Any]])?.last)
+        let block = try #require((messages(agent.relay.sentAgentFrames[0])[1]["content"] as? [[String: Any]])?.last)
         #expect(block["sha256"] as? String == sha && block["data"] == nil && block["imageId"] as? String == "9")
         _ = try await agent.ask([message, assistant("a"), user("B")])
         #expect(agent.relay.withState { $0.requests.filter { $0.hasSuffix("blobs/missing") }.count } == 1)

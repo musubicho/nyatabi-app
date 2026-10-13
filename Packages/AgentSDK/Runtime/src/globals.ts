@@ -83,6 +83,8 @@ Object.assign(AbortSignal, {
 Object.assign(globalThis, {
   AbortController, AbortSignal, ReadableStream, Headers, Request, Response, Blob, File, FileReader,
   TextEncoder: UTF8Encoder, TextDecoder: UTF8Decoder,
+  // ponytail: wall clock, not monotonic; pi only uses it to time responses. Add a native monotonic clock if durations must survive clock changes.
+  performance: { now: () => Date.now() },
   // Provider debug logs can contain credentials and prompts; use explicit host events instead.
   console: { log() {}, warn() {}, error() {}, info() {}, debug() {}, assert() {} },
   setTimeout(fn: (...args: unknown[]) => void, delay = 0, ...args: unknown[]) {

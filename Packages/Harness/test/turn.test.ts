@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 
 import type { ModelConfig } from '../src/configuration.ts';
 import type { LedgerReader } from '../src/ports.ts';
@@ -172,7 +173,7 @@ test('the form assistant streams through the host relay with its own usage kind'
   assert.deepEqual((await running.result).result, { status: 'complete' });
   assert.equal(events.find(e => e.type === 'ledger_draft').draft.name, '冲绳');
   assert.deepEqual(sent.map(body => body.kind), ['ledgerForm', 'ledgerForm']);
-  assert.deepEqual(sent[0].context.tools.map((tool: any) => tool.name), ['fill_ledger_form']);
+  assert.deepEqual(getCurrentTools(sent[0].context.messages).map(tool => tool.name), ['fill_ledger_form']);
 });
 
 test('the plan form fills one plan from text and a screenshot, then reports planForm usage', async () => {

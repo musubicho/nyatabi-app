@@ -55,6 +55,8 @@ test('real pi provider completes tools, awaits checkpoints, preserves message bo
     assert.equal(String(url), 'https://fixture.invalid/v1/chat/completions');
     assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer fixture-key');
     const body = JSON.parse(String(init?.body));
+    assert.deepEqual(body.messages[0], { role: 'system', content: config.systemPrompt });
+    assert.deepEqual(body.tools.map((tool: { function: { name: string } }) => tool.function.name), ['propose_expense']);
     if (++requests === 1) return proposal();
     assert.ok(body.messages.some((m: { role: string; content: string }) => m.role === 'tool' && m.content.includes('pending_confirmation')));
     if (requests === 2) assert.equal(h.saved.at(-1)?.message.role, 'toolResult');
@@ -331,7 +333,7 @@ test('Anthropic provider uses native fetch and preserves streamed Unicode', asyn
     ];
     return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
   });
-  const session = createAgentSession({ ...config, model: { ...model, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
+  const session = createAgentSession({ ...config, model: { ...model, compat: undefined, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
   assert.deepEqual(await session.run('run', input), { status: 'complete' });
   assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => e.text), ['等待确认。']);
 });
@@ -360,7 +362,7 @@ test('a new text block in the same message starts a new segment', async () => {
     ];
     return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
   });
-  const session = createAgentSession({ ...config, model: { ...model, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
+  const session = createAgentSession({ ...config, model: { ...model, compat: undefined, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
   assert.deepEqual(await session.run('run', input), { status: 'complete' });
   assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => [e.index, e.text]), [[0, '我先查一下。'], [1, '查到了。']]);
 });
@@ -450,7 +452,7 @@ test('the last sentence of a text block is sent before the next block starts', a
     if (event.type === 'segment') release();
     return onEvent(event);
   };
-  const session = createAgentSession({ ...config, model: { ...model, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
+  const session = createAgentSession({ ...config, model: { ...model, compat: undefined, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
   assert.deepEqual(await session.run('run', input), { status: 'complete' });
   assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => [e.index, e.text]), [[0, '我先查一下。'], [1, '查到了。']]);
 });

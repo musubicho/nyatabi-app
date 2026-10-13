@@ -1,4 +1,4 @@
-import { validateToolArguments, type TSchema } from '@earendil-works/pi-ai';
+import { validateToolArguments, type JsonObject, type TSchema } from '@earendil-works/pi-ai';
 import { createAgentSession, ExecutionLocationRequired, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { RelayKind } from './agent/relay.ts';
@@ -211,7 +211,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const resolve = async (name: string, args: unknown, toolCallId: string, messageId: string) => {
     const tool = tools.find(tool => tool.name === name);
     if (!tool) return { error: 'This tool is not available in the current chat.' };
-    try { validateToolArguments({ ...tool, parameters: tool.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name, arguments: args as Record<string, unknown> }); }
+    try { validateToolArguments({ ...tool, parameters: tool.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name, arguments: args as JsonObject }); }
     catch (error) { return { error: error instanceof Error ? error.message : 'Invalid tool arguments.' }; }
     const operation = name === 'search_chat_history' ? 'search' : name === 'read_chat_history' ? 'read' : null;
     if (operation) {
