@@ -72,7 +72,7 @@ custom_rules:
       - comment
       - doccomment
       - string
-    message: "Check MusubiIcon.assetName(for:) first. SF Symbols are only for system-control glyphs and inline status glyphs (AGENTS.md > 图标)."
+    message: "Check MusubiIcon.assetName(for:) first. SF Symbols are only for system-control glyphs and inline status glyphs (AGENTS.md > Icons)."
     severity: warning
   swiftui_escape_hatch:
     name: "SwiftUI escape hatch"
