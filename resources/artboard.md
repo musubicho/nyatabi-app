@@ -25,6 +25,7 @@
 - Place Picker Sheet: https://claude.ai/artifact/7BDBYaoVDmXs4dfuFZ3SjH
 - Receipt Page Redesign: https://claude.ai/artifact/Ht72FUQNphnYCJvsQARN2g
 - Nyatabi Share Extension: https://claude.ai/artifact/YbvCzHH3MUfndVkYeRYdWc
+- Shared Itinerary Clip Polish: https://claude.ai/artifact/25JSEAYz5qZTWmKDNUThxy
 
 ## AI 对话
 

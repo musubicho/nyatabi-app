@@ -9,8 +9,10 @@ final class JourneyShareViewController: UIViewController {
     private let dateContainer = UIVisualEffectView()
     private let dateStack = UIStackView()
     private let dateEdge = UIScrollEdgeElementContainerInteraction()
+    private let failureTile = UIView()
+    private let headline = UILabel()
     private let status = UILabel()
-    private let retry = UIButton(configuration: .glass())
+    private let retry = UIButton.capsule(.primary, small: false)
     private let spinner = UIActivityIndicatorView(style: .medium)
     private var message: UIStackView?
     private var share: JourneyShare?
@@ -91,19 +93,36 @@ final class JourneyShareViewController: UIViewController {
             pager.view.leadingAnchor.constraint(equalTo: view.leadingAnchor), pager.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         pager.didMove(toParent: self)
+        failureTile.backgroundColor = UIColor.accent.withAlphaComponent(0.16)
+        failureTile.layer.cornerRadius = 18
+        failureTile.layer.cornerCurve = .continuous
+        let failureIcon = UIImageView(image: MusubiIcon.uiImage(for: "doc.questionmark"))
+        failureIcon.translatesAutoresizingMaskIntoConstraints = false
+        failureTile.addSubview(failureIcon)
+        headline.numberOfLines = 0
+        headline.font = JourneyShareStyle.rounded(.title2, weight: .bold)
+        headline.adjustsFontForContentSizeCategory = true
+        headline.textAlignment = .center
         status.numberOfLines = 0
-        status.font = .preferredFont(forTextStyle: .body)
+        status.font = .preferredFont(forTextStyle: .subheadline)
         status.adjustsFontForContentSizeCategory = true
         status.textColor = .secondaryLabel
         status.textAlignment = .center
         retry.configuration?.title = String(localized: "Retry")
         retry.addAction(UIAction { [weak self] _ in self?.refresh() }, for: .primaryActionTriggered)
-        let message = UIStackView(arrangedSubviews: [spinner, status, retry])
+        let message = UIStackView(arrangedSubviews: [spinner, failureTile, headline, status, retry])
         message.axis = .vertical
-        message.spacing = 16
+        message.alignment = .center
+        message.spacing = Spacing.s
+        message.setCustomSpacing(Spacing.l, after: spinner)
+        message.setCustomSpacing(20, after: failureTile)
+        message.setCustomSpacing(20, after: status)
         message.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(message)
         NSLayoutConstraint.activate([
+            failureTile.widthAnchor.constraint(equalToConstant: 64), failureTile.heightAnchor.constraint(equalToConstant: 64),
+            failureIcon.centerXAnchor.constraint(equalTo: failureTile.centerXAnchor), failureIcon.centerYAnchor.constraint(equalTo: failureTile.centerYAnchor),
+            failureIcon.widthAnchor.constraint(equalToConstant: 40), failureIcon.heightAnchor.constraint(equalToConstant: 40),
             message.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             message.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 32),
             message.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -32),
@@ -117,7 +136,7 @@ final class JourneyShareViewController: UIViewController {
         loading?.cancel()
         if share == nil {
             status.text = String(localized: "Loading itinerary…")
-            retry.isHidden = true
+            failureTile.isHidden = true; headline.isHidden = true; retry.isHidden = true
             spinner.startAnimating()
         }
         loading = Task { [weak self, baseURL, token] in
@@ -127,17 +146,19 @@ final class JourneyShareViewController: UIViewController {
                 let (data, response) = try await URLSession.shared.data(for: request)
                 guard !Task.isCancelled else { return }
                 guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                    self?.fail(String(localized: "This share is unavailable.")); return
+                    self?.fail(String(localized: "This share is unavailable"),
+                               String(localized: "The trip owner may have turned this link off. Ask them for a new one."))
+                    return
                 }
                 self?.apply(try JSONDecoder().decode(JourneyShare.self, from: data))
             } catch {
                 guard !Task.isCancelled else { return }
-                self?.fail(String(localized: "Couldn't load the itinerary. Check your connection and try again."))
+                self?.fail(String(localized: "Couldn't load the itinerary"), String(localized: "Check your connection and try again."))
             }
         }
     }
 
-    private func fail(_ text: String) {
+    private func fail(_ heading: String, _ text: String) {
         share = nil
         pages.values.forEach { $0.stopLoading() }
         setContentScrollView(nil, for: .top)
@@ -146,7 +167,8 @@ final class JourneyShareViewController: UIViewController {
         pager.setViewControllers([UIViewController()], direction: .forward, animated: false)
         pager.view.isHidden = true; dateContainer.isHidden = true
         message?.isHidden = false
-        spinner.stopAnimating(); retry.isHidden = false; status.text = text
+        spinner.stopAnimating(); status.text = text; headline.text = heading
+        failureTile.isHidden = false; headline.isHidden = false; retry.isHidden = false
         title = String(localized: "Shared Itinerary")
         navigationItem.rightBarButtonItem?.isEnabled = false
         if presentedViewController != nil { dismiss(animated: false) }
@@ -171,7 +193,7 @@ final class JourneyShareViewController: UIViewController {
     }
 
     private func range(_ share: JourneyShare) -> String {
-        [share.startsOn, share.endsOn].compactMap { $0 }.map(JourneySharePageController.dateLabel).joined(separator: " – ")
+        [share.startsOn, share.endsOn].compactMap { $0 }.map(JourneySharePageController.shortDateLabel).joined(separator: " – ")
     }
 
     private func page(at index: Int) -> JourneySharePageController {
@@ -191,26 +213,7 @@ final class JourneyShareViewController: UIViewController {
 
     private func rebuildDates() {
         dateStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for (index, date) in dates.enumerated() {
-            var config: UIButton.Configuration = index == selected ? .prominentGlass() : .glass()
-            config.title = date.flatMap { value in days.firstIndex { $0.date == value }.map { String(localized: "Day \($0 + 1)") } }
-                ?? String(localized: "Itinerary Overview")
-            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-                var attributes = attributes
-                attributes.font = .preferredFont(forTextStyle: .subheadline)
-                return attributes
-            }
-            config.titleAlignment = .center
-            config.baseForegroundColor = index == selected ? .white : .label
-            config.baseBackgroundColor = .tintColor
-            config.cornerStyle = .capsule
-            config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
-            let button = UIButton(configuration: config)
-            button.accessibilityIdentifier = "shared-journey-tab-\(date ?? "overview")"
-            button.accessibilityTraits = index == selected ? [.button, .selected] : .button
-            button.addAction(UIAction { [weak self] _ in self?.select(index) }, for: .primaryActionTriggered)
-            dateStack.addArrangedSubview(button)
-        }
+        for index in dates.indices { dateStack.addArrangedSubview(pill(at: index)) }
         view.layoutIfNeeded()
         for page in pages.values { page.topOverlayHeight = dateScroll.bounds.height + 8 }
         if dates.indices.contains(selected) {
@@ -221,6 +224,45 @@ final class JourneyShareViewController: UIViewController {
         if dateStack.arrangedSubviews.indices.contains(selected) {
             dateScroll.scrollRectToVisible(dateStack.convert(dateStack.arrangedSubviews[selected].frame, to: dateScroll).insetBy(dx: -16, dy: 0), animated: true)
         }
+    }
+
+    private func pill(at index: Int) -> UIButton {
+        let date = dates[index], on = index == selected
+        let number = date.flatMap { value in days.firstIndex { $0.date == value } }.map { $0 + 1 }
+        let foreground: UIColor = on ? .onAccent : .label
+        let title = NSMutableAttributedString()
+        if let number {
+            let dot = NSTextAttachment(image: UIGraphicsImageRenderer(size: CGSize(width: 7, height: 7)).image { context in
+                (on ? foreground : JourneyShareStyle.dayColor(number)).resolvedColor(with: traitCollection).setFill()
+                context.cgContext.fillEllipse(in: CGRect(x: 0, y: 0, width: 7, height: 7))
+            })
+            dot.bounds = CGRect(x: 0, y: 1, width: 7, height: 7)
+            title.append(NSAttributedString(attachment: dot))
+            title.append(NSAttributedString(string: "\u{2009}\u{2009}"))
+        }
+        title.append(NSAttributedString(string: number.map { String(localized: "Day \($0)") } ?? String(localized: "Overview")))
+        title.addAttributes([.font: UIFont.preferredFont(.subheadline, weight: .semibold), .foregroundColor: foreground],
+                            range: NSRange(location: 0, length: title.length))
+        var config: UIButton.Configuration = on ? .prominentGlass() : .glass()
+        config.attributedTitle = try? AttributedString(title, including: \.uiKit)
+        config.subtitle = date.map(JourneySharePageController.shortDateLabel) ?? String(localized: "\(days.count) days")
+        config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .preferredFont(forTextStyle: .caption2)
+            attributes.foregroundColor = on ? foreground : .secondaryLabel
+            return attributes
+        }
+        config.titleAlignment = .leading
+        config.titlePadding = 0
+        config.baseBackgroundColor = .tintColor
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 14, bottom: 5, trailing: 14)
+        let button = UIButton(configuration: config)
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        button.accessibilityIdentifier = "shared-journey-tab-\(date ?? "overview")"
+        button.accessibilityTraits = on ? [.button, .selected] : .button
+        button.addAction(UIAction { [weak self] _ in self?.select(index) }, for: .primaryActionTriggered)
+        return button
     }
 
     private func select(_ index: Int) {

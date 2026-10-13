@@ -1,9 +1,10 @@
 import LedgerDomain
 import MapKit
+import SwiftUI
 import UIKit
 
 final class JourneySharePageController: UIViewController {
-    enum Item: Hashable { case summary, map, day(String), event(String), empty(String) }
+    enum Item: Hashable { case summary, map, day(String), leg(String), event(String), empty(String) }
     let date: String?
     var itineraryScrollView: UIScrollView { loadViewIfNeeded(); return collection }
     var topOverlayHeight: CGFloat = 0 {
@@ -18,14 +19,16 @@ final class JourneySharePageController: UIViewController {
     var canSelectItem: (() -> Bool)?
     var onDay: ((String) -> Void)?
     var onRefresh: (() -> Void)?
+    var visible: [JourneyMapDay] { days.filter { date == nil || $0.date == date } }
+    var estimates: [String: JourneyShareEstimate] = [:]
+    var unavailableLegs: Set<String> = []
+    var routeLoading: Task<Void, Never>?
+    var directions: MKDirections?
+    var source: UICollectionViewDiffableDataSource<String, Item>?
     private var days: [JourneyMapDay]
     private var range: String
-    private var visible: [JourneyMapDay] { days.filter { date == nil || $0.date == date } }
     private var events: [String: JourneyMapDay.Event] = [:]
-    private var estimates: [String: String] = [:]
-    private var routeLoading: Task<Void, Never>?
-    private var directions: MKDirections?
-    private var source: UICollectionViewDiffableDataSource<String, Item>?
+    private var legs: [String: JourneyMapDay.Leg] = [:]
     private lazy var collection = UICollectionView(frame: .zero, collectionViewLayout: layout())
 
     init(date: String?, days: [JourneyMapDay], range: String) {
@@ -81,37 +84,73 @@ final class JourneySharePageController: UIViewController {
         self.days = days
         self.range = range
         estimates = [:]
+        unavailableLegs = []
         if isViewLoaded { apply(); if view.window != nil, date != nil { loadEstimates() } }
     }
 
     private func layout() -> UICollectionViewLayout {
-        UICollectionViewCompositionalLayout { index, environment in
-            if index == 1 {
-                let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(170))
+        UICollectionViewCompositionalLayout { [weak self] index, environment in
+            if index < 2 {
+                let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: index == 0 ? .estimated(66) : .absolute(170))
                 let section = NSCollectionLayoutSection(group: .horizontal(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)]))
-                section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 12, trailing: 16)
+                if index == 1 { section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: Spacing.l, bottom: Spacing.m, trailing: Spacing.l) }
                 return section
             }
             var config = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
             config.backgroundColor = .clear
-            config.showsSeparators = index > 1
+            config.headerMode = self?.date == nil ? .firstItemInSection : .none
+            config.itemSeparatorHandler = { [weak self] indexPath, configuration in self?.separators(at: indexPath, configuration) ?? configuration }
             let section = NSCollectionLayoutSection.list(using: config, layoutEnvironment: environment)
             section.contentInsets.top = 0
-            section.contentInsets.bottom = index == 0 ? 4 : 12
+            section.contentInsets.bottom = Spacing.m
             return section
         }
     }
 
+    private func separators(at indexPath: IndexPath, _ configuration: UIListSeparatorConfiguration) -> UIListSeparatorConfiguration {
+        var configuration = configuration
+        guard let source, let item = source.itemIdentifier(for: indexPath) else { return configuration }
+        let next = source.itemIdentifier(for: IndexPath(item: indexPath.item + 1, section: indexPath.section))
+        if case .leg = item {
+            configuration.topSeparatorVisibility = .hidden
+            configuration.bottomSeparatorVisibility = .hidden
+        } else if case .leg? = next {
+            configuration.bottomSeparatorVisibility = .hidden
+        }
+        return configuration
+    }
+
     private func configureSource() {
         let row = UICollectionView.CellRegistration<JourneyShareListCell, Item> { [weak self] cell, _, item in self?.configure(cell, item) }
+        let summary = UICollectionView.CellRegistration<JourneyShareSummaryCell, Item> { [weak self] cell, _, _ in self?.configure(cell) }
+        let header = UICollectionView.CellRegistration<JourneyShareDayHeaderCell, String> { [weak self] cell, _, date in
+            guard let self, let day = days.first(where: { $0.date == date }) else { return }
+            let number = dayNumbers[date] ?? 1
+            cell.configure(number: number, color: JourneyShareStyle.dayColor(number), title: Self.dateLabel(date), count: String(localized: "\(day.events.count) stops"))
+            cell.onSelect = { [weak self] in
+                guard let self, canSelectItem?() != false else { return }
+                onDay?(date)
+            }
+            cell.accessibilityIdentifier = "shared-journey-day-\(date)"
+        }
+        let leg = UICollectionView.CellRegistration<JourneyShareLegCell, String> { [weak self] cell, _, id in
+            guard let self else { return }
+            let unavailable = unavailableLegs.contains(id)
+            cell.configure(text: unavailable ? String(localized: "Route unavailable") : estimates[id]?.label, symbol: estimates[id]?.symbol)
+        }
         let map = UICollectionView.CellRegistration<JourneyShareMapCell, Item> { [weak self] cell, _, _ in
             guard let self else { return }
             cell.map.apply(days: visible, overview: date == nil, dayNumbers: dayNumbers)
             cell.accessibilityIdentifier = "shared-journey-map-card"
         }
         source = UICollectionViewDiffableDataSource<String, Item>(collectionView: collection) { view, index, item in
-            if item == .map { return view.dequeueConfiguredReusableCell(using: map, for: index, item: item) }
-            return view.dequeueConfiguredReusableCell(using: row, for: index, item: item)
+            switch item {
+            case .summary: view.dequeueConfiguredReusableCell(using: summary, for: index, item: item)
+            case .map: view.dequeueConfiguredReusableCell(using: map, for: index, item: item)
+            case .day(let date): view.dequeueConfiguredReusableCell(using: header, for: index, item: date)
+            case .leg(let id): view.dequeueConfiguredReusableCell(using: leg, for: index, item: id)
+            case .event, .empty: view.dequeueConfiguredReusableCell(using: row, for: index, item: item)
+            }
         }
     }
 
@@ -119,6 +158,7 @@ final class JourneySharePageController: UIViewController {
 
     private func apply() {
         events = Dictionary(visible.flatMap(\.events).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        legs = date == nil ? [:] : Dictionary(visible.flatMap(\.legs).map { ($0.to.id, $0) }, uniquingKeysWith: { first, _ in first })
         var snapshot = NSDiffableDataSourceSnapshot<String, Item>()
         snapshot.appendSections(["summary", "map"])
         snapshot.appendItems([.summary], toSection: "summary")
@@ -126,17 +166,33 @@ final class JourneySharePageController: UIViewController {
         for day in visible {
             snapshot.appendSections([day.date])
             if date == nil { snapshot.appendItems([.day(day.date)], toSection: day.date) }
-            snapshot.appendItems(day.events.isEmpty ? [.empty(day.date)] : day.events.map { .event($0.id) }, toSection: day.date)
+            let rows: [Item] = day.events.flatMap { event in legs[event.id] == nil ? [.event(event.id)] : [.leg(event.id), .event(event.id)] }
+            snapshot.appendItems(rows.isEmpty ? [.empty(day.date)] : rows, toSection: day.date)
         }
         snapshot.reconfigureItems(snapshot.itemIdentifiers)
         source?.apply(snapshot, animatingDifferences: false)
     }
 
+    private func configure(_ cell: JourneyShareSummaryCell) {
+        let stops = String(localized: "\(visible.reduce(0) { $0 + $1.events.count }) stops")
+        guard let date else {
+            let length = String(localized: "\(days.count) days")
+            cell.configure(title: range.isEmpty ? length : range, subtitle: range.isEmpty ? stops : [length, stops].joined(separator: " · "), day: nil)
+            return
+        }
+        let number = dayNumbers[date] ?? 1
+        let position = days.count > 1 ? String(localized: "Day \(number) of \(days.count)") : nil
+        cell.configure(title: Self.dateLabel(date), subtitle: [position, stops].compactMap { $0 }.joined(separator: " · "),
+                       day: (number, JourneyShareStyle.dayColor(number)))
+    }
+
     private func configure(_ cell: JourneyShareListCell, _ item: Item) {
         var content = cell.defaultContentConfiguration()
-        content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
-        content.textToSecondaryTextVerticalPadding = 3
+        content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: Spacing.m, bottom: 10, trailing: Spacing.m)
+        content.textToSecondaryTextVerticalPadding = 2
+        content.textProperties.font = .preferredFont(.subheadline, weight: .semibold)
         content.secondaryTextProperties.font = .preferredFont(forTextStyle: .caption1)
+        content.secondaryTextProperties.color = .secondaryLabel
         content.textProperties.numberOfLines = 0
         content.secondaryTextProperties.numberOfLines = 0
         cell.accessories = []
@@ -144,44 +200,37 @@ final class JourneySharePageController: UIViewController {
         var background = UIBackgroundConfiguration.listGroupedCell()
         background.backgroundColor = .cardBackground
         switch item {
-        case .summary:
-            content.text = date.map(Self.dateLabel)
-                ?? [range, String(localized: "\(days.count) days")].filter { !$0.isEmpty }.joined(separator: " · ")
-            content.textProperties.font = .preferredFont(forTextStyle: .subheadline)
-            content.textProperties.color = .secondaryLabel
-            background.backgroundColor = .clear
-        case .day(let date):
-            content.text = [String(localized: "Day \(dayNumbers[date] ?? 1)"), Self.dateLabel(date)].joined(separator: " · ")
-            content.textProperties.font = .preferredFont(forTextStyle: .headline)
-            content.textProperties.color = JourneyShareMapView.color(dayNumbers[date] ?? 1)
-            cell.accessories = [.disclosureIndicator()]
-            cell.accessibilityIdentifier = "shared-journey-day-\(date)"
         case .event(let id):
             guard let event = events[id] else { return }
             content.text = event.plan.title
-            content.secondaryText = [event.time, Self.roleName(event.role), event.place?.name == event.plan.title ? nil : event.place?.name, date == nil ? nil : event.place?.address,
-                                     date == nil ? nil : estimates[id]].compactMap { $0 }.joined(separator: " · ")
-            content.textProperties.font = .preferredFont(.subheadline, weight: .semibold)
-            cell.setPlanKind(event.plan.kind)
-            if event.place != nil { cell.accessories.append(.disclosureIndicator()) }
+            let detail = [Self.roleName(event.role), event.place?.name == event.plan.title ? nil : event.place?.name].compactMap { $0 }
+            content.secondaryText = detail.isEmpty ? nil : detail.joined(separator: " · ")
+            let number = dayNumbers[event.date] ?? 1
+            let stop = date == nil ? nil : event.number.map { (number: $0, color: JourneyShareStyle.dayColor(number)) }
+            cell.setPlan(kind: event.plan.kind, stop: stop, time: event.time, disclosure: date != nil && event.place != nil)
             cell.accessibilityIdentifier = "shared-journey-stop-\(id)"
         case .empty:
             content.text = String(localized: "No plans yet")
+            content.textProperties.font = .preferredFont(forTextStyle: .subheadline)
             content.textProperties.color = .secondaryLabel
-        case .map: break
+        case .summary, .map, .day, .leg: break
         }
         cell.contentConfiguration = content
         cell.backgroundConfiguration = background
     }
 
-    static func dateLabel(_ date: String) -> String {
+    static func dateLabel(_ date: String) -> String { label(date, template: "MMMdEEE") }
+
+    static func shortDateLabel(_ date: String) -> String { label(date, template: "MMMd") }
+
+    private static func label(_ date: String, template: String) -> String {
         guard let components = LocalClock.day(date) else { return date }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         guard let instant = calendar.date(from: components) else { return date }
         let formatter = DateFormatter()
         formatter.timeZone = .gmt
-        formatter.setLocalizedDateFormatFromTemplate("MMMdEEE")
+        formatter.setLocalizedDateFormatFromTemplate(template)
         return formatter.string(from: instant)
     }
 
@@ -196,89 +245,52 @@ final class JourneySharePageController: UIViewController {
         }
     }
 
-    private func loadEstimates() {
-        guard routeLoading == nil else { return }
-        let legs = visible.flatMap(\.legs).filter { estimates[$0.to.id] == nil }
-        routeLoading = Task { [weak self] in
-            for leg in legs {
-                guard !Task.isCancelled, let self else { return }
-                let description: String
-                if let kind = leg.transport {
-                    description = [Self.transportName(kind), leg.plannedDuration.map(Self.duration)].compactMap { $0 }.joined(separator: " · ")
-                } else { description = await estimate(leg) }
-                guard !Task.isCancelled else { return }
-                estimates[leg.to.id] = description
-                if var snapshot = source?.snapshot(), snapshot.itemIdentifiers.contains(.event(leg.to.id)) {
-                    snapshot.reconfigureItems([.event(leg.to.id)])
-                    await source?.apply(snapshot, animatingDifferences: false)
-                }
-            }
-            self?.routeLoading = nil
+    private func showPlace(_ event: JourneyMapDay.Event, _ place: Place) {
+        let number = dayNumbers[event.date] ?? 1
+        let subtitle = [Self.roleName(event.role) ?? PlanStyle.label(for: event.plan.kind), Self.dateLabel(event.date), event.time].compactMap { $0 }
+        var route: JourneySharePlaceSheet.Route?
+        if let estimate = estimates[event.id], estimate.suggested, let duration = estimate.duration, let from = legs[event.id]?.from {
+            route = .init(title: String(localized: "\(estimate.mode) from \(from.plan.title)"), duration: duration, symbol: estimate.symbol)
         }
+        let sheet = JourneySharePlaceSheet(
+            title: event.plan.title, subtitle: subtitle.joined(separator: " · "), symbol: PlanStyle.symbol(for: event.plan.kind),
+            stop: event.number.map { ($0, Color(uiColor: JourneyShareStyle.dayColor(number))) },
+            placeName: place.name, address: place.address, route: route,
+            onOpen: {
+                let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
+                item.name = place.name
+                item.openInMaps()
+            },
+            onClose: { [weak self] in self?.dismiss(animated: true) })
+        let host = UIHostingController(rootView: sheet)
+        host.view.backgroundColor = .pageBackground
+        let height = host.sizeThatFits(in: CGSize(width: view.bounds.width, height: .greatestFiniteMagnitude)).height
+        host.sheetPresentationController?.detents = [.custom { _ in height }]
+        host.sheetPresentationController?.prefersGrabberVisible = true
+        present(host, animated: true)
     }
-    private func estimate(_ leg: JourneyMapDay.Leg) async -> String {
-        guard let from = leg.from.place, let to = leg.to.place else { return String(localized: "Route unavailable") }
-        let start = CLLocation(latitude: from.latitude, longitude: from.longitude)
-        let end = CLLocation(latitude: to.latitude, longitude: to.longitude)
-        var times: [TravelMode: TimeInterval] = [:]
-        for mode in TravelLeg.modesToRequest(distance: start.distance(from: end)) {
-            guard !Task.isCancelled else { return "" }
-            let request = MKDirections.Request()
-            request.source = MKMapItem(location: start, address: nil)
-            request.destination = MKMapItem(location: end, address: nil)
-            request.transportType = mode == .walk ? .walking : mode == .car ? .automobile : .transit
-            let directions = MKDirections(request: request)
-            self.directions = directions
-            if let eta = try? await directions.calculateETA() { times[mode] = eta.expectedTravelTime }
-        }
-        guard let mode = TravelLeg.pick(times), let time = times[mode] else { return String(localized: "Route unavailable") }
-        let name: String = switch mode {
-        case .walk: String(localized: "Walk")
-        case .car: String(localized: "Drive")
-        case .transit: String(localized: "Transit")
-        }
-        return String(localized: "Suggested: \(name) · \(Self.duration(time))")
-    }
-
-    private static func transportName(_ kind: PlanKind) -> String {
-        switch kind {
-        case .flight: String(localized: "Flight")
-        case .train: String(localized: "Train")
-        case .bus: String(localized: "Bus")
-        default: String(localized: "Transit")
-        }
-    }
-
-    private static func duration(_ seconds: TimeInterval) -> String {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.hour, .minute]
-        formatter.unitsStyle = .short
-        return formatter.string(from: seconds) ?? ""
-    }
-
 }
 
 extension JourneySharePageController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        switch source?.itemIdentifier(for: indexPath) {
+        case .map: true
+        case .event(let id): date != nil && events[id]?.place != nil
+        default: false
+        }
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
         guard canSelectItem?() != false else { return }
         switch source?.itemIdentifier(for: indexPath) {
-        case .day(let date): onDay?(date)
         case .map:
             let map = JourneyShareMapController(days: visible, overview: date == nil, dayNumbers: dayNumbers)
             map.onDay = onDay
             present(UINavigationController(rootViewController: map), animated: true)
         case .event(let id):
             guard let event = events[id], let place = event.place else { return }
-            let sheet = UIAlertController(title: event.plan.title, message: [place.name, place.address].compactMap { $0 }.joined(separator: "\n"), preferredStyle: .actionSheet)
-            sheet.addAction(UIAlertAction(title: String(localized: "Open in Maps"), style: .default) { _ in
-                let item = MKMapItem(location: CLLocation(latitude: place.latitude, longitude: place.longitude), address: nil)
-                item.name = place.name
-                item.openInMaps()
-            })
-            sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-            sheet.popoverPresentationController?.sourceView = collectionView.cellForItem(at: indexPath)
-            present(sheet, animated: true)
+            showPlace(event, place)
         default: break
         }
     }

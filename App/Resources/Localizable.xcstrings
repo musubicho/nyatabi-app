@@ -184,6 +184,28 @@
         }
       }
     },
+    "%@ from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ from %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@から%1$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从%2$@%1$@"
+          }
+        }
+      }
+    },
     "%@ from cache": {
       "localizations": {
         "ja": {
@@ -6016,6 +6038,22 @@
         }
       }
     },
+    "Check your connection and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続を確認して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查网络后重试。"
+          }
+        }
+      }
+    },
     "Check-in": {
       "localizations": {
         "ja": {
@@ -7704,18 +7742,18 @@
         }
       }
     },
-    "Couldn't load the itinerary. Check your connection and try again.": {
+    "Couldn't load the itinerary": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "行程を読み込めませんでした。接続を確認して再試行してください。"
+            "value": "行程を読み込めませんでした"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法加载行程，请检查网络后重试。"
+            "value": "无法加载行程"
           }
         }
       }
@@ -8644,6 +8682,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %lld 天"
+          }
+        }
+      }
+    },
+    "Day %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %1$lld of %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld日中%1$lld日目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 天，共 %2$lld 天"
           }
         }
       }
@@ -12931,22 +12991,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "只看行程"
-          }
-        }
-      }
-    },
-    "Itinerary Overview": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "旅程の概要"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "行程概览"
           }
         }
       }
@@ -25616,24 +25660,18 @@
         }
       }
     },
-    "Suggested: %@ · %@": {
+    "Suggested route": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Suggested: %1$@ · %2$@"
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "候補：%@ · %@"
+            "value": "おすすめのルート"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "建议：%@ · %@"
+            "value": "建议路线"
           }
         }
       }
@@ -26586,6 +26624,22 @@
         }
       }
     },
+    "The trip owner may have turned this link off. Ask them for a new one.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行の作成者がこのリンクを停止した可能性があります。新しいリンクをもらってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行的创建者可能已关闭此链接，请向对方索要新的链接。"
+          }
+        }
+      }
+    },
     "Theme Park": {
       "localizations": {
         "ja": {
@@ -27002,18 +27056,18 @@
         }
       }
     },
-    "This share is unavailable.": {
+    "This share is unavailable": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この共有は停止されたか利用できません。"
+            "value": "この共有は利用できません"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此分享已停用或不可用。"
+            "value": "此分享不可用"
           }
         }
       }

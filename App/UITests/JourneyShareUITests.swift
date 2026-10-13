@@ -45,7 +45,7 @@ final class JourneyShareUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Kansai · 7 Days"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Temple walk"].exists)
         XCTAssertFalse(app.buttons["Add Expense"].exists)
-        XCTAssertTrue(app.cells["shared-journey-day-2026-10-01"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["shared-journey-day-2026-10-01"].exists)
         app.buttons["shared-journey-tab-2026-10-01"].tap()
         app.collectionViews["shared-journey-page-2026-10-01"].staticTexts["Temple walk"].tap()
         XCTAssertTrue(app.buttons["Open in Maps"].waitForExistence(timeout: 5))
@@ -56,9 +56,10 @@ final class JourneyShareUITests: XCTestCase {
         relay.state.withLock { $0 = true }
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["This share is unavailable."].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["This share is unavailable"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["Temple walk"].exists)
         XCTAssertTrue(app.buttons["Retry"].exists)
+        keep(app, "share-unavailable")
     }
 
     @MainActor

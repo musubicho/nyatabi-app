@@ -20,23 +20,18 @@ final class JourneyShareMapView: UIView, MKMapViewDelegate {
             map.leadingAnchor.constraint(equalTo: leadingAnchor), map.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
         if !interactive {
-            let caption = UILabel()
-            caption.text = String(localized: "View Map")
-            caption.font = .preferredFont(forTextStyle: .caption1)
-            caption.adjustsFontForContentSizeCategory = true
-            caption.translatesAutoresizingMaskIntoConstraints = false
-            let badge = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
-            badge.layer.cornerRadius = 12
-            badge.clipsToBounds = true
-            badge.translatesAutoresizingMaskIntoConstraints = false
-            badge.contentView.addSubview(caption)
-            addSubview(badge)
+            let expand = UIVisualEffectView(effect: UIGlassEffect())
+            expand.cornerConfiguration = .capsule()
+            expand.translatesAutoresizingMaskIntoConstraints = false
+            let glyph = UIImageView(image: MusubiIcon.glyph(for: "arrow.up.left.and.arrow.down.right", side: 14))
+            glyph.tintColor = .label
+            glyph.translatesAutoresizingMaskIntoConstraints = false
+            expand.contentView.addSubview(glyph)
+            addSubview(expand)
             NSLayoutConstraint.activate([
-                badge.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12), badge.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-                caption.topAnchor.constraint(equalTo: badge.contentView.topAnchor, constant: 7),
-                caption.bottomAnchor.constraint(equalTo: badge.contentView.bottomAnchor, constant: -7),
-                caption.leadingAnchor.constraint(equalTo: badge.contentView.leadingAnchor, constant: 10),
-                caption.trailingAnchor.constraint(equalTo: badge.contentView.trailingAnchor, constant: -10),
+                expand.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10), expand.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
+                expand.widthAnchor.constraint(equalToConstant: 32), expand.heightAnchor.constraint(equalToConstant: 32),
+                glyph.centerXAnchor.constraint(equalTo: expand.contentView.centerXAnchor), glyph.centerYAnchor.constraint(equalTo: expand.contentView.centerYAnchor),
             ])
             isUserInteractionEnabled = false
         }
@@ -44,11 +39,6 @@ final class JourneyShareMapView: UIView, MKMapViewDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    static func color(_ day: Int) -> UIColor {
-        let colors: [UIColor] = [.systemRed, .systemTeal, .systemIndigo, .systemOrange, .systemPurple, .systemGreen]
-        return colors[max(0, day - 1) % colors.count]
-    }
 
     func apply(days: [JourneyMapDay], overview: Bool, dayNumbers: [String: Int]) {
         map.removeAnnotations(map.annotations); map.removeOverlays(map.overlays)
@@ -63,7 +53,7 @@ final class JourneyShareMapView: UIView, MKMapViewDelegate {
                 pin.subtitle = overview ? JourneySharePageController.dateLabel(day.date) : place.name
                 pin.glyph = overview ? String(number) : event.number.map(String.init)
                 pin.day = overview ? day.date : nil
-                pin.color = Self.color(number)
+                pin.color = JourneyShareStyle.dayColor(number)
                 map.addAnnotation(pin)
             }
             for leg in day.legs {
@@ -71,7 +61,7 @@ final class JourneyShareMapView: UIView, MKMapViewDelegate {
                 var coordinates = [CLLocationCoordinate2D(latitude: from.latitude, longitude: from.longitude),
                                    CLLocationCoordinate2D(latitude: to.latitude, longitude: to.longitude)]
                 let line = JourneyShareLine(coordinates: &coordinates, count: coordinates.count)
-                line.color = Self.color(number)
+                line.color = JourneyShareStyle.dayColor(number)
                 map.addOverlay(line)
             }
         }
@@ -138,7 +128,8 @@ final class JourneyShareMapCell: UICollectionViewCell {
             map.topAnchor.constraint(equalTo: contentView.topAnchor), map.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             map.leadingAnchor.constraint(equalTo: contentView.leadingAnchor), map.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
         ])
-        contentView.layer.cornerRadius = 14
+        contentView.layer.cornerRadius = Spacing.radius
+        contentView.layer.cornerCurve = .continuous
         contentView.clipsToBounds = true
         isAccessibilityElement = true
         accessibilityLabel = String(localized: "View Map")
