@@ -1,4 +1,6 @@
-# Nyatabi App Store listing — 2026-10-13
+# Historical Nyatabi App Store listing — 2026-10-13
+
+This is a historical capture. Use `app-info/` and `version/1.0/` for current canonical copy and `releases/1.0/2026-10-14-buyout-and-600/` for the current pricing revision.
 
 App: 6816475346. iOS version: 1.0. Existing attached build: 171 (binary version 0.1.0).
 

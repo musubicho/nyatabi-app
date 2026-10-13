@@ -1,3 +1,13 @@
+# Current release preparation — 2026-10-14
+
+The user reaffirmed the complete pricing table: App Lifetime **$14.99, no added AI points**; App + AI Bundle **$59.99, 10,000 points once**; subscriptions **$3/month or $30/year, 600 points every month**; point packs **500/$2.99 and 1,500/$7.99**. Both buyouts own identical local App features; only an active subscription adds extra online quotas.
+
+Code and assets are prepared in [the release packet](releases/1.0/2026-10-14-buyout-and-600/README.md). Canonical `version/1.0/` descriptions now match the saved EN/ZH/JA ASC fields. [Live progress and blockers](review/2026-10-14-buyout-and-600/live-state.json) distinguish configured prices from targets that still need editing. Build **180** uploaded successfully from `5f9d9710`; it has not yet replaced the old selected build in ASC. Old review `7ef36041-95ed-41a0-849c-3edee42791e2` is Removed. The replacement is **not yet submitted**. Preserve manual release.
+
+Images/videos are local artifacts and remain ignored by git. Public copy, scripts, manifests and written evidence are tracked. No reviewer credentials or private contact fields belong here.
+
+---
+
 # App Store materials — 2026-10-13
 
 Prepared and submitted in the user's existing Chrome App Store Connect session for Nyatabi, app `6816475346`, iOS version `1.0`. The latest TestFlight build **173** (`0.1.0`, commit `d6a7c22`) is attached. At **20:40 Singapore on October 13**, ASC confirmed **7 Items Submitted**, all **Waiting for Review**, submission `61074100-d541-4e14-9a49-f4746fd5d0a0`. Release remains manual. See [the submission evidence and remaining operational items](review/2026-10-13/README.md).
