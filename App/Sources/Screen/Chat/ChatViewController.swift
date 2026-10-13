@@ -50,6 +50,7 @@ final class ChatViewController: UIViewController {
     var acceptingProposal: EntityID?
     var images: [EntityID: [BubblePhoto]] = [:]
     var shownStatus: AgentStatus?
+    var waitingCards: Set<EntityID> = []
     var shownContinuing = false
     let usage = ChatUsage()
 
@@ -81,6 +82,7 @@ final class ChatViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .pageBackground
+        try? session.store.expireGoogleContent()
         configureViews()
         configureDataSource()
         bindSession()
@@ -324,7 +326,8 @@ final class ChatViewController: UIViewController {
         let repayment = repaymentConfigure()
         let failed = failedRegistration()
         let execution = executionRegistration()
-        let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges, .booking: bookingConfigure()]
+        let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
+                                                       .booking: bookingConfigure(), .nearbyResult: nearbyConfigure()]
         // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
             if message.payload == nil { cell.contentConfiguration = DraftShellConfiguration() } else { configures[message.kind]?(cell, path, message) }

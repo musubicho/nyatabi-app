@@ -50,13 +50,14 @@ final class ChatSession {
         set { hooks.continueFailure = newValue }
     }
     var status: AgentStatus? {
-        guard let status = runner.status else { return nil }
+        guard let status = runner.status else { return holdsNearbyDraft ? draftCard.map { .drafting($0) } : nil }
         guard let draftTool, status == .thinking || status == .tool(draftTool) else { return status }
         return draftCard.map { .drafting($0) } ?? .tool(draftTool)
     }
 
     var draftTool: String?
     var draftCard: Message?
+    var holdsNearbyDraft = false
 
     private var fake: FakeRunner? { runner as? FakeRunner }
     var fakeReply: String? { fake?.reply }
@@ -97,7 +98,7 @@ final class ChatSession {
         runner.onChange = { [weak self] in self?.onStreamingStateChange?() }
         runner.onConversationChange = { [weak self] in self?.onConversationChange?() }
         runner.onToolDraft = { [weak self] draft in
-            if let draft { self?.showDraft(tool: draft.tool, payload: draft.payload) } else { self?.clearDraft() }
+            if let draft { self?.showDraft(tool: draft.tool, payload: draft.payload) } else { self?.endDraft() }
         }
     }
 

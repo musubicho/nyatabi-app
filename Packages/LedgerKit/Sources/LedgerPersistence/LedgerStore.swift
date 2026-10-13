@@ -50,6 +50,7 @@ public final class LedgerStore: Sendable {
         try writer.write { db in
             try db.execute(sql: "INSERT OR IGNORE INTO billingActor (actorId) VALUES (?)", arguments: [actorId.description])
             try Self.failInterruptedStreams(db)
+            try? Self.expireGoogleContent(db, now: clock())
             try Self.backfillProfile(db, actorId: actorId)
             try SyncLog.backfill(db)
             try SyncLog.flush(db, actorId: actorId, now: clock(), enforceReadOnly: false)

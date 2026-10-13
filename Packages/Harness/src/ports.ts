@@ -156,7 +156,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking'; targetLedgerId: string | null } | { text: string } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking'; targetLedgerId: string | null } | { text: string; card?: string } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

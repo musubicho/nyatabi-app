@@ -244,18 +244,18 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   const trip = await system(true, 'ledger');
   assert.match(trip.prompt, /This ledger is a trip/);
   assert.match(trip.prompt, /<tool name="propose_plans">/);
-  assert.deepEqual(trip.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(trip.tools, ['get_current_location', 'search_nearby_places', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
   assert.doesNotMatch(trip.prompt, /read_reference_conversation/);
   const fromHome = await system(true, 'ledger', true);
-  assert.deepEqual(fromHome.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(fromHome.tools, ['get_current_location', 'search_nearby_places', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
   assert.match(fromHome.prompt, /<tool name="read_chat_history">/);
   const flat = await system(false, 'ledger');
   assert.doesNotMatch(flat.prompt, /This ledger is a trip|propose_plans/);
   assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
-  assert.deepEqual(flat.tools, ['get_current_location', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(flat.tools, ['get_current_location', 'search_nearby_places', 'propose_expense', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'query_expenses', 'get_expense', 'calculate']);
   const home = await system(false, 'home');
   assert.doesNotMatch(home.prompt, /<tool name="propose_expense">/);
-  assert.deepEqual(home.tools, ['get_current_location', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
+  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
 });
 
 test('the model can read further back in the home chat the ledger came from', async () => {

@@ -26,13 +26,14 @@ enum PaywallContext: Equatable {
     case trailStyle
     case recapWatermark
     case backup
+    case placeSearch
 
     var page: PaywallPage {
         switch self {
         case .settings(let page): page
         case .chatQuota: .chat
         case .imageQuota: .images
-        case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup: .pro
+        case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup, .placeSearch: .pro
         }
     }
 
@@ -141,6 +142,9 @@ struct PaywallContextCard: View {
                     String(localized: "Recap videos you make leave out the mascot badge."))
         case .backup:
             return ("icloud.and.arrow.up", String(localized: "iCloud Backup needs Pro"), String(localized: "Back up this iPhone and restore on a new one"))
+        case .placeSearch:
+            return ("mappin", String(localized: "Strict place filters need Pro"),
+                    String(localized: "Pro filters nearby places by rating, reviews and opening hours, with 100 enhanced searches each period."))
         }
     }
 }

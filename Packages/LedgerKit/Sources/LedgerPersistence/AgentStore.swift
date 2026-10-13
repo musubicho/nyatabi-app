@@ -237,9 +237,29 @@ extension LedgerStore {
             try db.execute(sql: "DELETE FROM chatHistoryCursor WHERE runId = ?", arguments: [runId.description])
             try db.execute(sql: "UPDATE agentExecutionState SET boundary = NULL WHERE runId = ?", arguments: [runId.description])
             try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND kind = 'executionLocation'", arguments: [runId.description])
+            try Self.placeNearbyCards(db, runId: runId)
             if status != .complete {
                 try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "aborted" : "failed"))
             }
+        }
+    }
+
+    // Grounding Lite sources must follow the reply they support, so the card moves under the run's text and keeps the places it cites.
+    static func placeNearbyCards(_ db: Database, runId: EntityID) throws {
+        let messages = try Message.filter(Column("agentRunId") == runId.description).order(Column("createdAt")).fetchAll(db)
+        let replies = messages.filter { $0.kind == .text && $0.role == .assistant }
+        let text = replies.map(\.text).joined(separator: "\n")
+        let mentioned = text.matches(of: /\[(\d+)\]/).compactMap { Int($0.1) }
+        for var card in messages where card.kind == .nearbyResult {
+            guard let data = card.payload?.data(using: .utf8), var payload = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            let eligible = payload["eligible"] as? [Int] ?? []
+            var cited: [Int] = []
+            for ref in mentioned where eligible.contains(ref) && !cited.contains(ref) { cited.append(ref) }
+            payload["cited"] = Array(cited.prefix(3))
+            card.payload = String(decoding: try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]), as: UTF8.self)
+            if let last = replies.last { card.createdAt = max(card.createdAt, last.createdAt.addingTimeInterval(0.001)) }
+            card.updatedAt = Date()
+            try card.update(db)
         }
     }
 
@@ -247,7 +267,10 @@ extension LedgerStore {
         let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local') AND id NOT IN (SELECT runId FROM agentCapsule) AND id NOT IN (SELECT runId FROM agentExecutionState WHERE boundary IS NOT NULL)"
         let runs = try AgentRunRecord.fetchAll(db, sql: "SELECT * FROM agentRun WHERE \(local)")
         try db.execute(sql: "UPDATE agentRun SET status = 'interrupted', error = 'interrupted', updatedAt = ? WHERE \(local)", arguments: [Date()])
-        for run in runs { try ensureFailureMessage(db, run, error: "interrupted") }
+        for run in runs {
+            try ensureFailureMessage(db, run, error: "interrupted")
+            try placeNearbyCards(db, runId: run.id)
+        }
     }
 
     private static func ensureFailureMessage(_ db: Database, _ run: AgentRunRecord, error: String) throws {
@@ -360,11 +383,12 @@ extension LedgerStore {
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
-    public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "query_expenses", "get_expense", "calculate"]
+    public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "search_nearby_places", "query_expenses", "get_expense", "calculate"]
 
     enum ProposalOutcome {
         case accepted(MessageKind, targetLedgerId: EntityID?)
         case read(String)
+        case nearby(String, String)
         case rejected(String)
     }
 
@@ -394,6 +418,14 @@ extension LedgerStore {
             text = try AgentJSON.encode(["proposalId": id.description, "status": "pending_confirmation"])
         case .read(let content):
             guard readTools.contains(call.name) else { throw AgentStoreError.invalidMessage }
+            text = content
+        case .nearby(let content, let card):
+            guard call.name == "search_nearby_places" else { throw AgentStoreError.invalidMessage }
+            let message = Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .complete,
+                                  createdAt: now, updatedAt: now, kind: .nearbyResult, payload: card)
+            try message.insert(db)
+            try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
+                           arguments: [conversationId.description, source, message.id.description])
             text = content
         case .rejected(let message):
             errorText = message

@@ -40,7 +40,7 @@ export const plansSchema = {
   },
 } as const;
 
-const plansInstructions = `When the user asks where to go, what to eat or what else is nearby, search the web first when you can, then give 3 to 6 options with this tool instead of only listing them in text. Do not repeat plans already in <plans>. Put reservation needs, last entry times and closing days in note, and say in the reply that they came from a search.`;
+const plansInstructions = `For places near the user's current location, use search_nearby_places and propose plans only after the user picks. For other areas, when the user asks where to go or what to eat, search the web first when you can, then give 3 to 6 options with this tool instead of only listing them in text. Do not repeat plans already in <plans>. Put reservation needs, last entry times and closing days in note, and say in the reply that they came from a search.`;
 
 export const proposePlansDefinition: ToolDefinition = {
   name: 'propose_plans',

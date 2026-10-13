@@ -99,8 +99,9 @@ public struct BillingStatus: Sendable, Equatable, Codable {
     public var chatCredits: Int
     public var chatDebt: Int
     public var storage: Storage?
+    public var mapPoints: Images?
 
-    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits, chatCredits, chatDebt, storage }
+    private enum CodingKeys: String, CodingKey { case plan, percentUsed, memoryPercentUsed, resetsAt, appAccountToken, proExpiresAt, images, imageCredits, chatCredits, chatDebt, storage, mapPoints }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -115,6 +116,7 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         chatCredits = try container.decode(Int.self, forKey: .chatCredits)
         chatDebt = try container.decode(Int.self, forKey: .chatDebt)
         storage = try container.decodeIfPresent(Storage.self, forKey: .storage)
+        mapPoints = try container.decodeIfPresent(Images.self, forKey: .mapPoints)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -130,6 +132,7 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         try c.encode(chatCredits, forKey: .chatCredits)
         try c.encode(chatDebt, forKey: .chatDebt)
         try c.encodeIfPresent(storage, forKey: .storage)
+        try c.encodeIfPresent(mapPoints, forKey: .mapPoints)
     }
 }
 
@@ -351,6 +354,12 @@ public final class RelayClient: Sendable {
     public func conversationUsage(sessionToken: String, conversationId: String) async throws -> [UsageRow] {
         let encoded = conversationId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? conversationId
         return try await request("GET", "agent/conversations/\(encoded)/usage", body: nil, token: sessionToken, as: [CloudUsageRow].self).value.map(\.row)
+    }
+
+    public func nearbySearch(sessionToken: String, body: Data) async throws -> Data {
+        let (data, _) = try await load("POST", "nearby/search", body: body, token: sessionToken)
+        guard let envelope = try JSONSerialization.jsonObject(with: data) as? [String: Any], let value = envelope["data"] else { throw RelayError.server(0) }
+        return try JSONSerialization.data(withJSONObject: value)
     }
 
     public func usageSummary(sessionToken: String) async throws -> UsageSummary {

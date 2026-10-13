@@ -4,11 +4,14 @@ import SwiftUI
 
 struct ChatPlacesView: View {
     var places: [Candidate]
+    var numbers: [Int] = []
+    var distances: [Double?] = []
+    var footnote: String?
     var onOpen: ([Candidate]) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ChatPlacesMap(places: places, interactive: false)
+            ChatPlacesMap(places: places, numbers: numbers, interactive: false)
                 .frame(height: 132)
                 .onTapGesture { onOpen(places) }
                 .accessibilityAddTraits(.isButton)
@@ -19,11 +22,15 @@ struct ChatPlacesView: View {
                     if index > 0 { Divider().padding(.leading, places.count > 1 ? 20 + Spacing.s : 0) }
                     Button { onOpen([place]) } label: {
                         HStack(spacing: Spacing.s) {
-                            if places.count > 1 { PlaceNumber(number: index + 1) }
+                            if places.count > 1 { PlaceNumber(number: numbers.indices.contains(index) ? numbers[index] : index + 1) }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(place.name).font(.subheadline.weight(.medium)).lineLimit(2)
                                 if let address = place.address, !address.isEmpty {
                                     Text(address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                if let distance = distances.indices.contains(index) ? distances[index] : nil {
+                                    Text(Measurement(value: distance, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road)))
+                                        .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                             Spacer(minLength: 0)
@@ -34,6 +41,9 @@ struct ChatPlacesView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("chat.place.\(index)")
+                }
+                if let footnote {
+                    Text(footnote).font(.caption2).foregroundStyle(.secondary).padding(.vertical, Spacing.xs)
                 }
             }
             .padding(.horizontal, Spacing.m)
@@ -60,6 +70,7 @@ private struct PlaceNumber: View {
 
 struct ChatPlacesMap: View {
     var places: [Candidate]
+    var numbers: [Int] = []
     var interactive = true
 
     private var rect: MKMapRect {
@@ -77,7 +88,7 @@ struct ChatPlacesMap: View {
             } else {
                 ForEach(Array(places.enumerated()), id: \.offset) { index, place in
                     Annotation(place.name, coordinate: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)) {
-                        StopPin(number: index + 1)
+                        StopPin(number: numbers.indices.contains(index) ? numbers[index] : index + 1)
                     }
                 }
             }

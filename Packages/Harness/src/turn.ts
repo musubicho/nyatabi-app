@@ -6,7 +6,7 @@ import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
 import { configurationKey, type ModelConfig } from './configuration.ts';
 import { type CompactionPlan, compactionPlan, CONTEXT_TOKEN_CAP } from './context/compaction.ts';
 import { type ChatScope, chatMiddleware, ledgerMiddleware } from './context/middlewares.ts';
-import { locationMiddleware, locationText, parseUserLocation, type UserLocation } from './context/location.ts';
+import { freshPosition, locationMiddleware, locationText, parseUserLocation, type UserLocation } from './context/location.ts';
 import { compactionHistory, prepareContext } from './context/pipeline.ts';
 import { localTime, userContext, withSentAt } from './context/tags.ts';
 import { graphemeCount, trimSwift } from './foundation.ts';
@@ -29,6 +29,7 @@ import { chatHistory, historyArguments } from './tools/history.ts';
 import { calculate } from './tools/calculate.ts';
 import { queryExpenses, getExpense } from './tools/expenses.ts';
 import { readResult } from './tools/readResult.ts';
+import { type NearbyArguments, nearbyBackend, nearbyRequest, type NearbyRequest, nearbyResult, parseNearbyResponse } from './tools/nearby.ts';
 import { decodeLedgerProposal, decodePlanDraft, decodeReceiptExpense, validateTool } from './tools/validate.ts';
 
 export interface HarnessHost {
@@ -48,6 +49,7 @@ export interface HarnessHost {
   memoryQueued?(): void;
   memoryCommitted?(runId: string): void;
   requestLocation?(toolCallId: string, signal: AbortSignal): Promise<UserLocation>;
+  searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
 }
 
 export type UsageKind = 'turn' | 'memory' | 'jev' | 'compaction' | 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm';
@@ -204,6 +206,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const { runId, conversationId, scope, env } = request;
   const context = { reader, env, conversationId };
   let locationRequest: Promise<UserLocation> | undefined;
+  let nearbySearched = false;
   let tools: ToolDefinition[] = [];
   const resolve = async (name: string, args: unknown, toolCallId: string, messageId: string) => {
     const tool = tools.find(tool => tool.name === name);
@@ -216,6 +219,9 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       if ('error' in validation) return validation;
     }
     if (name === 'get_current_location' && (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length)) return { error: 'This tool does not accept arguments.' };
+    if (name === 'search_nearby_places') {
+      try { nearbyBackend(args as NearbyArguments); } catch (error) { return { error: (error as Error).message }; }
+    }
     if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) {
       throw new ExecutionLocationRequired({ location: tool.execution, runId, messageId, toolCallId, toolName: name });
     }
@@ -224,9 +230,26 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     if (name === 'query_expenses') return readResult(() => queryExpenses(args, queryContext));
     if (name === 'get_expense') return readResult(() => getExpense(args, queryContext));
     if (operation) return readResult(() => chatHistory(reader, runId, operation, args));
+    if (name === 'search_nearby_places') return searchNearby(args as NearbyArguments, toolCallId);
     if (name !== 'get_current_location') return validateTool(name, args, context);
     locationRequest ??= host.requestLocation?.(toolCallId, controller.signal) ?? Promise.resolve({ status: 'unavailable' });
     return { text: locationText(parseUserLocation(await locationRequest), Date.now(), true) };
+  };
+  const searchNearby = async (args: NearbyArguments, toolCallId: string) => {
+    if (nearbySearched) return { error: 'Only one nearby search per user message. Answer from the previous result.' };
+    const shared = locationRequest ? await locationRequest.then(parseUserLocation).catch(() => null) : null;
+    const now = Date.now();
+    const center = (shared && freshPosition(shared, now)) ?? (request.location ? freshPosition(parseUserLocation(request.location), now) : null);
+    if (!center) return { error: 'No fresh location. Call get_current_location first, or ask the user for an area.' };
+    if (!host.searchNearby) return { error: 'Nearby search is not available on this device.' };
+    const nearby = nearbyRequest(args, center, env.locale);
+    nearbySearched = true;
+    let response;
+    try { response = parseNearbyResponse(await host.searchNearby(nearby, toolCallId, controller.signal)); } catch (error) {
+      if (controller.signal.aborted) throw error;
+      return { error: 'The nearby search failed or returned an invalid result. Do not claim that no places exist.' };
+    }
+    return nearbyResult(nearby, response);
   };
   const result = (async (): Promise<RunResult> => {
     try {

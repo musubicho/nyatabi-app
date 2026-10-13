@@ -6,6 +6,7 @@ export { createRuntimeStreamFn } from './agent/modelsRuntime.ts';
 export { route as routeMemory, type JevMessage, type Routing } from './memory/jev.ts';
 export { routeShare, type ShareIntent, type SharePage } from './share/jev.ts';
 export { parseUserLocation, type UserLocation, type NearbyPlace } from './context/location.ts';
+export { distanceM, NEARBY_RADIUS_M, nearbyBackend, type NearbyArguments, type NearbyBackend, type NearbyCandidate, type NearbyRequest, type NearbyResponse } from './tools/nearby.ts';
 export { StoreError, type StoreErrorCode } from './errors.ts';
 export { foundationJSON, graphemeCount, trimSwift } from './foundation.ts';
 export { advanceIds, newEntityId } from './ids.ts';

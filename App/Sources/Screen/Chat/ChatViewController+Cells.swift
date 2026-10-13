@@ -153,6 +153,7 @@ extension ChatViewController {
     }
 
     func items(_ message: Message) -> [Item] {
+        guard !waitingCards.contains(message.id) else { return [] }
         guard message.role == .assistant, message.kind == .text, message.status != .failed else { return [Item(id: message.id)] }
         return message.segments.indices.map { Item(id: message.id, bubble: $0) }
     }
@@ -195,6 +196,7 @@ extension ChatViewController {
         if message.kind == .planProposal { return 6 }
         if message.kind == .planChanges { return 7 }
         if message.kind == .booking { return 11 }
+        if message.kind == .nearbyResult { return 12 }
         if message.kind == .compaction { return 8 }
         if message.kind == .memoryWritten { return 9 }
         if message.kind == .memoryUsed { return 10 }

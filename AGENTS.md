@@ -16,6 +16,7 @@
 - 每个 AI eval（调真实模型的实测、缓存命中测试、准确率对照）都要进 repo：脚本放 `Packages/Harness/evals/`，结果（summary.md + 原始 JSON）放 `Packages/Harness/evals/results/<日期>-<名字>/`，并在 `evals/README.md` 登记。不要只留在临时目录，跑完也不要删。
 - 脚本从环境变量读模型（`EVAL_MODEL`、`EVAL_BASE_URL`、`EVAL_API_KEY`，见 `evals/support.ts`），不要写死；summary 里写明日期、模型和完整命令。
 - 换模型、改 prompt 或改上下文拼装后，按 `evals/README.md` 复测相关的 eval，新结果另起一个目录，和旧结果对比后再下结论。
+- Google Maps Platform 条款禁止存储其内容。调用 Google Maps（Places、Grounding Lite）的 eval 用 `evals/support.ts` 的 `withoutMapsContent` 写原始行：只留 place ID、参数、耗时、用量和通过与否。供应商响应、基于它的模型回复、店名和评分都不落盘、不进 git，summary 也一样；跑的时候在终端里人工核对。
 
 ## SwiftLint
 

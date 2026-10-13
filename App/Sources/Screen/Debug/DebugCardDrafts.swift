@@ -5,10 +5,10 @@ import UIKit
 
 // Plays a recorded tool call into the production chat list; no model or network request.
 final class DebugCardDraftChat: UIViewController {
-    private let chat: ChatViewController
-    private let session: ChatSession
-    private var assistantId: EntityID?
-    private var replay: Task<Void, Never>?
+    let chat: ChatViewController
+    let session: ChatSession
+    var assistantId: EntityID?
+    var replay: Task<Void, Never>?
 
     static func make() throws -> DebugCardDraftChat {
         let store = try LedgerStore.inMemory()
@@ -39,7 +39,9 @@ final class DebugCardDraftChat: UIViewController {
         chat.didMove(toParent: self)
         let actions = DraftSample.all.map { sample in
             UIAction(title: sample.title, image: UIImage(systemName: sample.symbol)) { [weak self] _ in self?.play(sample) }
-        } + [UIAction(title: "Memories", image: UIImage(systemName: "bookmark")) { [weak self] _ in self?.insertMemories() }]
+        } + [UIAction(title: "Memories", image: UIImage(systemName: "bookmark")) { [weak self] _ in self?.insertMemories() },
+             UIAction(title: "Nearby Search", image: UIImage(systemName: "mappin")) { [weak self] _ in self?.playNearby() },
+             UIAction(title: "Nearby Cards", image: UIImage(systemName: "mappin.and.ellipse")) { [weak self] _ in self?.insertNearbyCards() }]
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Insert", image: UIImage(systemName: "plus"), menu: UIMenu(children: actions))
     }
 

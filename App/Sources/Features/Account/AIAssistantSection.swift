@@ -6,15 +6,16 @@ struct AIAssistantSection: View {
     @State private var account = AccountModel.shared
     var onLogin: () -> Void
     var onShowMemory: () -> Void
+    var onShowUsage: (_ cloud: Bool) -> Void
     @Binding var purchase: PaywallPage?
     @Binding var managesSubscription: Bool
 
     var body: some View {
         switch account.provider {
         case .lobehub:
-            LobeHubSourceSections(onShowMemory: onShowMemory, purchase: $purchase, managesSubscription: $managesSubscription)
+            LobeHubSourceSections(onShowMemory: onShowMemory, onShowUsage: onShowUsage, purchase: $purchase, managesSubscription: $managesSubscription)
         case .apple, .email:
-            BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: true, onShowMemory: onShowMemory)
+            BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: true, onShowMemory: onShowMemory, onShowUsage: onShowUsage)
         case nil where DeveloperMode.isSandbox:
             EmptyView()
         case nil:
@@ -36,6 +37,7 @@ private struct LobeHubSourceSections: View {
     @State private var account = AccountModel.shared
     @AppStorage(AISource.choiceKey) private var choice = AISource.cloud.rawValue
     var onShowMemory: () -> Void
+    var onShowUsage: (_ cloud: Bool) -> Void
     @Binding var purchase: PaywallPage?
     @Binding var managesSubscription: Bool
 
@@ -64,12 +66,12 @@ private struct LobeHubSourceSections: View {
                 }
                 if DeveloperMode.isSandbox || choice == AISource.lobehub.rawValue {
                     LobeHubSection()
-                    BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: true, showsCloudUsage: false, onShowMemory: onShowMemory)
+                    BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: true, showsCloudUsage: false, onShowMemory: onShowMemory, onShowUsage: onShowUsage)
                 } else {
-                    BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: false, onShowMemory: onShowMemory)
+                    BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: false, onShowMemory: onShowMemory, onShowUsage: onShowUsage)
                 }
             } else {
-                BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: true, onShowMemory: onShowMemory)
+                BillingSection(purchase: $purchase, managesSubscription: $managesSubscription, showsHeader: true, onShowMemory: onShowMemory, onShowUsage: onShowUsage)
                 Section {
                     Button { account.signInWithLobeHub() } label: {
                         TileRow(title: "LobeHub", subtitle: DeveloperMode.isSandbox ? String(localized: "Not connected") : String(localized: "Not connected · AI uses Nyatabi Cloud for now"), chevron: true) {

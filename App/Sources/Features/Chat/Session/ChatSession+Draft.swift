@@ -5,6 +5,7 @@ import LedgerPersistence
 extension ChatSession {
     func showDraft(tool: String, payload: String?) {
         draftTool = tool
+        holdsNearbyDraft = false
         guard let kind = Self.cardKind(tool) else { return }
         if let payload {
             let message = Message.draft(conversationId: conversation.id, kind: kind, payload: payload, targetLedgerId: scope.ledger?.id)
@@ -19,12 +20,28 @@ extension ChatSession {
     func handOffDraft() {
         draftTool = nil
         draftCard = nil
+        holdsNearbyDraft = false
     }
 
     func clearDraft() {
         draftTool = nil
         draftCard = nil
+        holdsNearbyDraft = false
         onStreamingStateChange?()
+    }
+
+    // The nearby card is stored when the search returns but shown only under the finished reply, so its draft stays until that hand-off.
+    // A run that ends without a card gets no hand-off; the draft then clears once the final message update has had time to land.
+    func endDraft() {
+        guard draftCard?.kind == .nearbyResult else { return clearDraft() }
+        holdsNearbyDraft = true
+        onStreamingStateChange?()
+        guard !isStreaming else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, holdsNearbyDraft, !isStreaming else { return }
+            clearDraft()
+        }
     }
 
     static func cardKind(_ tool: String) -> MessageKind? {
@@ -35,6 +52,7 @@ extension ChatSession {
         case "propose_plans": .planProposal
         case "propose_plan_changes": .planChanges
         case "propose_booking": .booking
+        case "search_nearby_places": .nearbyResult
         default: nil
         }
     }
@@ -45,6 +63,7 @@ extension ChatSession {
         case .planProposal: return (try? PlanProposal.decode(payload)) != nil
         case .planChanges: return (try? PlanChangeProposal.decode(payload)) != nil
         case .ledgerProposal: return (try? LedgerProposal.decode(payload)) != nil
+        case .nearbyResult: return NearbyCard.draftCost(payload) != nil
         case .repayment:
             guard let ledger = targetLedger(for: message), let participants = try? store.participants(ledgerId: ledger.id) else { return false }
             return (try? RepaymentProposal.decode(payload).resolve(participants: participants.map { ($0.id, $0.name) })) != nil

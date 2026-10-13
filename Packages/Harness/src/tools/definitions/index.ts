@@ -1,6 +1,7 @@
 import type { ChatKind } from '../../prompts/chat.ts';
 import type { ToolDefinition } from './types.ts';
 import { getCurrentLocationDefinition } from './getCurrentLocation.ts';
+import { searchNearbyPlacesDefinition } from './searchNearbyPlaces.ts';
 import { proposeBookingDefinition } from './proposeBooking.ts';
 import { proposeExpenseDefinition } from './proposeExpense.ts';
 import { proposeLedgerDefinition } from './proposeLedger.ts';
@@ -13,6 +14,7 @@ import { queryExpensesDefinition, getExpenseDefinition } from './queryExpenses.t
 
 export type { ToolDefinition } from './types.ts';
 export { getCurrentLocationDefinition } from './getCurrentLocation.ts';
+export { searchNearbyPlacesDefinition } from './searchNearbyPlaces.ts';
 export { planSchema } from './planSchema.ts';
 export { bookingSchema, proposeBookingDefinition } from './proposeBooking.ts';
 export { expenseSchema, tripExpenseSchema, proposeExpenseDefinition } from './proposeExpense.ts';
@@ -24,9 +26,10 @@ export { searchChatHistoryDefinition, readChatHistoryDefinition } from './chatHi
 export { webSearchInstructions } from './webSearch.ts';
 
 const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
-  home: [getCurrentLocationDefinition, proposeLedgerDefinition, calculateDefinition, searchChatHistoryDefinition, readChatHistoryDefinition],
+  home: [getCurrentLocationDefinition, searchNearbyPlacesDefinition, proposeLedgerDefinition, calculateDefinition, searchChatHistoryDefinition, readChatHistoryDefinition],
   ledger: [
     getCurrentLocationDefinition,
+    searchNearbyPlacesDefinition,
     proposeExpenseDefinition(),
     proposeRepaymentDefinition,
     searchChatHistoryDefinition, readChatHistoryDefinition,
@@ -36,6 +39,7 @@ const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
   ],
   trip: [
     getCurrentLocationDefinition,
+    searchNearbyPlacesDefinition,
     proposeExpenseDefinition(true),
     proposeRepaymentDefinition,
     searchChatHistoryDefinition, readChatHistoryDefinition,
@@ -49,6 +53,6 @@ const definitionsByKind: Record<ChatKind, readonly ToolDefinition[]> = {
 };
 
 export function toolDefinitions(kind: ChatKind, _reference = true, readOnly = false, cloudEnabled = false): ToolDefinition[] {
-  return definitionsByKind[kind].filter(tool => (!readOnly || ['query_expenses', 'get_expense', 'calculate', 'search_chat_history', 'read_chat_history'].includes(tool.name))
+  return definitionsByKind[kind].filter(tool => (!readOnly || ['get_current_location', 'search_nearby_places', 'query_expenses', 'get_expense', 'calculate', 'search_chat_history', 'read_chat_history'].includes(tool.name))
     && (cloudEnabled || tool.execution !== 'server'));
 }

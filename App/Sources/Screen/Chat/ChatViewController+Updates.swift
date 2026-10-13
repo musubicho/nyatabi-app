@@ -63,7 +63,11 @@ extension ChatViewController {
             unseenCount += list.count(where: { previous[$0.id] == nil && $0.role == .assistant && !Self.unannouncedKinds.contains($0.kind) })
         }
         // Swap the draft for the stored card in one snapshot so the list never shows both or neither.
-        let handOff = session.draftCard.flatMap { draft in list.first { $0.kind == draft.kind && previous[$0.id]?.kind != draft.kind } }
+        let waiting = Set(list.filter { NearbyCard.waitsForReply($0, streaming: session.isStreaming) }.map(\.id))
+        let handOff = session.draftCard.flatMap { draft in
+            list.first { $0.kind == draft.kind && !waiting.contains($0.id) && (previous[$0.id]?.kind != draft.kind || waitingCards.contains($0.id)) }
+        }
+        waitingCards = waiting
         let draft = handOff.flatMap { _ in detachDraft() }
         if let handOff {
             adoptDraftRoute(handOff)

@@ -58,6 +58,11 @@ export function parseUserLocation(input: unknown): UserLocation {
 }
 
 const fresh = (at: number | undefined, now: number) => at != null && now - at <= 300_000 && at - now <= 60_000;
+
+export function freshPosition(location: UserLocation, now: number): { latitude: number; longitude: number; accuracyM: number; capturedAt: number } | null {
+  if (location.status !== 'available' || !fresh(location.capturedAt, now)) return null;
+  return { latitude: location.latitude!, longitude: location.longitude!, accuracyM: location.accuracyM!, capturedAt: location.capturedAt! };
+}
 const attrs = (values: Record<string, string | number | undefined>) => Object.entries(values)
   .filter(([, value]) => value !== undefined).map(([key, value]) => ` ${key}="${attr(String(value))}"`).join('');
 

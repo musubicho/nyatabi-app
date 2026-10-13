@@ -8,6 +8,7 @@ struct AgentSettingsView: View {
     @State private var profile = try? AppServices.store.profile()
     var onOpenProfile: () -> Void
     var onOpenMemory: () -> Void
+    var onOpenUsage: (_ cloud: Bool) -> Void
     var onLogin: () -> Void
     var onOpenStorage: () -> Void
     var onOpenBackup: () -> Void
@@ -27,7 +28,7 @@ struct AgentSettingsView: View {
         Form {
             ProfileCard(profile: profile, onOpen: onOpenProfile, onLogin: onLogin)
             if AISource.current != .local {
-                AIAssistantSection(onLogin: onLogin, onShowMemory: onOpenMemory, purchase: $purchase, managesSubscription: $managesSubscription)
+                AIAssistantSection(onLogin: onLogin, onShowMemory: onOpenMemory, onShowUsage: onOpenUsage, purchase: $purchase, managesSubscription: $managesSubscription)
             } else {
                 Section {
                     Button(action: onOpenMemory) {
@@ -130,12 +131,14 @@ struct AgentSettingsView: View {
 
 final class AgentSettingsViewController: UIHostingController<AgentSettingsView> {
     init() {
-        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onLogin: {}, onOpenStorage: {}, onOpenBackup: {}, onOpenDeveloper: {}, onOpenPrivacy: {}, onOpenFootprint: {}, onOpenLicenses: {}))
+        super.init(rootView: AgentSettingsView(onOpenProfile: {}, onOpenMemory: {}, onOpenUsage: { _ in }, onLogin: {}, onOpenStorage: {}, onOpenBackup: {}, onOpenDeveloper: {}, onOpenPrivacy: {}, onOpenFootprint: {}, onOpenLicenses: {}))
         title = String(localized: "Settings")
         rootView = AgentSettingsView { [weak self] in
             self?.navigationController?.pushViewController(ProfileViewController(), animated: true)
         } onOpenMemory: { [weak self] in
             self?.navigationController?.pushViewController(AgentMemoryViewController(), animated: true)
+        } onOpenUsage: { [weak self] cloud in
+            self?.navigationController?.pushViewController(UsageViewController(showsCloudUsage: cloud), animated: true)
         } onLogin: { [weak self] in
             self?.present(LoginViewController(), animated: true)
         } onOpenStorage: { [weak self] in

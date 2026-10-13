@@ -2033,6 +2033,22 @@
         }
       }
     },
+    "%lld reviews": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レビュー %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条评价"
+          }
+        }
+      }
+    },
     "%lld scenarios": {
       "localizations": {
         "ja": {
@@ -2229,6 +2245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 本 · 不限数量"
+          }
+        }
+      }
+    },
+    "%lld+ reviews": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レビュー %lld 件以上"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评价 %lld 条以上"
           }
         }
       }
@@ -2493,6 +2525,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "移动较远才记一个点。想记下走过的街道，在 设置 › 足迹 里选「精细」。"
+          }
+        }
+      }
+    },
+    "A recommendation uses 1. Filtering by rating, reviews or opening hours needs Pro. Name and distance lookups are free.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おすすめ検索は 1 回 1 ポイント。評価・レビュー数・営業時間での絞り込みには Pro が必要です。名前と距離だけの検索はポイントを使いません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般推荐每次用 1 点；按评分、评价数或营业时间筛选需要 Pro。只查名称和距离不扣点。"
+          }
+        }
+      }
+    },
+    "A recommendation uses 1; filtering by rating, reviews or opening hours uses 5. Name and distance lookups are free.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おすすめ検索は 1 回 1 ポイント、評価・レビュー数・営業時間での絞り込みは 1 回 5 ポイント。名前と距離だけの検索はポイントを使いません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般推荐每次用 1 点；按评分、评价数或营业时间筛选每次用 5 点。只查名称和距离不扣点。"
           }
         }
       }
@@ -3907,6 +3971,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple 地图"
+          }
+        }
+      }
+    },
+    "Apple Maps · No ratings or opening hours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple マップ · 評価と営業時間は含みません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 地图 · 不含评分和营业时间"
           }
         }
       }
@@ -5884,6 +5964,22 @@
         }
       }
     },
+    "Chats run in the cloud and keep going after you leave the app.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットはクラウドで動くので、アプリを離れても続きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话在云端运行，离开 App 后也会继续。"
+          }
+        }
+      }
+    },
     "Check Upload": {
       "localizations": {
         "ja": {
@@ -6472,6 +6568,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭"
+          }
+        }
+      }
+    },
+    "Closed now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "営業時間外"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息中"
           }
         }
       }
@@ -8000,6 +8112,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能发送邀请"
+          }
+        }
+      }
+    },
+    "Couldn't show these places": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この場所を表示できません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法显示这些地点"
           }
         }
       }
@@ -9928,6 +10056,76 @@
         }
       }
     },
+    "Enhanced place searches for this period are used up. They reset on %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の拡張スポット検索は使い切りました。%@ にリセットされます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本期增强地点查询额度已用完，%@ 重置。"
+          }
+        }
+      }
+    },
+    "Enhanced place searches left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡張スポット検索の残り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增强地点查询剩余"
+          }
+        }
+      }
+    },
+    "Enhanced searches: used %lld, %lld left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Enhanced searches: used %1$lld, %2$lld left"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡張検索：%1$lld ポイント使用・残り %2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增强查询：用了 %1$lld 点，剩 %2$lld 点"
+          }
+        }
+      }
+    },
+    "Enhanced searches: uses %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡張検索：%lld ポイント使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增强查询：用 %lld 点"
+          }
+        }
+      }
+    },
     "Enter all 4 digits of the card": {
       "localizations": {
         "ja": {
@@ -10852,6 +11050,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已填入表单，可以继续修改或点「创建」。"
+          }
+        }
+      }
+    },
+    "Filtering by rating, reviews or opening hours needs Nyatabi Pro.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "評価・レビュー数・営業時間での絞り込みには Nyatabi Pro が必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按评分、评价数或营业时间筛选需要 Nyatabi Pro。"
           }
         }
       }
@@ -13027,6 +13241,22 @@
         }
       }
     },
+    "Just look up names and distances nearby.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くの名前と距離だけ調べて。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只查附近的名称和距离就好。"
+          }
+        }
+      }
+    },
     "Just need a few more recognitions?": {
       "localizations": {
         "ja": {
@@ -13039,6 +13269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只想多识别几张？"
+          }
+        }
+      }
+    },
+    "Just recommend some nearby without the filters.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条件なしで近くのおすすめを教えて。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不加条件，推荐几家附近的就好。"
           }
         }
       }
@@ -14583,6 +14829,38 @@
         }
       }
     },
+    "Loosen and search again · 5": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条件をゆるめて再検索 · 5"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放宽再查 · 5 点"
+          }
+        }
+      }
+    },
+    "Loosen the filters a little and search again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条件を少しゆるめてもう一度探して。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把条件放宽一点再查一次。"
+          }
+        }
+      }
+    },
     "Lucky Cat": {
       "localizations": {
         "ja": {
@@ -15777,6 +16055,22 @@
         }
       }
     },
+    "Names and distance only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前と距離だけ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只查名称和距离"
+          }
+        }
+      }
+    },
     "Navigate This Leg": {
       "localizations": {
         "ja": {
@@ -15809,6 +16103,22 @@
         }
       }
     },
+    "Nearby %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くの%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附近的%@"
+          }
+        }
+      }
+    },
     "Nearby iPhones": {
       "localizations": {
         "ja": {
@@ -15821,6 +16131,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "附近的 iPhone"
+          }
+        }
+      }
+    },
+    "Nearby places": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くのスポット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附近的地点"
           }
         }
       }
@@ -17982,6 +18308,38 @@
         }
       }
     },
+    "Open in Google Maps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google マップで開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Google 地图打开"
+          }
+        }
+      }
+    },
+    "Open now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "営業中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "营业中"
+          }
+        }
+      }
+    },
     "Open the app to continue": {
       "comment": "APNs waiting-for-sync alert localization key. Used by the server payload.",
       "extractionState": "manual",
@@ -18795,18 +19153,18 @@
         }
       }
     },
-    "Photo recognition and chat AI are counted separately. Chats run in the cloud and keep going after you leave the app.": {
+    "Photo recognition and chat AI are counted separately.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真の読み取りとチャット AI は別々に計上されます。会話はクラウドで実行され、アプリを離れても続きます。"
+            "value": "写真の読み取りとチャット AI は別々にカウントされます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图片识别与普通 AI 对话分别计量。对话在云端运行，离开 App 也会继续。"
+            "value": "照片识别和对话 AI 分开计算。"
           }
         }
       }
@@ -19047,6 +19405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地点名称"
+          }
+        }
+      }
+    },
+    "Place search is unavailable right now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スポット検索は現在利用できません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点查询暂时不可用"
           }
         }
       }
@@ -19691,6 +20065,22 @@
         }
       }
     },
+    "Pro filters nearby places by rating, reviews and opening hours, with 100 enhanced searches each period.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro なら近くのスポットを評価・レビュー数・営業時間で絞り込めます。拡張検索は各期間 100 ポイント。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 可按评分、评价数和营业时间筛选附近地点，每期 100 点增强查询额度。"
+          }
+        }
+      }
+    },
     "Pro removes the recap watermark": {
       "localizations": {
         "ja": {
@@ -19959,6 +20349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "缺少汇率，余额暂不计入该币种"
+          }
+        }
+      }
+    },
+    "Rated %@ or higher": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "評価 %@ 以上"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评分 %@ 以上"
           }
         }
       }
@@ -22483,6 +22889,22 @@
         }
       }
     },
+    "Searching nearby…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くを検索中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查附近…"
+          }
+        }
+      }
+    },
     "Searching…": {
       "localizations": {
         "ja": {
@@ -23935,6 +24357,22 @@
         }
       }
     },
+    "Skip filters · 1 search": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条件なしで探す · 1"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改成一般推荐 · 1 点"
+          }
+        }
+      }
+    },
     "Snap it, and it's recorded": {
       "localizations": {
         "ja": {
@@ -24099,6 +24537,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "哪里不对？"
+          }
+        }
+      }
+    },
+    "Sorted by rating": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "評価順"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按评分排序"
           }
         }
       }
@@ -24847,6 +25301,22 @@
         }
       }
     },
+    "Strict place filters need Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スポットの絞り込みには Pro が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "严格筛选地点需要 Pro"
+          }
+        }
+      }
+    },
     "Student": {
       "localizations": {
         "ja": {
@@ -25487,6 +25957,22 @@
         }
       }
     },
+    "The Google Maps results this reply used have expired.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信が参照した Google マップの結果は期限切れです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条回复引用的 Google 地图结果已过期。"
+          }
+        }
+      }
+    },
     "The camera isn't available. Choose from Photos instead.": {
       "localizations": {
         "ja": {
@@ -25741,6 +26227,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片在其他成员的设备上"
+          }
+        }
+      }
+    },
+    "The place search didn't go through": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スポット検索に失敗しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点查询没有成功"
           }
         }
       }
@@ -26287,6 +26789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本次回复"
+          }
+        }
+      }
+    },
+    "This search returned no places that match.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回の検索では条件に合うスポットが見つかりませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次搜索没有返回符合条件的地点。"
           }
         }
       }
@@ -29045,6 +29563,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤回 AI 授权？"
+          }
+        }
+      }
+    },
+    "Within 1 km": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 km 以内"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 公里内"
           }
         }
       }

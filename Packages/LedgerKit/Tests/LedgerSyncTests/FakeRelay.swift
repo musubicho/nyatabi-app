@@ -304,6 +304,8 @@ final class FakeRelay: @unchecked Sendable {
             if let owner = subscriptions[jws], owner != user { return error(409, "SUBSCRIPTION_OWNED") }
             if !sandboxPurchaseSkipped { subscriptions[jws] = user }
             return ok(200, ["status": billingStatus(user), "sandboxPurchaseSkipped": sandboxPurchaseSkipped])
+        case ("POST", ["api", "nearby", "search"]):
+            return ok(200, ["status": "ok", "echo": body])
         case ("POST", ["api", "auth", "sign-out"]):
             sessions[session] = nil
             return (200, try JSONSerialization.data(withJSONObject: ["success": true]), [:])
@@ -329,6 +331,7 @@ final class FakeRelay: @unchecked Sendable {
                 "imageCredits": 100,
                 "chatCredits": 50, "chatDebt": 0,
                 "storage": ["used": 64_200_000, "limit": pro ? 1_000_000_000 : 100_000_000],
+                "mapPoints": ["limit": pro ? 100 : 5, "used": 2, "remaining": pro ? 98 : 3, "resetsAt": 1_792_000_000_000],
                 "appAccountToken": "7a1f3c2e-0000-4000-8000-\(String(user.utf8.reduce(0) { $0 &+ Int($1) }, radix: 16).padding(toLength: 12, withPad: "0", startingAt: 0))"]
     }
 

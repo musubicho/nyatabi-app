@@ -43,6 +43,22 @@ export function save(path: string, value: unknown): void {
   writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value, null, 1));
 }
 
+// Google Maps terms forbid storing Maps content except place IDs, and the model's text is grounded on it, so only IDs and metrics persist.
+export function withoutMapsContent(row: any): unknown {
+  const { messages, reply, parsed, call, result, raw, places, ...rest } = row;
+  return {
+    ...rest,
+    status: result?.status,
+    usage: (messages ?? []).map((entry: any) => entry.message?.usage).filter(Boolean),
+    recommendedIds: parsed?.recommendations?.map((item: any) => item.id),
+    call: call && {
+      arguments: call.arguments, request: call.request, requestedAt: call.requestedAt, status: call.status,
+      durationMs: call.durationMs, error: call.error === undefined ? undefined : 'provider or transport error (body not stored)',
+      placeIds: (call.places ?? []).map((place: any) => place.id), eligibleIds: call.eligibleIds,
+    },
+  };
+}
+
 export const tokyo = (iso: string) => Date.parse(`${iso}+09:00`);
 export const stored = (ms: number) => new Date(ms).toISOString().replace('T', ' ').replace('Z', '');
 

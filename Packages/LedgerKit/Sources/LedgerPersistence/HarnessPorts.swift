@@ -230,7 +230,7 @@ extension LedgerStore {
 
     static func toolOutcome(_ outcome: [String: Any]) throws -> ProposalOutcome {
         if let error = outcome["error"] as? String { return .rejected(error) }
-        if let text = outcome["text"] as? String { return .read(text) }
+        if let text = outcome["text"] as? String { return (outcome["card"] as? String).map { .nearby(text, $0) } ?? .read(text) }
         guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage }
         return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init))
     }

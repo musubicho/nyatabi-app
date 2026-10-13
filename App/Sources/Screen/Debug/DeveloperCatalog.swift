@@ -133,6 +133,17 @@ enum DeveloperCatalog {
         controller.navigationController?.pushViewController(LedgerViewController(ledger: match), animated: true)
     }
 
+    private static func nearbyPushed(_ id: String) -> UIViewController? {
+        switch id {
+        case "open-usage-overview": return UIHostingController(rootView: DebugUsageOverview())
+        case "open-card-drafts:nearby":
+            let chat = try? DebugCardDraftChat.make()
+            chat?.insertNearbyCards()
+            return chat
+        default: return nil
+        }
+    }
+
     private static func pushed(_ id: String) -> UIViewController? {
         if id == "open-droplet-menu" { return DebugDropletTuner() }
         if id == "open-trail-lab" || id.hasPrefix("open-trail-lab:") {
@@ -141,6 +152,7 @@ enum DeveloperCatalog {
             return lab
         }
         if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
+        if let nearby = nearbyPushed(id) { return nearby }
         if id == "open-journey-map" { return try? DebugJourneyMap.make() }
         if id == "open-journey-map-cache" { return try? DebugJourneyMap.make(cachedEstimates: true) }
         if id == "open-daily-map-qa" { return try? DebugJourneyMap.makeDailyMap() }

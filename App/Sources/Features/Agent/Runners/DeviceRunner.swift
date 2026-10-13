@@ -246,7 +246,7 @@ final class DeviceRunner: AgentRunner {
         do {
             let runtime = try await makeSession(prepared, excludedLedgerIds: excludedLedgerIds)
             self.runtime = runtime
-            let location = recover ? nil : await ChatLocationProvider.shared.automatic()
+            let location = await ChatLocationProvider.shared.automatic()
             #if DEBUG
             let hold = UserDefaults.standard.double(forKey: "debug-reply-delay")
             if !recover, hold > 0 {
@@ -259,7 +259,7 @@ final class DeviceRunner: AgentRunner {
             let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
                                                    scope: harnessScope, recover: recover,
                                                    environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
-                                                   location: try location.map { try JSONEncoder().encode($0) })
+                                                   location: try JSONEncoder().encode(location))
             switch result {
             case .complete: outcome.status = .complete
             case .aborted: outcome.status = .aborted
@@ -292,6 +292,9 @@ final class DeviceRunner: AgentRunner {
             try await NetworkDiagnostics.$operationID.withValue(runId.description) {
                 if target == "location", method == "request" {
                     return try JSONEncoder().encode(await requestLocation())
+                }
+                if target == "nearby", method == "search" {
+                    return try await NearbySearch.live(arguments, conversationId: conversation.id.description, runId: runId.description)
                 }
                 if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId,
                                                               ledgerId: scope.ledger?.id, excludingLedgerIds: excludedLedgerIds) {

@@ -9,6 +9,7 @@ struct BillingSection: View {
     var showsHeader = true
     var showsCloudUsage = true
     var onShowMemory: () -> Void
+    var onShowUsage: (_ cloud: Bool) -> Void
     @State private var ledgerCount = 0
 
     var body: some View {
@@ -25,35 +26,15 @@ struct BillingSection: View {
                         }
                     }
                 }
-                LabeledContent("Active ledgers you created", value: model.isPro ? String(localized: "\(ledgerCount) · unlimited") : String(localized: "\(ledgerCount) of 2"))
                 if showsCloudUsage {
-                LabeledContent(status.plan == .pro ? "Photo recognitions left this period" : "Photo recognitions left today", value: status.images.limit == 9_007_199_254_740_991 ? String(localized: "Unlimited") : String(localized: "\(status.images.remaining) of \(status.images.limit)"))
-                if status.images.limit != 9_007_199_254_740_991 {
-                Text("Resets \(status.images.resetsAt.formatted(.dateTime.month().day().hour().minute()))")
-                    .font(.footnote).foregroundStyle(.secondary)
-                }
-                Button { purchase = .images } label: {
-                    TileRow(String(localized: "Buy More Recognitions"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "viewfinder", color: .kin, chevron: true) {
-                        Text("\(status.imageCredits) photos").monospacedDigit()
+                    UsageOverview(status: status, onOpen: { onShowUsage(true) })
+                } else {
+                    Button { onShowUsage(false) } label: {
+                        TileRow(String(localized: "Usage"), symbol: "chart.pie", color: .kin, chevron: true) {
+                            Text(model.isPro ? String(localized: "\(ledgerCount) · unlimited") : String(localized: "\(ledgerCount) of 2"))
+                        }
                     }
-                }
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    HStack {
-                        Text(status.plan == .pro ? "Chat AI left this period" : "Chat AI left this month").font(.subheadline)
-                        Spacer()
-                        Text(100 - status.percentUsed, format: .percent).font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
-                            .foregroundStyle(status.percentUsed > 100 ? Color.red : Color.primary)
-                    }
-                    ProgressView(value: Double(min(100, max(0, 100 - status.percentUsed))), total: 100).tint(.accentColor)
-                    Text("Resets on \(status.resetsAt.formatted(.dateTime.month().day()))")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                .padding(.leading, 32 + Spacing.m)
-                Button { purchase = .chat } label: {
-                    TileRow(String(localized: "Buy More Chat AI"), subtitle: String(localized: "One-time purchase; the balance never expires"), symbol: "bubble.left.and.text.bubble.right", color: .kin, chevron: true) {
-                        Text(status.chatCredits, format: .percent).monospacedDigit()
-                    }
-                }
+                    .accessibilityIdentifier("settings-usage")
                 }
             } else if !model.refreshFailed {
                 ProgressView().frame(maxWidth: .infinity)
@@ -85,8 +66,6 @@ struct BillingSection: View {
             if showsHeader { Text("Nyatabi Pro") }
         } footer: {
             if let message = model.message, !model.refreshFailed { Text(message).foregroundStyle(.red) }
-            else if showsCloudUsage { Text("Photo recognition and chat AI are counted separately. Chats run in the cloud and keep going after you leave the app.") }
-            else { Text("LobeHub photos and chats use your LobeHub quota; ledgers and export use your Nyatabi plan.") }
         }
         .listRowBackground(Color.cardBackground)
         .task {

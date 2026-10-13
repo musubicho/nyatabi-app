@@ -43,7 +43,7 @@ test('stays need trip dates, an area, a checkout after check-in, the trip range 
 });
 
 test('the home chat only starts trips and ledgers, it no longer records expenses', async () => {
-  assert.deepEqual(toolDefinitions('home').map(t => t.name), ['get_current_location', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
+  assert.deepEqual(toolDefinitions('home').map(t => t.name), ['get_current_location', 'search_nearby_places', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
   const { homeText } = await import('../src/ledger/context.ts');
   const text = await homeText(reader, env);
   assert.doesNotMatch(text, /propose_expense|默认记到/);
