@@ -1194,6 +1194,22 @@
         }
       }
     },
+    "%@/month · AI points every month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月あたり %@ · 毎月 AI ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 %@ · 每月 AI 点数"
+          }
+        }
+      }
+    },
     "%@/month · AI points refill every month": {
       "extractionState": "manual",
       "localizations": {
@@ -2796,6 +2812,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "可用 AI 点数"
+          }
+        }
+      }
+    },
+    "AI points every month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月 AI ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 AI 点数"
           }
         }
       }
@@ -5280,22 +5312,6 @@
         }
       }
     },
-    "Buy Once": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "買い切り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一次买断"
-          }
-        }
-      }
-    },
     "Buy Pro + AI Gift": {
       "localizations": {
         "ja": {
@@ -5324,6 +5340,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "购买 Pro＋AI 礼包 · %@"
+          }
+        }
+      }
+    },
+    "Buy once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "買い切り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次买断"
           }
         }
       }
@@ -11902,6 +11934,22 @@
         }
       }
     },
+    "For a short trip · AI points every week": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短い旅に · 毎週 AI ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适合短途旅行 · 每周 AI 点数"
+          }
+        }
+      }
+    },
     "For example, Alipay charges in CNY while the receipt is in JPY.": {
       "localizations": {
         "ja": {
@@ -14844,22 +14892,6 @@
         }
       }
     },
-    "Let Musubi keep you company on every trip": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "どの旅もむすびと一緒に記録しよう"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让饭团陪你记完每一趟旅行"
-          }
-        }
-      }
-    },
     "Lifetime Footprint": {
       "localizations": {
         "ja": {
@@ -15407,18 +15439,34 @@
         }
       }
     },
-    "Local Pro features forever. No AI points or extra online quotas.": {
+    "Local Pro forever · AI points once": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ローカル Pro 機能を永久に解放。AI ポイントや追加のオンライン枠は含みません。"
+            "value": "ローカル Pro 永久 · AI ポイント1回付与"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "永久解锁本机 Pro 功能。不含 AI 点数或额外在线配额。"
+            "value": "永久本机 Pro · 一次性 AI 点数"
+          }
+        }
+      }
+    },
+    "Local Pro forever · no AI points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカル Pro 永久 · AI ポイントなし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久本机 Pro · 不含 AI 点数"
           }
         }
       }
@@ -17770,6 +17818,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有记录"
+          }
+        }
+      }
+    },
+    "No renewal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動更新なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不自动续订"
           }
         }
       }
@@ -21155,22 +21219,6 @@
         }
       }
     },
-    "Pro features": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro の機能"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro 能做什么"
-          }
-        }
-      }
-    },
     "Pro is yours for good. Buy points when you need more AI.": {
       "localizations": {
         "ja": {
@@ -22558,6 +22606,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已删除的旅行"
+          }
+        }
+      }
+    },
+    "Renews automatically · cancel anytime": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動更新 · いつでも解約"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动续订 · 随时取消"
           }
         }
       }
@@ -26683,6 +26747,22 @@
         }
       }
     },
+    "Subscribe": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅"
+          }
+        }
+      }
+    },
     "Subscribe Monthly": {
       "localizations": {
         "ja": {
@@ -26794,22 +26874,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅可定期获得 AI 点数，也可选择 AI 套餐或按需购买点数"
-          }
-        }
-      }
-    },
-    "Subscription": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サブスク"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "订阅"
           }
         }
       }

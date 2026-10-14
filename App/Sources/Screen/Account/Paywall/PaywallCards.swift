@@ -29,14 +29,13 @@ enum PaywallCards {
         let top = PaywallViews.stack([text, cat], axis: accessibility ? .vertical : .horizontal, spacing: Spacing.xs)
         top.alignment = accessibility ? .leading : .top
         if accessibility { text.widthAnchor.constraint(equalTo: top.widthAnchor).isActive = true }
-        let subtitle = page == .pro ? String(localized: "Let Musubi keep you company on every trip") : String(localized: "Buy once, use as needed")
         var header: [UIView] = [top]
-        if page == .points { header.append(PaywallViews.label(subtitle, style: .subheadline, color: .secondaryLabel)) }
+        if page == .points { header.append(PaywallViews.label(String(localized: "Buy once, use as needed"), style: .subheadline, color: .secondaryLabel)) }
         if let balance { header.append(PaywallViews.label(String(localized: "\(balance) AI points left"), style: .footnote, weight: .semibold, color: .kin)) }
         var benefits = (page == .pro ? [] : ProTicketView.benefits(for: .points)).map {
             PaywallViews.detail(symbol: $0.symbol, title: $0.title, detail: $0.detail)
         }
-        if page == .pro { benefits.append(PaywallViews.label(subtitle, style: .subheadline, color: .secondaryLabel)) }
+        if page == .pro { benefits.append(features(columns: accessibility ? 1 : 2)) }
         if page == .points {
             benefits.append(PaywallViews.label(String(localized: "No Pro subscription needed. This only adds AI points, without member benefits."), style: .footnote, color: .secondaryLabel))
         }
@@ -46,9 +45,25 @@ enum PaywallCards {
         return ticket
     }
 
-    static func proFeatures() -> UIView {
-        PaywallTicketView(header: [PaywallViews.label(String(localized: "Pro features"), style: .headline, weight: .semibold)],
-                          body: ProTicketView.benefits(for: .pro).map { PaywallViews.detail(symbol: $0.symbol, title: $0.title, detail: $0.detail) })
+    private static func features(columns: Int) -> UIView {
+        let items = ProTicketView.benefits(for: .pro).map { benefit in
+            let icon = UIImageView(image: MusubiIcon.uiImage(for: benefit.symbol))
+            icon.contentMode = .scaleAspectFit
+            icon.isAccessibilityElement = false
+            icon.widthAnchor.constraint(equalToConstant: 28).isActive = true
+            icon.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            let item = PaywallViews.stack([icon, PaywallViews.label(benefit.short ?? benefit.title, style: .footnote, weight: .medium)], axis: .horizontal, spacing: Spacing.s)
+            item.alignment = .center
+            return item
+        }
+        let rows = stride(from: 0, to: items.count, by: columns).map { start in
+            let row = PaywallViews.stack(Array(items[start..<min(start + columns, items.count)]), axis: .horizontal, spacing: Spacing.m)
+            row.distribution = .fillEqually
+            return row
+        }
+        let grid = PaywallViews.stack(rows, spacing: Spacing.m)
+        grid.accessibilityIdentifier = "paywall-features"
+        return grid
     }
 
     static func context(_ content: (symbol: String, title: String, detail: String)) -> UIView {

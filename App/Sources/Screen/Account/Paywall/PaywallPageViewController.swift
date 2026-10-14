@@ -4,8 +4,8 @@ import StoreKit
 import UIKit
 
 final class PaywallPageViewController: UIViewController {
-    private enum Section: Hashable { case intro, choices, benefits, packs, ledgers, crossSell, footer }
-    private enum Item: Hashable { case context, ticket, active, purchaseOptions, benefits, pack(PointPack), ledgerIntro, ledger(EntityID), ledgerError, crossSell, footer }
+    private enum Section: Hashable { case intro, choices, packs, ledgers, crossSell, footer }
+    private enum Item: Hashable { case context, ticket, active, purchaseOptions, pack(PointPack), ledgers, ledgerError, crossSell, footer }
 
     let page: PaywallPage
     private let context: PaywallContext?
@@ -17,8 +17,6 @@ final class PaywallPageViewController: UIViewController {
     private let model = BillingModel.shared
     private let account = AccountModel.shared
     private var plan = ProPlan.monthly
-    private var buyoutPlan = ProPlan.local
-    private var showsBuyouts = false
     private var pack = PointPack.large
     private var ledgers: [Ledger] = []
     private var ledgerError: String?
@@ -48,11 +46,7 @@ final class PaywallPageViewController: UIViewController {
     }
     private var subscriptions: [ProPlan] { [.monthly, .yearly, .weekly].filter(offered.contains) }
     private var buyouts: [ProPlan] { offered.filter(\.isBuyout) }
-    private var visiblePlans: [ProPlan] { (showsBuyouts || subscriptions.isEmpty) && !buyouts.isEmpty ? buyouts : subscriptions }
-    private var chosenPlan: ProPlan {
-        let selected = visiblePlans.first?.isBuyout == true ? buyoutPlan : plan
-        return visiblePlans.contains(selected) ? selected : visiblePlans.first ?? selected
-    }
+    private var chosenPlan: ProPlan { offered.contains(plan) ? plan : (subscriptions + buyouts).first ?? plan }
 
     init(page: PaywallPage, context: PaywallContext?, state: PaywallState, onCrossSell: @escaping () -> Void,
          onBuy: @escaping (Product) -> Void, onRestore: @escaping () -> Void, onLedgerDone: @escaping () -> Void) {
@@ -144,16 +138,14 @@ final class PaywallPageViewController: UIViewController {
         snapshot.appendItems([.ticket])
         if page == .pro {
             if isPro { snapshot.appendItems([.active]) }
-            if !visiblePlans.isEmpty { snapshot.appendSections([.choices]); snapshot.appendItems([.purchaseOptions]) }
-            snapshot.appendSections([.benefits])
-            snapshot.appendItems([.benefits])
+            if !offered.isEmpty { snapshot.appendSections([.choices]); snapshot.appendItems([.purchaseOptions]) }
         } else {
             snapshot.appendSections([.packs])
             snapshot.appendItems(PointPack.allCases.map(Item.pack))
         }
         if context == .ledgerLimit {
             snapshot.appendSections([.ledgers])
-            snapshot.appendItems([.ledgerIntro] + ledgers.map { .ledger($0.id) })
+            if !ledgers.isEmpty { snapshot.appendItems([.ledgers]) }
             if ledgerError != nil { snapshot.appendItems([.ledgerError]) }
         }
         if page.crossSell(lobeHub: AISource.current == .lobehub) != nil { snapshot.appendSections([.crossSell]); snapshot.appendItems([.crossSell]) }
@@ -180,18 +172,15 @@ final class PaywallPageViewController: UIViewController {
             cell.show(PaywallCards.active(expiresAt: model.status?.proExpiresAt, lifetime: lifetime, subscribed: model.hasSubscription) { [weak self] in self?.manageSubscription() })
         case .purchaseOptions:
             cell.show(purchaseOptions())
-        case .benefits:
-            cell.show(PaywallCards.proFeatures())
         case .pack(let pack):
             choice(ChoiceStub(pack: pack, product: products[pack.productId], isSelected: self.pack == pack), in: cell, identifier: "paywall-pack-\(pack.points)") { [weak self] in
                 self?.pack = pack
                 self?.setNeedsUpdateProperties()
             }
-        case .ledgerIntro:
-            cell.show(PaywallViews.stack([PaywallViews.label(String(localized: "Or mark a ledger as done"), style: .subheadline, weight: .semibold),
-                                         PaywallViews.label(String(localized: "Its records stay available for viewing and analysis. Reopen it to make changes."), style: .footnote, color: .secondaryLabel)]))
-        case .ledger(let id):
-            if let ledger = ledgers.first(where: { $0.id == id }) { cell.show(ledgerRow(ledger)) }
+        case .ledgers:
+            let header = groupHeader(title: String(localized: "Or mark a ledger as done"),
+                                     note: String(localized: "Its records stay available for viewing and analysis. Reopen it to make changes."), stacked: true)
+            cell.show(PaywallViews.stack([header, groupedCard(ledgers.map(ledgerRow))], spacing: Spacing.s))
         case .ledgerError:
             cell.show(PaywallViews.label(ledgerError, style: .footnote, color: .systemRed))
         case .crossSell:
@@ -202,34 +191,65 @@ final class PaywallPageViewController: UIViewController {
     }
 
     private func purchaseOptions() -> UIView {
-        var header: [UIView] = []
-        if !subscriptions.isEmpty, !buyouts.isEmpty {
-            let mode = UISegmentedControl(items: [String(localized: "Subscription"), String(localized: "Buy Once")])
-            mode.accessibilityIdentifier = "paywall-purchase-type"
-            mode.selectedSegmentIndex = showsBuyouts ? 1 : 0
-            mode.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-            mode.addAction(UIAction { [weak self, weak mode] _ in
-                self?.showsBuyouts = mode?.selectedSegmentIndex == 1
+        let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        var groups: [UIView] = []
+        if !subscriptions.isEmpty {
+            groups.append(planGroup(title: String(localized: "Subscribe"), note: String(localized: "Renews automatically · cancel anytime"), plans: subscriptions, stacked: stacked))
+        }
+        if !buyouts.isEmpty {
+            groups.append(planGroup(title: String(localized: "Buy once"), note: String(localized: "No renewal"), plans: buyouts, stacked: stacked))
+        }
+        return PaywallViews.stack(groups, spacing: Spacing.xl)
+    }
+
+    private func planGroup(title: String, note: String, plans: [ProPlan], stacked: Bool) -> UIView {
+        let rows = plans.map { option in
+            let row = PlanRow(plan: option, product: products[option.productId], isSelected: chosenPlan == option, stacked: stacked)
+            row.accessibilityIdentifier = "paywall-\(option)"
+            row.addAction(UIAction { [weak self] _ in
+                self?.plan = option
                 self?.setNeedsUpdateProperties()
-            }, for: .valueChanged)
-            header.append(mode)
-        }
-        let options = visiblePlans.map { plan in
-            let option = ChoiceStub(plan: plan, product: products[plan.productId], isSelected: chosenPlan == plan)
-            option.accessibilityIdentifier = "paywall-\(plan)"
-            option.addAction(UIAction { [weak self] _ in
-                guard let self else { return }
-                if plan.isBuyout { buyoutPlan = plan } else { self.plan = plan }
-                setNeedsUpdateProperties()
             }, for: .primaryActionTriggered)
-            return option
+            return row
         }
-        let vertical = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        let row = PaywallViews.stack(options, axis: vertical ? .vertical : .horizontal, spacing: Spacing.s)
-        if !vertical { row.distribution = .fillEqually }
-        header.append(row)
-        let detail = PaywallViews.label(chosenPlan.detail(product: products[chosenPlan.productId]), style: .footnote, color: .secondaryLabel)
-        return PaywallTicketView(header: header, body: [detail], radius: 18, inset: 14)
+        let card = groupedCard(rows) { [chosenPlan] in chosenPlan == plans[$0] || chosenPlan == plans[$0 - 1] }
+        return PaywallViews.stack([groupHeader(title: title, note: note, stacked: stacked), card], spacing: Spacing.s)
+    }
+
+    private func groupHeader(title: String, note: String, stacked: Bool) -> UIView {
+        let heading = PaywallViews.label(title, style: .footnote, weight: .semibold, color: .secondaryLabel)
+        heading.accessibilityTraits = .header
+        heading.setContentHuggingPriority(.required, for: .horizontal)
+        heading.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let detail = PaywallViews.label(note, style: .caption1, color: .secondaryLabel)
+        detail.textAlignment = stacked ? .natural : .right
+        let header = PaywallViews.stack([heading, detail], axis: stacked ? .vertical : .horizontal, spacing: stacked ? 2 : Spacing.s)
+        header.alignment = stacked ? .leading : .firstBaseline
+        header.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs)
+        return header
+    }
+
+    private func groupedCard(_ items: [UIView], hidesSeparator: (Int) -> Bool = { _ in false }) -> UIView {
+        var rows: [UIView] = []
+        for (index, item) in items.enumerated() {
+            if index > 0 {
+                let separator = UIView()
+                separator.backgroundColor = UIColor.kin.withAlphaComponent(0.14)
+                separator.heightAnchor.constraint(equalToConstant: 1 / max(traitCollection.displayScale, 1)).isActive = true
+                separator.alpha = hidesSeparator(index) ? 0 : 1
+                let inset = PaywallViews.stack([separator])
+                inset.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: Spacing.l, bottom: 0, trailing: Spacing.l)
+                rows.append(inset)
+            }
+            rows.append(item)
+        }
+        let card = PaywallViews.stack(rows, spacing: 0)
+        card.backgroundColor = .cardBackground
+        card.layer.cornerRadius = Spacing.radius
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 1
+        card.layer.borderColor = UIColor.kin.withAlphaComponent(0.16).resolvedColor(with: traitCollection).cgColor
+        return card
     }
 
     private func choice(_ view: ChoiceStub, in cell: PaywallCell, identifier: String, action: @escaping @MainActor () -> Void) {
@@ -254,19 +274,22 @@ final class PaywallPageViewController: UIViewController {
     private func ledgerRow(_ ledger: Ledger) -> UIView {
         let cover = UIImageView(image: UIImage(named: "cover-" + LedgerCovers.cover(type: ledger.type, name: ledger.name)))
         cover.contentMode = .scaleAspectFit
-        cover.widthAnchor.constraint(equalToConstant: 40).isActive = true
-        cover.heightAnchor.constraint(equalToConstant: 40).isActive = true
-        let labels = PaywallViews.stack([PaywallViews.label(ledger.name, weight: .medium)], spacing: 2)
+        cover.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        cover.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        let name = PaywallViews.label(ledger.name, weight: .medium)
+        let labels = PaywallViews.stack([name], spacing: 2)
         if ledger.isTrip, let range = DayFormat.range(ledger.startsOn, ledger.endsOn) { labels.addArrangedSubview(PaywallViews.label(range, style: .footnote, color: .secondaryLabel)) }
+        labels.arrangedSubviews.forEach { $0.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
         let done = UIButton.capsule(.neutral)
         done.configuration?.title = String(localized: "Mark done")
         done.accessibilityLabel = String(localized: "Mark \(ledger.name) as done")
-        done.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        done.setContentHuggingPriority(.required, for: .horizontal)
+        done.setContentCompressionResistancePriority(.required, for: .horizontal)
         done.addAction(UIAction { [weak self] _ in self?.markDone(ledger) }, for: .primaryActionTriggered)
-        let row = PaywallViews.stack([cover, labels, done], axis: .horizontal, spacing: Spacing.m, inset: Spacing.m)
+        let row = PaywallViews.stack([cover, labels, done], axis: .horizontal, spacing: Spacing.m)
         row.alignment = .center
-        row.backgroundColor = .cardBackground
-        row.layer.cornerRadius = Spacing.radius
+        row.directionalLayoutMargins = NSDirectionalEdgeInsets(top: Spacing.m, leading: Spacing.l, bottom: Spacing.m, trailing: Spacing.l)
+        row.heightAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
         return row
     }
 

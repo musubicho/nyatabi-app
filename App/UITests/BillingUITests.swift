@@ -12,7 +12,6 @@ final class BillingUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-pro"]
         app.launch()
-        app.segmentedControls["paywall-purchase-type"].buttons["一次买断"].tap()
         let local = app.buttons["paywall-local"]
         scroll(app, above: local)
         local.tap()
@@ -128,7 +127,6 @@ final class BillingUITests: XCTestCase {
         let yearly = app.buttons["paywall-yearly"]
         scroll(app, above: yearly)
         XCTAssertTrue(yearly.exists)
-        app.segmentedControls["paywall-purchase-type"].buttons["一次买断"].tap()
         let lifetime = app.buttons["paywall-lifetime"]
         scroll(app, above: lifetime)
         XCTAssertTrue(lifetime.exists)
@@ -150,7 +148,7 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["pro-close"].waitForNonExistence(timeout: 5))
     }
 
-    @MainActor func testPlanGroupsAlignAndPreserveEachSelection() throws {
+    @MainActor func testPlanRowsShareOneSelectionAndAlignPrices() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
         let store = try SKTestSession(configurationFileNamed: "Nyatabi")
@@ -161,32 +159,27 @@ final class BillingUITests: XCTestCase {
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9",
                                "-debug-open", "open-pro", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        let monthly = app.buttons["paywall-monthly"]
-        scroll(app, above: monthly)
-        let yearly = app.buttons["paywall-yearly"]
-        let weekly = app.buttons["paywall-weekly"]
-        XCTAssertTrue(monthly.isSelected)
-        XCTAssertEqual(monthly.frame.minY, yearly.frame.minY, accuracy: 1)
-        XCTAssertEqual(monthly.frame.height, yearly.frame.height, accuracy: 1)
-        XCTAssertEqual(monthly.frame.height, weekly.frame.height, accuracy: 1)
-        XCTAssertFalse(app.buttons["paywall-local"].exists)
-        yearly.tap()
-        XCTAssertTrue(yearly.isSelected)
-        let modes = app.segmentedControls["paywall-purchase-type"]
-        modes.buttons["Buy Once"].tap()
-        XCTAssertFalse(monthly.exists)
-        let local = app.buttons["paywall-local"]
-        XCTAssertTrue(local.isSelected)
-        let bundle = app.buttons["paywall-lifetime"]
-        XCTAssertEqual(local.frame.height, bundle.frame.height, accuracy: 1)
-        bundle.tap()
-        XCTAssertTrue(bundle.isSelected)
-        modes.buttons["Subscription"].tap()
-        XCTAssertTrue(yearly.isSelected)
-        weekly.tap()
-        XCTAssertTrue(weekly.isSelected)
-        modes.buttons["Buy Once"].tap()
-        XCTAssertTrue(bundle.isSelected)
+        let rows = ["monthly", "yearly", "weekly", "local", "lifetime"].map { app.buttons["paywall-\($0)"] }
+        let buy = app.buttons["paywall-buy"]
+        scroll(app, above: rows[0])
+        XCTAssertTrue(rows[0].isSelected)
+        XCTAssertEqual(buy.label, "Sign In and Subscribe")
+        for row in rows.dropFirst() {
+            XCTAssertEqual(row.frame.minX, rows[0].frame.minX, accuracy: 1)
+            XCTAssertEqual(row.frame.maxX, rows[0].frame.maxX, accuracy: 1)
+        }
+        scroll(app, above: rows[4])
+        rows[3].tap()
+        XCTAssertTrue(rows[3].isSelected)
+        XCTAssertEqual(rows.filter(\.isSelected).count, 1)
+        XCTAssertTrue(buy.label.hasPrefix("Buy Local Pro"), buy.label)
+        rows[4].tap()
+        XCTAssertTrue(rows[4].isSelected)
+        XCTAssertEqual(buy.label, "Sign In and Buy")
+        rows[1].tap()
+        XCTAssertTrue(rows[1].isSelected)
+        XCTAssertFalse(rows[4].isSelected)
+        XCTAssertEqual(buy.label, "Sign In and Subscribe")
     }
 
     @MainActor func testProSheetWithAccessibilityText() throws {

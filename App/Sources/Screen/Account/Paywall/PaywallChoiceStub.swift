@@ -2,29 +2,6 @@ import StoreKit
 import UIKit
 
 final class ChoiceStub: UIButton {
-    init(plan: ProPlan, product: Product?, isSelected: Bool) {
-        super.init(frame: .zero)
-        let title = plan.title
-        let price = product?.displayPrice ?? "—"
-        let titleLabel = PaywallViews.label(title, style: .subheadline, weight: .semibold)
-        let badge = PaywallViews.label(plan == .yearly ? String(localized: "Best value") : " ", style: .caption2, weight: .bold, color: .kin)
-        let priceLabel = PaywallViews.label(price, style: .title3, weight: .heavy)
-        priceLabel.numberOfLines = 1
-        priceLabel.adjustsFontSizeToFitWidth = true
-        priceLabel.minimumScaleFactor = 0.7
-        let labels = PaywallViews.stack([titleLabel, badge, priceLabel, PaywallViews.label(plan.suffix, style: .caption1, color: .secondaryLabel)], spacing: Spacing.xs, inset: Spacing.m)
-        labels.isUserInteractionEnabled = false
-        PaywallViews.pin(labels, in: self)
-        backgroundColor = isSelected ? UIColor.accent.withAlphaComponent(0.08) : .clear
-        layer.cornerRadius = Spacing.m
-        layer.borderWidth = isSelected ? 2 : 1
-        layer.borderColor = (isSelected ? UIColor.accent : UIColor.kin.withAlphaComponent(0.2)).resolvedColor(with: traitCollection).cgColor
-        isAccessibilityElement = true
-        self.isSelected = isSelected
-        accessibilityTraits = isSelected ? [.button, .selected] : [.button]
-        accessibilityLabel = [title, price, plan.suffix, plan == .yearly ? String(localized: "Best value") : nil].compactMap { $0 }.joined(separator: ". ")
-    }
-
     init(tag: String, title: String, price: String, suffix: String, footnote: String, badge: String? = nil, isSelected: Bool) {
         super.init(frame: .zero)
         let tagLabel = PaywallViews.label(tag, style: .caption2, weight: .semibold, color: .kin)
@@ -97,12 +74,11 @@ extension ProPlan {
 
     func detail(product: Product?) -> String {
         switch self {
-        case .monthly: String(localized: "AI points refill every month · cancel anytime")
-        case .yearly:
-            String(localized: "\(product.map { ($0.price / 12).formatted($0.priceFormatStyle) } ?? "—")/month · AI points refill every month")
-        case .weekly: String(localized: "AI points refill every week · ideal for a short trip")
-        case .local: String(localized: "Local Pro features forever. No AI points or extra online quotas.")
-        case .lifetime: String(localized: "Same local Pro features, plus a one-time gift of AI points. No extra online quotas.")
+        case .monthly: String(localized: "AI points every month")
+        case .yearly: String(localized: "\(product.map { ($0.price / 12).formatted($0.priceFormatStyle) } ?? "—")/month · AI points every month")
+        case .weekly: String(localized: "For a short trip · AI points every week")
+        case .local: String(localized: "Local Pro forever · no AI points")
+        case .lifetime: String(localized: "Local Pro forever · AI points once")
         }
     }
 }
