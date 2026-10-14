@@ -1,8 +1,8 @@
-# Current release preparation — 2026-10-14
+# Current App Store submission — 2026-10-14
 
 The user reaffirmed the complete pricing table: App Lifetime **$14.99, no added AI points**; App + AI Bundle **$59.99, 10,000 points once**; subscriptions **$3/month or $30/year, 600 points every month**; point packs **500/$2.99 and 1,500/$7.99**. Both buyouts own identical local App features; only an active subscription adds extra online quotas.
 
-Code and assets are prepared in [the release packet](releases/1.0/2026-10-14-buyout-and-600/README.md). Canonical `version/1.0/` descriptions now match the saved EN/ZH/JA ASC fields. [Live progress and blockers](review/2026-10-14-buyout-and-600/live-state.json) distinguish configured prices from targets that still need editing. Build **180** uploaded successfully from `5f9d9710`; it has not yet replaced the old selected build in ASC. Old review `7ef36041-95ed-41a0-849c-3edee42791e2` is Removed. The replacement is **not yet submitted**. Preserve manual release.
+Code and assets are in [the release packet](releases/1.0/2026-10-14-buyout-and-600/README.md). Canonical `version/1.0/` descriptions match the saved EN/ZH/JA ASC fields. At **16:03 Singapore on October 14**, ASC confirmed **8 Items Submitted**, all **Waiting for Review**, submission `0a61fd1c-bb7c-4c53-af6a-5445d3936fed`: iOS 1.0 / **build 180** (`0.1.0`, source `5f9d9710`), four IAPs, two subscriptions and their group. The assigned Header asset is also Waiting for Review as an automatic dependency of the App version. All six prices, 600-point subscription descriptions and new purchase review screenshots are saved. [Live state and verification](review/2026-10-14-buyout-and-600/live-state.json) record exact IDs and remaining acceptance limits. Old review `7ef36041-95ed-41a0-849c-3edee42791e2` is Removed. Release remains manual; this is not approval or public release.
 
 Images/videos are local artifacts and remain ignored by git. Public copy, scripts, manifests and written evidence are tracked. No reviewer credentials or private contact fields belong here.
 
