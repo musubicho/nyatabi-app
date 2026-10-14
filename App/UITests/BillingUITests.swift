@@ -22,6 +22,7 @@ final class BillingUITests: XCTestCase {
         buy.tap()
         XCTAssertTrue(app.buttons["pro-close"].waitForNonExistence(timeout: 10), "A local StoreKit test purchase must finish the paywall flow")
         XCTAssertFalse(app.staticTexts["sign-in-title"].exists)
+        XCTAssertFalse(app.staticTexts["login-title"].exists)
     }
 
     @MainActor func testSettingsPaywallKeepsItsSwiftUIPresentationAfterCancellingSignIn() throws {
@@ -40,9 +41,9 @@ final class BillingUITests: XCTestCase {
         let buy = app.buttons["paywall-buy"]
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
         buy.tap()
-        let title = app.staticTexts["sign-in-title"]
+        let title = app.staticTexts["login-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        dismissSignIn(app, title: title)
+        app.buttons["login-close"].tap()
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         XCTAssertTrue(buy.isHittable)
         app.buttons["pro-close"].tap()
@@ -52,7 +53,7 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(buy.waitForExistence(timeout: 5), "The SwiftUI sheet can be opened again")
     }
 
-    @MainActor func testPurchaseUsesSharedSignInAndCancellingKeepsTheSelection() throws {
+    @MainActor func testPurchaseUsesFullLoginAndCancellingKeepsTheSelection() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -66,13 +67,18 @@ final class BillingUITests: XCTestCase {
         weekly.tap()
         XCTAssertTrue(weekly.isSelected)
         buy.tap()
-        let title = app.staticTexts["sign-in-title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "Purchase must present the shared sign-in sheet")
+        let title = app.staticTexts["login-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Purchase must present the full login page")
+        XCTAssertFalse(app.staticTexts["sign-in-title"].exists)
         XCTAssertTrue(app.buttons["sign-in-apple"].exists)
         XCTAssertTrue(app.buttons["sign-in-lobehub"].exists)
         XCTAssertTrue(app.buttons["sign-in-email"].exists)
         XCTAssertFalse(app.buttons["sign-in-manual"].exists)
-        dismissSignIn(app, title: title)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "paywall-full-login"
+        capture.lifetime = .keepAlways
+        add(capture)
+        app.buttons["login-close"].tap()
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         XCTAssertTrue(buy.isHittable)
         XCTAssertTrue(weekly.isSelected, "Cancelling sign-in must keep the chosen plan")
@@ -239,11 +245,6 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["账本数量已达上限"].waitForNonExistence(timeout: 5))
         createLedger(app, name: "Billing QA 第三本")
         XCTAssertTrue(app.staticTexts["Billing QA 第三本"].exists)
-    }
-
-    @MainActor private func dismissSignIn(_ app: XCUIApplication, title: XCUIElement) {
-        title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
     }
 
     @MainActor private func scroll(_ app: XCUIApplication, above element: XCUIElement) {

@@ -46,7 +46,7 @@ extension HomeViewController {
         composer.onStop = nil
         composer.onNoticeTap = { [weak self] in
             self?.composer.focusInput(false)
-            self?.present(LoginViewController(), animated: true)
+            self?.presentSignIn(style: .full)
         }
         composer.onModelTap = nil
         composer.trailingAccessory = recentChats.accessory
@@ -114,11 +114,11 @@ extension HomeViewController {
     func askSignIn(_ text: String) {
         composer.focusInput(false)
         let ledger = target?.ledger
-        presentSignIn(.compose(text), onManual: { [weak self] in
+        presentSignIn(.compose(text), onSignedIn: { [weak self] in
+            self?.composer.onSend?(text)
+        }, onManual: { [weak self] in
             guard let self else { return }
             if let ledger { ExpenseForm.present(from: self, ledger: ledger) } else { create(.trip) }
-        }, onSignedIn: { [weak self] in
-            self?.composer.onSend?(text)
         })
     }
 

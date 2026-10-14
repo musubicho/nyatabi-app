@@ -90,9 +90,9 @@ extension LedgerViewController {
 
     func askSignIn(_ text: String) {
         bottomBar.focusInput(false)
-        presentSignIn(.compose(text), onManual: { [weak self] in self?.writeExpense() }, onSignedIn: { [weak self] in
+        presentSignIn(.compose(text), onSignedIn: { [weak self] in
             self?.bottomBar.onSend?(text)
-        })
+        }, onManual: { [weak self] in self?.writeExpense() })
     }
 
     func confirmSettle(_ transfer: PlannedTransfer) {

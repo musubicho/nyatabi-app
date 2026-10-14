@@ -3,7 +3,7 @@ import UIKit
 
 struct LoginView: View {
     enum Style { case full, sheet, inline }
-    enum Context { case compose(String?), receipt, form, purchase }
+    enum Context { case compose(String?), receipt, form }
 
     var style = Style.full
     var context = Context.compose(nil)
@@ -24,11 +24,6 @@ struct LoginView: View {
         self.compact = compact
         self.onManual = onManual
         self.onSignedIn = onSignedIn
-    }
-
-    init(onClose: @escaping () -> Void) {
-        onManual = onClose
-        onSignedIn = onClose
     }
 
     var body: some View {
@@ -63,6 +58,7 @@ struct LoginView: View {
         .background(Color.pageBackground)
         .overlay(alignment: .topLeading) {
             Button("Close", systemImage: "xmark") { (onManual ?? onSignedIn)() }
+                .accessibilityIdentifier("login-close")
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
@@ -167,20 +163,4 @@ struct PerforatedEdge: Shape {
         path.closeSubpath()
         return path
     }
-}
-
-final class LoginViewController: UIHostingController<LoginView> {
-    init(onSignedIn: (() -> Void)? = nil) {
-        super.init(rootView: LoginView(onClose: {}))
-        rootView = LoginView(style: .full, onManual: { [weak self] in self?.dismiss(animated: true) }, onSignedIn: { [weak self] in
-            guard let self else { return }
-            // An alert raised over the postcard during sign-in (e.g. the chat transfer prompt) would otherwise be what dismiss() closes.
-            (presentingViewController ?? self).dismiss(animated: true, completion: onSignedIn)
-        })
-        modalPresentationStyle = .pageSheet
-        sheetPresentationController?.detents = [.large()]
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
 }

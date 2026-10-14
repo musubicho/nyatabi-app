@@ -8,6 +8,31 @@ final class SignInPanelUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testNoticeUsesFullLoginAndMessageUsesSheetWithManualContinuation() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
+        let app = launchSignedOut()
+        let notice = app.buttons.matching(identifier: "composer-notice").matching(NSPredicate(format: "label != ''")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 15))
+        notice.tap()
+        let full = app.staticTexts["login-title"]
+        XCTAssertTrue(full.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["sign-in-title"].exists)
+        XCTAssertTrue(app.buttons["sign-in-apple"].isHittable)
+        XCTAssertTrue(app.buttons["sign-in-lobehub"].isHittable)
+        app.buttons["login-close"].tap()
+        XCTAssertTrue(full.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(notice.isHittable)
+
+        let sentence = "下个月和小周去京都三天"
+        send(app, sentence)
+        expectPanel(app, title: "登录后，饭团接着帮你", sentence: sentence)
+        XCTAssertFalse(full.exists)
+        app.buttons["sign-in-manual"].tap()
+        XCTAssertTrue(app.staticTexts["sign-in-title"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["新旅行"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["create-name"].isHittable)
+    }
+
     func testHomeSentenceOpensThePanelAndManualOpensTheNewTripForm() {
         let app = launchSignedOut()
         let notice = app.buttons["composer-notice"]

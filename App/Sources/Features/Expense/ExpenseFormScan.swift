@@ -61,7 +61,7 @@ final class ExpenseFormScan {
     func capture() {
         guard let presenter else { return }
         guard !AISource.needsSignIn else {
-            return presenter.presentSignIn(.form, onManual: nil, onSignedIn: { [weak self] in self?.capture() })
+            return presenter.presentSignIn(.form, onSignedIn: { [weak self] in self?.capture() })
         }
         if let reason = AISource.unavailableReason {
             let alert = UIAlertController(title: String(localized: "Can't read receipts right now"), message: reason, preferredStyle: .alert)

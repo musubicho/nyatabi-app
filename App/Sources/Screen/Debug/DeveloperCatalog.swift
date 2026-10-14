@@ -86,7 +86,7 @@ enum DeveloperCatalog {
         }
         if id == "open-login" || id.hasPrefix("open-login:") {
             UserDefaults.standard.set(id.split(separator: ":").dropFirst().first.map(String.init), forKey: DeveloperMode.loginBackdropKey)
-            controller.present(LoginViewController(), animated: true)
+            controller.presentSignIn(style: .full)
             return true
         }
         if id == "open-onboarding" {

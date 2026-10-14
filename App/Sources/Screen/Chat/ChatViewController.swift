@@ -228,7 +228,7 @@ final class ChatViewController: UIViewController {
             guard let self else { return }
             if editingMessage != nil { return sendEdit(text) }
             if AISource.needsSignIn, session.fakeReply == nil {
-                return presentSignIn(.compose(text), onManual: nil) { [weak self] in
+                return presentSignIn(.compose(text)) { [weak self] in
                     self?.composer.onSend?(text)
                 }
             }

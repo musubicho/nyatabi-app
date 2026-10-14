@@ -25337,22 +25337,6 @@
         }
       }
     },
-    "Sign in so your purchase stays with your account": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインすると購入がアカウントに保存されます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录后，购买会保存在你的账号中"
-          }
-        }
-      }
-    },
     "Sign in to LobeHub to use the AI assistant": {
       "localizations": {
         "ja": {

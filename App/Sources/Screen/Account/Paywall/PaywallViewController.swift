@@ -88,7 +88,7 @@ final class PaywallViewController: UINavigationController {
     private func buy(_ product: Product, on page: PaywallPage) {
         state.notice = nil
         guard account.isSignedIn || product.id == BillingModel.localProductId else {
-            topViewController?.presentSignIn(.purchase, onManual: nil) { [weak self] in
+            topViewController?.presentSignIn(style: .full) { [weak self] in
                 Task { @MainActor in
                     guard let self else { return }
                     await self.model.refresh()

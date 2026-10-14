@@ -118,7 +118,7 @@ extension LedgerViewController {
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         bottomBar.onNoticeTap = { [weak self] in
             self?.bottomBar.focusInput(false)
-            self?.present(LoginViewController(), animated: true)
+            self?.presentSignIn(style: .full)
         }
         bottomBar.attachmentLabel = String(localized: "Add Receipt")
         bottomBar.attachmentActions = { [weak self] in

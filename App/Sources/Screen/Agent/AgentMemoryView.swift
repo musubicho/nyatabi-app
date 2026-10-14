@@ -7,13 +7,13 @@ import SwiftUI
 import UIKit
 
 struct AgentMemoryView: View {
+    var onLogin: () -> Void
     @State private var memories: [CloudMemory] = []
     @State private var ledgerNames: [EntityID: String] = [:]
     @State private var participantNames: [EntityID: String] = [:]
     @State private var selected: CloudMemory?
     @State private var error: String?
     @State private var account = AccountModel.shared
-    @State private var showsLogin = false
     @AppStorage(AISource.choiceKey) private var choice = AISource.cloud.rawValue
 
     private var mine: [CloudMemory] { sorted(memories.filter { $0.subjectParticipantId == nil }) }
@@ -29,7 +29,7 @@ struct AgentMemoryView: View {
             } else if !account.isSignedIn || AISource.sessionToken == nil {
                 Section {
                     emptyState("Sign in and Musubi will remember you", detail: "Food restrictions, allergies, and travel habits you mention in chats are saved and taken into account in recommendations and plans.") {
-                        Button("Sign In") { showsLogin = true }
+                        Button("Sign In", action: onLogin)
                             .buttonStyle(.capsule(.primary))
                     }
                 }
@@ -71,7 +71,6 @@ struct AgentMemoryView: View {
         .navigationTitle("Memories")
         .task(id: account.isSignedIn) { await reload() }
         .refreshable { await reload() }
-        .sheet(isPresented: $showsLogin) { LoginView { showsLogin = false } }
         .sheet(item: $selected) { memory in
             AgentMemoryDetailView(memory: memory, place: place(memory)) { Task { await reload() } }
         }
@@ -242,7 +241,8 @@ struct AgentMemoryView: View {
 
 final class AgentMemoryViewController: UIHostingController<AgentMemoryView> {
     init() {
-        super.init(rootView: AgentMemoryView())
+        super.init(rootView: AgentMemoryView(onLogin: {}))
+        rootView = AgentMemoryView(onLogin: { [weak self] in self?.presentSignIn(style: .full) })
         title = String(localized: "Memories")
     }
 

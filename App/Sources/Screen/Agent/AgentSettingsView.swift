@@ -145,7 +145,7 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
         } onOpenUsage: { [weak self] cloud in
             self?.navigationController?.pushViewController(UsageViewController(showsCloudUsage: cloud), animated: true)
         } onLogin: { [weak self] in
-            self?.present(LoginViewController(), animated: true)
+            self?.presentSignIn(style: .full)
         } onOpenStorage: { [weak self] in
             self?.navigationController?.pushViewController(StorageViewController(), animated: true)
         } onOpenBackup: { [weak self] in

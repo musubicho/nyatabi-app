@@ -81,10 +81,10 @@ final class ReceiptResultViewController: UIViewController {
         page.onRetry = { [weak self] in self?.recognize() }
         page.onManual = { [weak self] in self?.writeExpense(nil) }
         page.onSignIn = { [weak self] in
-            self?.present(LoginViewController { [weak self] in
+            self?.presentSignIn(style: .full) { [weak self] in
                 self?.render()
                 self?.recognize()
-            }, animated: true)
+            }
         }
         page.onOpenExpense = { [weak self] in self?.openExpense() }
         page.onOpenPlan = { [weak self] in self?.openPlan() }
@@ -202,10 +202,10 @@ final class ReceiptResultViewController: UIViewController {
     }
 
     private func askSignIn() {
-        presentSignIn(.receipt, onManual: { [weak self] in self?.writeExpense(nil) }, onSignedIn: { [weak self] in
+        presentSignIn(.receipt, onSignedIn: { [weak self] in
             self?.render()
             self?.recognize()
-        })
+        }, onManual: { [weak self] in self?.writeExpense(nil) })
     }
 
     private func accept() {

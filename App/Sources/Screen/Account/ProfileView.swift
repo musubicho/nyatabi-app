@@ -3,11 +3,11 @@ import SwiftUI
 import UIKit
 
 struct ProfileView: View {
+    var onLogin: () -> Void
     @State private var name = (try? AppServices.store.profile()?.displayName) ?? ""
     @State private var avatar = try? AppServices.store.profile()?.avatar
     @State private var nameError: String?
     @State private var picksAvatar = false
-    @State private var showsLogin = false
     @State private var showsEmailDeletion = false
     @FocusState private var editsName: Bool
 
@@ -41,13 +41,9 @@ struct ProfileView: View {
                 }
             }
             .listRowBackground(Color.cardBackground)
-            AccountSections(onLogin: { showsLogin = true }, onEmailDeletion: { showsEmailDeletion = true })
+            AccountSections(onLogin: onLogin, onEmailDeletion: { showsEmailDeletion = true })
         }
         .settingsStyle()
-        .sheet(isPresented: $showsLogin) {
-            LoginView { showsLogin = false }
-                .presentationDetents([.large])
-        }
         .sheet(isPresented: $showsEmailDeletion) { EmailSignInView(isDeletingAccount: true) }
         .onChange(of: editsName) { _, editing in if !editing { saveName() } }
         .onDisappear(perform: saveName)
@@ -82,7 +78,8 @@ struct ProfileView: View {
 
 final class ProfileViewController: UIHostingController<ProfileView> {
     init() {
-        super.init(rootView: ProfileView())
+        super.init(rootView: ProfileView(onLogin: {}))
+        rootView = ProfileView(onLogin: { [weak self] in self?.presentSignIn(style: .full) })
         title = String(localized: "Profile Details")
     }
 

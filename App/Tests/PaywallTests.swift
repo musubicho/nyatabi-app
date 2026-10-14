@@ -1,6 +1,8 @@
 import LedgerSync
 import StoreKit
 import StoreKitTest
+import SwiftUI
+import UIKit
 import XCTest
 @testable import Nyatabi
 
@@ -20,6 +22,41 @@ final class PaywallTests: XCTestCase {
             if case .verified(let transaction) = result { await transaction.finish() }
         }
         session.clearTransactions()
+    }
+
+    func testSignInClosesNestedSheetsBeforeContinuingPurchase() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let presenter = UIViewController()
+        window.rootViewController = presenter
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        let paywall = UINavigationController(rootViewController: UIViewController())
+        await withCheckedContinuation { continuation in
+            presenter.present(paywall, animated: false) { continuation.resume() }
+        }
+        let finished = expectation(description: "Login closes before the purchase continues")
+        paywall.presentSignIn(style: .full) {
+            XCTAssertNil(paywall.presentedViewController)
+            XCTAssertNotNil(paywall.presentingViewController)
+            finished.fulfill()
+        }
+        let login = try XCTUnwrap(paywall.presentedViewController as? UIHostingController<LoginView>)
+        let ready = expectation(description: "Login presentation finishes")
+        if let transition = login.transitionCoordinator {
+            transition.animate(alongsideTransition: nil) { _ in ready.fulfill() }
+        } else {
+            ready.fulfill()
+        }
+        await fulfillment(of: [ready], timeout: 5)
+        let provider = UIViewController()
+        await withCheckedContinuation { continuation in
+            login.present(provider, animated: false) { continuation.resume() }
+        }
+        login.rootView.onSignedIn()
+        await fulfillment(of: [finished], timeout: 5)
+        XCTAssertNil(login.presentingViewController)
+        XCTAssertNil(provider.presentingViewController)
     }
 
     private func loaded() async -> BillingModel {

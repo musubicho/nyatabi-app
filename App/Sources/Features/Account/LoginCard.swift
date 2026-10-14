@@ -45,7 +45,6 @@ struct LoginSheetCard: View {
         case .compose: String(localized: "Sign in and Musubi will pick up from here")
         case .receipt: String(localized: "Receipt saved; it's read as soon as you sign in")
         case .form: String(localized: "Sign in and Musubi will fill it in")
-        case .purchase: String(localized: "Sign in so your purchase stays with your account")
         }
     }
 }
@@ -225,25 +224,38 @@ extension UIApplication {
 }
 
 extension UIViewController {
-    func presentSignIn(_ context: LoginView.Context, onManual: (() -> Void)?, onSignedIn: @escaping () -> Void) {
+    enum SignInStyle { case sheet, full }
+
+    func presentSignIn(_ context: LoginView.Context = .compose(nil), style: SignInStyle = .sheet,
+                       onSignedIn: @escaping () -> Void = {}, onManual: (() -> Void)? = nil) {
         weak var host: UIViewController?
         let finish: (@escaping () -> Void) -> Void = { next in
             let panel = host
             Task { @MainActor in close(panel, then: next) }
         }
-        var login = LoginView(style: .sheet, context: context, onManual: onManual.map { manual in { finish(manual) } }, onSignedIn: { finish(onSignedIn) })
-        login.onFit = { height in
-            guard let host, let sheet = host.sheetPresentationController, host.preferredContentSize.height != height else { return }
-            host.preferredContentSize.height = height
-            sheet.animateChanges { sheet.invalidateDetents() }
+        var login = LoginView(style: style == .full ? .full : .sheet, context: context,
+                              onManual: onManual.map { manual in { finish(manual) } }, onSignedIn: { finish(onSignedIn) })
+        if style == .full {
+            login.onManual = { finish(onManual ?? {}) }
+        } else {
+            login.onFit = { height in
+                guard let host, let sheet = host.sheetPresentationController, host.preferredContentSize.height != height else { return }
+                host.preferredContentSize.height = height
+                sheet.animateChanges { sheet.invalidateDetents() }
+            }
         }
         let controller = UIHostingController(rootView: login)
-        controller.view.backgroundColor = .cardBackground
-        controller.sheetPresentationController?.detents = [.custom { [weak controller] context in
-            let height = controller?.preferredContentSize.height ?? 0
-            return height > 0 ? min(height, context.maximumDetentValue) : context.maximumDetentValue / 2
-        }]
-        controller.sheetPresentationController?.prefersGrabberVisible = true
+        controller.modalPresentationStyle = .pageSheet
+        if style == .full {
+            controller.sheetPresentationController?.detents = [.large()]
+        } else {
+            controller.view.backgroundColor = .cardBackground
+            controller.sheetPresentationController?.detents = [.custom { [weak controller] context in
+                let height = controller?.preferredContentSize.height ?? 0
+                return height > 0 ? min(height, context.maximumDetentValue) : context.maximumDetentValue / 2
+            }]
+            controller.sheetPresentationController?.prefersGrabberVisible = true
+        }
         host = controller
         (navigationController ?? self).present(controller, animated: true)
     }
