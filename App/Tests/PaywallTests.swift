@@ -60,6 +60,18 @@ final class PaywallTests: XCTestCase {
         XCTAssertEqual(unfinished, 1)
     }
 
+    func testAWeeklyPurchaseWaitsForRelayVerification() async throws {
+        let model = await loaded()
+        let outcome = await model.purchase(try XCTUnwrap(model.products[BillingModel.weeklyProductId]), token: UUID())
+        XCTAssertEqual(outcome, .paidNotRecorded)
+        XCTAssertFalse(model.hasSubscription)
+        var unfinished: [String] = []
+        for await result in Transaction.unfinished {
+            if case .verified(let transaction) = result { unfinished.append(transaction.productID) }
+        }
+        XCTAssertEqual(unfinished, [BillingModel.weeklyProductId])
+    }
+
     func testLocalBuyoutWorksWithoutRelayAndSurvivesSignOutAndRelaunch() async throws {
         let model = await loaded()
         let pendingPoints = await model.purchase(try XCTUnwrap(model.products[BillingModel.largePackProductId]), token: UUID())
@@ -193,9 +205,9 @@ final class PaywallTests: XCTestCase {
     }
 
     func testProPageOffersOnlyWhatTheAccountLacks() {
-        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: false), [.yearly, .monthly, .local, .lifetime])
+        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: false), [.yearly, .monthly, .weekly, .local, .lifetime])
         XCTAssertEqual(ProPlan.offered(subscribed: true, lifetime: false), [.local, .lifetime])
-        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: true), [.yearly, .monthly])
+        XCTAssertEqual(ProPlan.offered(subscribed: false, lifetime: true), [.yearly, .monthly, .weekly])
         XCTAssertEqual(ProPlan.offered(subscribed: true, lifetime: true), [])
     }
 
@@ -216,8 +228,9 @@ final class PaywallTests: XCTestCase {
     }
 
     func testCatalogOpensEveryEntry() {
-        let pages = PaywallCatalog.entries.compactMap { PaywallCatalog.sheet($0.id)?.context.page }
-        XCTAssertEqual(pages, [.pro, .points, .points, .points, .pro, .pro, .pro, .pro, .pro, .pro, .pro])
+        for entry in PaywallCatalog.entries {
+            XCTAssertEqual(PaywallCatalog.sheet(entry.id)?.context, entry.context, entry.id)
+        }
         XCTAssertEqual(PaywallCatalog.sheet("open-paywall:export")?.context, .export)
         XCTAssertNil(PaywallCatalog.sheet("open-paywall:nope"))
     }

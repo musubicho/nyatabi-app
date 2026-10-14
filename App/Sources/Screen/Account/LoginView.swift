@@ -3,7 +3,7 @@ import UIKit
 
 struct LoginView: View {
     enum Style { case full, sheet, inline }
-    enum Context { case compose(String?), receipt, form }
+    enum Context { case compose(String?), receipt, form, purchase }
 
     var style = Style.full
     var context = Context.compose(nil)
@@ -96,7 +96,7 @@ struct LoginView: View {
             }
             VStack(spacing: 0) {
                 benefit("icloud", String(localized: "Get your ledgers back on a new phone"), at: .line1)
-                benefit("sparkles", String(localized: "Musubi plans trips and records expenses, with a free quota every month"), at: .line2)
+                benefit("sparkles", String(localized: "Musubi plans trips and records expenses, with a one-time gift of free AI points"), at: .line2)
                 benefit("bookmark", String(localized: "Remembers your food restrictions and preferences"), at: .line3)
             }
             VStack(spacing: Spacing.m) {

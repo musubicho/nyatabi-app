@@ -141,28 +141,30 @@ struct ProTicketView: View {
             .accessibilityHidden(true)
     }
 
-    private var benefits: [Benefit] {
+    private var benefits: [ProBenefit] { Self.benefits(for: kind) }
+
+    static func benefits(for kind: Kind) -> [ProBenefit] {
         switch kind {
         case .points: [
-            Benefit(symbol: "sparkles", title: String(localized: "One balance for chat, photos and nearby search"),
-                    detail: String(localized: "Reading a receipt or a chat reply takes about 3 points")),
-            Benefit(symbol: "clock", title: String(localized: "One-time purchase, no auto-renewal"), detail: String(localized: "Purchased points never expire")),
-            Benefit(symbol: "gift", title: String(localized: "Monthly and gifted points are used first"), detail: String(localized: "Purchased points are used after that")),
+            ProBenefit(symbol: "sparkles", title: String(localized: "One balance for chat, photos and nearby search"),
+                    detail: String(localized: "Points are used when Musubi helps with a chat or photo")),
+            ProBenefit(symbol: "clock", title: String(localized: "One-time purchase, no auto-renewal"), detail: String(localized: "Purchased points never expire")),
+            ProBenefit(symbol: "gift", title: String(localized: "Subscription and gifted points are used first"), detail: String(localized: "Purchased points are used after that")),
         ]
         case .pro: [
-            Benefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
-            Benefit(symbol: "sparkles", title: String(localized: "AI when you need it"), short: String(localized: "Flexible AI"),
-                    detail: String(localized: "Subscribe for 600 points a month, choose the AI bundle, or buy points as needed")),
-            Benefit(symbol: "point.bottomleft.forward.to.point.topright.scurvepath", title: String(localized: "Trip footprint"),
+            ProBenefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
+            ProBenefit(symbol: "sparkles", title: String(localized: "AI when you need it"), short: String(localized: "Flexible AI"),
+                    detail: String(localized: "Subscribe for recurring AI points, choose the AI bundle, or buy points as needed")),
+            ProBenefit(symbol: "point.bottomleft.forward.to.point.topright.scurvepath", title: String(localized: "Trip footprint"),
                     detail: String(localized: "Routes, cities and spending on one map; replay it or export GPX")),
-            Benefit(symbol: "icloud.and.arrow.up", title: String(localized: "iCloud Backup"), detail: String(localized: "Back up this iPhone and restore on a new one")),
-            Benefit(symbol: "tablecells", title: String(localized: "Excel export"), short: String(localized: "Excel export"), detail: String(localized: "Keep every trip safe when it ends")),
+            ProBenefit(symbol: "icloud.and.arrow.up", title: String(localized: "iCloud Backup"), detail: String(localized: "Back up this iPhone and restore on a new one")),
+            ProBenefit(symbol: "tablecells", title: String(localized: "Excel export"), short: String(localized: "Excel export"), detail: String(localized: "Keep every trip safe when it ends")),
         ]
         }
     }
 }
 
-private struct Benefit: Identifiable {
+struct ProBenefit: Identifiable {
     var symbol: String
     var title: String
     var short: String?

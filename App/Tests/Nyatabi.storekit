@@ -23,7 +23,7 @@
       "internalID" : "6822210877",
       "localizations" : [
         {
-          "description" : "Local Pro features forever, plus 10,000 AI points once",
+          "description" : "Local Pro features forever, plus a one-time gift of AI points",
           "displayName" : "App + AI Bundle",
           "locale" : "en_US"
         }
@@ -124,6 +124,28 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
+          "displayPrice" : "1.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6822740070",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Nyatabi Pro with recurring AI points, billed weekly",
+              "displayName" : "Weekly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "dev.innei.musubicho.pro.weekly",
+          "recurringSubscriptionPeriod" : "P1W",
+          "referenceName" : "Weekly",
+          "subscriptionGroupID" : "22434831",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
           "displayPrice" : "3.00",
           "familyShareable" : false,
           "groupNumber" : 1,
@@ -131,7 +153,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Nyatabi Pro with 600 AI points every month, billed monthly",
+              "description" : "Nyatabi Pro with recurring AI points, billed monthly",
               "displayName" : "Monthly",
               "locale" : "en_US"
             }
@@ -153,7 +175,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Nyatabi Pro with 600 AI points every month, billed yearly",
+              "description" : "Nyatabi Pro with recurring AI points, billed yearly",
               "displayName" : "Yearly",
               "locale" : "en_US"
             }

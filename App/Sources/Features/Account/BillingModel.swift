@@ -8,15 +8,16 @@ import StoreKit
 @MainActor @Observable
 final class BillingModel {
     static let shared = BillingModel()
+    nonisolated static let weeklyProductId = "dev.innei.musubicho.pro.weekly"
     nonisolated static let monthlyProductId = "dev.innei.musubicho.pro.monthly"
     nonisolated static let yearlyProductId = "dev.innei.musubicho.pro.yearly"
-    nonisolated static let productIds = [monthlyProductId, yearlyProductId]
+    nonisolated static let productIds = [weeklyProductId, monthlyProductId, yearlyProductId]
     nonisolated static let lifetimeProductId = "dev.innei.musubicho.pro.lifetime"
     nonisolated static let localProductId = "dev.innei.musubicho.pro.local"
     nonisolated static let appProductIds = [localProductId, lifetimeProductId]
     nonisolated static let smallPackProductId = "dev.innei.musubicho.points.500"
     nonisolated static let largePackProductId = "dev.innei.musubicho.points.1500"
-    nonisolated static let allProductIds = [monthlyProductId, yearlyProductId, localProductId, lifetimeProductId, smallPackProductId, largePackProductId]
+    nonisolated static let allProductIds = productIds + [localProductId, lifetimeProductId, smallPackProductId, largePackProductId]
 
     enum PurchaseOutcome: Equatable { case purchased(skipped: Bool), paidNotRecorded, pending, cancelled, failed(String) }
 

@@ -454,18 +454,19 @@
         }
       }
     },
-    "%@ once. Unlocks local Pro features permanently and adds 10,000 AI points once. No monthly points or additional online service quotas. An existing subscription keeps renewing.": {
+    "%@ once. Unlocks local Pro features permanently and adds AI points once. No recurring points or additional online service quotas. An existing subscription keeps renewing.": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ の一度の支払いでローカル Pro 機能を永久に解放し、10,000 AI ポイントを一度付与。毎月のポイントや追加のオンライン枠はありません。既存の購読は引き続き自動更新されます。"
+            "value": "%@ の一度のお支払いでローカル Pro 機能を永久に解放し、AI ポイントを一度だけ付与します。定期ポイントや追加のオンライン枠はありません。既存のサブスクリプションは引き続き自動更新されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一次支付 %@，永久解锁本机 Pro 功能，一次附赠 10,000 AI 点数。不含每月点数或额外在线配额。已有订阅会继续续费。"
+            "value": "一次性 %@，永久解锁本地 Pro 功能并一次性赠送 AI 点数。无定期点数或额外在线服务额度。已有订阅仍会续费。"
           }
         }
       }
@@ -606,6 +607,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "人均 %@"
+          }
+        }
+      }
+    },
+    "%@ per week, renews automatically. Cancel anytime in Settings › Apple Account › Subscriptions. Renewal is charged within 24 hours before the period ends.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週額 %@、自動更新。設定 › Apple Account › サブスクリプションでいつでも解約できます。更新料金は期間終了前の 24 時間以内に請求されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周 %@，自动续订。可随时在设置 › Apple 账户 › 订阅中取消。续订费用在当前周期结束前 24 小时内收取。"
           }
         }
       }
@@ -1176,18 +1194,19 @@
         }
       }
     },
-    "%@/month · 600 points every month": {
+    "%@/month · AI points refill every month": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@/月 · 毎月 600 ポイント"
+            "value": "月あたり %@ · AI ポイントは毎月補充"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@/月 · 每月 600 点"
+            "value": "每月 %@ · AI 点数每月补充"
           }
         }
       }
@@ -2373,6 +2392,23 @@
         }
       }
     },
+    "/week": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/週"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/周"
+          }
+        }
+      }
+    },
     "/year": {
       "localizations": {
         "ja": {
@@ -2475,22 +2511,6 @@
     "2026.10": {
       "shouldTranslate": false
     },
-    "600 points every month · cancel anytime": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月 600 ポイント · いつでも解約"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每月 600 点 · 随时取消"
-          }
-        }
-      }
-    },
     "A Month in Kyoto": {
       "localizations": {
         "ja": {
@@ -2507,18 +2527,19 @@
         }
       }
     },
-    "A Pro subscription includes advanced online place filters. Each filtered search uses 35 AI points.": {
+    "A Pro subscription includes advanced online place filters. Filtered searches use AI points from your balance.": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro の購読には高度なオンライン場所フィルターが含まれます。絞り込み検索は 1 回 35 AI ポイント。"
+            "value": "Pro サブスクリプションには高度なオンライン場所フィルターが含まれます。絞り込み検索には残高の AI ポイントを使います。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro 订阅包含进阶在线地点筛选。每次筛选搜索消耗 35 AI 点数。"
+            "value": "Pro 订阅包含高级在线地点筛选。筛选搜索会使用账户中的 AI 点数。"
           }
         }
       }
@@ -2747,6 +2768,22 @@
         }
       }
     },
+    "AI points and online quotas are unchanged.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイントとオンライン利用枠は変更されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数和在线额度未改变。"
+          }
+        }
+      }
+    },
     "AI points available": {
       "localizations": {
         "ja": {
@@ -2759,6 +2796,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "可用 AI 点数"
+          }
+        }
+      }
+    },
+    "AI points refill every month · cancel anytime": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイントは毎月補充 · いつでも解約"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数每月补充 · 随时取消"
+          }
+        }
+      }
+    },
+    "AI points refill every week · ideal for a short trip": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイントは毎週補充 · 短い旅にぴったり"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数每周补充 · 适合短途旅行"
           }
         }
       }
@@ -5305,18 +5376,19 @@
         }
       }
     },
-    "Buy points to keep using AI now, or subscribe for 600 points every month. Anything you saved stays, and you can still record by hand.": {
+    "Buy points to keep using AI now, or subscribe for recurring AI points. Anything you saved stays, and you can still record by hand.": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ポイントを購入すればすぐに AI を使い続けられます。サブスクリプションなら毎月 600 ポイント。保存した内容はそのままで、手入力での記録もできます。"
+            "value": "ポイントを購入して AI を続けるか、定期的にポイントが補充されるプランに登録できます。保存した内容は残り、手入力も引き続き使えます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "现在购买点数即可继续使用 AI，或订阅每月获得 600 点。已保存的内容都在，也可以继续手动记账。"
+            "value": "购买点数即可继续使用 AI，或订阅定期补充点数的套餐。已保存的内容不会丢失，也仍可手动记账。"
           }
         }
       }
@@ -6204,18 +6276,19 @@
         }
       }
     },
-    "Chat, photo reading and nearby search share these points. A reply or a receipt takes about 3; a nearby recommendation 7; a filtered search 35. Name and distance lookups are free.": {
+    "Chat, photo reading and nearby search share these points. Usage depends on the task. Name and distance lookups are free.": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チャット、写真の読み取り、周辺検索でこのポイントを共有します。返信やレシート1枚は約 3、周辺のおすすめは 7、絞り込み検索は 35 ポイント。名前と距離の検索は無料です。"
+            "value": "会話、写真の読み取り、近くの検索で同じポイントを使います。消費量はタスクによって異なります。名前と距離の照会は無料です。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对话、识图和附近搜索共用这些点数。一次回复或一张小票约 3 点，附近推荐 7 点，筛选搜索 35 点。查名称和距离免费。"
+            "value": "聊天、照片解读和附近搜索共用这些点数，消耗取决于具体任务。名称和距离查询免费。"
           }
         }
       }
@@ -10208,6 +10281,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行期间，同行成员能在地图上看到你的最后位置，也能请求你的 iPhone 定位一次。关闭后，他们只能看到你打卡过的城市。"
+          }
+        }
+      }
+    },
+    "Each new account gets free AI points once. They don't refill automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいアカウントには無料 AI ポイントが一度だけ付与されます。自動では補充されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个新账号一次性获赠免费 AI 点数，用完不会自动补充。"
           }
         }
       }
@@ -16267,38 +16357,6 @@
         }
       }
     },
-    "Monthly and gifted points are used first": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎月のポイントとプレゼント分から先に使います"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "优先使用每月点数和赠送点数"
-          }
-        }
-      }
-    },
-    "Monthly points left": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今月の残りポイント"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本月剩余点数"
-          }
-        }
-      }
-    },
     "More": {
       "localizations": {
         "ja": {
@@ -16604,18 +16662,19 @@
         }
       }
     },
-    "Musubi plans trips and records expenses, with a free quota every month": {
+    "Musubi plans trips and records expenses, with a one-time gift of free AI points": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "むすびが予定作りと記録を手伝います。毎月無料枠あり"
+            "value": "むすびが旅の計画と支出の記録をお手伝い。無料 AI ポイントを一度だけ付与"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "饭团帮你排行程、记账，每月有免费额度"
+            "value": "让饭团帮你规划旅行、记录开销，一次性赠送免费 AI 点数"
           }
         }
       }
@@ -16908,18 +16967,19 @@
         }
       }
     },
-    "Never expire · used after monthly and gifted points": {
+    "Never expire · used after subscription and gifted points": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "期限なし · 毎月分とプレゼント分のあとに使用"
+            "value": "有効期限なし · サブスクリプションと付与ポイントの後に使用"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "永不过期 · 在每月和赠送点数之后使用"
+            "value": "永不过期 · 在订阅点数和赠送点数之后使用"
           }
         }
       }
@@ -20694,6 +20754,23 @@
         }
       }
     },
+    "Points are used when Musubi helps with a chat or photo": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが会話や写真でお手伝いするときにポイントを使います"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团回复消息或解读照片时会使用点数"
+          }
+        }
+      }
+    },
     "Portrait 9:16": {
       "localizations": {
         "ja": {
@@ -21078,18 +21155,19 @@
         }
       }
     },
-    "Pro is yours for good. Your subscription still renews; cancel it if you no longer need monthly points.": {
+    "Pro is yours for good. Your subscription still renews; cancel it if you no longer need recurring points.": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro はずっと使えます。サブスクリプションは引き続き更新されます。毎月のポイントが不要なら解約してください。"
+            "value": "Pro は永久に使えます。サブスクリプションは引き続き自動更新されます。定期的なポイントが不要なら解約してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro 已永久解锁。你的订阅仍会续费；如不再需要每月点数，可以取消订阅。"
+            "value": "Pro 已永久解锁。订阅仍会续费；如果不再需要定期补充点数，请取消订阅。"
           }
         }
       }
@@ -21458,22 +21536,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "只读。清理仍在「设置 › 存储空间」。"
-          }
-        }
-      }
-    },
-    "Reading a receipt or a chat reply takes about 3 points": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "レシート1枚の読み取りやチャットの返信は約 3 ポイント"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "识别一张小票或一次对话回复约 3 点"
           }
         }
       }
@@ -23349,18 +23411,19 @@
         }
       }
     },
-    "Same local Pro features, plus 10,000 AI points once. No extra online quotas.": {
+    "Same local Pro features, plus a one-time gift of AI points. No extra online quotas.": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じローカル Pro 機能に 10,000 AI ポイントを一度付与。追加のオンライン枠はありません。"
+            "value": "同じローカル Pro 機能と、一度だけの AI ポイント付与。追加のオンライン枠はありません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "相同的本机 Pro 功能，一次附赠 10,000 AI 点数。不增加在线配额。"
+            "value": "相同的本地 Pro 功能，另附一次性 AI 点数。无额外在线额度。"
           }
         }
       }
@@ -25306,18 +25369,19 @@
         }
       }
     },
-    "Sign in to use AI · free quota every month": {
+    "Sign in to use AI · free points once": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サインインして AI を使う · 毎月無料枠あり"
+            "value": "ログインして AI を使う · 無料ポイントを一度だけ付与"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录后用 AI · 每月有免费额度"
+            "value": "登录使用 AI · 一次性赠送免费点数"
           }
         }
       }
@@ -25514,18 +25578,19 @@
         }
       }
     },
-    "Skip filters · 7 points": {
+    "Skip filters": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "絞り込まない · 7 ポイント"
+            "value": "フィルターを省く"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不筛选 · 7 点"
+            "value": "跳过筛选"
           }
         }
       }
@@ -26634,6 +26699,40 @@
         }
       }
     },
+    "Subscribe Weekly": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週額で登録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按周订阅"
+          }
+        }
+      }
+    },
+    "Subscribe Weekly · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週額で登録 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按周订阅 · %@"
+          }
+        }
+      }
+    },
     "Subscribe Yearly": {
       "localizations": {
         "ja": {
@@ -26666,18 +26765,53 @@
         }
       }
     },
-    "Subscribe for 600 points a month, choose the AI bundle, or buy points as needed": {
+    "Subscribe for recurring AI points, choose the AI bundle, or buy points as needed": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "購読で毎月 600 ポイント、AI パック、必要に応じたポイント購入から選べます"
+            "value": "登録して定期的に AI ポイントを受け取るほか、AI パックや必要に応じたポイント購入も選べます"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "订阅每期获得 600 点，也可选择 AI 礼包或按需购买点数"
+            "value": "订阅可定期获得 AI 点数，也可选择 AI 套餐或按需购买点数"
+          }
+        }
+      }
+    },
+    "Subscription and gifted points are used first": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションと付与されたポイントから使います"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "优先使用订阅点数和赠送点数"
+          }
+        }
+      }
+    },
+    "Subscription points left": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのサブスクリプションポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余订阅点数"
           }
         }
       }
@@ -27258,18 +27392,18 @@
         }
       }
     },
-    "TestFlight test purchase": {
+    "TestFlight purchase verified": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "TestFlight のテスト購入"
+            "value": "TestFlight の購入を検証しました"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "TestFlight 测试购买"
+            "value": "TestFlight 购买已验证"
           }
         }
       }
@@ -27934,22 +28068,6 @@
         }
       }
     },
-    "This account isn't on the test purchase allowlist. No benefits were added.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このアカウントはテスト購入の許可リストに含まれていないため、特典は付与されません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前账号不在测试白名单内，本次未发放权益。"
-          }
-        }
-      }
-    },
     "This deletes only the backup file. Your current ledgers and chats stay on this device.": {
       "localizations": {
         "ja": {
@@ -28074,38 +28192,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "本月 · %@"
-          }
-        }
-      }
-    },
-    "This month's AI points are used up": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今月の AI ポイントを使い切りました"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本月 AI 点数已用完"
-          }
-        }
-      }
-    },
-    "This month's AI points are used up. They refill on %@ · Buy points": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今月の AI ポイントを使い切りました。%@ に補充 · ポイントを購入"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本月 AI 点数已用完，%@ 补充 · 购买点数"
           }
         }
       }
@@ -30652,6 +30738,23 @@
         }
       }
     },
+    "Weekly": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週額"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周付"
+          }
+        }
+      }
+    },
     "Welcome, %@": {
       "localizations": {
         "ja": {
@@ -31794,22 +31897,6 @@
         }
       }
     },
-    "Your ledgers and saved records are kept": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "帳簿と保存済みの記録はそのまま残ります"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "账本和已保存的记录都会保留"
-          }
-        }
-      }
-    },
     "Your message is saved and will be sent after you sign in": {
       "localizations": {
         "ja": {
@@ -31906,18 +31993,53 @@
         }
       }
     },
-    "Your subscription still renews. Cancel it in Settings if you don't need monthly points.": {
+    "Your subscription AI points are used up": {
+      "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サブスクリプションは引き続き更新されます。毎月のポイントが不要なら設定から解約してください。"
+            "value": "サブスクリプションの AI ポイントを使い切りました"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的订阅仍会续费。如不需要每月点数，可在设置中取消。"
+            "value": "订阅 AI 点数已用完"
+          }
+        }
+      }
+    },
+    "Your subscription AI points are used up. They refill on %@ · Buy points": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションの AI ポイントを使い切りました。%@ に補充されます · ポイントを購入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅 AI 点数已用完，将于 %@ 补充 · 购买点数"
+          }
+        }
+      }
+    },
+    "Your subscription still renews. Cancel it in Settings if you don't need recurring points.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションは引き続き自動更新されます。定期的なポイントが不要なら設定から解約してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅仍会续费。如果不再需要定期补充点数，请在设置中取消。"
           }
         }
       }

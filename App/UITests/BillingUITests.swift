@@ -1,6 +1,79 @@
 import XCTest
 
 final class BillingUITests: XCTestCase {
+    @MainActor func testLocalPurchaseFinishesWithoutSigningIn() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-pro"]
+        app.launch()
+        let local = app.buttons["paywall-local"]
+        scroll(app, above: local)
+        local.tap()
+        XCTAssertTrue(local.isSelected)
+        let buy = app.buttons["paywall-buy"]
+        XCTAssertTrue(buy.isEnabled)
+        buy.tap()
+        XCTAssertTrue(app.buttons["pro-close"].waitForNonExistence(timeout: 10), "A local StoreKit test purchase must finish the paywall flow")
+        XCTAssertFalse(app.staticTexts["sign-in-title"].exists)
+    }
+
+    @MainActor func testSettingsPaywallKeepsItsSwiftUIPresentationAfterCancellingSignIn() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9"]
+        app.launch()
+        let profile = app.buttons["home-profile"]
+        XCTAssertTrue(profile.waitForExistence(timeout: 15))
+        profile.tap()
+        let pro = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "喵旅 Pro")).firstMatch
+        XCTAssertTrue(pro.waitForExistence(timeout: 15))
+        for _ in 0..<6 where !pro.isHittable { app.swipeUp() }
+        pro.tap()
+        let buy = app.buttons["paywall-buy"]
+        XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        buy.tap()
+        let title = app.staticTexts["sign-in-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        dismissSignIn(app, title: title)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(buy.isHittable)
+        app.buttons["pro-close"].tap()
+        XCTAssertTrue(buy.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(pro.isHittable, "Closing the paywall must return to settings")
+        pro.tap()
+        XCTAssertTrue(buy.waitForExistence(timeout: 5), "The SwiftUI sheet can be opened again")
+    }
+
+    @MainActor func testPurchaseUsesSharedSignInAndCancellingKeepsTheSelection() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-pro"]
+        app.launch()
+        cancelAppleAccountPrompt()
+        let buy = app.buttons["paywall-buy"]
+        XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        let weekly = app.buttons["paywall-weekly"]
+        scroll(app, above: weekly)
+        weekly.tap()
+        XCTAssertTrue(weekly.isSelected)
+        buy.tap()
+        let title = app.staticTexts["sign-in-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Purchase must present the shared sign-in sheet")
+        XCTAssertTrue(app.buttons["sign-in-apple"].exists)
+        XCTAssertTrue(app.buttons["sign-in-lobehub"].exists)
+        XCTAssertTrue(app.buttons["sign-in-email"].exists)
+        XCTAssertFalse(app.buttons["sign-in-manual"].exists)
+        dismissSignIn(app, title: title)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(buy.isHittable)
+        XCTAssertTrue(weekly.isSelected, "Cancelling sign-in must keep the chosen plan")
+        buy.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "A cancelled sign-in can be reopened")
+    }
+
     @MainActor func testPointsPackKeepsUsagePresented() throws {
         let env = ProcessInfo.processInfo.environment
         let session = try XCTUnwrap(env["E2E_SESSION"], "Run with scripts/sim-e2e.sh")
@@ -41,8 +114,12 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["不限自建账本"].exists)
         XCTAssertEqual(app.buttons["paywall-buy"].label, "登录并订阅")
-        XCTAssertTrue(app.buttons["paywall-yearly"].exists)
-        XCTAssertTrue(app.buttons["paywall-lifetime"].exists)
+        let yearly = app.buttons["paywall-yearly"]
+        scroll(app, above: yearly)
+        XCTAssertTrue(yearly.exists)
+        let lifetime = app.buttons["paywall-lifetime"]
+        scroll(app, above: lifetime)
+        XCTAssertTrue(lifetime.exists)
         let points = app.buttons["billing-show-points"]
         scroll(app, above: points)
         points.tap()
@@ -55,10 +132,10 @@ final class BillingUITests: XCTestCase {
         let pro = app.buttons["billing-show-pro"]
         scroll(app, above: pro)
         pro.tap()
-        XCTAssertTrue(app.staticTexts["不限自建账本"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["喵旅 Pro"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["喵旅 Pro"].buttons["BackButton"].waitForNonExistence(timeout: 3), "cross-selling back to the root kind pops instead of pushing")
         app.buttons["pro-close"].tap()
-        XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pro-close"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor func testProSheetWithAccessibilityText() throws {
@@ -71,9 +148,10 @@ final class BillingUITests: XCTestCase {
         cancelAppleAccountPrompt()
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 10))
         let buy = app.buttons["paywall-buy"]
-        for _ in 0..<4 where !buy.isHittable { app.swipeUp() }
+        for _ in 0..<4 where !buy.isHittable { app.collectionViews["paywall-content"].swipeUp() }
         XCTAssertTrue(buy.isHittable)
         XCTAssertTrue(app.buttons["pro-close"].isHittable)
+        XCTAssertGreaterThan(app.collectionViews["paywall-content"].frame.height, buy.frame.height, "Large text must leave room to read and choose plans")
         let close = app.buttons["pro-close"]
         XCTAssertGreaterThanOrEqual(close.frame.width, 36)
         XCTAssertGreaterThanOrEqual(close.frame.height, 36)
@@ -83,7 +161,7 @@ final class BillingUITests: XCTestCase {
         capture.lifetime = .keepAlways
         add(capture)
         app.buttons["pro-close"].tap()
-        XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pro-close"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor func testLedgerLimitAndCompletingALedgerReleaseTheSlot() throws {
@@ -101,7 +179,9 @@ final class BillingUITests: XCTestCase {
         cancelAppleAccountPrompt()
         XCTAssertTrue(app.staticTexts["账本数量已达上限"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["paywall-buy"].exists)
-        XCTAssertTrue(app.staticTexts["或者先完成一本账本"].exists)
+        let ledgerIntro = app.staticTexts["或者先完成一本账本"]
+        scroll(app, above: ledgerIntro)
+        XCTAssertTrue(ledgerIntro.exists)
         XCTAssertFalse(app.textFields["create-name"].exists)
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "ledger-limit"
@@ -116,9 +196,16 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Billing QA 第三本"].exists)
     }
 
+    @MainActor private func dismissSignIn(_ app: XCUIApplication, title: XCUIElement) {
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+    }
+
     @MainActor private func scroll(_ app: XCUIApplication, above element: XCUIElement) {
         let bar = app.buttons["paywall-buy"]
-        for _ in 0..<6 where !(element.isHittable && element.frame.maxY < bar.frame.minY) { app.swipeUp() }
+        for _ in 0..<12 where !(element.exists && element.isHittable && element.frame.maxY < bar.frame.minY) {
+            app.collectionViews["paywall-content"].swipeUp()
+        }
     }
 
     // Product loading on a simulator without a StoreKit configuration asks for an Apple Account; cancelling leaves the sheet in its offline state.

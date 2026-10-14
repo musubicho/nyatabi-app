@@ -39,7 +39,7 @@ enum AISource: String, CaseIterable, Identifiable {
 
     @MainActor static var needsSignIn: Bool { current != .local && !DeveloperMode.isSandbox && !AccountModel.shared.isSignedIn }
 
-    static var signInNotice: String { String(localized: "Sign in to use AI · free quota every month") }
+    static var signInNotice: String { String(localized: "Sign in to use AI · free points once") }
 
     static var sessionToken: String? {
         Keychain.read(account: AccountModel.sessionKey).flatMap { $0.isEmpty ? nil : $0 }

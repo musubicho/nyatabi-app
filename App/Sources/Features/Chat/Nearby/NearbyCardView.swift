@@ -47,7 +47,7 @@ final class NearbyCardContentView: ChatCardContentView<NearbyCardConfiguration> 
         case .ok: return [header(card.query), chips(card)].compactMap { $0 } + rows(card, detailed: true) + [attribution()] + footer(card)
         case .proRequired:
             return [header(card.query), text(String(localized: "Filtering by rating, reviews or opening hours needs Nyatabi Pro.")),
-                    actions(String(localized: "Skip filters · 7 points"), message: String(localized: "Just recommend some nearby without the filters."))]
+                    actions(String(localized: "Skip filters"), message: String(localized: "Just recommend some nearby without the filters."))]
         case .quotaExceeded:
             let notice = card.resetsAt.map { String(localized: "Not enough AI points for this search. They refill on \(Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.month().day())).") }
                 ?? String(localized: "Not enough AI points for this search.")

@@ -97,15 +97,12 @@ enum DeveloperCatalog {
             controller.present(onboarding, animated: true)
             return true
         }
-        let modal: AnyView? = if let sheet = PaywallCatalog.sheet(id) {
-            AnyView(sheet)
-        } else if id == "open-restoring" {
-            AnyView(DebugRestoringPreview())
-        } else {
-            nil
+        if let paywall = PaywallCatalog.controller(id) {
+            controller.present(paywall, animated: true)
+            return true
         }
-        if let modal {
-            controller.present(UIHostingController(rootView: modal), animated: true)
+        if id == "open-restoring" {
+            controller.present(UIHostingController(rootView: DebugRestoringPreview()), animated: true)
             return true
         }
         guard let pushed = pushed(id) else { return false }

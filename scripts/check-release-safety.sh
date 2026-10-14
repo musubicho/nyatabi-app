@@ -10,8 +10,8 @@ import sys
 root, work = map(Path, sys.argv[1:])
 developer = (root / 'App/Sources/Features/Debug/DeveloperMode.swift').read_text()
 developer = developer.replace('import LedgerPersistence\n', '').replace('import LedgerSync\n', '')
-# Substitute only the system receipt URL; keep the channel decision and preference behavior intact.
-developer = developer.replace('Bundle.main.appStoreReceiptURL', 'ProofEnvironment.receiptURL')
+# Substitute only StoreKit's verified app transaction; keep channel decisions intact.
+developer = developer.replace('import StoreKit\n', '')
 source = (root / 'App/Sources/Features/Agent/AISource.swift').read_text()
 source = source[source.index('enum AISource:'):source.index('    @MainActor static var isCloud')] + '}\n'
 sync = (root / 'App/Sources/Application/SyncServices.swift').read_text()
@@ -19,25 +19,32 @@ relay = sync[sync.index('    static let relayBaseURL:'):sync.index('    static l
 scene = (root / 'App/Sources/Features/Account/LoginScene.swift').read_text()
 backdrop = scene[scene.index('enum LoginBackdrop:'):scene.index('@MainActor @Observable')]
 stubs = '''
-enum ProofEnvironment {
-    static var receiptURL: URL? {
-        switch CommandLine.arguments[1] {
-        case "testflight", "sandbox": URL(fileURLWithPath: "/StoreKit/sandboxReceipt")
-        case "store": URL(fileURLWithPath: "/StoreKit/receipt")
-        default: nil
+enum ProofVerification<T> { case verified(T), unverified }
+struct AppTransaction {
+    enum Environment { case production, sandbox }
+    let environment: Environment
+    static var shared: ProofVerification<AppTransaction> {
+        get async throws {
+            if CommandLine.arguments[1] == "missing" { return .unverified }
+            return .verified(AppTransaction(environment: ["testflight", "sandbox"].contains(CommandLine.arguments[1]) ? .sandbox : .production))
         }
     }
 }
+enum SyncInspection { @MainActor static func refresh() {} }
+enum SocketOverlay { static let key = "proof.socketOverlay" }
+enum JoinLink { static let host = "release.example.invalid" }
 enum RelayClient { static let tokenKey = "proof.relayToken" }
 struct LedgerLink { var ledgerId: String }
 final class LedgerStore {
     var detached = false
     func detachAccount(soloLedgerIds: [String]) throws { detached = true }
     func syncLedgers() throws -> [LedgerLink] { [] }
+    func clearUsage() throws {}
 }
 enum AppServices {
     static let relayURLKey = "relayBaseURL"
     static let inviteHost = "release.example.invalid"
+    static let store = LedgerStore()
 RELAY
 }
 @MainActor final class AccountModel {
@@ -52,7 +59,8 @@ RELAY
 '''.replace('RELAY', relay)
 probe = '''
 @main struct ReleaseSafetyProof {
-    @MainActor static func main() {
+    @MainActor static func main() async {
+        await DeveloperMode.prepare()
         let defaults = UserDefaults.standard
         let keys = [DeveloperMode.enabledKey, DeveloperMode.sandboxKey, DeveloperMode.loginBackdropKey, "developer.syncResetPending", AppServices.relayURLKey, AISource.debugKey, AISource.choiceKey]
         defer { for key in keys { defaults.removeObject(forKey: key) } }

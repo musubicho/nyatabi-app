@@ -47,4 +47,13 @@ enum PaywallCatalog {
         #endif
         return nil
     }
+
+    static func controller(_ id: String) -> PaywallViewController? {
+        guard let sheet = sheet(id) else { return nil }
+        let controller = PaywallViewController(context: sheet.context)
+        #if DEBUG
+        controller.preview = sheet.preview
+        #endif
+        return controller
+    }
 }

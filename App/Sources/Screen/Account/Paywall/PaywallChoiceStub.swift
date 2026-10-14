@@ -1,86 +1,77 @@
 import StoreKit
-import SwiftUI
+import UIKit
 
-struct ChoiceStub: View {
-    var tag: String
-    var title: LocalizedStringKey
-    var price: String
-    var suffix: LocalizedStringKey
-    var footnote: String
-    var badge: LocalizedStringKey?
-    var isSelected: Bool
-
-    var body: some View {
-        Ticket(stroke: isSelected ? Color.accentColor : Color.kin.opacity(0.2), radius: 18) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(verbatim: tag).font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.5)
-                    .foregroundStyle(Color.kin)
-                Text(title).font(.headline)
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(price).font(.system(.title3, design: .rounded, weight: .heavy)).monospacedDigit()
-                    Text(suffix).font(.footnote).foregroundStyle(.secondary)
-                }
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.top, Spacing.s)
-            }
-            .padding(Spacing.m + 2)
-        } content: {
-            Text(footnote)
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(Spacing.m + 2)
+final class ChoiceStub: UIButton {
+    init(tag: String, title: String, price: String, suffix: String, footnote: String, badge: String? = nil, isSelected: Bool) {
+        super.init(frame: .zero)
+        let tagLabel = PaywallViews.label(tag, style: .caption2, weight: .semibold, color: .kin)
+        let titleLabel = PaywallViews.label(title, style: .headline, weight: .semibold)
+        let priceLabel = PaywallViews.label(price, style: .title3, weight: .heavy)
+        priceLabel.numberOfLines = 1
+        priceLabel.adjustsFontSizeToFitWidth = true
+        priceLabel.minimumScaleFactor = 0.7
+        let suffixLabel = PaywallViews.label(suffix, style: .footnote, color: .secondaryLabel)
+        let priceRow = PaywallViews.stack([priceLabel, suffixLabel], axis: .horizontal, spacing: 2)
+        priceRow.alignment = .firstBaseline
+        let header = PaywallViews.stack([tagLabel, titleLabel], spacing: Spacing.xs)
+        if let badge {
+            header.addArrangedSubview(PaywallViews.label(badge, style: .caption2, weight: .bold, color: .kin))
         }
-        .foregroundStyle(Color.primary)
-        .overlay(alignment: .topTrailing) {
-            if isSelected {
-                Text(verbatim: "选").font(.system(size: 16, weight: .black, design: .serif))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 34, height: 34)
-                    .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
-                    .rotationEffect(.degrees(-14))
-                    .opacity(0.9)
-                    .padding(Spacing.s + 2)
-                    .transition(.scale(scale: 1.6).combined(with: .opacity))
-                    .accessibilityHidden(true)
-            }
+        let ticket = PaywallTicketView(header: [header, priceRow], body: [PaywallViews.label(footnote, style: .caption1, color: .secondaryLabel)], radius: 18, inset: 14)
+        ticket.isUserInteractionEnabled = false
+        ticket.stroke = isSelected ? .accent : UIColor.kin.withAlphaComponent(0.2)
+        PaywallViews.pin(ticket, in: self)
+        isAccessibilityElement = true
+        self.isSelected = isSelected
+        accessibilityTraits = isSelected ? [.button, .selected] : [.button]
+        accessibilityLabel = [title, price, suffix, footnote, badge].compactMap { $0 }.joined(separator: ". ")
+        if isSelected {
+            let mark = PaywallViews.label("\u{9009}", style: .headline, weight: .black, color: .accent)
+            mark.textAlignment = .center
+            mark.isAccessibilityElement = false
+            mark.layer.borderWidth = 2
+            mark.layer.borderColor = UIColor.accent.resolvedColor(with: traitCollection).cgColor
+            mark.layer.cornerRadius = 17
+            mark.transform = CGAffineTransform(rotationAngle: -.pi * 14 / 180)
+            mark.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(mark)
+            NSLayoutConstraint.activate([
+                mark.widthAnchor.constraint(equalToConstant: 34), mark.heightAnchor.constraint(equalToConstant: 34),
+                mark.topAnchor.constraint(equalTo: topAnchor, constant: 10), mark.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            ])
         }
-        .overlay(alignment: .topLeading) {
-            if let badge {
-                Text(badge).font(.system(.caption2, design: .rounded, weight: .bold))
-                    .foregroundStyle(Color.cardBackground)
-                    .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
-                    .background(Color.kin, in: Capsule())
-                    .offset(x: Spacing.m + 2, y: -10)
-            }
-        }
-        .shadow(color: Color.accentColor.opacity(isSelected ? 0.14 : 0), radius: 12, y: 6)
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: isSelected)
     }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
 }
 
 extension ChoiceStub {
-    init(plan: ProPlan, product: Product?, isSelected: Bool) {
-        let price = product?.displayPrice ?? "¥000.00"
+    convenience init(plan: ProPlan, product: Product?, isSelected: Bool) {
+        let price = product?.displayPrice ?? "—"
         switch plan {
         case .yearly:
-            let perMonth = product.map { ($0.price / 12).formatted($0.priceFormatStyle) } ?? "¥00.00"
-            self.init(tag: "YEARLY", title: "Yearly", price: price, suffix: "/year",
-                      footnote: String(localized: "\(perMonth)/month · 600 points every month"), badge: "Best value", isSelected: isSelected)
+            let perMonth = product.map { ($0.price / 12).formatted($0.priceFormatStyle) } ?? "—"
+            self.init(tag: "YEARLY", title: String(localized: "Yearly"), price: price, suffix: String(localized: "/year"),
+                      footnote: String(localized: "\(perMonth)/month · AI points refill every month"), badge: String(localized: "Best value"), isSelected: isSelected)
         case .monthly:
-            self.init(tag: "MONTHLY", title: "Monthly", price: price, suffix: "/month",
-                      footnote: String(localized: "600 points every month · cancel anytime"), isSelected: isSelected)
+            self.init(tag: "MONTHLY", title: String(localized: "Monthly"), price: price, suffix: String(localized: "/month"),
+                      footnote: String(localized: "AI points refill every month · cancel anytime"), isSelected: isSelected)
+        case .weekly:
+            self.init(tag: "WEEKLY", title: String(localized: "Weekly"), price: price, suffix: String(localized: "/week"),
+                      footnote: String(localized: "AI points refill every week · ideal for a short trip"), isSelected: isSelected)
         case .local:
-            self.init(tag: "APP", title: "App Lifetime", price: price, suffix: "once",
+            self.init(tag: "APP", title: String(localized: "App Lifetime"), price: price, suffix: String(localized: "once"),
                       footnote: String(localized: "Local Pro features forever. No AI points or extra online quotas."), isSelected: isSelected)
         case .lifetime:
-            self.init(tag: "APP + AI", title: "App + AI Bundle", price: price, suffix: "once",
-                      footnote: String(localized: "Same local Pro features, plus 10,000 AI points once. No extra online quotas."), isSelected: isSelected)
+            self.init(tag: "APP + AI", title: String(localized: "App + AI Bundle"), price: price, suffix: String(localized: "once"),
+                      footnote: String(localized: "Same local Pro features, plus a one-time gift of AI points. No extra online quotas."), isSelected: isSelected)
         }
     }
 
-    init(pack: PointPack, product: Product?, isSelected: Bool) {
-        self.init(tag: "POINTS", title: "\(pack.points) points", price: product?.displayPrice ?? "¥00.00", suffix: "once",
-                  footnote: String(localized: "Never expire · used after monthly and gifted points"),
-                  badge: pack == .large ? "Best value" : nil, isSelected: isSelected)
+    convenience init(pack: PointPack, product: Product?, isSelected: Bool) {
+        self.init(tag: "POINTS", title: String(localized: "\(pack.points) points"), price: product?.displayPrice ?? "—", suffix: String(localized: "once"),
+                  footnote: String(localized: "Never expire · used after subscription and gifted points"),
+                  badge: pack == .large ? String(localized: "Best value") : nil, isSelected: isSelected)
     }
 }

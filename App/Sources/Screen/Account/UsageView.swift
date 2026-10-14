@@ -34,7 +34,7 @@ struct UsageView: View {
         Section {
             LabeledContent("AI points available", value: UsageOverview.label(status.points.available))
             if let allowance = status.points.allowance {
-                LabeledContent("Monthly points left", value: String(localized: "\(allowance.remaining) of \(allowance.limit)"))
+                LabeledContent("Subscription points left", value: String(localized: "\(allowance.remaining) of \(allowance.limit)"))
                 Text("Refills on \(allowance.resetsAt.formatted(.dateTime.month().day()))").font(.footnote).foregroundStyle(.secondary)
             }
             if status.points.gifted > 0 { LabeledContent("Gifted points", value: status.points.gifted.formatted()) }
@@ -44,7 +44,8 @@ struct UsageView: View {
                 }
             }
         } footer: {
-            Text("Chat, photo reading and nearby search share these points. A reply or a receipt takes about 3; a nearby recommendation 7; a filtered search 35. Name and distance lookups are free.")
+            if !status.subscribed { Text("Each new account gets free AI points once. They don't refill automatically.") }
+            Text("Chat, photo reading and nearby search share these points. Usage depends on the task. Name and distance lookups are free.")
         }
         .listRowBackground(Color.cardBackground)
     }

@@ -45,6 +45,7 @@ struct LoginSheetCard: View {
         case .compose: String(localized: "Sign in and Musubi will pick up from here")
         case .receipt: String(localized: "Receipt saved; it's read as soon as you sign in")
         case .form: String(localized: "Sign in and Musubi will fill it in")
+        case .purchase: String(localized: "Sign in so your purchase stays with your account")
         }
     }
 }

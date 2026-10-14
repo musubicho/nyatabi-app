@@ -18,7 +18,7 @@ extension LedgerViewController {
         }
         Task {
             await BillingModel.shared.refresh()
-            if BillingModel.shared.isPro { startExport(to: destination) } else { present(UIHostingController(rootView: PaywallSheet(context: .export) { [weak self] in self?.startExport(to: destination) }), animated: true) }
+            if BillingModel.shared.isPro { startExport(to: destination) } else { present(PaywallViewController(context: .export, onFinish: { [weak self] in self?.startExport(to: destination) }), animated: true) }
         }
     }
 
@@ -160,7 +160,7 @@ extension LedgerViewController {
             let host = presenter ?? navigationController?.topViewController ?? self
             let exportSheet = { host.present(UIHostingController(rootView: TrailExportSheet(trip: trail, days: days)), animated: true) }
             guard BillingModel.shared.isPro else {
-                return host.present(UIHostingController(rootView: PaywallSheet(context: .trackExport) { exportSheet() }), animated: true)
+                return host.present(PaywallViewController(context: .trackExport, onFinish: exportSheet), animated: true)
             }
             exportSheet()
         }

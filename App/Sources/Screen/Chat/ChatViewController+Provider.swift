@@ -2,14 +2,13 @@ import GRDB
 import LedgerDomain
 import LedgerPersistence
 import LedgerSync
-import SwiftUI
 import UIKit
 
 extension ChatViewController {
     func openNotice() {
         if editingMessage != nil { return endEdit() }
         if quotaExceeded {
-            present(UIHostingController(rootView: PaywallSheet(context: paywallContext) { [weak self] in
+            present(PaywallViewController(context: paywallContext, onFinish: { [weak self] in
                 self?.session.cloud?.clearQuota()
                 self?.setNeedsUpdateProperties()
             }), animated: true)
@@ -43,7 +42,7 @@ extension ChatViewController {
     var quotaNotice: String? {
         guard quotaExceeded else { return nil }
         guard let refillsAt else { return String(localized: "Not enough AI points · Buy points or subscribe") }
-        return String(localized: "This month's AI points are used up. They refill on \(refillsAt.formatted(.dateTime.month().day())) · Buy points")
+        return String(localized: "Your subscription AI points are used up. They refill on \(refillsAt.formatted(.dateTime.month().day())) · Buy points")
     }
 
     override func updateProperties() {

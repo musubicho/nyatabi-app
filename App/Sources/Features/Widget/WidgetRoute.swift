@@ -1,6 +1,5 @@
 import GRDB
 import LedgerDomain
-import SwiftUI
 import UIKit
 
 @MainActor enum WidgetRoute {
@@ -20,7 +19,7 @@ import UIKit
         home.loadViewIfNeeded()
         navigation.presentedViewController?.dismiss(animated: false)
         guard link.action != .pro else {
-            navigation.present(UIHostingController(rootView: PaywallSheet(context: .widgets)), animated: true)
+            navigation.present(PaywallViewController(context: .widgets), animated: true)
             return
         }
         guard link.action != .home, let ledger = ledger(link.ledgerId, home: home) else {

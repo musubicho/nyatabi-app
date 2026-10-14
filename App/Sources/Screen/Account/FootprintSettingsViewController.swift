@@ -253,7 +253,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .pro: present(UIHostingController(rootView: PaywallSheet(context: .settings(.pro))), animated: true)
+        case .pro: present(PaywallViewController(context: .settings(.pro)), animated: true)
         case .lifetime: navigationController?.pushViewController(LifetimeMapViewController(), animated: true)
         case .places: navigationController?.pushViewController(FrequentPlacesViewController(), animated: true)
         case .location: recorder.requestPermission()
