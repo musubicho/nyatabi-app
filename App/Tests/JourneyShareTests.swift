@@ -5,12 +5,36 @@ import XCTest
 final class JourneyShareTests: XCTestCase {
     func testShareLinksNeverAcceptOtherHostsOrPathInjection() throws {
         let token = String(repeating: "a", count: 43)
+        XCTAssertEqual(JourneyShareLink.url(token: token).absoluteString,
+                       "https://api.nyatabi.app/s/\(token)")
         XCTAssertEqual(JourneyShareLink.token(from: JourneyShareLink.url(token: token)), token)
+        XCTAssertEqual(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "https://api.nyatabi.app/s/\(token)"))), token)
         XCTAssertEqual(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "nyatabi://journey?token=\(token)"))), token)
         for raw in ["https://evil.example/s/\(token)", "http://api.nyatabi.app/s/\(token)",
                     "https://api.nyatabi.app/s/\(token)/extra", "nyatabi://journey?token=../../private", "https://api.nyatabi.app/join/\(token)"] {
             XCTAssertNil(JourneyShareLink.token(from: try XCTUnwrap(URL(string: raw))))
         }
+    }
+
+    func testAppClipLinksRejectWrongTargetsAndAmbiguousOrInvalidTokens() throws {
+        let token = String(repeating: "a", count: 43)
+        let base = "https://appclip.apple.com/id?p=dev.innei.musubicho.Clip"
+        for raw in ["\(base)&journey=../../private", "\(base)&journey=short", "\(base)&journey=",
+                    "\(base)&journey=\(token)&journey=\(token)", "\(base)&p=other.Clip&journey=\(token)",
+                    "https://appclip.apple.com/id?p=other.Clip&journey=\(token)",
+                    "https://appclip.apple.com/id?journey=\(token)",
+                    "https://appclip.apple.com/id?p=dev.innei.musubicho.Clip&token=\(token)",
+                    "https://user@appclip.apple.com/id?p=dev.innei.musubicho.Clip&journey=\(token)",
+                    "https://appclip.apple.com:443/id?p=dev.innei.musubicho.Clip&journey=\(token)",
+                    "http://appclip.apple.com/id?p=dev.innei.musubicho.Clip&journey=\(token)",
+                    "https://evil.example/id?p=dev.innei.musubicho.Clip&journey=\(token)",
+                    "https://appclip.apple.com/other?p=dev.innei.musubicho.Clip&journey=\(token)"] {
+            XCTAssertNil(JourneyShareLink.token(from: try XCTUnwrap(URL(string: raw))), raw)
+        }
+        let appleURL = try XCTUnwrap(URL(string: "\(base)&journey=\(token)"))
+        XCTAssertEqual(JourneyShareLink.token(from: appleURL), token)
+        XCTAssertEqual(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "\(base)&journey=\(token)&source=qr"))), token)
+        XCTAssertNil(JoinLink.token(from: appleURL))
     }
 
     func testSingleDayKeepsOvernightStayAndArrivalWithoutAddingOtherDays() throws {

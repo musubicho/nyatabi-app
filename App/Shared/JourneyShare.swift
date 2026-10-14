@@ -63,6 +63,7 @@ struct JourneyShare: Decodable, Sendable {
 
 enum JourneyShareLink {
     static func url(token: String) -> URL {
+        // Keep this entry until an approved Clip contains the Apple-query parser.
         JoinLink.url(token: token).deletingLastPathComponent().deletingLastPathComponent().appending(path: "s/\(token)")
     }
 
@@ -70,6 +71,13 @@ enum JourneyShareLink {
         let value: String?
         if url.scheme == "nyatabi", url.host == "journey" {
             value = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "token" }?.value
+        } else if url.scheme == "https", url.host == "appclip.apple.com", url.path == "/id",
+                  url.user == nil, url.password == nil, url.port == nil {
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let bundles = items.filter { $0.name == "p" }
+            let journeys = items.filter { $0.name == "journey" }
+            guard bundles.count == 1, bundles.first?.value == "dev.innei.musubicho.Clip", journeys.count == 1 else { return nil }
+            value = journeys.first?.value
         } else if url.scheme == "https", url.host == JoinLink.host, url.pathComponents.count == 3, url.pathComponents[1] == "s" {
             value = url.pathComponents[2]
         } else { return nil }

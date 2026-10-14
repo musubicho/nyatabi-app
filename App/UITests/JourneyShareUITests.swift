@@ -40,7 +40,7 @@ final class JourneyShareUITests: XCTestCase {
         defer { relay.stop() }
         let app = XCUIApplication(bundleIdentifier: "dev.innei.musubicho.Clip")
         app.launchArguments = ["-relayBaseURL", "http://127.0.0.1:39381", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launchEnvironment["_XCAppClipURL"] = "https://api.nyatabi.app/s/\(token)"
+        app.launchEnvironment["_XCAppClipURL"] = "https://appclip.apple.com/id?p=dev.innei.musubicho.Clip&journey=\(token)"
         app.launch()
         XCTAssertTrue(app.navigationBars["Kansai · 7 Days"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Temple walk"].exists)
@@ -127,7 +127,7 @@ final class JourneyShareUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-relayBaseURL", "http://127.0.0.1:39381", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        app.open(try XCTUnwrap(URL(string: "nyatabi://journey?token=\(token)")))
+        app.open(try XCTUnwrap(URL(string: "https://appclip.apple.com/id?p=dev.innei.musubicho.Clip&journey=\(token)")))
         XCTAssertTrue(app.navigationBars["Kansai · 7 Days"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["Temple walk"].exists)
     }
