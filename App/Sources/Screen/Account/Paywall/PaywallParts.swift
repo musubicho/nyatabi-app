@@ -48,12 +48,13 @@ enum PaywallContext: Equatable {
     case recapWatermark
     case backup
     case placeSearch
+    case widgets
 
     var page: PaywallPage {
         switch self {
         case .settings(let page): page
         case .pointsQuota: .points
-        case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup, .placeSearch: .pro
+        case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup, .placeSearch, .widgets: .pro
         }
     }
 
@@ -164,6 +165,9 @@ struct PaywallContextCard: View {
         case .placeSearch:
             return ("mappin", String(localized: "Strict place filters need a subscription"),
                     String(localized: "A Pro subscription includes advanced online place filters. Each filtered search uses 35 AI points."))
+        case .widgets:
+            return ("rectangle.grid.2x2", String(localized: "Widgets need Pro"),
+                    String(localized: "See today's spending and your next stop on the Home Screen and Lock Screen."))
         }
     }
 }

@@ -18,6 +18,7 @@ if [ "$1" = "--sync" ]; then
   sync App/Share/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiShare.build
   sync App/Clip/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiClip.build
   sync App/LocationPush/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiLocationPush.build
+  sync App/Widget/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiWidget.build
   sync App/Watch/Resources/Localizable.xcstrings Nyatabi.build/Debug-watchsimulator/NyatabiWatch.build
   for target in LedgerDomain LedgerPersistence LedgerSync LedgerAgent; do
     sync "Packages/LedgerKit/Sources/$target/Resources/Localizable.xcstrings" "LedgerKit.build/Debug-iphonesimulator/$target-t.build"
@@ -37,11 +38,13 @@ const catalogs = [
   'App/Share/Resources/Localizable.xcstrings',
   'App/Clip/Resources/Localizable.xcstrings',
   'App/LocationPush/Resources/Localizable.xcstrings',
+  'App/Widget/Resources/Localizable.xcstrings',
+  'App/Widget/Resources/InfoPlist.xcstrings',
   'App/Watch/Resources/Localizable.xcstrings',
   'App/Watch/Resources/InfoPlist.xcstrings',
   ...['LedgerDomain', 'LedgerPersistence', 'LedgerSync', 'LedgerAgent'].map((t) => `Packages/LedgerKit/Sources/${t}/Resources/Localizable.xcstrings`),
 ];
-const scanned = ['App/Sources', 'App/Shared', 'App/Clip', 'App/Share', 'App/LocationPush', 'App/Watch', 'Packages/LedgerKit/Sources'];
+const scanned = ['App/Sources', 'App/Shared', 'App/Clip', 'App/Share', 'App/LocationPush', 'App/Watch', 'App/Widget', 'Packages/LedgerKit/Sources'];
 const skipped = ['App/Sources/Screen/Debug/Debug', 'App/Sources/Features/Debug/Seed/', 'App/Sources/Features/Debug/Promo/Bangkok/', 'App/Sources/Shared/KanjiNumber.swift', 'Packages/LedgerKit/Sources/LedgerDomain/CategoryPresets.swift', 'Packages/LedgerKit/Sources/LedgerDomain/LedgerCovers.swift'];
 const cjk = /"(?:[^"\\\n]|\\.)*[぀-ヿ㐀-鿿！-｠]/;
 const problems = [];

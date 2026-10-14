@@ -24,6 +24,7 @@ enum PaywallCatalog {
         ("open-paywall:recap-watermark", "Recap Watermark", .recapWatermark),
         ("open-paywall:place-search", "Place Search", .placeSearch),
         ("open-paywall:backup", "iCloud Backup", .backup),
+        ("open-paywall:widgets", "Widgets", .widgets),
     ]
 
     #if DEBUG

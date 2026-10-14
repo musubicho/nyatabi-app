@@ -18,6 +18,7 @@ struct AgentSettingsView: View {
     var onOpenLicenses: () -> Void
     var onOpenDiagnostics: () -> Void = {}
     var onOpenExperiments: () -> Void = {}
+    var onOpenWidgets: () -> Void = {}
     @State private var purchase: PaywallPage?
     @State private var managesSubscription = false
     @State private var storageBytes: Int64?
@@ -57,6 +58,10 @@ struct AgentSettingsView: View {
                 }
                 .tint(.primary)
                 .accessibilityIdentifier("settings-trip-view")
+                Button(action: onOpenWidgets) {
+                    TileRow(String(localized: "Widgets"), symbol: "rectangle.grid.2x2", color: .secondary, chevron: true)
+                }
+                .accessibilityIdentifier("settings-widgets")
                 Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: {
                     TileRow(String(localized: "Language"), symbol: "globe", color: .secondary, chevron: true) { Text(Self.language) }
                 }
@@ -157,6 +162,8 @@ final class AgentSettingsViewController: UIHostingController<AgentSettingsView> 
             self?.navigationController?.pushViewController(DiagnosticsViewController(), animated: true)
         } onOpenExperiments: { [weak self] in
             self?.navigationController?.pushViewController(ExperimentalFeaturesViewController(), animated: true)
+        } onOpenWidgets: { [weak self] in
+            self?.navigationController?.pushViewController(WidgetSettingsViewController(), animated: true)
         }
     }
 

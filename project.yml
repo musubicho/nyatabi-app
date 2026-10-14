@@ -39,6 +39,7 @@ targets:
       - App/LocationPush/Shared
       - App/NotificationService/Shared
       - App/Watch/Shared
+      - App/Widget/Shared
       - path: Packages/Harness/src
         buildPhase: none
         type: group
@@ -64,6 +65,7 @@ targets:
       - target: NyatabiLocationPush
       - target: NyatabiNotifications
       - target: NyatabiWatch
+      - target: NyatabiWidget
     info:
       path: App/Info.plist
       properties:
@@ -233,6 +235,42 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.share
+        TARGETED_DEVICE_FAMILY: 1
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+        GENERATE_INFOPLIST_FILE: false
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  NyatabiWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - App/Widget/Sources
+      - App/Widget/Shared
+      - App/Widget/Resources
+      - App/Resources/Colors.xcassets
+      - App/Resources/MusubiIcons.xcassets
+      - App/Sources/Shared/MusubiIcon.swift
+      - App/Sources/Shared/MusubiMenuIcon.swift
+      - App/Sources/Shared/PlanStyle.swift
+    dependencies:
+      - package: LedgerKit
+        product: LedgerDomain
+    info:
+      path: App/Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Nyatabi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: App/Widget/NyatabiWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.innei.musubicho]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.widget
         TARGETED_DEVICE_FAMILY: 1
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES

@@ -82,6 +82,28 @@
         }
       }
     },
+    "%@ Day %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ Day %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld日目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 第 %2$lld 天"
+          }
+        }
+      }
+    },
     "%@ Settlement Report": {
       "localizations": {
         "ja": {
@@ -2869,6 +2891,22 @@
         }
       }
     },
+    "Action": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクション"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动作"
+          }
+        }
+      }
+    },
     "Active": {
       "localizations": {
         "ja": {
@@ -3380,6 +3418,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入这笔"
+          }
+        }
+      }
+    },
+    "Add your first expense": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初の支出を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记第一笔"
           }
         }
       }
@@ -3912,6 +3966,22 @@
         }
       }
     },
+    "Amounts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金额"
+          }
+        }
+      }
+    },
     "Amounts, people and itinerary": {
       "localizations": {
         "ja": {
@@ -4215,6 +4285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "抵达 · %@"
+          }
+        }
+      }
+    },
+    "Ask Musubi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびに聞く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问饭团"
           }
         }
       }
@@ -8446,6 +8532,22 @@
         }
       }
     },
+    "Create a trip or a daily ledger in Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅で旅行か日常の帳簿を作りましょう"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在喵旅里新建一趟旅行或日常账本"
+          }
+        }
+      }
+    },
     "Created": {
       "localizations": {
         "ja": {
@@ -8542,6 +8644,22 @@
         }
       }
     },
+    "Current Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在の旅行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前旅行"
+          }
+        }
+      }
+    },
     "Custom": {
       "localizations": {
         "ja": {
@@ -8570,6 +8688,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "D%lld"
+          }
+        }
+      }
+    },
+    "Daily": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常"
           }
         }
       }
@@ -8832,6 +8966,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %lld 天 · 已经过去"
+          }
+        }
+      }
+    },
+    "Day %lld/%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Day %1$lld/%2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld日目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld/%2$lld 天"
           }
         }
       }
@@ -10200,6 +10356,22 @@
         }
       }
     },
+    "Ended": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已结束"
+          }
+        }
+      }
+    },
     "Enter all 4 digits of the card": {
       "localizations": {
         "ja": {
@@ -11320,6 +11492,22 @@
         }
       }
     },
+    "Flight to Sapporo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "札幌行きのフライト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "飞札幌"
+          }
+        }
+      }
+    },
     "Flight, train number, or title": {
       "localizations": {
         "ja": {
@@ -11903,6 +12091,22 @@
         }
       }
     },
+    "Get Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro にする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开通 Pro"
+          }
+        }
+      }
+    },
     "Get your ledgers back on a new phone": {
       "localizations": {
         "ja": {
@@ -12319,6 +12523,22 @@
         }
       }
     },
+    "Hokkaido": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北海道"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北海道"
+          }
+        }
+      }
+    },
     "Home": {
       "localizations": {
         "ja": {
@@ -12411,6 +12631,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "酒店"
+          }
+        }
+      }
+    },
+    "Hotel check-in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホテルにチェックイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "酒店入住"
           }
         }
       }
@@ -13604,6 +13840,22 @@
         }
       }
     },
+    "Kobayashi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小林"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小林"
+          }
+        }
+      }
+    },
     "Kokeshi": {
       "localizations": {
         "ja": {
@@ -13616,6 +13868,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "木芥子"
+          }
+        }
+      }
+    },
+    "Kyoto": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都"
           }
         }
       }
@@ -13664,6 +13932,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "京都 · 第 1 天"
+          }
+        }
+      }
+    },
+    "Kyoto → Tokyo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都 → 東京"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都 → 东京"
           }
         }
       }
@@ -13876,6 +14160,22 @@
         }
       }
     },
+    "Latest": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近"
+          }
+        }
+      }
+    },
     "Learn More": {
       "localizations": {
         "ja": {
@@ -13952,6 +14252,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "提前出发？现在就能开始"
+          }
+        }
+      }
+    },
+    "Leaving in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発まで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有"
+          }
+        }
+      }
+    },
+    "Leaving in %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Leaving in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Leaving in %lld days"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発まであと%lld日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 天出发"
           }
         }
       }
@@ -15027,6 +15377,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "招财猫"
+          }
+        }
+      }
+    },
+    "Lunch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランチ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "午饭"
           }
         }
       }
@@ -16506,6 +16872,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一个停留"
+          }
+        }
+      }
+    },
+    "Next stop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一站"
           }
         }
       }
@@ -18411,6 +18793,22 @@
         }
       }
     },
+    "Open Nyatabi to unlock": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅を開いてロック解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开喵旅解锁"
+          }
+        }
+      }
+    },
     "Open Plans": {
       "localizations": {
         "ja": {
@@ -18555,6 +18953,22 @@
         }
       }
     },
+    "Open in Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅で開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在喵旅中打开"
+          }
+        }
+      }
+    },
     "Open now": {
       "localizations": {
         "ja": {
@@ -18623,6 +19037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "或者先完成一本账本"
+          }
+        }
+      }
+    },
+    "Osaka": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大阪"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大阪"
           }
         }
       }
@@ -23152,6 +23582,22 @@
         }
       }
     },
+    "See today's spending and your next stop on the Home Screen and Lock Screen.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面とロック画面で今日の支出と次の予定を確認できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕和锁屏上看到今天的花费和下一站。"
+          }
+        }
+      }
+    },
     "Select All": {
       "localizations": {
         "ja": {
@@ -23996,6 +24442,22 @@
         }
       }
     },
+    "Shinkansen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新幹線"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新干线"
+          }
+        }
+      }
+    },
     "Shopping": {
       "localizations": {
         "ja": {
@@ -24056,6 +24518,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示金额"
+          }
+        }
+      }
+    },
+    "Show Amounts on Home Screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面に金額を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在桌面显示金额"
+          }
+        }
+      }
+    },
+    "Show Amounts on Lock Screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック画面に金額を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在锁屏显示金额"
           }
         }
       }
@@ -25820,6 +26314,22 @@
         }
       }
     },
+    "Switch Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行を切り替え"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换旅行"
+          }
+        }
+      }
+    },
     "Switch to Nyatabi Cloud": {
       "localizations": {
         "ja": {
@@ -26040,6 +26550,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "点选不想导出的日期。"
+          }
+        }
+      }
+    },
+    "Tap to settle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップして精算"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点开结清"
           }
         }
       }
@@ -27040,6 +27566,22 @@
         }
       }
     },
+    "This month %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今月 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月 %@"
+          }
+        }
+      }
+    },
     "This month · %@": {
       "localizations": {
         "ja": {
@@ -27442,6 +27984,22 @@
         }
       }
     },
+    "To choose a ledger, what to show, or the buttons, touch and hold a widget on the Home Screen and tap Edit Widget. Automatic follows the first card on Home.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿や表示内容、ボタンを変えるには、ホーム画面でウィジェットを長押しして「ウィジェットを編集」をタップします。「自動」はホームの最初のカードに合わせます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想换账本、显示内容或按钮，在桌面长按小组件，点「编辑小组件」。「自动」会跟随首页第一张大卡。"
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "ja": {
@@ -27486,6 +28044,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天和下一站优先"
+          }
+        }
+      }
+    },
+    "Today · %lld expenses": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today · %lld expense"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today · %lld expenses"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日 · %lld件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 · %lld 笔"
           }
         }
       }
@@ -28114,6 +28706,22 @@
         }
       }
     },
+    "Trip total": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行の合計"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟共"
+          }
+        }
+      }
+    },
     "Trips": {
       "localizations": {
         "ja": {
@@ -28483,6 +29091,22 @@
         }
       }
     },
+    "Unlock lock screen info": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック画面の情報を解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁锁屏信息"
+          }
+        }
+      }
+    },
     "Unlock the ledger before continuing.": {
       "localizations": {
         "ja": {
@@ -28543,6 +29167,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "解锁后即可查看此页面。"
+          }
+        }
+      }
+    },
+    "Unlock to see today's spending and your next stop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro で今日の支出と次の予定を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开通后显示今天的花费和下一站"
           }
         }
       }
@@ -29612,6 +30252,22 @@
         }
       }
     },
+    "When off, amounts show as ••••. Expense counts and plans still show.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると金額は •••• と表示されます。件数と予定は表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭后金额显示为 ••••。笔数和行程照常显示。"
+          }
+        }
+      }
+    },
     "When you mention a companion's food restrictions, allergies, or health in a ledger, it's saved in that ledger.": {
       "localizations": {
         "ja": {
@@ -29852,6 +30508,38 @@
         }
       }
     },
+    "Widgets": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウィジェット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小组件"
+          }
+        }
+      }
+    },
+    "Widgets need Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウィジェットは Pro の機能です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小组件属于 Pro"
+          }
+        }
+      }
+    },
     "Window": {
       "localizations": {
         "ja": {
@@ -29976,6 +30664,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 公里内"
+          }
+        }
+      }
+    },
+    "Without Pro, widgets you add show a locked card. Lock Screen and Control Center shortcuts stay free.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro でない場合、追加したウィジェットはロックされたカードになります。ロック画面とコントロールセンターのショートカットは無料です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没开通 Pro 时，加到桌面的小组件显示为锁定状态。锁屏和控制中心的快捷入口仍然免费。"
           }
         }
       }
@@ -30830,6 +31534,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "压缩"
+          }
+        }
+      }
+    },
+    "day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天出发"
+          }
+        }
+      }
+    },
+    "days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天出发"
           }
         }
       }

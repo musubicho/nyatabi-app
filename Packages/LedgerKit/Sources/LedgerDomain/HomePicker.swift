@@ -6,8 +6,12 @@ public enum TripStage: Hashable, Sendable {
     case finished
 
     public init?(ledger: Ledger, now: Date) {
-        guard let start = ledger.startsOn, let end = ledger.endsOn else { return nil }
-        let today = LocalClock.string(now, in: HomePicker.zone(of: ledger))
+        self.init(startsOn: ledger.startsOn, endsOn: ledger.endsOn, zone: HomePicker.zone(of: ledger), now: now)
+    }
+
+    public init?(startsOn: String?, endsOn: String?, zone: TimeZone, now: Date) {
+        guard let start = startsOn, let end = endsOn else { return nil }
+        let today = LocalClock.string(now, in: zone)
         guard let toStart = LocalClock.days(from: today, to: start), let span = LocalClock.days(from: start, to: end), span >= 0 else { return nil }
         if toStart > 0 { self = .upcoming(daysLeft: toStart) }
         else if -toStart > span { self = .finished }

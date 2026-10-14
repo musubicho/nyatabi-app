@@ -60,6 +60,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
         self.window = window
         NotificationCenter.default.addObserver(self, selector: #selector(accessChanged), name: LedgerAccess.changed, object: LedgerAccess.shared)
+        NotificationCenter.default.addObserver(self, selector: #selector(widgetLinkPosted), name: WidgetStore.pendingPosted, object: nil)
         connection = Task {
             await DeveloperMode.prepare()
             connect(window, options: connectionOptions)
@@ -74,8 +75,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppServices.startSyncIfNeeded()
         Task { await BackupModel.shared.start() }
         guard !AppServices.needsDataRecovery else { return }
+        WidgetSnapshotWriter.shared.start()
         let url = connectionOptions.urlContexts.first?.url ?? connectionOptions.userActivities.first?.webpageURL
-        let joining = url.map { JoinCoordinator.open($0, in: navigation) } ?? ClipHandover.openAdoptedLedger(in: navigation)
+        let joining = url.map { WidgetRoute.open($0, in: navigation) || JoinCoordinator.open($0, in: navigation) } ?? ClipHandover.openAdoptedLedger(in: navigation)
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if !joining, !arguments.contains("-debug-open"), PromoScene.launched == nil { FirstLaunch.begin(in: navigation) }
@@ -99,7 +101,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let url = URLContexts.first?.url else { return }
         Task {
             await connection?.value
-            JoinCoordinator.open(url, in: window?.rootViewController as? UINavigationController)
+            let navigation = window?.rootViewController as? UINavigationController
+            guard !WidgetRoute.open(url, in: navigation) else { return }
+            JoinCoordinator.open(url, in: navigation)
         }
     }
 
@@ -117,6 +121,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             await connection?.value
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
             ShareImport.run(in: window?.rootViewController as? UINavigationController)
+            WidgetRoute.runPending(in: window?.rootViewController as? UINavigationController)
             CompanionRoute.run(in: window?.rootViewController as? UINavigationController)
             GroupRoute.run(in: window?.rootViewController as? UINavigationController)
             await AppServices.group.setForeground(true)
@@ -142,6 +147,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             privacyCover.show(in: window)
         }
         guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+        WidgetSnapshotWriter.shared.refresh()
         ChatSession.enterBackground()
         let background = BackgroundTask(name: "backup")
         Task {
@@ -167,6 +173,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     @objc private func accessChanged() {
         guard let window, window.windowScene?.activationState == .foregroundActive else { return }
         privacyCover.resume(in: window)
+    }
+
+    @objc private func widgetLinkPosted() {
+        Task {
+            await connection?.value
+            guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+            WidgetRoute.runPending(in: window?.rootViewController as? UINavigationController)
+        }
     }
 }
 
