@@ -16,6 +16,8 @@ enum PaywallPage: Hashable, Identifiable {
 enum ProPlan: Hashable, CaseIterable {
     case yearly, monthly, weekly, local, lifetime
 
+    var isBuyout: Bool { self == .local || self == .lifetime }
+
     static func offered(subscribed: Bool, lifetime: Bool) -> [ProPlan] {
         allCases.filter { $0 == .lifetime || $0 == .local ? !lifetime : !subscribed }
     }

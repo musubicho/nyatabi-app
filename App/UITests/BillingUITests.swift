@@ -1,12 +1,18 @@
+import StoreKitTest
 import XCTest
 
 final class BillingUITests: XCTestCase {
     @MainActor func testLocalPurchaseFinishesWithoutSigningIn() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
         continueAfterFailure = false
+        let store = try SKTestSession(configurationFileNamed: "Nyatabi")
+        store.disableDialogs = true
+        store.clearTransactions()
+        defer { store.clearTransactions() }
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-pro"]
         app.launch()
+        app.segmentedControls["paywall-purchase-type"].buttons["一次买断"].tap()
         let local = app.buttons["paywall-local"]
         scroll(app, above: local)
         local.tap()
@@ -112,11 +118,11 @@ final class BillingUITests: XCTestCase {
         app.launch()
         cancelAppleAccountPrompt()
         XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["不限自建账本"].exists)
         XCTAssertEqual(app.buttons["paywall-buy"].label, "登录并订阅")
         let yearly = app.buttons["paywall-yearly"]
         scroll(app, above: yearly)
         XCTAssertTrue(yearly.exists)
+        app.segmentedControls["paywall-purchase-type"].buttons["一次买断"].tap()
         let lifetime = app.buttons["paywall-lifetime"]
         scroll(app, above: lifetime)
         XCTAssertTrue(lifetime.exists)
@@ -136,6 +142,45 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["喵旅 Pro"].buttons["BackButton"].waitForNonExistence(timeout: 3), "cross-selling back to the root kind pops instead of pushing")
         app.buttons["pro-close"].tap()
         XCTAssertTrue(app.buttons["pro-close"].waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor func testPlanGroupsAlignAndPreserveEachSelection() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
+        continueAfterFailure = false
+        let store = try SKTestSession(configurationFileNamed: "Nyatabi")
+        store.disableDialogs = true
+        store.clearTransactions()
+        defer { store.clearTransactions() }
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9",
+                               "-debug-open", "open-pro", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let monthly = app.buttons["paywall-monthly"]
+        scroll(app, above: monthly)
+        let yearly = app.buttons["paywall-yearly"]
+        let weekly = app.buttons["paywall-weekly"]
+        XCTAssertTrue(monthly.isSelected)
+        XCTAssertEqual(monthly.frame.minY, yearly.frame.minY, accuracy: 1)
+        XCTAssertEqual(monthly.frame.height, yearly.frame.height, accuracy: 1)
+        XCTAssertEqual(monthly.frame.height, weekly.frame.height, accuracy: 1)
+        XCTAssertFalse(app.buttons["paywall-local"].exists)
+        yearly.tap()
+        XCTAssertTrue(yearly.isSelected)
+        let modes = app.segmentedControls["paywall-purchase-type"]
+        modes.buttons["Buy Once"].tap()
+        XCTAssertFalse(monthly.exists)
+        let local = app.buttons["paywall-local"]
+        XCTAssertTrue(local.isSelected)
+        let bundle = app.buttons["paywall-lifetime"]
+        XCTAssertEqual(local.frame.height, bundle.frame.height, accuracy: 1)
+        bundle.tap()
+        XCTAssertTrue(bundle.isSelected)
+        modes.buttons["Subscription"].tap()
+        XCTAssertTrue(yearly.isSelected)
+        weekly.tap()
+        XCTAssertTrue(weekly.isSelected)
+        modes.buttons["Buy Once"].tap()
+        XCTAssertTrue(bundle.isSelected)
     }
 
     @MainActor func testProSheetWithAccessibilityText() throws {

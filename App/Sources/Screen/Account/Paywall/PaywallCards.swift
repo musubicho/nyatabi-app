@@ -22,18 +22,21 @@ enum PaywallCards {
         let cat = UIImageView(image: UIImage(named: "pro-cat"))
         cat.contentMode = .scaleAspectFit
         cat.isAccessibilityElement = false
-        cat.widthAnchor.constraint(equalToConstant: 156).isActive = true
-        cat.heightAnchor.constraint(equalToConstant: 156).isActive = true
+        let catSize: CGFloat = page == .pro ? 120 : 156
+        cat.widthAnchor.constraint(equalToConstant: catSize).isActive = true
+        cat.heightAnchor.constraint(equalToConstant: catSize).isActive = true
         cat.transform = CGAffineTransform(rotationAngle: -.pi / 60)
         let top = PaywallViews.stack([text, cat], axis: accessibility ? .vertical : .horizontal, spacing: Spacing.xs)
         top.alignment = accessibility ? .leading : .top
         if accessibility { text.widthAnchor.constraint(equalTo: top.widthAnchor).isActive = true }
         let subtitle = page == .pro ? String(localized: "Let Musubi keep you company on every trip") : String(localized: "Buy once, use as needed")
-        var header: [UIView] = [top, PaywallViews.label(subtitle, style: .subheadline, color: .secondaryLabel)]
+        var header: [UIView] = [top]
+        if page == .points { header.append(PaywallViews.label(subtitle, style: .subheadline, color: .secondaryLabel)) }
         if let balance { header.append(PaywallViews.label(String(localized: "\(balance) AI points left"), style: .footnote, weight: .semibold, color: .kin)) }
-        var benefits = ProTicketView.benefits(for: page == .pro ? .pro : .points).map {
+        var benefits = (page == .pro ? [] : ProTicketView.benefits(for: .points)).map {
             PaywallViews.detail(symbol: $0.symbol, title: $0.title, detail: $0.detail)
         }
+        if page == .pro { benefits.append(PaywallViews.label(subtitle, style: .subheadline, color: .secondaryLabel)) }
         if page == .points {
             benefits.append(PaywallViews.label(String(localized: "No Pro subscription needed. This only adds AI points, without member benefits."), style: .footnote, color: .secondaryLabel))
         }
@@ -41,6 +44,11 @@ enum PaywallCards {
         ticket.accessibilityIdentifier = "pro-ticket"
         if stamped { stamp(on: ticket, page: page) }
         return ticket
+    }
+
+    static func proFeatures() -> UIView {
+        PaywallTicketView(header: [PaywallViews.label(String(localized: "Pro features"), style: .headline, weight: .semibold)],
+                          body: ProTicketView.benefits(for: .pro).map { PaywallViews.detail(symbol: $0.symbol, title: $0.title, detail: $0.detail) })
     }
 
     static func context(_ content: (symbol: String, title: String, detail: String)) -> UIView {

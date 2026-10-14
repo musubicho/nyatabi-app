@@ -2,6 +2,29 @@ import StoreKit
 import UIKit
 
 final class ChoiceStub: UIButton {
+    init(plan: ProPlan, product: Product?, isSelected: Bool) {
+        super.init(frame: .zero)
+        let title = plan.title
+        let price = product?.displayPrice ?? "—"
+        let titleLabel = PaywallViews.label(title, style: .subheadline, weight: .semibold)
+        let badge = PaywallViews.label(plan == .yearly ? String(localized: "Best value") : " ", style: .caption2, weight: .bold, color: .kin)
+        let priceLabel = PaywallViews.label(price, style: .title3, weight: .heavy)
+        priceLabel.numberOfLines = 1
+        priceLabel.adjustsFontSizeToFitWidth = true
+        priceLabel.minimumScaleFactor = 0.7
+        let labels = PaywallViews.stack([titleLabel, badge, priceLabel, PaywallViews.label(plan.suffix, style: .caption1, color: .secondaryLabel)], spacing: Spacing.xs, inset: Spacing.m)
+        labels.isUserInteractionEnabled = false
+        PaywallViews.pin(labels, in: self)
+        backgroundColor = isSelected ? UIColor.accent.withAlphaComponent(0.08) : .clear
+        layer.cornerRadius = Spacing.m
+        layer.borderWidth = isSelected ? 2 : 1
+        layer.borderColor = (isSelected ? UIColor.accent : UIColor.kin.withAlphaComponent(0.2)).resolvedColor(with: traitCollection).cgColor
+        isAccessibilityElement = true
+        self.isSelected = isSelected
+        accessibilityTraits = isSelected ? [.button, .selected] : [.button]
+        accessibilityLabel = [title, price, plan.suffix, plan == .yearly ? String(localized: "Best value") : nil].compactMap { $0 }.joined(separator: ". ")
+    }
+
     init(tag: String, title: String, price: String, suffix: String, footnote: String, badge: String? = nil, isSelected: Bool) {
         super.init(frame: .zero)
         let tagLabel = PaywallViews.label(tag, style: .caption2, weight: .semibold, color: .kin)
@@ -14,9 +37,7 @@ final class ChoiceStub: UIButton {
         let priceRow = PaywallViews.stack([priceLabel, suffixLabel], axis: .horizontal, spacing: 2)
         priceRow.alignment = .firstBaseline
         let header = PaywallViews.stack([tagLabel, titleLabel], spacing: Spacing.xs)
-        if let badge {
-            header.addArrangedSubview(PaywallViews.label(badge, style: .caption2, weight: .bold, color: .kin))
-        }
+        header.addArrangedSubview(PaywallViews.label(badge ?? " ", style: .caption2, weight: .bold, color: .kin))
         let ticket = PaywallTicketView(header: [header, priceRow], body: [PaywallViews.label(footnote, style: .caption1, color: .secondaryLabel)], radius: 18, inset: 14)
         ticket.isUserInteractionEnabled = false
         ticket.stroke = isSelected ? .accent : UIColor.kin.withAlphaComponent(0.2)
@@ -47,31 +68,41 @@ final class ChoiceStub: UIButton {
 }
 
 extension ChoiceStub {
-    convenience init(plan: ProPlan, product: Product?, isSelected: Bool) {
-        let price = product?.displayPrice ?? "—"
-        switch plan {
-        case .yearly:
-            let perMonth = product.map { ($0.price / 12).formatted($0.priceFormatStyle) } ?? "—"
-            self.init(tag: "YEARLY", title: String(localized: "Yearly"), price: price, suffix: String(localized: "/year"),
-                      footnote: String(localized: "\(perMonth)/month · AI points refill every month"), badge: String(localized: "Best value"), isSelected: isSelected)
-        case .monthly:
-            self.init(tag: "MONTHLY", title: String(localized: "Monthly"), price: price, suffix: String(localized: "/month"),
-                      footnote: String(localized: "AI points refill every month · cancel anytime"), isSelected: isSelected)
-        case .weekly:
-            self.init(tag: "WEEKLY", title: String(localized: "Weekly"), price: price, suffix: String(localized: "/week"),
-                      footnote: String(localized: "AI points refill every week · ideal for a short trip"), isSelected: isSelected)
-        case .local:
-            self.init(tag: "APP", title: String(localized: "App Lifetime"), price: price, suffix: String(localized: "once"),
-                      footnote: String(localized: "Local Pro features forever. No AI points or extra online quotas."), isSelected: isSelected)
-        case .lifetime:
-            self.init(tag: "APP + AI", title: String(localized: "App + AI Bundle"), price: price, suffix: String(localized: "once"),
-                      footnote: String(localized: "Same local Pro features, plus a one-time gift of AI points. No extra online quotas."), isSelected: isSelected)
-        }
-    }
-
     convenience init(pack: PointPack, product: Product?, isSelected: Bool) {
         self.init(tag: "POINTS", title: String(localized: "\(pack.points) points"), price: product?.displayPrice ?? "—", suffix: String(localized: "once"),
                   footnote: String(localized: "Never expire · used after subscription and gifted points"),
                   badge: pack == .large ? String(localized: "Best value") : nil, isSelected: isSelected)
+    }
+}
+
+extension ProPlan {
+    var title: String {
+        switch self {
+        case .monthly: String(localized: "Monthly")
+        case .yearly: String(localized: "Yearly")
+        case .weekly: String(localized: "Weekly")
+        case .local: String(localized: "Local Pro")
+        case .lifetime: String(localized: "Pro + AI Gift")
+        }
+    }
+
+    var suffix: String {
+        switch self {
+        case .monthly: String(localized: "/month")
+        case .yearly: String(localized: "/year")
+        case .weekly: String(localized: "/week")
+        case .local, .lifetime: String(localized: "once")
+        }
+    }
+
+    func detail(product: Product?) -> String {
+        switch self {
+        case .monthly: String(localized: "AI points refill every month · cancel anytime")
+        case .yearly:
+            String(localized: "\(product.map { ($0.price / 12).formatted($0.priceFormatStyle) } ?? "—")/month · AI points refill every month")
+        case .weekly: String(localized: "AI points refill every week · ideal for a short trip")
+        case .local: String(localized: "Local Pro features forever. No AI points or extra online quotas.")
+        case .lifetime: String(localized: "Same local Pro features, plus a one-time gift of AI points. No extra online quotas.")
+        }
     }
 }

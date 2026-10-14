@@ -4213,38 +4213,6 @@
         }
       }
     },
-    "App + AI Bundle": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "買い切り＋AI パック"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "买断＋AI 礼包"
-          }
-        }
-      }
-    },
-    "App Lifetime": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アプリ買い切り"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App 纯买断"
-          }
-        }
-      }
-    },
     "App and system versions": {
       "localizations": {
         "ja": {
@@ -5280,66 +5248,82 @@
         }
       }
     },
-    "Buy App + AI Bundle": {
+    "Buy Local Pro": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "買い切り＋AI パックを購入"
+            "value": "ローカル Pro を購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买买断＋AI 礼包"
+            "value": "购买本地 Pro"
           }
         }
       }
     },
-    "Buy App + AI Bundle · %@": {
+    "Buy Local Pro · %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "買い切り＋AI パックを購入 · %@"
+            "value": "ローカル Pro を購入 · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买买断＋AI 礼包 · %@"
+            "value": "购买本地 Pro · %@"
           }
         }
       }
     },
-    "Buy App Lifetime": {
+    "Buy Once": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アプリ買い切りを購入"
+            "value": "買い切り"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买 App 纯买断"
+            "value": "一次买断"
           }
         }
       }
     },
-    "Buy App Lifetime · %@": {
+    "Buy Pro + AI Gift": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アプリ買い切りを購入 · %@"
+            "value": "Pro＋AI ギフトを購入"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "购买 App 纯买断 · %@"
+            "value": "购买 Pro＋AI 礼包"
+          }
+        }
+      }
+    },
+    "Buy Pro + AI Gift · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro＋AI ギフトを購入 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买 Pro＋AI 礼包 · %@"
           }
         }
       }
@@ -15407,6 +15391,22 @@
         }
       }
     },
+    "Local Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカル Pro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地 Pro"
+          }
+        }
+      }
+    },
     "Local Pro features forever. No AI points or extra online quotas.": {
       "localizations": {
         "ja": {
@@ -21123,6 +21123,22 @@
         }
       }
     },
+    "Pro + AI Gift": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro＋AI ギフト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro＋AI 礼包"
+          }
+        }
+      }
+    },
     "Pro active": {
       "localizations": {
         "ja": {
@@ -21135,6 +21151,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已开通"
+          }
+        }
+      }
+    },
+    "Pro features": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro の機能"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 能做什么"
           }
         }
       }
@@ -26778,6 +26810,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅可定期获得 AI 点数，也可选择 AI 套餐或按需购买点数"
+          }
+        }
+      }
+    },
+    "Subscription": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅"
           }
         }
       }

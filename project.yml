@@ -384,6 +384,7 @@ targets:
       - path: App/UITests
         excludes:
           - "**/.swiftlint.yml"
+      - App/Tests/Nyatabi.storekit
     dependencies:
       - target: Nyatabi
     settings:

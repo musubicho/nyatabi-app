@@ -4,8 +4,8 @@ import StoreKit
 import UIKit
 
 final class PaywallPageViewController: UIViewController {
-    private enum Section: Hashable { case intro, subscriptions, choices, packs, ledgers, crossSell, footer }
-    private enum Item: Hashable { case context, ticket, active, plan(ProPlan), pack(PointPack), ledgerIntro, ledger(EntityID), ledgerError, crossSell, footer }
+    private enum Section: Hashable { case intro, choices, benefits, packs, ledgers, crossSell, footer }
+    private enum Item: Hashable { case context, ticket, active, purchaseOptions, benefits, pack(PointPack), ledgerIntro, ledger(EntityID), ledgerError, crossSell, footer }
 
     let page: PaywallPage
     private let context: PaywallContext?
@@ -17,6 +17,8 @@ final class PaywallPageViewController: UIViewController {
     private let model = BillingModel.shared
     private let account = AccountModel.shared
     private var plan = ProPlan.monthly
+    private var buyoutPlan = ProPlan.local
+    private var showsBuyouts = false
     private var pack = PointPack.large
     private var ledgers: [Ledger] = []
     private var ledgerError: String?
@@ -44,7 +46,13 @@ final class PaywallPageViewController: UIViewController {
         ProPlan.offered(subscribed: model.hasSubscription, lifetime: lifetime)
             .filter { context != .placeSearch || BillingModel.productIds.contains($0.productId) }
     }
-    private var chosenPlan: ProPlan { offered.contains(plan) ? plan : offered.first ?? plan }
+    private var subscriptions: [ProPlan] { [.monthly, .yearly, .weekly].filter(offered.contains) }
+    private var buyouts: [ProPlan] { offered.filter(\.isBuyout) }
+    private var visiblePlans: [ProPlan] { (showsBuyouts || subscriptions.isEmpty) && !buyouts.isEmpty ? buyouts : subscriptions }
+    private var chosenPlan: ProPlan {
+        let selected = visiblePlans.first?.isBuyout == true ? buyoutPlan : plan
+        return visiblePlans.contains(selected) ? selected : visiblePlans.first ?? selected
+    }
 
     init(page: PaywallPage, context: PaywallContext?, state: PaywallState, onCrossSell: @escaping () -> Void,
          onBuy: @escaping (Product) -> Void, onRestore: @escaping () -> Void, onLedgerDone: @escaping () -> Void) {
@@ -108,7 +116,7 @@ final class PaywallPageViewController: UIViewController {
     private func setUpCollectionView() {
         let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
             guard let self, let section = dataSource.sectionIdentifier(for: index) else { return nil }
-            let columns = (section == .subscriptions || section == .packs) && !environment.traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 2 : 1
+            let columns = section == .packs && !environment.traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 2 : 1
             let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(180))
             let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1 / CGFloat(columns)), heightDimension: .estimated(180)))
             let group = NSCollectionLayoutGroup.horizontal(layoutSize: size, repeatingSubitem: item, count: columns)
@@ -136,10 +144,9 @@ final class PaywallPageViewController: UIViewController {
         snapshot.appendItems([.ticket])
         if page == .pro {
             if isPro { snapshot.appendItems([.active]) }
-            let subscriptions = offered.filter { $0 == .yearly || $0 == .monthly }
-            if !subscriptions.isEmpty { snapshot.appendSections([.subscriptions]); snapshot.appendItems(subscriptions.map(Item.plan)) }
-            let other = offered.filter { $0 != .yearly && $0 != .monthly }
-            if !other.isEmpty { snapshot.appendSections([.choices]); snapshot.appendItems(other.map(Item.plan)) }
+            if !visiblePlans.isEmpty { snapshot.appendSections([.choices]); snapshot.appendItems([.purchaseOptions]) }
+            snapshot.appendSections([.benefits])
+            snapshot.appendItems([.benefits])
         } else {
             snapshot.appendSections([.packs])
             snapshot.appendItems(PointPack.allCases.map(Item.pack))
@@ -171,11 +178,10 @@ final class PaywallPageViewController: UIViewController {
                                        stamped: stamped, accessibility: traitCollection.preferredContentSizeCategory.isAccessibilityCategory))
         case .active:
             cell.show(PaywallCards.active(expiresAt: model.status?.proExpiresAt, lifetime: lifetime, subscribed: model.hasSubscription) { [weak self] in self?.manageSubscription() })
-        case .plan(let plan):
-            choice(ChoiceStub(plan: plan, product: products[plan.productId], isSelected: chosenPlan == plan), in: cell, identifier: "paywall-\(plan)") { [weak self] in
-                self?.plan = plan
-                self?.setNeedsUpdateProperties()
-            }
+        case .purchaseOptions:
+            cell.show(purchaseOptions())
+        case .benefits:
+            cell.show(PaywallCards.proFeatures())
         case .pack(let pack):
             choice(ChoiceStub(pack: pack, product: products[pack.productId], isSelected: self.pack == pack), in: cell, identifier: "paywall-pack-\(pack.points)") { [weak self] in
                 self?.pack = pack
@@ -193,6 +199,37 @@ final class PaywallPageViewController: UIViewController {
         case .footer:
             cell.show(bar.details)
         }
+    }
+
+    private func purchaseOptions() -> UIView {
+        var header: [UIView] = []
+        if !subscriptions.isEmpty, !buyouts.isEmpty {
+            let mode = UISegmentedControl(items: [String(localized: "Subscription"), String(localized: "Buy Once")])
+            mode.accessibilityIdentifier = "paywall-purchase-type"
+            mode.selectedSegmentIndex = showsBuyouts ? 1 : 0
+            mode.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            mode.addAction(UIAction { [weak self, weak mode] _ in
+                self?.showsBuyouts = mode?.selectedSegmentIndex == 1
+                self?.setNeedsUpdateProperties()
+            }, for: .valueChanged)
+            header.append(mode)
+        }
+        let options = visiblePlans.map { plan in
+            let option = ChoiceStub(plan: plan, product: products[plan.productId], isSelected: chosenPlan == plan)
+            option.accessibilityIdentifier = "paywall-\(plan)"
+            option.addAction(UIAction { [weak self] _ in
+                guard let self else { return }
+                if plan.isBuyout { buyoutPlan = plan } else { self.plan = plan }
+                setNeedsUpdateProperties()
+            }, for: .primaryActionTriggered)
+            return option
+        }
+        let vertical = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        let row = PaywallViews.stack(options, axis: vertical ? .vertical : .horizontal, spacing: Spacing.s)
+        if !vertical { row.distribution = .fillEqually }
+        header.append(row)
+        let detail = PaywallViews.label(chosenPlan.detail(product: products[chosenPlan.productId]), style: .footnote, color: .secondaryLabel)
+        return PaywallTicketView(header: header, body: [detail], radius: 18, inset: 14)
     }
 
     private func choice(_ view: ChoiceStub, in cell: PaywallCell, identifier: String, action: @escaping @MainActor () -> Void) {
@@ -273,10 +310,10 @@ final class PaywallPageViewController: UIViewController {
         case (.pro, .monthly, nil): return String(localized: "Subscribe Monthly")
         case (.pro, .weekly, let price?): return String(localized: "Subscribe Weekly · \(price)")
         case (.pro, .weekly, nil): return String(localized: "Subscribe Weekly")
-        case (.pro, .local, let price?): return String(localized: "Buy App Lifetime · \(price)")
-        case (.pro, .local, nil): return String(localized: "Buy App Lifetime")
-        case (.pro, .lifetime, let price?): return String(localized: "Buy App + AI Bundle · \(price)")
-        case (.pro, .lifetime, nil): return String(localized: "Buy App + AI Bundle")
+        case (.pro, .local, let price?): return String(localized: "Buy Local Pro · \(price)")
+        case (.pro, .local, nil): return String(localized: "Buy Local Pro")
+        case (.pro, .lifetime, let price?): return String(localized: "Buy Pro + AI Gift · \(price)")
+        case (.pro, .lifetime, nil): return String(localized: "Buy Pro + AI Gift")
         }
     }
 
