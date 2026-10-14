@@ -176,7 +176,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         content.planCount = snapshot.planCount
         content.sharing = CompanionLocations.shared.isSharing(model.ledgerId)
         content.isPro = BillingModel.shared.isPro
-        content.trackGlobal = recorder.settings.global
+        content.trackGlobal = recorder.settings.tripDefault
         content.trackChosen = recorder.settings.trips[model.ledgerId]
         content.settlement = model.settlement
         content.foreign = model.foreignCurrencies

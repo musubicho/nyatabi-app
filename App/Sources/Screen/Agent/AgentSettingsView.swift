@@ -45,7 +45,7 @@ struct AgentSettingsView: View {
             Section("General") {
                 Button(action: onOpenFootprint) {
                     TileRow(String(localized: "Footprint"), symbol: "point.bottomleft.forward.to.point.topright.scurvepath", color: .kin, chevron: true) {
-                        Text(FootprintRecorder.shared.settings.global.title)
+                        Text(FootprintRecorder.shared.settings.tripDefault.title)
                     }
                 }.accessibilityIdentifier("settings-footprint")
                 Menu {

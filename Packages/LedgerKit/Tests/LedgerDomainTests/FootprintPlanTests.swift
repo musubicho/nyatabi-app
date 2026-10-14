@@ -46,7 +46,7 @@ private func at(_ day: Int, hour: Int = 12) -> Date {
 
 @Test func todayBeatsTheTripWhichBeatsTheGlobalDefault() {
     let kansai = trip("2026-10-03", "2026-10-08")
-    var settings = FootprintSettings(global: .fine)
+    var settings = FootprintSettings(tripDefault: .fine)
     #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, now: at(5)).first?.precision == .fine)
     settings.trips[kansai.id] = .saver
     #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, now: at(5)).first?.precision == .saver)
@@ -57,7 +57,7 @@ private func at(_ day: Int, hour: Int = 12) -> Date {
 
 @Test func lowPowerFallsBackToSaver() {
     let kansai = trip("2026-10-03", "2026-10-08")
-    let windows = FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(global: .fine), lowPower: true, now: at(5))
+    let windows = FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(tripDefault: .fine), lowPower: true, now: at(5))
     #expect(windows.first?.precision == .saver)
 }
 
@@ -109,4 +109,24 @@ private func at(_ day: Int, hour: Int = 12) -> Date {
     let gone = EntityID()
     let closed = ManualSession(id: EntityID(), ledgerId: gone, startsAt: at(1), endsAt: at(2))
     #expect(FootprintPlan.cleanup(ledgers: [], sessions: [closed], now: at(5)) == FootprintCleanup(close: [], forget: [gone]))
+}
+
+@Test func everydayIsOffByDefaultAndPausingAndSuggestionsAreOn() {
+    let settings = FootprintSettings()
+    #expect(settings.everyday == nil)
+    #expect(settings.pauseWhenStill)
+    #expect(settings.suggestPlaces)
+}
+
+@Test func everydayRecordsOnlyWhenNoTripWindowIsOpen() {
+    let kansai = trip("2026-10-03", "2026-10-08")
+    let settings = FootprintSettings(everyday: .saver)
+    #expect(FootprintPlan.everyday(trips: [], settings: settings, lowPower: false) == .saver)
+    #expect(FootprintPlan.everyday(trips: [FootprintWindow(ledgerId: kansai.id, precision: .saver)], settings: settings, lowPower: false) == nil)
+    #expect(FootprintPlan.everyday(trips: [], settings: FootprintSettings(), lowPower: false) == nil)
+}
+
+@Test func lowPowerTurnsFineEverydayIntoSaver() {
+    #expect(FootprintPlan.everyday(trips: [], settings: FootprintSettings(everyday: .fine), lowPower: false) == .fine)
+    #expect(FootprintPlan.everyday(trips: [], settings: FootprintSettings(everyday: .fine), lowPower: true) == .saver)
 }

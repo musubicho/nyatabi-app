@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 struct FootprintPermissionView: View {
-    let ledger: Ledger
+    let ledger: Ledger?
     var onDone: () -> Void
 
     var body: some View {
@@ -16,17 +16,23 @@ struct FootprintPermissionView: View {
                             .scaledToFit()
                             .frame(width: 160, height: 160)
                             .accessibilityHidden(true)
-                        Text("Keep this trip's footprint")
+                        Text(ledger == nil ? String(localized: "Keep your everyday footprint") : String(localized: "Keep this trip's footprint"))
                             .font(.system(.title2, design: .rounded, weight: .bold))
                             .multilineTextAlignment(.center)
-                        Text("Nyatabi records the cities you reach during \(ledger.name) and draws the route you take each day.")
+                        Text(ledger.map { String(localized: "Nyatabi records the cities you reach during \($0.name) and draws the route you take each day.") }
+                             ?? String(localized: "Nyatabi records the places you go on ordinary days and adds them to your lifetime map."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     VStack(alignment: .leading, spacing: Spacing.m) {
-                        reason(String(localized: "Only during the trip"), String(localized: "Recording stops when the trip ends. Tracks stay on this iPhone."), symbol: "calendar")
-                        reason(String(localized: "Battery Saver by default"), String(localized: "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint."), symbol: "battery.75percent")
+                        if ledger == nil {
+                            reason(String(localized: "Skips your frequent places"), String(localized: "Nothing is recorded at home or other places you add. Tracks stay on this iPhone."), symbol: "house")
+                            reason(String(localized: "Pauses while you stay still"), String(localized: "Recording rests while you sleep or sit for a while, and picks up when you move."), symbol: "battery.75percent")
+                        } else {
+                            reason(String(localized: "Only during the trip"), String(localized: "Recording stops when the trip ends. Tracks stay on this iPhone."), symbol: "calendar")
+                            reason(String(localized: "Battery Saver by default"), String(localized: "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint."), symbol: "battery.75percent")
+                        }
                     }
                     .padding(Spacing.l)
                     .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
@@ -80,7 +86,7 @@ struct FootprintPermissionView: View {
         present(for: ledger, from: presenter)
     }
 
-    static func present(for ledger: Ledger, from presenter: UIViewController) {
+    static func present(for ledger: Ledger?, from presenter: UIViewController) {
         weak var sheet: UIViewController?
         let controller = UIHostingController(rootView: FootprintPermissionView(ledger: ledger) { sheet?.dismiss(animated: true) })
         controller.view.backgroundColor = .pageBackground

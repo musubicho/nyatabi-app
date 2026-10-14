@@ -15,20 +15,27 @@ public struct DayOverride: Hashable, Sendable, Codable {
 }
 
 public struct FootprintSettings: Hashable, Sendable, Codable {
-    public var global: TrackPrecision
+    public var tripDefault: TrackPrecision
     public var trips: [EntityID: TrackPrecision]
     public var today: [EntityID: DayOverride]
+    public var everyday: TrackPrecision?
+    public var pauseWhenStill: Bool
+    public var suggestPlaces: Bool
 
-    public init(global: TrackPrecision = .saver, trips: [EntityID: TrackPrecision] = [:], today: [EntityID: DayOverride] = [:]) {
-        self.global = global
+    public init(tripDefault: TrackPrecision = .saver, trips: [EntityID: TrackPrecision] = [:], today: [EntityID: DayOverride] = [:],
+                everyday: TrackPrecision? = nil, pauseWhenStill: Bool = true, suggestPlaces: Bool = true) {
+        self.tripDefault = tripDefault
         self.trips = trips
         self.today = today
+        self.everyday = everyday
+        self.pauseWhenStill = pauseWhenStill
+        self.suggestPlaces = suggestPlaces
     }
 
     public func precision(for ledger: Ledger, now: Date) -> TrackPrecision {
         let day = LocalClock.string(now, in: HomePicker.zone(of: ledger))
         if let override = today[ledger.id], override.date == day { return override.precision }
-        return trips[ledger.id] ?? global
+        return trips[ledger.id] ?? tripDefault
     }
 }
 
@@ -65,6 +72,11 @@ public enum FootprintPlan {
             guard inTrip || manual.contains(ledger.id) else { return nil }
             return FootprintWindow(ledgerId: ledger.id, precision: lowPower ? .saver : settings.precision(for: ledger, now: now))
         }
+    }
+
+    public static func everyday(trips: [FootprintWindow], settings: FootprintSettings, lowPower: Bool) -> TrackPrecision? {
+        guard trips.isEmpty, let precision = settings.everyday else { return nil }
+        return lowPower ? .saver : precision
     }
 
     public static func mode(_ windows: [FootprintWindow]) -> TrackPrecision? {
@@ -144,10 +156,9 @@ public struct TrackPoint: Hashable, Sendable {
         zip(points, points.dropFirst()).reduce(0) { $0 + haversine($1.0, $1.1) }
     }
 
+    public var point: GeoPoint { GeoPoint(latitude: latitude, longitude: longitude) }
+
     static func haversine(_ a: TrackPoint, _ b: TrackPoint) -> Double {
-        let radians = Double.pi / 180
-        let dLat = (b.latitude - a.latitude) * radians, dLon = (b.longitude - a.longitude) * radians
-        let h = sin(dLat / 2) * sin(dLat / 2) + cos(a.latitude * radians) * cos(b.latitude * radians) * sin(dLon / 2) * sin(dLon / 2)
-        return 2 * 6_371_000 * asin(min(1, sqrt(h)))
+        a.point.meters(to: b.point)
     }
 }

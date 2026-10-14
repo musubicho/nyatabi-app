@@ -81,17 +81,21 @@ final class FootprintPlaceNames {
     @ObservationIgnored private var pending: Set<String> = []
 
     func name(for city: CityVisit) -> String {
-        let key = "\(city.countryCode)|\(city.city)"
+        name(countryCode: city.countryCode, city: city.city, at: GeoPoint(latitude: city.latitude, longitude: city.longitude))
+    }
+
+    func name(countryCode: String, city: String, at center: GeoPoint) -> String {
+        let key = "\(countryCode)|\(city)"
         if let name = names[key] { return name }
         #if DEBUG
-        if PromoScene.launched != nil { return city.city }
+        if PromoScene.launched != nil { return city }
         #endif
-        if !pending.contains(key), let request = MKReverseGeocodingRequest(location: CLLocation(latitude: city.latitude, longitude: city.longitude)) {
+        if !pending.contains(key), let request = MKReverseGeocodingRequest(location: CLLocation(latitude: center.latitude, longitude: center.longitude)) {
             pending.insert(key)
             Task {
                 if let name = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems.first?.addressRepresentations?.cityName }) { names[key] = name }
             }
         }
-        return city.city
+        return city
     }
 }

@@ -21,6 +21,10 @@ extension LedgerStore {
         }
     }
 
+    public func myVisits() throws -> [Visit] {
+        try writer.read { try Visit.filter(Column("createdBy") == actorId.description && Column("deletedAt") == nil).order(Column("arrivedAt")).fetchAll($0) }
+    }
+
     public static func fetchVisits(_ db: Database, ledgerId: EntityID) throws -> [Visit] {
         try Visit.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).order(Column("arrivedAt")).fetchAll(db)
     }

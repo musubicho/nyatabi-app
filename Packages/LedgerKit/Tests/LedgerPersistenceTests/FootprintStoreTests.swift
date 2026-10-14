@@ -60,3 +60,65 @@ private func point(_ seconds: TimeInterval, _ source: TrackSource = .coarse) -> 
     #expect(try store.appendWatch([point(150, .watch)], batchID: "batch-two"))
     #expect(try store.points(in: [interval]).map(\.source) == [.watch])
 }
+
+private func frequent(_ state: FrequentPlace.State = .suggested) -> FrequentPlace {
+    FrequentPlace(id: EntityID(), kind: .home, name: nil, center: GeoPoint(latitude: 31.22, longitude: 121.45), radius: 120, origin: .learned, state: state,
+                  createdAt: Date(timeIntervalSince1970: 1_000))
+}
+
+@Test func placesSaveUpdateAndDelete() throws {
+    let store = try FootprintStore.inMemory()
+    var place = frequent()
+    try store.savePlace(place)
+    #expect(try store.places() == [place])
+    place.state = .confirmed
+    place.name = "Flat"
+    place.radius = 150
+    try store.savePlace(place)
+    #expect(try store.places() == [place])
+    try store.deletePlace(id: place.id)
+    #expect(try store.places().isEmpty)
+}
+
+@Test func staysComeBackSinceADateAndOldOnesArePruned() throws {
+    let store = try FootprintStore.inMemory()
+    let old = Stay(arrivedAt: Date(timeIntervalSince1970: 100), departedAt: Date(timeIntervalSince1970: 200), center: GeoPoint(latitude: 1, longitude: 2), accuracy: 30)
+    let fresh = Stay(arrivedAt: Date(timeIntervalSince1970: 5_000), departedAt: Date(timeIntervalSince1970: 9_000), center: GeoPoint(latitude: 3, longitude: 4), accuracy: 40)
+    try store.appendStay(old)
+    try store.appendStay(fresh)
+    #expect(try store.stays(since: Date(timeIntervalSince1970: 1_000)) == [fresh])
+    try store.pruneStays(before: Date(timeIntervalSince1970: 1_000))
+    #expect(try store.stays(since: .distantPast) == [fresh])
+}
+
+@Test func citiesKeepTheirFirstAndLastArrivalAndWhereTheyWereFirstSeen() throws {
+    let store = try FootprintStore.inMemory()
+    let kyoto = GeoPoint(latitude: 35.0116, longitude: 135.7681)
+    try store.recordCity(countryCode: "JP", city: "Kyoto", at: Date(timeIntervalSince1970: 500), point: GeoPoint(latitude: 35.1, longitude: 135.9))
+    try store.recordCity(countryCode: "JP", city: "Kyoto", at: Date(timeIntervalSince1970: 100), point: kyoto)
+    try store.recordCity(countryCode: "JP", city: "Kyoto", at: Date(timeIntervalSince1970: 900), point: GeoPoint(latitude: 35.2, longitude: 136))
+    try store.recordCity(countryCode: "CN", city: "Hangzhou", at: Date(timeIntervalSince1970: 300), point: GeoPoint(latitude: 30.27, longitude: 120.15))
+    #expect(try store.cities() == [
+        LifetimeCity(countryCode: "JP", city: "Kyoto", firstAt: Date(timeIntervalSince1970: 100), lastAt: Date(timeIntervalSince1970: 900), center: GeoPoint(latitude: 35.01, longitude: 135.77)),
+        LifetimeCity(countryCode: "CN", city: "Hangzhou", firstAt: Date(timeIntervalSince1970: 300), lastAt: Date(timeIntervalSince1970: 300), center: GeoPoint(latitude: 30.27, longitude: 120.15)),
+    ])
+}
+
+@Test func clearingFootprintsAlsoForgetsPlacesStaysAndCities() throws {
+    let store = try FootprintStore.inMemory()
+    try store.savePlace(frequent(.confirmed))
+    try store.appendStay(Stay(arrivedAt: Date(timeIntervalSince1970: 1), departedAt: Date(timeIntervalSince1970: 2), center: GeoPoint(latitude: 1, longitude: 2), accuracy: 30))
+    try store.recordCity(countryCode: "JP", city: "Kyoto", at: Date(timeIntervalSince1970: 1), point: GeoPoint(latitude: 35, longitude: 135))
+    try store.clearAll()
+    #expect(try store.places().isEmpty)
+    #expect(try store.stays(since: .distantPast).isEmpty)
+    #expect(try store.cities().isEmpty)
+}
+
+@Test func theSameVisitDeliveredTwiceIsStoredOnce() throws {
+    let store = try FootprintStore.inMemory()
+    let stay = Stay(arrivedAt: Date(timeIntervalSince1970: 5_000), departedAt: Date(timeIntervalSince1970: 9_000), center: GeoPoint(latitude: 3, longitude: 4), accuracy: 40)
+    try store.appendStay(stay)
+    try store.appendStay(stay)
+    #expect(try store.stays(since: .distantPast) == [stay])
+}

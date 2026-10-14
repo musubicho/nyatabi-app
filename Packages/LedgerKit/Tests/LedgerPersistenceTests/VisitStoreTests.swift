@@ -60,3 +60,15 @@ private func kyoto(_ ledgerId: EntityID, at date: Date = Date()) -> VisitDraft {
     #expect(visit.latitude == 35.01)
     #expect(visit.longitude == 135.77)
 }
+
+@Test func myVisitsLeaveOutCompanionArrivals() throws {
+    let (mine, ledger) = try tripStore()
+    let own = try #require(try mine.recordVisit(kyoto(ledger.id, at: Date(timeIntervalSince1970: 2_000))))
+    let theirs = try LedgerStore.inMemory()
+    #expect(try theirs.applyRemote(delivered(try actions(mine))).isEmpty)
+    var nara = kyoto(ledger.id)
+    nara.city = "奈良市"
+    try #require(try theirs.recordVisit(nara))
+    #expect(try mine.applyRemote(delivered(try actions(theirs).filter { $0.actorId == theirs.actorId })).isEmpty)
+    #expect(try mine.myVisits().map(\.id) == [own.id])
+}

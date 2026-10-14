@@ -8,17 +8,36 @@ import Observation
 import os
 import UIKit
 
+struct TripSpan: Sendable {
+    var interval: DateInterval
+    var name: String
+}
+
+struct LifetimeSummary: Sendable {
+    var trips: [TripSpan] = []
+    var segments: [TrackSegment] = []
+    var cities: [LifetimeCity] = []
+    var meters: Double = 0
+
+    var countries: Int { Set(cities.map(\.countryCode)).count }
+}
+
 @MainActor
 @Observable
 final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelegate {
     static let shared = FootprintRecorder()
     private static let settingsKey = "footprint.settings"
     private static let askedAlwaysKey = "footprint.askedAlways"
+    private static let citiesBackfilledKey = "footprint.citiesBackfilled"
     private static let log = Logger(subsystem: "dev.innei.musubicho", category: "footprint")
     private static let visitRadius: CLLocationDistance = 3_000
     private static let trackSpacing: CLLocationDistance = 20
+    private static let stayRetention: TimeInterval = 30 * 86_400
+    private static let learnEvery: TimeInterval = 3_600
 
     private(set) var windows: [FootprintWindow] = []
+    private(set) var everyday: TrackPrecision?
+    private(set) var places: [FrequentPlace] = []
     private(set) var sessions: [ManualSession] = []
     private(set) var authorization: CLAuthorizationStatus
     private(set) var revision = 0
@@ -48,6 +67,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         var always: Bool
         var live: Bool
         var watch: Bool
+        var paused: Bool
     }
 
     @ObservationIgnored private let manager = CLLocationManager()
@@ -63,6 +83,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     @ObservationIgnored private var distances: [EntityID: (revision: Int, meters: Double)] = [:]
     @ObservationIgnored private var inBackground = UIApplication.shared.applicationState == .background
     @ObservationIgnored private var latestPhoneFix = Date.distantPast
+    @ObservationIgnored private let stillness = FootprintStillness()
+    @ObservationIgnored private var learnedAt = Date.distantPast
 
     override init() {
         settings = UserDefaults.standard.data(forKey: Self.settingsKey).flatMap { try? JSONDecoder().decode(FootprintSettings.self, from: $0) } ?? FootprintSettings()
@@ -75,6 +97,10 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         guard !started else { return }
         started = true
         sessions = (try? store.sessions()) ?? []
+        places = (try? store.places()) ?? []
+        stillness.onChange = { [weak self] previous, next in self?.motionChanged(from: previous, to: next) }
+        stillness.start()
+        backfillCities()
         ledgerObservation = ValueObservation.tracking { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }
             .start(in: AppServices.store.writer, scheduling: .async(onQueue: .main), onError: { _ in }) { [weak self] _ in
                 MainActor.assumeIsolated { self?.refresh() }
@@ -89,6 +115,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
                 MainActor.assumeIsolated {
                     self?.inBackground = background
                     self?.refresh()
+                    if !background { self?.recheckWhilePaused() }
                 }
             }
         }
@@ -156,8 +183,37 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     func clearAll() {
         WatchFootprints.shared.discardHistory()
         try? store.clearAll()
+        UserDefaults.standard.set(true, forKey: Self.citiesBackfilledKey + (DeveloperMode.isSandbox ? ".sandbox" : ""))
         revision += 1
+        places = []
         reloadSessions()
+    }
+
+    func savePlace(_ place: FrequentPlace) {
+        try? store.savePlace(place)
+        reloadPlaces()
+    }
+
+    func deletePlace(id: EntityID) {
+        try? store.deletePlace(id: id)
+        reloadPlaces()
+    }
+
+    func lifetime(within range: DateInterval? = nil, budget: Int) async -> LifetimeSummary {
+        let store = self.store, trips = tripSpans()
+        let range = range ?? DateInterval(start: .distantPast, end: .distantFuture)
+        return await Task.detached(priority: .userInitiated) {
+            let segments = LifetimeTrack.segments((try? store.points(in: [range])) ?? [], trips: trips.map(\.interval))
+            let cities = ((try? store.cities()) ?? []).filter { $0.firstAt < range.end && $0.lastAt >= range.start }
+            return LifetimeSummary(trips: trips, segments: LifetimeTrack.simplify(segments, budget: budget), cities: cities, meters: LifetimeTrack.distance(segments))
+        }.value
+    }
+
+    func tripSpans() -> [TripSpan] {
+        let ledgers = (try? AppServices.store.writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }) ?? []
+        return ledgers.filter(\.isTrip).flatMap { ledger in
+            FootprintPlan.intervals(for: ledger, sessions: sessions, now: Date()).map { TripSpan(interval: $0, name: ledger.name) }
+        }
     }
 
     func refresh() {
@@ -175,9 +231,60 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         let trips = FootprintPlan.windows(ledgers: ledgers, sessions: isPro ? sessions : [], settings: settings,
                                           lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, now: now)
         windows = isPro ? trips : []
+        everyday = isPro ? FootprintPlan.everyday(trips: windows, settings: settings, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) : nil
         let companions = CompanionLocations.shared
         let sharing = companions.refresh(windows: trips, authorizedAlways: authorization == .authorizedAlways)
-        apply(companions.isLiveSharing ? .fine : FootprintPlan.mode(windows) ?? (sharing ? .saver : nil), live: companions.isLiveSharing)
+        let precision = FootprintPlan.mode(windows) ?? everyday
+        let live = companions.isLiveSharing
+        stillness.update(active: precision != nil && (authorization == .authorizedAlways || authorization == .authorizedWhenInUse),
+                         context: MotionContext(everyday: windows.isEmpty && everyday != nil, pauseWhenStill: settings.pauseWhenStill, liveSharing: live, places: places),
+                         foreground: !inBackground)
+        learnPlaces(ledgers: ledgers, now: now)
+        apply(live ? .fine : precision ?? (sharing ? .saver : nil), live: live)
+    }
+
+    // Paused with While Using, nothing is monitored, so the app may come back somewhere new; one fix settles whether it is still in place.
+    private func recheckWhilePaused() {
+        guard stillness.isPaused, authorization == .authorizedWhenInUse || authorization == .authorizedAlways else { return }
+        manager.requestLocation()
+    }
+
+    private func reloadPlaces() {
+        places = (try? store.places()) ?? []
+        refresh()
+    }
+
+    private func learnPlaces(ledgers: [Ledger], now: Date) {
+        guard everyday != nil, now.timeIntervalSince(learnedAt) > Self.learnEvery else { return }
+        learnedAt = now
+        try? store.pruneStays(before: now.addingTimeInterval(-Self.stayRetention))
+        guard settings.suggestPlaces, let stays = try? store.stays(since: now.addingTimeInterval(-PlaceLearner.lookback)) else { return }
+        let trips = ledgers.filter(\.isTrip).flatMap { FootprintPlan.intervals(for: $0, sessions: sessions, now: now) }
+        let found = PlaceLearner.suggest(stays: stays, places: places, tripIntervals: trips, timeZone: .current, now: now)
+        guard !found.isEmpty else { return }
+        for place in found { try? store.savePlace(place) }
+        places = (try? store.places()) ?? []
+    }
+
+    private func motionChanged(from previous: MotionState, to next: MotionState) {
+        let point: GeoPoint? = switch (previous, next) {
+        case (_, .still(let anchor)): anchor
+        case (_, .atPlace(let id)), (.atPlace(let id), .moving): places.first { $0.id == id }?.center
+        default: nil
+        }
+        if let point {
+            try? store.append([TrackPoint(at: Date(), latitude: point.latitude, longitude: point.longitude, accuracy: 0, source: .visit)])
+            lastStored = CLLocation(latitude: point.latitude, longitude: point.longitude)
+            revision += 1
+        }
+        refresh()
+    }
+
+    private func backfillCities() {
+        let key = Self.citiesBackfilledKey + (DeveloperMode.isSandbox ? ".sandbox" : "")
+        guard !UserDefaults.standard.bool(forKey: key), let visits = try? AppServices.store.myVisits(), !visits.isEmpty else { return }
+        for visit in visits { try? store.recordCity(countryCode: visit.countryCode, city: visit.city, at: visit.arrivedAt, point: GeoPoint(latitude: visit.latitude, longitude: visit.longitude)) }
+        UserDefaults.standard.set(true, forKey: key)
     }
 
     private func reloadSessions() {
@@ -192,14 +299,15 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
 
     private func apply(_ next: TrackPrecision?, live: Bool) {
         let always = authorization == .authorizedAlways
+        let paused = stillness.isPaused && !live
         let watch = WatchFootprints.shared.update(enabled: ExperimentalFeatures.shared.watchFootprints,
-                                                 background: inBackground, fine: next == .fine, always: always, live: live)
+                                                 background: inBackground, fine: next == .fine && !paused, always: always, live: live)
         guard let next, always || authorization == .authorizedWhenInUse else { return stop() }
-        let target = Applied(precision: next, always: always, live: live || !inBackground, watch: watch)
+        let target = Applied(precision: next, always: always, live: live || !inBackground, watch: watch, paused: paused)
         guard target != applied else { return }
         stop()
         applied = target
-        Self.log.info("recording \(next.rawValue, privacy: .public), always \(always), watch \(watch)")
+        Self.log.info("recording \(next.rawValue, privacy: .public), always \(always), watch \(watch), paused \(paused)")
         manager.activityType = .otherNavigation
         manager.pausesLocationUpdatesAutomatically = true
         manager.allowsBackgroundLocationUpdates = always
@@ -208,7 +316,9 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             manager.startMonitoringSignificantLocationChanges()
             manager.startMonitoringVisits()
         }
-        if next == .fine && !watch {
+        if paused {
+            return
+        } else if next == .fine && !watch {
             manager.desiredAccuracy = target.live ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
             manager.distanceFilter = target.live ? kCLDistanceFilterNone : Self.trackSpacing
             manager.startUpdatingLocation()
@@ -243,6 +353,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
         Self.log.info("location updates paused")
         applied = nil
+        if let fix = stillness.lastFix { stillness.handle(.paused(fix)) }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -255,6 +366,15 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
 
     func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {
         let location = CLLocation(coordinate: visit.coordinate, altitude: 0, horizontalAccuracy: visit.horizontalAccuracy, verticalAccuracy: -1, timestamp: Date())
+        let center = GeoPoint(latitude: visit.coordinate.latitude, longitude: visit.coordinate.longitude)
+        if visit.departureDate == .distantFuture {
+            stillness.handle(.visitArrived(center))
+        } else {
+            if visit.arrivalDate != .distantPast, started {
+                try? store.appendStay(Stay(arrivedAt: visit.arrivalDate, departedAt: visit.departureDate, center: center, accuracy: visit.horizontalAccuracy))
+            }
+            stillness.handle(.visitDeparted)
+        }
         record([(location, .visit, visit.arrivalDate == .distantPast ? Date() : visit.arrivalDate)])
     }
 
@@ -288,7 +408,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         if applied == nil || Date().timeIntervalSince(refreshedAt) > 60 { refresh() }
         guard let latest = samples.last?.0 else { return }
         CompanionLocations.shared.report(latest)
-        guard !windows.isEmpty else { return }
+        stillness.fix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude), accuracy: latest.horizontalAccuracy)
+        guard !windows.isEmpty || everyday != nil, !stillness.isPaused else { return }
         let spaced = samples.filter { sample in
             guard lastStored.map({ sample.1 == .visit || $0.distance(from: sample.0) >= Self.trackSpacing }) ?? true else { return false }
             lastStored = sample.0
@@ -325,6 +446,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         Task {
             guard let (city, country) = await Self.city(at: location) else { return }
             geocodedAt = location
+            try? self.store.recordCity(countryCode: country, city: city, at: arrivedAt, point: GeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude))
+            revision += 1
             let store = AppServices.store
             for (ledgerId, timeZone) in zones {
                 _ = try? store.recordVisit(VisitDraft(ledgerId: ledgerId, countryCode: country, region: nil, city: city,

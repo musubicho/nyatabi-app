@@ -123,19 +123,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "During a trip, Nyatabi records the cities you reach in the background, and the streets you walk if you turn on fine tracks. Tracks stay on this iPhone. To name the cities you reach, an approximate location (about 1 km) is looked up on the Nyatabi server, and only those cities are shared with your trip companions."
+            "value": "During a trip, and every day if you turn on everyday footprints, Nyatabi records the cities you reach in the background, and the streets you walk if you turn on fine tracks. Tracks and your frequent places stay on this iPhone. To name the cities you reach, an approximate location (about 1 km) is looked up on the Nyatabi server, and only cities from a trip are shared with your trip companions."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "旅行中、にゃ旅は訪れた都市をバックグラウンドで記録し、詳細な軌跡をオンにすると歩いた道も記録します。軌跡はこのiPhoneにだけ保存されます。訪れた都市を調べるため、おおよその位置（約1km）をにゃ旅のサーバーに送り、その都市だけを旅の仲間と共有します。"
+            "value": "旅行中（日常の足あとをオンにした場合は毎日）、にゃ旅は訪れた都市をバックグラウンドで記録し、詳細な軌跡をオンにすると歩いた道も記録します。軌跡とよく行く場所はこのiPhoneにだけ保存されます。訪れた都市を調べるため、おおよその位置（約1km）をにゃ旅のサーバーに送り、旅行中の都市だけを旅の仲間と共有します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "旅行期间，喵旅会在后台记录你到过的城市；打开细轨迹后还会记录走过的街道。轨迹只存在这台 iPhone 上。为了识别所到的城市，会把大致位置（约 1 公里）发到喵旅服务器查询，只有这些城市会分享给同行成员。"
+            "value": "旅行期间（以及打开日常足迹后的每一天），喵旅会在后台记录你到过的城市；打开细轨迹后还会记录走过的街道。轨迹和常去地点只存在这台 iPhone 上。为了识别所到的城市，会把大致位置（约 1 公里）发到喵旅服务器查询，只有旅行中的城市会分享给同行成员。"
           }
         }
       }
@@ -159,6 +159,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行期间，App 打开时喵旅会记录你到过的城市和走过的路线。拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给当前 AI 服务进行识别。开启聊天定位或允许单次定位后，当前位置和附近地点也会发送给当前 AI 服务，用于回答附近地点的问题。"
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription": {
+      "comment": "Privacy - Motion Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. Motion data stays on this iPhone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅はモーションアクティビティで睡眠中など動いていない時間を判断し、足あとの記録を一時停止してバッテリーを節約します。モーションデータはこのiPhone上でのみ使われます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅用运动活动判断你何时静止（比如睡觉时），暂停足迹记录以省电。运动数据只在这台 iPhone 上使用。"
           }
         }
       }

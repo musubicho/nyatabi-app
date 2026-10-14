@@ -22,6 +22,17 @@ public final class FootprintStore: Sendable {
                 CREATE UNIQUE INDEX watchPoint_on_t ON trackPoint(t) WHERE source = 'watch';
                 """)
         }
+        migrator.registerMigration("everyday-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE place (id INTEGER PRIMARY KEY NOT NULL, kind TEXT NOT NULL, name TEXT, latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL,
+                                    radius DOUBLE NOT NULL, origin TEXT NOT NULL, state TEXT NOT NULL, createdAt DOUBLE NOT NULL);
+                CREATE TABLE stay (arrivedAt DOUBLE NOT NULL, departedAt DOUBLE NOT NULL, latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, accuracy DOUBLE NOT NULL);
+                CREATE UNIQUE INDEX stay_on_visit ON stay(arrivedAt, departedAt);
+                CREATE INDEX stay_on_departedAt ON stay(departedAt);
+                CREATE TABLE city (countryCode TEXT NOT NULL, city TEXT NOT NULL, firstAt DOUBLE NOT NULL, lastAt DOUBLE NOT NULL,
+                                   latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, PRIMARY KEY (countryCode, city));
+                """)
+        }
         try migrator.migrate(writer)
     }
 
@@ -101,7 +112,7 @@ public final class FootprintStore: Sendable {
     }
 
     public func clearAll() throws {
-        try writer.write { try $0.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession;") }
+        try writer.write { try $0.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession; DELETE FROM place; DELETE FROM stay; DELETE FROM city;") }
     }
 
     private static func sessions(_ db: Database, _ filter: String, _ arguments: StatementArguments) throws -> [ManualSession] {
