@@ -2,7 +2,7 @@ import LedgerDomain
 import SwiftUI
 
 struct HomeTripPrompt: View {
-    var onAsk: () -> Void
+    var onAsk: (() -> Void)?
     var onManual: () -> Void
 
     var body: some View {
@@ -32,7 +32,11 @@ struct HomeTripPrompt: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        Button("Tell Me Where", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-prompt-ask")
-        Button("Fill It In Myself", action: onManual).buttonStyle(.glass).tint(.primary).accessibilityIdentifier("home-prompt-manual")
+        if let onAsk {
+            Button("Tell Me Where", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-prompt-ask")
+            Button("Fill It In Myself", action: onManual).buttonStyle(.glass).tint(.primary).accessibilityIdentifier("home-prompt-manual")
+        } else {
+            Button("Fill It In Myself", action: onManual).buttonStyle(.glassProminent).accessibilityIdentifier("home-prompt-manual")
+        }
     }
 }

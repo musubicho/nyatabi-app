@@ -53,7 +53,7 @@ enum ExpenseForm {
             let currencies = Set(CurrencyPresets.common + inUse + [ledger.defaultCurrency, ledger.settlementCurrency, base.currency]).sorted()
             var controller: UIViewController?
             let rates = Dictionary(try store.writer.read { try LedgerStore.fetchRates($0, ledgerId: ledger.id) }.map { ($0.currency, $0.rate) }, uniquingKeysWith: { $1 })
-            let scan = editable == nil && draft == nil && save == nil
+            let scan = editable == nil && draft == nil && save == nil && AISource.isEnabled
                 ? ExpenseFormScan(ledger: ledger, draft: base, plans: plans, fill: sampleScan?.fill ?? ReceiptReader.fill) : nil
             let form = ExpenseFormHost(scan: scan, base: base) { base in
                 ExpenseFormView(participants: participants, currencies: Set(currencies + [base.currency]).sorted(), base: base, ledgerName: ledger.name,

@@ -88,15 +88,15 @@ final class LedgerViewController: UIViewController {
     var collectionView: UICollectionView!
     var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private(set) var isReadOnly = false
+    private var isMembershipReadOnly = false
+    private var showsAI = AISource.isEnabled
     let bottomBar = ChatComposerView()
+    let signInBar = AISignInBar()
     lazy var recentChats = RecentChatsView(mode: .ledger(ledger.id))
     private lazy var syncChrome = LedgerSyncChrome(controller: self, ledger: ledger, onReadOnly: { [weak self] readOnly in
         guard let self else { return }
         isReadOnly = readOnly
-        let membershipReadOnly = (try? AppServices.store.writer.read { try LedgerStore.isLedgerMembershipReadOnly($0, ledgerId: ledger.id) }) ?? true
-        bottomBar.isHidden = membershipReadOnly
-        bottomBar.showsAttachments = !readOnly
-        recentChats.isAvailable = !membershipReadOnly
+        isMembershipReadOnly = (try? AppServices.store.writer.read { try LedgerStore.isLedgerMembershipReadOnly($0, ledgerId: ledger.id) }) ?? true
         if let fresh = try? AppServices.store.writer.read({ try Ledger.fetchOne($0, key: ledger.id) }) { ledgerDidChange(to: fresh) }
         applyFilter(animated: false)
         setNeedsUpdateProperties()
@@ -153,12 +153,21 @@ final class LedgerViewController: UIViewController {
 
     override func updateProperties() {
         super.updateProperties()
-        guard bottomBar.superview === view else { return }
         let needsSignIn = AISource.needsSignIn
+        let composes = AISource.isEnabled && !needsSignIn && !isMembershipReadOnly
+        signInBar.isHidden = !needsSignIn || isMembershipReadOnly
+        recentChats.isAvailable = composes
+        view.setNeedsLayout()
+        if showsAI != AISource.isEnabled {
+            showsAI = AISource.isEnabled
+            applyFilter(animated: false)
+        }
+        guard bottomBar.superview === view else { return }
+        bottomBar.isHidden = !composes
         bottomBar.placeholder = ChatScope.ledger(ledger).placeholder
         bottomBar.showsAttachments = !isReadOnly
-        bottomBar.notice = needsSignIn ? AISource.signInNotice : ledger.archivedAt != nil ? String(localized: "Completed · Read-only analysis") : nil
-        bottomBar.noticeAction = needsSignIn ? String(localized: "Sign In") : nil
+        bottomBar.notice = ledger.archivedAt != nil ? String(localized: "Completed · Read-only analysis") : nil
+        bottomBar.noticeAction = nil
     }
 
     func ledgerDidChange(to fresh: Ledger) {
@@ -275,7 +284,8 @@ final class LedgerViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let top = recentChats.isHidden ? bottomBar.frame.minY : min(bottomBar.frame.minY, recentChats.frame.minY)
+        let bars: [UIView] = [bottomBar, signInBar, recentChats]
+        let top = bars.filter { $0.superview === view && !$0.isHidden }.map(\.frame.minY).min() ?? view.bounds.maxY - view.safeAreaInsets.bottom
         let inset = max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom) + 8
         if collectionView.contentInset.bottom != inset {
             collectionView.contentInset.bottom = inset

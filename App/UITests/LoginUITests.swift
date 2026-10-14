@@ -95,14 +95,8 @@ final class LoginUITests: XCTestCase {
             app.navigationBars["设置"].buttons.firstMatch.tap()
 
             let sentence = "冲绳 5 天，11 月初，和阿树、小林"
-            send(app, sentence, input: app.textViews.firstMatch)
-            XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 10), "no half-sheet postcard")
-            XCTAssertEqual(app.staticTexts["sign-in-pending-text"].label, sentence)
-            expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
-            sleep(1)
-            keep(app, "sheet-\(style)")
-
-            app.buttons["sign-in-manual"].tap()
+            app.buttons["home-add"].tap()
+            app.buttons["home-new-trip"].tap()
             let form = app.textViews["说说这趟旅行，帮你填…"]
             XCTAssertTrue(form.waitForExistence(timeout: 10), "先自己填 did not open the new trip form")
             send(app, sentence, input: form)

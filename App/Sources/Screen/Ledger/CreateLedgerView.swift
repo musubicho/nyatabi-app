@@ -49,20 +49,22 @@ struct CreateLedgerView: View {
             GeometryReader { geometry in
                 ledgerForm
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        FormAssistantPanel(assistant: assistant, title: String(localized: "Let Musubi fill it in"),
-                                           placeholder: isTrip ? String(localized: "Describe the trip and I'll fill it in…") : String(localized: "Describe the ledger and I'll fill it in…"),
-                                           available: geometry.size.height, text: $instruction,
-                                           send: { text in
-                                               addMember()
-                                               datesIgnored = false
-                                               assistant.send(text, current: currentInput, knowsMe: knowsMe)
-                                           },
-                                           onSignedIn: { assistant.resumeAfterSignIn(current: currentInput, knowsMe: knowsMe) }) {
-                            if datesIgnored && !assistant.isRunning {
-                                Text("Ledgers have no dates. To plan a trip, use New Trip.")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                    .accessibilityIdentifier("create-dates-ignored")
+                        if AISource.isEnabled {
+                            FormAssistantPanel(assistant: assistant, title: String(localized: "Let Musubi fill it in"),
+                                               placeholder: isTrip ? String(localized: "Describe the trip and I'll fill it in…") : String(localized: "Describe the ledger and I'll fill it in…"),
+                                               available: geometry.size.height, text: $instruction,
+                                               send: { text in
+                                                   addMember()
+                                                   datesIgnored = false
+                                                   assistant.send(text, current: currentInput, knowsMe: knowsMe)
+                                               },
+                                               onSignedIn: { assistant.resumeAfterSignIn(current: currentInput, knowsMe: knowsMe) }) {
+                                if datesIgnored && !assistant.isRunning {
+                                    Text("Ledgers have no dates. To plan a trip, use New Trip.")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityIdentifier("create-dates-ignored")
+                                }
                             }
                         }
                     }

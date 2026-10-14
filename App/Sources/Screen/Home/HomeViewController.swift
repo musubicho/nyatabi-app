@@ -14,7 +14,9 @@ final class HomeViewController: UICollectionViewController {
     let composer = ChatComposerView()
     let targetButton = UIButton(type: .system)
     let bottomBar = UIStackView()
+    let signInBar = AISignInBar()
     let recentChats = RecentChatsView(mode: .home)
+    private var showsAI = AISource.isEnabled
     private let profileButton = UIButton(type: .custom)
     private var brandTaps = 0
     private var lastBrandTap = Date.distantPast
@@ -191,7 +193,10 @@ final class HomeViewController: UICollectionViewController {
 
     override func updateProperties() {
         super.updateProperties()
-        updateSignInNotice()
+        updateAIEntry()
+        guard showsAI != AISource.isEnabled else { return }
+        showsAI = AISource.isEnabled
+        reload()
     }
 
     func create(_ kind: CreateLedgerView.Kind) {
@@ -445,7 +450,7 @@ extension HomeViewController {
             let hasArchived = rows.contains { $0.ledger.archivedAt != nil }
             cell.contentConfiguration = UIHostingConfiguration {
                 HomeEmptyView(mode: emptyMode, hasArchived: hasArchived,
-                              onAsk: { [weak self] in self?.askWhereTo() },
+                              onAsk: showsAI ? { [weak self] in self?.askWhereTo() } : nil,
                               onManual: { [weak self] in self?.create(.trip) },
                               onDaily: { [weak self] in self?.addDaily() },
                               onRetry: { [weak self] in self.map(FirstLaunch.restore) },
@@ -458,7 +463,7 @@ extension HomeViewController {
             return
         case .tripPrompt:
             cell.contentConfiguration = UIHostingConfiguration {
-                HomeTripPrompt(onAsk: { [weak self] in self?.askWhereTo() }, onManual: { [weak self] in self?.create(.trip) })
+                HomeTripPrompt(onAsk: showsAI ? { [weak self] in self?.askWhereTo() } : nil, onManual: { [weak self] in self?.create(.trip) })
             }.margins(.all, 0)
             cell.backgroundConfiguration = .clear()
             return

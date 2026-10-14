@@ -7,6 +7,12 @@ extension HomeViewController {
         bottomBar.axis = .vertical
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
         bottomBar.addArrangedSubview(composer)
+        bottomBar.addArrangedSubview(signInBar)
+        signInBar.onSignIn = { [weak self] in
+            self?.composer.focusInput(false)
+            self?.presentSignIn(style: .full)
+        }
+        signInBar.onTurnOff = { [weak self] in self?.confirmTurningOffAI() }
         recentChats.onOpen = { [weak self] recent in
             self?.composer.focusInput(false)
             guard let chat = try? ChatViewController(scope: recent.scope) else { return }
@@ -44,10 +50,7 @@ extension HomeViewController {
         collectionView.bottomEdgeEffect.isHidden = false
         collectionView.bottomEdgeEffect.style = .soft
         composer.onStop = nil
-        composer.onNoticeTap = { [weak self] in
-            self?.composer.focusInput(false)
-            self?.presentSignIn(style: .full)
-        }
+        composer.onNoticeTap = nil
         composer.onModelTap = nil
         composer.trailingAccessory = recentChats.accessory
         composer.onFocusChange = { [weak self] in self?.recentChats.composerFocused = $0 }
@@ -122,12 +125,14 @@ extension HomeViewController {
         })
     }
 
-    func updateSignInNotice() {
-        guard composer.superview === bottomBar else { return }
+    func updateAIEntry() {
         let needsSignIn = AISource.needsSignIn
-        composer.noticeFloats = true
-        composer.notice = needsSignIn ? AISource.signInNotice : nil
-        composer.noticeAction = needsSignIn ? String(localized: "Sign In") : nil
+        signInBar.isHidden = !needsSignIn
+        view.setNeedsLayout()
+        guard composer.superview === bottomBar else { return }
+        composer.isHidden = !AISource.isEnabled || needsSignIn
+        composer.notice = nil
+        composer.noticeAction = nil
     }
 
     func reclaimComposer() {

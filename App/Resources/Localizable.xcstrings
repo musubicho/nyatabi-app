@@ -2640,6 +2640,22 @@
         }
       }
     },
+    "AI Features": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 機能"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 功能"
+          }
+        }
+      }
+    },
     "AI Is Off": {
       "localizations": {
         "ja": {
@@ -2764,6 +2780,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI 暂不可用"
+          }
+        }
+      }
+    },
+    "AI is turned off. Turn it on in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 機能はオフです。設定でオンにできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 功能已关闭，可以在设置里重新打开。"
           }
         }
       }
@@ -8717,6 +8749,22 @@
         }
       }
     },
+    "Create a trip to record and split spending along the way.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅を作って、道中の出費を記録して割り勘しましょう。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建一趟旅行，路上的花销随手记、一起分账。"
+          }
+        }
+      }
+    },
     "Created": {
       "localizations": {
         "ja": {
@@ -10025,6 +10073,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不改「%@」"
+          }
+        }
+      }
+    },
+    "Don't need AI? **Turn Off AI**": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI は使わない？**AI 機能をオフ**"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用 AI？**关闭 AI 功能**"
           }
         }
       }
@@ -22354,6 +22418,22 @@
         }
       }
     },
+    "Recording with AI, receipt reading and chat are hidden. Manual entry isn't affected. You can turn AI back on in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI での記録、レシート読み取り、チャットの入口が非表示になります。手動の記録はそのまま使えます。設定でいつでもオンに戻せます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 AI 记账、识别小票和聊天的入口会隐藏，手动记账不受影响。之后可以在设置里重新打开。"
+          }
+        }
+      }
+    },
     "Records automatically from %@": {
       "localizations": {
         "ja": {
@@ -27216,6 +27296,22 @@
         }
       }
     },
+    "Tap Add Expense to record one.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「支出を記録」から追加できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点「记一笔」添加一笔。"
+          }
+        }
+      }
+    },
     "Tap the days to leave out of the file.": {
       "localizations": {
         "ja": {
@@ -29544,6 +29640,38 @@
         }
       }
     },
+    "Turn Off AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 機能をオフ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭 AI 功能"
+          }
+        }
+      }
+    },
+    "Turn Off AI?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 機能をオフにしますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭 AI 功能？"
+          }
+        }
+      }
+    },
     "Turn Off Cloud Sync?": {
       "localizations": {
         "ja": {
@@ -29604,6 +29732,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭后会重置 AI 来源、服务器和登录页背景，删除本地的用量记录和请求 prompt，并隐藏此页面。在首页连点标志 5 次可重新打开。"
+          }
+        }
+      }
+    },
+    "Turning this off hides recording with AI, receipt reading and chat. Manual entry isn't affected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると、AI での記録、レシート読み取り、チャットが非表示になります。手動の記録には影響しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭后隐藏用 AI 记账、识别小票和聊天的入口，手动记账不受影响。"
           }
         }
       }

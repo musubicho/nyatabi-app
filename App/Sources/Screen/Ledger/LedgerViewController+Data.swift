@@ -82,7 +82,8 @@ extension LedgerViewController {
                 VStack(spacing: Spacing.s) {
                     Image(.mascot).resizable().scaledToFit().frame(width: 112, height: 112).accessibilityHidden(true)
                     Text(allRows.isEmpty ? "No expenses yet" : "No expenses this month").font(.system(.title3, design: .rounded, weight: .bold))
-                    Text("Say an expense below or snap a receipt, and I'll record it.").font(.subheadline).foregroundStyle(.secondary)
+                    Text(AISource.isEnabled ? "Say an expense below or snap a receipt, and I'll record it." : "Tap Add Expense to record one.")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)

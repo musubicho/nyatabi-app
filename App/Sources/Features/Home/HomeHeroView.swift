@@ -162,13 +162,14 @@ final class HomeHeroView: UIView, UIContentView {
         midSpacer.isHidden = split
         endSpacer.isHidden = !split
         write.isHidden = !writes
-        scan.isHidden = !writes
+        scan.isHidden = !writes || !AISource.isEnabled
         tools.isHidden = !writes
         primary.isHidden = primaryTitle == nil
         primary.accessibilityIdentifier = primary.isHidden ? nil : primaryID
         actions.isHidden = faces.isHidden && write.isHidden && primary.isHidden
-        Self.style(write, title: String(localized: "Add Expense"), kind: .glass)
-        Self.style(scan, title: String(localized: "Scan Receipt"), kind: mode == .ledger || mode == .live ? .prominent : .glass, image: Self.receipt)
+        let leadsWithScan = mode == .ledger || mode == .live
+        Self.style(write, title: String(localized: "Add Expense"), kind: leadsWithScan && !AISource.isEnabled ? .prominent : .glass)
+        Self.style(scan, title: String(localized: "Scan Receipt"), kind: leadsWithScan ? .prominent : .glass, image: Self.receipt)
         Self.style(primary, title: primaryTitle ?? "", kind: .prominent)
     }
 
@@ -200,7 +201,8 @@ final class HomeHeroView: UIView, UIContentView {
                 return "\(name) \(fraction.formatted(.percent.precision(.fractionLength(0))))"
             }.joined(separator: " · ")
         } else {
-            hint.text = String(localized: "Say an expense below, like “lunch 35”, or snap a receipt.")
+            hint.text = AISource.isEnabled ? String(localized: "Say an expense below, like “lunch 35”, or snap a receipt.")
+                : String(localized: "Tap Add Expense to record one.")
         }
         todayRows.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for item in row.todayItems {

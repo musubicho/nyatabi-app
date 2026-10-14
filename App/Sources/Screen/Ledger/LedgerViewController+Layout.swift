@@ -80,6 +80,19 @@ extension LedgerViewController {
         }
     }
 
+    private func configureSignInBar() {
+        guard signInBar.superview !== view else { return }
+        signInBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(signInBar)
+        NSLayoutConstraint.activate([
+            signInBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            signInBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            signInBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+        ])
+        signInBar.onSignIn = { [weak self] in self?.presentSignIn(style: .full) }
+        signInBar.onTurnOff = { [weak self] in self?.confirmTurningOffAI() }
+    }
+
     func configureBottomBar() {
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
         if recentChats.superview !== view {
@@ -105,6 +118,7 @@ extension LedgerViewController {
                 recentChats.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
             ])
         }
+        configureSignInBar()
         recentChats.composerFocused = false
         recentChats.composerEmpty = bottomBar.text.isEmpty && bottomBar.attachments.isEmpty
         bottomBar.onFocusChange = { [weak self] in self?.recentChats.composerFocused = $0 }
@@ -116,10 +130,7 @@ extension LedgerViewController {
         bottomBar.isEnabled = true
         bottomBar.isStreaming = false
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
-        bottomBar.onNoticeTap = { [weak self] in
-            self?.bottomBar.focusInput(false)
-            self?.presentSignIn(style: .full)
-        }
+        bottomBar.onNoticeTap = nil
         bottomBar.attachmentLabel = String(localized: "Add Receipt")
         bottomBar.attachmentActions = { [weak self] in
             guard let self else { return [] }

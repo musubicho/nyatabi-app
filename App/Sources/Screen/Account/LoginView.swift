@@ -16,6 +16,7 @@ struct LoginView: View {
     @State private var shown: Set<LoginStage> = []
     @State private var hop = 0
     @State private var cardHeight: CGFloat = 380
+    @State private var confirmsTurnOff = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(style: Style, context: Context = .compose(nil), compact: Bool = false, onManual: (() -> Void)?, onSignedIn: @escaping () -> Void) {
@@ -66,6 +67,15 @@ struct LoginView: View {
                 .padding(Spacing.l)
         }
         .task { await play() }
+        .alert("Turn Off AI?", isPresented: $confirmsTurnOff) {
+            Button("Cancel", role: .cancel) {}
+            Button("Turn Off", role: .destructive) {
+                AIPreference.shared.isEnabled = false
+                (onManual ?? onSignedIn)()
+            }
+        } message: {
+            Text("Recording with AI, receipt reading and chat are hidden. Manual entry isn't affected. You can turn AI back on in Settings.")
+        }
     }
 
     private func play() async {
@@ -100,6 +110,12 @@ struct LoginView: View {
                 Text("You can record expenses without signing in; ledgers stay on this iPhone only.")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
+                if AISource.needsSignIn {
+                    Button("Don't need AI? **Turn Off AI**") { confirmsTurnOff = true }
+                        .font(.caption).foregroundStyle(.secondary)
+                        .frame(minHeight: 32)
+                        .accessibilityIdentifier("login-turn-off-ai")
+                }
             }
         }
         .padding(.horizontal, Spacing.xl)

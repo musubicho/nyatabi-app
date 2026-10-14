@@ -5,7 +5,7 @@ struct HomeEmptyView: View {
 
     var mode: Mode = .start
     var hasArchived = false
-    var onAsk: () -> Void = {}
+    var onAsk: (() -> Void)?
     var onManual: () -> Void
     var onDaily: () -> Void = {}
     var onRetry: () -> Void = {}
@@ -17,9 +17,10 @@ struct HomeEmptyView: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     Image(.mascot).resizable().scaledToFit().frame(width: 96, height: 96).accessibilityHidden(true)
-                    Text(hasArchived ? "Where to next?" : "Your first trip starts with a sentence").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text(hasArchived || onAsk == nil ? "Where to next?" : "Your first trip starts with a sentence").font(.system(.title2, design: .rounded, weight: .bold))
                         .accessibilityIdentifier("home-empty-title")
-                    Text(hasArchived ? "Tell me where, how many days, and with whom, and I'll plan each day."
+                    Text(onAsk == nil ? "Create a trip to record and split spending along the way."
+                         : hasArchived ? "Tell me where, how many days, and with whom, and I'll plan each day."
                          : "Tell me where, how many days, and with whom, and I'll plan each day. Snap receipts on the way and the money is recorded and split.")
                         .foregroundStyle(.secondary).lineSpacing(5)
                     ViewThatFits(in: .horizontal) {
@@ -54,8 +55,12 @@ struct HomeEmptyView: View {
     }
 
     @ViewBuilder private var startButtons: some View {
-        Button("Tell Me Where", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-empty-ask")
-        Button("Fill It In Myself", action: onManual).buttonStyle(.glass).accessibilityIdentifier("home-empty-manual")
+        if let onAsk {
+            Button("Tell Me Where", action: onAsk).buttonStyle(.glassProminent).accessibilityIdentifier("home-empty-ask")
+            Button("Fill It In Myself", action: onManual).buttonStyle(.glass).accessibilityIdentifier("home-empty-manual")
+        } else {
+            Button("Fill It In Myself", action: onManual).buttonStyle(.glassProminent).accessibilityIdentifier("home-empty-manual")
+        }
     }
 
     @ViewBuilder private var dailyPrompt: some View {

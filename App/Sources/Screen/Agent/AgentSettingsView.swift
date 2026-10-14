@@ -22,12 +22,21 @@ struct AgentSettingsView: View {
     @State private var purchase: PaywallPage?
     @State private var managesSubscription = false
     @State private var storageBytes: Int64?
+    @State private var ai = AIPreference.shared
     @AppStorage(DeveloperMode.enabledKey) private var developerMode = DeveloperMode.isEnabled
     @AppStorage(TripView.defaultKey) private var tripView = ""
 
     var body: some View {
         Form {
             ProfileCard(profile: profile, onOpen: onOpenProfile, onLogin: onLogin)
+            Section {
+                TileRow(String(localized: "AI Features"), symbol: "sparkles", color: .accentColor) {
+                    Toggle(String(localized: "AI Features"), isOn: $ai.isEnabled).labelsHidden().accessibilityIdentifier("ai-enabled")
+                }
+            } footer: {
+                Text("Turning this off hides recording with AI, receipt reading and chat. Manual entry isn't affected.")
+            }
+            .listRowBackground(Color.cardBackground)
             if AISource.current != .local {
                 AIAssistantSection(onLogin: onLogin, onShowMemory: onOpenMemory, onShowUsage: onOpenUsage, purchase: $purchase, managesSubscription: $managesSubscription)
             } else {

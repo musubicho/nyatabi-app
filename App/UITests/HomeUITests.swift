@@ -17,7 +17,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(month.label.hasPrefix("本月消费"), "the hero total is \(month.label)")
         let before = month.label
         XCTAssertTrue(app.staticTexts["在下面说一笔，比如「午饭 35」，或者拍张小票。"].exists, "no hint on an empty month")
-        XCTAssertTrue(app.textViews["记一笔，比如「午饭 35」"].exists, "the input placeholder is not the ledger one")
+        XCTAssertTrue(app.buttons["composer-notice"].exists, "the signed-out home has no sign-in bar")
         XCTAssertTrue(app.staticTexts["要出门？"].exists, "no 要出门？ row under the ledger hero")
         keep(app, "hero-ledger-empty")
 

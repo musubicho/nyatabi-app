@@ -3,6 +3,7 @@ import Foundation
 import UIKit
 import LedgerDomain
 import LedgerSync
+import Observation
 
 enum AISource: String, CaseIterable, Identifiable {
     case cloud, local, lobehub
@@ -37,7 +38,9 @@ enum AISource: String, CaseIterable, Identifiable {
 
     @MainActor static var isCloud: Bool { current == .cloud }
 
-    @MainActor static var needsSignIn: Bool { current != .local && !DeveloperMode.isSandbox && !AccountModel.shared.isSignedIn }
+    @MainActor static var isEnabled: Bool { AIPreference.shared.isEnabled }
+
+    @MainActor static var needsSignIn: Bool { isEnabled && current != .local && !DeveloperMode.isSandbox && !AccountModel.shared.isSignedIn }
 
     static var signInNotice: String { String(localized: "Sign in to use AI · free points once") }
 
@@ -49,6 +52,7 @@ enum AISource: String, CaseIterable, Identifiable {
         #if DEBUG
         if PromoScene.launched != nil { return nil }
         #endif
+        guard isEnabled else { return String(localized: "AI is turned off. Turn it on in Settings.") }
         return switch current {
         case .cloud: AccountModel.shared.isSignedIn ? nil : signInNotice
         case .local: AgentSettings.load().isConfigured ? nil : String(localized: "Local AI isn't set up. Tap to set it up.")
@@ -60,6 +64,16 @@ enum AISource: String, CaseIterable, Identifiable {
         if current == .local { return LocalAISettingsViewController() }
         return AgentSettingsViewController()
     }
+}
+
+@MainActor @Observable
+final class AIPreference {
+    static let shared = AIPreference()
+    private static let key = "ai.enabled"
+
+    var isEnabled: Bool { didSet { UserDefaults.standard.set(isEnabled, forKey: Self.key) } }
+
+    private init() { isEnabled = UserDefaults.standard.object(forKey: Self.key) as? Bool ?? true }
 }
 
 extension UIAlertController {
