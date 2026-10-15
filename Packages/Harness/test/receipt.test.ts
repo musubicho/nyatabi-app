@@ -3,7 +3,8 @@ import { test } from 'node:test';
 
 import type { ModelConfig } from '../src/configuration.ts';
 import type { LedgerReader } from '../src/ports.ts';
-import { assistLedgerForm, formToolDefinitions, type HarnessHost } from '../src/turn.ts';
+import { formToolDefinitions } from '../src/scenes/index.ts';
+import { assistLedgerForm, type HarnessHost } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 
 const model: ModelConfig = {

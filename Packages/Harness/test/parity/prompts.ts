@@ -1,9 +1,9 @@
 import { hasWebSearch } from '../../src/agent/modelsRuntime.ts';
 import { configurationKey } from '../../src/configuration.ts';
-import { chatSystemPrompt } from '../../src/prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from '../../src/prompts/compaction.ts';
-import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../../src/prompts/ledgerForm.ts';
-import { ledgerSchema, toolDefinitions } from '../../src/tools/definitions/index.ts';
+import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../../src/scenes/form/ledger.ts';
+import { chatSystemPrompt, toolDefinitions } from '../../src/scenes/index.ts';
+import { ledgerSchema } from '../../src/tools/support/ledgerSchema.ts';
 import { type Fixture, Mismatch } from './support.ts';
 
 export function checkPrompts(fixture: Fixture): string[] {

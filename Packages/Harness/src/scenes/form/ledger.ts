@@ -1,6 +1,9 @@
-import { foundationJSON } from '../foundation.ts';
+import { foundationJSON } from '../../foundation.ts';
+import { formInput } from '../../prompts/formBase.ts';
+import { decodeLedgerProposal, ledgerSchema } from '../../tools/support/ledgerSchema.ts';
+import type { FormScene, FormTool } from '../types.ts';
 
-export const ledgerFormTool = {
+export const ledgerFormTool: FormTool = {
   name: "fill_ledger_form",
   label: "填写账本表单",
   description: 'Fill every field of the current ledger draft, keeping what the user already entered. Does not save the ledger.',
@@ -28,10 +31,6 @@ export interface LedgerFormDraft {
   cover?: string | null;
 }
 
-export function formInput(json: string, text: string): string {
-  return `<form note="Source of truth; the user may have edited it by hand.">\n${json}\n</form>\n\n${text}`;
-}
-
 export function ledgerFormInput(draft: LedgerFormDraft, text: string): string {
   const ordered = {
     name: draft.name, note: draft.note, members: draft.members, currency: draft.currency, settlementCurrency: draft.settlementCurrency,
@@ -39,3 +38,14 @@ export function ledgerFormInput(draft: LedgerFormDraft, text: string): string {
   };
   return formInput(foundationJSON(ordered, { sortedKeys: false }), text);
 }
+
+export const ledgerFormScene: FormScene = {
+  kind: 'ledger',
+  tool: ledgerFormTool,
+  usage: 'ledgerForm',
+  event: 'ledger_draft',
+  schema: () => ledgerSchema,
+  prepare: async request => ({
+    trip: false, decode: decodeLedgerProposal, prompt: ledgerFormPrompt(request.knowsMe), input: ledgerFormInput(request.form as LedgerFormDraft, request.text),
+  }),
+};

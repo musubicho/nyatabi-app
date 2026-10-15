@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { LedgerReader, Row } from '../src/ports.ts';
-import { toolDefinitions } from '../src/tools/definitions/index.ts';
+import { toolDefinitions } from '../src/scenes/index.ts';
 import { validateTool } from './support/validateTool.ts';
 
 const ledger: Row = {
@@ -88,7 +88,7 @@ const change = (args: unknown) => validateTool('propose_plan_changes', args, { r
 test('trip chats offer propose_plan_changes and no longer say plans cannot change', async () => {
   assert.ok(toolDefinitions('trip').some(tool => tool.name === 'propose_plan_changes'));
   assert.ok(!toolDefinitions('ledger').some(tool => tool.name === 'propose_plan_changes'));
-  const { chatSystemPrompt } = await import('../src/prompts/chat.ts');
+  const { chatSystemPrompt } = await import('../src/scenes/index.ts');
   assert.doesNotMatch(chatSystemPrompt('trip'), /cannot be changed/);
   assert.match(chatSystemPrompt('trip'), /<tool name="propose_plan_changes">/);
 });

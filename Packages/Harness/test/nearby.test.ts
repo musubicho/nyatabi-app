@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { UserLocation } from '../src/context/location.ts';
 import { nearbyBackend, type NearbyRequest } from '../src/tools/nearby.ts';
-import { toolDefinitions } from '../src/tools/definitions/index.ts';
+import { toolDefinitions } from '../src/scenes/index.ts';
 import { runTurn, type HarnessHost } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 

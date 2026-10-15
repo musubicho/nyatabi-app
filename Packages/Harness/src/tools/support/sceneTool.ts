@@ -45,3 +45,6 @@ export interface SceneTool {
   validate?: (args: unknown, context: ToolContext) => Promise<void> | void;
   card?: (args: unknown, context: CardContext) => Promise<ToolOutcome>;
 }
+
+export const offeredTools = (tools: readonly SceneTool[], { readOnly, cloudEnabled }: { readOnly: boolean; cloudEnabled: boolean }) =>
+  tools.filter(tool => (!readOnly || tool.readOnly) && (cloudEnabled || tool.definition.execution !== 'server'));

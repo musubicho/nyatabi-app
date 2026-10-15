@@ -1,4 +1,4 @@
-import { askJev, type JevCall, JEV_LIMITS } from '../jev.ts';
+import { askJev, type JevCall, JEV_LIMITS } from '../../jev.ts';
 
 export type ShareIntent = 'place' | 'booking' | 'expense' | 'other';
 

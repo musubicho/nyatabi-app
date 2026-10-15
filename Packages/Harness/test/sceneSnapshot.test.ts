@@ -5,10 +5,11 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { chatToolDefinitions, formToolDefinitions } from '../src/index.ts';
-import { chatSystemPrompt } from '../src/prompts/chat.ts';
-import { ledgerFormPrompt } from '../src/prompts/ledgerForm.ts';
-import { planFormPrompt } from '../src/prompts/planForm.ts';
-import { expenseFormPrompt, receiptPrompt } from '../src/prompts/receipt.ts';
+import { expenseFormPrompt } from '../src/scenes/form/expense.ts';
+import { ledgerFormPrompt } from '../src/scenes/form/ledger.ts';
+import { planFormPrompt } from '../src/scenes/form/plan.ts';
+import { chatSystemPrompt } from '../src/scenes/index.ts';
+import { receiptPrompt } from '../src/scenes/receipt/scene.ts';
 
 const fixturePath = fileURLToPath(new URL('./fixtures/scene-snapshot.json', import.meta.url));
 const chatKinds = ['trip', 'ledger', 'home'] as const;

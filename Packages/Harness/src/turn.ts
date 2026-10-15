@@ -16,20 +16,13 @@ import { aboutUser, type MemoryUse, memoryUsage, type MemoryView } from './memor
 import { type JevCall, type JevConfig, JevError, JEV_LIMITS } from './jev.ts';
 import { classify, type JevMessage, type Routing } from './memory/jev.ts';
 import { operatorInput, parseOps, relatedMemories } from './memory/operator.ts';
-import { receiptContext } from './ledger/context.ts';
 import type { Env, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
-import { chatSystemPrompt } from './prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from './prompts/compaction.ts';
-import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from './prompts/ledgerForm.ts';
-import { expenseFormPrompt, expenseFormTool, receiptInput, receiptPrompt, receiptSchema, receiptTool } from './prompts/receipt.ts';
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
-import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
-import { cardTools, ledgerSchema, planSchema, sharedTools, type ToolDefinition, toolDefinitions } from './tools/definitions/index.ts';
+import { chatScene, type FormKind, formScene, formToolDefinitions, type LedgerFormDraft, type PlanFormDraft, type PlanTrip, type UsageKind } from './scenes/index.ts';
 import type { NearbyRequest } from './tools/nearby.ts';
-import { type ToolContext, ToolRejection, type TurnState } from './tools/support/sceneTool.ts';
-import { decodeLedgerProposal } from './scenes/home/tools/proposeLedger.ts';
-import { decodePlanDraft } from './scenes/form/plan.ts';
-import { decodeReceiptExpense } from './tools/proposeExpense.ts';
+import { type SceneTool, type ToolContext, ToolRejection, type TurnState } from './tools/support/sceneTool.ts';
+import type { ToolDefinition } from './tools/support/types.ts';
 import { validateCard } from './tools/support/card.ts';
 
 export interface HarnessHost {
@@ -52,7 +45,7 @@ export interface HarnessHost {
   searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
 }
 
-export type UsageKind = 'turn' | 'memory' | 'jev' | 'compaction' | 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm';
+export type { FormKind, UsageKind } from './scenes/index.ts';
 
 type RequestUsage = { input: number; cacheRead: number; cacheWrite: number };
 
@@ -206,23 +199,24 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const { runId, conversationId, scope, env } = request;
   const context = { reader, env, conversationId };
   const turn: TurnState = { nearbySearched: false };
+  let sceneTools: SceneTool[] = [];
   let tools: ToolDefinition[] = [];
   const resolve = async (name: string, args: unknown, toolCallId: string, messageId: string) => {
-    const tool = tools.find(tool => tool.name === name);
-    if (!tool) return { error: 'This tool is not available in the current chat.' };
+    const sceneTool = sceneTools.find(candidate => candidate.definition.name === name);
+    if (!sceneTool) return { error: 'This tool is not available in the current chat.' };
+    const tool = sceneTool.definition;
     try { validateToolArguments({ ...tool, parameters: tool.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name, arguments: args as JsonObject }); }
     catch (error) { return { error: error instanceof Error ? error.message : 'Invalid tool arguments.' }; }
-    const sceneTool = [...sharedTools, ...cardTools].find(candidate => candidate.definition.name === name);
     const toolContext: ToolContext = { ...context, runId, ledgerId: scope.kind === 'ledger' ? scope.ledgerId : null, signal: controller.signal, sha256: host.sha256,
       toolCallId, location: request.location, host, turn };
-    try { await sceneTool?.validate?.(args, toolContext); } catch (error) {
+    try { await sceneTool.validate?.(args, toolContext); } catch (error) {
       if (error instanceof ToolRejection) return { error: error.message };
       throw error;
     }
     if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) {
       throw new ExecutionLocationRequired({ location: tool.execution, runId, messageId, toolCallId, toolName: name });
     }
-    return sceneTool?.run ? sceneTool.run(args, toolContext) : validateCard(sceneTool, args, context);
+    return sceneTool.run ? sceneTool.run(args, toolContext) : validateCard(sceneTool, args, context);
   };
   const result = (async (): Promise<RunResult> => {
     try {
@@ -231,8 +225,11 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       const conversation = kind === 'home' ? null : await reader.conversation(conversationId);
       const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
       const readOnly = ledger?.archivedAt != null;
-      const systemPrompt = chatSystemPrompt(kind, hasWebSearch(request.model), reference, readOnly, host.cloudEnabled ?? false);
-      tools = toolDefinitions(kind, reference, readOnly, host.cloudEnabled ?? false);
+      const { scene, trip } = chatScene(kind);
+      const options = { trip, webSearch: hasWebSearch(request.model), reference, readOnly, cloudEnabled: host.cloudEnabled ?? false };
+      const systemPrompt = scene.prompt(options);
+      sceneTools = scene.tools(options);
+      tools = sceneTools.map(tool => tool.definition);
       if (request.recover) {
         for (const pending of await store.pendingCalls(conversationId)) {
           const saved = pending.committedResultJSON ? JSON.parse(pending.committedResultJSON) : null;
@@ -363,8 +360,6 @@ function withUserContext(history: StoredMessage[], current: string, now: number)
   return [...history, { id: `user_context:${now}`, message: { role: 'user', content: [{ type: 'text', text: value }], timestamp: now } } as StoredMessage];
 }
 
-export type FormKind = 'ledger' | 'plan' | 'receipt' | 'expense';
-
 export interface LedgerFormRequest extends Credentials {
   kind?: FormKind;
   conversationId: string;
@@ -377,49 +372,17 @@ export interface LedgerFormRequest extends Credentials {
   images?: { mimeType: string; data: string }[];
 }
 
-const FORMS = {
-  ledger: { tool: ledgerFormTool, usage: 'ledgerForm', event: 'ledger_draft' },
-  plan: { tool: planFormTool, usage: 'planForm', event: 'plan_draft' },
-  receipt: { tool: receiptTool, usage: 'receipt', event: 'receipt_draft' },
-  expense: { tool: expenseFormTool, usage: 'expenseForm', event: 'expense_draft' },
-} as const;
-
-export function formToolDefinitions(kind: FormKind, trip = false) {
-  const schema = kind === 'plan' ? planSchema : kind === 'ledger' ? ledgerSchema : receiptSchema(trip);
-  const { tool } = FORMS[kind];
-  return [{ name: tool.name, description: tool.description, parameters: schema as Record<string, unknown> }];
-}
-
-async function formRun(host: HarnessHost, request: LedgerFormRequest) {
-  const kind = request.kind ?? 'ledger';
-  if (kind === 'plan') {
-    return { trip: false, decode: decodePlanDraft, prompt: planFormPrompt(request.trip), input: planFormInput(request.form as PlanFormDraft, request.text) };
-  }
-  if (kind === 'ledger') {
-    return { trip: false, decode: decodeLedgerProposal, prompt: ledgerFormPrompt(request.knowsMe), input: ledgerFormInput(request.form as LedgerFormDraft, request.text) };
-  }
-  const ledgerId = request.ledgerId ?? '';
-  const context = await receiptContext(host.reader, request.env, ledgerId);
-  const validation = { reader: host.reader, env: request.env, conversationId: request.conversationId };
-  return {
-    trip: context.trip,
-    decode: (args: unknown) => decodeReceiptExpense(args, ledgerId, validation),
-    prompt: kind === 'receipt' ? receiptPrompt(context.trip) : expenseFormPrompt(context.trip),
-    input: receiptInput(context.text, kind === 'expense' ? request.form as Record<string, unknown> : null, request.text),
-  };
-}
-
 export function assistLedgerForm(host: HarnessHost, request: LedgerFormRequest): Running<{ result: RunResult; history: StoredMessage[] }> {
   const { env } = request;
   const kind = request.kind ?? 'ledger';
-  const form = FORMS[kind];
+  const form = formScene(kind);
   const usage = usageReporter(host, form.usage, null);
   const runId = newEntityId(env.now);
   const images = (request.images ?? []).map(image => ({ type: 'image' as const, mimeType: image.mimeType, data: image.data }));
   let abort = () => { abort = () => {}; aborted = true; };
   let aborted = false;
   const result = (async () => {
-    const run = await formRun(host, request);
+    const run = await form.prepare(request, { reader: host.reader });
     const session = createAgentSession({
       conversationId: request.conversationId,
       systemPrompt: run.prompt,

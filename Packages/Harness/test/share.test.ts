@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { JevCall } from '../src/jev.ts';
-import { routeShare, type SharePage } from '../src/share/jev.ts';
+import { routeShare, type SharePage } from '../src/scenes/share/router.ts';
 
 function jevFetch(answer: { choice?: string; confidence?: number }, log: Record<string, any>[] = []): typeof fetch {
   return (async (_url: string, init?: RequestInit) => {

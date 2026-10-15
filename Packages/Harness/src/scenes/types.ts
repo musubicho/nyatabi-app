@@ -1,0 +1,65 @@
+import type { Env, LedgerReader } from '../ports.ts';
+import type { SceneTool } from '../tools/support/sceneTool.ts';
+
+export type ChatKind = 'trip' | 'ledger' | 'home';
+
+export type FormKind = 'ledger' | 'plan' | 'receipt' | 'expense';
+
+export type UsageKind = 'turn' | 'memory' | 'jev' | 'compaction' | 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm';
+
+export interface ChatOptions {
+  trip: boolean;
+  webSearch: boolean;
+  reference: boolean;
+  readOnly: boolean;
+  cloudEnabled: boolean;
+}
+
+export interface ChatScene {
+  kind: 'ledger' | 'home';
+  prompt(options: ChatOptions): string;
+  tools(options: ChatOptions): SceneTool[];
+}
+
+export interface FormTool {
+  name: string;
+  label: string;
+  description: string;
+  resultText: string;
+}
+
+export interface PlanTrip {
+  startsOn?: string | null;
+  endsOn?: string | null;
+  timeZone?: string | null;
+}
+
+export interface FormRequest {
+  conversationId: string;
+  env: Env;
+  knowsMe: boolean;
+  form: unknown;
+  text: string;
+  trip?: PlanTrip;
+  ledgerId?: string;
+}
+
+export interface FormContext {
+  reader: LedgerReader;
+}
+
+export interface FormRun {
+  trip: boolean;
+  decode(args: unknown): unknown;
+  prompt: string;
+  input: string;
+}
+
+export interface FormScene {
+  kind: FormKind;
+  tool: FormTool;
+  usage: Extract<UsageKind, 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm'>;
+  event: 'ledger_draft' | 'plan_draft' | 'receipt_draft' | 'expense_draft';
+  schema(trip: boolean): Record<string, unknown>;
+  prepare(request: FormRequest, context: FormContext): Promise<FormRun>;
+}

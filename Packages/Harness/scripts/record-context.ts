@@ -4,10 +4,10 @@ import { prepareContext } from '../src/context/pipeline.ts';
 import { userContext } from '../src/context/tags.ts';
 import type { SealRequest } from '../src/ports.ts';
 import { hasWebSearch } from '../src/agent/modelsRuntime.ts';
-import { chatSystemPrompt } from '../src/prompts/chat.ts';
 import { compactionInstruction, compactionLimits } from '../src/prompts/compaction.ts';
-import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../src/prompts/ledgerForm.ts';
-import { ledgerSchema, toolDefinitions } from '../src/tools/definitions/index.ts';
+import { ledgerFormInput, ledgerFormPrompt, ledgerFormTool } from '../src/scenes/form/ledger.ts';
+import { chatSystemPrompt, toolDefinitions } from '../src/scenes/index.ts';
+import { ledgerSchema } from '../src/tools/support/ledgerSchema.ts';
 import { replayReader, replayStore } from '../test/parity/replay.ts';
 import { parseKeepingNumbers, swiftJSON } from './swift-json.ts';
 

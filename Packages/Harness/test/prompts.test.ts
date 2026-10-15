@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { chatSystemPrompt } from '../src/prompts/chat.ts';
+import { chatSystemPrompt } from '../src/scenes/index.ts';
 import { userContext } from '../src/context/tags.ts';
 import { checkPrompts } from './parity/prompts.ts';
 import { fixture, nodeLocales } from './fixtures.ts';

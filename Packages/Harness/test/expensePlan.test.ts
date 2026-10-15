@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
 import type { Contribution, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
-import { chatSystemPrompt } from '../src/prompts/chat.ts';
-import { expenseSchema, toolDefinitions } from '../src/tools/definitions/index.ts';
+import { chatSystemPrompt, toolDefinitions } from '../src/scenes/index.ts';
+import { expenseSchema } from '../src/tools/proposeExpense.ts';
 import { validateTool } from './support/validateTool.ts';
 
 const ledger: Row = {
