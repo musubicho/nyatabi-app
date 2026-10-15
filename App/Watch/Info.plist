@@ -18,12 +18,21 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nyatabiwatch</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Record trip footprints in the background while this experiment is enabled on your iPhone. Locations transfer to your iPhone.</string>
+	<string>Keep recording your route in the background after you start on Apple Watch. Records sync to iPhone when available.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Record trip footprints on Apple Watch when your iPhone is in the background. Locations transfer to your iPhone.</string>
+	<string>Record routes and check-ins on Apple Watch, even without iPhone nearby. Records sync when connected.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

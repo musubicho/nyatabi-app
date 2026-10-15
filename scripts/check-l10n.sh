@@ -5,11 +5,10 @@ cd "$ROOT"
 
 if [ "$1" = "--sync" ]; then
   BUILD="${DERIVED_DATA:-$ROOT/DerivedData}/Build/Intermediates.noindex"
-  debug=DebugViewController.stringsdata
   sync() {
     catalog=$1
     shift
-    files=$(for target in "$@"; do find "$BUILD/$target" -name '*.stringsdata' ! -name 'ExtractedAppShortcutsMetadata.stringsdata' 2>/dev/null; done | grep -v -F "$debug")
+    files=$(python3 scripts/current-stringsdata.py "$BUILD" "$@")
     [ -n "$files" ] || { echo "no .stringsdata for $catalog; build first" >&2; exit 1; }
     set -- "$catalog" $(printf -- '--stringsdata %s ' $files)
     xcrun xcstringstool sync "$@"
@@ -19,7 +18,7 @@ if [ "$1" = "--sync" ]; then
   sync App/Clip/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiClip.build
   sync App/LocationPush/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiLocationPush.build
   sync App/Widget/Resources/Localizable.xcstrings Nyatabi.build/Debug-iphonesimulator/NyatabiWidget.build
-  sync App/Watch/Resources/Localizable.xcstrings Nyatabi.build/Debug-watchsimulator/NyatabiWatch.build
+  sync App/Watch/Resources/Localizable.xcstrings Nyatabi.build/Debug-watchsimulator/NyatabiWatch.build Nyatabi.build/Debug-watchsimulator/NyatabiWatchWidget.build
   for target in LedgerDomain LedgerPersistence LedgerSync LedgerAgent; do
     sync "Packages/LedgerKit/Sources/$target/Resources/Localizable.xcstrings" "LedgerKit.build/Debug-iphonesimulator/$target-t.build"
   done

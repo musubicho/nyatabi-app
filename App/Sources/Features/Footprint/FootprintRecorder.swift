@@ -300,7 +300,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     private func intervals(for ledger: Ledger, within interval: DateInterval?) -> [DateInterval] {
-        let intervals = FootprintPlan.intervals(for: ledger, sessions: sessions, now: Date())
+        let intervals = FootprintPlan.intervals(for: ledger, sessions: sessions, now: Date()) + ((try? store.watchIntervals(ledgerID: ledger.id)) ?? [])
         return interval.map { day in intervals.compactMap { $0.intersection(with: day) } } ?? intervals
     }
 
@@ -387,6 +387,12 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
         Self.log.error("location failed: \(error.localizedDescription, privacy: .public)")
+    }
+
+    func persistWatchImport(_ operation: (FootprintStore) throws -> Bool) throws {
+        let store = self.store
+        guard storeIsPersistent else { throw CocoaError(.fileWriteUnknown) }
+        if try operation(store) { revision += 1 }
     }
 
     func recordWatch(_ points: [WatchLocationPoint], batchID: String, currentCapture: Bool) throws {

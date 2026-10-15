@@ -1,34 +1,50 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%lld locations recorded": {
+    "%@ %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 件の位置情報を記録"
+            "value": "%@ %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已记录 %lld 个定位点"
+            "value": "%@ %@"
           }
         }
       }
     },
-    "Allow Always and Precise Location in iPhone Settings.": {
+    "%lld items waiting to sync": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone の設定で位置情報を「常に」許可し、「正確な位置情報」を有効にしてください。"
+            "value": "%lld 件が同期待ち"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在 iPhone 设置中开启「始终」和「精确位置」权限。"
+            "value": "%lld 项待同步"
+          }
+        }
+      }
+    },
+    "All Day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全天"
           }
         }
       }
@@ -49,34 +65,210 @@
         }
       }
     },
-    "Background Footprints": {
+    "Allow location access and Precise Location in Settings on Apple Watch.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "バックグラウンド足跡"
+            "value": "Apple Watch の設定で位置情報を許可し、「正確な位置情報」を有効にしてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "后台足迹"
+            "value": "请在 Apple Watch 设置中允许定位并开启「精确位置」。"
           }
         }
       }
     },
-    "Enable Watch Background Footprints in Nyatabi's Experimental Features, then start a fine-track trip on iPhone.": {
+    "Allow location access in Settings on Apple Watch.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "にゃ旅の「実験的な機能」で「Watch のバックグラウンド足跡」を有効にし、iPhone で旅の詳細な軌跡記録を開始してください。"
+            "value": "Apple Watch の設定で位置情報へのアクセスを許可してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在喵旅的「实验性功能」中开启「Watch 后台足迹」，然后在 iPhone 上开始行程精细轨迹记录。"
+            "value": "请在 Apple Watch 设置中允许定位。"
+          }
+        }
+      }
+    },
+    "Booking Reference": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約番号"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预订编号"
+          }
+        }
+      }
+    },
+    "Check In Here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここでチェックイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此打卡"
+          }
+        }
+      }
+    },
+    "Check-in Saved": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チェックインを保存しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打卡已保存"
+          }
+        }
+      }
+    },
+    "End Recording": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を終了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束记录"
+          }
+        }
+      }
+    },
+    "End this recording?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この記録を終了しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束此次记录？"
+          }
+        }
+      }
+    },
+    "Footprint recording comes with Pro. Refresh your access from iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足跡の記録は Pro に含まれます。iPhone から利用権を更新してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹记录包含在 Pro 中，请通过 iPhone 刷新使用权限。"
+          }
+        }
+      }
+    },
+    "Footprints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足跡"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹"
+          }
+        }
+      }
+    },
+    "Journey": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程"
+          }
+        }
+      }
+    },
+    "Journey & Footprints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅と足跡"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程与足迹"
+          }
+        }
+      }
+    },
+    "Last Check-in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回のチェックイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近打卡"
+          }
+        }
+      }
+    },
+    "Location is taking longer than expected. Try checking in again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報の取得に時間がかかっています。もう一度チェックインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位耗时较长，请重新尝试打卡。"
           }
         }
       }
@@ -97,18 +289,82 @@
         }
       }
     },
-    "Open this app to prepare background recording.": {
+    "No Journey Yet": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この App を開いてバックグラウンド記録を準備してください。"
+            "value": "旅はまだありません"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开此 App，准备后台记录。"
+            "value": "暂无行程"
+          }
+        }
+      }
+    },
+    "No Upcoming Plans": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今後の予定はありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无后续安排"
+          }
+        }
+      }
+    },
+    "Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅"
+          }
+        }
+      }
+    },
+    "Open Nyatabi on iPhone to sync your journeys. You can record footprints without a journey.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone でにゃ旅を開くと旅を同期できます。旅がなくても足跡を記録できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 iPhone 上的喵旅同步行程。没有行程也能记录足迹。"
+          }
+        }
+      }
+    },
+    "Open to Resume": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開いて記録を再開"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开以继续记录"
           }
         }
       }
@@ -129,66 +385,130 @@
         }
       }
     },
-    "Paused. iPhone handles location.": {
+    "Plan Details": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一時停止中です。iPhone が位置情報を取得します。"
+            "value": "予定の詳細"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已暂停，由 iPhone 定位。"
+            "value": "安排详情"
           }
         }
       }
     },
-    "Ready. Recording starts when iPhone is in the background.": {
+    "Ready to Explore": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "準備完了。iPhone がバックグラウンドに移ると記録を開始します。"
+            "value": "出発の準備ができました"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已就绪。iPhone 进入后台后开始记录。"
+            "value": "准备出发"
           }
         }
       }
     },
-    "Recording for iPhone. Locations transfer in batches.": {
+    "Record Footprints": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 用に記録中です。位置情報はまとめて転送されます。"
+            "value": "足跡を記録"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在为 iPhone 记录，定位点将分批传送。"
+            "value": "记录足迹"
           }
         }
       }
     },
-    "Recording stopped. Open this app to try again.": {
+    "Record on Apple Watch. Your route stays here until it syncs to iPhone.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "記録が停止しました。この App を開いて再試行してください。"
+            "value": "Apple Watch で軌跡を記録します。iPhone と同期するまで、この Watch に保存されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "记录已停止，请打开此 App 重试。"
+            "value": "使用 Apple Watch 记录轨迹，数据会保存在手表上，直至同步到 iPhone。"
+          }
+        }
+      }
+    },
+    "Recording Footprints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足跡を記録中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在记录足迹"
+          }
+        }
+      }
+    },
+    "Recording Interrupted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録が中断されました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录已中断"
+          }
+        }
+      }
+    },
+    "Recording Paused": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を一時停止中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录已暂停"
+          }
+        }
+      }
+    },
+    "Refresh from iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone から更新"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 iPhone 刷新"
           }
         }
       }
@@ -205,6 +525,182 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
+    "Saved for Offline Use": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフライン用に保存済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存，可离线查看"
+          }
+        }
+      }
+    },
+    "Saved on Watch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch に保存済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存在手表上"
+          }
+        }
+      }
+    },
+    "Start Recording": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を開始"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始记录"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日"
+          }
+        }
+      }
+    },
+    "Today's Journey": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の旅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日行程"
+          }
+        }
+      }
+    },
+    "Today's Plans": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日安排"
+          }
+        }
+      }
+    },
+    "Turn on Precise Location in Settings on Apple Watch to check in.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チェックインするには Apple Watch の設定で「正確な位置情報」を有効にしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Apple Watch 设置中开启「精确位置」后再打卡。"
+          }
+        }
+      }
+    },
+    "Up Next": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下来"
+          }
+        }
+      }
+    },
+    "Up to Date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同期済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已同步"
+          }
+        }
+      }
+    },
+    "Your next plan and recording status, on your watch face.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の予定と足跡の記録状況を文字盤で確認できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在表盘上查看下一项安排和足迹记录状态。"
           }
         }
       }

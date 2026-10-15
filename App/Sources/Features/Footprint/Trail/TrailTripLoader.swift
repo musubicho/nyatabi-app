@@ -25,9 +25,10 @@ enum TrailTripLoader {
                                 value: rate[row.currency].map { row.total.converted(to: ledger.settlementCurrency, rate: $0).minor } ?? 0)
         }
         let summary = VisitSummary(visits)
+        let watchCheckIns = (try? FootprintRecorder.shared.store.watchCheckIns(ledgerID: ledger.id)) ?? []
         return TrailTrip(title: ledger.name, timeZone: HomePicker.zone(of: ledger), points: points, expenses: expenses,
                          places: places.map { TrailPlace(name: $0.name, latitude: $0.latitude, longitude: $0.longitude) },
-                         checkIns: summary.cities.map { TrackWaypoint(kind: .checkIn, name: $0.city, at: $0.arrivedAt, latitude: $0.latitude, longitude: $0.longitude) },
+                         checkIns: summary.cities.map { TrackWaypoint(kind: .checkIn, name: $0.city, at: $0.arrivedAt, latitude: $0.latitude, longitude: $0.longitude) } + watchCheckIns,
                          countries: summary.countryCount)
     }
 

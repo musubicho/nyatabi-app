@@ -1924,6 +1924,22 @@
         }
       }
     },
+    "Watch Check-in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch チェックイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手表打卡"
+          }
+        }
+      }
+    },
     "We don't know who you are yet. Please enter your name first.": {
       "localizations": {
         "ja": {

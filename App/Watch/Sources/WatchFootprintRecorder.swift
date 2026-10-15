@@ -3,35 +3,58 @@ import Observation
 import os
 import WatchConnectivity
 import WatchKit
+import WidgetKit
 
 @MainActor @Observable
 final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelegate, WCSessionDelegate {
     static let shared = WatchFootprintRecorder()
-    nonisolated private static let log = Logger(subsystem: "dev.innei.musubicho.watchkitapp", category: "footprints")
-    private(set) var state: WatchLocationStatus.State = .off
-    private(set) var count = 0
-    private(set) var failure: String?
-    private(set) var armed = false
-    private(set) var paused = UserDefaults.standard.bool(forKey: "paused")
-    @ObservationIgnored private let manager = CLLocationManager()
-    @ObservationIgnored private let outbox = WatchLocationOutbox()
-    @ObservationIgnored private var command: WatchLocationCommand?
-    @ObservationIgnored private var activity: CLBackgroundActivitySession?
-    @ObservationIgnored private var updates: Task<Void, Never>?
-    @ObservationIgnored private var expiry: Task<Void, Never>?
-    @ObservationIgnored private var captureID: UUID?
-    @ObservationIgnored private var lastQueued = Date.distantPast
-    @ObservationIgnored private var lastPoint: Date = .distantPast
-    @ObservationIgnored private var started = false
+    nonisolated static let log = Logger(subsystem: "dev.innei.musubicho.watchkitapp", category: "footprints")
+    var state: WatchLocationStatus.State = .off
+    var count = 0
+    var failure: String?
+    var armed = false
+    var paused = false
+    var connected = false
+    var pendingCount = 0
+    var snapshot = WatchJourneyCache.read()
+    var selectedJourneyID = UserDefaults.standard.string(forKey: "watch.selectedJourney")
+    var recordingState: WatchRecordingState?
+    var lastCheckIn: WatchLocationCheckIn?
+    var locating = false
+    @ObservationIgnored let manager = CLLocationManager()
+    @ObservationIgnored let outbox = WatchLocationOutbox()
+    @ObservationIgnored var command: WatchLocationCommand?
+    @ObservationIgnored var activity: CLBackgroundActivitySession?
+    @ObservationIgnored var updates: Task<Void, Never>?
+    @ObservationIgnored var expiry: Task<Void, Never>?
+    @ObservationIgnored var checkInTimeout: Task<Void, Never>?
+    @ObservationIgnored var captureID: UUID?
+    @ObservationIgnored var lastQueued = Date.distantPast
+    @ObservationIgnored var lastPoint = Date.distantPast
+    @ObservationIgnored var started = false
+    @ObservationIgnored var storageReady = false
+    @ObservationIgnored var pendingCheckIn: (journeyID: String?, name: String?)?
+    @ObservationIgnored var automaticPaused = UserDefaults.standard.bool(forKey: "paused")
+
+    var journey: WatchJourney? { snapshot.journey(id: selectedJourneyID) }
+    var localRecording: WatchRecording? { recordingState.flatMap { $0.recording.endedAt == nil ? $0.recording : nil } }
+    var canRecord: Bool { snapshot.recordingAccess?.allowsRecording() == true }
+    var activeCapture: WatchLocationCapture? {
+        if let localRecording {
+            return WatchLocationCapture(id: localRecording.id, startsAt: localRecording.startedAt, expiresAt: .distantFuture)
+        }
+        return command?.capture
+    }
 
     func start() {
         guard !started else { return }
         started = true
         manager.delegate = self
-        do { try outbox.recover() } catch { fail(error) }
-        if let data = UserDefaults.standard.data(forKey: "command") {
-            command = try? JSONDecoder().decode(WatchLocationCommand.self, from: data)
-        }
+        recoverStorage()
+        command = restore(WatchLocationCommand.self, key: "command")
+        recordingState = WatchJourneyCache.activity()
+        lastCheckIn = restore(WatchLocationCheckIn.self, key: "watch.lastCheckIn")
+        count = recordingState?.count ?? 0
         WCSession.default.delegate = self
         WCSession.default.activate()
         reconcile()
@@ -39,133 +62,116 @@ final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerD
 
     func foreground() {
         start()
+        if !storageReady { recoverStorage() }
         reconcile()
-        guard WCSession.default.activationState == .activated else { return }
-        WCSession.default.sendMessage(["requestCommand": true], replyHandler: { @Sendable reply in
-            guard let data = reply["command"] as? Data else { return }
-            Task { @MainActor in self.accept(data) }
-        }, errorHandler: { @Sendable error in Self.log.debug("phone unavailable: \(error.localizedDescription, privacy: .public)") })
+        requestContext()
         sendPending()
     }
 
-    func allowLocation() { manager.requestAlwaysAuthorization() }
+    func selectJourney(_ id: String) {
+        selectedJourneyID = id
+        UserDefaults.standard.set(id, forKey: "watch.selectedJourney")
+    }
 
-    func setPaused(_ value: Bool) {
-        paused = value
-        UserDefaults.standard.set(value, forKey: "paused")
+    func startRecording() {
+        start()
+        guard localRecording == nil else { return }
+        guard canRecord else { failure = String(localized: "Footprint recording comes with Pro. Refresh your access from iPhone."); return }
+        recordingState = WatchRecordingState(recording: WatchRecording(id: UUID(), journeyID: journey?.id, startedAt: Date()), paused: false, count: 0)
+        count = 0
+        failure = nil
+        persistRecording(reloadWidget: true)
+        if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         reconcile()
     }
 
-    private func accept(_ data: Data) {
-        do {
-            let next = try JSONDecoder().decode(WatchLocationCommand.self, from: data)
-            guard next.issuedAt >= (command?.issuedAt ?? .distantPast) else { return }
-            command = next
-            UserDefaults.standard.set(data, forKey: "command")
-            reconcile()
-        } catch { fail(error) }
+    func endRecording() {
+        guard localRecording != nil else { return }
+        recordingState?.finish()
+        automaticPaused = true
+        UserDefaults.standard.set(true, forKey: "paused")
+        persistRecording(reloadWidget: true)
+        stop(invalidate: true)
+        reconcile()
     }
 
-    private func reconcile() {
-        armed = command?.armed == true
+    func setPaused(_ value: Bool) {
+        if !value, !canRecord { failure = String(localized: "Footprint recording comes with Pro. Refresh your access from iPhone."); return }
+        if localRecording != nil {
+            recordingState?.setPaused(value)
+            persistRecording(reloadWidget: true)
+        } else {
+            automaticPaused = value
+            UserDefaults.standard.set(value, forKey: "paused")
+        }
+        if !value { failure = nil }
+        reconcile()
+    }
+
+    func allowLocation() {
+        if localRecording != nil || pendingCheckIn != nil { manager.requestWhenInUseAuthorization() }
+        else { manager.requestAlwaysAuthorization() }
+    }
+
+    func reconcile() {
+        armed = localRecording != nil || command?.armed == true
+        paused = localRecording == nil ? automaticPaused : recordingState?.paused == true
+        guard storageReady else { publish(.failed); return }
         guard armed else { stop(invalidate: true); publish(.off); return }
+        if localRecording != nil, !canRecord {
+            recordingState?.setPaused(true)
+            persistRecording(reloadWidget: true)
+            stop(invalidate: true)
+            failure = String(localized: "Footprint recording comes with Pro. Refresh your access from iPhone.")
+            publish(.paused)
+            return
+        }
         guard !paused else { stop(invalidate: true); publish(.paused); return }
-        guard manager.authorizationStatus == .authorizedAlways, manager.accuracyAuthorization == .fullAccuracy else {
+        let authorized = manager.authorizationStatus == .authorizedAlways
+            || (localRecording != nil && manager.authorizationStatus == .authorizedWhenInUse)
+        guard authorized, manager.accuracyAuthorization == .fullAccuracy else {
             stop(invalidate: true)
             publish(.needsPermission)
             return
         }
-        // A new background activity must start while the Watch app is visible; the phone keeps recording until it does.
+        guard let capture = activeCapture, capture.expiresAt > Date() else { stop(invalidate: true); publish(.ready); return }
         if activity == nil {
-            guard WKApplication.shared().applicationState == .active else { stop(invalidate: false); publish(.needsOpen); return }
+            guard WKApplication.shared().applicationState == .active else { publish(.needsOpen); return }
             activity = CLBackgroundActivitySession()
         }
-        guard let capture = command?.capture, capture.expiresAt > Date() else {
-            stop(invalidate: false)
-            publish(.ready)
-            return
-        }
-        expiry?.cancel()
-        expiry = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(max(0, capture.expiresAt.timeIntervalSinceNow)))
-            guard !Task.isCancelled else { return }
-            self?.stop(invalidate: true)
-            self?.publish(.needsOpen)
-        }
+        scheduleExpiry(for: capture)
         guard captureID != capture.id || updates == nil else { return }
         stopUpdates()
         captureID = capture.id
-        lastPoint = .distantPast
+        lastPoint = recordingState?.latest?.at ?? .distantPast
         lastQueued = Date()
-        count = 0
-        updates = Task {
-            do {
-                for try await update in CLLocationUpdate.liveUpdates(.otherNavigation) {
-                    guard !Task.isCancelled else { break }
-                    guard let current = command?.capture, current.id == capture.id, current.expiresAt > Date() else {
-                        stop(invalidate: true)
-                        publish(.needsOpen)
-                        break
-                    }
-                    guard let location = update.location else { continue }
-                    let point = WatchLocationPoint(at: location.timestamp, latitude: location.coordinate.latitude,
-                                                   longitude: location.coordinate.longitude, accuracy: location.horizontalAccuracy)
-                    guard current.contains(point, now: Date()), point.at > lastPoint else { continue }
-                    let pending = try outbox.append(point, captureID: capture.id)
-                    lastPoint = point.at
-                    count += 1
-                    if count == 1 || pending >= 60 || Date().timeIntervalSince(lastQueued) >= 60 {
-                        try outbox.flush()
-                        lastQueued = Date()
-                        sendPending()
-                        publish(.recording)
-                    }
-                }
-            } catch { fail(error) }
-        }
+        beginUpdates(for: capture)
         publish(.recording)
     }
 
-    private func stopUpdates() {
-        updates?.cancel()
-        updates = nil
-        captureID = nil
-        do { try outbox.flush(); sendPending() } catch { fail(error) }
+    func persistRecording(reloadWidget: Bool = false) {
+        do { try WatchJourneyCache.writeActivity(recordingState) }
+        catch { fail(error); return }
+        if reloadWidget { WidgetCenter.shared.reloadTimelines(ofKind: WatchJourneyCache.widgetKind) }
     }
 
-    private func stop(invalidate: Bool) {
-        expiry?.cancel()
-        expiry = nil
-        stopUpdates()
-        if invalidate { activity?.invalidate(); activity = nil }
+    func save<T: Encodable>(_ value: T, key: String) {
+        do { UserDefaults.standard.set(try JSONEncoder().encode(value), forKey: key) }
+        catch { fail(error) }
     }
 
-    private func sendPending() {
-        guard WCSession.default.activationState == .activated else { return }
-        do {
-            let outstanding = Set(WCSession.default.outstandingUserInfoTransfers.compactMap { $0.userInfo["batchID"] as? String })
-            for batch in try outbox.batches() where !outstanding.contains(batch.id.uuidString) {
-                WCSession.default.transferUserInfo(["batchID": batch.id.uuidString, "batch": batch.data])
-            }
-        } catch { fail(error) }
+    private func restore<T: Decodable>(_ type: T.Type, key: String) -> T? {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
     }
 
-    private func publish(_ state: WatchLocationStatus.State) {
-        self.state = state
-        guard WCSession.default.activationState == .activated else { return }
-        do {
-            let status = WatchLocationStatus(state: state, captureID: command?.capture?.id, at: Date())
-            let payload: [String: Any] = ["status": try JSONEncoder().encode(status)]
-            try WCSession.default.updateApplicationContext(payload)
-            if WCSession.default.isReachable {
-                WCSession.default.sendMessage(payload, replyHandler: nil) { @Sendable error in
-                    Self.log.debug("watch status deferred: \(error.localizedDescription, privacy: .public)")
-                }
-            }
-        } catch { failure = error.localizedDescription }
+    private func recoverStorage() {
+        do { try outbox.recover(); storageReady = true; refreshPendingCount() }
+        catch { storageReady = false; fail(error) }
     }
 
-    private func fail(_ error: Error) {
+    func fail(_ error: Error) {
+        if error is CocoaError { storageReady = false }
         updates?.cancel()
         updates = nil
         activity?.invalidate()
@@ -173,35 +179,5 @@ final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerD
         failure = error.localizedDescription
         Self.log.error("watch recording failed: \(error.localizedDescription, privacy: .public)")
         publish(.failed)
-    }
-
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { reconcile() }
-
-    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        let data = session.receivedApplicationContext["command"] as? Data
-        Task { @MainActor in
-            if let error { self.fail(error); return }
-            if let data { self.accept(data) }
-            self.foreground()
-        }
-    }
-    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        guard let data = applicationContext["command"] as? Data else { return }
-        Task { @MainActor in self.accept(data) }
-    }
-    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-        self.session(session, didReceiveApplicationContext: message)
-    }
-    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
-        guard let value = userInfo["acknowledgedBatch"] as? String, let id = UUID(uuidString: value) else { return }
-        Task { @MainActor in
-            do { try self.outbox.acknowledge(id) } catch { self.fail(error) }
-        }
-    }
-    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        Task { @MainActor in self.foreground() }
-    }
-    nonisolated func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: Error?) {
-        if let error { Task { @MainActor in self.failure = error.localizedDescription } }
     }
 }

@@ -14,20 +14,27 @@ final class WatchLocationOutbox {
 
     func recover() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        if current != nil { try flush() }
         for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) where url.pathExtension == "jsonl" {
             let lines = try Data(contentsOf: url).split(separator: 10)
             guard let header = lines.first else { continue }
             var batch = try JSONDecoder().decode(WatchLocationBatch.self, from: Data(header))
-            batch.points = try lines.dropFirst().map { try JSONDecoder().decode(WatchLocationPoint.self, from: Data($0)) }
+            for (index, line) in lines.dropFirst().enumerated() {
+                do { batch.points.append(try JSONDecoder().decode(WatchLocationPoint.self, from: Data(line))) }
+                catch {
+                    // A power loss may interrupt the final append; earlier complete points remain durable.
+                    guard index == lines.count - 2 else { throw error }
+                }
+            }
             try save(batch)
             try FileManager.default.removeItem(at: url)
         }
     }
 
-    func append(_ point: WatchLocationPoint, captureID: UUID) throws -> Int {
+    func append(_ point: WatchLocationPoint, captureID: UUID, recording: WatchRecording? = nil) throws -> Int {
         if current?.captureID != captureID {
             try flush()
-            let batch = WatchLocationBatch(id: UUID(), captureID: captureID, points: [])
+            let batch = WatchLocationBatch(id: UUID(), captureID: captureID, points: [], recording: recording)
             let url = directory.appending(path: "\(batch.id.uuidString).jsonl")
             var header = try JSONEncoder().encode(batch)
             header.append(10)
@@ -56,9 +63,9 @@ final class WatchLocationOutbox {
         self.journal = nil
     }
 
-    func batches() throws -> [(id: UUID, data: Data)] {
+    func batches(excluding ids: Set<String> = []) throws -> [(id: UUID, data: Data)] {
         try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
+            .filter { $0.pathExtension == "json" && !ids.contains($0.deletingPathExtension().lastPathComponent) }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
             .map { url in
                 let data = try Data(contentsOf: url)
@@ -66,8 +73,31 @@ final class WatchLocationOutbox {
             }
     }
 
+    func pendingCount() throws -> Int {
+        try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { ["json", "jsonl", "checkin"].contains($0.pathExtension) }.count
+    }
+
     func acknowledge(_ id: UUID) throws {
         let url = directory.appending(path: "\(id.uuidString).json")
+        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+    }
+
+    func saveCheckIn(_ checkIn: WatchLocationCheckIn) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(checkIn).write(to: directory.appending(path: "\(checkIn.id.uuidString).checkin"),
+                                               options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    func checkIns() throws -> [WatchLocationCheckIn] {
+        try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "checkin" }
+            .map { try JSONDecoder().decode(WatchLocationCheckIn.self, from: Data(contentsOf: $0)) }
+            .sorted { $0.point.at > $1.point.at }
+    }
+
+    func acknowledgeCheckIn(_ id: UUID) throws {
+        let url = directory.appending(path: "\(id.uuidString).checkin")
         if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
     }
 

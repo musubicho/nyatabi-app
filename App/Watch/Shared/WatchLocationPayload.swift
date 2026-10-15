@@ -34,6 +34,7 @@ struct WatchLocationBatch: Codable, Sendable {
     var id: UUID
     var captureID: UUID
     var points: [WatchLocationPoint]
+    var recording: WatchRecording?
 }
 
 struct WatchLocationStatus: Codable, Sendable {

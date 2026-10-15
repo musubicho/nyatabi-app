@@ -346,6 +346,9 @@ targets:
       - App/Watch/Shared
       - App/Watch/Resources
       - App/Resources/LedgerCat.icon
+      - App/Resources/MusubiIcons.xcassets
+    dependencies:
+      - target: NyatabiWatchWidget
     info:
       path: App/Watch/Info.plist
       properties:
@@ -354,13 +357,46 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKCompanionAppBundleIdentifier: dev.innei.musubicho
-        NSLocationWhenInUseUsageDescription: Record trip footprints on Apple Watch when your iPhone is in the background. Locations transfer to your iPhone.
-        NSLocationAlwaysAndWhenInUseUsageDescription: Record trip footprints in the background while this experiment is enabled on your iPhone. Locations transfer to your iPhone.
+        NSLocationWhenInUseUsageDescription: Record routes and check-ins on Apple Watch, even without iPhone nearby. Records sync when connected.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Keep recording your route in the background after you start on Apple Watch. Records sync to iPhone when available.
         UIBackgroundModes: [location]
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [nyatabiwatch]
+    entitlements:
+      path: App/Watch/NyatabiWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.innei.musubicho]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCat
+        GENERATE_INFOPLIST_FILE: false
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  NyatabiWatchWidget:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "26.0"
+    sources:
+      - App/Watch/Widget
+      - App/Watch/Shared
+      - App/Watch/Resources/Localizable.xcstrings
+      - App/Resources/MusubiIcons.xcassets
+    info:
+      path: App/Watch/Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Nyatabi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: App/Watch/Widget/NyatabiWatchWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.innei.musubicho]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.watchkitapp.widget
         GENERATE_INFOPLIST_FILE: false
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -395,6 +431,12 @@ targets:
         TEST_TARGET_NAME: Nyatabi
         GENERATE_INFOPLIST_FILE: true
 schemes:
+  NyatabiWatch:
+    build:
+      targets:
+        NyatabiWatch: all
+    run:
+      config: Debug
   CloudE2E:
     build:
       preActions:

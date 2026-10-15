@@ -33,6 +33,15 @@ public final class FootprintStore: Sendable {
                                    latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, PRIMARY KEY (countryCode, city));
                 """)
         }
+        migrator.registerMigration("watch-journeys") { db in
+            try db.execute(sql: """
+                CREATE TABLE watchRecording (id TEXT PRIMARY KEY NOT NULL, ledgerId INTEGER, startsAt DOUBLE NOT NULL, lastAt DOUBLE NOT NULL);
+                CREATE TABLE watchCheckIn (id TEXT PRIMARY KEY NOT NULL, ledgerId INTEGER, name TEXT, t DOUBLE NOT NULL,
+                                          latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, accuracy DOUBLE NOT NULL);
+                CREATE INDEX watchCheckIn_on_ledger ON watchCheckIn(ledgerId, t);
+                CREATE TABLE watchImportState (id INTEGER PRIMARY KEY CHECK(id = 1), clearedAt DOUBLE NOT NULL);
+                """)
+        }
         try migrator.migrate(writer)
     }
 
@@ -111,8 +120,11 @@ public final class FootprintStore: Sendable {
         try writer.write { try $0.execute(sql: "DELETE FROM manualSession WHERE ledgerId = ?", arguments: [ledgerId.rawValue]) }
     }
 
-    public func clearAll() throws {
-        try writer.write { try $0.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession; DELETE FROM place; DELETE FROM stay; DELETE FROM city;") }
+    public func clearAll(at date: Date = Date()) throws {
+        try writer.write { db in
+            try db.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession; DELETE FROM place; DELETE FROM stay; DELETE FROM city; DELETE FROM watchRecording; DELETE FROM watchCheckIn;")
+            try db.execute(sql: "INSERT OR REPLACE INTO watchImportState (id, clearedAt) VALUES (1, ?)", arguments: [date.timeIntervalSince1970])
+        }
     }
 
     private static func sessions(_ db: Database, _ filter: String, _ arguments: StatementArguments) throws -> [ManualSession] {

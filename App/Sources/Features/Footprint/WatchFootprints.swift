@@ -21,6 +21,7 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
     @ObservationIgnored private var lastStatus: WatchLocationStatus?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var timeout: Task<Void, Never>?
+    @ObservationIgnored private var journeyData: Data?
 
     func start() {
         guard !started, WCSession.isSupported() else { return }
@@ -31,7 +32,15 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
         }
         WCSession.default.delegate = self
         WCSession.default.activate()
+        WatchJourneySnapshotWriter.shared.start()
         drain()
+    }
+
+    func setJourneySnapshot(_ snapshot: WatchJourneySnapshot) {
+        do {
+            journeyData = try JSONEncoder().encode(snapshot)
+            publish()
+        } catch { failure = error.localizedDescription }
     }
 
     // Foreground and live sharing always stay on iPhone; an actual recent Watch fix is required before handoff.
@@ -85,9 +94,9 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
     }
 
     private func publish() {
-        guard WCSession.default.activationState == .activated, let command else { return }
+        guard WCSession.default.activationState == .activated else { return }
         do {
-            let payload: [String: Any] = ["command": try JSONEncoder().encode(command)]
+            let payload = try context()
             try WCSession.default.updateApplicationContext(payload)
             if WCSession.default.isReachable {
                 // Objective-C invokes this block off-main; do not inherit MainActor isolation.
@@ -96,6 +105,13 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
                 }
             }
         } catch { failure = error.localizedDescription }
+    }
+
+    private func context() throws -> [String: Any] {
+        var payload: [String: Any] = [:]
+        if let command { payload["command"] = try JSONEncoder().encode(command) }
+        if let journeyData { payload["journey"] = journeyData }
+        return payload
     }
 
     private func receive(_ status: WatchLocationStatus) {
@@ -111,27 +127,19 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
         guard started else { return }
         do {
             try FileManager.default.createDirectory(at: Self.inbox, withIntermediateDirectories: true)
-            for url in try FileManager.default.contentsOfDirectory(at: Self.inbox, includingPropertiesForKeys: nil) where url.pathExtension == "json" {
-                let batch = try JSONDecoder().decode(WatchLocationBatch.self, from: Data(contentsOf: url))
-                if let capture = captures.first(where: { $0.id == batch.captureID }) {
-                    let points = batch.points.filter { capture.contains($0, now: Date()) }.sorted { $0.at < $1.at }
-                    let current = capture.id == command?.capture?.id && capture.endsAt == nil
-                    try FootprintRecorder.shared.recordWatch(points, batchID: batch.id.uuidString, currentCapture: current)
-                    let stoppedAt = lastStatus.flatMap { $0.state == .recording ? nil : $0.at } ?? .distantPast
-                    if current, let at = points.last?.at, at > stoppedAt {
-                        latestFix = max(latestFix ?? .distantPast, at)
-                        lastReceived = Date()
-                        watchState = .recording
-                        timeout?.cancel()
-                        timeout = Task { [weak self] in
-                            try? await Task.sleep(for: .seconds(WatchLocationPolicy.freshness))
-                            guard !Task.isCancelled, self != nil else { return }
-                            FootprintRecorder.shared.refresh()
-                        }
-                    }
-                }
+            for url in try FileManager.default.contentsOfDirectory(at: Self.inbox, includingPropertiesForKeys: nil) {
+                let acknowledgement: [String: Any]
+                if url.pathExtension == "json" {
+                    let batch = try JSONDecoder().decode(WatchLocationBatch.self, from: Data(contentsOf: url))
+                    try importBatch(batch)
+                    acknowledgement = ["acknowledgedBatch": batch.id.uuidString]
+                } else if url.pathExtension == "checkin" {
+                    let checkIn = try JSONDecoder().decode(WatchLocationCheckIn.self, from: Data(contentsOf: url))
+                    try FootprintRecorder.shared.recordWatchCheckIn(checkIn)
+                    acknowledgement = ["acknowledgedCheckIn": checkIn.id.uuidString]
+                } else { continue }
                 if WCSession.default.activationState == .activated {
-                    WCSession.default.transferUserInfo(["acknowledgedBatch": batch.id.uuidString])
+                    WCSession.default.transferUserInfo(acknowledgement)
                     try FileManager.default.removeItem(at: url)
                 }
             }
@@ -141,6 +149,29 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
             Self.log.error("watch inbox failed: \(error.localizedDescription, privacy: .public)")
         }
         FootprintRecorder.shared.refresh()
+    }
+
+    private func importBatch(_ batch: WatchLocationBatch) throws {
+        if let recording = batch.recording {
+            try FootprintRecorder.shared.recordWatch(batch, recording: recording)
+            lastReceived = Date()
+            return
+        }
+        guard let capture = captures.first(where: { $0.id == batch.captureID }) else { return }
+        let points = batch.points.filter { capture.contains($0, now: Date()) }.sorted { $0.at < $1.at }
+        let current = capture.id == command?.capture?.id && capture.endsAt == nil
+        try FootprintRecorder.shared.recordWatch(points, batchID: batch.id.uuidString, currentCapture: current)
+        let stoppedAt = lastStatus.flatMap { $0.state == .recording ? nil : $0.at } ?? .distantPast
+        guard current, let at = points.last?.at, at > stoppedAt else { return }
+        latestFix = max(latestFix ?? .distantPast, at)
+        lastReceived = Date()
+        watchState = .recording
+        timeout?.cancel()
+        timeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(WatchLocationPolicy.freshness))
+            guard !Task.isCancelled, self != nil else { return }
+            FootprintRecorder.shared.refresh()
+        }
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -180,20 +211,39 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
         nonisolated(unsafe) let reply = replyHandler
         Task { @MainActor in
             FootprintRecorder.shared.refresh()
-            if let command = self.command, let data = try? JSONEncoder().encode(command) { reply(["command": data]) }
-            else { reply([:]) }
+            reply((try? self.context()) ?? [:])
         }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        if let data = userInfo["checkIn"] as? Data {
+            receiveCheckIn(data)
+            return
+        }
         guard let data = userInfo["batch"] as? Data, data.count <= 256_000,
               let batch = try? JSONDecoder().decode(WatchLocationBatch.self, from: data), batch.points.count <= 120 else { return }
+        if let recording = batch.recording {
+            guard recording.id == batch.captureID, recording.startedAt.timeIntervalSince1970.isFinite,
+                  recording.startedAt <= Date(), (recording.journeyID?.count ?? 0) <= 40 else { return }
+        }
         do {
             try FileManager.default.createDirectory(at: Self.inbox, withIntermediateDirectories: true)
             try data.write(to: Self.inbox.appending(path: "\(batch.id.uuidString).json"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             Task { @MainActor in self.drain() }
         } catch {
             Self.log.error("watch batch not acknowledged: \(error.localizedDescription, privacy: .public)")
+            Task { @MainActor in self.failure = error.localizedDescription }
+        }
+    }
+
+    nonisolated private func receiveCheckIn(_ data: Data) {
+        guard data.count <= 8_000, let checkIn = try? JSONDecoder().decode(WatchLocationCheckIn.self, from: data), checkIn.isValid(at: Date()) else { return }
+        do {
+            try FileManager.default.createDirectory(at: Self.inbox, withIntermediateDirectories: true)
+            try data.write(to: Self.inbox.appending(path: "\(checkIn.id.uuidString).checkin"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            Task { @MainActor in self.drain() }
+        } catch {
+            Self.log.error("watch check-in not acknowledged: \(error.localizedDescription, privacy: .public)")
             Task { @MainActor in self.failure = error.localizedDescription }
         }
     }

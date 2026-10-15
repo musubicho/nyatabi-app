@@ -22,13 +22,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone でこの実験的な機能を有効にしている間、バックグラウンドで旅の足跡を記録し、位置情報を iPhone に転送します。"
+            "value": "Apple Watch で記録を開始するか、iPhone で「Watch のバックグラウンド足跡」を有効にすると、バックグラウンドでも足跡を記録し、接続できたときに iPhone と同期します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 iPhone 上开启此实验功能后，在后台记录行程足迹，并将定位点传送到 iPhone。"
+            "value": "在 Apple Watch 上开始记录，或在 iPhone 上启用「Watch 后台足迹」后，持续在后台记录足迹，并在可连接时同步到 iPhone。"
           }
         }
       }
@@ -38,13 +38,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone がバックグラウンドにある間、Apple Watch で旅の足跡を記録し、位置情報を iPhone に転送します。"
+            "value": "iPhone が近くになくても、Apple Watch で軌跡と場所のチェックインを記録します。記録は iPhone と同期するまで Watch に保存されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 处于后台时，通过 Apple Watch 记录行程足迹，定位点会传送到 iPhone。"
+            "value": "通过 Apple Watch 记录轨迹和地点打卡，即使 iPhone 不在身边也可使用。记录保存在手表上，直至同步到 iPhone。"
           }
         }
       }
