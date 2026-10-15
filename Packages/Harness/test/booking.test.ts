@@ -5,7 +5,7 @@ import { ledgerMiddleware } from '../src/context/middlewares.ts';
 import type { Contribution, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
 import { chatSystemPrompt } from '../src/prompts/chat.ts';
 import { bookingSchema, expenseSchema, planSchema, toolDefinitions } from '../src/tools/definitions/index.ts';
-import { validateTool } from '../src/tools/validate.ts';
+import { validateTool } from './support/validateTool.ts';
 
 const ledger: Row = {
   id: 'L1', name: '冲绳 2026', defaultCurrency: 'CNY', settlementCurrency: 'CNY', deletedAt: null, archivedAt: null, note: null,

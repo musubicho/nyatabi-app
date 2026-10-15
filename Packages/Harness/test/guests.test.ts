@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ledgerSections } from '../src/ledger/context.ts';
 import type { LedgerFacts, LedgerReader, Row } from '../src/ports.ts';
-import { validateTool } from '../src/tools/validate.ts';
+import { validateTool } from './support/validateTool.ts';
 
 const env = { actorId: 'A1', now: Date.parse('2026-10-02T12:00:00+09:00'), locale: 'zh-CN', timeZone: 'Asia/Tokyo' };
 function fixture(participants: Row[]) {

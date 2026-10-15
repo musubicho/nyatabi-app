@@ -1,4 +1,4 @@
-import { validateTool } from '../../src/tools/validate.ts';
+import { validateTool } from '../support/validateTool.ts';
 import { replayReader } from './replay.ts';
 import { type Fixture, Mismatch } from './support.ts';
 

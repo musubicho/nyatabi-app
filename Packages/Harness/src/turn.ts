@@ -24,10 +24,13 @@ import { type LedgerFormDraft, ledgerFormInput, ledgerFormPrompt, ledgerFormTool
 import { expenseFormPrompt, expenseFormTool, receiptInput, receiptPrompt, receiptSchema, receiptTool } from './prompts/receipt.ts';
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { type PlanFormDraft, type PlanTrip, planFormInput, planFormPrompt, planFormTool } from './prompts/planForm.ts';
-import { ledgerSchema, planSchema, sharedTools, type ToolDefinition, toolDefinitions } from './tools/definitions/index.ts';
+import { cardTools, ledgerSchema, planSchema, sharedTools, type ToolDefinition, toolDefinitions } from './tools/definitions/index.ts';
 import type { NearbyRequest } from './tools/nearby.ts';
 import { type ToolContext, ToolRejection, type TurnState } from './tools/support/sceneTool.ts';
-import { decodeLedgerProposal, decodePlanDraft, decodeReceiptExpense, validateTool } from './tools/validate.ts';
+import { decodeLedgerProposal } from './scenes/home/tools/proposeLedger.ts';
+import { decodePlanDraft } from './scenes/form/plan.ts';
+import { decodeReceiptExpense } from './tools/proposeExpense.ts';
+import { validateCard } from './tools/support/card.ts';
 
 export interface HarnessHost {
   executionLocation?: 'client' | 'server';
@@ -209,7 +212,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     if (!tool) return { error: 'This tool is not available in the current chat.' };
     try { validateToolArguments({ ...tool, parameters: tool.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name, arguments: args as JsonObject }); }
     catch (error) { return { error: error instanceof Error ? error.message : 'Invalid tool arguments.' }; }
-    const sceneTool = sharedTools.find(shared => shared.definition.name === name);
+    const sceneTool = [...sharedTools, ...cardTools].find(candidate => candidate.definition.name === name);
     const toolContext: ToolContext = { ...context, runId, ledgerId: scope.kind === 'ledger' ? scope.ledgerId : null, signal: controller.signal, sha256: host.sha256,
       toolCallId, location: request.location, host, turn };
     try { await sceneTool?.validate?.(args, toolContext); } catch (error) {
@@ -219,7 +222,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) {
       throw new ExecutionLocationRequired({ location: tool.execution, runId, messageId, toolCallId, toolName: name });
     }
-    return sceneTool?.run ? sceneTool.run(args, toolContext) : validateTool(name, args, context);
+    return sceneTool?.run ? sceneTool.run(args, toolContext) : validateCard(sceneTool, args, context);
   };
   const result = (async (): Promise<RunResult> => {
     try {

@@ -25,6 +25,17 @@ export interface ToolContext {
   turn: TurnState;
 }
 
+export interface ValidationContext {
+  reader: LedgerReader;
+  env: Env;
+  conversationId: string;
+}
+
+export interface CardContext extends ValidationContext {
+  scope: 'home' | 'ledger';
+  ledgerId: string | null;
+}
+
 export class ToolRejection extends Error {}
 
 export interface SceneTool {
@@ -32,4 +43,5 @@ export interface SceneTool {
   readOnly: boolean;
   run?: (args: unknown, context: ToolContext) => Promise<ToolOutcome>;
   validate?: (args: unknown, context: ToolContext) => Promise<void> | void;
+  card?: (args: unknown, context: CardContext) => Promise<ToolOutcome>;
 }

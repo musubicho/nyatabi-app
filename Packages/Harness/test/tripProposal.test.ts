@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { LedgerReader } from '../src/ports.ts';
 import { ledgerSchema, toolDefinitions } from '../src/tools/definitions/index.ts';
-import { validateTool } from '../src/tools/validate.ts';
+import { validateTool } from './support/validateTool.ts';
 
 const reader: LedgerReader = {
   ledgerFacts: async () => null, activeLedgers: async () => [], ledger: async () => null, profile: async () => ({ displayName: '小明' }),

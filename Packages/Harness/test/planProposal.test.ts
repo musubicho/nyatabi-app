@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { LedgerReader, Row } from '../src/ports.ts';
 import { toolDefinitions } from '../src/tools/definitions/index.ts';
-import { validateTool } from '../src/tools/validate.ts';
+import { validateTool } from './support/validateTool.ts';
 
 const ledger: Row = {
   id: 'L1', name: '冲绳 2027', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null, note: null,

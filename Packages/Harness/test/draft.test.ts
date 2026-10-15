@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseStreamingJson } from '@earendil-works/pi-ai/utils/json-parse';
 import { draftArguments } from '../src/agent/draft.ts';
-import { plansSchema } from '../src/tools/definitions/proposePlans.ts';
-import { expenseSchema } from '../src/tools/definitions/proposeExpense.ts';
-import { proposeLedgerSchema } from '../src/tools/definitions/proposeLedger.ts';
+import { plansSchema } from '../src/tools/proposePlans.ts';
+import { expenseSchema } from '../src/tools/proposeExpense.ts';
+import { proposeLedgerSchema } from '../src/scenes/home/tools/proposeLedger.ts';
 
 const draft = (schema: object, json: string) => draftArguments(schema, parseStreamingJson(json));
 

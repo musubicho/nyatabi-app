@@ -1,6 +1,9 @@
-import type { ToolDefinition } from '../support/types.ts';
-import { text } from '../support/schema.ts';
-import { KINDS } from '../support/planSchema.ts';
+import type { ToolDefinition } from './support/types.ts';
+import { text } from './support/schema.ts';
+import { KINDS } from './support/planSchema.ts';
+import type { LedgerFacts } from '../ports.ts';
+import type { SceneTool } from './support/sceneTool.ts';
+import { type Json, fail, malformed, object, planKey, validatePlanItem } from './support/parse.ts';
 
 export const plansSchema = {
   type: 'object',
@@ -49,4 +52,28 @@ export const proposePlansDefinition: ToolDefinition = {
   description: 'Put 1 to 8 plans on one pending card; the user picks which to add. A plan without a date is an idea.',
   parameters: plansSchema,
   instructions: plansInstructions,
+};
+
+function validatePlans(args: Json, facts: LedgerFacts | null): void {
+  const plans = Array.isArray(args.plans) ? args.plans.map(object) : malformed();
+  if (plans.length < 1 || plans.length > 8) fail('一张行程卡片放 1 到 8 条');
+  const existing = new Set((facts?.plans ?? []).filter(plan => plan.deletedAt == null).map(plan => planKey(plan.title as string)));
+  const seen = new Set<string>();
+  for (const plan of plans) {
+    const { title } = validatePlanItem(plan, facts?.ledger);
+    if (existing.has(planKey(title))) fail(`「${title}」已经在行程里`);
+    if (seen.has(planKey(title))) fail(`「${title}」在卡片里重复了`);
+    seen.add(planKey(title));
+  }
+}
+
+export const proposePlansTool: SceneTool = {
+  definition: proposePlansDefinition,
+  readOnly: false,
+  async card(args, { reader, scope, ledgerId }) {
+    if (scope !== 'ledger') return malformed();
+    if (!ledgerId) malformed();
+    validatePlans(object(args), await reader.ledgerFacts(ledgerId!));
+    return { kind: 'planProposal', targetLedgerId: null };
+  },
 };

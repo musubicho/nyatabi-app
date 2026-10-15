@@ -383,7 +383,7 @@ test('completed ledger retains analysis, rejects stale proposals, and regains to
   assert.deepEqual(await runTurn({ ...base, reader: context.reader }, request).result, { status: 'complete' });
   assert.ok(requests[0].tools.every((t: any) => !t.function.name.startsWith('propose_')));
   assert.ok(store.transcript.some(e => e.message.role === 'toolResult' && !e.message.isError));
-  const { validateTool } = await import('../src/tools/validate.ts');
+  const { validateTool } = await import('./support/validateTool.ts');
   for (const name of ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking']) {
     const result = await validateTool(name, {}, { ...context, conversationId: '2' });
     assert.ok('error' in result && result.error.includes('read-only'));
