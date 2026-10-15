@@ -71,6 +71,8 @@ struct MusubiIcon: View {
         "info.circle": "musubi-info",
         "hammer": "musubi-developer",
         "testtube.2": "musubi-experiments",
+        "rectangle.grid.2x2": "musubi-widgets",
+        "lock": "musubi-lock",
         "suitcase": "musubi-suitcase", "suitcase.fill": "musubi-suitcase",
         "square.and.arrow.up": "musubi-share",
         "folder": "musubi-folder",

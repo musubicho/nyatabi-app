@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="#EFE4D7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <title>ロック</title>
+  <path d="M16 21v-5a8 8 0 0 1 16 0v5"/>
+  <rect x="11" y="21" width="26" height="20" rx="4" fill="#E0A526" fill-opacity=".12"/>
+  <circle cx="24" cy="29.5" r="2.2" fill="#FF7A5C" stroke="none"/>
+  <path d="M24 31.5v3.5" stroke="#FF7A5C"/>
+</svg>
