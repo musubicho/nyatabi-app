@@ -39,6 +39,8 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var agentNotice: GroupAgentNotice? { didSet { updateComposerMode() } }
     var agentObserving: [Task<Void, Never>] = []
     let cards = GroupCardModel()
+    var heldRender: (changed: Set<GroupItem>, timelineChanged: Bool)?
+    var menuHold = 0
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -237,6 +239,10 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
 
     func render(reconfiguring changed: [GroupItem] = [], timelineChanged: Bool = false) {
         guard timeline != nil else { return }
+        if let held = heldRender {
+            heldRender = (held.changed.union(changed), held.timelineChanged || timelineChanged)
+            return
+        }
         let wasAtBottom = !didPosition || isNearBottom
         let previousFirst = dataSource.snapshot().itemIdentifiers.first
         let previousHeight = collectionView.contentSize.height
@@ -246,6 +252,12 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         snapshot.appendItems(order)
         snapshot.reconfigureItems(changed.filter(Set(order).contains))
         let prepended = previousFirst.map { order.first != $0 && order.contains($0) } ?? false
+        let reconfigureOnly = order == dataSource.snapshot().itemIdentifiers
+        if didPosition, view.window != nil {
+            if reconfigureOnly, !snapshot.reconfiguredItemIdentifiers.isEmpty {
+                return resize(snapshot, anchoredToBottom: wasAtBottom, timelineChanged: timelineChanged)
+            }
+        }
         dataSource.apply(snapshot, animatingDifferences: didPosition && !prepended) { [weak self] in
             guard let self else { return }
             if prepended {
@@ -257,12 +269,16 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             } else if wasAtBottom {
                 scrollToBottom(animated: true)
             }
-            alignToBottom()
-            markReadIfAtBottom()
-            guard timelineChanged else { return }
-            loadingEarlier = false
-            loadEarlierIfAtTop()
+            finishRender(timelineChanged: timelineChanged)
         }
+    }
+
+    func finishRender(timelineChanged: Bool) {
+        alignToBottom()
+        markReadIfAtBottom()
+        guard timelineChanged else { return }
+        loadingEarlier = false
+        loadEarlierIfAtTop()
     }
 
     private func positionOnFocus(animated: Bool) {

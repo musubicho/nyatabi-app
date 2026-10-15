@@ -137,16 +137,16 @@ struct SendBubbleAnchor: UIViewRepresentable {
     func updateUIView(_ view: Marker, context: Context) {}
 }
 
-private func sendBubble(in view: UIView) -> UIView? {
+func sendBubbleAnchor(in view: UIView) -> UIView? {
     if view is SendBubbleAnchor.Marker { return view }
-    return view.subviews.lazy.compactMap { sendBubble(in: $0) }.first
+    return view.subviews.lazy.compactMap { sendBubbleAnchor(in: $0) }.first
 }
 
 @MainActor
 @discardableResult
 func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, arcs: Bool, completion: @escaping () -> Void) -> (() -> Void)? {
     guard let window = target.window, !UIAccessibility.isReduceMotionEnabled,
-          let bubble = sendBubble(in: target) else { return nil }
+          let bubble = sendBubbleAnchor(in: target) else { return nil }
     let bubbleRect = bubble.convert(bubble.bounds, to: target)
     guard !bubbleRect.isEmpty else { return nil }
     // Render without committing a screen update: the real bubble must never flash at the destination.

@@ -52,6 +52,7 @@ struct GroupBubble: View {
             .padding(.vertical, 9)
             .padding(.horizontal, 14)
             .background(row.mine ? Color.accentColor : Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(SendBubbleAnchor())
             .opacity(row.status == .sent ? 1 : 0.7)
             .textSelection(.disabled)
             .accessibilityIdentifier(row.isAgent ? "group-agent-bubble" : "group-bubble")

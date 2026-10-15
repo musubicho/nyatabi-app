@@ -12,6 +12,23 @@ extension GroupChatViewController {
         }
     }
 
+    // The menu keeps the cell as its preview source until the dismissal completes, well after it looks done. A row resized
+    // before then shows its bubble off by half the change and snaps back when the menu lets go, so renders wait for it.
+    func collectionView(_ collectionView: UICollectionView, willDisplayContextMenu configuration: UIContextMenuConfiguration,
+                        animator: (any UIContextMenuInteractionAnimating)?) {
+        menuHold += 1
+        holdRender()
+    }
+
+    func collectionView(_ collectionView: UICollectionView, willEndContextMenuInteraction configuration: UIContextMenuConfiguration,
+                        animator: (any UIContextMenuInteractionAnimating)?) {
+        let hold = menuHold
+        let release = { [weak self] in if self?.menuHold == hold { self?.releaseRender() } }
+        guard let animator else { return release() }
+        animator.addCompletion(release)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: release)
+    }
+
     func collectionView(_ collectionView: UICollectionView, contextMenuConfiguration configuration: UIContextMenuConfiguration,
                         highlightPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
         clearPreview(at: indexPath)
