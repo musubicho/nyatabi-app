@@ -5,6 +5,7 @@ import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
 import { chatToolDefinitions, groupCapsule, type GroupMessage, groupTranscript, type InterveneContext, interventionQuestions, isAcknowledgement, pickIntent, shouldConsider } from '../src/index.ts';
 import type { LedgerFacts, Memory } from '../src/ports.ts';
+import { chatSystemPrompt } from '../src/scenes/index.ts';
 import { runTurn } from '../src/turn.ts';
 
 const model: ModelConfig = {
@@ -100,16 +101,18 @@ test('a group capsule carries only participant memories of its ledger and a refe
   assert.deepEqual(snapshot.runs, [{ id: 'R1', userMessageId: trigger.id, status: 'running', createdAt: trigger.createdAt }]);
 });
 
-test('the group scene offers trip tools without device location, chat history or new ledgers', () => {
+test('the group scene offers trip tools without location, nearby search, chat history or new ledgers', () => {
   const names = (readOnly: boolean, cloud: boolean) => chatToolDefinitions('group', false, readOnly, cloud).map(tool => tool.name);
-  assert.deepEqual(names(false, true), ['search_nearby_places', 'propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes',
+  assert.deepEqual(names(false, true), ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes',
     'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
-  assert.deepEqual(names(true, true), ['search_nearby_places', 'query_expenses', 'get_expense', 'calculate']);
-  assert.ok(!names(false, true).some(name => ['get_current_location', 'search_chat_history', 'read_chat_history', 'propose_ledger'].includes(name)));
+  assert.deepEqual(names(true, true), ['query_expenses', 'get_expense', 'calculate']);
+  assert.ok(!names(false, true).some(name => ['get_current_location', 'search_nearby_places', 'search_chat_history', 'read_chat_history', 'propose_ledger']
+    .includes(name)));
   assert.ok(chatToolDefinitions('group', false, false, true).every(tool => tool.execution !== 'client'));
+  assert.match(chatSystemPrompt('group', true, false, false, true), /For a nearby request, use web search when you have it, or ask which area/);
 });
 
-function groupTurn(memories: Memory[], replies: Response[], location?: Parameters<typeof runTurn>[1]['location']) {
+function groupTurn(memories: Memory[], replies: Response[]) {
   const trigger = message({ senderParticipantId: 'P1', senderName: 'Aki', body: '@Musubi what should we eat?', mentions: ['agent'], createdAt: now });
   const snapshot = groupCapsule({ conversationId: 'G1', runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo', facts, memories,
     messages: [message({ body: 'I am starving' }), agent({ body: 'Want ramen?' }), trigger] });
@@ -118,7 +121,7 @@ function groupTurn(memories: Memory[], replies: Response[], location?: Parameter
   const turn = runTurn({
     store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true,
     fetch: async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return replies.shift()!; },
-  }, { runId: 'R1', conversationId: 'G1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k', env, location });
+  }, { runId: 'R1', conversationId: 'G1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k', env });
   return { capsule, bodies, result: turn.result };
 }
 
@@ -145,7 +148,7 @@ test('a group turn injects only participant memories, including the asker, and n
   assert.ok(roles.includes('assistant'));
 });
 
-test('a group turn proposes cards on the server and asks for an area without a shared location', async () => {
+test('a group turn proposes cards on the server and refuses a nearby search', async () => {
   const { capsule, bodies, result } = groupTurn([], [
     toolCall('search_nearby_places', { query: 'ramen', need: 'lookup' }),
     toolCall('propose_expense', { merchant: 'Ichiran', amount: '4800', currency: 'JPY', payer: 'Aki' }),
@@ -154,17 +157,9 @@ test('a group turn proposes cards on the server and asks for an area without a s
   assert.deepEqual(await result, { status: 'complete' });
   const results = capsule.store.transcript.filter(entry => entry.message.role === 'toolResult').map(entry => entry.message);
   assert.deepEqual(results.map(r => [r.toolName, r.isError]), [['search_nearby_places', true], ['propose_expense', false]]);
-  assert.match(results[0].content[0].text, /Ask them which area to search/);
+  assert.match(results[0].content[0].text, /Tool search_nearby_places not found/);
   assert.deepEqual(capsule.store.cards.map(card => card.kind), ['proposal']);
   assert.equal(bodies.length, 3);
-});
-
-test('a group nearby search with a fresh shared location goes to the host search', async () => {
-  const location = { status: 'available' as const, latitude: 35.0, longitude: 135.76, accuracyM: 10, capturedAt: Date.now() };
-  const { capsule, result } = groupTurn([], [toolCall('search_nearby_places', { query: 'ramen', need: 'lookup' }), say('No search here.')], location);
-  assert.deepEqual(await result, { status: 'complete' });
-  const nearby = capsule.store.transcript.find(entry => entry.message.role === 'toolResult')!.message;
-  assert.match(nearby.content[0].text, /Nearby search is not available/);
 });
 
 test('the rule gate skips agent, mention, media-only, short and acknowledgement messages', () => {
