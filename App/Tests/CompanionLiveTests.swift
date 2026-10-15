@@ -5,17 +5,26 @@ import XCTest
 
 @MainActor
 final class CompanionLiveTests: XCTestCase {
+    private struct Refused: Error {}
+
     private let now = Date(timeIntervalSince1970: 1_000_000)
     private let osaka = EntityID(rawValue: 1)
     private let kyoto = EntityID(rawValue: 2)
     private var sharing: Set<EntityID> = []
     private var stops: [EntityID] = []
+    private var liveStops: [EntityID] = []
+    private var refuseLiveStop = false
     private var changes = 0
 
     private func make(wait: @escaping @MainActor (Date) async -> Void = { _ in try? await Task.sleep(for: .seconds(3_600)) }) -> CompanionLive {
         let now = now
         return CompanionLive(now: { now }, wait: wait, isSharing: { [unowned self] in sharing.contains($0) },
-                             stopReporting: { [unowned self] in stops.append($0) }, changed: { [unowned self] in changes += 1 })
+                             stopReporting: { [unowned self] in stops.append($0) },
+                             liveStop: { [unowned self] _, id in
+                                 if refuseLiveStop { throw Refused() }
+                                 liveStops.append(id)
+                             },
+                             changed: { [unowned self] in changes += 1 })
     }
 
     private func row(_ id: Int64, in ledgerId: EntityID, expiresIn: TimeInterval = 900, stopped: Bool = false, recalled: Bool = false) -> GroupMessage {
@@ -28,12 +37,12 @@ final class CompanionLiveTests: XCTestCase {
     func testTheMapAndALiveShareAreSeparateSourcesAndEitherKeepsTheTripLive() {
         let live = make()
         live.watch(true, ledgerId: osaka)
-        live.start(ledgerId: osaka, until: now.addingTimeInterval(900))
+        live.follow([row(10, in: osaka)])
         live.watch(false, ledgerId: osaka)
         XCTAssertEqual(live.ledgers, [osaka])
 
         live.watch(true, ledgerId: osaka)
-        live.stop(ledgerId: osaka)
+        live.follow([row(10, in: osaka, stopped: true)])
         XCTAssertEqual(live.ledgers, [osaka])
         live.watch(false, ledgerId: osaka)
         XCTAssertEqual(live.ledgers, [])
@@ -47,44 +56,63 @@ final class CompanionLiveTests: XCTestCase {
         XCTAssertEqual(changes, 1)
     }
 
-    func testStoppingWithTheSwitchOffClearsTheFixAndWithTheSwitchOnFallsBack() {
-        let live = make()
-        sharing = [kyoto]
-        live.start(ledgerId: osaka, until: now.addingTimeInterval(900))
-        live.start(ledgerId: kyoto, until: now.addingTimeInterval(900))
-        live.stop(ledgerId: osaka)
-        live.stop(ledgerId: kyoto)
-        XCTAssertEqual(stops, [osaka])
-        XCTAssertTrue(live.shares.isEmpty)
-    }
-
-    func testAStopFromAnotherDeviceEndsReportingAndAStaleRowDoesNotRestartIt() {
+    func testStopAsksTheServerAndReportingEndsOnlyWhenTheStoppedRowArrives() async throws {
         let live = make()
         live.follow([row(10, in: osaka)])
+        try await live.stop(ledgerId: osaka)
+        XCTAssertEqual(liveStops, [EntityID(rawValue: 10)])
+        XCTAssertNotNil(live.shares[osaka])
         live.follow([row(10, in: osaka, stopped: true)])
-        XCTAssertTrue(live.shares.isEmpty)
-        XCTAssertEqual(stops, [osaka])
-
-        live.follow([row(20, in: kyoto)])
-        live.stop(ledgerId: kyoto)
-        live.follow([row(20, in: kyoto)])
         XCTAssertTrue(live.shares.isEmpty)
     }
 
-    func testAJustStartedShareSurvivesRowsThatDoNotCarryItYet() {
+    func testARefusedStopKeepsReporting() async {
         let live = make()
-        live.start(ledgerId: osaka, until: now.addingTimeInterval(900))
-        live.follow([])
+        live.follow([row(10, in: osaka)])
+        refuseLiveStop = true
+        do {
+            try await live.stop(ledgerId: osaka)
+            XCTFail("Expected the stop to be refused")
+        } catch {}
         XCTAssertNotNil(live.shares[osaka])
-        live.follow([row(30, in: osaka)])
-        XCTAssertEqual(live.shares[osaka]?.messageId, EntityID(rawValue: 30))
+        XCTAssertTrue(stops.isEmpty)
+    }
+
+    func testAnEndedShareClearsTheFixOnlyWhenTheSwitchIsOff() {
+        let live = make()
+        sharing = [kyoto]
+        live.follow([row(10, in: osaka), row(20, in: kyoto)])
+        live.follow([row(10, in: osaka, stopped: true), row(20, in: kyoto, recalled: true)])
+        XCTAssertEqual(stops, [osaka])
+        XCTAssertTrue(live.shares.isEmpty)
+    }
+
+    func testANewerLiveLocationReplacesTheOlderOne() {
+        let live = make()
+        live.follow([row(10, in: osaka)])
+        live.follow([row(10, in: osaka, stopped: true), row(11, in: osaka, expiresIn: 3_600)])
+        XCTAssertEqual(live.shares[osaka], CompanionLive.Share(until: now.addingTimeInterval(3_600), messageId: EntityID(rawValue: 11)))
+        XCTAssertTrue(stops.isEmpty)
     }
 
     func testAShareEndsWhenItExpires() async {
         let live = make { _ in }
-        live.start(ledgerId: osaka, until: now.addingTimeInterval(900))
+        live.follow([row(10, in: osaka)])
         for _ in 0..<50 where !live.shares.isEmpty { await Task.yield() }
         XCTAssertTrue(live.shares.isEmpty)
         XCTAssertEqual(stops, [osaka])
+    }
+
+    func testAnOwnLiveShareMakesATripReportableRegardlessOfTheSwitchAndTheWindow() {
+        let all: Set<EntityID> = [osaka, kyoto]
+        func reportable(windows: Set<EntityID>, shares: Set<EntityID>, sharing: Set<EntityID>, companions: Set<EntityID>? = nil) -> Set<EntityID> {
+            CompanionLocations.reportable(windows: windows, shares: shares, synced: all, isSharing: sharing.contains, hasCompanions: (companions ?? all).contains)
+        }
+        XCTAssertEqual(reportable(windows: all, shares: [], sharing: [kyoto]), [kyoto])
+        XCTAssertEqual(reportable(windows: [], shares: [], sharing: all), [])
+        XCTAssertEqual(reportable(windows: [], shares: [osaka], sharing: []), [osaka])
+        XCTAssertEqual(reportable(windows: [kyoto], shares: [osaka], sharing: []), [osaka])
+        XCTAssertEqual(reportable(windows: [], shares: [osaka], sharing: [], companions: []), [])
+        XCTAssertEqual(CompanionLocations.reportable(windows: [], shares: [osaka], synced: [], isSharing: { _ in true }, hasCompanions: { _ in true }), [])
     }
 }

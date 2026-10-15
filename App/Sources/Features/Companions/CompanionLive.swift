@@ -7,29 +7,30 @@ import Observation
 final class CompanionLive {
     struct Share: Equatable {
         var until: Date
-        var messageId: EntityID?
+        var messageId: EntityID
     }
 
     private(set) var watching: Set<EntityID> = []
     private(set) var shares: [EntityID: Share] = [:]
     @ObservationIgnored private var expiries: [EntityID: Task<Void, Never>] = [:]
-    @ObservationIgnored private var rows: [GroupMessage] = []
-    @ObservationIgnored private var ended: Set<EntityID> = []
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let wait: @MainActor (Date) async -> Void
     @ObservationIgnored private let isSharing: @MainActor (EntityID) -> Bool
     @ObservationIgnored private let stopReporting: @MainActor (EntityID) -> Void
+    @ObservationIgnored private let liveStop: @MainActor (_ ledgerId: EntityID, _ messageId: EntityID) async throws -> Void
     @ObservationIgnored private let changed: @MainActor () -> Void
 
     init(now: @escaping () -> Date = Date.init,
          wait: @escaping @MainActor (Date) async -> Void = { try? await Task.sleep(for: .seconds(max(0, $0.timeIntervalSinceNow))) },
          isSharing: @escaping @MainActor (EntityID) -> Bool,
          stopReporting: @escaping @MainActor (EntityID) -> Void,
+         liveStop: @escaping @MainActor (_ ledgerId: EntityID, _ messageId: EntityID) async throws -> Void,
          changed: @escaping @MainActor () -> Void) {
         self.now = now
         self.wait = wait
         self.isSharing = isSharing
         self.stopReporting = stopReporting
+        self.liveStop = liveStop
         self.changed = changed
     }
 
@@ -41,29 +42,21 @@ final class CompanionLive {
         if on { watching.insert(ledgerId) } else { watching.remove(ledgerId) }
     }
 
-    func start(ledgerId: EntityID, until: Date) {
-        guard until > now() else { return }
-        begin(ledgerId, Share(until: until, messageId: nil))
-        changed()
-    }
-
-    func stop(ledgerId: EntityID) {
-        ended.formUnion(rows.filter { $0.ledgerId == ledgerId }.map(\.id))
-        if let id = shares[ledgerId]?.messageId { ended.insert(id) }
-        end(ledgerId)
+    func stop(ledgerId: EntityID) async throws {
+        guard let share = shares[ledgerId] else { return }
+        try await liveStop(ledgerId, share.messageId)
     }
 
     func follow(_ rows: [GroupMessage]) {
-        self.rows = rows
         let at = now()
         var active: [EntityID: (id: EntityID, live: GroupLive)] = [:]
-        for row in rows where row.isActiveLive(at: at) && !ended.contains(row.id) {
+        for row in rows where row.isActiveLive(at: at) {
             guard case let .live(live)? = row.location else { continue }
             if let current = active[row.ledgerId], current.live.startedAt >= live.startedAt { continue }
             active[row.ledgerId] = (row.id, live)
         }
         var touched = false
-        for (ledgerId, share) in shares where active[ledgerId] == nil && share.messageId != nil {
+        for ledgerId in shares.keys where active[ledgerId] == nil {
             end(ledgerId, notify: false)
             touched = true
         }

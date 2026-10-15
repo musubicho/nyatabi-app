@@ -36,12 +36,16 @@ final class CompanionLocations {
     @ObservationIgnored private let pushManager = CLLocationManager()
     @ObservationIgnored private var pushState: PushState = .idle
     @ObservationIgnored private var following: Task<Void, Never>?
-    @ObservationIgnored private(set) lazy var sources = CompanionLive(
-        isSharing: { [weak self] in self?.isSharing($0) ?? false },
-        stopReporting: { [weak self] in self?.stop($0) },
-        changed: { FootprintRecorder.shared.refresh() })
+    @ObservationIgnored private(set) lazy var sources = makeSources()
 
     private enum PushState { case idle, registering, registered }
+
+    private func makeSources() -> CompanionLive {
+        CompanionLive(isSharing: { [weak self] in self?.isSharing($0) ?? false },
+                      stopReporting: { [weak self] in self?.stop($0) },
+                      liveStop: { try await AppServices.group.liveStop(ledgerId: $0, id: $1) },
+                      changed: { FootprintRecorder.shared.refresh() })
+    }
 
     func start() {
         CompanionShare.relayBaseURL = AppServices.relayBaseURL
@@ -157,13 +161,8 @@ final class CompanionLocations {
         FootprintRecorder.shared.refresh()
     }
 
-    func startLive(ledgerId: EntityID, until: Date) {
-        reported[ledgerId] = nil
-        sources.start(ledgerId: ledgerId, until: until)
-    }
-
-    func stopLive(ledgerId: EntityID) {
-        sources.stop(ledgerId: ledgerId)
+    func stopLive(ledgerId: EntityID) async throws {
+        try await sources.stop(ledgerId: ledgerId)
     }
 
     private func refreshCompanions(in ledgerId: EntityID) {
@@ -177,8 +176,8 @@ final class CompanionLocations {
 
     func refresh(windows: [FootprintWindow], authorizedAlways: Bool) -> Bool {
         let synced = Set(((try? AppServices.store.syncLedgers()) ?? []).filter { $0.state == .active }.map(\.ledgerId))
-        let wanted = Set(windows.map(\.ledgerId).filter(isSharing)).union(sources.shares.keys)
-        let next = wanted.filter { synced.contains($0) && !companions(in: $0).isEmpty }
+        let next = Self.reportable(windows: Set(windows.map(\.ledgerId)), shares: Set(sources.shares.keys), synced: synced,
+                                   isSharing: isSharing, hasCompanions: { !self.companions(in: $0).isEmpty })
         for ledgerId in reportable.subtracting(next) where reported[ledgerId] != nil { stop(ledgerId) }
         reportable = next
         CompanionShare.setReportable(Set(next.map(\.description)))
@@ -189,6 +188,11 @@ final class CompanionLocations {
         }
         if authorizedAlways, !next.isEmpty { registerLocationPushIfNeeded() }
         return !next.isEmpty
+    }
+
+    static func reportable(windows: Set<EntityID>, shares: Set<EntityID>, synced: Set<EntityID>,
+                           isSharing: (EntityID) -> Bool, hasCompanions: (EntityID) -> Bool) -> Set<EntityID> {
+        windows.filter(isSharing).union(shares).filter { synced.contains($0) && hasCompanions($0) }
     }
 
     func report(_ location: CLLocation) {
