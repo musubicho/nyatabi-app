@@ -53,6 +53,7 @@ export interface ProposalCard {
   targetLedgerName: string | null;
   state: string | null;
   payload: string | null;
+  requestedBy?: string | null;
 }
 
 export interface LedgerReader {

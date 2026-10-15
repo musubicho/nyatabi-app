@@ -3,7 +3,8 @@ import { test } from 'node:test';
 
 import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
-import { chatToolDefinitions, groupCapsule, type GroupMessage, groupTranscript, type InterveneContext, interventionQuestions, isAcknowledgement, pickIntent, shouldConsider } from '../src/index.ts';
+import { chatToolDefinitions, groupCapsule, groupCards, type GroupMessage, groupTranscript, type InterveneContext, interventionQuestions, isAcknowledgement, isMessageLabel, pickIntent,
+  shouldConsider } from '../src/index.ts';
 import type { LedgerFacts, Memory } from '../src/ports.ts';
 import { chatSystemPrompt } from '../src/scenes/index.ts';
 import { runTurn } from '../src/turn.ts';
@@ -46,7 +47,7 @@ function memory(fields: Partial<Memory>): Memory {
     observations: 1, expiresAt: null, text: 'allergic to shrimp', deleted: false, sourceSessionId: null, ...fields };
 }
 
-test('a group transcript renders member lines, merges assistant replies and ends with the trigger', () => {
+test('a group transcript renders member lines, merges assistant replies, leaves cards out and ends with the trigger', () => {
   const messages = [
     message({ body: 'Dinner at Ichiran?', createdAt: Date.UTC(2026, 9, 15, 2, 5) }),
     message({ kind: 'image', body: '' }),
@@ -56,10 +57,11 @@ test('a group transcript renders member lines, merges assistant replies and ends
     message({ kind: 'liveLocation', body: '' }),
     agent({ body: 'Ichiran is 5 minutes away.' }),
     agent({ kind: 'agentCard', body: '', card: { kind: 'proposal', state: 'accepted', payload: { merchant: 'Ichiran', amount: '4800', currency: 'JPY' } } }),
+    agent({ body: 'Logged it.' }),
     message({ senderParticipantId: 'P1', senderName: 'Aki', body: '@Musubi split it with Chie', mentions: ['agent'], createdAt: now }),
     message({ body: 'after the trigger' }),
   ];
-  const trigger = messages[8];
+  const trigger = messages[9];
   const { transcript, run } = groupTranscript(messages, { runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo' });
   assert.deepEqual(transcript.map(textOf), [
     'Ben (2026-10-15 Thu 11:05): Dinner at Ichiran?',
@@ -68,7 +70,7 @@ test('a group transcript renders member lines, merges assistant replies and ends
     'Ben (2026-10-15 Thu 11:59): [Location: Kyoto Station]',
     'Ben (2026-10-15 Thu 11:59): [Location]',
     'Ben (2026-10-15 Thu 11:59): [Live location]',
-    'Ichiran is 5 minutes away.\n<next/>\n[Card: expense, accepted] Ichiran 4800 JPY',
+    'Ichiran is 5 minutes away.\n<next/>\nLogged it.',
     'Aki (2026-10-15 Thu 12:00): @Musubi split it with Chie',
   ]);
   assert.deepEqual(transcript.map(entry => entry.message.role), ['user', 'user', 'user', 'user', 'user', 'user', 'assistant', 'user']);
@@ -76,6 +78,47 @@ test('a group transcript renders member lines, merges assistant replies and ends
   assert.deepEqual(transcript.filter(entry => entry.runId).map(entry => entry.id), [trigger.id]);
   assert.deepEqual(transcript.filter(entry => 'timestamp' in entry.message).map(entry => entry.id), [trigger.id]);
   assert.deepEqual(run, { id: 'R1', userMessageId: trigger.id, status: 'running', createdAt: now });
+});
+
+test('earlier cards become context lines with their state and asker, never assistant text', async () => {
+  const card = (state: string | null, invokedBy: string | null, payload: unknown) =>
+    agent({ kind: 'agentCard', body: '', invokedBy, card: { kind: 'proposal', state, payload } });
+  const outside = card('pending', 'P1', { merchant: 'Old', amount: '1', currency: 'JPY' });
+  const taxi = card('pending', 'P2', { merchant: 'Taxi', amount: '2400', currency: 'JPY' });
+  const lunch = card('accepted', 'P1', JSON.stringify({ merchant: 'Lunch', amount: '6000', currency: 'JPY' }));
+  const legacy = card(null, null, { merchant: 'Soba', amount: '900', currency: 'JPY' });
+  const trigger = message({ senderParticipantId: 'P1', senderName: 'Aki', body: '@Musubi who still has to confirm?', mentions: ['agent'], createdAt: now });
+  const messages = [outside, message({ body: 'taxi was 2400' }), taxi, lunch, legacy, trigger, card('pending', 'P1', { merchant: 'Later', amount: '1', currency: 'JPY' })];
+  const options = { runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo', limit: 4 };
+  assert.deepEqual(groupCards(messages, options, facts), [
+    { id: taxi.id, kind: 'proposal', targetLedgerName: null, state: 'pending', payload: '{"merchant":"Taxi","amount":"2400","currency":"JPY"}', requestedBy: 'Ben' },
+    { id: lunch.id, kind: 'proposal', targetLedgerName: null, state: 'accepted', payload: '{"merchant":"Lunch","amount":"6000","currency":"JPY"}', requestedBy: 'Aki' },
+    { id: legacy.id, kind: 'proposal', targetLedgerName: null, state: null, payload: '{"merchant":"Soba","amount":"900","currency":"JPY"}', requestedBy: null },
+  ]);
+  const snapshot = groupCapsule({ conversationId: 'G1', facts, messages, memories: [], ...options });
+  assert.ok(snapshot.transcript.every(entry => entry.message.role === 'user'));
+  assert.ok(!JSON.stringify(snapshot.transcript).includes('[Card'));
+  const capsule = openCapsule(snapshot);
+  const bodies: any[] = [];
+  const turn = runTurn({
+    store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true,
+    fetch: async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return say('Ben still has to confirm the taxi.'); },
+  }, { runId: 'R1', conversationId: 'G1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k', env });
+  assert.deepEqual(await turn.result, { status: 'complete' });
+  const request = JSON.stringify(bodies[0]);
+  assert.ok(request.includes(`- card ${taxi.id} (expense, pending; asked by Ben): Taxi 2400 JPY`));
+  assert.ok(request.includes(`- card ${lunch.id} (expense, accepted; asked by Aki): Lunch 6000 JPY`));
+  assert.ok(request.includes(`- card ${legacy.id} (expense, pending): Soba 900 JPY`));
+  assert.ok(!request.includes('[Card') && !request.includes('Old 1 JPY') && !request.includes('Later 1 JPY'));
+  assert.ok(bodies[0].messages.every((m: { role: string }) => m.role !== 'assistant'));
+});
+
+test('a message label is a whole bubble shaped like a card or media placeholder', () => {
+  for (const text of ['[Card: expense, pending] Taxi 2400 JPY', '  [Card: expense, accepted]  ', '[Card]', '[Image]', '[Image] the menu', '[Location: Kyoto Station]',
+    '[Location]', '[Live location]']) assert.equal(isMessageLabel(text), true, text);
+  for (const text of ['Card is ready: [Card: expense, pending]', 'Taxi 2400 JPY', '[Card: expense, pending] Taxi\nShall I log it?', '[Note] hi', '']) {
+    assert.equal(isMessageLabel(text), false, text);
+  }
 });
 
 test('a group transcript keeps at most the limit before the trigger and refuses an agent trigger', () => {

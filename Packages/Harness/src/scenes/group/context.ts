@@ -1,7 +1,7 @@
 import type { CapsuleSnapshot } from '../../capsule.ts';
 import { localTime } from '../../context/tags.ts';
 import { CARD_KIND, cardSummary } from '../../ledger/context.ts';
-import type { LedgerFacts, Memory } from '../../ports.ts';
+import type { LedgerFacts, Memory, ProposalCard } from '../../ports.ts';
 
 export const GROUP_HISTORY_LIMIT = 50;
 
@@ -14,6 +14,7 @@ export interface GroupMessage {
   mentions?: string[];
   location?: { name?: string | null } | null;
   card?: { kind: string; state: string | null; payload: unknown } | null;
+  invokedBy?: string | null;
   createdAt: number;
   isAgent: boolean;
 }
@@ -28,6 +29,12 @@ export interface GroupTranscriptOptions {
 type Entry = CapsuleSnapshot['transcript'][number];
 type Run = CapsuleSnapshot['runs'][number];
 
+const LABEL = /^\[(?:Card(?::[^\]\n]*)?|Image|Location(?::[^\]\n]*)?|Live location)\][^\n]*$/;
+
+export const isMessageLabel = (text: string) => LABEL.test(text.trim());
+
+const payloadText = (payload: unknown) => (typeof payload === 'string' ? payload : JSON.stringify(payload ?? null));
+
 export function groupMessageText(message: GroupMessage): string {
   const body = message.body.trim();
   switch (message.kind) {
@@ -37,8 +44,7 @@ export function groupMessageText(message: GroupMessage): string {
     case 'agentCard': {
       const card = message.card;
       if (!card) return '[Card]';
-      const payload = typeof card.payload === 'string' ? card.payload : JSON.stringify(card.payload ?? null);
-      const summary = cardSummary(card.kind, payload);
+      const summary = cardSummary(card.kind, payloadText(card.payload));
       return `[Card: ${CARD_KIND[card.kind] ?? card.kind}, ${card.state ?? 'pending'}]${summary ? ` ${summary}` : ''}`;
     }
     default: return body;
@@ -47,16 +53,33 @@ export function groupMessageText(message: GroupMessage): string {
 
 const clock = (ms: number, timeZone: string) => localTime(ms, timeZone).replace(/ \S+$/, '');
 
-export function groupTranscript(messages: GroupMessage[], options: GroupTranscriptOptions): { transcript: Entry[]; run: Run } {
+function groupWindow(messages: GroupMessage[], options: GroupTranscriptOptions) {
   const index = messages.findIndex(message => message.id === options.triggerId);
   const trigger = messages[index];
   if (!trigger || trigger.isAgent) throw new Error('The trigger must be a member message in the list');
   const limit = options.limit ?? GROUP_HISTORY_LIMIT;
-  const earlier = messages.slice(Math.max(0, index - limit), index);
+  return { trigger, earlier: messages.slice(Math.max(0, index - limit), index) };
+}
+
+const isAgentCard = (message: GroupMessage) => message.isAgent && message.kind === 'agentCard';
+
+export function groupCards(messages: GroupMessage[], options: GroupTranscriptOptions, facts: LedgerFacts): ProposalCard[] {
+  const names = new Map(facts.participants.map(participant => [String(participant.id), String(participant.name)]));
+  return groupWindow(messages, options).earlier.flatMap(message => {
+    if (!isAgentCard(message) || !message.card) return [];
+    const { kind, state, payload } = message.card;
+    const requestedBy = message.invokedBy ? names.get(message.invokedBy) ?? null : null;
+    return [{ id: message.id, kind, targetLedgerName: null, state, payload: payloadText(payload), requestedBy }];
+  });
+}
+
+export function groupTranscript(messages: GroupMessage[], options: GroupTranscriptOptions): { transcript: Entry[]; run: Run } {
+  const { trigger, earlier } = groupWindow(messages, options);
   const transcript: Entry[] = [];
   const append = (id: string, message: Entry['message']) =>
     transcript.push({ id, sequence: transcript.length + 1, runId: id === trigger.id ? options.runId : null, source: null, message });
   for (const message of [...earlier, trigger]) {
+    if (isAgentCard(message)) continue;
     const text = groupMessageText(message);
     if (message.isAgent) {
       const last = transcript.at(-1)?.message;
@@ -96,7 +119,7 @@ export function groupCapsule(input: GroupCapsuleInput): CapsuleSnapshot {
       profile: input.profile ?? null,
       conversations: { [input.conversationId]: { id: input.conversationId, scope: 'ledger', ledgerId, referenceConversationId: null, referenceUntil: null } },
       references: [],
-      cards: [],
+      cards: groupCards(input.messages, input, input.facts),
     },
   };
 }

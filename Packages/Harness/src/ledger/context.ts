@@ -206,6 +206,7 @@ export async function proposalCardsText(reader: LedgerReader, conversationId: st
   if (!cards.length) return null;
   return element('cards', cards.map(card => {
     const label = [CARD_KIND[card.kind] ?? card.kind, card.state ?? 'pending'].join(', ')
+      + (card.requestedBy ? `; asked by ${card.requestedBy}` : '')
       + (card.targetLedgerName != null ? `; ledger: ${card.targetLedgerName}` : '');
     const summary = cardSummary(card.kind, card.payload);
     return esc(`- card ${card.id} (${label})${summary ? `: ${summary}` : ''}`);
