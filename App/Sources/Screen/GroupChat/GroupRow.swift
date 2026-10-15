@@ -67,11 +67,13 @@ struct GroupRow: Hashable {
 
     static let emoji = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
-    static func closingInvocationRuns(_ rows: [GroupRow]) -> [GroupRow] {
+    static func invocationRuns(_ rows: [GroupRow]) -> [GroupRow] {
         var rows = rows
-        for index in rows.indices.dropLast() {
-            guard let trigger = rows[index].invocation?.triggerId, rows[index + 1].invocation?.triggerId == trigger else { continue }
-            rows[index].invocation?.endsRun = false
+        var quotedTriggers: Set<EntityID> = []
+        for index in rows.indices {
+            guard let trigger = rows[index].invocation?.triggerId else { continue }
+            if !quotedTriggers.insert(trigger).inserted { rows[index].quote = nil }
+            if index + 1 < rows.endIndex, rows[index + 1].invocation?.triggerId == trigger { rows[index].invocation?.endsRun = false }
         }
         return rows
     }

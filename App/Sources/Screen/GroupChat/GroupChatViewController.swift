@@ -219,7 +219,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             previous = row
             return row
         }
-        for row in GroupRow.closingInvocationRuns(messageRows) {
+        for row in GroupRow.invocationRuns(messageRows) {
             next[row.id] = row
             order.append(row.id)
         }

@@ -122,7 +122,7 @@ final class DebugGroupAgentGalleryController: UIViewController {
             previous = row
             return row
         }
-        for row in GroupRow.closingInvocationRuns(built) { rows[row.id] = row }
+        for row in GroupRow.invocationRuns(built) { rows[row.id] = row }
         cards = DebugGroupAgentCards.samples()
         if var inThread = cards.first {
             inThread.configuration.showsSender = false

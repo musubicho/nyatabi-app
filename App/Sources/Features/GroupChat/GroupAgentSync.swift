@@ -19,6 +19,7 @@ final class GroupAgentSync {
     private(set) var suggestions: Bool?
     @ObservationIgnored private var serverCloudAI: Bool?
     @ObservationIgnored private var busy = false
+    @ObservationIgnored private var waiters: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var dirty = false
     @ObservationIgnored private var started = false
     @ObservationIgnored private var generation = 0
@@ -54,7 +55,7 @@ final class GroupAgentSync {
     func reconcile() async {
         if busy { dirty = true; return }
         busy = true
-        defer { busy = false }
+        defer { release() }
         repeat {
             dirty = false
             let current = state()
@@ -74,11 +75,11 @@ final class GroupAgentSync {
         let token = generation
         let previous = suggestions
         suggestions = value
-        while busy { await Task.yield() }
+        while busy { await withCheckedContinuation { waiters.append($0) } }
         guard token == generation else { return }
         busy = true
         defer {
-            busy = false
+            release()
             if dirty { Task { await reconcile() } }
         }
         do {
@@ -88,6 +89,13 @@ final class GroupAgentSync {
             if token == generation { suggestions = previous }
             throw error
         }
+    }
+
+    private func release() {
+        busy = false
+        let resumed = waiters
+        waiters.removeAll()
+        resumed.forEach { $0.resume() }
     }
 
     private func apply(_ settings: GroupAgentSettings) {

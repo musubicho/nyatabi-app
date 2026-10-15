@@ -185,6 +185,28 @@ final class GroupAgentSettingsTests: XCTestCase {
         XCTAssertEqual(transport.calls.last?.suggestions, false)
     }
 
+    func testOnlyTheLatestToggleWriteWaitingBehindAReconcileIsSent() async throws {
+        let sync = makeSync()
+        sync.adopt(try account(suggestions: "true", cloudAI: false))
+        state.cloudAI = true
+        transport.holds = true
+        let reconciling = Task { await sync.reconcile() }
+        while transport.gate == nil { await Task.yield() }
+        let stale = Task { try await sync.setSuggestions(false) }
+        for _ in 0..<20 { await Task.yield() }
+        let latest = Task { try await sync.setSuggestions(true) }
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(transport.calls.count, 1)
+        transport.holds = false
+        transport.gate?.resume()
+        await reconciling.value
+        try await stale.value
+        try await latest.value
+        XCTAssertFalse(transport.calls.contains { $0.suggestions == false })
+        XCTAssertEqual(transport.calls.last?.suggestions, true)
+        XCTAssertEqual(sync.suggestions, true)
+    }
+
     func testAResponseFromBeforeResetIsNotApplied() async throws {
         let sync = makeSync()
         sync.adopt(try account(suggestions: "true", cloudAI: false))

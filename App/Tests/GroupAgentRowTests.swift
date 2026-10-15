@@ -96,10 +96,32 @@ final class GroupAgentRowTests: XCTestCase {
             message(5, from: agent, body: "Here it is.", agent: info(4)),
             message(6, from: agent, agent: info(4), card: card),
         ]
-        let rows = GroupRow.closingInvocationRuns(messages.map { GroupRow(message: $0, people: people(), me: me, quoted: nil) })
+        let rows = GroupRow.invocationRuns(messages.map { GroupRow(message: $0, people: people(), me: me, quoted: nil) })
         XCTAssertEqual(rows.map { $0.invocation?.endsRun }, [false, true, nil, false, true])
         XCTAssertEqual(rows[4].card, card)
         XCTAssertEqual(rows[4].invocation?.footnote, "Mika invoked · 12 pts")
+    }
+
+    func testOnlyTheFirstRowOfAnAnswerQuotesTheTrigger() {
+        func info(_ trigger: Int64) -> GroupAgentInfo {
+            GroupAgentInfo(invokedBy: mika, invokedByUserId: "u-mika", points: 12, triggerId: EntityID(rawValue: trigger))
+        }
+        let agent = GroupMessage.agentParticipantId
+        let first = message(1, from: mika, body: "@Musubi when do we leave?", mentions: [agent])
+        let second = message(4, from: shiro, body: "@Musubi record lunch", mentions: [agent])
+        let card = GroupAgentCard(kind: .proposal, tool: "propose_expense", payload: "{}")
+        let replies: [(GroupMessage, GroupMessage?)] = [
+            (first, nil),
+            (message(2, from: agent, body: "Leave at 7:50.", agent: info(1)), first),
+            (message(3, from: agent, body: "Try the tofu on the way back.", agent: info(1)), first),
+            (second, nil),
+            (message(5, from: agent, body: "Here it is.", agent: info(4)), second),
+            (message(6, from: agent, agent: info(4), card: card), second),
+            (message(7, from: mika, body: "Thanks"), second),
+        ]
+        let rows = GroupRow.invocationRuns(replies.map { GroupRow(message: $0.0, people: people(), me: me, quoted: $0.1) })
+        XCTAssertEqual(rows.map { $0.quote?.text }, [nil, "@Musubi when do we leave?", nil, nil, "@Musubi record lunch", nil, "@Musubi record lunch"])
+        XCTAssertEqual(rows.map { $0.invocation?.endsRun }, [nil, false, true, nil, false, true, nil])
     }
 
     func testASuggestionSitsUnderItsTriggerAndTypingStaysLast() {
