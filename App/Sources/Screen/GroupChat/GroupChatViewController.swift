@@ -124,6 +124,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
                 GroupBubble(row: row, online: AppServices.group.isConnected,
                             onReact: { [weak self] emoji in self?.toggle(emoji, on: id) },
                             onPicture: { [weak self] index in self?.openPicture(index, in: id) },
+                            onLocation: { [weak self] in self?.openLocation(id) },
                             onRetry: { [weak self] in self?.retry(id) },
                             onStorage: { [weak self] in self?.navigationController?.pushViewController(StorageViewController(), animated: true) })
             }

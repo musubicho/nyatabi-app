@@ -40,6 +40,9 @@ struct GroupRow: Hashable {
     var body: String
     var mentionNames: [String] = []
     var pictures: [Picture] = []
+    var location: GroupLocation?
+    var senderDeviceId: EntityID?
+    var fromThisDevice = false
     var quote: Quote?
     var reactions: [Reaction] = []
     var edited = false
@@ -50,6 +53,15 @@ struct GroupRow: Hashable {
 
     static func preview(of message: GroupMessage) -> String {
         if message.isRecalled { return String(localized: "Message recalled") }
+        switch message.kind {
+        case .location:
+            guard case let .point(point)? = message.location, let name = point.name, !name.isEmpty else { return String(localized: "[Location]") }
+            return String(localized: "[Location] \(name)")
+        case .liveLocation:
+            return String(localized: "[Live Location]")
+        case .text, .image:
+            break
+        }
         if !message.body.isEmpty { return message.body }
         return message.images.count > 1 ? String(localized: "\(message.images.count) photos") : String(localized: "Photo")
     }
@@ -64,6 +76,9 @@ struct GroupRow: Hashable {
         body = message.body
         mentionNames = message.mentions.compactMap { people.participants[$0]?.name }
         pictures = message.images.map(Picture.remote)
+        location = message.isRecalled ? nil : message.location
+        senderDeviceId = message.senderDeviceId
+        fromThisDevice = message.senderDeviceId == me.deviceId
         quote = quoted.map { Quote(name: $0.isMine(me) ? String(localized: "You") : people.name(of: $0), text: Self.preview(of: $0)) }
         reactions = Self.emoji.compactMap { emoji in
             guard let who = message.reactions[emoji], !who.isEmpty else { return nil }
@@ -82,6 +97,9 @@ struct GroupRow: Hashable {
         body = draft.body
         mentionNames = draft.mentions.compactMap { people.participants[$0]?.name }
         pictures = draft.images.map { .local($0, directory: directory) }
+        location = draft.location
+        senderDeviceId = me.deviceId
+        fromThisDevice = true
         quote = quoted.map { Quote(name: $0.isMine(me) ? String(localized: "You") : people.name(of: $0), text: Self.preview(of: $0)) }
         status = draft.state == .failed ? .failed(draft.error ?? "FAILED") : .sending
     }

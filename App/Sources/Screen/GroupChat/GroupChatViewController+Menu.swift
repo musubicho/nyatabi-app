@@ -55,7 +55,12 @@ extension GroupChatViewController {
             })
         }
         if row.mine, !isReadOnly, let message = timeline?.messages.first(where: { $0.id == row.id }) {
-            if !message.body.isEmpty, message.createdAt > Date().addingTimeInterval(-48 * 3600) {
+            if row.fromThisDevice, message.isActiveLive(at: Date()) {
+                let stop = UIAction(title: String(localized: "Stop Sharing"), musubi: "location.slash") { [weak self] _ in self?.stopLiveSharing() }
+                if !online { stop.attributes = .disabled }
+                actions.append(stop)
+            }
+            if message.kind == .text || message.kind == .image, !message.body.isEmpty, message.createdAt > Date().addingTimeInterval(-48 * 3600) {
                 let edit = UIAction(title: String(localized: "Edit"), musubi: "pencil") { [weak self] _ in self?.startEditing(message) }
                 if !online { edit.attributes = .disabled }
                 actions.append(edit)

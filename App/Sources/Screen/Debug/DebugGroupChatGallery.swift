@@ -1,10 +1,12 @@
 import LedgerDomain
 import LedgerPersistence
+import LedgerSync
 import SwiftUI
 import UIKit
 
 struct DebugGroupChatGallery: View {
     private let sample = GroupChatSample()
+    var onPlace: (GroupPoint) -> Void = { _ in }
 
     var body: some View {
         List {
@@ -16,6 +18,9 @@ struct DebugGroupChatGallery: View {
             }
             Section("Photos") {
                 ForEach(sample.photos, id: \.id) { bubble($0) }
+            }
+            Section("Location") {
+                ForEach(sample.locations, id: \.id) { bubble($0) }
             }
             Section("Offline") {
                 ForEach(sample.conversation.filter { !$0.reactions.isEmpty }, id: \.id) { bubble($0, online: false) }
@@ -60,10 +65,13 @@ struct DebugGroupChatGallery: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(Color.pageBackground)
+        .task { sample.fixes.forEach(CompanionLocations.shared.apply) }
     }
 
     private func bubble(_ row: GroupRow, online: Bool = true) -> some View {
-        GroupBubble(row: row, online: online)
+        GroupBubble(row: row, online: online, onLocation: {
+            if case let .point(point)? = row.location { onPlace(point) }
+        })
             .listRowInsets(EdgeInsets(top: 3, leading: Spacing.l, bottom: 3, trailing: Spacing.l))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -73,6 +81,9 @@ struct DebugGroupChatGallery: View {
 final class DebugGroupChatGalleryController: UIHostingController<DebugGroupChatGallery> {
     init() {
         super.init(rootView: DebugGroupChatGallery())
+        rootView.onPlace = { [weak self] point in
+            self?.navigationController?.pushViewController(GroupPlaceMapViewController(point: point, ledgerId: EntityID(rawValue: 9_100_000)), animated: true)
+        }
         title = String(localized: "Group Chat")
         navigationItem.largeTitleDisplayMode = .never
     }
@@ -89,6 +100,8 @@ private struct GroupChatSample {
     let conversation: [GroupRow]
     let pending: [GroupRow]
     let photos: [GroupRow]
+    let locations: [GroupRow]
+    let fixes: [CompanionUpdate]
     let entries = [
         GroupChatEntry(preview: nil, unread: 0),
         GroupChatEntry(preview: "百合: 晚饭想吃烤肉还是拉面？", unread: 3),
@@ -177,6 +190,8 @@ private struct GroupChatSample {
             shot(7, "mika", count: 1, body: "Thumbnail still on its way", thumbHashOnly: true),
             shot(8, "taro", count: 3, thumbHashOnly: true),
         ]
+
+        (locations, fixes) = DebugGroupLocationSample.make(ledgerId: ledgerId, me: me, people: people, ids: ids)
 
         func notice(_ from: String, _ body: String, photos: Int = 0, mentioned: Bool = false) -> Toast.Notice {
             let person = people.participants[ids[from] ?? ""]

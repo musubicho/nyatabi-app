@@ -30,9 +30,11 @@ final class CompanionLocations {
     private(set) var locating: [EntityID: Locate] = [:]
     private(set) var sharing: [EntityID: Bool] = [:]
     private(set) var refreshing: Set<EntityID> = []
+    private(set) var ownFixes: [EntityID: CompanionFix] = [:]
     @ObservationIgnored private var reportable: Set<EntityID> = []
     @ObservationIgnored private var reported: [EntityID: (location: CLLocation, at: Date)] = [:]
     @ObservationIgnored private var stopping: Set<EntityID> = []
+    @ObservationIgnored private var lastKnown: (fix: CompanionFix?, read: Date)?
     @ObservationIgnored private let pushManager = CLLocationManager()
     @ObservationIgnored private var pushState: PushState = .idle
     @ObservationIgnored private var following: Task<Void, Never>?
@@ -97,6 +99,16 @@ final class CompanionLocations {
             guard actorId != me else { return nil }
             return Companion(id: actorId, name: row["name"], avatar: row["avatar"], fix: fixes[actorId])
         }
+    }
+
+    func ownFix(in ledgerId: EntityID) -> CompanionFix? {
+        if let fix = ownFixes[ledgerId] { return fix }
+        if let lastKnown, Date().timeIntervalSince(lastKnown.read) < 60 { return lastKnown.fix }
+        let fix = pushManager.location.map {
+            CompanionFix(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude, accuracy: $0.horizontalAccuracy, at: $0.timestamp)
+        }
+        lastKnown = (fix, Date())
+        return fix
     }
 
     func isSharing(_ ledgerId: EntityID) -> Bool {
@@ -202,6 +214,7 @@ final class CompanionLocations {
             reported[ledgerId] = (location, Date())
             let fix = CompanionFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, accuracy: location.horizontalAccuracy,
                                    at: location.timestamp, live: live)
+            ownFixes[ledgerId] = fix
             Task {
                 do {
                     try await AppServices.relay.shareLocation(ledgerId: ledgerId, fix: fix)

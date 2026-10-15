@@ -179,7 +179,7 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
         current.subtitle = if denied {
             nil
         } else if let fix {
-            String(localized: "Accurate to \(Self.distance(fix.horizontalAccuracy))")
+            GroupLocationText.accuracy(fix.horizontalAccuracy)
         } else if timedOut {
             String(localized: "Location unavailable")
         } else {
@@ -191,11 +191,6 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
         for (option, chip) in chips {
             chip.isEnabled = !denied && online && !sharing && option.expiry(from: now) > now.addingTimeInterval(60)
         }
-    }
-
-    private static func distance(_ meters: CLLocationAccuracy) -> String {
-        Measurement(value: max(1, meters.rounded()), unit: UnitLength.meters)
-            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 
     private func sendCurrent() {

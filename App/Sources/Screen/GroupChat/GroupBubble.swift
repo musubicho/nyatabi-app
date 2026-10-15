@@ -7,6 +7,7 @@ struct GroupBubble: View {
     var online = true
     var onReact: (String) -> Void = { _ in }
     var onPicture: (Int) -> Void = { _ in }
+    var onLocation: () -> Void = {}
     var onRetry: () -> Void = {}
     var onStorage: () -> Void = {}
 
@@ -29,6 +30,7 @@ struct GroupBubble: View {
                         Text(row.sender).font(.caption).foregroundStyle(.secondary)
                     }
                     if let quote = row.quote { quoteView(quote) }
+                    if let location = row.location { locationCard(location) }
                     if !row.pictures.isEmpty {
                         GroupPictureGrid(ledgerId: row.ledgerId, messageId: row.id, pictures: row.pictures, onTap: onPicture)
                     }
@@ -50,6 +52,17 @@ struct GroupBubble: View {
             .background(row.mine ? Color.accentColor : Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .opacity(row.status == .sent ? 1 : 0.7)
             .textSelection(.disabled)
+    }
+
+    private func locationCard(_ location: GroupLocation) -> some View {
+        Button(action: onLocation) {
+            switch location {
+            case let .point(point): GroupPlaceCard(point: point)
+            case let .live(live): GroupLiveCard(row: row, live: live)
+            }
+        }
+        .buttonStyle(.plain)
+        .opacity(row.status == .sent ? 1 : 0.7)
     }
 
     private func quoteView(_ quote: GroupRow.Quote) -> some View {
