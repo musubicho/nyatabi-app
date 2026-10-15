@@ -331,7 +331,8 @@ export async function processMemoryJobs(host: HarnessHost, credentials: Credenti
     }
     try {
       const signal = AbortSignal.timeout(JEV_LIMITS.timeoutMs);
-      const routed = await classify(jevCall(host, job.runId, credentials.jev), job, job.subjects, signal);
+      const routed = (await classify(jevCall(host, job.runId, credentials.jev), job, job.subjects, signal))
+        .filter(item => !job.lifetimes || job.lifetimes.includes(item.lifetime));
       const existing = relatedMemories(job, await store.memories(job.ledgerId));
       if (!routed.length && !existing.length) {
         await store.completeMemoryJob(job.runId, []);

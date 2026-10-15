@@ -12,11 +12,14 @@ export interface JevMessage {
   text: string;
   assistantText: string;
   participants: { id: string; name: string }[];
+  speakerId?: string;
 }
 
 export function jevState(message: JevMessage): string {
+  const speaker = message.participants.find(p => p.id === message.speakerId);
   return [
     ...(message.participants.length ? [`Participants in this ledger: ${message.participants.map(p => p.name).join(', ')}`] : []),
+    ...(speaker ? [`The user is ${speaker.name}`] : []),
     ...(message.assistantText ? [`Assistant said: ${message.assistantText}`] : []),
     `User said: ${message.text}`,
   ].join('\n');
@@ -89,18 +92,19 @@ export async function classify(call: JevCall, message: JevMessage, subjects: Mem
     participantId === null ? null : message.participants.find(p => p.id === participantId)?.name ?? null;
   const targets = subjects.filter(s => s.fact).flatMap((s, i) => {
     const name = who(s.participantId);
+    const speaking = s.participantId !== null && s.participantId === message.speakerId;
     if (s.participantId !== null && name === null) return [];
-    return FEATURES.filter(f => s.participantId === null || f.participants).map(f => ({ id: `s${i}_${key(f.key)}`, subject: s, name, feature: f }));
+    return FEATURES.filter(f => s.participantId === null || f.participants).map(f => ({ id: `s${i}_${key(f.key)}`, subject: s, name, speaking, feature: f }));
   });
   if (!targets.length) return [];
   const state = jevState(message);
-  const factQuestion = (name: string | null, f: Feature): Question => ({
+  const factQuestion = (name: string | null, speaking: boolean, f: Feature): Question => ({
     type: 'noul',
-    instructions: name === null
+    instructions: name === null || speaking
       ? `The message tells, directly or through a choice, something about the user: ${f.about}`
       : `The message names ${name} explicitly and states something about ${name}: ${f.about}; a group that does not name ${name} does not count`,
   });
-  const facts = await ask(call, state, Object.fromEntries(targets.map(t => [t.id, factQuestion(t.name, t.feature)])), signal);
+  const facts = await ask(call, state, Object.fromEntries(targets.map(t => [t.id, factQuestion(t.name, t.speaking, t.feature)])), signal);
   const hits = targets.filter(t => yes(facts[t.id]));
   if (!hits.length) return [];
   const meta: Record<string, Question> = {};

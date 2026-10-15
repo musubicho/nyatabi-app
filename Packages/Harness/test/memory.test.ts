@@ -65,6 +65,16 @@ test('classify keeps stated diet facts, drops inferred ones for stated-only feat
   ]);
 });
 
+test('classify asks about the speaker as the user and still names other participants', async () => {
+  const log: Record<string, any>[] = [];
+  const fetch = jevFetch([() => ({}), () => ({})], log);
+  await classify(call(fetch), { text: 'x', assistantText: '', participants, speakerId: 'P2' },
+    [{ participantId: 'P2', fact: true, retract: false }, { participantId: 'P3', fact: true, retract: false }], AbortSignal.timeout(1000));
+  assert.match(log[0].state, /The user is Alice/);
+  assert.match(log[0].questions.s0_diet_avoid.instructions, /something about the user/);
+  assert.match(log[0].questions.s1_diet_avoid.instructions, /names Bob explicitly/);
+});
+
 const job: MemoryJob = {
   runId: 'R1', ledgerId: 'L1', text: '我不吃牛肉，Alice 也是。还有别排太早的行程。最近膝盖不好', assistantText: '', sentAt: NOW, participants,
   subjects: [{ participantId: null, fact: true, retract: false }, { participantId: 'P2', fact: true, retract: false }],

@@ -142,6 +142,8 @@ export interface MemoryJobInput {
   sentAt: number;
   participants: { id: string; name: string }[];
   subjects: MemorySubjectHit[];
+  speakerId?: string;
+  lifetimes?: MemoryLifetime[];
 }
 
 export interface MemoryJob extends MemoryJobInput {
