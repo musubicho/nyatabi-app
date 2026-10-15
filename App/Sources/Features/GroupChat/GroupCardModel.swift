@@ -10,6 +10,7 @@ import LedgerSync
     var onChange: @MainActor (EntityID) -> Void = { _ in }
     private(set) var accepting: Set<EntityID> = []
     private(set) var resolving: Set<EntityID> = []
+    private(set) var abandoned: Set<EntityID> = []
     private(set) var placeLookups: [EntityID: PlaceLookup] = [:]
     private(set) var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
     private(set) var planOverrides: [EntityID: ProposalPlanChoice] = [:]
@@ -21,7 +22,8 @@ import LedgerSync
         self.resolve = resolve
     }
 
-    func accept(_ message: GroupMessage, prepare: @MainActor () async throws -> Bool = { true }, write: @MainActor () throws -> Void) async throws {
+    func accept(_ message: GroupMessage, prepare: @MainActor () async throws -> Bool = { true }, dismissWhen stale: (Error) -> Bool = { _ in false },
+                write: @MainActor () throws -> Void) async throws {
         guard accepting.insert(message.id).inserted else { return }
         onChange(message.id)
         do {
@@ -29,6 +31,7 @@ import LedgerSync
             try Self.writeOnce(write)
         } catch {
             finish(message.id)
+            if stale(error) { try? await dismiss(message) }
             throw error
         }
         finish(message.id)
@@ -43,13 +46,30 @@ import LedgerSync
         try await resolve(message.ledgerId, message.id, .dismissed)
     }
 
+    func revise(_ message: GroupMessage, then compose: @MainActor () -> Void) async throws {
+        do {
+            try await dismiss(message)
+        } catch {
+            compose()
+            throw error
+        }
+        compose()
+    }
+
+    static func isSettled(_ error: Error, acceptedLocally: Bool) -> Bool {
+        acceptedLocally && (error as? ProposalError) == .notPending
+    }
+
     @discardableResult
     func resolveAccepted(_ message: GroupMessage) async -> Bool {
-        guard message.cardState == .pending, resolving.insert(message.id).inserted else { return false }
+        guard message.cardState == .pending, !abandoned.contains(message.id), resolving.insert(message.id).inserted else { return false }
         defer { resolving.remove(message.id) }
         do {
             try await resolve(message.ledgerId, message.id, .accepted)
             return true
+        } catch GroupSyncError.rejected(let code) where ["FORBIDDEN", "LEDGER_COMPLETED"].contains(code) {
+            abandoned.insert(message.id)
+            return false
         } catch {
             return false
         }
@@ -59,7 +79,7 @@ import LedgerSync
         guard let userId else { return [] }
         return messages.filter { message in
             message.kind == .agentCard && message.cardState == .pending && message.agent?.invokedByUserId == userId
-                && !resolving.contains(message.id) && acceptedLocally(message.id)
+                && !resolving.contains(message.id) && !abandoned.contains(message.id) && acceptedLocally(message.id)
         }
     }
 

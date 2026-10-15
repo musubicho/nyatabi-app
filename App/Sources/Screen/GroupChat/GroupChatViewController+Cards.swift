@@ -73,7 +73,8 @@ extension GroupChatViewController {
                     try await self?.acceptBooking(message, userId: userId)
                 }
             } catch {
-                self?.showCardFailure(card.kind, error)
+                guard !GroupCardModel.isSettled(error, acceptedLocally: (try? store.hasAcceptedGroupCard(id: id)) ?? false) else { return }
+                self?.showCardFailure(card.kind, NetworkFailure.message(error))
             }
         }
     }
@@ -86,12 +87,15 @@ extension GroupChatViewController {
             try await cards.accept(message, prepare: { [weak self] in
                 guard let currency = proposal.payment?.currency else { return true }
                 return try await self?.ensureRate(currency) ?? false
-            }) {
+            }, dismissWhen: { ($0 as? PlanError) == .notFound }) {
                 plan = try store.acceptGroupBooking(message, userId: userId).plan
             }
             cards.errors[message.id] = nil
         } catch PlanError.notFound {
-            cards.errors[message.id] = String(localized: "The plans have changed. Please send it again.")
+            cards.errors[message.id] = nil
+            showCardFailure(.booking, String(localized: "The plans have changed. Please send it again."))
+        } catch let error where GroupCardModel.isSettled(error, acceptedLocally: (try? store.hasAcceptedGroupCard(id: message.id)) ?? false) {
+            cards.errors[message.id] = nil
         } catch {
             cards.errors[message.id] = NetworkFailure.message(error)
         }
@@ -113,9 +117,19 @@ extension GroupChatViewController {
     }
 
     private func reviseCard(_ id: EntityID) {
-        startReply(to: id)
-        chosenMentions[GroupPeople.agentName] = GroupMessage.agentParticipantId
-        composer.text = "@\(GroupPeople.agentName) "
+        guard let message = liveCard(id) else { return }
+        Task { [weak self, cards] in
+            do {
+                try await cards.revise(message) {
+                    guard let self else { return }
+                    self.startReply(to: id)
+                    self.chosenMentions[GroupPeople.agentName] = GroupMessage.agentParticipantId
+                    self.composer.text = "@\(GroupPeople.agentName) "
+                }
+            } catch {
+                Toast.show(String(localized: "Couldn't dismiss the card"), detail: NetworkFailure.message(error), style: .failure)
+            }
+        }
     }
 
     private func openCardExpense(_ id: EntityID) {
@@ -129,13 +143,13 @@ extension GroupChatViewController {
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    private func showCardFailure(_ kind: GroupAgentCard.Kind, _ error: Error) {
+    private func showCardFailure(_ kind: GroupAgentCard.Kind, _ message: String) {
         let title = switch kind {
         case .proposal, .repayment, .booking: String(localized: "Couldn't record the expense")
         case .planProposal: String(localized: "Couldn't add the plans")
         case .planChanges: String(localized: "Couldn't change the plans")
         }
-        let alert = UIAlertController(title: title, message: NetworkFailure.message(error), preferredStyle: .alert)
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)
     }

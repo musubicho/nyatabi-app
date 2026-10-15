@@ -6,6 +6,7 @@ struct PlanChangesCardConfiguration: UIContentConfiguration {
     var id: EntityID
     var readOnly = false
     var footnote: String?
+    var accepting = false
     var state: ProposalState
     var proposal: Result<PlanChangeProposal, Error>
     var plans: [Plan]
@@ -49,6 +50,7 @@ final class PlanChangesCardContentView: ChatCardContentView<PlanChangesCardConfi
     override func updateProperties() {
         super.updateProperties()
         card.alpha = current.state == .dismissed ? 0.55 : 1
+        card.isUserInteractionEnabled = !current.accepting
         switch current.proposal {
         case .success(let proposal):
             render(proposal)
@@ -94,7 +96,7 @@ final class PlanChangesCardContentView: ChatCardContentView<PlanChangesCardConfi
     }
 
     private func renderFooter(count: Int) {
-        let key = "\(current.readOnly)-\(current.state)-\(count)-\(current.footnote ?? "")"
+        let key = "\(current.readOnly)-\(current.state)-\(count)-\(current.footnote ?? "")-\(current.accepting)"
         guard key != footerKey else { return }
         footerKey = key
         footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -120,6 +122,7 @@ final class PlanChangesCardContentView: ChatCardContentView<PlanChangesCardConfi
             ChatCardParts.note(current.footnote ?? String(localized: "Dismissed"))
         }
         if current.state == .drafting { ChatCardParts.reserve(footer) }
+        if current.accepting { ChatCardParts.disableButtons(in: footer) }
         footerSlot.addArrangedSubview(footer)
     }
 

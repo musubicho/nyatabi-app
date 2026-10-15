@@ -230,6 +230,18 @@ private func secondDevice(_ twins: Twins) throws -> LedgerStore {
     #expect(throws: GroupCardError.alreadyAccepted) { try secondDevice(repayment).acceptGroupRepayment(repaymentCard, userId: "u1") }
 }
 
+@Test func aDisjointPlanSelectionOnAnotherDeviceStillCountsAsAccepted() throws {
+    let plans = try twins(.planProposal, payload: #"{"plans":[{"kind":"sight","title":"Aquarium"},{"kind":"meal","title":"Soba"},{"kind":"sight","title":"Island"}]}"#)
+    let card = try plans.groupCard(.planProposal, tool: "propose_plans")
+    _ = try plans.group.acceptGroupPlans(card, userId: "u1", selected: [2])
+    let tablet = try secondDevice(plans)
+    let before = try plans.actionCount(tablet)
+    #expect(throws: GroupCardError.alreadyAccepted) { try tablet.acceptGroupPlans(card, userId: "u1", selected: [0, 1]) }
+    #expect(try plans.actionCount(tablet) == before)
+    #expect(try tablet.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM plan") } == 1)
+    #expect(try tablet.hasAcceptedGroupCard(id: card.id))
+}
+
 @Test func aKeyConflictOnAnotherRowStaysADatabaseError() throws {
     let twins = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY"}"#)
     let card = try twins.groupCard(.repayment, tool: "propose_repayment")

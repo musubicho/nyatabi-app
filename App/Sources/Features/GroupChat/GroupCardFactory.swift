@@ -65,8 +65,8 @@ struct GroupCardEvents {
         let plans = (try? store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }) ?? []
         let route = (try? proposal.get()).map { model.route(message, items: $0.plans, ledger: ledger, store: store) }
         return PlanProposalCardConfiguration(
-            id: message.id, readOnly: shown.readOnly, footnote: shown.footnote, state: shown.state, proposal: proposal,
-            addedTitles: Set(plans.map { PlanProposalCardConfiguration.key($0.title) }), route: route,
+            id: message.id, readOnly: shown.readOnly, footnote: shown.footnote, accepting: model.accepting.contains(message.id), state: shown.state,
+            proposal: proposal, addedTitles: Set(plans.map { PlanProposalCardConfiguration.key($0.title) }), route: route,
             onAccept: events.accept, onDismiss: events.dismiss, onOpen: { events.openLedger(nil) },
             onExpandMap: { route.map(events.expandMap) })
     }
@@ -74,7 +74,7 @@ struct GroupCardEvents {
     private func planChanges(_ message: GroupMessage, card: GroupAgentCard, _ shown: GroupCardPresentation, _ events: GroupCardEvents) -> PlanChangesCardConfiguration {
         let plans = (try? store.writer.read { try Plan.filter(Column("ledgerId") == ledger.id.description).fetchAll($0) }) ?? []
         return PlanChangesCardConfiguration(
-            id: message.id, readOnly: shown.readOnly, footnote: shown.footnote, state: shown.state,
+            id: message.id, readOnly: shown.readOnly, footnote: shown.footnote, accepting: model.accepting.contains(message.id), state: shown.state,
             proposal: Result { try PlanChangeProposal.decode(card.payload) }, plans: plans,
             onAccept: events.accept, onDismiss: events.dismiss, onOpen: { events.openLedger(nil) })
     }
@@ -89,7 +89,8 @@ struct GroupCardEvents {
             }
         }
         return BookingCardConfiguration(
-            id: message.id, readOnly: shown.readOnly, footnote: shown.footnote, state: shown.state, proposal: proposal, payment: payment,
+            id: message.id, readOnly: shown.readOnly, footnote: shown.footnote, accepting: model.accepting.contains(message.id), state: shown.state,
+            proposal: proposal, payment: payment,
             myName: store.myName(in: ledger.id), error: shown.state == .pending ? model.errors[message.id] : nil,
             onAccept: { events.accept([]) }, onRevise: events.revise,
             onOpen: { events.openLedger(try? proposal.get().booking.startDate) })
@@ -123,7 +124,10 @@ struct GroupCardEvents {
         case .accepted:
             return plans.first { $0.id == expense?.planId }.map { .fixed($0) }
         case .pending, .drafting:
-            return .pending(proposal, plans: plans, ledger: ledger, occurredAt: occurredAt, choice: model.planOverrides[message.id])
+            let row = ProposalPlanRow.pending(proposal, plans: plans, ledger: ledger, occurredAt: occurredAt, choice: model.planOverrides[message.id])
+            guard shown.readOnly else { return row }
+            guard case .pending(_, let selected?) = row else { return nil }
+            return .fixed(selected)
         case .dismissed:
             return nil
         }

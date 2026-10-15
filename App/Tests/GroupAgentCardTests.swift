@@ -181,13 +181,83 @@ final class GroupAgentCardTests: XCTestCase {
         XCTAssertEqual(writes, 1)
     }
 
-    func testDismissResolvesWithoutTouchingTheLedger() async throws {
-        var calls: [GroupCardResolution] = []
-        let model = GroupCardModel { _, _, state in calls.append(state) }
+    func testChangeDismissesTheBookingBeforeComposing() async throws {
+        let log = EventLog()
+        let model = GroupCardModel { _, _, state in log.events.append("resolve \(state)") }
+        try await model.revise(card(.booking, booking)) { log.events.append("compose") }
+        XCTAssertEqual(log.events, ["resolve dismissed", "compose"])
+
+        let offline = GroupCardModel { _, _, _ in throw RelayError.offline }
+        let composed = EventLog()
+        do {
+            try await offline.revise(card(.booking, booking)) { composed.events.append("compose") }
+            XCTFail("expected the dismiss error")
+        } catch {
+            XCTAssertEqual(error as? RelayError, .offline)
+        }
+        XCTAssertEqual(composed.events, ["compose"])
+    }
+
+    func testABookingWhosePlanIsGoneIsDismissed() async throws {
+        let log = EventLog()
+        let model = GroupCardModel { _, _, state in log.events.append("resolve \(state)") }
+        let stale = card(.booking, #"{"plan":"Naha stay","booking":{"kind":"lodging","title":"Hotel Collective","startDate":"2026-11-01"}}"#)
         let before = try actionCount()
-        try await model.dismiss(card(.repayment, repay))
-        XCTAssertEqual(calls, [.dismissed])
+        do {
+            try await model.accept(stale, dismissWhen: { ($0 as? PlanError) == .notFound }) { _ = try self.store.acceptGroupBooking(stale, userId: "u-me") }
+            XCTFail("expected the stale plan error")
+        } catch {
+            XCTAssertEqual(error as? PlanError, .notFound)
+        }
+        XCTAssertEqual(log.events, ["resolve dismissed"])
         XCTAssertEqual(try actionCount(), before)
+    }
+
+    func testARejectedResolveIsNotRetried() async {
+        let log = EventLog()
+        let model = GroupCardModel { _, _, _ in
+            log.events.append("resolve")
+            throw GroupSyncError.rejected("LEDGER_COMPLETED")
+        }
+        let message = card(.proposal, lunch)
+        try? await model.accept(message) {}
+        XCTAssertEqual(model.unresolved([message], userId: "u-me") { _ in true }.count, 0)
+        let resolved = await model.resolveAccepted(message)
+        XCTAssertFalse(resolved)
+        XCTAssertEqual(log.events, ["resolve"])
+    }
+
+    func testASecondTapAfterARecordStaysQuiet() throws {
+        let message = card(.proposal, lunch)
+        try store.acceptGroupExpense(message, userId: "u-me")
+        XCTAssertThrowsError(try store.acceptGroupExpense(message, userId: "u-me")) { error in
+            XCTAssertTrue(GroupCardModel.isSettled(error, acceptedLocally: (try? store.hasAcceptedGroupCard(id: message.id)) ?? false))
+        }
+        XCTAssertFalse(GroupCardModel.isSettled(ProposalError.notPending, acceptedLocally: false))
+        XCTAssertFalse(GroupCardModel.isSettled(ProposalError.ledgerUnavailable, acceptedLocally: true))
+    }
+
+    func testCardsDisableTheirButtonsWhileAccepting() async throws {
+        let model = GroupCardModel { _, _, _ in }
+        let plan = card(.planProposal, plans)
+        try await model.accept(plan, prepare: {
+            XCTAssertEqual((self.configuration(plan, model: model) as? PlanProposalCardConfiguration)?.accepting, true)
+            return false
+        }) {}
+        XCTAssertEqual((configuration(plan, model: model) as? PlanProposalCardConfiguration)?.accepting, false)
+        let stay = card(.booking, booking)
+        try await model.accept(stay, prepare: {
+            XCTAssertEqual((self.configuration(stay, model: model) as? BookingCardConfiguration)?.accepting, true)
+            return false
+        }) {}
+    }
+
+    func testOnlyTheInvokerGetsThePlanPicker() throws {
+        guard case .pending = try XCTUnwrap(configuration(card(.proposal, lunch)) as? ProposalCardConfiguration).planRow else {
+            return XCTFail("the invoker picks the plan")
+        }
+        let theirs = try XCTUnwrap(configuration(card(.proposal, lunch, by: "mika")) as? ProposalCardConfiguration)
+        if case .pending = theirs.planRow { XCTFail("a read-only card shows no picker") }
     }
 
     func testCardPreviewsNameTheKind() {
@@ -200,4 +270,8 @@ final class GroupAgentCardTests: XCTestCase {
 
 @MainActor private final class FakeConnection {
     var online = false
+}
+
+@MainActor private final class EventLog {
+    var events: [String] = []
 }

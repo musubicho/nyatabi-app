@@ -6,6 +6,7 @@ struct BookingCardConfiguration: UIContentConfiguration {
     var id: EntityID
     var readOnly = false
     var footnote: String?
+    var accepting = false
     var state: ProposalState
     var proposal: Result<BookingProposal, Error>
     var payment: Result<ProposalPreview, Error>?
@@ -74,6 +75,7 @@ final class BookingCardContentView: ChatCardContentView<BookingCardConfiguration
     override func updateProperties() {
         super.updateProperties()
         card.alpha = current.state == .dismissed ? 0.55 : 1
+        card.isUserInteractionEnabled = !current.accepting
         switch current.proposal {
         case .success(let proposal):
             render(proposal)
@@ -118,7 +120,11 @@ final class BookingCardContentView: ChatCardContentView<BookingCardConfiguration
     private func renderFooter() {
         let recorded = (try? current.payment?.get()).map { String(localized: "Recorded \($0.total.formatted)") }
         let accepted = [String(localized: "Plan updated"), recorded].compactMap { $0 }.joined(separator: " · ")
-        fill(footerSlot, key: "\(current.readOnly)-\(current.state)-\(accepted)-\(current.footnote ?? "")") { footer(accepted) }
+        fill(footerSlot, key: "\(current.readOnly)-\(current.state)-\(accepted)-\(current.footnote ?? "")-\(current.accepting)") {
+            let row = footer(accepted)
+            if current.accepting { ChatCardParts.disableButtons(in: row) }
+            return row
+        }
     }
 
     private func footer(_ accepted: String) -> UIView {

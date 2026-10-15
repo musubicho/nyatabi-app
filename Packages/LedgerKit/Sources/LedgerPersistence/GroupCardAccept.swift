@@ -54,7 +54,8 @@ extension LedgerStore {
 
     public func acceptGroupPlans(_ message: GroupMessage, userId: String, selected: [Int]) throws -> [Plan] {
         let payload = try Self.pendingPayload(message, .planProposal, userId: userId)
-        return try acceptingCard(message, slots: selected) { db, ids in
+        let slots = Array((try? PlanProposal.decode(payload).plans.indices) ?? 0..<0)
+        return try acceptingCard(message, slots: slots) { db, ids in
             try insertAcceptedPlans(db, payload: payload, ledgerId: message.ledgerId, selected: selected, ids: ids)
         }
     }
@@ -76,15 +77,20 @@ extension LedgerStore {
     }
 
     private func acceptingCard<T>(_ message: GroupMessage, slots: [Int] = [0, 1], _ body: (Database, CardIDs) throws -> T) throws -> T {
+        let ids = CardIDs(card: message.id)
+        let derived = slots.map(ids.id)
         do {
             return try syncWrite { db in
                 guard try !Self.cardAccepted(db, message.id) else { throw ProposalError.notPending }
+                guard try !Self.anyRowExists(db, ids: derived) else { throw GroupCardError.alreadyAccepted }
                 try Self.markAccepted(db, message)
-                return try body(db, CardIDs(card: message.id))
+                return try body(db, ids)
             }
+        } catch GroupCardError.alreadyAccepted {
+            try writer.write { try Self.markAccepted($0, message) }
+            throw GroupCardError.alreadyAccepted
         } catch let error as DatabaseError where error.extendedResultCode == .SQLITE_CONSTRAINT_PRIMARYKEY {
-            let ids = CardIDs(card: message.id)
-            guard try writer.read({ try Self.anyRowExists($0, ids: slots.map(ids.id)) }) else { throw error }
+            guard try writer.read({ try Self.anyRowExists($0, ids: derived) }) else { throw error }
             try writer.write { try Self.markAccepted($0, message) }
             throw GroupCardError.alreadyAccepted
         }
