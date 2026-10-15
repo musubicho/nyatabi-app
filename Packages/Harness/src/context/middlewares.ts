@@ -4,7 +4,7 @@ import type { Contribution, Env, LedgerReader, SnapshotEntry } from '../ports.ts
 import type { Middleware } from './pipeline.ts';
 
 export interface ChatScope {
-  kind: 'ledger' | 'home';
+  kind: 'ledger' | 'home' | 'group';
   ledgerId: string | null;
   defaultTargetId: string | null;
 }

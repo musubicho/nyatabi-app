@@ -178,9 +178,9 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-const CARD_KIND: Record<string, string> = { proposal: 'expense', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking' };
+export const CARD_KIND: Record<string, string> = { proposal: 'expense', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking' };
 
-function cardSummary(kind: string, payload: string | null): string | null {
+export function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
   try { value = JSON.parse(payload ?? ''); } catch { return null; }
   const text = (key: string) => (typeof value[key] === 'string' ? value[key] as string : '');

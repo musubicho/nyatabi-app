@@ -1,0 +1,102 @@
+import type { CapsuleSnapshot } from '../../capsule.ts';
+import { localTime } from '../../context/tags.ts';
+import { CARD_KIND, cardSummary } from '../../ledger/context.ts';
+import type { LedgerFacts, Memory } from '../../ports.ts';
+
+export const GROUP_HISTORY_LIMIT = 50;
+
+export interface GroupMessage {
+  id: string;
+  senderParticipantId: string;
+  senderName: string;
+  kind: string;
+  body: string;
+  mentions?: string[];
+  location?: { name?: string | null } | null;
+  card?: { kind: string; state: string | null; payload: unknown } | null;
+  createdAt: number;
+  isAgent: boolean;
+}
+
+export interface GroupTranscriptOptions {
+  runId: string;
+  triggerId: string;
+  timeZone: string;
+  limit?: number;
+}
+
+type Entry = CapsuleSnapshot['transcript'][number];
+type Run = CapsuleSnapshot['runs'][number];
+
+export function groupMessageText(message: GroupMessage): string {
+  const body = message.body.trim();
+  switch (message.kind) {
+    case 'image': return body ? `[Image] ${body}` : '[Image]';
+    case 'location': return message.location?.name ? `[Location: ${message.location.name}]` : '[Location]';
+    case 'liveLocation': return '[Live location]';
+    case 'agentCard': {
+      const card = message.card;
+      if (!card) return '[Card]';
+      const payload = typeof card.payload === 'string' ? card.payload : JSON.stringify(card.payload ?? null);
+      const summary = cardSummary(card.kind, payload);
+      return `[Card: ${CARD_KIND[card.kind] ?? card.kind}, ${card.state ?? 'pending'}]${summary ? ` ${summary}` : ''}`;
+    }
+    default: return body;
+  }
+}
+
+const clock = (ms: number, timeZone: string) => localTime(ms, timeZone).replace(/ \S+$/, '');
+
+export function groupTranscript(messages: GroupMessage[], options: GroupTranscriptOptions): { transcript: Entry[]; run: Run } {
+  const index = messages.findIndex(message => message.id === options.triggerId);
+  const trigger = messages[index];
+  if (!trigger || trigger.isAgent) throw new Error('The trigger must be a member message in the list');
+  const limit = options.limit ?? GROUP_HISTORY_LIMIT;
+  const earlier = messages.slice(Math.max(0, index - limit), index);
+  const transcript: Entry[] = [];
+  const append = (id: string, message: Entry['message']) =>
+    transcript.push({ id, sequence: transcript.length + 1, runId: id === trigger.id ? options.runId : null, source: null, message });
+  for (const message of [...earlier, trigger]) {
+    const text = groupMessageText(message);
+    if (message.isAgent) {
+      const last = transcript.at(-1)?.message;
+      if (last?.role === 'assistant') last.content[0].text += `\n<next/>\n${text}`;
+      else append(message.id, { role: 'assistant', content: [{ type: 'text', text }] });
+      continue;
+    }
+    const line = `${message.senderName} (${clock(message.createdAt, options.timeZone)}): ${text}`;
+    append(message.id, message === trigger
+      ? { role: 'user', content: [{ type: 'text', text: line }], timestamp: message.createdAt }
+      : { role: 'user', content: [{ type: 'text', text: line }] });
+  }
+  return { transcript, run: { id: options.runId, userMessageId: trigger.id, status: 'running', createdAt: trigger.createdAt } };
+}
+
+export interface GroupCapsuleInput extends GroupTranscriptOptions {
+  conversationId: string;
+  facts: LedgerFacts;
+  messages: GroupMessage[];
+  memories: Memory[];
+  profile?: { displayName: string } | null;
+}
+
+export function groupCapsule(input: GroupCapsuleInput): CapsuleSnapshot {
+  const { transcript, run } = groupTranscript(input.messages, input);
+  const ledgerId = String(input.facts.ledger.id);
+  return {
+    conversationId: input.conversationId,
+    runs: [run],
+    transcript,
+    sessions: [], requests: [], executions: [],
+    memories: input.memories.filter(m => m.ledgerId === ledgerId && m.subjectParticipantId !== null),
+    reader: {
+      ledgers: { [ledgerId]: input.facts.ledger },
+      facts: { [ledgerId]: input.facts },
+      activeLedgers: [],
+      profile: input.profile ?? null,
+      conversations: { [input.conversationId]: { id: input.conversationId, scope: 'ledger', ledgerId, referenceConversationId: null, referenceUntil: null } },
+      references: [],
+      cards: [],
+    },
+  };
+}

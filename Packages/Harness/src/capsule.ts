@@ -22,6 +22,7 @@ export interface CapsuleSnapshot {
   sessions: Session[];
   requests: Request[];
   executions: (Execution & { assistantMessageId: string; toolCallId: string })[];
+  memories?: Memory[];
   reader: {
     ledgers: Record<string, Row | null>;
     facts: Record<string, LedgerFacts | null>;
@@ -211,6 +212,7 @@ export function openCapsule(snapshot: CapsuleSnapshot): { store: CapsuleStore; r
   store.transcript = structuredClone(snapshot.transcript);
   store.sessions = structuredClone(snapshot.sessions);
   store.requests = structuredClone(snapshot.requests);
+  store.memoryRows = structuredClone(snapshot.memories ?? []);
   for (const run of snapshot.runs) store.runs.set(run.id, { ...run });
   for (const { assistantMessageId, toolCallId, ...execution } of snapshot.executions) store.executions.set(`${assistantMessageId}|${toolCallId}`, execution);
   const data = snapshot.reader;

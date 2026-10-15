@@ -1,7 +1,7 @@
 import type { Env, LedgerReader } from '../ports.ts';
 import type { SceneTool } from '../tools/support/sceneTool.ts';
 
-export type ChatKind = 'trip' | 'ledger' | 'home';
+export type ChatKind = 'trip' | 'ledger' | 'home' | 'group';
 
 export type FormKind = 'ledger' | 'plan' | 'receipt' | 'expense';
 
@@ -16,7 +16,8 @@ export interface ChatOptions {
 }
 
 export interface ChatScene {
-  kind: 'ledger' | 'home';
+  kind: 'ledger' | 'home' | 'group';
+  memory?: 'participants';
   prompt(options: ChatOptions): string;
   tools(options: ChatOptions): SceneTool[];
 }

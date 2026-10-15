@@ -12,7 +12,7 @@ import { chatSystemPrompt } from '../src/scenes/index.ts';
 import { receiptPrompt } from '../src/scenes/receipt/scene.ts';
 
 const fixturePath = fileURLToPath(new URL('./fixtures/scene-snapshot.json', import.meta.url));
-const chatKinds = ['trip', 'ledger', 'home'] as const;
+const chatKinds = ['trip', 'ledger', 'home', 'group'] as const;
 const formKinds = ['ledger', 'plan', 'receipt', 'expense'] as const;
 const flags = [false, true];
 

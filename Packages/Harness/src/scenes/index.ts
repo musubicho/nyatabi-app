@@ -1,8 +1,11 @@
+import type { ChatScope } from '../context/middlewares.ts';
+import type { Row } from '../ports.ts';
 import type { SceneTool } from '../tools/support/sceneTool.ts';
 import type { ToolDefinition } from '../tools/support/types.ts';
 import { expenseFormScene } from './form/expense.ts';
 import { ledgerFormScene } from './form/ledger.ts';
 import { planFormScene } from './form/plan.ts';
+import { groupScene } from './group/scene.ts';
 import { homeScene } from './home/scene.ts';
 import { ledgerScene } from './ledger/scene.ts';
 import { receiptScene } from './receipt/scene.ts';
@@ -16,11 +19,15 @@ const chatScenes: Record<ChatKind, { scene: ChatScene; trip: boolean }> = {
   trip: { scene: ledgerScene, trip: true },
   ledger: { scene: ledgerScene, trip: false },
   home: { scene: homeScene, trip: false },
+  group: { scene: groupScene, trip: true },
 };
 
 const formScenes: Record<FormKind, FormScene> = { ledger: ledgerFormScene, plan: planFormScene, receipt: receiptScene, expense: expenseFormScene };
 
 export const chatScene = (kind: ChatKind) => chatScenes[kind];
+
+export const chatKind = (scope: ChatScope['kind'], ledger: Row | null): ChatKind =>
+  scope === 'ledger' ? (ledger?.startsOn != null ? 'trip' : 'ledger') : scope;
 
 export const formScene = (kind: FormKind) => formScenes[kind];
 

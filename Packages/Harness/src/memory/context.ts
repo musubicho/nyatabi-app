@@ -54,3 +54,10 @@ export async function prepareMemory(store: HarnessStore, reader: LedgerReader, r
   }
   return view;
 }
+
+export async function participantMemory(store: HarnessStore, reader: LedgerReader, ledgerId: string, now: number): Promise<MemoryView> {
+  const facts = await reader.ledgerFacts(ledgerId);
+  const participants = facts ? liveParticipants(facts).map(p => ({ id: String(p.id), name: String(p.name) })) : [];
+  const records = (await store.memories(ledgerId)).filter(m => m.ledgerId === ledgerId && m.subjectParticipantId !== null);
+  return { records, touched: [], participants, now };
+}

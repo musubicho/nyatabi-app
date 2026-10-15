@@ -11,7 +11,7 @@ import { compactionHistory, prepareContext } from './context/pipeline.ts';
 import { localTime, userContext, withSentAt } from './context/tags.ts';
 import { graphemeCount, trimSwift } from './foundation.ts';
 import { newEntityId } from './ids.ts';
-import { prepareMemory } from './memory/context.ts';
+import { participantMemory, prepareMemory } from './memory/context.ts';
 import { aboutUser, type MemoryUse, memoryUsage, type MemoryView } from './memory/inject.ts';
 import { type JevCall, type JevConfig, JevError, JEV_LIMITS } from './jev.ts';
 import { classify, type JevMessage, type Routing } from './memory/jev.ts';
@@ -19,7 +19,7 @@ import { operatorInput, parseOps, relatedMemories } from './memory/operator.ts';
 import type { Env, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
 import { compactionInstruction, compactionLimits } from './prompts/compaction.ts';
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
-import { chatScene, type FormKind, formScene, formToolDefinitions, type LedgerFormDraft, type PlanFormDraft, type PlanTrip, type UsageKind } from './scenes/index.ts';
+import { chatKind, chatScene, type FormKind, formScene, formToolDefinitions, type LedgerFormDraft, type PlanFormDraft, type PlanTrip, type UsageKind } from './scenes/index.ts';
 import type { NearbyRequest } from './tools/nearby.ts';
 import { type SceneTool, type ToolContext, ToolRejection, type TurnState } from './tools/support/sceneTool.ts';
 import type { ToolDefinition } from './tools/support/types.ts';
@@ -207,7 +207,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     const tool = sceneTool.definition;
     try { validateToolArguments({ ...tool, parameters: tool.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name, arguments: args as JsonObject }); }
     catch (error) { return { error: error instanceof Error ? error.message : 'Invalid tool arguments.' }; }
-    const toolContext: ToolContext = { ...context, runId, ledgerId: scope.kind === 'ledger' ? scope.ledgerId : null, signal: controller.signal, sha256: host.sha256,
+    const toolContext: ToolContext = { ...context, runId, ledgerId: scope.kind === 'home' ? null : scope.ledgerId, signal: controller.signal, sha256: host.sha256,
       toolCallId, location: request.location, host, turn };
     try { await sceneTool.validate?.(args, toolContext); } catch (error) {
       if (error instanceof ToolRejection) return { error: error.message };
@@ -220,8 +220,8 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   };
   const result = (async (): Promise<RunResult> => {
     try {
-      const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
-      const kind = scope.kind === 'home' ? 'home' : ledger?.startsOn != null ? 'trip' : 'ledger';
+      const ledger = scope.kind !== 'home' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
+      const kind = chatKind(scope.kind, ledger);
       const conversation = scope.kind === 'home' ? null : await reader.conversation(conversationId);
       const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
       const readOnly = ledger?.archivedAt != null;
@@ -240,11 +240,14 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }
       }
-      const memory: MemoryView | null = request.memory || host.routeMemory
-        ? await prepareMemory(store, reader, request, request.memory ? jevCall(host, runId, request.memory.jev) : undefined,
+      let memory: MemoryView | null = null;
+      if (scene.memory === 'participants') {
+        memory = scope.ledgerId ? await participantMemory(store, reader, scope.ledgerId, env.now).catch(() => null) : null;
+      } else if (request.memory || host.routeMemory) {
+        memory = await prepareMemory(store, reader, request, request.memory ? jevCall(host, runId, request.memory.jev) : undefined,
           error => host.memoryError?.(error), () => host.memoryQueued?.(), host.routeMemory)
-          .catch(() => null)
-        : null;
+          .catch(() => null);
+      }
       const user = (sessionId: string) => userContext(env, memory ? aboutUser(memory, sessionId) : []);
       const key = configurationKey(request.model, systemPrompt, tools);
       const plan = await compactionPlan(store, runId, env.now, Math.min(CONTEXT_TOKEN_CAP, request.model.contextWindow));
