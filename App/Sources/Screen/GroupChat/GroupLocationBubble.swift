@@ -41,29 +41,26 @@ struct GroupPlaceCard: View {
 struct GroupLiveCard: View {
     let row: GroupRow
     let live: GroupLive
-    @State private var remembered: (id: EntityID, fix: CompanionFix)?
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             content(now: context.date)
         }
-        .onChange(of: currentFix, initial: true) { _, fix in
-            guard let fix, !GroupLiveStatus(live: live, fixAt: nil, now: Date()).ended else { return }
-            remembered = (row.id, fix)
-        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("group-live-location")
     }
 
-    private var currentFix: CompanionFix? {
+    private func shownFix(ended: Bool, cutoff: Date) -> CompanionFix? {
         let locations = CompanionLocations.shared
-        if row.fromThisDevice { return locations.ownFix(in: row.ledgerId) }
-        return row.senderDeviceId.flatMap { locations.fixes[row.ledgerId]?[$0] }
+        guard let device = row.senderDeviceId else { return nil }
+        if ended { return locations.lastFix(ledgerId: row.ledgerId, deviceId: device, atOrBefore: cutoff) }
+        if row.fromThisDevice { return locations.ownFixes[row.ledgerId] }
+        return locations.fixes[row.ledgerId]?[device]
     }
 
     private func content(now: Date) -> some View {
-        let memory = remembered?.id == row.id ? remembered?.fix : nil
-        let fix = GroupLiveStatus.displayFix(current: currentFix, remembered: memory, live: live, now: now)
+        let timing = GroupLiveStatus(live: live, fixAt: nil, now: now)
+        let fix = shownFix(ended: timing.ended, cutoff: timing.lastFixCutoff)
         let status = GroupLiveStatus(live: live, fixAt: fix?.at, now: now)
         return VStack(alignment: .leading, spacing: 0) {
             GroupMapImage(center: fix.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) },

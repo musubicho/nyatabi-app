@@ -78,6 +78,17 @@ final class CompanionLiveTests: XCTestCase {
         XCTAssertTrue(stops.isEmpty)
     }
 
+    func testStoppingBeforeTheShareIsTrackedFailsLoudly() async {
+        let live = make()
+        do {
+            try await live.stop(ledgerId: osaka)
+            XCTFail("Expected the stop to fail")
+        } catch {
+            XCTAssertEqual(error as? CompanionLive.StopError, .notSharing)
+        }
+        XCTAssertTrue(liveStops.isEmpty)
+    }
+
     func testAnEndedShareClearsTheFixOnlyWhenTheSwitchIsOff() {
         let live = make()
         sharing = [kyoto]

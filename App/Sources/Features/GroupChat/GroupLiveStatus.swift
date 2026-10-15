@@ -1,9 +1,9 @@
 import Foundation
 import LedgerPersistence
-import LedgerSync
 
 struct GroupLiveStatus: Equatable {
     static let staleAfter: TimeInterval = 120
+    static let endGrace: TimeInterval = 60
 
     var ended: Bool
     var endedAt: Date
@@ -19,12 +19,7 @@ struct GroupLiveStatus: Equatable {
         updatedAgo = fixAt.map { max(0, now.timeIntervalSince($0)) }
     }
 
-    static func displayFix(current: CompanionFix?, remembered: CompanionFix?, live: GroupLive, now: Date) -> CompanionFix? {
-        let status = GroupLiveStatus(live: live, fixAt: nil, now: now)
-        guard status.ended else { return current ?? remembered }
-        if let current, current.at <= status.endedAt.addingTimeInterval(60) { return current }
-        return remembered
-    }
+    var lastFixCutoff: Date { endedAt.addingTimeInterval(Self.endGrace) }
 
     var subtitle: String {
         if ended {

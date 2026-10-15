@@ -10,6 +10,14 @@ final class CompanionLive {
         var messageId: EntityID
     }
 
+    enum StopError: LocalizedError, Equatable {
+        case notSharing
+
+        var errorDescription: String? {
+            String(localized: "This live location hasn't started on this device yet. Try again in a moment.")
+        }
+    }
+
     private(set) var watching: Set<EntityID> = []
     private(set) var shares: [EntityID: Share] = [:]
     @ObservationIgnored private var expiries: [EntityID: Task<Void, Never>] = [:]
@@ -43,7 +51,7 @@ final class CompanionLive {
     }
 
     func stop(ledgerId: EntityID) async throws {
-        guard let share = shares[ledgerId] else { return }
+        guard let share = shares[ledgerId] else { throw StopError.notSharing }
         try await liveStop(ledgerId, share.messageId)
     }
 

@@ -16272,7 +16272,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リアルタイム位置情報の共有は終了しました"
+            "value": "位置情報の共有終了"
           }
         },
         "zh-Hans": {
@@ -30380,6 +30380,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本已结束"
+          }
+        }
+      }
+    },
+    "This live location hasn't started on this device yet. Try again in a moment.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスではリアルタイム位置情報の共有がまだ始まっていません。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上的实时位置还没开始，请稍后再试。"
           }
         }
       }

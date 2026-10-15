@@ -89,14 +89,39 @@ final class GroupLocationRowTests: XCTestCase {
         XCTAssertEqual(expired.endedAt, start.addingTimeInterval(15 * 60))
     }
 
-    func testAnEndedShareKeepsTheLastFixFromBeforeItEnded() {
-        let share = live(stoppedAfter: 20)
-        let before = CompanionFix(latitude: 35, longitude: 135, accuracy: 5, at: start.addingTimeInterval(19 * 60), live: true)
-        let after = CompanionFix(latitude: 35.1, longitude: 135.1, accuracy: 5, at: start.addingTimeInterval(40 * 60))
-        let later = start.addingTimeInterval(45 * 60)
-        XCTAssertEqual(GroupLiveStatus.displayFix(current: before, remembered: nil, live: share, now: later), before)
-        XCTAssertEqual(GroupLiveStatus.displayFix(current: after, remembered: before, live: share, now: later), before)
-        XCTAssertNil(GroupLiveStatus.displayFix(current: after, remembered: nil, live: share, now: later))
-        XCTAssertEqual(GroupLiveStatus.displayFix(current: after, remembered: before, live: live(), now: start.addingTimeInterval(40 * 60)), after)
+    private func fix(at minutes: Double, lat: Double = 35) -> CompanionFix {
+        CompanionFix(latitude: lat, longitude: 135, accuracy: 5, at: start.addingTimeInterval(minutes * 60), live: true)
+    }
+
+    func testAnEndedShareKeepsTheLastFixFromBeforeItEndedEvenAfterHoursOfLaterFixes() {
+        let status = GroupLiveStatus(live: live(stoppedAfter: 20), fixAt: nil, now: start.addingTimeInterval(4 * 3_600))
+        var history = CompanionFixHistory()
+        for second in stride(from: 0.0, through: 20 * 60, by: 5) { history.record(fix(at: second / 60)) }
+        for minutes in stride(from: 25.0, through: 200, by: 5) { history.record(fix(at: minutes, lat: 36)) }
+        XCTAssertEqual(history.last(atOrBefore: status.lastFixCutoff), fix(at: 20))
+        XCTAssertLessThanOrEqual(history.fixes.count, CompanionFixHistory.capacity)
+        XCTAssertEqual(history.fixes.last, fix(at: 200, lat: 36))
+    }
+
+    func testFixHistoryThinsALiveStreamAndIgnoresOlderFixes() {
+        var history = CompanionFixHistory()
+        for second in stride(from: 0.0, through: 600, by: 5) { history.record(fix(at: second / 60)) }
+        XCTAssertEqual(history.fixes.last, fix(at: 10))
+        XCTAssertLessThanOrEqual(history.fixes.count, 12)
+        history.record(fix(at: 3, lat: 40))
+        XCTAssertEqual(history.fixes.last, fix(at: 10))
+        XCTAssertNil(history.last(atOrBefore: start.addingTimeInterval(-1)))
+    }
+
+    func testCompanionLocationsRemembersAppliedFixesAfterTheyAreCleared() {
+        let ledgerId = EntityID(rawValue: 7_700_001)
+        let device = EntityID(rawValue: 7_700_002)
+        let locations = CompanionLocations.shared
+        locations.apply(CompanionUpdate(ledgerId: ledgerId, deviceId: device, fix: fix(at: 19)))
+        locations.apply(CompanionUpdate(ledgerId: ledgerId, deviceId: device, fix: nil))
+        locations.reset(ledgerId)
+        XCTAssertNil(locations.fixes[ledgerId]?[device])
+        XCTAssertEqual(locations.lastFix(ledgerId: ledgerId, deviceId: device, atOrBefore: start.addingTimeInterval(21 * 60)), fix(at: 19))
+        XCTAssertNil(locations.lastFix(ledgerId: ledgerId, deviceId: device, atOrBefore: start.addingTimeInterval(18 * 60)))
     }
 }
