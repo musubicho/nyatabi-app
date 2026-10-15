@@ -1,4 +1,4 @@
-import { routeShare, type ShareIntent, type SharePage } from '../src/share/jev.ts';
+import { routeShare, type ShareIntent, type SharePage } from '../src/scenes/share/router.ts';
 import { save } from './support.ts';
 
 const JEV = { apiKey: process.env.JEV_API_KEY ?? '', model: process.env.JEV_MODEL ?? 'jev-latest', baseUrl: process.env.JEV_BASE_URL ?? 'https://api.typesafe.ai' };

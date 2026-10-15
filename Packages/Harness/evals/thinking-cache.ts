@@ -1,7 +1,6 @@
 import type { Context, Model } from '@earendil-works/pi-ai';
 import { createRuntimeStreamFn } from '../src/agent/modelsRuntime.ts';
-import { chatSystemPrompt } from '../src/prompts/chat.ts';
-import { toolDefinitions } from '../src/tools/definitions/index.ts';
+import { chatSystemPrompt, toolDefinitions } from '../src/scenes/index.ts';
 import { model as config, requireKey, save } from './support.ts';
 
 const model = { ...config, maxTokens: 4096 } as unknown as Model<'anthropic-messages'>;

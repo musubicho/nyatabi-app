@@ -44,3 +44,10 @@
 
 - `App/Resources/MusubiIcons.xcassets` is exported from the icon-workshop repo. Do not hand-edit it or draw new icons here. Change the source in icon-workshop, follow its `docs/icon-guidelines.md`, then sync the assets over.
 - When new UI needs an icon, check `MusubiIcon.assetName(for:)` for a Musubi icon first. If there is none, do not drop in an SF Symbol (except glyphs on system controls and status glyphs inline with text). Draw one in icon-workshop, export the new imageset, sync it, and add the mapping in `MusubiIcon.assetNames`. If you are unsure how it should look, ask the user first.
+
+## Agent code layout
+
+- A tool used by one scene lives in `Packages/Harness/src/scenes/<scene>/tools/` (or in the scene file, like the `fill_*_form` tools).
+- When a second scene needs it, move it to `Packages/Harness/src/tools/` in the same commit and update every import.
+- Scenes never import other scenes. Shared code goes only in `Packages/Harness/src/tools/`, `src/prompts/`, or the infrastructure directories.
+- `turn.ts` has no branch on a tool name or scene name. It gets the scene from `scenes/index.ts` and the tools from the scene.

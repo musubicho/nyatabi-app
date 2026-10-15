@@ -5,8 +5,7 @@ import { createAgentSession } from '../src/agent/session.ts';
 import type { AiModel } from '../src/agent/modelsRuntime.ts';
 import { locationMiddleware } from '../src/context/location.ts';
 import { userContext, withSentAt } from '../src/context/tags.ts';
-import { chatSystemPrompt } from '../src/prompts/chat.ts';
-import { toolDefinitions } from '../src/tools/definitions/index.ts';
+import { chatSystemPrompt, toolDefinitions } from '../src/scenes/index.ts';
 import { nearbyBackend, type NearbyArguments } from '../src/tools/nearby.ts';
 import { model, requireKey, save } from './support.ts';
 

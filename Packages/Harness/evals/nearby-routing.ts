@@ -9,7 +9,7 @@ import { createAgentSession } from '../src/agent/session.ts';
 import type { AiModel } from '../src/agent/modelsRuntime.ts';
 import { locationMiddleware } from '../src/context/location.ts';
 import { userContext, withSentAt } from '../src/context/tags.ts';
-import { chatSystemPrompt } from '../src/prompts/chat.ts';
+import { chatSystemPrompt } from '../src/scenes/index.ts';
 import { askJev, JEV_LIMITS, type JevQuestion } from '../src/jev.ts';
 import { model, requireKey, save, withoutMapsContent } from './support.ts';
 
