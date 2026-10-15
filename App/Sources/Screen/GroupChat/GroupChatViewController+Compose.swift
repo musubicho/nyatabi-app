@@ -156,7 +156,7 @@ extension GroupChatViewController {
             self?.scrollToBottom(animated: true)
         })
         let navigation = UINavigationController(rootViewController: sheet)
-        navigation.sheetPresentationController?.detents = [.medium(), .large()]
+        navigation.sheetPresentationController?.detents = [sheet.fittingDetent, .large()]
         navigation.sheetPresentationController?.prefersGrabberVisible = true
         present(navigation, animated: true)
     }

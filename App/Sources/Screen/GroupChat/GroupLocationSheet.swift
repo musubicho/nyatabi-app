@@ -46,6 +46,23 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
     private var connection: Task<Void, Never>?
     private var visible = false
     private var sharing = false
+    private lazy var stack = UIStackView(arrangedSubviews: [mapView, settings, current, live, place])
+
+    var fittingDetent: UISheetPresentationController.Detent {
+        .custom(identifier: .init("group-location-fit")) { [weak self] context in
+            guard let self else { return nil }
+            return min(context.maximumDetentValue, fittingHeight)
+        }
+    }
+
+    private var fittingHeight: CGFloat {
+        loadViewIfNeeded()
+        let width = max(view.bounds.width, presentingViewController?.view.bounds.width ?? 0) - Spacing.l * 2
+        let content = stack.systemLayoutSizeFitting(CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                                                    withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+        let bar = max(view.safeAreaInsets.top, navigationController?.navigationBar.sizeThatFits(CGSize(width: width, height: 0)).height ?? 0)
+        return bar + Spacing.s + content + Spacing.xl
+    }
 
     init(ledgerId: EntityID, onSend: @escaping (GroupPoint) -> Void, onShare: @escaping @MainActor (Date) async throws -> Void) {
         self.ledgerId = ledgerId
@@ -99,6 +116,11 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
         startLocating()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        navigationController?.sheetPresentationController?.invalidateDetents()
+    }
+
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         visible = false
@@ -122,7 +144,6 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
     }
 
     private func layout() {
-        let stack = UIStackView(arrangedSubviews: [mapView, settings, current, live, place])
         stack.axis = .vertical
         stack.spacing = Spacing.m
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -183,7 +204,12 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
     private func refresh() {
         guard isViewLoaded else { return }
         let online = AppServices.group.isConnected
-        settings.isHidden = !denied
+        if settings.isHidden != !denied {
+            settings.isHidden = !denied
+            navigationController?.sheetPresentationController?.animateChanges {
+                navigationController?.sheetPresentationController?.invalidateDetents()
+            }
+        }
         current.isEnabled = !denied && fix != nil
         current.subtitle = if denied {
             nil

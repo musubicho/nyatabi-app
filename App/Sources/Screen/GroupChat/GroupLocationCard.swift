@@ -52,7 +52,7 @@ final class GroupLocationCard: UIControl {
         if let footer { content.addArrangedSubview(footer) }
         content.axis = .vertical
         content.spacing = Spacing.m
-        content.isUserInteractionEnabled = trailing != nil || footer != nil
+        content.isUserInteractionEnabled = onTap == nil
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
         NSLayoutConstraint.activate([
@@ -65,12 +65,18 @@ final class GroupLocationCard: UIControl {
             isAccessibilityElement = true
             accessibilityLabel = title
             accessibilityTraits = .button
-            addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .primaryActionTriggered)
+            addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
         }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    override func accessibilityActivate() -> Bool {
+        guard onTap != nil, isEnabled else { return false }
+        sendActions(for: .touchUpInside)
+        return true
+    }
 
     private static func tile(_ symbol: String, tint: UIColor) -> UIView {
         let plate = UIView()
