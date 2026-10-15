@@ -166,4 +166,62 @@ final class GroupAgentSettingsTests: XCTestCase {
         XCTAssertEqual(groups.map(\.person.name), ["p101", "p103"])
         XCTAssertEqual(groups[1].memories.map(\.id), ["new", "old"])
     }
+
+    func testAToggleWriteDuringAReconcileWinsLocallyAndOnTheServer() async throws {
+        let sync = makeSync()
+        sync.adopt(try account(suggestions: "true", cloudAI: false))
+        state.cloudAI = true
+        transport.holds = true
+        let reconciling = Task { await sync.reconcile() }
+        while transport.gate == nil { await Task.yield() }
+        let writing = Task { try await sync.setSuggestions(false) }
+        for _ in 0..<20 { await Task.yield() }
+        transport.holds = false
+        transport.gate?.resume()
+        await reconciling.value
+        try await writing.value
+        for _ in 0..<200 { await Task.yield() }
+        XCTAssertEqual(sync.suggestions, false)
+        XCTAssertEqual(transport.calls.last?.suggestions, false)
+    }
+
+    func testAResponseFromBeforeResetIsNotApplied() async throws {
+        let sync = makeSync()
+        sync.adopt(try account(suggestions: "true", cloudAI: false))
+        state.cloudAI = true
+        transport.holds = true
+        let reconciling = Task { await sync.reconcile() }
+        while transport.gate == nil { await Task.yield() }
+        sync.reset()
+        transport.holds = false
+        transport.gate?.resume()
+        await reconciling.value
+        XCTAssertNil(sync.suggestions)
+    }
+
+    private func settingsContent(offersGroupChat: Bool, people: [Participant]) throws -> LedgerSettingsViewController.Content {
+        var content = LedgerSettingsViewController.Content()
+        content.participants = people
+        content.memoriesAvailable = true
+        content.offersGroupChat = offersGroupChat
+        content.me = people[0].id
+        content.memories = [people[1].id: [try memory("m1", at: 1)]]
+        return content
+    }
+
+    private func roster() -> [Participant] {
+        let start = Date(timeIntervalSince1970: 1_791_700_000)
+        return [101, 102].map {
+            Participant(id: EntityID(rawValue: Int64($0)), ledgerId: EntityID(rawValue: 9), name: "p\($0)", createdAt: start, updatedAt: start, version: 1,
+                        createdBy: EntityID(rawValue: 1), updatedBy: EntityID(rawValue: 1))
+        }
+    }
+
+    func testMembersListInlineMemoriesOnlyWhenTheLedgerHasNoGroupChat() throws {
+        let people = roster()
+        let inline = LedgerSettingsViewController.participantItems(people, content: try settingsContent(offersGroupChat: false, people: people))
+        XCTAssertEqual(inline, [.participant(people[0].id), .memoryNote, .participant(people[1].id), .memory("m1")])
+        let grouped = LedgerSettingsViewController.participantItems(people, content: try settingsContent(offersGroupChat: true, people: people))
+        XCTAssertEqual(grouped, [.participant(people[0].id), .participant(people[1].id)])
+    }
 }

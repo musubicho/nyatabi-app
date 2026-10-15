@@ -206,7 +206,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
             snapshot.appendSections([.guests])
             snapshot.appendItems(participantItems(guests))
         }
-        if content.offersGroupChat {
+        if content.offersGroupChat, !DeveloperMode.isSandbox {
             snapshot.appendSections([.assistant])
             snapshot.appendItems([.groupSuggestions, .groupMemory])
         }
@@ -234,8 +234,12 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
     }
 
     private func participantItems(_ participants: [Participant]) -> [Item] {
+        Self.participantItems(participants, content: content)
+    }
+
+    static func participantItems(_ participants: [Participant], content: Content) -> [Item] {
         participants.flatMap { participant -> [Item] in
-            guard content.memoriesAvailable else { return [.participant(participant.id)] }
+            guard content.memoriesAvailable, !content.offersGroupChat else { return [.participant(participant.id)] }
             let notes: [Item] = participant.id == content.me ? [.memoryNote] : []
             return [.participant(participant.id)] + notes + (content.memories[participant.id] ?? []).map { .memory($0.id) }
         }
@@ -283,7 +287,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
     func footer(_ section: Section) -> String? {
         switch section {
         case .icon: nil
-        case .members: content.memoriesAvailable ? String(localized: "Companions' food restrictions, allergies, or health mentioned in chat are saved here. All members can see them, and any member can delete them.") : nil
+        case .members: content.memoriesAvailable && !content.offersGroupChat ? String(localized: "Companions' food restrictions, allergies, or health mentioned in chat are saved here. All members can see them, and any member can delete them.") : nil
         case .guests: String(localized: "Guests only share the expenses they're selected for. Make one a companion and new expenses include them by default; recorded ones don't change.")
         case .assistant: GroupSuggestionsSetting.footer(enabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: AccountModel.shared.isSignedIn)
         case .dates: content.dates == nil ? String(localized: "With dates, Home and the ledger show plans day by day.") : String(localized: "The time zone sets the local time for plans.")

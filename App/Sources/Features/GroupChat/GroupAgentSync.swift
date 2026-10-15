@@ -21,6 +21,7 @@ final class GroupAgentSync {
     @ObservationIgnored private var busy = false
     @ObservationIgnored private var dirty = false
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var generation = 0
     @ObservationIgnored private let send: Send
     @ObservationIgnored private let state: () -> State
 
@@ -45,6 +46,7 @@ final class GroupAgentSync {
     }
 
     func reset() {
+        generation += 1
         suggestions = nil
         serverCloudAI = nil
     }
@@ -57,8 +59,10 @@ final class GroupAgentSync {
             dirty = false
             let current = state()
             guard current.signedIn, let known = serverCloudAI, known != current.cloudAI else { continue }
+            let token = generation
             do {
-                apply(try await send(suggestions, current.cloudAI))
+                let settings = try await send(suggestions, current.cloudAI)
+                if token == generation { apply(settings) }
             } catch {
                 return
             }
@@ -66,12 +70,22 @@ final class GroupAgentSync {
     }
 
     func setSuggestions(_ value: Bool) async throws {
+        generation += 1
+        let token = generation
         let previous = suggestions
         suggestions = value
+        while busy { await Task.yield() }
+        guard token == generation else { return }
+        busy = true
+        defer {
+            busy = false
+            if dirty { Task { await reconcile() } }
+        }
         do {
-            apply(try await send(value, state().cloudAI))
+            let settings = try await send(value, state().cloudAI)
+            if token == generation { apply(settings) }
         } catch {
-            suggestions = previous
+            if token == generation { suggestions = previous }
             throw error
         }
     }
@@ -94,6 +108,8 @@ final class GroupAgentSync {
 }
 
 enum GroupSuggestionsSetting {
+    static func isEnabled(aiEnabled: Bool, source: AISource, signedIn: Bool) -> Bool { aiEnabled && source == .cloud && signedIn }
+
     static func isOn(stored: Bool?, isPro: Bool) -> Bool { stored ?? isPro }
 
     static func footer(enabled: Bool, source: AISource, signedIn: Bool) -> String {
