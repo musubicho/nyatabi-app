@@ -17,13 +17,13 @@ extension GroupChatViewController {
     func collectionView(_ collectionView: UICollectionView, willDisplayContextMenu configuration: UIContextMenuConfiguration,
                         animator: (any UIContextMenuInteractionAnimating)?) {
         menuHold += 1
-        holdRender()
+        holdRender(.menu)
     }
 
     func collectionView(_ collectionView: UICollectionView, willEndContextMenuInteraction configuration: UIContextMenuConfiguration,
                         animator: (any UIContextMenuInteractionAnimating)?) {
         let hold = menuHold
-        let release = { [weak self] in if self?.menuHold == hold { self?.releaseRender() } }
+        let release = { [weak self] in if self?.menuHold == hold { self?.releaseRender(.menu) } }
         guard let animator else { return release() }
         animator.addCompletion(release)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: release)

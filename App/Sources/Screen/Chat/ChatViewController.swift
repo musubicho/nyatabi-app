@@ -294,21 +294,14 @@ final class ChatViewController: UIViewController {
         scrollToBottom()
         collectionView.layoutIfNeeded()
         collectionView.alpha = 1
-        guard let cell = collectionView.cellForItem(at: index) else { return }
+        guard collectionView.cellForItem(at: index) != nil else { return }
         pendingSend = nil
-        cancelSendAnimation = animateMessageSend(from: origin, to: cell.contentView, arcs: arcs) { [weak self] in
+        cancelSendAnimation = flySend(origin, into: collectionView, at: index, risingFrom: start, arcs: arcs) { [weak self] in
             self?.cancelSendAnimation = nil
             self?.refreshStatus()
             self?.scrollToBottomIfPinned()
         }
-        if cancelSendAnimation == nil { return refreshStatus() }
-        // The list rises on the bubble's spring from where it was; a long way down still jumps.
-        let end = collectionView.contentOffset
-        guard !arcs, end.y - start.y < collectionView.bounds.height / 2 else { return }
-        collectionView.contentOffset = start
-        UIView.animate(springDuration: ChatRiseCurve.perceptualDuration, bounce: ChatRiseCurve.bounce, options: [.allowUserInteraction]) {
-            self.collectionView.contentOffset = end
-        }
+        if cancelSendAnimation == nil { refreshStatus() }
     }
 
     private func configureDataSource() {

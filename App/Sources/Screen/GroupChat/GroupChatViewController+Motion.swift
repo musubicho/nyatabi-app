@@ -1,5 +1,9 @@
 import UIKit
 
+enum RenderHold {
+    case menu, flight
+}
+
 extension GroupChatViewController {
     var bottomOffset: CGFloat {
         let inset = collectionView.adjustedContentInset
@@ -27,22 +31,21 @@ extension GroupChatViewController {
         }
     }
 
-    func holdRender() {
-        if heldRender == nil { heldRender = ([], false) }
+    func holdRender(_ reason: RenderHold) {
+        renderHolds.insert(reason)
     }
 
-    func releaseRender() {
-        guard let held = heldRender else { return }
-        heldRender = nil
-        render(reconfiguring: Array(held.changed), timelineChanged: held.timelineChanged)
+    func releaseRender(_ reason: RenderHold) {
+        guard renderHolds.remove(reason) != nil, renderHolds.isEmpty else { return }
+        render()
     }
 
-    private struct Position {
+    struct Position {
         var cell: CGFloat
         var bubble: CGFloat?
     }
 
-    private func screenPositions() -> [GroupItem: Position] {
+    func screenPositions() -> [GroupItem: Position] {
         var positions: [GroupItem: Position] = [:]
         for path in collectionView.indexPathsForVisibleItems {
             guard let item = dataSource.itemIdentifier(for: path) else { continue }
@@ -59,13 +62,14 @@ extension GroupChatViewController {
     }
 
     // A row whose content changes height can shift its bubble inside the cell, so the bubble is what glides when there is one.
-    private func glide(from before: [GroupItem: Position]) -> [UICollectionViewCell] {
+    func glide(from before: [GroupItem: Position], within limit: CGFloat = .infinity) -> [UICollectionViewCell] {
         let paths = collectionView.indexPathsForVisibleItems.sorted()
         var deltas: [IndexPath: CGFloat] = [:]
         for path in paths {
             guard let item = dataSource.itemIdentifier(for: path), let old = before[item], let new = position(at: path) else { continue }
             if let from = old.bubble, let to = new.bubble { deltas[path] = from - to } else { deltas[path] = old.cell - new.cell }
         }
+        guard deltas.values.allSatisfy({ abs($0) <= limit }) else { return [] }
         var moved: [UICollectionViewCell] = []
         for (index, path) in paths.enumerated() {
             let neighbour = paths[..<index].reversed().first { deltas[$0] != nil } ?? paths[index...].first { deltas[$0] != nil }

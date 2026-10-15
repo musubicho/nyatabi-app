@@ -39,8 +39,13 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var agentNotice: GroupAgentNotice? { didSet { updateComposerMode() } }
     var agentObserving: [Task<Void, Never>] = []
     let cards = GroupCardModel()
-    var heldRender: (changed: Set<GroupItem>, timelineChanged: Bool)?
+    var heldRender: (changed: Set<GroupItem>, timelineChanged: Bool) = ([], false)
+    private var shownRows: [EntityID: GroupRow] = [:]
+    var renderHolds: Set<RenderHold> = []
     var menuHold = 0
+    var pendingSends: [GroupPendingSend] = []
+    var landing: [EntityID: ChatSendOrigin] = [:]
+    var flights: [EntityID: () -> Void] = [:]
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -103,6 +108,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         if GroupNotices.visibleLedgerId == ledger.id { GroupNotices.visibleLedgerId = nil }
+        abandonSends()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -230,19 +236,21 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             next[row.id] = row
             order.append(row.id)
         }
-        let changed = order.filter { rows[$0] != nil && rows[$0] != next[$0] }
+        claimLandings(order.compactMap { next[$0] }.filter { rows[$0.id] == nil })
         rows = next
         messageOrder = order
-        render(reconfiguring: changed.map(GroupItem.message), timelineChanged: true)
+        render(timelineChanged: true)
         if first { retryCardResolutions() }
     }
 
-    func render(reconfiguring changed: [GroupItem] = [], timelineChanged: Bool = false) {
+    func render(reconfiguring changes: [GroupItem] = [], timelineChanged changedTimeline: Bool = false) {
         guard timeline != nil else { return }
-        if let held = heldRender {
-            heldRender = (held.changed.union(changed), held.timelineChanged || timelineChanged)
-            return
-        }
+        heldRender = (heldRender.changed.union(changes), heldRender.timelineChanged || changedTimeline)
+        if !renderHolds.isEmpty, landing.isEmpty { return }
+        let stale = messageOrder.filter { id in shownRows[id].map { $0 != rows[id] } ?? false }.map(GroupItem.message)
+        let changed = Array(heldRender.changed.union(stale)), timelineChanged = heldRender.timelineChanged
+        heldRender = ([], false)
+        shownRows = rows
         let wasAtBottom = !didPosition || isNearBottom
         let previousFirst = dataSource.snapshot().itemIdentifiers.first
         let previousHeight = collectionView.contentSize.height
@@ -254,6 +262,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         let prepended = previousFirst.map { order.first != $0 && order.contains($0) } ?? false
         let reconfigureOnly = order == dataSource.snapshot().itemIdentifiers
         if didPosition, view.window != nil {
+            if !landing.isEmpty { return land(snapshot, timelineChanged: timelineChanged) }
             if reconfigureOnly, !snapshot.reconfiguredItemIdentifiers.isEmpty {
                 return resize(snapshot, anchoredToBottom: wasAtBottom, timelineChanged: timelineChanged)
             }
@@ -309,6 +318,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         let bottom = max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom) + strip + Spacing.s
         guard collectionView.contentInset.bottom != bottom else { return }
         let pinned = isNearBottom
+        cancelFlights()
         collectionView.contentInset.bottom = bottom
         collectionView.verticalScrollIndicatorInsets.bottom = bottom
         if pinned { scrollToBottom(animated: false) }
@@ -321,6 +331,8 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) { loadEarlierIfAtTop() }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { cancelFlights() }
 
     private func loadEarlierIfAtTop() {
         guard didPosition, !loadingEarlier, collectionView.contentOffset.y < 240, let timeline else { return }

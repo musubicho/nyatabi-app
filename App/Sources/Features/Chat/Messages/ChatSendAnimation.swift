@@ -205,3 +205,18 @@ func animateMessageSend(from origin: ChatSendOrigin, to target: UIView, arcs: Bo
     CATransaction.commit()
     return cleanup
 }
+
+@MainActor
+func flySend(_ origin: ChatSendOrigin, into collectionView: UICollectionView, at indexPath: IndexPath, risingFrom start: CGPoint, arcs: Bool,
+             completion: @escaping () -> Void) -> (() -> Void)? {
+    guard let cell = collectionView.cellForItem(at: indexPath),
+          let cancel = animateMessageSend(from: origin, to: cell.contentView, arcs: arcs, completion: completion) else { return nil }
+    // The list rises on the bubble's spring from where it was; a long way down still jumps.
+    let end = collectionView.contentOffset
+    guard !arcs, end.y - start.y < collectionView.bounds.height / 2 else { return cancel }
+    collectionView.contentOffset = start
+    UIView.animate(springDuration: ChatRiseCurve.perceptualDuration, bounce: ChatRiseCurve.bounce, options: [.allowUserInteraction]) {
+        collectionView.contentOffset = end
+    }
+    return cancel
+}

@@ -128,6 +128,7 @@ extension GroupChatViewController {
         let jpegs = composer.agentImages.map(\.data)
         guard !body.isEmpty || !jpegs.isEmpty else { return }
         let senderName = people.participants[participantId]?.name ?? ""
+        let origin = jpegs.isEmpty ? composer.sendOrigin() : nil
         let replyTo = replyTo
         self.replyTo = nil
         chosenMentions = [:]
@@ -143,7 +144,7 @@ extension GroupChatViewController {
                     Toast.show(String(localized: "Couldn't send"), detail: NetworkFailure.message(error), style: .failure)
                 }
             }
-            scrollToBottom(animated: true)
+            if let origin { beginSend(body, from: origin) } else { scrollToBottom(animated: true) }
         } catch {
             Toast.show(String(localized: "Couldn't send"), detail: NetworkFailure.message(error), style: .failure)
         }
