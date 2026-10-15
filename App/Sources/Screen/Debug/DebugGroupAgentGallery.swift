@@ -85,7 +85,7 @@ final class DebugGroupAgentGalleryController: UIViewController {
         let mention = "@" + GroupPeople.agentName
 
         func message(_ ordinal: Int64, _ from: String, _ body: String, mentions: [String] = [], invokedBy: String? = nil, points: Int = 12,
-                     card: GroupAgentCard? = nil) -> GroupMessage {
+                     trigger: Int64 = 0, card: GroupAgentCard? = nil) -> GroupMessage {
             let sender = from == agent ? agent : ids[from] ?? from
             return GroupMessage(id: EntityID(rawValue: 9_200_200 + ordinal), ledgerId: ledgerId, ordinal: ordinal, seq: ordinal,
                                 senderUserId: from == agent ? nil : from == "me" ? me.userId : "catalog-\(from)",
@@ -93,27 +93,30 @@ final class DebugGroupAgentGalleryController: UIViewController {
                                 senderParticipantId: sender, senderName: "server name", kind: card == nil ? .text : .agentCard, body: body,
                                 mentions: mentions, replyTo: nil, images: [], reactions: [:], createdAt: .now, editedAt: nil, deletedAt: nil,
                                 agent: invokedBy.map { GroupAgentInfo(invokedBy: $0, invokedByUserId: "catalog-\($0)", points: points,
-                                                                     triggerId: EntityID(rawValue: 9_200_200 + ordinal - 1)) },
+                                                                     triggerId: EntityID(rawValue: 9_200_200 + trigger)) },
                                 card: card, cardState: card == nil ? nil : .pending)
         }
 
         let thread = [
             message(1, "mika", "\(mention) 明天岚山几点出发比较好？", mentions: [agent]),
-            message(2, agent, "8:30 前到嵯峨岚山站，先去竹林，人少很多。从酒店坐 JR 约 25 分钟，7:50 出门就够。", invokedBy: ids["mika"]),
-            message(3, agent, "回来的路上可以在嵐山站附近吃豆腐料理。", invokedBy: ids["mika"], points: 3),
-            message(4, "me", "\(mention) What should we budget for tomorrow?", mentions: [agent]),
-            message(5, agent, "About ¥6,000 each covers the train, lunch and the bamboo grove.", invokedBy: ids["me"], points: 15),
-            message(6, agent, "", invokedBy: "left-the-trip", points: 15, card: GroupAgentCard(kind: .proposal, tool: "propose_expense", payload: "{}")),
+            message(2, agent, "8:30 前到嵯峨岚山站，先去竹林，人少很多。从酒店坐 JR 约 25 分钟，7:50 出门就够。", invokedBy: ids["mika"], trigger: 1),
+            message(3, agent, "回来的路上可以在嵐山站附近吃豆腐料理。", invokedBy: ids["mika"], trigger: 1),
+            message(4, "me", "\(mention) Record lunch, ¥6,000 for the four of us", mentions: [agent]),
+            message(5, agent, "Here's the expense. Check it and tap Record.", invokedBy: ids["me"], points: 15, trigger: 4),
+            message(6, agent, "", invokedBy: ids["me"], points: 15, trigger: 4,
+                    card: GroupAgentCard(kind: .proposal, tool: "propose_expense", payload: "{}")),
+            message(7, agent, "The invoker left the trip, so only the points show.", invokedBy: "left-the-trip", points: 9, trigger: 99),
         ]
-        let trigger = message(7, "me", "昨晚居酒屋一共 ¥18,600，我先付了")
+        let trigger = message(8, "me", "昨晚居酒屋一共 ¥18,600，我先付了")
         var previous: GroupRow?
-        for item in thread + [trigger] {
+        let built = (thread + [trigger]).map { item in
             var row = GroupRow(message: item, people: people, me: me, quoted: nil)
             row.showsSender = previous.map { $0.mine || $0.sender != row.sender } ?? true
             if row.card != nil { row.body = String(localized: "[Card]") }
-            rows[row.id] = row
             previous = row
+            return row
         }
+        for row in GroupRow.closingInvocationRuns(built) { rows[row.id] = row }
         items = [.caption("Replies")] + thread.map { .row($0.id) }
             + [.caption("Thinking"), .typing]
             + [.caption("Suggestion"), .row(trigger.id)]

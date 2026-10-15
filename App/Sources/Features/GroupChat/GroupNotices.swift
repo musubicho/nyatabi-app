@@ -28,7 +28,7 @@ import UIKit
         let sender = people.participants[message.senderParticipantId]
         let key = "group-\(message.ledgerId.description)"
         let photos = message.images.filter { $0.deleted != true }
-        Toast.notify(Toast.Notice(key: key, sender: .init(name: people.name(of: message), avatar: sender?.avatar), place: ledger.name,
+        Toast.notify(Toast.Notice(key: key, sender: .init(name: people.name(of: message), avatar: sender?.avatar, isAgent: message.isAgent), place: ledger.name,
                                   body: body(of: message), photos: photos.count, mentioned: mentioned) {
             GroupRoute.push(message.ledgerId, message: message.id)
         })

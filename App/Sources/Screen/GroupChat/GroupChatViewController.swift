@@ -207,12 +207,15 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         let byId = Dictionary(timeline.messages.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         let quoted: (EntityID?) -> GroupMessage? = { id in id.flatMap { byId[$0] ?? (try? AppServices.groupStore.message(id: $0)) ?? nil } }
         var previous: GroupRow?
-        for message in timeline.messages {
+        let messageRows = timeline.messages.map { message in
             var row = GroupRow(message: message, people: people, me: me, quoted: quoted(message.replyTo))
             row.showsSender = previous.map { $0.recalled || $0.mine || $0.sender != row.sender } ?? true
+            previous = row
+            return row
+        }
+        for row in GroupRow.closingInvocationRuns(messageRows) {
             next[row.id] = row
             order.append(row.id)
-            previous = row
         }
         for draft in timeline.drafts {
             let row = GroupRow(draft: draft, people: people, me: me, directory: AppServices.groupDrafts, quoted: quoted(draft.replyTo))

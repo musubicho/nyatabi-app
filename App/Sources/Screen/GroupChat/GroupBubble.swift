@@ -109,7 +109,7 @@ struct GroupBubble: View {
                 }
             }
         case .sent:
-            if let invocation = row.invocation {
+            if let invocation = row.invocation, invocation.endsRun {
                 Text(invocation.footnote).font(.caption2).foregroundStyle(.secondary).padding(.leading, 6)
             }
             if row.edited { Text("Edited").font(.caption2).foregroundStyle(.secondary) }

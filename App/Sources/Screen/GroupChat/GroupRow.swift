@@ -16,6 +16,8 @@ struct GroupRow: Hashable {
     struct Invocation: Hashable {
         var invoker: String?
         var points: Int
+        var triggerId: EntityID
+        var endsRun = true
 
         var footnote: String {
             guard let invoker else { return String(localized: "\(points) pts") }
@@ -65,6 +67,15 @@ struct GroupRow: Hashable {
 
     static let emoji = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
+    static func closingInvocationRuns(_ rows: [GroupRow]) -> [GroupRow] {
+        var rows = rows
+        for index in rows.indices.dropLast() {
+            guard let trigger = rows[index].invocation?.triggerId, rows[index + 1].invocation?.triggerId == trigger else { continue }
+            rows[index].invocation?.endsRun = false
+        }
+        return rows
+    }
+
     static func preview(of message: GroupMessage) -> String {
         if message.isRecalled { return String(localized: "Message recalled") }
         switch message.kind {
@@ -103,7 +114,7 @@ struct GroupRow: Hashable {
         edited = message.editedAt != nil
         recalled = message.isRecalled
         isAgent = message.isAgent
-        invocation = message.agent.map { Invocation(invoker: people.name(ofParticipant: $0.invokedBy), points: $0.points) }
+        invocation = message.agent.map { Invocation(invoker: people.name(ofParticipant: $0.invokedBy), points: $0.points, triggerId: $0.triggerId) }
         card = message.card
         cardState = message.cardState
     }

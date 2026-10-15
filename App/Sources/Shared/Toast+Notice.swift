@@ -6,6 +6,7 @@ extension Toast {
         struct Person {
             var name: String
             var avatar: String?
+            var isAgent = false
         }
 
         let key: String
@@ -81,12 +82,20 @@ struct NoticeContent: View {
         return lead + AttributedString(notice.text)
     }
 
+    @ViewBuilder private func avatar(_ person: Toast.Notice.Person, size: CGFloat) -> some View {
+        if person.isAgent {
+            GroupAgentAvatar(size: size)
+        } else {
+            AvatarView(name: person.name, avatar: person.avatar, size: size)
+        }
+    }
+
     private var avatars: some View {
         ZStack(alignment: .bottomTrailing) {
-            AvatarView(name: notice.sender.name, avatar: notice.sender.avatar, size: 42)
+            avatar(notice.sender, size: 42)
                 .frame(width: notice.previous == nil ? 42 : 54, height: 42, alignment: .leading)
             if let previous = notice.previous {
-                AvatarView(name: previous.name, avatar: previous.avatar, size: 28)
+                avatar(previous, size: 28)
                     .background(Circle().stroke(Color.cardBackground, lineWidth: 4))
                     .offset(y: 2)
             } else if notice.mentioned {

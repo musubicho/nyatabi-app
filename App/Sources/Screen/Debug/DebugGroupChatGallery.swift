@@ -208,6 +208,8 @@ private struct GroupChatSample {
         }
         var withThumbnail = notice("shiro", "酒店窗外", photos: 3)
         withThumbnail.thumbnail = Self.thumbnail(in: directory)
+        var musubi = notice("shiro", "8:30 前到嵯峨岚山站，先去竹林，人少很多。")
+        musubi.sender = .init(name: GroupPeople.agentName, avatar: nil, isAgent: true)
         var burst = notice("shiro", "我也到了")
         burst = burst.merged(with: notice("mika", "我在门口"))
         notices = [
@@ -218,6 +220,7 @@ private struct GroupChatSample {
             ("Photos with Text", withThumbnail),
             ("No Avatar", notice("taro", "我晚点到")),
             ("Merged", burst),
+            ("Musubi", musubi),
         ]
     }
 

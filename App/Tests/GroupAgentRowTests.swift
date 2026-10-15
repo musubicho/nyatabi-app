@@ -44,7 +44,7 @@ final class GroupAgentRowTests: XCTestCase {
         XCTAssertEqual(row.sender, "Musubi")
         XCTAssertEqual(GroupPeople.agentName, "Musubi")
         XCTAssertNil(row.avatar)
-        XCTAssertEqual(row.invocation, GroupRow.Invocation(invoker: "Mika", points: 12))
+        XCTAssertEqual(row.invocation, GroupRow.Invocation(invoker: "Mika", points: 12, triggerId: EntityID(rawValue: 1)))
         XCTAssertEqual(row.invocation?.footnote, "Mika invoked · 12 pts")
     }
 
@@ -81,6 +81,25 @@ final class GroupAgentRowTests: XCTestCase {
         var accepted = message(2, from: GroupMessage.agentParticipantId, agent: info, card: card)
         accepted.cardState = .accepted
         XCTAssertNotEqual(GroupRow(message: accepted, people: people(), me: me, quoted: nil), pending)
+    }
+
+    func testOnlyTheLastRowOfAnAnswerCarriesTheFootnote() {
+        func info(_ trigger: Int64) -> GroupAgentInfo {
+            GroupAgentInfo(invokedBy: mika, invokedByUserId: "u-mika", points: 12, triggerId: EntityID(rawValue: trigger))
+        }
+        let agent = GroupMessage.agentParticipantId
+        let card = GroupAgentCard(kind: .proposal, tool: "propose_expense", payload: "{}")
+        let messages = [
+            message(2, from: agent, body: "Leave at 7:50.", agent: info(1)),
+            message(3, from: agent, body: "Try the tofu on the way back.", agent: info(1)),
+            message(4, from: shiro, body: "Record lunch"),
+            message(5, from: agent, body: "Here it is.", agent: info(4)),
+            message(6, from: agent, agent: info(4), card: card),
+        ]
+        let rows = GroupRow.closingInvocationRuns(messages.map { GroupRow(message: $0, people: people(), me: me, quoted: nil) })
+        XCTAssertEqual(rows.map { $0.invocation?.endsRun }, [false, true, nil, false, true])
+        XCTAssertEqual(rows[4].card, card)
+        XCTAssertEqual(rows[4].invocation?.footnote, "Mika invoked · 12 pts")
     }
 
     func testASuggestionSitsUnderItsTriggerAndTypingStaysLast() {
@@ -137,6 +156,21 @@ final class GroupAgentRowTests: XCTestCase {
         let expired = GroupAgentFeedback(.suggestionExpired)
         XCTAssertNil(expired.toast)
         XCTAssertNil(expired.notice)
+    }
+
+    func testQuotaOpensThePaywallNoticeAndBusyOnlyToasts() {
+        let quota = GroupAgentFeedback(.quotaExceeded)
+        XCTAssertEqual(quota.notice, .quota)
+        XCTAssertEqual(quota.toast, "Couldn't ask Musubi")
+        XCTAssertEqual(quota.detail, "Not enough AI points")
+        XCTAssertNil(GroupAgentNotice.quota.action)
+        XCTAssertEqual(AIQuotaNotice.text(refillsAt: nil), "Not enough AI points · Buy points or subscribe")
+        XCTAssertEqual(AIQuotaNotice.paywall(refillsAt: nil), .pointsQuota(subscribed: false, resetsAt: nil))
+
+        let busy = GroupAgentFeedback(.busy)
+        XCTAssertEqual(busy.toast, "Musubi is busy")
+        XCTAssertEqual(busy.detail, "Too many questions in this chat. Try again in a moment.")
+        XCTAssertNil(busy.notice)
     }
 
     func testEachIntentHasItsOwnSentence() {
