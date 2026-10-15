@@ -85,7 +85,7 @@ struct GroupRow: Hashable {
         case .liveLocation:
             return String(localized: "[Live Location]")
         case .agentCard:
-            return String(localized: "[Card]")
+            return message.card?.kind.preview ?? String(localized: "[Card]")
         case .text, .image:
             break
         }

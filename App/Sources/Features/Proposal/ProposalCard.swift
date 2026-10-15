@@ -5,6 +5,7 @@ import UIKit
 struct ProposalCardConfiguration: UIContentConfiguration {
     var id: EntityID
     var readOnly = false
+    var footnote: String?
     var state: ProposalState
     var preview: Result<ProposalPreview, Error>
     var placeRow: ProposalPlaceRow?
@@ -101,8 +102,9 @@ final class ProposalCardContentView: ChatCardContentView<ProposalCardConfigurati
             body.directionalLayoutMargins = NSDirectionalEdgeInsets(top: Spacing.m, leading: Spacing.l, bottom: Spacing.m, trailing: Spacing.l)
             accepted.show(preview, planRow: current.planRow)
             press.accessibilityLabel = accepted.accessibilityLabel
-            show(accepted)
+            if current.footnote == nil { show(accepted) } else { show(accepted, footerSlot) }
             press.isHidden = false
+            renderFooter()
             return
         }
         body.directionalLayoutMargins = NSDirectionalEdgeInsets(top: Spacing.l, leading: Spacing.l, bottom: Spacing.l, trailing: Spacing.l)
@@ -145,21 +147,21 @@ final class ProposalCardContentView: ChatCardContentView<ProposalCardConfigurati
 
     private func renderFooter() {
         let success = (try? current.preview.get()) != nil
-        let key = "\(current.readOnly)-\(current.state)-\(success)-\(current.accepting)"
+        let key = "\(current.readOnly)-\(current.state)-\(success)-\(current.accepting)-\(current.footnote ?? "")"
         guard key != footerKey else { return }
         footerKey = key
         footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let footer: UIView = switch current.state {
         case .pending where current.readOnly, .drafting where current.readOnly:
-            ChatCardParts.note(String(localized: "Read-only"))
+            ChatCardParts.note(current.footnote ?? String(localized: "Read-only"))
         case .pending, .drafting:
             ChatCardParts.trailing([
                 ChatCardParts.button(String(localized: "Not Now"), identifier: "proposal-dismiss") { [weak self] in self?.current.onDismiss() },
             ] + (success ? [ChatCardParts.button(String(localized: "Record"), prominent: true, identifier: "proposal-accept") { [weak self] in self?.current.onAccept() }] : []))
         case .accepted:
-            recordedButton()
+            current.footnote.map { ChatCardParts.note($0) as UIView } ?? recordedButton()
         case .dismissed:
-            ChatCardParts.note(String(localized: "Dismissed"))
+            ChatCardParts.note(current.footnote ?? String(localized: "Dismissed"))
         }
         if current.state == .drafting { ChatCardParts.reserve(footer) }
         footerSlot.addArrangedSubview(footer)

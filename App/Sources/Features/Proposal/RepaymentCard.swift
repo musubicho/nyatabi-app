@@ -5,6 +5,7 @@ import UIKit
 struct RepaymentCardConfiguration: UIContentConfiguration {
     var id: EntityID
     var readOnly = false
+    var footnote: String?
     var state: ProposalState
     var repayment: Result<RepaymentProposal.Resolved, Error>
     var names: [EntityID: String]
@@ -93,22 +94,22 @@ final class RepaymentCardContentView: ChatCardContentView<RepaymentCardConfigura
 
     private func renderFooter() {
         let resolvable = (try? current.repayment.get()) != nil
-        let key = "\(current.readOnly)-\(current.state)-\(resolvable)-\(current.accepting)"
+        let key = "\(current.readOnly)-\(current.state)-\(resolvable)-\(current.accepting)-\(current.footnote ?? "")"
         guard key != footerKey else { return }
         footerKey = key
         footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let footer: UIView = switch current.state {
         case .pending where current.readOnly, .drafting where current.readOnly:
-            ChatCardParts.note(String(localized: "Read-only"))
+            ChatCardParts.note(current.footnote ?? String(localized: "Read-only"))
         case .pending, .drafting:
             ChatCardParts.trailing(
                 [ChatCardParts.button(String(localized: "Not Now")) { [weak self] in self?.current.onDismiss() }]
                     + (resolvable ? [ChatCardParts.button(String(localized: "Record Repayment"), prominent: true) { [weak self] in self?.current.onAccept() }] : [])
             )
         case .accepted:
-            ChatCardParts.done(String(localized: "Repayment recorded"))
+            ChatCardParts.noted(ChatCardParts.done(String(localized: "Repayment recorded")), current.footnote)
         case .dismissed:
-            ChatCardParts.note(String(localized: "Dismissed"))
+            ChatCardParts.note(current.footnote ?? String(localized: "Dismissed"))
         }
         if current.state == .drafting { ChatCardParts.reserve(footer) }
         if current.accepting {

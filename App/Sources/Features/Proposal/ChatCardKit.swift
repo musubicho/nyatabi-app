@@ -513,6 +513,7 @@ enum ChatCardParts {
         label.text = text
         label.font = .appPreferredFont(forTextStyle: .subheadline)
         label.textColor = .secondaryLabel
+        label.numberOfLines = 0
         return label
     }
 

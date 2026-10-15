@@ -10,10 +10,12 @@ final class DebugGroupAgentGalleryController: UIViewController {
         case row(EntityID)
         case typing
         case suggestion(GroupSuggestion.Intent, asking: Bool)
+        case card(Int)
     }
 
     private var rows: [EntityID: GroupRow] = [:]
     private var items: [Item] = []
+    private var cards: [DebugGroupAgentCards.Sample] = []
     private var dataSource: UICollectionViewDiffableDataSource<Int, Item>!
 
     init() {
@@ -57,8 +59,13 @@ final class DebugGroupAgentGalleryController: UIViewController {
             cell.contentConfiguration = GroupSuggestionConfiguration(intent: intent, asking: asking)
             cell.backgroundConfiguration = .clear()
         }
+        let card = UICollectionView.CellRegistration<UICollectionViewListCell, Int> { [cards] cell, _, index in
+            cell.contentConfiguration = cards[index].configuration
+            cell.backgroundConfiguration = .clear()
+        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: list) { list, indexPath, item in
             switch item {
+            case let .card(index): list.dequeueConfiguredReusableCell(using: card, for: indexPath, item: index)
             case let .caption(text): list.dequeueConfiguredReusableCell(using: caption, for: indexPath, item: text)
             case let .row(id): list.dequeueConfiguredReusableCell(using: bubble, for: indexPath, item: id)
             case .typing: list.dequeueConfiguredReusableCell(using: typing, for: indexPath, item: item)
@@ -112,15 +119,21 @@ final class DebugGroupAgentGalleryController: UIViewController {
         let built = (thread + [trigger]).map { item in
             var row = GroupRow(message: item, people: people, me: me, quoted: nil)
             row.showsSender = previous.map { $0.mine || $0.sender != row.sender } ?? true
-            if row.card != nil { row.body = String(localized: "[Card]") }
             previous = row
             return row
         }
         for row in GroupRow.closingInvocationRuns(built) { rows[row.id] = row }
-        items = [.caption("Replies")] + thread.map { .row($0.id) }
+        cards = DebugGroupAgentCards.samples()
+        if var inThread = cards.first {
+            inThread.configuration.showsSender = false
+            cards.append(inThread)
+        }
+        let threadCard = cards.count - 1
+        items = [.caption("Replies")] + thread.map { $0.card == nil || threadCard < 0 ? .row($0.id) : .card(threadCard) }
             + [.caption("Thinking"), .typing]
             + [.caption("Suggestion"), .row(trigger.id)]
             + [GroupSuggestion.Intent.expense, .plan, .nearby, .question].map { .suggestion($0, asking: false) }
             + [.caption("Asking"), .suggestion(.expense, asking: true)]
+        items += cards.indices.dropLast().flatMap { [Item.caption(cards[$0].caption), .card($0)] }
     }
 }

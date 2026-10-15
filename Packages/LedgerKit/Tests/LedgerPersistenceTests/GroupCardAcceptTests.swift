@@ -197,3 +197,52 @@ private func expectSameActions(_ twins: Twins) throws {
     #expect(ids.allSatisfy { $0.rawValue >> 22 == base.rawValue >> 22 })
     #expect(ids == (0..<64).map { EntityID.derived(from: base, slot: $0) })
 }
+
+private func secondDevice(_ twins: Twins) throws -> LedgerStore {
+    let tablet = try LedgerStore.inMemory(actorId: EntityID())
+    try twins.group.writer.backup(to: tablet.writer)
+    try tablet.writer.write { try $0.execute(sql: "DELETE FROM groupCardAccept") }
+    return tablet
+}
+
+@Test func anotherDeviceThatAlreadySyncedTheCardsRowsReportsAlreadyAccepted() throws {
+    let expense = try twins(.proposal, payload: #"{"merchant":"Ramen","amount":"2400","currency":"JPY","payer":"Yu","items":[{"name":"Ramen","amount":"2400","consumers":["Yu","Lin"]}]}"#)
+    let card = try expense.groupCard(.proposal, tool: "propose_expense")
+    try expense.group.acceptGroupExpense(card, userId: "u1")
+    let tablet = try secondDevice(expense)
+    let before = try expense.actionCount(tablet)
+    #expect(try !tablet.hasAcceptedGroupCard(id: card.id))
+    #expect(throws: GroupCardError.alreadyAccepted) { try tablet.acceptGroupExpense(card, userId: "u1") }
+    #expect(try expense.actionCount(tablet) == before)
+    #expect(try tablet.hasAcceptedGroupCard(id: card.id))
+    #expect(throws: ProposalError.notPending) { try tablet.acceptGroupExpense(card, userId: "u1") }
+
+    let plans = try twins(.planProposal, payload: #"{"plans":[{"kind":"sight","title":"Aquarium"},{"kind":"meal","title":"Soba"}]}"#)
+    let plansCard = try plans.groupCard(.planProposal, tool: "propose_plans")
+    _ = try plans.group.acceptGroupPlans(plansCard, userId: "u1", selected: [1])
+    let plansTablet = try secondDevice(plans)
+    #expect(throws: GroupCardError.alreadyAccepted) { try plansTablet.acceptGroupPlans(plansCard, userId: "u1", selected: [0, 1]) }
+    #expect(try plansTablet.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM plan") } == 1)
+
+    let repayment = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY"}"#)
+    let repaymentCard = try repayment.groupCard(.repayment, tool: "propose_repayment")
+    try repayment.group.acceptGroupRepayment(repaymentCard, userId: "u1")
+    #expect(throws: GroupCardError.alreadyAccepted) { try secondDevice(repayment).acceptGroupRepayment(repaymentCard, userId: "u1") }
+}
+
+@Test func aKeyConflictOnAnotherRowStaysADatabaseError() throws {
+    let twins = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY"}"#)
+    let card = try twins.groupCard(.repayment, tool: "propose_repayment")
+    try twins.group.writer.write { db in
+        try db.execute(sql: """
+            CREATE TRIGGER clash BEFORE INSERT ON transfer BEGIN
+              INSERT INTO groupCardAccept (cardId, ledgerId, acceptedAt) VALUES (1, 1, 0);
+              INSERT INTO groupCardAccept (cardId, ledgerId, acceptedAt) VALUES (1, 1, 0);
+            END
+            """)
+    }
+    let error = try #require(throws: DatabaseError.self) { try twins.group.acceptGroupRepayment(card, userId: "u1") }
+    #expect(error.extendedResultCode == .SQLITE_CONSTRAINT_PRIMARYKEY)
+    #expect(try !twins.group.hasAcceptedGroupCard(id: card.id))
+    #expect(try twins.actionCount(twins.group) == twins.baseline)
+}

@@ -170,44 +170,15 @@ final class ChatSession {
         let items = try PlanProposal.decode(proposal.payload ?? "").plans
         let plans = try store.acceptPlans(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
-        let indices = Set(selected).sorted().filter(items.indices.contains)
         let resolved = PlanRouteLoader.places(for: (try? store.planRoute(messageId: proposal.id)) ?? PlanRoute())
-        Task { [store] in
-            var missed = 0
-            for (plan, index) in zip(plans, indices) {
-                guard let place = items[index].place else { continue }
-                let match = if let hit = resolved[index] { hit } else {
-                    PlaceMatching.confident(await PlaceSearch.search(hint: PlaceHint(name: place.name, area: place.area), ledgerId: ledger.id, occurredAt: Date()))
-                }
-                guard let match else { missed += 1; continue }
-                guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
-                      current.deletedAt == nil, current.placeId == nil else { continue }
-                _ = try? store.savePlan(id: plan.id, current.draft, place: match, endPlace: nil)
-            }
-            Self.reportMissedPlaces(missed)
-        }
+        AcceptedPlaces.fill(plans, items: items, selected: selected, resolved: resolved, ledgerId: ledger.id, store: store)
     }
 
     func acceptPlanChanges(_ proposal: Message, selected: [Int]) throws {
         guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
         let relocations = try store.acceptPlanChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
-        Task { [store] in
-            var missed = 0
-            for relocation in relocations {
-                let found = await PlaceSearch.search(hint: PlaceHint(name: relocation.location), ledgerId: ledger.id, occurredAt: Date())
-                guard let match = PlaceMatching.confident(found) else { missed += 1; continue }
-                guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: relocation.planId.description) }),
-                      current.deletedAt == nil else { continue }
-                _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
-            }
-            Self.reportMissedPlaces(missed)
-        }
-    }
-
-    private static func reportMissedPlaces(_ count: Int) {
-        guard count > 0 else { return }
-        Toast.show(String(localized: "Couldn't find \(count) places"), detail: String(localized: "Add them from the trip map."))
+        AcceptedPlaces.relocate(relocations, ledgerId: ledger.id, store: store)
     }
 
     func acceptBooking(_ proposal: Message) throws {
@@ -215,14 +186,7 @@ final class ChatSession {
         let hint = try BookingProposal.decode(proposal.payload ?? "").booking.place
         let (plan, expense) = try store.acceptBooking(messageId: proposal.id, ledgerId: ledger.id)
         runner.accepted(proposal, expenseId: expense?.id, ledgerId: nil, planId: plan.id)
-        guard let hint else { return }
-        Task { [store] in
-            let found = await PlaceSearch.search(hint: hint, ledgerId: ledger.id, occurredAt: Date())
-            guard let match = PlaceMatching.confident(found) else { return Self.reportMissedPlaces(1) }
-            guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
-                  current.deletedAt == nil else { return }
-            _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
-        }
+        AcceptedPlaces.fill(booking: plan, hint: hint, ledgerId: ledger.id, store: store)
     }
 
     func acceptLedger(_ proposal: Message, myName: String? = nil) throws -> Ledger {

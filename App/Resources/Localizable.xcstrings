@@ -174,6 +174,22 @@
         }
       }
     },
+    "%@ confirmed this": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が確定しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 确认了"
+          }
+        }
+      }
+    },
     "%@ daily average": {
       "localizations": {
         "ja": {
@@ -202,6 +218,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还剩%@日"
+          }
+        }
+      }
+    },
+    "%@ dismissed this": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が見送りました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 忽略了"
           }
         }
       }
@@ -749,6 +781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 撤回了一条消息"
+          }
+        }
+      }
+    },
+    "%@ recorded this": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が記録しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 记下了这笔"
           }
         }
       }
@@ -8556,6 +8604,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能丢弃"
+          }
+        }
+      }
+    },
+    "Couldn't dismiss the card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードを見送れませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法忽略这张卡片"
           }
         }
       }
@@ -33413,6 +33477,22 @@
         }
       }
     },
+    "Waiting for %@ to confirm": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の確認待ち"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等 %@ 确认"
+          }
+        }
+      }
+    },
     "Waiting for a nearby friend to invite you": {
       "localizations": {
         "ja": {
@@ -33441,6 +33521,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待批准，批准后自动到账。"
+          }
+        }
+      }
+    },
+    "Waiting for confirmation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認待ち"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待确认"
           }
         }
       }
@@ -35247,6 +35343,22 @@
         }
       }
     },
+    "[Booking]": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[予約]"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[预订]"
+          }
+        }
+      }
+    },
     "[Card]": {
       "localizations": {
         "ja": {
@@ -35259,6 +35371,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "[卡片]"
+          }
+        }
+      }
+    },
+    "[Expense]": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[支出]"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[记账]"
           }
         }
       }
@@ -35307,6 +35435,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "[位置] %@"
+          }
+        }
+      }
+    },
+    "[Plan]": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[予定]"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[行程]"
+          }
+        }
+      }
+    },
+    "[Repayment]": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[返済]"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[还款]"
           }
         }
       }

@@ -5,6 +5,7 @@ import UIKit
 struct PlanProposalCardConfiguration: UIContentConfiguration {
     var id: EntityID
     var readOnly = false
+    var footnote: String?
     var state: ProposalState
     var proposal: Result<PlanProposal, Error>
     var addedTitles: Set<String>
@@ -136,13 +137,13 @@ final class PlanProposalCardContentView: ChatCardContentView<PlanProposalCardCon
     }
 
     private func renderFooter(count: Int, added: Int) {
-        let key = "\(current.readOnly)-\(current.state)-\(count)-\(added)"
+        let key = "\(current.readOnly)-\(current.state)-\(count)-\(added)-\(current.footnote ?? "")"
         guard key != footerKey else { return }
         footerKey = key
         footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let footer: UIView = switch current.state {
         case .pending where current.readOnly, .drafting where current.readOnly:
-            ChatCardParts.note(String(localized: "Read-only"))
+            ChatCardParts.note(current.footnote ?? String(localized: "Read-only"))
         case .pending, .drafting:
             ChatCardParts.trailing([
                 ChatCardParts.button(String(localized: "Not Now")) { [weak self] in self?.current.onDismiss() },
@@ -156,9 +157,10 @@ final class PlanProposalCardContentView: ChatCardContentView<PlanProposalCardCon
                 }(),
             ])
         case .accepted:
-            ChatCardParts.done(String(localized: "Added \(added)"), trailing: ChatCardParts.button(String(localized: "Open Plans")) { [weak self] in self?.current.onOpen() })
+            ChatCardParts.noted(ChatCardParts.done(String(localized: "Added \(added)"), trailing: ChatCardParts.button(String(localized: "Open Plans")) { [weak self] in self?.current.onOpen() }),
+                                current.footnote)
         case .dismissed:
-            ChatCardParts.note(String(localized: "Dismissed"))
+            ChatCardParts.note(current.footnote ?? String(localized: "Dismissed"))
         }
         if current.state == .drafting { ChatCardParts.reserve(footer) }
         footerSlot.addArrangedSubview(footer)

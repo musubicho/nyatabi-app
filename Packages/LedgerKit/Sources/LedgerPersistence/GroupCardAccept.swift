@@ -4,6 +4,7 @@ import LedgerDomain
 
 public enum GroupCardError: Error, Equatable, Sendable {
     case notInvoker
+    case alreadyAccepted
 }
 
 struct CardIDs {
@@ -53,7 +54,7 @@ extension LedgerStore {
 
     public func acceptGroupPlans(_ message: GroupMessage, userId: String, selected: [Int]) throws -> [Plan] {
         let payload = try Self.pendingPayload(message, .planProposal, userId: userId)
-        return try acceptingCard(message) { db, ids in
+        return try acceptingCard(message, slots: selected) { db, ids in
             try insertAcceptedPlans(db, payload: payload, ledgerId: message.ledgerId, selected: selected, ids: ids)
         }
     }
@@ -74,13 +75,32 @@ extension LedgerStore {
         try writer.read { try Self.cardAccepted($0, id) }
     }
 
-    private func acceptingCard<T>(_ message: GroupMessage, _ body: (Database, CardIDs) throws -> T) throws -> T {
-        try syncWrite { db in
-            guard try !Self.cardAccepted(db, message.id) else { throw ProposalError.notPending }
-            try db.execute(sql: "INSERT INTO groupCardAccept (cardId, ledgerId, acceptedAt) VALUES (?, ?, ?)",
-                           arguments: [message.id.rawValue, message.ledgerId.rawValue, Int64(Date().timeIntervalSince1970 * 1000)])
-            return try body(db, CardIDs(card: message.id))
+    private func acceptingCard<T>(_ message: GroupMessage, slots: [Int] = [0, 1], _ body: (Database, CardIDs) throws -> T) throws -> T {
+        do {
+            return try syncWrite { db in
+                guard try !Self.cardAccepted(db, message.id) else { throw ProposalError.notPending }
+                try Self.markAccepted(db, message)
+                return try body(db, CardIDs(card: message.id))
+            }
+        } catch let error as DatabaseError where error.extendedResultCode == .SQLITE_CONSTRAINT_PRIMARYKEY {
+            let ids = CardIDs(card: message.id)
+            guard try writer.read({ try Self.anyRowExists($0, ids: slots.map(ids.id)) }) else { throw error }
+            try writer.write { try Self.markAccepted($0, message) }
+            throw GroupCardError.alreadyAccepted
         }
+    }
+
+    private static func markAccepted(_ db: Database, _ message: GroupMessage) throws {
+        try db.execute(sql: "INSERT OR IGNORE INTO groupCardAccept (cardId, ledgerId, acceptedAt) VALUES (?, ?, ?)",
+                       arguments: [message.id.rawValue, message.ledgerId.rawValue, Int64(Date().timeIntervalSince1970 * 1000)])
+    }
+
+    private static func anyRowExists(_ db: Database, ids: [EntityID]) throws -> Bool {
+        let values = ids.map(\.rawValue)
+        guard !values.isEmpty else { return false }
+        let marks = Array(repeating: "?", count: values.count).joined(separator: ", ")
+        let tables = ["expense", "transfer", "plan"].map { "SELECT 1 FROM \($0) WHERE id IN (\(marks))" }.joined(separator: " UNION ALL ")
+        return try Bool.fetchOne(db, sql: "SELECT EXISTS (\(tables))", arguments: StatementArguments(values + values + values)) ?? false
     }
 
     private static func cardAccepted(_ db: Database, _ id: EntityID) throws -> Bool {

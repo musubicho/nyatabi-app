@@ -30,6 +30,11 @@ extension GroupChatViewController {
                     self?.show(GroupAgentFeedback(error.code))
                 }
             },
+            Task { [weak self] in
+                for await connected in group.connectionChanges() where connected {
+                    self?.retryCardResolutions()
+                }
+            },
         ]
     }
 
@@ -72,17 +77,6 @@ extension GroupChatViewController {
             presentSignIn(style: .full)
         case .cloud:
             navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
-        }
-    }
-
-    func cardRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> {
-        UICollectionView.CellRegistration { [weak self] cell, _, id in
-            guard let self, var row = rows[id] else { return }
-            row.body = String(localized: "[Card]")
-            cell.contentConfiguration = UIHostingConfiguration { GroupBubble(row: row, online: AppServices.group.isConnected) }
-                .margins(.horizontal, Spacing.l)
-                .margins(.vertical, 3)
-            cell.backgroundConfiguration = .clear()
         }
     }
 

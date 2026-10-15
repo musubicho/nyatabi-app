@@ -38,6 +38,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var asking: Set<EntityID> = []
     var agentNotice: GroupAgentNotice? { didSet { updateComposerMode() } }
     var agentObserving: [Task<Void, Never>] = []
+    let cards = GroupCardModel()
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -66,6 +67,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         settings.accessibilityLabel = String(localized: "Group Settings")
         navigationItem.rightBarButtonItem = settings
         people = GroupPeople.load(ledgerId: ledger.id)
+        cards.onChange = { [weak self] id in self?.render(reconfiguring: [.message(id)]) }
         configureList()
         configureLiveBanner()
         configureComposer()
@@ -89,6 +91,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         super.viewDidAppear(animated)
         GroupNotices.visibleLedgerId = ledger.id
         markReadIfAtBottom()
+        retryCardResolutions()
         #if DEBUG
         if PromoScene.launched != nil { return }
         #endif
@@ -194,13 +197,16 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         .start(in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] sync, ended in
             guard let self else { return }
             isEnded = ended
+            let wasReadOnly = isReadOnly
             isReadOnly = ended || sync.map { $0.state != .active } ?? true
             updateComposerMode()
+            if wasReadOnly != isReadOnly { render(reconfiguring: rows.values.filter { $0.card != nil }.map { .message($0.id) }) }
         }
     }
 
     private func apply(_ timeline: GroupTimeline) {
         guard let me else { return }
+        let first = self.timeline == nil
         self.timeline = timeline
         var next: [EntityID: GroupRow] = [:]
         var order: [EntityID] = []
@@ -226,6 +232,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         rows = next
         messageOrder = order
         render(reconfiguring: changed.map(GroupItem.message), timelineChanged: true)
+        if first { retryCardResolutions() }
     }
 
     func render(reconfiguring changed: [GroupItem] = [], timelineChanged: Bool = false) {
