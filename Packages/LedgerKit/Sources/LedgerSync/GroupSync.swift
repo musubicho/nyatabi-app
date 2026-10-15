@@ -211,6 +211,10 @@ public actor GroupSync {
         try await request { .groupRecall(msgId: $0, ledgerId: ledgerId, id: id) }
     }
 
+    public func liveStop(ledgerId: EntityID, id: EntityID) async throws {
+        try await request { .groupLiveStop(msgId: $0, ledgerId: ledgerId, id: id) }
+    }
+
     public func react(ledgerId: EntityID, id: EntityID, emoji: String, on: Bool, participantId: String) async throws {
         let key = "\(id.description)|\(emoji)"
         if reactions[key] != nil {
@@ -234,7 +238,7 @@ public actor GroupSync {
         Task { try? await transmit(message) }
     }
 
-    private func request(_ make: (String) -> SyncOutbound) async throws {
+    func request(_ make: (String) -> SyncOutbound) async throws {
         guard isOnline else { throw RelayError.offline }
         let msgId = "group-op-\(EntityID().description)"
         let message = make(msgId)

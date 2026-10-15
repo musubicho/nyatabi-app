@@ -38,6 +38,6 @@ let package = Package(
         ),
         .testTarget(name: "LedgerDomainTests", dependencies: ["LedgerDomain"]),
         .testTarget(name: "LedgerSyncTests", dependencies: ["LedgerSync", "LedgerPersistence", "LedgerAgent", .product(name: "AgentClient", package: "AgentSDK")]),
-        .testTarget(name: "LedgerPersistenceTests", dependencies: ["LedgerPersistence", "LedgerAgent", .product(name: "AgentClient", package: "AgentSDK")]),
+        .testTarget(name: "LedgerPersistenceTests", dependencies: ["LedgerPersistence", "LedgerAgent", .product(name: "AgentClient", package: "AgentSDK"), .product(name: "GRDB", package: "GRDB.swift")]),
     ]
 )

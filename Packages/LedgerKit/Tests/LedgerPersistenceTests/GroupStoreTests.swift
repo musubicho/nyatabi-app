@@ -1,6 +1,7 @@
 import Foundation
+import GRDB
 import LedgerDomain
-import LedgerPersistence
+@testable import LedgerPersistence
 import Testing
 
 private let ledger = EntityID(rawValue: 42)
@@ -108,4 +109,88 @@ private func message(_ ordinal: Int64, seq: Int64? = nil, body: String = "hi", f
     #expect(try store.drafts().map(\.id) == [message(3).id])
     try store.page(ledgerId: ledger, messages: [message(3)], more: false)
     #expect(try store.drafts().isEmpty)
+}
+
+private func located(_ ordinal: Int64, kind: GroupMessage.Kind, location: GroupLocation?, recalled: Bool = false) -> GroupMessage {
+    var result = message(ordinal, recalled: recalled)
+    result.kind = kind
+    result.location = location
+    return result
+}
+
+private let now = Date(timeIntervalSince1970: 1_000_000)
+
+private func live(_ ordinal: Int64 = 1, expiresIn: TimeInterval = 600, stopped: Bool = false, recalled: Bool = false) -> GroupMessage {
+    located(ordinal, kind: .liveLocation, location: .live(GroupLive(startedAt: now, expiresAt: now.addingTimeInterval(expiresIn), stoppedAt: stopped ? now : nil)), recalled: recalled)
+}
+
+@Test func roundTripsBothLocationKindsThroughTheStore() throws {
+    let store = try GroupStore.inMemory()
+    let point = GroupPoint(lat: 34.6687, lng: 135.5013, accuracy: 12, name: "Dotonbori", address: "Osaka", providerId: "abc", provider: "apple")
+    let placed = located(1, kind: .location, location: .point(point))
+    let sharing = live(2)
+    _ = try store.apply(ledgerId: ledger, prevSeq: 0, messages: [placed, sharing])
+    let stored = try store.messages(ledgerId: ledger, before: nil, limit: 10)
+    #expect(stored.map(\.location) == [.point(point), sharing.location])
+    #expect(stored.map(\.kind) == [.location, .liveLocation])
+}
+
+@Test func aRecalledStaticLocationWithoutPayloadStoresAndRecalledLiveKeepsItsLocation() throws {
+    let store = try GroupStore.inMemory()
+    _ = try store.apply(ledgerId: ledger, prevSeq: 0, messages: [located(1, kind: .location, location: nil, recalled: true), live(2, recalled: true)])
+    let stored = try store.messages(ledgerId: ledger, before: nil, limit: 10)
+    #expect(stored[0].location == nil && stored[0].isRecalled)
+    #expect(stored[1].location != nil && stored[1].isRecalled)
+}
+
+@Test func aStopArrivesAsANewerRowAndReplacesTheLiveLocation() throws {
+    let store = try GroupStore.inMemory()
+    _ = try store.apply(ledgerId: ledger, prevSeq: 0, messages: [live(1)])
+    var stopped = live(1, stopped: true)
+    stopped.seq = 2
+    _ = try store.apply(ledgerId: ledger, prevSeq: 1, messages: [stopped])
+    let stored = try #require(try store.message(id: stopped.id))
+    #expect(!stored.isActiveLive(at: now))
+}
+
+@Test func computesWhetherALiveLocationIsStillActive() {
+    #expect(live().isActiveLive(at: now))
+    #expect(!live(stopped: true).isActiveLive(at: now))
+    #expect(!live(expiresIn: 600).isActiveLive(at: now.addingTimeInterval(600)))
+    #expect(!live(expiresIn: 600).isActiveLive(at: now.addingTimeInterval(601)))
+    #expect(!live(recalled: true).isActiveLive(at: now))
+    #expect(!message(1).isActiveLive(at: now))
+    #expect(!located(1, kind: .location, location: .point(GroupPoint(lat: 0, lng: 0))).isActiveLive(at: now))
+}
+
+@Test func keepsLocationDraftsWithTheirKindAndPayload() throws {
+    let store = try GroupStore.inMemory()
+    let point = GroupDraft(id: EntityID(rawValue: 1), ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [], participantId: "p", senderName: "Me",
+                           createdAt: Date(timeIntervalSince1970: 1), kind: .location, location: .point(GroupPoint(lat: 1, lng: 2, name: "Here")))
+    let plain = GroupDraft(id: EntityID(rawValue: 2), ledgerId: ledger, body: "hi", mentions: [], replyTo: nil, images: [], participantId: "p", senderName: "Me",
+                           createdAt: Date(timeIntervalSince1970: 2))
+    try store.enqueue(point)
+    try store.enqueue(plain)
+    let drafts = try store.drafts()
+    #expect(drafts.map(\.kind) == [.location, .text])
+    #expect(drafts[0].location == point.location)
+    #expect(drafts[1].location == nil)
+}
+
+@Test func upgradesAV1DatabaseKeepingItsRowsAndDrafts() throws {
+    let queue = try DatabaseQueue()
+    try GroupStore.migrator.migrate(queue, upTo: "group-v1")
+    try queue.write { db in
+        try db.execute(sql: """
+            INSERT INTO groupMessage (id, ledgerId, ordinal, seq, senderUserId, senderDeviceId, senderParticipantId, senderName, kind, body, mentions, replyTo,
+              images, reactions, createdAt, editedAt, deletedAt) VALUES (1, 42, 1, 1, NULL, 2, 'p', 'Peer', 'text', 'old', '[]', NULL, '[]', '{}', 1000, NULL, NULL);
+            INSERT INTO groupDraft (id, ledgerId, body, mentions, replyTo, images, participantId, senderName, createdAt, state, error)
+              VALUES (5, 42, 'queued', '[]', NULL, '[]', 'p', 'Me', 1000, 'queued', NULL);
+            """)
+    }
+    let store = try GroupStore(writer: queue)
+    let stored = try store.messages(ledgerId: ledger, before: nil, limit: 10)
+    #expect(stored.map(\.body) == ["old"] && stored[0].location == nil)
+    let drafts = try store.drafts()
+    #expect(drafts.map(\.body) == ["queued"] && drafts[0].kind == .text && drafts[0].location == nil)
 }

@@ -110,10 +110,11 @@ public final class GroupStore: Sendable {
     public func enqueue(_ draft: GroupDraft) throws {
         try writer.write { db in
             try db.execute(sql: """
-                INSERT OR REPLACE INTO groupDraft (id, ledgerId, body, mentions, replyTo, images, participantId, senderName, createdAt, state, error)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT OR REPLACE INTO groupDraft (id, ledgerId, body, mentions, replyTo, images, participantId, senderName, createdAt, state, error, kind, location)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [draft.id.rawValue, draft.ledgerId.rawValue, draft.body, Self.json(draft.mentions), draft.replyTo?.rawValue, Self.json(draft.images),
-                                 draft.participantId, draft.senderName, Self.ms(draft.createdAt), draft.state.rawValue, draft.error])
+                                 draft.participantId, draft.senderName, Self.ms(draft.createdAt), draft.state.rawValue, draft.error,
+                                 draft.kind.rawValue, draft.location.map(Self.json)])
         }
     }
 
@@ -209,6 +210,13 @@ extension GroupStore {
                   images TEXT NOT NULL, participantId TEXT NOT NULL, senderName TEXT NOT NULL, createdAt INTEGER NOT NULL, state TEXT NOT NULL, error TEXT);
                 """)
         }
+        migrator.registerMigration("group-v2") { db in
+            try db.execute(sql: """
+                ALTER TABLE groupMessage ADD COLUMN location TEXT;
+                ALTER TABLE groupDraft ADD COLUMN kind TEXT NOT NULL DEFAULT 'text';
+                ALTER TABLE groupDraft ADD COLUMN location TEXT;
+                """)
+        }
         return migrator
     }
 
@@ -221,12 +229,12 @@ extension GroupStore {
             if stored == nil { inserted.append(message) }
             try db.execute(sql: """
                 INSERT OR REPLACE INTO groupMessage (id, ledgerId, ordinal, seq, senderUserId, senderDeviceId, senderParticipantId, senderName, kind, body,
-                  mentions, replyTo, images, reactions, createdAt, editedAt, deletedAt)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  mentions, replyTo, images, reactions, createdAt, editedAt, deletedAt, location)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [message.id.rawValue, message.ledgerId.rawValue, message.ordinal, message.seq, message.senderUserId, message.senderDeviceId.rawValue,
                                  message.senderParticipantId, message.senderName, message.kind.rawValue, message.body, json(message.mentions),
                                  message.replyTo?.rawValue, json(message.images), json(message.reactions), ms(message.createdAt),
-                                 message.editedAt.map(ms), message.deletedAt.map(ms)])
+                                 message.editedAt.map(ms), message.deletedAt.map(ms), message.location.map(json)])
         }
         return inserted
     }
@@ -264,7 +272,8 @@ extension GroupStore {
         return rows.map { row in
             GroupDraft(id: EntityID(rawValue: row["id"]), ledgerId: EntityID(rawValue: row["ledgerId"]), body: row["body"], mentions: decode(row["mentions"]) ?? [],
                        replyTo: (row["replyTo"] as Int64?).map(EntityID.init(rawValue:)), images: decode(row["images"]) ?? [], participantId: row["participantId"],
-                       senderName: row["senderName"], createdAt: date(row["createdAt"]), state: GroupDraft.State(rawValue: row["state"]) ?? .queued, error: row["error"])
+                       senderName: row["senderName"], createdAt: date(row["createdAt"]), state: GroupDraft.State(rawValue: row["state"]) ?? .queued, error: row["error"],
+                       kind: GroupMessage.Kind(rawValue: row["kind"]) ?? .text, location: (row["location"] as String?).flatMap { decode($0) })
         }
     }
 
@@ -278,7 +287,8 @@ extension GroupStore {
                      senderUserId: row["senderUserId"], senderDeviceId: EntityID(rawValue: row["senderDeviceId"]), senderParticipantId: row["senderParticipantId"],
                      senderName: row["senderName"], kind: GroupMessage.Kind(rawValue: row["kind"]) ?? .text, body: row["body"], mentions: decode(row["mentions"]) ?? [],
                      replyTo: (row["replyTo"] as Int64?).map(EntityID.init(rawValue:)), images: decode(row["images"]) ?? [], reactions: decode(row["reactions"]) ?? [:],
-                     createdAt: date(row["createdAt"]), editedAt: (row["editedAt"] as Int64?).map(date), deletedAt: (row["deletedAt"] as Int64?).map(date))
+                     createdAt: date(row["createdAt"]), editedAt: (row["editedAt"] as Int64?).map(date), deletedAt: (row["deletedAt"] as Int64?).map(date),
+                     location: (row["location"] as String?).flatMap { decode($0) })
     }
 
     static func ms(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }

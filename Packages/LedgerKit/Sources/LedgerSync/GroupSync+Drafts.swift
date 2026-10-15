@@ -14,6 +14,25 @@ extension GroupSync {
         return draft.id
     }
 
+    @discardableResult
+    public func sendLocation(ledgerId: EntityID, point: GroupPoint, participantId: String, senderName: String) throws -> EntityID {
+        let draft = GroupDraft(id: EntityID(), ledgerId: ledgerId, body: "", mentions: [], replyTo: nil, images: [], participantId: participantId,
+                               senderName: senderName, createdAt: Date(), kind: .location, location: .point(point))
+        try store.enqueue(draft)
+        kick()
+        return draft.id
+    }
+
+    @discardableResult
+    public func sendLiveLocation(ledgerId: EntityID, expiresAt: Date, participantId: String, senderName: String) async throws -> EntityID {
+        guard isOnline else { throw RelayError.offline }
+        let now = Date()
+        let draft = GroupDraft(id: EntityID(), ledgerId: ledgerId, body: "", mentions: [], replyTo: nil, images: [], participantId: participantId,
+                               senderName: senderName, createdAt: now, kind: .liveLocation, location: .live(GroupLive(startedAt: now, expiresAt: expiresAt)))
+        try await request { .groupSend(msgId: $0, draft: draft) }
+        return draft.id
+    }
+
     public func retry(_ id: EntityID) throws {
         try store.setDraft(id, state: .queued)
         kick()

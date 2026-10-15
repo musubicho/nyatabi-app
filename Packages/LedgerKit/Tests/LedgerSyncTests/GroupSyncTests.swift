@@ -288,7 +288,7 @@ private extension SyncOutbound {
     var presenceForeground: Bool? { if case let .presence(foreground) = self { foreground } else { nil } }
     var msgId: String? {
         switch self {
-        case let .groupSend(msgId, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupReact(msgId, _, _, _, _, _): msgId
+        case let .groupSend(msgId, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupLiveStop(msgId, _, _), let .groupReact(msgId, _, _, _, _, _): msgId
         default: nil
         }
     }
@@ -337,4 +337,115 @@ private extension SyncOutbound {
 
     #expect(await eventually { wire.types().contains("group.send") })
     #expect(try store.drafts().first?.state == .sending)
+}
+
+private func decodeGroup(_ messages: String) throws -> [GroupMessage] {
+    guard case let .group(_, _, rows, _)? = try SyncInbound.decode(#"{"type":"group","ledgerId":"77","prevSeq":0,"messages":[\#(messages)]}"#) else {
+        Issue.record("no group frame")
+        return []
+    }
+    return rows
+}
+
+private func wireRow(_ id: Int, kind: String, location: String, deletedAt: String = "null") -> String {
+    #"{"id":"\#(id)","ordinal":\#(id),"seq":\#(id),"senderUserId":null,"senderDeviceId":"2","senderParticipantId":"p","senderName":"Peer","kind":"\#(kind)","body":"","mentions":[],"replyTo":null,"images":[],"location":\#(location),"reactions":{},"createdAt":1000,"editedAt":null,"deletedAt":\#(deletedAt)}"#
+}
+
+@Test func decodesLocationRowsAndTheRecalledVariants() throws {
+    let rows = try decodeGroup([
+        wireRow(1, kind: "location", location: #"{"lat":34.5,"lng":135.5,"accuracy":10,"name":"Spot"}"#),
+        wireRow(2, kind: "liveLocation", location: #"{"startedAt":"2026-10-15T10:00:00.000Z","expiresAt":"2026-10-15T11:00:00.000Z","stoppedAt":"2026-10-15T10:30:00.000Z"}"#),
+        wireRow(3, kind: "location", location: "null", deletedAt: "2000"),
+        wireRow(4, kind: "liveLocation", location: #"{"startedAt":"2026-10-15T10:00:00.000Z","expiresAt":"2026-10-15T11:00:00.000Z"}"#, deletedAt: "2000"),
+    ].joined(separator: ","))
+    #expect(rows[0].location == .point(GroupPoint(lat: 34.5, lng: 135.5, accuracy: 10, name: "Spot")))
+    guard case let .live(stopped)? = rows[1].location else { Issue.record("no live"); return }
+    #expect(stopped.expiresAt.timeIntervalSince(stopped.startedAt) == 3600 && stopped.stoppedAt != nil)
+    #expect(rows[2].location == nil && rows[2].isRecalled)
+    #expect(rows[3].location != nil && rows[3].isRecalled)
+}
+
+@Test func rejectsLocationRowsWithoutTheirPayload() {
+    #expect(throws: (any Error).self) { try decodeGroup(wireRow(1, kind: "location", location: "null")) }
+    #expect(throws: (any Error).self) { try decodeGroup(wireRow(1, kind: "liveLocation", location: #"{"lat":1,"lng":2}"#)) }
+    #expect(throws: (any Error).self) { try decodeGroup(wireRow(1, kind: "pin", location: "null")) }
+}
+
+@Test func encodesLocationDraftsAndTheLiveStopFrame() throws {
+    let base = GroupDraft(id: EntityID(rawValue: 9), ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [], participantId: "p", senderName: "Me",
+                          createdAt: Date(timeIntervalSince1970: 1))
+    var point = base
+    point.kind = .location
+    point.location = .point(GroupPoint(lat: 1.5, lng: 2.5, name: "Here"))
+    var sharing = base
+    sharing.kind = .liveLocation
+    sharing.location = .live(GroupLive(startedAt: Date(timeIntervalSince1970: 0), expiresAt: Date(timeIntervalSince1970: 3600)))
+
+    func message(_ draft: GroupDraft) throws -> [String: Any] {
+        let frame = try JSONSerialization.jsonObject(with: Data(SyncOutbound.groupSend(msgId: "m", draft: draft).encoded().utf8)) as? [String: Any]
+        return try #require(frame?["message"] as? [String: Any])
+    }
+    let pointMessage = try message(point)
+    #expect(pointMessage["kind"] as? String == "location")
+    let pointFields = try #require(pointMessage["location"] as? [String: Any])
+    #expect(pointFields["lat"] as? Double == 1.5 && pointFields["name"] as? String == "Here" && pointFields["address"] == nil)
+    let liveMessage = try message(sharing)
+    #expect(liveMessage["kind"] as? String == "liveLocation")
+    #expect((liveMessage["location"] as? [String: Any])?["expiresAt"] as? String == "1970-01-01T01:00:00.000Z")
+    #expect((liveMessage["location"] as? [String: Any])?["startedAt"] == nil)
+    #expect(try message(base)["location"] == nil)
+
+    let stop = try JSONSerialization.jsonObject(with: Data(SyncOutbound.groupLiveStop(msgId: "m", ledgerId: ledger, id: EntityID(rawValue: 5)).encoded().utf8)) as? [String: Any]
+    #expect(stop?["type"] as? String == "group.live.stop" && stop?["id"] as? String == "5" && stop?["ledgerId"] as? String == "77" && stop?["msgId"] as? String == "m")
+}
+
+@Test func liveStopResolvesOnAckAndFailsOnRejectionTimeoutAndOffline() async throws {
+    let (sync, wire, _) = try makeSync()
+    await #expect(throws: RelayError.offline) { try await sync.liveStop(ledgerId: ledger, id: row(1).id) }
+    await online(sync, wire)
+
+    let stop = Task { try await sync.liveStop(ledgerId: ledger, id: row(1).id) }
+    _ = await eventually { wire.frames.count == 1 }
+    #expect(wire.types() == ["group.live.stop"])
+    try await sync.receive(.groupAck(msgId: try #require(wire.frames.last?.msgId), id: row(1).id, seq: 2, ordinal: 1))
+    try await stop.value
+
+    let rejected = Task { try await sync.liveStop(ledgerId: ledger, id: row(1).id) }
+    _ = await eventually { wire.frames.count == 2 }
+    await sync.failed(msgId: try #require(wire.frames.last?.msgId), code: "FORBIDDEN")
+    await #expect(throws: GroupSyncError.rejected("FORBIDDEN")) { try await rejected.value }
+
+    await #expect(throws: GroupSyncError.timeout) { try await sync.liveStop(ledgerId: ledger, id: row(1).id) }
+}
+
+@Test func sendingALiveLocationNeedsAConnectionAndWaitsForTheAck() async throws {
+    let (sync, wire, store) = try makeSync()
+    let expires = Date().addingTimeInterval(3600)
+    await #expect(throws: RelayError.offline) {
+        try await sync.sendLiveLocation(ledgerId: ledger, expiresAt: expires, participantId: "p", senderName: "Me")
+    }
+    #expect(try store.drafts().isEmpty)
+
+    await online(sync, wire)
+    let send = Task { try await sync.sendLiveLocation(ledgerId: ledger, expiresAt: expires, participantId: "p", senderName: "Me") }
+    _ = await eventually { wire.frames.count == 1 }
+    guard case let .groupSend(msgId, draft)? = wire.frames.first else { Issue.record("no send"); return }
+    #expect(draft.kind == .liveLocation && draft.location != nil)
+    try await sync.receive(.groupAck(msgId: msgId, id: draft.id, seq: 1, ordinal: 1))
+    #expect(try await send.value == draft.id)
+    #expect(try store.drafts().isEmpty)
+}
+
+@Test func aStaticLocationQueuesOfflineAndGoesOutOnceOnline() async throws {
+    let (sync, wire, store) = try makeSync()
+    let id = try await sync.sendLocation(ledgerId: ledger, point: GroupPoint(lat: 1, lng: 2, name: "Here"), participantId: "p", senderName: "Me")
+    let queued = try #require(try store.drafts().first)
+    #expect(queued.id == id && queued.kind == .location && queued.state == .queued)
+    #expect(wire.frames.isEmpty)
+
+    await sync.handshaking()
+    await sync.connected()
+    _ = await eventually { wire.frames.contains { $0.groupSendId == id } }
+    guard case let .groupSend(_, draft)? = wire.frames.first(where: { $0.groupSendId == id }) else { Issue.record("not sent"); return }
+    #expect(draft.kind == .location && draft.location == .point(GroupPoint(lat: 1, lng: 2, name: "Here")))
 }

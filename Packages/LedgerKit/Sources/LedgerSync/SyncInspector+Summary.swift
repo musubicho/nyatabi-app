@@ -24,8 +24,8 @@ extension SyncInspector {
         case let .agentCancel(streamId):
             return String(streamId.prefix(8))
         case let .groupSend(msgId, draft):
-            return [name(of: draft.ledgerId), draft.images.isEmpty ? "text" : Self.count(draft.images.count, "photo"), "msg \(msgId.suffix(8))"].joined(separator: " · ")
-        case let .groupEdit(msgId, ledgerId, _, _, _), let .groupRecall(msgId, ledgerId, _), let .groupReact(msgId, ledgerId, _, _, _, _):
+            return [name(of: draft.ledgerId), draft.location != nil ? draft.kind.rawValue : draft.images.isEmpty ? "text" : Self.count(draft.images.count, "photo"), "msg \(msgId.suffix(8))"].joined(separator: " · ")
+        case let .groupEdit(msgId, ledgerId, _, _, _), let .groupRecall(msgId, ledgerId, _), let .groupLiveStop(msgId, ledgerId, _), let .groupReact(msgId, ledgerId, _, _, _, _):
             return "\(name(of: ledgerId)) · msg \(msgId.suffix(8))"
         case let .groupRead(ledgerId, ordinal):
             return "\(name(of: ledgerId)) · ordinal \(ordinal)"
@@ -109,7 +109,7 @@ extension SyncOutbound {
         case .chatFetch: "chat"
         case .chatAck, .agentCancel, .groupRead, .groupMute, .presence: nil
         case let .agentModel(streamId, _, _, _): "agent:\(streamId)"
-        case let .groupSend(msgId, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupReact(msgId, _, _, _, _, _): "ack:\(msgId)"
+        case let .groupSend(msgId, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupLiveStop(msgId, _, _), let .groupReact(msgId, _, _, _, _, _): "ack:\(msgId)"
         case let .groupFetch(ledgerId, _): "group:\(ledgerId)"
         case let .groupHistory(ledgerId, _): "groupPage:\(ledgerId)"
         }

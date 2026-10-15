@@ -22,16 +22,17 @@ extension SyncOutbound {
     var groupFields: [String: Any] {
         switch self {
         case let .groupSend(msgId, draft):
-            let message: [String: Any] = [
-                "id": draft.id.description, "kind": draft.images.isEmpty ? "text" : "image", "body": draft.body, "mentions": draft.mentions,
+            var message: [String: Any] = [
+                "id": draft.id.description, "kind": draft.location != nil ? draft.kind.rawValue : draft.images.isEmpty ? "text" : "image", "body": draft.body, "mentions": draft.mentions,
                 "replyTo": draft.replyTo?.description as Any? ?? NSNull(),
                 "images": draft.images.map { ["sha256": $0.sha256, "thumb": $0.thumb, "thumbhash": $0.thumbhash, "width": $0.width, "height": $0.height] },
                 "participantId": draft.participantId, "senderName": draft.senderName,
             ]
+            if let location = draft.location { message["location"] = Self.locationFields(location) }
             return ["msgId": msgId, "ledgerId": draft.ledgerId.description, "message": message]
         case let .groupEdit(msgId, ledgerId, id, body, mentions):
             return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "body": body, "mentions": mentions]
-        case let .groupRecall(msgId, ledgerId, id):
+        case let .groupRecall(msgId, ledgerId, id), let .groupLiveStop(msgId, ledgerId, id):
             return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description]
         case let .groupReact(msgId, ledgerId, id, emoji, on, participantId):
             return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "emoji": emoji, "on": on, "participantId": participantId]
@@ -47,6 +48,23 @@ extension SyncOutbound {
             return ["foreground": foreground]
         default:
             return [:]
+        }
+    }
+}
+
+extension SyncOutbound {
+    static func locationFields(_ location: GroupLocation) -> [String: Any] {
+        switch location {
+        case let .point(point):
+            var fields: [String: Any] = ["lat": point.lat, "lng": point.lng]
+            if let accuracy = point.accuracy { fields["accuracy"] = accuracy }
+            if let name = point.name { fields["name"] = name }
+            if let address = point.address { fields["address"] = address }
+            if let providerId = point.providerId { fields["providerId"] = providerId }
+            if let provider = point.provider { fields["provider"] = provider }
+            return fields
+        case let .live(live):
+            return ["expiresAt": timestamp(live.expiresAt)]
         }
     }
 }
@@ -86,11 +104,31 @@ extension SyncInbound {
                       let width = (image["width"] as? NSNumber)?.intValue, let height = (image["height"] as? NSNumber)?.intValue else { return nil }
                 return GroupImage(sha256: sha, thumb: thumb, thumbhash: thumbhash, width: width, height: height, deleted: image["deleted"] as? Bool)
             }
+            let deletedAt = int64(item["deletedAt"]).map(date)
+            let location = try groupLocation(item["location"], kind: kind, recalled: deletedAt != nil, malformed)
             return GroupMessage(id: id, ledgerId: ledgerId, ordinal: ordinal, seq: seq, senderUserId: item["senderUserId"] as? String, senderDeviceId: device,
                                 senderParticipantId: participant, senderName: name, kind: kind, body: item["body"] as? String ?? "",
                                 mentions: item["mentions"] as? [String] ?? [], replyTo: entityID(item["replyTo"]), images: images,
                                 reactions: item["reactions"] as? [String: [String]] ?? [:], createdAt: date(created),
-                                editedAt: int64(item["editedAt"]).map(date), deletedAt: int64(item["deletedAt"]).map(date))
+                                editedAt: int64(item["editedAt"]).map(date), deletedAt: deletedAt, location: location)
+        }
+    }
+
+    private static func groupLocation(_ value: Any?, kind: GroupMessage.Kind, recalled: Bool, _ malformed: SyncFrameError) throws -> GroupLocation? {
+        let fields = value as? [String: Any]
+        switch kind {
+        case .text, .image:
+            return nil
+        case .location:
+            if fields == nil, recalled { return nil }
+            guard let fields, let lat = (fields["lat"] as? NSNumber)?.doubleValue, let lng = (fields["lng"] as? NSNumber)?.doubleValue else { throw malformed }
+            return .point(GroupPoint(lat: lat, lng: lng, accuracy: (fields["accuracy"] as? NSNumber)?.doubleValue, name: fields["name"] as? String,
+                                     address: fields["address"] as? String, providerId: fields["providerId"] as? String, provider: fields["provider"] as? String))
+        case .liveLocation:
+            let formatter = groupTimestamps()
+            guard let fields, let started = (fields["startedAt"] as? String).flatMap(formatter.date(from:)),
+                  let expires = (fields["expiresAt"] as? String).flatMap(formatter.date(from:)) else { throw malformed }
+            return .live(GroupLive(startedAt: started, expiresAt: expires, stoppedAt: (fields["stoppedAt"] as? String).flatMap(formatter.date(from:))))
         }
     }
 

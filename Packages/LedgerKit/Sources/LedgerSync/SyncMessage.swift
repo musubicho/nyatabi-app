@@ -28,6 +28,7 @@ public enum SyncOutbound: Sendable {
     case groupSend(msgId: String, draft: GroupDraft)
     case groupEdit(msgId: String, ledgerId: EntityID, id: EntityID, body: String, mentions: [String])
     case groupRecall(msgId: String, ledgerId: EntityID, id: EntityID)
+    case groupLiveStop(msgId: String, ledgerId: EntityID, id: EntityID)
     case groupReact(msgId: String, ledgerId: EntityID, id: EntityID, emoji: String, on: Bool, participantId: String)
     case groupRead(ledgerId: EntityID, ordinal: Int64)
     case groupMute(ledgerId: EntityID, until: Date?)
@@ -48,6 +49,7 @@ public enum SyncOutbound: Sendable {
         case .groupSend: "group.send"
         case .groupEdit: "group.edit"
         case .groupRecall: "group.recall"
+        case .groupLiveStop: "group.live.stop"
         case .groupReact: "group.react"
         case .groupRead: "group.read"
         case .groupMute: "group.mute"

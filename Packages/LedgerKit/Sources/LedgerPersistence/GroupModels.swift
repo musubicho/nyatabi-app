@@ -31,9 +31,46 @@ public struct GroupImage: Hashable, Sendable, Codable {
     public var isDeleted: Bool { deleted == true }
 }
 
+public struct GroupPoint: Hashable, Sendable, Codable {
+    public var lat: Double
+    public var lng: Double
+    public var accuracy: Double?
+    public var name: String?
+    public var address: String?
+    public var providerId: String?
+    public var provider: String?
+
+    public init(lat: Double, lng: Double, accuracy: Double? = nil, name: String? = nil, address: String? = nil, providerId: String? = nil, provider: String? = nil) {
+        self.lat = lat
+        self.lng = lng
+        self.accuracy = accuracy
+        self.name = name
+        self.address = address
+        self.providerId = providerId
+        self.provider = provider
+    }
+}
+
+public struct GroupLive: Hashable, Sendable, Codable {
+    public var startedAt: Date
+    public var expiresAt: Date
+    public var stoppedAt: Date?
+
+    public init(startedAt: Date, expiresAt: Date, stoppedAt: Date? = nil) {
+        self.startedAt = startedAt
+        self.expiresAt = expiresAt
+        self.stoppedAt = stoppedAt
+    }
+}
+
+public enum GroupLocation: Hashable, Sendable, Codable {
+    case point(GroupPoint)
+    case live(GroupLive)
+}
+
 public struct GroupMessage: Hashable, Sendable, Identifiable {
     public enum Kind: String, Sendable, Codable {
-        case text, image
+        case text, image, location, liveLocation
     }
 
     public var id: EntityID
@@ -49,6 +86,7 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
     public var mentions: [String]
     public var replyTo: EntityID?
     public var images: [GroupImage]
+    public var location: GroupLocation?
     public var reactions: [String: [String]]
     public var createdAt: Date
     public var editedAt: Date?
@@ -56,7 +94,7 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
 
     public init(id: EntityID, ledgerId: EntityID, ordinal: Int64, seq: Int64, senderUserId: String?, senderDeviceId: EntityID, senderParticipantId: String,
                 senderName: String, kind: Kind, body: String, mentions: [String], replyTo: EntityID?, images: [GroupImage], reactions: [String: [String]],
-                createdAt: Date, editedAt: Date?, deletedAt: Date?) {
+                createdAt: Date, editedAt: Date?, deletedAt: Date?, location: GroupLocation? = nil) {
         self.id = id
         self.ledgerId = ledgerId
         self.ordinal = ordinal
@@ -70,6 +108,7 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
         self.mentions = mentions
         self.replyTo = replyTo
         self.images = images
+        self.location = location
         self.reactions = reactions
         self.createdAt = createdAt
         self.editedAt = editedAt
@@ -77,6 +116,11 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
     }
 
     public var isRecalled: Bool { deletedAt != nil }
+
+    public func isActiveLive(at now: Date) -> Bool {
+        guard kind == .liveLocation, deletedAt == nil, case let .live(live)? = location else { return false }
+        return live.stoppedAt == nil && now < live.expiresAt
+    }
 
     public func isMine(_ me: GroupIdentity) -> Bool {
         senderDeviceId == me.deviceId || (senderUserId != nil && senderUserId == me.userId)
@@ -148,10 +192,12 @@ public struct GroupDraft: Hashable, Sendable, Identifiable {
 
     public var id: EntityID
     public var ledgerId: EntityID
+    public var kind: GroupMessage.Kind
     public var body: String
     public var mentions: [String]
     public var replyTo: EntityID?
     public var images: [GroupDraftImage]
+    public var location: GroupLocation?
     public var participantId: String
     public var senderName: String
     public var createdAt: Date
@@ -159,9 +205,11 @@ public struct GroupDraft: Hashable, Sendable, Identifiable {
     public var error: String?
 
     public init(id: EntityID, ledgerId: EntityID, body: String, mentions: [String], replyTo: EntityID?, images: [GroupDraftImage], participantId: String,
-                senderName: String, createdAt: Date, state: State = .queued, error: String? = nil) {
+                senderName: String, createdAt: Date, state: State = .queued, error: String? = nil, kind: GroupMessage.Kind = .text, location: GroupLocation? = nil) {
         self.id = id
         self.ledgerId = ledgerId
+        self.kind = kind
+        self.location = location
         self.body = body
         self.mentions = mentions
         self.replyTo = replyTo
