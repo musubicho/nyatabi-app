@@ -2,10 +2,12 @@ import Foundation
 import LedgerDomain
 import LedgerPersistence
 import LedgerSync
+import UIKit
 
 @MainActor
 enum DebugGroupLocationSample {
-    static func make(ledgerId: EntityID, me: GroupIdentity, people: GroupPeople, ids: [String: String]) -> (rows: [GroupRow], fixes: [CompanionUpdate]) {
+    static func make(ledgerId: EntityID, me: GroupIdentity, people: GroupPeople, ids: [String: String])
+        -> (rows: [GroupRow], fixes: [CompanionUpdate], banners: [(title: String, state: GroupLiveBannerState)]) {
         let now = Date()
         var fixes: [CompanionUpdate] = []
 
@@ -50,6 +52,63 @@ enum DebugGroupLocationSample {
             return row
         }
         rows.append(GroupRow(draft: draft, people: people, me: me, directory: FileManager.default.temporaryDirectory, quoted: nil))
-        return (rows, fixes)
+        let lives = messages.filter { $0.kind == .liveLocation }
+        let banners: [(String, [GroupMessage])] = [
+            ("Others and Me", lives),
+            ("Others Only", lives.filter { !$0.isMine(me) }),
+            ("Only Me", lives.filter { $0.isMine(me) }),
+            ("One Person", lives.filter { $0.senderParticipantId == ids["mika"] }),
+        ]
+        return (rows, fixes, banners.compactMap { title, rows in
+            GroupLiveBannerState(messages: rows, people: people, me: me, now: now).map { (title, $0) }
+        })
+    }
+}
+
+final class DebugLiveBannerController: UIViewController {
+    private let banners: [(title: String, state: GroupLiveBannerState)]
+
+    init(banners: [(title: String, state: GroupLiveBannerState)]) {
+        self.banners = banners
+        super.init(nibName: nil, bundle: nil)
+        title = String(localized: "Live Banner")
+        navigationItem.largeTitleDisplayMode = .never
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .pageBackground
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = Spacing.s
+        let variants = banners.map { ($0.title, $0.state, true) } + (banners.first.map { [("Offline", $0.state, false)] } ?? [])
+        for (title, state, online) in variants {
+            let caption = UILabel()
+            caption.text = title
+            caption.font = .preferredFont(forTextStyle: .caption1)
+            caption.textColor = .secondaryLabel
+            let banner = GroupLiveBanner()
+            banner.configure(state, online: online)
+            stack.addArrangedSubview(caption)
+            stack.addArrangedSubview(banner)
+            stack.setCustomSpacing(Spacing.l, after: banner)
+        }
+        let scroll = UIScrollView()
+        scroll.addSubview(stack)
+        view.addSubview(scroll)
+        for item in [scroll, stack] { item.translatesAutoresizingMaskIntoConstraints = false }
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: view.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: Spacing.xs),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -Spacing.l),
+            stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: Spacing.m),
+            stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -Spacing.m),
+        ])
     }
 }

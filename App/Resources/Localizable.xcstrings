@@ -136,6 +136,22 @@
         }
       }
     },
+    "%@ are sharing location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が位置情報を共有中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在共享位置"
+          }
+        }
+      }
+    },
     "%@ at %@": {
       "localizations": {
         "en": {
@@ -326,6 +342,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已添加。"
+          }
+        }
+      }
+    },
+    "%@ is sharing location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が位置情報を共有中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在共享位置"
           }
         }
       }
@@ -1320,6 +1352,28 @@
         }
       }
     },
+    "%@: %@ left · Tap to view the map": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: %2$@ left · Tap to view the map"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：残り %2$@ · タップして地図を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：还剩 %2$@ · 点按查看地图"
+          }
+        }
+      }
+    },
     "%@° N": {
       "localizations": {
         "ja": {
@@ -1997,6 +2051,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 人"
+          }
+        }
+      }
+    },
+    "%lld people are sharing location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 人が位置情報を共有中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 人正在共享位置"
           }
         }
       }
@@ -16251,6 +16321,22 @@
         }
       }
     },
+    "Live Banner": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報共有バナー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时位置横条"
+          }
+        }
+      }
+    },
     "Live Location": {
       "localizations": {
         "ja": {
@@ -26996,6 +27082,22 @@
         }
       }
     },
+    "Show Live Banners": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報共有バナーを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看实时位置横条"
+          }
+        }
+      }
+    },
     "Show My Location": {
       "localizations": {
         "ja": {
@@ -34443,6 +34545,22 @@
         }
       }
     },
+    "You're sharing your location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報を共有中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你正在共享位置"
+          }
+        }
+      }
+    },
     "Your Data": {
       "localizations": {
         "ja": {
@@ -34730,6 +34848,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "改写后按你说的为准。"
+          }
+        }
+      }
+    },
+    "Yours: %@ left · Tap to view the map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた：残り %@ · タップして地図を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的还剩 %@ · 点按查看地图"
           }
         }
       }
@@ -35277,6 +35411,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "、"
+          }
+        }
+      }
+    },
+    "liveBanner.stop": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Stop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "liveBanner.you": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "you"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你"
           }
         }
       }

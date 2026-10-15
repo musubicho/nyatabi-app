@@ -93,6 +93,18 @@ final class CompanionLocations {
         if let ledgerId { fixes[ledgerId] = nil } else { fixes = [:] }
     }
 
+    func forgetAccount() {
+        fixes = [:]
+        ownFixes = [:]
+        history = [:]
+    }
+
+    static func coordinates(of companions: [Companion], focus: Set<EntityID>) -> [CLLocationCoordinate2D] {
+        let located = companions.filter { $0.fix != nil }
+        let focused = located.filter { focus.contains($0.id) }
+        return (focused.isEmpty ? located : focused).compactMap(\.fix).map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+    }
+
     func companions(in ledgerId: EntityID) -> [Companion] {
         let cutoff = Date().addingTimeInterval(-Self.fixLifetime)
         let fixes = (self.fixes[ledgerId] ?? [:]).filter { $0.value.at > cutoff }

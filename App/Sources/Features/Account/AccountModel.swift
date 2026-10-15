@@ -140,6 +140,7 @@ final class AccountModel {
         try? AppServices.store.resetChatSync()
         try? await AppServices.group.wipe()
         await AppServices.group.setAccount(userId: nil)
+        CompanionLocations.shared.forgetAccount()
         for folder in [AppServices.groupDrafts, AppServices.groupImages] { try? FileManager.default.removeItem(at: folder) }
         if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)

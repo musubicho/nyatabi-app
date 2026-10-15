@@ -208,3 +208,17 @@ private func live(_ ordinal: Int64 = 1, expiresIn: TimeInterval = 600, stopped: 
     _ = try store.apply(ledgerId: ledger, prevSeq: 3, messages: [stopped])
     #expect(try await rows.next()?.first?.isActiveLive(at: now) == false)
 }
+
+@Test(.timeLimit(.minutes(1))) func observesEveryLiveLocationOfOneLedgerAndDropsARecall() async throws {
+    let store = try GroupStore.inMemory()
+    var elsewhere = live(4)
+    elsewhere.ledgerId = EntityID(rawValue: 43)
+    _ = try store.apply(ledgerId: ledger, prevSeq: 0, messages: [live(1), message(2), live(3, recalled: true)])
+    _ = try store.apply(ledgerId: elsewhere.ledgerId, prevSeq: 0, messages: [elsewhere])
+    var rows = store.liveLocations(ledgerId: ledger).makeAsyncIterator()
+    #expect(try await rows.next()?.map(\.id) == [live(1).id])
+    var recalled = live(1, recalled: true)
+    recalled.seq = 4
+    _ = try store.apply(ledgerId: ledger, prevSeq: 3, messages: [recalled])
+    #expect(try await rows.next()?.isEmpty == true)
+}

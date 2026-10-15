@@ -6,8 +6,8 @@ import UIKit
 
 @MainActor enum JourneyMapController {
     static func make(model: JourneyMapModel, date: String? = nil, placeId: EntityID? = nil, expenseId: EntityID? = nil, companions: Bool = false,
-                     onReveal: @escaping (String, EntityID?) -> Void) -> UIViewController {
-        JourneyMapViewController(model: model, date: date, placeId: placeId, expenseId: expenseId, companions: companions, onReveal: onReveal)
+                     focus: Set<EntityID> = [], onReveal: @escaping (String, EntityID?) -> Void) -> UIViewController {
+        JourneyMapViewController(model: model, date: date, placeId: placeId, expenseId: expenseId, companions: companions, focus: focus, onReveal: onReveal)
     }
 }
 
@@ -33,6 +33,7 @@ final class JourneyMapViewController: UIViewController {
     private var showsTrack = true
     private var showsCompanions = true
     private var companionsMode = false
+    private let focus: Set<EntityID>
     private var started = false
     private var closing = false
     private var pendingFit: [Place]?
@@ -43,8 +44,10 @@ final class JourneyMapViewController: UIViewController {
     private static let collapsed = UISheetPresentationController.Detent.Identifier("collapsed")
     private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
 
-    init(model: JourneyMapModel, date: String?, placeId: EntityID?, expenseId: EntityID?, companions: Bool = false, onReveal: @escaping (String, EntityID?) -> Void) {
+    init(model: JourneyMapModel, date: String?, placeId: EntityID?, expenseId: EntityID?, companions: Bool = false, focus: Set<EntityID> = [],
+         onReveal: @escaping (String, EntityID?) -> Void) {
         companionsMode = companions
+        self.focus = focus
         self.model = model
         initialDate = date
         initialPlaceId = placeId
@@ -150,7 +153,7 @@ final class JourneyMapViewController: UIViewController {
                                         bottom: coveredHeight + Spacing.xl, right: Spacing.xl)
         if let places = pendingFit, map.bounds.width > 0 {
             pendingFit = nil
-            let companions = CompanionLocations.shared.companions(in: model.ledger.id).compactMap(\.fix).map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+            let companions = CompanionLocations.coordinates(of: CompanionLocations.shared.companions(in: model.ledger.id), focus: focus)
             if companionsMode, !companions.isEmpty { return map.fit(coordinates: companions, animated: false) }
             if places.isEmpty, map.trackCoordinates.isEmpty { showDestination() } else { map.fit(places, animated: false) }
         }

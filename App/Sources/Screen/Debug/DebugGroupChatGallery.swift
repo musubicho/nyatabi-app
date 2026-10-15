@@ -7,6 +7,7 @@ import UIKit
 struct DebugGroupChatGallery: View {
     private let sample = GroupChatSample()
     var onPlace: (GroupPoint) -> Void = { _ in }
+    var onBanners: ([(title: String, state: GroupLiveBannerState)]) -> Void = { _ in }
 
     var body: some View {
         List {
@@ -21,6 +22,9 @@ struct DebugGroupChatGallery: View {
             }
             Section("Location") {
                 ForEach(sample.locations, id: \.id) { bubble($0) }
+            }
+            Section("Live Banner") {
+                Button("Show Live Banners") { onBanners(sample.banners) }
             }
             Section("Offline") {
                 ForEach(sample.conversation.filter { !$0.reactions.isEmpty }, id: \.id) { bubble($0, online: false) }
@@ -84,6 +88,9 @@ final class DebugGroupChatGalleryController: UIHostingController<DebugGroupChatG
         rootView.onPlace = { [weak self] point in
             self?.navigationController?.pushViewController(GroupPlaceMapViewController(point: point, ledgerId: EntityID(rawValue: 9_100_000)), animated: true)
         }
+        rootView.onBanners = { [weak self] banners in
+            self?.navigationController?.pushViewController(DebugLiveBannerController(banners: banners), animated: true)
+        }
         title = String(localized: "Group Chat")
         navigationItem.largeTitleDisplayMode = .never
     }
@@ -102,6 +109,7 @@ private struct GroupChatSample {
     let photos: [GroupRow]
     let locations: [GroupRow]
     let fixes: [CompanionUpdate]
+    let banners: [(title: String, state: GroupLiveBannerState)]
     let entries = [
         GroupChatEntry(preview: nil, unread: 0),
         GroupChatEntry(preview: "百合: 晚饭想吃烤肉还是拉面？", unread: 3),
@@ -191,7 +199,7 @@ private struct GroupChatSample {
             shot(8, "taro", count: 3, thumbHashOnly: true),
         ]
 
-        (locations, fixes) = DebugGroupLocationSample.make(ledgerId: ledgerId, me: me, people: people, ids: ids)
+        (locations, fixes, banners) = DebugGroupLocationSample.make(ledgerId: ledgerId, me: me, people: people, ids: ids)
 
         func notice(_ from: String, _ body: String, photos: Int = 0, mentioned: Bool = false) -> Toast.Notice {
             let person = people.participants[ids[from] ?? ""]

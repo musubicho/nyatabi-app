@@ -189,6 +189,15 @@ public final class GroupStore: Sendable {
         .removeDuplicates()
         .values(in: writer)
     }
+
+    public func liveLocations(ledgerId: EntityID) -> AsyncValueObservation<[GroupMessage]> {
+        ValueObservation.tracking { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM groupMessage WHERE kind = ? AND ledgerId = ? AND deletedAt IS NULL ORDER BY ordinal",
+                             arguments: [GroupMessage.Kind.liveLocation.rawValue, ledgerId.rawValue]).map(Self.message)
+        }
+        .removeDuplicates()
+        .values(in: writer)
+    }
 }
 
 public struct GroupTimeline: Hashable, Sendable {

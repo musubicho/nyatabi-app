@@ -13,7 +13,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     private(set) var rows: [EntityID: GroupRow] = [:]
     private(set) var timeline: GroupTimeline?
     private(set) var people = GroupPeople()
-    private var me: GroupIdentity?
+    private(set) var me: GroupIdentity?
     private var focus: EntityID?
     private var limit = 200
     private var observing: Task<Void, Never>?
@@ -27,6 +27,11 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var chosenMentions: [String: String] = [:]
     let mentionStrip = UIStackView()
     private var replySwipe: GroupReplySwipe?
+    let liveBanner = GroupLiveBanner()
+    var liveRows: [GroupMessage] = []
+    var liveObserving: Task<Void, Never>?
+    var liveRefresh: Task<Void, Never>?
+    var liveTicking = false
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -40,6 +45,8 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
 
     deinit {
         observing?.cancel()
+        liveObserving?.cancel()
+        liveRefresh?.cancel()
     }
 
     override func viewDidLoad() {
@@ -52,18 +59,22 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         navigationItem.rightBarButtonItem = settings
         people = GroupPeople.load(ledgerId: ledger.id)
         configureList()
+        configureLiveBanner()
         configureComposer()
         observeMembership()
         Task { [weak self] in
             guard let self else { return }
             me = await AppServices.group.me
             observe()
+            observeLiveLocations()
         }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         GroupNotices.visibleLedgerId = ledger.id
+        liveTicking = true
+        updateLiveBanner()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -81,15 +92,23 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         if GroupNotices.visibleLedgerId == ledger.id { GroupNotices.visibleLedgerId = nil }
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        liveTicking = false
+        liveRefresh?.cancel()
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updateBottomInset()
         alignToBottom()
     }
 
-    private func alignToBottom() {
-        let visible = collectionView.bounds.height - collectionView.safeAreaInsets.top - collectionView.safeAreaInsets.bottom - collectionView.contentInset.bottom
-        let top = max(0, visible - collectionView.contentSize.height).rounded()
+    func alignToBottom() {
+        let banner = liveBannerInset
+        let visible = collectionView.bounds.height - collectionView.safeAreaInsets.top - collectionView.safeAreaInsets.bottom - collectionView.contentInset.bottom - banner
+        let top = (banner + max(0, visible - collectionView.contentSize.height)).rounded()
+        collectionView.verticalScrollIndicatorInsets.top = banner
         guard abs(collectionView.contentInset.top - top) > 0.5 else { return }
         collectionView.contentInset.top = top
     }
