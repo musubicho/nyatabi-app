@@ -40,6 +40,7 @@ struct GroupBubble: View {
                     if !row.reactions.isEmpty { reactions }
                     footer
                 }
+                .overlay(alignment: .bottomLeading) { if row.mine { sending } }
                 if !row.mine { Spacer(minLength: 56) }
             }
         }
@@ -54,6 +55,7 @@ struct GroupBubble: View {
             .background(row.mine ? Color.accentColor : Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .background(SendBubbleAnchor())
             .opacity(row.status == .sent ? 1 : 0.7)
+            .animation(.easeOut(duration: 0.2), value: row.status == .sent)
             .textSelection(.disabled)
             .accessibilityIdentifier(row.isAgent ? "group-agent-bubble" : "group-bubble")
     }
@@ -97,10 +99,24 @@ struct GroupBubble: View {
         }
     }
 
+    // Beside the bubble rather than under it, so the row keeps its height when the message goes out and the bubble stays put.
+    private var sending: some View {
+        Text("Sending…")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .fixedSize()
+            .frame(width: 0, alignment: .trailing)
+            .offset(x: -Spacing.s)
+            .padding(.bottom, Spacing.xs)
+            .opacity(row.status == .sending ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: row.status == .sending)
+            .accessibilityHidden(row.status != .sending)
+    }
+
     @ViewBuilder private var footer: some View {
         switch row.status {
         case .sending:
-            Text("Sending…").font(.caption2).foregroundStyle(.secondary)
+            EmptyView()
         case let .failed(code):
             HStack(spacing: Spacing.s) {
                 Text(GroupText.failure(code)).font(.caption2).foregroundStyle(.red)
