@@ -1,5 +1,5 @@
-import type { ToolDefinition } from './types.ts';
-import { text, names } from './schema.ts';
+import type { ToolDefinition } from '../support/types.ts';
+import { text, names } from '../support/schema.ts';
 
 export const ledgerSchema = {
   type: 'object',

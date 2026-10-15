@@ -1,0 +1,35 @@
+import type { UserLocation } from '../../context/location.ts';
+import type { Env, LedgerReader, ToolOutcome } from '../../ports.ts';
+import type { NearbyRequest } from '../nearby.ts';
+import type { ToolDefinition } from './types.ts';
+
+export interface TurnState {
+  nearbySearched: boolean;
+  locationRequest?: Promise<UserLocation>;
+}
+
+export interface ToolContext {
+  reader: LedgerReader;
+  env: Env;
+  conversationId: string;
+  runId: string;
+  ledgerId: string | null;
+  signal: AbortSignal;
+  sha256?: (text: string) => string;
+  toolCallId: string;
+  location?: UserLocation;
+  host: {
+    requestLocation?(toolCallId: string, signal: AbortSignal): Promise<UserLocation>;
+    searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
+  };
+  turn: TurnState;
+}
+
+export class ToolRejection extends Error {}
+
+export interface SceneTool {
+  definition: ToolDefinition;
+  readOnly: boolean;
+  run?: (args: unknown, context: ToolContext) => Promise<ToolOutcome>;
+  validate?: (args: unknown, context: ToolContext) => Promise<void> | void;
+}

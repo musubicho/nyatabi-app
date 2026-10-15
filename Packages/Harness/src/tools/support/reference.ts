@@ -1,5 +1,5 @@
-import { esc } from '../context/tags.ts';
-import { graphemeCount } from '../foundation.ts';
+import { esc } from '../../context/tags.ts';
+import { graphemeCount } from '../../foundation.ts';
 
 export const READ_TOOLS = new Set(['search_chat_history', 'read_chat_history', 'get_current_location', 'query_expenses', 'get_expense', 'calculate']);
 

@@ -146,6 +146,18 @@ test('one provider query per turn, contradictory arguments never reach the devic
   assert.match(results[2], /one nearby search per user message/i);
 });
 
+test('the one-search limit resets for each turn', async () => {
+  let searches = 0;
+  const searchNearby: HarnessHost['searchNearby'] = async () => { searches++; return { status: 'unavailable' }; };
+  const search = (id: string) => call(id, 'search_nearby_places', { query: 'cafe', need: 'recommend' });
+  const first = await turn([search('c1'), search('c2'), say('好')], { location: here, searchNearby });
+  assert.equal(searches, 1);
+  assert.match(first[1], /one nearby search per user message/i);
+  const second = await turn([search('c1'), say('好')], { location: here, searchNearby });
+  assert.equal(searches, 2);
+  assert.doesNotMatch(second[0], /one nearby search per user message/i);
+});
+
 test('a malformed device response is rejected instead of reaching the model', async () => {
   const results = await turn([call('c1', 'search_nearby_places', { query: 'cafe', need: 'recommend' }), say('好')], {
     location: here,

@@ -1,6 +1,6 @@
-import type { ToolDefinition } from './types.ts';
-import { text } from './schema.ts';
-import { planSchema } from './planSchema.ts';
+import type { ToolDefinition } from '../support/types.ts';
+import { text } from '../support/schema.ts';
+import { planSchema } from '../support/planSchema.ts';
 import { expenseSchema } from './proposeExpense.ts';
 
 export const bookingSchema = {

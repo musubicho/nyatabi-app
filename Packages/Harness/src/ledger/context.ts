@@ -2,7 +2,7 @@ import { attr, element, esc } from '../context/tags.ts';
 import { formatDecimal, formatMonthDayTime, parseStoredDate } from '../format.ts';
 import type { Env, LedgerFacts, LedgerReader, Row } from '../ports.ts';
 import { activity, categories, isGuest, liveParticipants, lodging, myParticipantId, settlement } from './facts.ts';
-import { messageLines } from '../tools/reference.ts';
+import { messageLines } from '../tools/support/reference.ts';
 import { plansText, tripPhase } from './trip.ts';
 
 export class ProposalError extends Error {}

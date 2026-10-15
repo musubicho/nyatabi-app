@@ -1,6 +1,6 @@
-import type { ToolDefinition } from './types.ts';
-import { text } from './schema.ts';
-import { KINDS } from './planSchema.ts';
+import type { ToolDefinition } from '../support/types.ts';
+import { text } from '../support/schema.ts';
+import { KINDS } from '../support/planSchema.ts';
 
 export const plansSchema = {
   type: 'object',

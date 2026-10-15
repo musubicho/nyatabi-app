@@ -1,4 +1,4 @@
-import type { ToolOutcome } from '../ports.ts';
+import type { ToolOutcome } from '../../ports.ts';
 
 export class ReadToolError extends Error {
   readonly code: string;

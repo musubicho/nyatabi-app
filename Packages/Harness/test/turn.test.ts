@@ -441,7 +441,8 @@ test('SDK argument coercion cannot silently replace a null history limit with a 
 });
 
 test('a server-only capability is hidden locally and exposed with a durable boundary in cloud mode', async () => {
-  const { calculateDefinition } = await import('../src/tools/definitions/calculate.ts');
+  const { calculateTool } = await import('../src/tools/calculate.ts');
+  const calculateDefinition = calculateTool.definition;
   const original = calculateDefinition.execution;
   calculateDefinition.execution = 'server';
   try {

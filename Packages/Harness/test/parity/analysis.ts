@@ -1,6 +1,6 @@
 import { calculate } from '../../src/tools/calculate.ts';
 import { getExpense, queryExpenses } from '../../src/tools/expenses.ts';
-import { readResult } from '../../src/tools/readResult.ts';
+import { readResult } from '../../src/tools/support/readResult.ts';
 import { analysisContext, analysisFacts, expense } from '../support/analysisFacts.ts';
 import { Mismatch } from './support.ts';
 

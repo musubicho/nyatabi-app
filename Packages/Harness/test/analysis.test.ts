@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { calculate } from '../src/tools/calculate.ts';
 import { getExpense, queryExpenses } from '../src/tools/expenses.ts';
-import { readResult, resultText, utf8 } from '../src/tools/readResult.ts';
+import { readResult, resultText, utf8 } from '../src/tools/support/readResult.ts';
 import { checkAnalysis } from './parity/analysis.ts';
 import { analysisContext, analysisFacts, expense } from './support/analysisFacts.ts';
 

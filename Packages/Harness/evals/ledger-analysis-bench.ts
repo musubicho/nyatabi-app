@@ -1,6 +1,6 @@
 import { queryExpenses } from '../src/tools/expenses.ts';
 import { analysisContext, analysisFacts, expense } from '../test/support/analysisFacts.ts';
-import { resultText, utf8 } from '../src/tools/readResult.ts';
+import { resultText, utf8 } from '../src/tools/support/readResult.ts';
 
 export function fixture(count: number) {
   const facts = analysisFacts();

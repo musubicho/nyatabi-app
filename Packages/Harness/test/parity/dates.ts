@@ -1,4 +1,4 @@
-import { isLedgerDay, parseExpenseDate } from '../../src/tools/dates.ts';
+import { isLedgerDay, parseExpenseDate } from '../../src/tools/support/dates.ts';
 import { type Fixture, Mismatch } from './support.ts';
 
 export function checkDates(fixture: Fixture): string[] {

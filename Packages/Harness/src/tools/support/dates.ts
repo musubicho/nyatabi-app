@@ -1,4 +1,4 @@
-import { graphemeCount } from '../foundation.ts';
+import { graphemeCount } from '../../foundation.ts';
 
 const D = '(\\d{1,2})';
 

@@ -1,5 +1,5 @@
-import type { ToolDefinition } from './types.ts';
-import { text } from './schema.ts';
+import type { ToolDefinition } from '../support/types.ts';
+import { text } from '../support/schema.ts';
 
 export const repaymentSchema = {
   type: 'object',

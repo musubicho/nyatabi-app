@@ -17,7 +17,7 @@ export { dimensionOf, FEATURES, feature } from './memory/catalog.ts';
 export { type JevConfig, JevError } from './jev.ts';
 export type { MemoryUse } from './memory/inject.ts';
 export { assistLedgerForm, formToolDefinitions, processMemoryJobs, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';
-export { READ_TOOLS } from './tools/reference.ts';
+export { READ_TOOLS } from './tools/support/reference.ts';
 export { queryExpenses, getExpense } from './tools/expenses.ts';
 export { CapsuleStore, openCapsule, type CapsuleOp, type CapsuleSnapshot } from './capsule.ts';
 export type { RunResult } from './agent/session.ts';
