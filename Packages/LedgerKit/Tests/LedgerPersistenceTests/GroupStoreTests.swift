@@ -194,3 +194,17 @@ private func live(_ ordinal: Int64 = 1, expiresIn: TimeInterval = 600, stopped: 
     let drafts = try store.drafts()
     #expect(drafts.map(\.body) == ["queued"] && drafts[0].kind == .text && drafts[0].location == nil)
 }
+
+@Test(.timeLimit(.minutes(1))) func observesOnlyLiveLocationsSentFromThisDeviceAndFollowsTheirStop() async throws {
+    let store = try GroupStore.inMemory()
+    var mine = live(1)
+    mine.senderDeviceId = me.deviceId
+    _ = try store.apply(ledgerId: ledger, prevSeq: 0, messages: [mine, live(2), message(3, from: me.deviceId)])
+    var rows = store.liveLocations(sentFrom: me.deviceId).makeAsyncIterator()
+    #expect(try await rows.next()?.map(\.id) == [mine.id])
+    var stopped = mine
+    stopped.seq = 4
+    stopped.location = .live(GroupLive(startedAt: now, expiresAt: now.addingTimeInterval(600), stoppedAt: now))
+    _ = try store.apply(ledgerId: ledger, prevSeq: 3, messages: [stopped])
+    #expect(try await rows.next()?.first?.isActiveLive(at: now) == false)
+}

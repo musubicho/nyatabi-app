@@ -29,19 +29,36 @@ final class CompanionLocations {
     private(set) var fixes: [EntityID: [EntityID: CompanionFix]] = [:]
     private(set) var locating: [EntityID: Locate] = [:]
     private(set) var sharing: [EntityID: Bool] = [:]
-    private(set) var live: Set<EntityID> = []
     private(set) var refreshing: Set<EntityID> = []
     @ObservationIgnored private var reportable: Set<EntityID> = []
     @ObservationIgnored private var reported: [EntityID: (location: CLLocation, at: Date)] = [:]
     @ObservationIgnored private var stopping: Set<EntityID> = []
     @ObservationIgnored private let pushManager = CLLocationManager()
     @ObservationIgnored private var pushState: PushState = .idle
+    @ObservationIgnored private var following: Task<Void, Never>?
+    @ObservationIgnored private(set) lazy var sources = CompanionLive(
+        isSharing: { [weak self] in self?.isSharing($0) ?? false },
+        stopReporting: { [weak self] in self?.stop($0) },
+        changed: { FootprintRecorder.shared.refresh() })
 
     private enum PushState { case idle, registering, registered }
 
     func start() {
         CompanionShare.relayBaseURL = AppServices.relayBaseURL
         CompanionShare.syncToken(UserDefaults.standard.string(forKey: RelayClient.tokenKey))
+        followLiveLocations()
+    }
+
+    private func followLiveLocations() {
+        guard following == nil else { return }
+        let rows = AppServices.groupStore.liveLocations(sentFrom: AppServices.actorId)
+        following = Task { [weak self] in
+            do {
+                for try await messages in rows { self?.sources.follow(messages) }
+            } catch {
+                Self.log.error("live location rows unavailable: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     // Runs before the engine connects: the relay replays shared locations right after connecting, and an unset handler drops them.
@@ -90,9 +107,11 @@ final class CompanionLocations {
             CompanionShare.pendingStops.remove(ledgerId.description)
             FootprintRecorder.shared.refresh()
         } else {
-            reportable.remove(ledgerId)
-            CompanionShare.setReportable(Set(reportable.map(\.description)))
-            stop(ledgerId)
+            if !sources.isSharingLive(ledgerId) {
+                reportable.remove(ledgerId)
+                CompanionShare.setReportable(Set(reportable.map(\.description)))
+                stop(ledgerId)
+            }
             FootprintRecorder.shared.refresh()
         }
     }
@@ -119,21 +138,32 @@ final class CompanionLocations {
         }
     }
 
+    var live: Set<EntityID> { sources.ledgers }
+
     var isLiveSharing: Bool { !live.isDisjoint(with: reportable) }
+
+    var hasLiveShare: Bool { !reportable.isDisjoint(with: sources.shares.keys) }
 
     func isLiveSharing(_ ledgerId: EntityID) -> Bool { live.contains(ledgerId) && reportable.contains(ledgerId) }
 
     func setLive(_ on: Bool, ledgerId: EntityID) {
-        guard on != live.contains(ledgerId) else { return }
+        guard on != sources.watching.contains(ledgerId) else { return }
+        sources.watch(on, ledgerId: ledgerId)
         if on {
-            live.insert(ledgerId)
             reported[ledgerId] = nil
             refreshCompanions(in: ledgerId)
             CompanionRoute.requestNotificationsIfNeeded()
-        } else {
-            live.remove(ledgerId)
         }
         FootprintRecorder.shared.refresh()
+    }
+
+    func startLive(ledgerId: EntityID, until: Date) {
+        reported[ledgerId] = nil
+        sources.start(ledgerId: ledgerId, until: until)
+    }
+
+    func stopLive(ledgerId: EntityID) {
+        sources.stop(ledgerId: ledgerId)
     }
 
     private func refreshCompanions(in ledgerId: EntityID) {
@@ -147,13 +177,16 @@ final class CompanionLocations {
 
     func refresh(windows: [FootprintWindow], authorizedAlways: Bool) -> Bool {
         let synced = Set(((try? AppServices.store.syncLedgers()) ?? []).filter { $0.state == .active }.map(\.ledgerId))
-        let next = Set(windows.map(\.ledgerId).filter { synced.contains($0) && isSharing($0) && !companions(in: $0).isEmpty })
+        let wanted = Set(windows.map(\.ledgerId).filter(isSharing)).union(sources.shares.keys)
+        let next = wanted.filter { synced.contains($0) && !companions(in: $0).isEmpty }
         for ledgerId in reportable.subtracting(next) where reported[ledgerId] != nil { stop(ledgerId) }
         reportable = next
         CompanionShare.setReportable(Set(next.map(\.description)))
         publishDirectory(for: next)
         CompanionShare.syncToken(UserDefaults.standard.string(forKey: RelayClient.tokenKey))
-        for ledgerId in CompanionShare.pendingStops.compactMap(EntityID.init) { stop(ledgerId) }
+        for ledgerId in CompanionShare.pendingStops.compactMap(EntityID.init) {
+            if sources.isSharingLive(ledgerId) { CompanionShare.pendingStops.remove(ledgerId.description) } else { stop(ledgerId) }
+        }
         if authorizedAlways, !next.isEmpty { registerLocationPushIfNeeded() }
         return !next.isEmpty
     }
@@ -168,7 +201,7 @@ final class CompanionLocations {
             Task {
                 do {
                     try await AppServices.relay.shareLocation(ledgerId: ledgerId, fix: fix)
-                    if !isSharing(ledgerId) { stop(ledgerId) }
+                    if !isSharing(ledgerId), !sources.isSharingLive(ledgerId) { stop(ledgerId) }
                 } catch {
                     Self.log.error("share failed: \(String(describing: error), privacy: .public)")
                     reported[ledgerId] = nil

@@ -180,6 +180,15 @@ public final class GroupStore: Sendable {
         }
         .values(in: writer)
     }
+
+    public func liveLocations(sentFrom deviceId: EntityID) -> AsyncValueObservation<[GroupMessage]> {
+        ValueObservation.tracking { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM groupMessage WHERE kind = ? AND senderDeviceId = ? ORDER BY ordinal",
+                             arguments: [GroupMessage.Kind.liveLocation.rawValue, deviceId.rawValue]).map(Self.message)
+        }
+        .removeDuplicates()
+        .values(in: writer)
+    }
 }
 
 public struct GroupTimeline: Hashable, Sendable {

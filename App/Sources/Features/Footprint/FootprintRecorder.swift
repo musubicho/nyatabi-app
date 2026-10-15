@@ -68,6 +68,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         var precision: TrackPrecision
         var always: Bool
         var live: Bool
+        var liveShare: Bool
         var watch: Bool
         var paused: Bool
     }
@@ -248,7 +249,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
                          foreground: !inBackground)
         learnPlaces(ledgers: ledgers, now: now)
         simplifyIfDue(now: now)
-        apply(live ? .fine : precision ?? (sharing ? .saver : nil), live: live)
+        apply(live ? .fine : precision ?? (sharing ? .saver : nil), live: live, liveShare: companions.hasLiveShare)
     }
 
     // Paused with While Using, nothing is monitored, so the app may come back somewhere new; one fix settles whether it is still in place.
@@ -305,32 +306,33 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         return interval.map { day in intervals.compactMap { $0.intersection(with: day) } } ?? intervals
     }
 
-    private func apply(_ next: TrackPrecision?, live: Bool) {
+    private func apply(_ next: TrackPrecision?, live: Bool, liveShare: Bool) {
         let always = authorization == .authorizedAlways
         let paused = stillness.isPaused && !live
         let watch = WatchFootprints.shared.update(enabled: ExperimentalFeatures.shared.watchFootprints,
                                                  background: inBackground, fine: next == .fine && !paused, always: always, live: live)
         guard let next, always || authorization == .authorizedWhenInUse else { return stop() }
-        let target = Applied(precision: next, always: always, live: live || !inBackground, watch: watch, paused: paused)
+        let target = Applied(precision: next, always: always, live: live || !inBackground, liveShare: liveShare, watch: watch, paused: paused)
         guard target != applied else { return }
         stop()
         applied = target
-        Self.log.info("recording \(next.rawValue, privacy: .public), always \(always), watch \(watch), paused \(paused)")
+        Self.log.info("recording \(next.rawValue, privacy: .public), always \(always), live share \(liveShare), watch \(watch), paused \(paused)")
         manager.activityType = .otherNavigation
         manager.pausesLocationUpdatesAutomatically = true
-        manager.allowsBackgroundLocationUpdates = always
-        manager.showsBackgroundLocationIndicator = always && next == .fine
+        manager.allowsBackgroundLocationUpdates = always || liveShare
+        manager.showsBackgroundLocationIndicator = (always && next == .fine) || liveShare
         if always {
             manager.startMonitoringSignificantLocationChanges()
             manager.startMonitoringVisits()
         }
+        if liveShare { activity = CLBackgroundActivitySession() }
         if paused {
             return
         } else if next == .fine && !watch {
             manager.desiredAccuracy = target.live ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
             manager.distanceFilter = target.live ? kCLDistanceFilterNone : Self.trackSpacing
             manager.startUpdatingLocation()
-            if always { activity = CLBackgroundActivitySession() }
+            if always, activity == nil { activity = CLBackgroundActivitySession() }
         } else if !always {
             manager.desiredAccuracy = kCLLocationAccuracyKilometer
             manager.distanceFilter = 500
