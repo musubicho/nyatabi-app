@@ -90,10 +90,11 @@ final class FootprintPlaceNames {
         #if DEBUG
         if PromoScene.launched != nil { return city }
         #endif
-        if !pending.contains(key), let request = MKReverseGeocodingRequest(location: CLLocation(latitude: center.latitude, longitude: center.longitude)) {
+        if !pending.contains(key) {
             pending.insert(key)
             Task {
-                if let name = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems.first?.addressRepresentations?.cityName }) { names[key] = name }
+                if let name = await FootprintRecognition.localizedCity(center) { names[key] = name }
+                pending.remove(key)
             }
         }
         return city

@@ -17,6 +17,7 @@ final class FootprintRecognition {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var started = false
+    private static let geocoding = FootprintGeocodingQueue<FootprintStore.CityName>()
 
     var isRunning: Bool {
         switch phase {
@@ -48,6 +49,7 @@ final class FootprintRecognition {
                 }
             }
             do {
+                await Self.geocoding.retryFailures()
                 let token = try await index(store: store)
                 guard !Task.isCancelled, self.generation == generation else { return }
                 revision += 1
@@ -96,28 +98,68 @@ final class FootprintRecognition {
                 _ = try store.resolveVisits(key: visit.geocodeKey, name: name, token: token)
                 revision += 1
             }
-            if cached == nil { try await Task.sleep(for: .seconds(1.1)) }
         }
     }
 
     static func lookup(_ point: GeoPoint) async -> FootprintStore.CityName? {
-        let remote = try? await AppServices.relay.city(latitude: point.latitude, longitude: point.longitude)
+        let key = "visit|" + String(format: "%.2f,%.2f", point.latitude, point.longitude)
+        return await geocoding.resolve(key: key, local: {
+            try await mapCity(point, locale: Locale(identifier: "en_US"))
+        }, fallback: {
+            guard let remote = try await AppServices.relay.city(latitude: point.latitude, longitude: point.longitude) else { return nil }
+            return FootprintStore.CityName(countryCode: remote.countryCode, city: remote.city, timeZoneIdentifier: nil)
+        })
+    }
+
+    static func localizedCity(_ point: GeoPoint) async -> String? {
+        let locale = Locale.current
+        let key = "display|\(locale.identifier)|" + String(format: "%.2f,%.2f", point.latitude, point.longitude)
+        let name = await geocoding.resolve(key: key, local: { try await mapCity(point, locale: locale) }, fallback: { nil })
+        return name?.city
+    }
+
+    private static func mapCity(_ point: GeoPoint, locale: Locale) async throws -> FootprintStore.CityName? {
         let location = CLLocation(latitude: (point.latitude * 100).rounded() / 100, longitude: (point.longitude * 100).rounded() / 100)
-        var mapped: FootprintStore.CityName?
-        var timeZoneIdentifier: String?
-        if let request = MKReverseGeocodingRequest(location: location) {
-            request.preferredLocale = Locale(identifier: "en_US")
-            let items = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems })
-            timeZoneIdentifier = items?.first?.timeZone?.identifier
-            if let address = items?.first?.addressRepresentations,
-               let city = address.cityName, let country = address.region?.identifier,
-               city.caseInsensitiveCompare(address.regionName ?? "") != .orderedSame {
-                mapped = FootprintStore.CityName(countryCode: country, city: city, timeZoneIdentifier: timeZoneIdentifier)
+        guard let request = MKReverseGeocodingRequest(location: location) else { return nil }
+        request.preferredLocale = locale
+        let operation = FootprintMapRequest(request)
+        do {
+            return try await withThrowingTaskGroup(of: FootprintStore.CityName?.self) { group in
+                group.addTask { try await operation.city() }
+                group.addTask { try await operation.timeout() }
+                defer { group.cancelAll() }
+                return try await group.next() ?? nil
             }
+        } catch let error as MKError where error.code == .loadingThrottled {
+            throw FootprintGeocodingError.throttled
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw FootprintGeocodingError.unavailable
         }
-        if let remote {
-            return FootprintStore.CityName(countryCode: remote.countryCode, city: remote.city, timeZoneIdentifier: timeZoneIdentifier)
-        }
-        return mapped
+    }
+}
+
+@MainActor
+private final class FootprintMapRequest {
+    private let request: MKReverseGeocodingRequest
+
+    init(_ request: MKReverseGeocodingRequest) {
+        self.request = request
+    }
+
+    func city() async throws -> FootprintStore.CityName? {
+        let items = try await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems })
+        guard let item = items.first, let address = item.addressRepresentations,
+              let city = address.cityName?.trimmingCharacters(in: .whitespacesAndNewlines), !city.isEmpty,
+              let country = address.region?.identifier, country.count == 2,
+              city.caseInsensitiveCompare(address.regionName ?? "") != .orderedSame else { return nil }
+        return FootprintStore.CityName(countryCode: country.uppercased(), city: city, timeZoneIdentifier: item.timeZone?.identifier)
+    }
+
+    func timeout() async throws -> FootprintStore.CityName? {
+        try await Task.sleep(for: .seconds(8))
+        request.cancel()
+        throw URLError(.timedOut)
     }
 }
