@@ -7,8 +7,10 @@ struct OnboardingView: View {
     }
 
     var name: String
-    var onChoose: (WelcomeView.Choice, String) throws -> Void
+    var avatar: String?
+    var onChoose: (WelcomeView.Choice, String, String?) throws -> Void
     var onFinished: () -> Void = {}
+    var onPickAvatar: (String, String?, @escaping (String?) -> Void) -> Void = { _, _, _ in }
 
     @State private var page: Int? = 0
     @State private var offset: CGFloat = 0
@@ -36,10 +38,11 @@ struct OnboardingView: View {
             let width = geo.size.width
             let progress = width > 0 ? offset / width : 0
             let tilt = min(max(progress - CGFloat(story.count - 1), 0), 1)
+            // Leave room for the foreground after the scene moves up on the last page.
+            let welcomeTop = (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.56
+                - geo.safeAreaInsets.top - (200 - 64) * width / 390 + Spacing.m
             let captionTop = (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.56 - geo.safeAreaInsets.top + 96 * width / 390
             ZStack(alignment: .bottom) {
-                OnboardingScene(progress: progress, last: story.count - 1, walking: walking, facingLeft: facingLeft, entered: entered, beat: beat, animatedBeat: animatedBeat)
-                    .ignoresSafeArea()
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
                         ForEach(story.indices, id: \.self) { index in
@@ -47,7 +50,7 @@ struct OnboardingView: View {
                                 .frame(width: width)
                                 .id(index)
                         }
-                        WelcomeView(name: name, top: geo.size.height * 0.42, onChoose: handOff)
+                        WelcomeView(name: name, avatar: avatar, top: welcomeTop, height: geo.size.height, onChoose: handOff, onPickAvatar: onPickAvatar)
                             .frame(width: width)
                             .offset(x: -(1 - tilt) * width, y: (1 - tilt) * geo.size.height)
                             .opacity(tilt > 0 ? 1 : 0)
@@ -73,9 +76,12 @@ struct OnboardingView: View {
                         .opacity(1 - tilt * 4)
                 }
             }
+            .background {
+                OnboardingScene(progress: progress, last: story.count - 1, walking: walking, facingLeft: facingLeft, entered: entered, beat: beat, animatedBeat: animatedBeat)
+                    .ignoresSafeArea()
+            }
             .opacity(exit.showsOnboarding ? 1 : 0)
         }
-        .ignoresSafeArea(.keyboard)
         .background(Color.pageBackground.opacity(exit.showsOnboarding ? 1 : 0))
         .overlay {
             if exit != .none {
@@ -88,8 +94,8 @@ struct OnboardingView: View {
         .onAppear { entered = true }
     }
 
-    private func handOff(_ choice: WelcomeView.Choice, _ name: String) throws {
-        try onChoose(choice, name)
+    private func handOff(_ choice: WelcomeView.Choice, _ name: String, _ avatar: String?) throws {
+        try onChoose(choice, name, avatar)
         welcomedName = name
         Task {
             try? await Task.sleep(for: .milliseconds(120))

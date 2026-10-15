@@ -4,17 +4,17 @@ import UIKit
 
 struct ProfileView: View {
     var onLogin: () -> Void
+    var onPickAvatar: (String, String?, @escaping (String?) -> Void) -> Void = { _, _, _ in }
     @State private var name = (try? AppServices.store.profile()?.displayName) ?? ""
     @State private var avatar = try? AppServices.store.profile()?.avatar
     @State private var nameError: String?
-    @State private var picksAvatar = false
     @State private var showsEmailDeletion = false
     @FocusState private var editsName: Bool
 
     var body: some View {
         Form {
             Section {
-                Button { picksAvatar = true } label: {
+                Button { onPickAvatar(displayName, avatar, pickAvatar) } label: {
                     VStack(spacing: Spacing.s) {
                         AvatarBadge(name: displayName, avatar: avatar, size: 96)
                         Text("Change Avatar").font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor)
@@ -23,6 +23,7 @@ struct ProfileView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Change Avatar")
+                .accessibilityIdentifier("profile-avatar")
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Spacing.s, trailing: 0))
@@ -47,9 +48,6 @@ struct ProfileView: View {
         .sheet(isPresented: $showsEmailDeletion) { EmailSignInView(isDeletingAccount: true) }
         .onChange(of: editsName) { _, editing in if !editing { saveName() } }
         .onDisappear(perform: saveName)
-        .sheet(isPresented: $picksAvatar) {
-            AvatarPicker(name: displayName, selection: avatar, onPick: pickAvatar)
-        }
     }
 
     private var displayName: String { name.isEmpty ? String(localized: "Me") : name }
@@ -79,7 +77,11 @@ struct ProfileView: View {
 final class ProfileViewController: UIHostingController<ProfileView> {
     init() {
         super.init(rootView: ProfileView(onLogin: {}))
-        rootView = ProfileView(onLogin: { [weak self] in self?.presentSignIn(style: .full) })
+        rootView.onLogin = { [weak self] in self?.presentSignIn(style: .full) }
+        rootView.onPickAvatar = { [weak self] name, selection, onPick in
+            guard let self else { return }
+            AvatarPickerViewController.present(from: self, name: name, selection: selection, onPick: onPick)
+        }
         title = String(localized: "Profile Details")
     }
 

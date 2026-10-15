@@ -20754,6 +20754,22 @@
         }
       }
     },
+    "Plan trips, scan receipts, split costs": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅の計画、レシート撮影、割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排行程、拍小票、分费用"
+          }
+        }
+      }
+    },
     "Plan updated": {
       "localizations": {
         "ja": {
@@ -29076,6 +29092,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出轨迹需要 Pro"
+          }
+        }
+      }
+    },
+    "Track spending and split shared expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日々の支出を記録して割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记日常开销，分摊共同消费"
           }
         }
       }

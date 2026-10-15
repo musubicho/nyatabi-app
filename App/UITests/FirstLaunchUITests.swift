@@ -25,8 +25,9 @@ final class FirstLaunchUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the name field was not focused")
         keep(app, "welcome-name-missing")
 
-        app.typeText("小林")
+        app.typeText("小林\n")
         XCTAssertTrue(missing.waitForNonExistence(timeout: 5), "the red line stayed after typing a name")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "Done did not dismiss the keyboard")
         daily.tap()
         XCTAssertTrue(daily.waitForNonExistence(timeout: 10), "the welcome screen stayed open")
         XCTAssertTrue(app.staticTexts["日常"].firstMatch.waitForExistence(timeout: 10), "home does not show 日常")
@@ -64,12 +65,47 @@ final class FirstLaunchUITests: XCTestCase {
         XCTAssertFalse(app.buttons["onboarding-skip"].isHittable, "skip stays on the choices page")
     }
 
+    func testWelcomeLeavesRoomForTheWholeSceneWhenChoosingAnAvatar() {
+        let app = launch(["-account-signed-out"])
+        skipStory(app)
+        let brand = app.images["welcome-brand"]
+        XCTAssertTrue(brand.waitForExistence(timeout: 20))
+        XCTAssertGreaterThan(brand.frame.minY, app.frame.height * 0.35, "the welcome panel covers the scene")
+        let top = brand.frame.minY
+        keep(app, "welcome-scene-complete")
+
+        app.buttons["welcome-avatar"].tap()
+        let shiba = app.cells["avatar-option-shiba"]
+        XCTAssertTrue(shiba.waitForExistence(timeout: 5))
+        shiba.tap()
+        XCTAssertTrue(shiba.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(brand.frame.minY, top, accuracy: 1, "choosing an avatar moved the panel over the scene")
+        keep(app, "welcome-scene-with-avatar")
+
+        expectWelcomeFits(app)
+    }
+
+    func testWelcomeFitsEnglishAndJapaneseWithoutScrolling() {
+        for language in ["en", "ja"] {
+            let app = launch(["-account-signed-out", "-AppleLanguages", "(\(language))"])
+            skipStory(app)
+            XCTAssertTrue(app.buttons["welcome-avatar"].waitForExistence(timeout: 20))
+            expectWelcomeFits(app)
+            keep(app, "welcome-fits-\(language)")
+            app.terminate()
+        }
+    }
+
     func testDoubleTapOnEverydayCreatesOneLedger() {
         let app = launch(["-account-signed-out"])
         skipStory(app)
         let field = app.textFields["welcome-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "the name field is hidden behind the keyboard")
+        keep(app, "welcome-keyboard")
         field.typeText("小林\n")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up")
         app.buttons["welcome-daily"].doubleTap()
@@ -98,6 +134,56 @@ final class FirstLaunchUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["第一趟旅行，从一句话开始"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["welcome-trip"].exists, "the welcome screen came back after onboarding")
+    }
+
+    func testChosenAvatarSurvivesBothOnboardingChoicesAndCanBeResetInProfile() {
+        for choice in ["welcome-daily", "welcome-trip"] {
+            let app = launch(["-account-signed-out"])
+            skipStory(app)
+            let avatar = app.buttons["welcome-avatar"]
+            XCTAssertTrue(avatar.waitForExistence(timeout: 20))
+            avatar.tap()
+            let shiba = app.cells["avatar-option-shiba"]
+            XCTAssertTrue(shiba.waitForExistence(timeout: 5))
+            shiba.tap()
+            XCTAssertTrue(shiba.waitForNonExistence(timeout: 5))
+            avatar.tap()
+            XCTAssertTrue(shiba.waitForExistence(timeout: 5))
+            XCTAssertTrue(shiba.isSelected, "the welcome preview lost the chosen avatar")
+            app.buttons["avatar-close"].tap()
+
+            let name = app.textFields["welcome-name"]
+            name.tap()
+            name.typeText("小林\n")
+            keep(app, "welcome-avatar-\(choice)")
+            app.buttons[choice].tap()
+            XCTAssertTrue(avatar.waitForNonExistence(timeout: 10))
+            expectAvatar(app, "小林")
+
+            app.terminate()
+            app.launchArguments.removeAll { $0 == "-debug-fresh" }
+            app.launch()
+            let profile = app.buttons["home-profile"]
+            XCTAssertTrue(profile.waitForExistence(timeout: 20))
+            profile.tap()
+            let details = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '个人资料' OR label BEGINSWITH 'Profile,'")).firstMatch
+            XCTAssertTrue(details.waitForExistence(timeout: 5))
+            details.tap()
+            let change = app.buttons["profile-avatar"]
+            XCTAssertTrue(change.waitForExistence(timeout: 5))
+            change.tap()
+            XCTAssertTrue(shiba.waitForExistence(timeout: 5))
+            XCTAssertTrue(shiba.isSelected, "the avatar was not saved for \(choice)")
+            keep(app, "saved-avatar-\(choice)")
+            app.cells["avatar-option-initial"].tap()
+            XCTAssertTrue(shiba.waitForNonExistence(timeout: 5))
+            change.tap()
+            let initial = app.cells["avatar-option-initial"]
+            XCTAssertTrue(initial.waitForExistence(timeout: 5))
+            XCTAssertTrue(initial.isSelected, "resetting the profile avatar did not persist")
+            app.buttons["avatar-close"].tap()
+            app.terminate()
+        }
     }
 
     func testOfflineReinstallShowsRestoringThenOffersRetryAndStartingLocally() throws {
@@ -238,6 +324,17 @@ final class FirstLaunchUITests: XCTestCase {
         let skip = app.buttons["onboarding-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 20), "no onboarding story")
         skip.tap()
+    }
+
+    private func expectWelcomeFits(_ app: XCUIApplication) {
+        for id in ["welcome-avatar", "welcome-name", "welcome-trip", "welcome-daily", "welcome-hint"] {
+            let element = app.descendants(matching: .any)[id].firstMatch
+            XCTAssertTrue(app.frame.insetBy(dx: 0, dy: 8).contains(element.frame), "\(id) is partly off screen: \(element.frame)")
+        }
+        let brand = app.images["welcome-brand"]
+        let top = brand.frame.minY
+        app.swipeUp()
+        XCTAssertEqual(brand.frame.minY, top, accuracy: 1, "the welcome page scrolls even though the screen should fit")
     }
 
     private func launch(_ arguments: [String], relay useRelay: Bool = true) -> XCUIApplication {

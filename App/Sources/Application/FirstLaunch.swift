@@ -70,17 +70,18 @@ enum FirstLaunch {
 
     static func presentWelcome(over presenter: UIViewController) {
         guard welcome == nil else { return }
-        let name = (try? AppServices.store.profile()?.displayName) ?? ""
-        let controller = UIHostingController(rootView: OnboardingView(name: name, onChoose: { choice, name in
+        let profile = try? AppServices.store.profile()
+        let controller = OnboardingViewController(name: profile?.displayName ?? "", avatar: profile?.avatar, onChoose: { choice, name, avatar in
             handingOff = true
             do {
                 try AppServices.store.setProfileName(name)
+                try AppServices.store.setProfileAvatar(avatar)
                 if choice == .daily { _ = try AppServices.store.createDaily(myName: name) }
             } catch {
                 handingOff = false
                 throw error
             }
-        }, onFinished: { finish(animated: false) }))
+        }, onFinished: { finish(animated: false) })
         controller.modalPresentationStyle = .overFullScreen
         controller.view.backgroundColor = .clear
         controller.isModalInPresentation = true

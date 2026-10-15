@@ -4,80 +4,96 @@ import SwiftUI
 struct WelcomeView: View {
     enum Choice { case trip, daily }
 
-    var top: CGFloat = 0
-    var onChoose: (Choice, String) throws -> Void
+    var top: CGFloat
+    var height: CGFloat
+    var onChoose: (Choice, String, String?) throws -> Void
+    var onPickAvatar: (String, String?, @escaping (String?) -> Void) -> Void
     @State private var name: String
+    @State private var avatar: String?
     @State private var picked: Choice?
-    @State private var panelHeight: CGFloat = 0
     @State private var nameMissing = false
     @State private var error: String?
     @FocusState private var nameFocused: Bool
 
-    init(name: String, top: CGFloat = 0, onChoose: @escaping (Choice, String) throws -> Void) {
+    init(name: String, avatar: String?, top: CGFloat, height: CGFloat, onChoose: @escaping (Choice, String, String?) throws -> Void,
+         onPickAvatar: @escaping (String, String?, @escaping (String?) -> Void) -> Void) {
         self.top = top
+        self.height = height
         self.onChoose = onChoose
+        self.onPickAvatar = onPickAvatar
         _name = State(initialValue: name)
+        _avatar = State(initialValue: avatar)
     }
 
     var body: some View {
-        GeometryReader { geo in
-            ScrollViewReader { proxy in
-                ScrollView {
-                    panel
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
-                        .frame(minHeight: geo.size.height, alignment: .top)
-                        .background {
-                            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
-                                .fill(Color.pageBackground)
-                                .ignoresSafeArea(edges: .bottom)
-                        }
-                        .id("panel")
-                        .padding(.top, min(top, max(geo.size.height - panelHeight, 0)))
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .scrollBounceBehavior(.basedOnSize)
-                .onChange(of: nameFocused) { _, focused in
-                    guard focused else { return }
-                    withAnimation(.smooth) { proxy.scrollTo("panel", anchor: .top) }
-                }
+        ScrollViewReader { proxy in
+            ScrollView {
+                panel
+                    .frame(minHeight: max(height - top, 0), alignment: .top)
+                    .background {
+                        UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
+                            .fill(Color.pageBackground)
+                            .ignoresSafeArea(edges: .bottom)
+                    }
+                    .id("panel")
+                    .padding(.top, top)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: nameFocused) { _, focused in
+                guard focused else { return }
+                withAnimation(.smooth) { proxy.scrollTo("panel", anchor: .top) }
             }
         }
-        .ignoresSafeArea(.keyboard)
         .onChange(of: name) { if nameMissing, !trimmed.isEmpty { nameMissing = false } }
     }
 
     private var panel: some View {
-        VStack(alignment: .leading, spacing: Spacing.l) {
+        VStack(alignment: .leading, spacing: Spacing.s) {
             Group {
                 BrandWordmark(height: 31)
                     .accessibilityAddTraits(.isHeader)
-                Text("Whether you're traveling or just living, your spending gets recorded and split.").foregroundStyle(.secondary)
+                    .accessibilityIdentifier("welcome-brand")
+                Text("Whether you're traveling or just living, your spending gets recorded and split.")
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: Spacing.s) {
                 HStack(spacing: Spacing.m) {
-                    Text("Your name")
+                    Button {
+                        nameFocused = false
+                        onPickAvatar(trimmed.isEmpty ? String(localized: "Me") : trimmed, avatar) { avatar = $0 }
+                    } label: {
+                        AvatarBadge(name: trimmed.isEmpty ? String(localized: "Me") : trimmed, avatar: avatar, size: 56)
+                            .overlay(alignment: .bottomTrailing) {
+                                MusubiIcon(symbol: "pencil", size: 14)
+                                    .padding(Spacing.xs)
+                                    .background(Color.cardBackground, in: Circle())
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Choose Avatar")
+                    .accessibilityIdentifier("welcome-avatar")
                     TextField("Your name", text: $name)
-                        .multilineTextAlignment(.trailing)
                         .focused($nameFocused)
                         .submitLabel(.done)
                         .accessibilityIdentifier("welcome-name")
+                        .modifier(CapsuleField())
                 }
-                .modifier(CapsuleField())
                 if nameMissing {
                     Text("Tell me what to call you first").font(.footnote).foregroundStyle(.red)
                         .padding(.horizontal, Spacing.l)
                         .accessibilityIdentifier("welcome-name-missing")
                 }
             }
-            .padding(.top, Spacing.xl)
             option(.trip, id: "welcome-trip")
             option(.daily, id: "welcome-daily")
             if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             Text("You can use both and add either anytime").font(.footnote).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
-                .padding(.top, Spacing.s)
+                .accessibilityIdentifier("welcome-hint")
         }
-        .padding(Spacing.xl)
+        .padding(.horizontal, Spacing.xl)
+        .padding(.vertical, Spacing.l)
     }
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -102,7 +118,7 @@ struct WelcomeView: View {
             return
         }
         do {
-            try onChoose(choice, trimmed)
+            try onChoose(choice, trimmed, avatar)
             picked = choice
             nameFocused = false
         } catch {
@@ -119,14 +135,15 @@ struct WelcomeOption: View {
             IconTile(symbol: choice == .trip ? "airplane" : "yensign", color: .accentColor)
             VStack(alignment: .leading, spacing: 2) {
                 Text(choice == .trip ? "Travel Together" : "Everyday Spending").font(.body.weight(.medium))
-                Text(choice == .trip ? "Plan the trip, snap receipts on the way, split costs when you're back"
-                     : "Jot down expenses and see what you spent this month; split with housemates too")
+                Text(choice == .trip ? "Plan trips, scan receipts, split costs"
+                     : "Track spending and split shared expenses")
                     .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
-        .padding(Spacing.l)
+        .padding(Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
     }

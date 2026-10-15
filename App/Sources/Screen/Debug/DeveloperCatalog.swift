@@ -90,9 +90,9 @@ enum DeveloperCatalog {
             return true
         }
         if id == "open-onboarding" {
-            let onboarding = UIHostingController(rootView: OnboardingView(name: "", onChoose: { _, _ in }, onFinished: {
+            let onboarding = OnboardingViewController(name: "", avatar: nil, onChoose: { _, _, _ in }, onFinished: {
                 controller.presentedViewController?.dismiss(animated: false)
-            }))
+            })
             onboarding.modalPresentationStyle = .fullScreen
             controller.present(onboarding, animated: true)
             return true
