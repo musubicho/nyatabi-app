@@ -92,8 +92,8 @@ final class StoragePhotoGroupHeader: UICollectionReusableView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        title.font = .preferredFont(forTextStyle: .headline)
-        detail.font = .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
+        title.font = .appPreferredFont(forTextStyle: .headline)
+        detail.font = .monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
         detail.textColor = .secondaryLabel
         for label in [title, detail] {
             label.adjustsFontForContentSizeCategory = true
@@ -141,7 +141,7 @@ final class StoragePhotoNoteView: UICollectionReusableView {
         stack.axis = .vertical
         stack.spacing = Spacing.s
         for label in [note, error] {
-            label.font = .preferredFont(forTextStyle: .footnote)
+            label.font = .appPreferredFont(forTextStyle: .footnote)
             label.adjustsFontForContentSizeCategory = true
             label.numberOfLines = 0
         }

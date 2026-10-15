@@ -58,7 +58,7 @@ final class PlaceChooserPanelController: UIViewController {
         searchBox.layer.cornerCurve = .continuous
         searchBox.addSubview(searchField)
 
-        countLabel.font = .preferredFont(forTextStyle: .footnote)
+        countLabel.font = .appPreferredFont(forTextStyle: .footnote)
         countLabel.textColor = .secondaryLabel
         countLabel.adjustsFontForContentSizeCategory = true
         pinButton.configuration?.title = String(localized: "Pin on Map")

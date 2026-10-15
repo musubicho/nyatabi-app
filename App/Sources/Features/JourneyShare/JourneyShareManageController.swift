@@ -38,9 +38,9 @@ final class JourneyShareManageController: UIViewController {
         let explanation = UILabel()
         explanation.text = String(localized: "Anyone with the link can view your itinerary. No app needed.")
             + "\n" + String(localized: "Expenses, chats and private notes stay private.")
-        explanation.font = .preferredFont(forTextStyle: .footnote)
+        explanation.font = .appPreferredFont(forTextStyle: .footnote)
         explanation.textColor = .secondaryLabel
-        status.font = .preferredFont(forTextStyle: .footnote)
+        status.font = .appPreferredFont(forTextStyle: .footnote)
         status.textColor = .secondaryLabel
         status.isHidden = true
         for label in [explanation, status] { label.numberOfLines = 0; label.adjustsFontForContentSizeCategory = true }
@@ -54,7 +54,7 @@ final class JourneyShareManageController: UIViewController {
         settingsButton.configuration?.baseForegroundColor = .secondaryLabel
         settingsButton.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            attributes.font = .preferredFont(forTextStyle: .footnote)
+            attributes.font = .appPreferredFont(forTextStyle: .footnote)
             return attributes
         }
         settingsButton.accessibilityIdentifier = "journey-sharing-settings"
@@ -97,12 +97,12 @@ final class JourneyShareManageController: UIViewController {
         let subtitle = UILabel()
         subtitle.text = date.map(JourneySharePageController.dateLabel)
             ?? [ledger.startsOn, ledger.endsOn].compactMap { $0 }.map(JourneySharePageController.dateLabel).joined(separator: " – ")
-        subtitle.font = .preferredFont(forTextStyle: .caption1)
+        subtitle.font = .appPreferredFont(forTextStyle: .caption1)
         subtitle.textColor = .secondaryLabel
         subtitle.numberOfLines = 0
         let caption = UILabel()
         caption.text = String(localized: "Preview") + " ›"
-        caption.font = .preferredFont(forTextStyle: .footnote)
+        caption.font = .appPreferredFont(forTextStyle: .footnote)
         caption.textColor = .tintColor
         caption.setContentCompressionResistancePriority(.required, for: .horizontal)
         caption.setContentHuggingPriority(.required, for: .horizontal)

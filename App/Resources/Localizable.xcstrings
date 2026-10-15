@@ -6148,6 +6148,22 @@
         }
       }
     },
+    "Change Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所を変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改位置"
+          }
+        }
+      }
+    },
     "Change Place": {
       "localizations": {
         "ja": {

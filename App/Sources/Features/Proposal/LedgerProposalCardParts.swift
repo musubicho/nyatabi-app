@@ -14,7 +14,7 @@ final class LedgerMembersView: UIStackView {
         discs.isAccessibilityElement = false
         discs.accessibilityElementsHidden = true
         discs.setContentHuggingPriority(.required, for: .horizontal)
-        let font = UIFont.preferredFont(forTextStyle: .subheadline)
+        let font = UIFont.appPreferredFont(forTextStyle: .subheadline)
         let text = NSMutableAttributedString(string: me, attributes: [.font: UIFont.preferredFont(.subheadline, weight: .semibold), .foregroundColor: UIColor.accent])
         text.append(NSAttributedString(string: members.map { String(localized: "list.separator", defaultValue: ", ") + $0 }.joined(),
                                        attributes: [.font: font, .foregroundColor: UIColor.secondaryLabel]))
@@ -96,7 +96,7 @@ final class LedgerStaysBar: UIStackView {
         spacing = Spacing.xs
         let title = UILabel()
         title.text = String(localized: "Where to stay")
-        title.font = .preferredFont(forTextStyle: .footnote)
+        title.font = .appPreferredFont(forTextStyle: .footnote)
         title.adjustsFontForContentSizeCategory = true
         title.textColor = .secondaryLabel
         addArrangedSubview(title)
@@ -158,7 +158,7 @@ final class LedgerCreatedRow: UIControl {
         title.font = .preferredFont(.body, weight: .semibold)
         let subtitle = UILabel()
         subtitle.text = detail
-        subtitle.font = .preferredFont(forTextStyle: .caption1)
+        subtitle.font = .appPreferredFont(forTextStyle: .caption1)
         subtitle.textColor = .secondaryLabel
         let text = UIStackView(arrangedSubviews: [title, subtitle])
         text.axis = .vertical

@@ -23,7 +23,7 @@ final class PaywallBar: UIStackView {
         buy.accessibilityIdentifier = "paywall-buy"
         buy.heightAnchor.constraint(greaterThanOrEqualToConstant: 50).isActive = true
         retry.setTitle(String(localized: "Retry"), for: .normal)
-        retry.titleLabel?.font = .preferredFont(forTextStyle: .footnote)
+        retry.titleLabel?.font = .appPreferredFont(forTextStyle: .footnote)
         retry.titleLabel?.adjustsFontForContentSizeCategory = true
         let retryHeight = retry.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
         retryHeight.priority = .defaultHigh
@@ -42,7 +42,7 @@ final class PaywallBar: UIStackView {
         links.distribution = .fillEqually
         links.spacing = Spacing.s
         for button in links.arrangedSubviews.compactMap({ $0 as? UIButton }) {
-            button.titleLabel?.font = .preferredFont(forTextStyle: .caption1)
+            button.titleLabel?.font = .appPreferredFont(forTextStyle: .caption1)
             button.titleLabel?.adjustsFontForContentSizeCategory = true
             button.titleLabel?.numberOfLines = 0
             button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true

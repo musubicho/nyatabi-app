@@ -11,7 +11,7 @@ extension MediaViewerController {
         header.view.backgroundColor = .clear
         header.sizingOptions = .intrinsicContentSize
         addChild(header)
-        caption.font = .preferredFont(forTextStyle: .subheadline)
+        caption.font = .appPreferredFont(forTextStyle: .subheadline)
         caption.adjustsFontForContentSizeCategory = true
         caption.textColor = UIColor(white: 0.95, alpha: 1)
         caption.numberOfLines = 3

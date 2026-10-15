@@ -148,7 +148,7 @@ final class StoragePhotosViewController: UIViewController, UICollectionViewDeleg
     private func setUpBar() {
         bar.backgroundColor = .cardBackground
         bar.alpha = 0
-        barLabel.font = .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .regular)
+        barLabel.font = .monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .body).pointSize, weight: .regular)
         barLabel.adjustsFontForContentSizeCategory = true
         deleteButton.configuration?.title = String(localized: "Delete")
         deleteButton.configuration?.image = MusubiIcon.glyph(for: "trash", side: 17)

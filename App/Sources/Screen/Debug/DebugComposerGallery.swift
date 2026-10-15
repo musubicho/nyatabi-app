@@ -72,7 +72,7 @@ final class DebugComposerGalleryController: UIViewController {
     private func block(_ sample: Sample) -> UIView {
         let caption = UILabel()
         caption.text = sample.title
-        caption.font = .preferredFont(forTextStyle: .footnote)
+        caption.font = .appPreferredFont(forTextStyle: .footnote)
         caption.textColor = .secondaryLabel
         caption.numberOfLines = 0
         let captionRow = UIStackView(arrangedSubviews: [caption])

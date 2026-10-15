@@ -55,7 +55,7 @@ final class DebugHeroGalleryViewController: UIViewController {
 
     private func block(_ sample: Sample) -> UIView {
         let title = UILabel()
-        title.font = .preferredFont(forTextStyle: .footnote)
+        title.font = .appPreferredFont(forTextStyle: .footnote)
         title.textColor = .secondaryLabel
         title.numberOfLines = 0
         title.text = sample.title

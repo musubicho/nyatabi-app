@@ -93,6 +93,7 @@ struct GlanceWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "dev.innei.musubicho.widget.glance", intent: GlanceConfiguration.self, provider: GlanceProvider()) { entry in
             GlanceEntryView(entry: entry)
+                .dynamicTypeSize(...AppTypography.maximumSize)
         }
         .configurationDisplayName("Trip Glance")
         .description("Today's spending or your next stop, following the first card on Home.")
@@ -126,6 +127,7 @@ struct DashboardWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "dev.innei.musubicho.widget.dashboard", intent: DashboardConfiguration.self, provider: DashboardProvider()) { entry in
             WidgetMediumView(face: entry.face, shortcuts: entry.shortcuts)
+                .dynamicTypeSize(...AppTypography.maximumSize)
                 .widgetURL(entry.face.link.url)
                 .containerBackground(for: .widget) { WidgetBackdrop(mascot: entry.face.state == .locked ? .lock : .peek) }
         }
@@ -139,6 +141,7 @@ struct ShortcutWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "dev.innei.musubicho.widget.shortcut", intent: ShortcutConfiguration.self, provider: ShortcutProvider()) { entry in
             WidgetCircularView(shortcut: entry.shortcut)
+                .dynamicTypeSize(...AppTypography.maximumSize)
                 .widgetURL(entry.shortcut.link(ledgerId: nil).url)
                 .containerBackground(for: .widget) {}
         }

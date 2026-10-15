@@ -291,7 +291,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         modelButton.configuration?.title = modelTitle
         modelButton.isHidden = !expanded || modelTitle.isEmpty
         accessoryHeight.constant = expanded ? 44 : 0
-        let verticalInset = expanded ? 13 : max(0, (44 - (input.font ?? .preferredFont(forTextStyle: .body)).lineHeight) / 2)
+        let verticalInset = expanded ? 13 : max(0, (44 - (input.font ?? .appPreferredFont(forTextStyle: .body)).lineHeight) / 2)
         let leadingInset: CGFloat = embedsAttach && !expanded && showsAttachments ? 46 : 16
         input.textContainerInset = UIEdgeInsets(top: verticalInset, left: leadingInset, bottom: verticalInset, right: expanded ? 16 : 46)
         hintTop.constant = verticalInset

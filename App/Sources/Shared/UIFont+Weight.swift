@@ -2,7 +2,8 @@ import UIKit
 
 extension UIFont {
     static func preferredFont(_ style: TextStyle, weight: Weight) -> UIFont {
-        let base = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style)
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: base.pointSize, weight: weight))
+        let base = UIFont.appPreferredFont(forTextStyle: style)
+        let descriptor = base.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight.rawValue]])
+        return UIFont(descriptor: descriptor, size: base.pointSize)
     }
 }

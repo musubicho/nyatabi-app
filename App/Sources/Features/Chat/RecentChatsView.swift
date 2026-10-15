@@ -107,13 +107,13 @@ final class RecentChatsView: UIView {
 
     private func updateCapsule(_ latest: RecentConversation) {
         var time = AttributedString(latest.time)
-        time.font = .preferredFont(forTextStyle: .footnote)
+        time.font = .appPreferredFont(forTextStyle: .footnote)
         time.foregroundColor = .secondaryLabel
         if mode == .home {
             capsule.configuration?.attributedTitle = time
         } else {
             var title = AttributedString(String(localized: "Continue chat") + "  ")
-            title.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .medium)
+            title.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .medium)
             title.foregroundColor = .label
             capsule.configuration?.attributedTitle = title + time
         }

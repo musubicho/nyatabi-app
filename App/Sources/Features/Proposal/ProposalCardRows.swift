@@ -63,7 +63,7 @@ final class ProposalDetailsView: UIStackView {
         grid.axis = .vertical
         grid.spacing = Spacing.s
         guestsNote.text = String(localized: "Guests only share the expenses they're selected for and aren't selected by default later.")
-        guestsNote.font = .preferredFont(forTextStyle: .caption1)
+        guestsNote.font = .appPreferredFont(forTextStyle: .caption1)
         guestsNote.adjustsFontForContentSizeCategory = true
         guestsNote.textColor = .secondaryLabel
         guestsNote.numberOfLines = 0
@@ -175,7 +175,7 @@ final class ProposalAcceptedRowView: UIStackView {
         check.setContentHuggingPriority(.required, for: .horizontal)
         check.setContentCompressionResistancePriority(.required, for: .horizontal)
         for label in [detail, plan] {
-            label.font = .preferredFont(forTextStyle: .footnote)
+            label.font = .appPreferredFont(forTextStyle: .footnote)
             label.textColor = .secondaryLabel
         }
         let detailRow = UIStackView(arrangedSubviews: [check, detail])
@@ -225,7 +225,7 @@ private final class ItemRowView: UIStackView {
         super.init(frame: .zero)
         axis = .vertical
         spacing = 2
-        quantity.font = .preferredFont(forTextStyle: .body)
+        quantity.font = .appPreferredFont(forTextStyle: .body)
         quantity.adjustsFontForContentSizeCategory = true
         quantity.textColor = .secondaryLabel
         amount.font = .amount(.body)
@@ -292,7 +292,7 @@ private final class GridRowView: UIStackView {
         spacing = Spacing.m
         alignment = .center
         title.text = text
-        title.font = .preferredFont(forTextStyle: .subheadline)
+        title.font = .appPreferredFont(forTextStyle: .subheadline)
         title.adjustsFontForContentSizeCategory = true
         title.textColor = .secondaryLabel
         title.setContentHuggingPriority(.defaultHigh + 1, for: .horizontal)
@@ -312,7 +312,7 @@ private final class GridRowView: UIStackView {
         ])
         let looking = UILabel()
         looking.text = String(localized: "Looking up…")
-        looking.font = .preferredFont(forTextStyle: .subheadline)
+        looking.font = .appPreferredFont(forTextStyle: .subheadline)
         looking.adjustsFontForContentSizeCategory = true
         looking.textColor = .secondaryLabel
         for view in [spinnerBox, looking, flexibleSpace()] { searching.addArrangedSubview(view) }
@@ -395,7 +395,7 @@ private final class MenuValueButton: UIButton {
         super.init(frame: .zero)
         showsMenuAsPrimaryAction = true
         for label in [titleText, countText] {
-            label.font = .preferredFont(forTextStyle: .subheadline)
+            label.font = .appPreferredFont(forTextStyle: .subheadline)
             label.adjustsFontForContentSizeCategory = true
         }
         countText.textColor = .secondaryLabel
@@ -447,9 +447,9 @@ private func flexibleSpace() -> UIView {
 
 private extension UIFont {
     static func amount(_ style: TextStyle, weight: Weight = .regular, rounded: Bool = false) -> UIFont {
-        let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize
+        let size = AppTypography.baseFont(style).pointSize
         var font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
         if rounded, let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
+        return UIFontMetrics(forTextStyle: style).appScaledFont(for: font)
     }
 }

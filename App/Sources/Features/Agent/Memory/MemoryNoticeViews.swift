@@ -169,7 +169,7 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
         if let error = current.state.error {
             let label = UILabel()
             label.text = error
-            label.font = .preferredFont(forTextStyle: .footnote)
+            label.font = .appPreferredFont(forTextStyle: .footnote)
             label.textColor = .systemRed
             label.numberOfLines = 0
             body.addArrangedSubview(label)
@@ -223,10 +223,10 @@ private final class MemoryRowView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        title.font = .preferredFont(forTextStyle: .body)
+        title.font = .appPreferredFont(forTextStyle: .body)
         title.adjustsFontForContentSizeCategory = true
         title.numberOfLines = 0
-        detail.font = .preferredFont(forTextStyle: .footnote)
+        detail.font = .appPreferredFont(forTextStyle: .footnote)
         detail.adjustsFontForContentSizeCategory = true
         detail.textColor = .secondaryLabel
         detail.numberOfLines = 0

@@ -73,7 +73,7 @@ final class CaptureCameraViewController: UIViewController, PHPickerViewControlle
             refresh()
         }, for: .primaryActionTriggered)
 
-        hint.font = .preferredFont(forTextStyle: .footnote)
+        hint.font = .appPreferredFont(forTextStyle: .footnote)
         hint.adjustsFontForContentSizeCategory = true
         hint.textColor = UIColor.white.withAlphaComponent(0.82)
         hint.textAlignment = .center
@@ -83,7 +83,7 @@ final class CaptureCameraViewController: UIViewController, PHPickerViewControlle
         album.configuration?.imagePlacement = .top
         album.configuration?.imagePadding = 6
         album.configuration?.baseForegroundColor = .white
-        album.configuration?.attributedTitle = AttributedString(String(localized: "Photo Library"), attributes: AttributeContainer([.font: UIFont.preferredFont(forTextStyle: .footnote)]))
+        album.configuration?.attributedTitle = AttributedString(String(localized: "Photo Library"), attributes: AttributeContainer([.font: UIFont.appPreferredFont(forTextStyle: .footnote)]))
         album.accessibilityIdentifier = "capture.album"
         album.addAction(UIAction { [weak self] _ in self?.openAlbum() }, for: .primaryActionTriggered)
 

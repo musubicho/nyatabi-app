@@ -104,7 +104,7 @@ enum PaywallCards {
         let offer = target == .pro ? String(localized: "See Nyatabi Pro") : String(localized: "Buy points once")
         let button = UIButton(type: .system)
         button.setTitle(question + " " + offer + " ›", for: .normal)
-        button.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
+        button.titleLabel?.font = .appPreferredFont(forTextStyle: .subheadline)
         button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.titleLabel?.numberOfLines = 0
         button.titleLabel?.textAlignment = .center

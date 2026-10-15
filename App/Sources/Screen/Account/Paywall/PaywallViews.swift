@@ -5,7 +5,7 @@ enum PaywallViews {
     static func label(_ text: String?, style: UIFont.TextStyle = .body, weight: UIFont.Weight = .regular, color: UIColor = .label) -> UILabel {
         let label = UILabel()
         label.text = text
-        let descriptor = UIFont.preferredFont(forTextStyle: style).fontDescriptor
+        let descriptor = UIFont.appPreferredFont(forTextStyle: style).fontDescriptor
             .addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight.rawValue]])
         label.font = UIFont(descriptor: descriptor, size: 0)
         label.textColor = color

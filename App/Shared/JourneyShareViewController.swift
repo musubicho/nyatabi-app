@@ -104,7 +104,7 @@ final class JourneyShareViewController: UIViewController {
         headline.adjustsFontForContentSizeCategory = true
         headline.textAlignment = .center
         status.numberOfLines = 0
-        status.font = .preferredFont(forTextStyle: .subheadline)
+        status.font = .appPreferredFont(forTextStyle: .subheadline)
         status.adjustsFontForContentSizeCategory = true
         status.textColor = .secondaryLabel
         status.textAlignment = .center
@@ -248,7 +248,7 @@ final class JourneyShareViewController: UIViewController {
         config.subtitle = date.map(JourneySharePageController.shortDateLabel) ?? String(localized: "\(days.count) days")
         config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            attributes.font = .preferredFont(forTextStyle: .caption2)
+            attributes.font = .appPreferredFont(forTextStyle: .caption2)
             attributes.foregroundColor = on ? foreground : .secondaryLabel
             return attributes
         }

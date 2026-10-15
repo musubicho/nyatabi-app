@@ -156,7 +156,7 @@ final class JourneyShareMapController: UIViewController {
         map.onDay = { [weak self] date in self?.dismiss(animated: true) { self?.onDay?(date) } }
         let legend = UILabel()
         legend.text = String(localized: "Dashed lines show stop order")
-        legend.font = .preferredFont(forTextStyle: .caption1)
+        legend.font = .appPreferredFont(forTextStyle: .caption1)
         legend.adjustsFontForContentSizeCategory = true
         legend.numberOfLines = 0
         legend.textAlignment = .center

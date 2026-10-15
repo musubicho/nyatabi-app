@@ -102,7 +102,7 @@ final class NearbyCardContentView: ChatCardContentView<NearbyCardConfiguration> 
     private func text(_ value: String) -> UILabel {
         let label = UILabel()
         label.text = value
-        label.font = .preferredFont(forTextStyle: .body)
+        label.font = .appPreferredFont(forTextStyle: .body)
         label.numberOfLines = 0
         return label
     }
@@ -119,7 +119,7 @@ final class NearbyCardContentView: ChatCardContentView<NearbyCardConfiguration> 
         }
         let view = UILabel()
         view.attributedText = text
-        view.font = .preferredFont(forTextStyle: .footnote)
+        view.font = .appPreferredFont(forTextStyle: .footnote)
         view.textColor = .secondaryLabel
         view.numberOfLines = 0
         return view
@@ -205,7 +205,7 @@ final class NearbyPlaceRow: UIControl {
         if let detail, !detail.isEmpty {
             let label = UILabel()
             label.text = detail
-            label.font = .preferredFont(forTextStyle: .caption1)
+            label.font = .appPreferredFont(forTextStyle: .caption1)
             label.textColor = .secondaryLabel
             label.numberOfLines = 0
             texts.addArrangedSubview(label)

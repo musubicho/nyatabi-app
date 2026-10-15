@@ -20,7 +20,7 @@ extension ChatComposerView {
 
     func buildControls() {
         input.backgroundColor = .clear
-        input.font = .preferredFont(forTextStyle: .body)
+        input.font = .appPreferredFont(forTextStyle: .body)
         input.adjustsFontForContentSizeCategory = true
         input.textColor = .label
         input.autocorrectionType = .no

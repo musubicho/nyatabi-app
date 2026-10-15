@@ -3,10 +3,14 @@ import UIKit
 
 final class ChoiceChips: UIView {
     var onSelect: ((Int) -> Void)?
+    private let titles: [String]
     private let stack = UIStackView()
     private var buttons: [UIButton] = []
+    private var selected = 0
+    private var enabled = true
 
     init(titles: [String], identifier: String) {
+        self.titles = titles
         super.init(frame: .zero)
         stack.axis = .horizontal
         stack.spacing = Spacing.s
@@ -32,23 +36,36 @@ final class ChoiceChips: UIView {
             buttons.append(button)
             stack.addArrangedSubview(button)
         }
+        updateAxis()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: ChoiceChips, _) in
+            view.update(selected: view.selected, enabled: view.enabled)
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    private func updateAxis() {
+        let category = traitCollection.preferredContentSizeCategory
+        let vertical = category.isAccessibilityCategory || [.extraExtraLarge, .extraExtraExtraLarge].contains(category)
+        stack.axis = vertical ? .vertical : .horizontal
+        stack.alignment = vertical ? .leading : .center
+    }
+
     func update(selected: Int, enabled: Bool) {
+        self.selected = selected
+        self.enabled = enabled
+        updateAxis()
         for (index, button) in buttons.enumerated() {
             let chosen = index == selected
             button.isEnabled = enabled
             button.isSelected = chosen
             button.configuration?.baseForegroundColor = chosen ? .tintColor : .label
             button.configuration?.background.backgroundColor = chosen ? UIColor.tintColor.withAlphaComponent(0.1) : UIColor.label.withAlphaComponent(0.06)
-            button.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-                var attributes = attributes
-                attributes.font = UIFont.preferredFont(forTextStyle: .subheadline).withWeight(chosen ? .semibold : .regular)
-                return attributes
-            }
+            var attributes = AttributeContainer()
+            attributes.font = UIFont.appPreferredFont(forTextStyle: .subheadline, compatibleWith: traitCollection).withWeight(chosen ? .semibold : .regular)
+            button.configuration?.attributedTitle = AttributedString(titles[index], attributes: attributes)
+            button.invalidateIntrinsicContentSize()
             button.accessibilityTraits = chosen ? [.button, .selected] : .button
         }
     }
@@ -94,54 +111,16 @@ final class HostedViewCell: UICollectionViewListCell {
     }
 }
 
-final class TrackThumbnailView: UIView {
-    var segments: [TrackSegment] = [] {
-        didSet { setNeedsDisplay() }
-    }
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        backgroundColor = UIColor.kin.withAlphaComponent(0.08)
-        isAccessibilityElement = false
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
-
-    override func draw(_ rect: CGRect) {
-        let all = segments.flatMap(\.points)
-        guard let first = all.first else { return }
-        let scale = cos(first.latitude * .pi / 180)
-        let xs = all.map { $0.longitude * scale }, ys = all.map(\.latitude)
-        guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return }
-        let frame = bounds.insetBy(dx: Spacing.xl, dy: Spacing.l)
-        let fit = min(frame.width / max(maxX - minX, 0.001), frame.height / max(maxY - minY, 0.001))
-        let offset = CGPoint(x: frame.midX - (minX + maxX) / 2 * fit, y: frame.midY + (minY + maxY) / 2 * fit)
-        for segment in segments where segment.points.count > 1 {
-            let path = UIBezierPath()
-            for (index, point) in segment.points.enumerated() {
-                let at = CGPoint(x: offset.x + point.longitude * scale * fit, y: offset.y - point.latitude * fit)
-                if index == 0 { path.move(to: at) } else { path.addLine(to: at) }
-            }
-            path.lineWidth = segment.trip ? 3 : 2
-            path.lineCapStyle = .round
-            path.lineJoinStyle = .round
-            (segment.trip ? UIColor.tintColor : UIColor.kin).setStroke()
-            path.stroke()
-        }
-    }
-}
-
 final class LifetimeCardCell: UICollectionViewListCell {
-    let thumbnail = TrackThumbnailView()
+    let thumbnail = FootprintMapThumbnailView()
     let title = UILabel()
     let subtitle = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        title.font = UIFont.preferredFont(forTextStyle: .body).withWeight(.medium)
+        title.font = UIFont.appPreferredFont(forTextStyle: .body).withWeight(.medium)
         title.adjustsFontForContentSizeCategory = true
-        subtitle.font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
+        subtitle.font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
         subtitle.textColor = .secondaryLabel
         subtitle.numberOfLines = 0
         let labels = UIStackView(arrangedSubviews: [title, subtitle])

@@ -191,7 +191,7 @@ final class JourneySharePageController: UIViewController {
         content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: Spacing.m, bottom: 10, trailing: Spacing.m)
         content.textToSecondaryTextVerticalPadding = 2
         content.textProperties.font = .preferredFont(.subheadline, weight: .semibold)
-        content.secondaryTextProperties.font = .preferredFont(forTextStyle: .caption1)
+        content.secondaryTextProperties.font = .appPreferredFont(forTextStyle: .caption1)
         content.secondaryTextProperties.color = .secondaryLabel
         content.textProperties.numberOfLines = 0
         content.secondaryTextProperties.numberOfLines = 0
@@ -211,7 +211,7 @@ final class JourneySharePageController: UIViewController {
             cell.accessibilityIdentifier = "shared-journey-stop-\(id)"
         case .empty:
             content.text = String(localized: "No plans yet")
-            content.textProperties.font = .preferredFont(forTextStyle: .subheadline)
+            content.textProperties.font = .appPreferredFont(forTextStyle: .subheadline)
             content.textProperties.color = .secondaryLabel
         case .summary, .map, .day, .leg: break
         }

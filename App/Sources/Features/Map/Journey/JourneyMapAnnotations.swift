@@ -58,7 +58,7 @@ final class JourneyPinBubble: UIView {
         layer.shadowRadius = 1.5
         layer.shadowOffset = CGSize(width: 0, height: 1)
         label.textAlignment = .center
-        label.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .monospacedDigitSystemFont(ofSize: 13, weight: .bold), maximumPointSize: 17)
+        label.font = UIFontMetrics(forTextStyle: .footnote).appScaledFont(for: .monospacedDigitSystemFont(ofSize: 13, weight: .bold), maximumPointSize: 17)
         icon.contentMode = .scaleAspectFit
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
         badge.font = .monospacedDigitSystemFont(ofSize: 11, weight: .bold)
@@ -126,7 +126,7 @@ final class JourneyPinView: MKAnnotationView {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
         canShowCallout = false
         collisionMode = .circle
-        titleLabel.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 15)
+        titleLabel.font = UIFontMetrics(forTextStyle: .caption2).appScaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 15)
         titleLabel.textColor = .label
         titleLabel.textAlignment = .center
         titleLabel.layer.shadowColor = UIColor.systemBackground.resolvedColor(with: traitCollection).cgColor
@@ -198,7 +198,7 @@ final class JourneyLegChipView: MKAnnotationView {
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: Spacing.s, bottom: 5, trailing: Spacing.s)
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            attributes.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 15)
+            attributes.font = UIFontMetrics(forTextStyle: .caption2).appScaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 15)
             return attributes
         }
         button.configuration = configuration

@@ -8,9 +8,11 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.maximumContentSizeCategory = AppTypography.maximumCategory
         view.backgroundColor = .pageBackground
         let host = UIHostingController(rootView: ShareView(model: model, onCancel: { [weak self] in self?.cancel() }, onSubmit: { [weak self] in self?.submit() },
-                                                           onUndo: { [weak self] in self?.undo() }, onDone: { [weak self] in self?.finish() }))
+                                                           onUndo: { [weak self] in self?.undo() }, onDone: { [weak self] in self?.finish() })
+            .dynamicTypeSize(...AppTypography.maximumSize))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]

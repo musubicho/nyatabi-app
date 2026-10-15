@@ -142,7 +142,7 @@ final class ComposerAttachmentChip: UIVisualEffectView {
         configuration.showsActivityIndicator = if case .resolving = attachment.content { true } else { false }
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            attributes.font = UIFont.preferredFont(forTextStyle: .footnote)
+            attributes.font = UIFont.appPreferredFont(forTextStyle: .footnote)
             return attributes
         }
         open.configuration = configuration

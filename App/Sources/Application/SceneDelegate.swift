@@ -5,6 +5,7 @@ import LedgerSync
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var connection: Task<Void, Never>?
+    private var typography: AppTypographyScene?
     private let privacyCover = LedgerPrivacyCover()
 
     static func showRestoreProgress() {
@@ -14,7 +15,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             loading.view.backgroundColor = .pageBackground
             let label = UILabel()
             label.text = String(localized: "Restoring your data…")
-            label.font = .preferredFont(forTextStyle: .body)
+            label.font = .appPreferredFont(forTextStyle: .body)
             label.adjustsFontForContentSizeCategory = true
             label.numberOfLines = 0
             label.textAlignment = .center
@@ -47,7 +48,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
+        typography = AppTypographyScene(windowScene)
         let window = UIWindow(windowScene: windowScene)
+        window.maximumContentSizeCategory = AppTypography.maximumCategory
         window.backgroundColor = .pageBackground
         let loading = UIViewController()
         loading.view.backgroundColor = .pageBackground
@@ -193,7 +196,7 @@ final class NavigationController: UINavigationController {
     }
 
     private static func rounded(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
-        let size = UIFont.preferredFont(forTextStyle: style).pointSize
+        let size = UIFont.appPreferredFont(forTextStyle: style).pointSize
         let font = UIFont.systemFont(ofSize: size, weight: weight)
         return UIFont(descriptor: font.fontDescriptor.withDesign(.rounded) ?? font.fontDescriptor, size: size)
     }

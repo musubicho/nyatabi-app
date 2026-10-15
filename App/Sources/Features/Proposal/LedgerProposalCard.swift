@@ -48,7 +48,7 @@ final class LedgerProposalCardContentView: ChatCardContentView<LedgerProposalCar
         caption.font = .preferredFont(.caption1, weight: .semibold)
         caption.adjustsFontForContentSizeCategory = true
         caption.textColor = .kin
-        name.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: Self.rounded(.title3, weight: .bold))
+        name.font = UIFontMetrics(forTextStyle: .title3).appScaledFont(for: Self.rounded(.title3, weight: .bold))
         let text = UIStackView(arrangedSubviews: [caption, name, meta])
         text.axis = .vertical
         text.spacing = Spacing.xs
@@ -75,7 +75,7 @@ final class LedgerProposalCardContentView: ChatCardContentView<LedgerProposalCar
         let clock = UIImageView(image: MusubiIcon.glyph(for: "clock", side: 15))
         clock.tintColor = .secondaryLabel
         clock.setContentHuggingPriority(.required, for: .horizontal)
-        zone.font = .preferredFont(forTextStyle: .subheadline)
+        zone.font = .appPreferredFont(forTextStyle: .subheadline)
         zone.adjustsFontForContentSizeCategory = true
         zone.textColor = .secondaryLabel
         zone.numberOfLines = 0
@@ -172,19 +172,19 @@ final class LedgerProposalCardContentView: ChatCardContentView<LedgerProposalCar
         case .dismissed:
             let label = UILabel()
             label.text = String(localized: "Replaced by a newer card")
-            label.font = .preferredFont(forTextStyle: .footnote)
+            label.font = .appPreferredFont(forTextStyle: .footnote)
             label.textColor = .secondaryLabel
             label.numberOfLines = 0
             compact = label
         case .pending, .drafting:
             compact = ChatCardParts.warning(ProposalError.malformed.localizedDescription)
-            (compact as? UILabel)?.font = .preferredFont(forTextStyle: .footnote)
+            (compact as? UILabel)?.font = .appPreferredFont(forTextStyle: .footnote)
         }
         compactSlot.addArrangedSubview(compact)
     }
 
     private static func rounded(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
-        let base = UIFont.systemFont(ofSize: UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize, weight: weight)
+        let base = UIFont.systemFont(ofSize: AppTypography.baseFont(style).pointSize, weight: weight)
         return base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 0) } ?? base
     }
 

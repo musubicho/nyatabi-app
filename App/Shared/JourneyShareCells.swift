@@ -65,7 +65,7 @@ final class JourneyShareSummaryCell: UICollectionViewCell {
         title.font = JourneyShareStyle.rounded(.title3, weight: .bold)
         title.adjustsFontForContentSizeCategory = true
         title.numberOfLines = 0
-        subtitle.font = .preferredFont(forTextStyle: .footnote)
+        subtitle.font = .appPreferredFont(forTextStyle: .footnote)
         subtitle.adjustsFontForContentSizeCategory = true
         subtitle.textColor = .secondaryLabel
         subtitle.numberOfLines = 0
@@ -106,9 +106,9 @@ final class JourneyShareDayHeaderCell: UICollectionViewListCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        title.font = .preferredFont(forTextStyle: .headline)
+        title.font = .appPreferredFont(forTextStyle: .headline)
         title.adjustsFontForContentSizeCategory = true
-        count.font = .preferredFont(forTextStyle: .footnote)
+        count.font = .appPreferredFont(forTextStyle: .footnote)
         count.adjustsFontForContentSizeCategory = true
         count.textColor = .secondaryLabel
         count.setContentHuggingPriority(.required, for: .horizontal)
@@ -187,7 +187,7 @@ final class JourneyShareLegCell: UICollectionViewListCell {
     // List cells self-size to at least 44pt, which would make the connector as tall as a stop.
     override func preferredLayoutAttributesFitting(_ layoutAttributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
         let attributes = super.preferredLayoutAttributesFitting(layoutAttributes)
-        attributes.size.height = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: 28)
+        attributes.size.height = UIFontMetrics(forTextStyle: .caption1).appScaledValue(for: 28)
         return attributes
     }
 
@@ -195,7 +195,7 @@ final class JourneyShareLegCell: UICollectionViewListCell {
         var configuration = UIListContentConfiguration.cell()
         configuration.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: Spacing.m, bottom: 6, trailing: 10)
         configuration.text = text ?? " "
-        configuration.textProperties.font = .preferredFont(forTextStyle: .caption1)
+        configuration.textProperties.font = .appPreferredFont(forTextStyle: .caption1)
         configuration.textProperties.color = .secondaryLabel
         configuration.image = symbol.flatMap(MusubiIcon.uiImage)
         configuration.imageProperties.maximumSize = CGSize(width: 16, height: 16)

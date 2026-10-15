@@ -330,7 +330,7 @@ final class StreamingLabel: UILabel {
 @MainActor @Observable
 private final class StreamingTextModel {
     var text = ""
-    var font: UIFont = .preferredFont(forTextStyle: .body)
+    var font: UIFont = .appPreferredFont(forTextStyle: .body)
     var color: UIColor = .label
     var lines: Int?
     var alignment: NSTextAlignment = .natural
@@ -363,7 +363,7 @@ final class IconTileView: UIView {
         layer.cornerCurve = .continuous
         image.contentMode = .scaleAspectFit
         image.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .default).applying(UIImage.SymbolConfiguration(weight: .semibold))
-        number.font = .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .bold)
+        number.font = .monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .bold)
         number.textAlignment = .center
         for view in [image, number] {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -470,7 +470,7 @@ enum ChatCardParts {
         let label = UILabel()
         label.attributedText = NSAttributedString(attachment: NSTextAttachment(image: (UIImage(systemName: "exclamationmark.triangle") ?? UIImage()).withTintColor(.systemOrange)))
             + NSAttributedString(string: " " + text)
-        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.font = .appPreferredFont(forTextStyle: .subheadline)
         label.textColor = .systemOrange
         label.numberOfLines = 0
         return label
@@ -497,7 +497,7 @@ enum ChatCardParts {
         let label = UILabel()
         let check = NSTextAttachment(image: (UIImage(systemName: "checkmark.circle.fill") ?? UIImage()).withTintColor(.matcha))
         label.attributedText = NSAttributedString(attachment: check) + NSAttributedString(string: " " + text)
-        label.font = .preferredFont(forTextStyle: .body)
+        label.font = .appPreferredFont(forTextStyle: .body)
         label.textColor = .matcha
         label.numberOfLines = 0
         let spacer = UIView()
@@ -511,7 +511,7 @@ enum ChatCardParts {
     static func note(_ text: String) -> UILabel {
         let label = UILabel()
         label.text = text
-        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.font = .appPreferredFont(forTextStyle: .subheadline)
         label.textColor = .secondaryLabel
         return label
     }

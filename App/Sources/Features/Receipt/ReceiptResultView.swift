@@ -81,7 +81,7 @@ final class ReceiptResultView: UIView {
         stack.axis = .vertical
         stack.spacing = Spacing.l
         hint.text = String(localized: "You can go back; the result appears once it's read")
-        hint.font = .preferredFont(forTextStyle: .footnote)
+        hint.font = .appPreferredFont(forTextStyle: .footnote)
         hint.textColor = .secondaryLabel
         hint.textAlignment = .center
         hint.numberOfLines = 0

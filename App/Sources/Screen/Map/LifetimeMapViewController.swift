@@ -232,7 +232,7 @@ final class LifetimeMapViewController: UIViewController, MKMapViewDelegate, UICo
         number.minimumScaleFactor = 0.6
         let caption = UILabel()
         caption.text = label
-        caption.font = .preferredFont(forTextStyle: .footnote)
+        caption.font = .appPreferredFont(forTextStyle: .footnote)
         caption.textColor = .secondaryLabel
         let stack = UIStackView(arrangedSubviews: [number, caption])
         stack.axis = .vertical
@@ -255,7 +255,7 @@ final class LifetimeMapViewController: UIViewController, MKMapViewDelegate, UICo
         swatch.heightAnchor.constraint(equalToConstant: 3).isActive = true
         let label = UILabel()
         label.text = title
-        label.font = .preferredFont(forTextStyle: .caption1)
+        label.font = .appPreferredFont(forTextStyle: .caption1)
         label.textColor = .secondaryLabel
         let row = UIStackView(arrangedSubviews: [swatch, label])
         row.spacing = Spacing.xs + 2

@@ -134,7 +134,7 @@ final class BookingCardContentView: ChatCardContentView<BookingCardConfiguration
         case .accepted:
             let row = ChatCardParts.done(accepted, trailing: ChatCardParts.button(String(localized: "Open"), identifier: "booking-open") { [weak self] in self?.current.onOpen() })
             if let label = (row as? UIStackView)?.arrangedSubviews.first as? UILabel {
-                label.font = .preferredFont(forTextStyle: .subheadline)
+                label.font = .appPreferredFont(forTextStyle: .subheadline)
                 label.accessibilityIdentifier = "booking-accepted"
             }
             return row
@@ -191,7 +191,7 @@ final class BookingPaymentRowView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         BookingRowLayout.install(tile: tile, title: title, detail: detail, in: self)
-        title.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .medium))
+        title.font = UIFontMetrics(forTextStyle: .body).appScaledFont(for: .monospacedDigitSystemFont(ofSize: AppTypography.baseFont(.body).pointSize, weight: .medium))
         isAccessibilityElement = true
         accessibilityIdentifier = "booking-payment"
     }

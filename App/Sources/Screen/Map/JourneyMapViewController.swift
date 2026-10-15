@@ -458,12 +458,12 @@ extension JourneyMapViewController {
         configuration.contentInsets = NSDirectionalEdgeInsets(top: Spacing.s, leading: 14, bottom: Spacing.s, trailing: 14)
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            attributes.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 22)
+            attributes.font = UIFontMetrics(forTextStyle: .subheadline).appScaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 22)
             return attributes
         }
         configuration.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            attributes.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11), maximumPointSize: 17)
+            attributes.font = UIFontMetrics(forTextStyle: .caption2).appScaledFont(for: .systemFont(ofSize: 11), maximumPointSize: 17)
             attributes.foregroundColor = selected ? UIColor.white.withAlphaComponent(0.85) : .secondaryLabel
             return attributes
         }

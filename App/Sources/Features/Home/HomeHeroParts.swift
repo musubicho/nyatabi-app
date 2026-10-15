@@ -75,9 +75,9 @@ final class HeroProgressGrid: UIView {
             (String(localized: "Daily Plans"), String(localized: "\(progress.scheduledDays) / \(progress.totalDays) days"), .label),
         ]
         for (index, entry) in entries.enumerated() {
-            captions[index].font = .preferredFont(forTextStyle: .caption1)
+            captions[index].font = .appPreferredFont(forTextStyle: .caption1)
             captions[index].text = entry.0
-            values[index].font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
+            values[index].font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
             values[index].text = entry.1
             values[index].textColor = entry.2
             boxes[index].accessibilityLabel = "\(entry.0), \(entry.1)"
@@ -199,8 +199,8 @@ final class HeroUpNextRow: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func set(_ plan: Plan) {
-        when.font = .preferredFont(forTextStyle: .caption1)
-        title.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .semibold)
+        when.font = .appPreferredFont(forTextStyle: .caption1)
+        title.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .body).pointSize, weight: .semibold)
         when.text = String(localized: "Up next · \(plan.startTime ?? "")")
         title.text = plan.title
         tile.image = MusubiIcon.uiImage(for: PlanStyle.symbol(for: plan.kind))
@@ -255,14 +255,14 @@ final class HeroStatsRow: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func set(today: String, count: Int, balance: String, amount: String, tint: UIColor) {
-        todayTitle.font = .preferredFont(forTextStyle: .caption1)
+        todayTitle.font = .appPreferredFont(forTextStyle: .caption1)
         todayTitle.text = String(localized: "Today")
         todayValue.font = HomeHeroView.rounded(.title3, .semibold, digits: true)
         todayValue.text = today
-        todayDetail.font = .preferredFont(forTextStyle: .caption1)
+        todayDetail.font = .appPreferredFont(forTextStyle: .caption1)
         todayDetail.text = count > 0 ? String(localized: "\(count) expenses") : nil
         todayDetail.isHidden = count == 0
-        balanceTitle.font = .preferredFont(forTextStyle: .caption1)
+        balanceTitle.font = .appPreferredFont(forTextStyle: .caption1)
         balanceTitle.text = balance
         balanceValue.font = HomeHeroView.rounded(.title3, .semibold, digits: true)
         balanceValue.text = amount

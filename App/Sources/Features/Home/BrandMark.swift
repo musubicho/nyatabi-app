@@ -60,7 +60,7 @@ private final class SampleChip: UIView {
         super.init(frame: .zero)
         let label = UILabel()
         label.text = String(localized: "Sample")
-        label.font = .preferredFont(forTextStyle: .caption2).withWeight(.semibold)
+        label.font = .appPreferredFont(forTextStyle: .caption2).withWeight(.semibold)
         label.textColor = UIColor(Color.matcha)
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)

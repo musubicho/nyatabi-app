@@ -258,7 +258,7 @@ final class ExpenseFilterBar: UIView {
         config.title = title
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
             var attributes = $0
-            attributes.font = UIFont.preferredFont(forTextStyle: .subheadline)
+            attributes.font = UIFont.appPreferredFont(forTextStyle: .subheadline)
             return attributes
         }
         if !active { config.baseForegroundColor = .label; config.baseBackgroundColor = .cardBackground }

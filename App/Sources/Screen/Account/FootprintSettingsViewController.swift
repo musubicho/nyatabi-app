@@ -166,7 +166,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     }
 
     private func configure(_ cell: LifetimeCardCell) {
-        cell.thumbnail.segments = summary.segments
+        cell.thumbnail.update(segments: summary.segments, cities: summary.cities.map(\.center))
         cell.title.text = String(localized: "Lifetime Footprint")
         cell.subtitle.text = summary.cities.isEmpty && summary.meters == 0 ? String(localized: "Nothing recorded yet") : FootprintFormat.totals(summary)
         cell.accessibilityLabel = cell.title.text

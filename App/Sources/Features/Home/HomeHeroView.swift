@@ -207,7 +207,7 @@ final class HomeHeroView: UIView, UIContentView {
         todayRows.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for item in row.todayItems {
             let merchant = UILabel()
-            merchant.font = .preferredFont(forTextStyle: .subheadline)
+            merchant.font = .appPreferredFont(forTextStyle: .subheadline)
             merchant.text = item.merchant
             merchant.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             let amount = UILabel()
@@ -232,20 +232,20 @@ final class HomeHeroView: UIView, UIContentView {
 
     private func applyFonts() {
         caption.font = Self.mincho(13)
-        daysLeft.font = .preferredFont(forTextStyle: .caption2)
+        daysLeft.font = .appPreferredFont(forTextStyle: .caption2)
         daysLeft.textColor = .secondaryLabel
-        name.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .title2).pointSize, weight: .bold)
-        meta.font = .preferredFont(forTextStyle: .footnote)
-        monthTitle.font = .preferredFont(forTextStyle: .caption1)
+        name.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .title2).pointSize, weight: .bold)
+        meta.font = .appPreferredFont(forTextStyle: .footnote)
+        monthTitle.font = .appPreferredFont(forTextStyle: .caption1)
         monthAmount.font = Self.rounded(.largeTitle, .semibold, digits: true)
-        oweTitle.font = .preferredFont(forTextStyle: .caption1)
+        oweTitle.font = .appPreferredFont(forTextStyle: .caption1)
         oweAmount.font = Self.rounded(.title3, .semibold, digits: true)
-        legend.font = .preferredFont(forTextStyle: .footnote)
-        hint.font = .preferredFont(forTextStyle: .footnote)
-        todayTitle.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
-        balanceCaption.font = .preferredFont(forTextStyle: .caption1)
+        legend.font = .appPreferredFont(forTextStyle: .footnote)
+        hint.font = .appPreferredFont(forTextStyle: .footnote)
+        todayTitle.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
+        balanceCaption.font = .appPreferredFont(forTextStyle: .caption1)
         balanceValue.font = Self.rounded(.largeTitle, .semibold, digits: true)
-        openItems.font = .preferredFont(forTextStyle: .footnote)
+        openItems.font = .appPreferredFont(forTextStyle: .footnote)
         meta.textColor = .secondaryLabel
     }
 
@@ -298,7 +298,7 @@ final class HomeHeroView: UIView, UIContentView {
     }
 
     static func rounded(_ style: UIFont.TextStyle, _ weight: UIFont.Weight, digits: Bool) -> UIFont {
-        let size = UIFont.preferredFont(forTextStyle: style).pointSize
+        let size = UIFont.appPreferredFont(forTextStyle: style).pointSize
         var descriptor = UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor.withDesign(.rounded) ?? UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor
         if digits {
             descriptor = descriptor.addingAttributes([.featureSettings: [[
@@ -327,7 +327,7 @@ final class HomeHeroView: UIView, UIContentView {
         if kind == .glass { config.baseForegroundColor = .label }
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            let size = UIFont.preferredFont(forTextStyle: .subheadline).pointSize
+            let size = UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize
             attributes.font = .systemFont(ofSize: size, weight: .semibold)
             return attributes
         }

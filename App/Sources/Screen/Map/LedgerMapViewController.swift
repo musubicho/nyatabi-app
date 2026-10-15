@@ -99,7 +99,7 @@ final class LedgerMapViewController: UIViewController {
         label.numberOfLines = 0
         label.textAlignment = .center
         label.textColor = .secondaryLabel
-        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.font = .appPreferredFont(forTextStyle: .subheadline)
         let stack = UIStackView(arrangedSubviews: [image, label])
         stack.axis = .vertical
         stack.alignment = .center

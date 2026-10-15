@@ -149,7 +149,7 @@ final class ReceiptExpenseCardView: ReceiptCardView {
         merchant.font = .preferredFont(.body, weight: .medium)
         merchant.numberOfLines = 2
         merchant.accessibilityIdentifier = "receipt-merchant"
-        subtitle.font = .preferredFont(forTextStyle: .footnote)
+        subtitle.font = .appPreferredFont(forTextStyle: .footnote)
         subtitle.textColor = .secondaryLabel
         subtitle.numberOfLines = 2
         let text = UIStackView(arrangedSubviews: [merchant, subtitle])
@@ -162,7 +162,7 @@ final class ReceiptExpenseCardView: ReceiptCardView {
         amount.font = Self.rounded(.largeTitle, weight: .semibold)
         amount.adjustsFontSizeToFitWidth = true
         amount.accessibilityIdentifier = "receipt-amount"
-        settled.font = .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
+        settled.font = .monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
         settled.textColor = .secondaryLabel
         let amounts = UIStackView(arrangedSubviews: [amount, settled])
         amounts.axis = .vertical
@@ -221,12 +221,12 @@ final class ReceiptExpenseCardView: ReceiptCardView {
     private static func item(_ name: String, _ value: String) -> UIView {
         let title = UILabel()
         title.text = name
-        title.font = .preferredFont(forTextStyle: .subheadline)
+        title.font = .appPreferredFont(forTextStyle: .subheadline)
         title.textColor = .secondaryLabel
         title.numberOfLines = 2
         let amount = UILabel()
         amount.text = value
-        amount.font = .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .regular)
+        amount.font = .monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .regular)
         amount.textColor = .secondaryLabel
         amount.setContentCompressionResistancePriority(.required, for: .horizontal)
         let row = UIStackView(arrangedSubviews: [title, receiptSpacer(), amount])
@@ -236,10 +236,10 @@ final class ReceiptExpenseCardView: ReceiptCardView {
     }
 
     static func rounded(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
-        let size = UIFont.preferredFont(forTextStyle: style).pointSize
+        let size = AppTypography.baseFont(style).pointSize
         var font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
         if let descriptor = font.fontDescriptor.withDesign(.rounded) { font = UIFont(descriptor: descriptor, size: size) }
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
+        return UIFontMetrics(forTextStyle: style).appScaledFont(for: font)
     }
 }
 
@@ -286,7 +286,7 @@ final class ReceiptNoticeCardView: ReceiptCardView {
         title.textAlignment = .center
         title.numberOfLines = 0
         title.accessibilityIdentifier = "receipt-notice"
-        detail.font = .preferredFont(forTextStyle: .subheadline)
+        detail.font = .appPreferredFont(forTextStyle: .subheadline)
         detail.textColor = .secondaryLabel
         detail.textAlignment = .center
         detail.numberOfLines = 4
@@ -342,11 +342,11 @@ final class ReceiptFieldRow: UIStackView {
         spacing = Spacing.m
         alignment = .center
         title.text = text
-        title.font = .preferredFont(forTextStyle: .subheadline)
+        title.font = .appPreferredFont(forTextStyle: .subheadline)
         title.textColor = .secondaryLabel
         title.setContentCompressionResistancePriority(.required, for: .horizontal)
         title.setContentHuggingPriority(.required, for: .horizontal)
-        value.font = .preferredFont(forTextStyle: .subheadline)
+        value.font = .appPreferredFont(forTextStyle: .subheadline)
         value.textAlignment = .right
         menu.showsMenuAsPrimaryAction = true
         menu.configuration?.contentInsets = .zero
@@ -361,7 +361,7 @@ final class ReceiptFieldRow: UIStackView {
         spinner.startAnimating()
         let looking = UILabel()
         looking.text = String(localized: "Looking up…")
-        looking.font = .preferredFont(forTextStyle: .subheadline)
+        looking.font = .appPreferredFont(forTextStyle: .subheadline)
         looking.textColor = .secondaryLabel
         searching.addArrangedSubview(spinner)
         searching.addArrangedSubview(looking)
@@ -405,11 +405,11 @@ final class ReceiptFieldRow: UIStackView {
 
     private func showMenu(_ text: String, count: Int?, primary: Bool, menu items: UIMenu) {
         var label = AttributedString(text)
-        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.font = .appPreferredFont(forTextStyle: .subheadline)
         label.foregroundColor = primary ? .label : .secondaryLabel
         if let count {
             var suffix = AttributedString(" " + String(localized: "· \(count) options"))
-            suffix.font = .preferredFont(forTextStyle: .subheadline)
+            suffix.font = .appPreferredFont(forTextStyle: .subheadline)
             suffix.foregroundColor = .secondaryLabel
             label += suffix
         }
@@ -436,7 +436,7 @@ final class ReceiptFixRow: UIStackView {
         spacing = Spacing.m
         let label = UILabel()
         label.text = String(localized: "Something off?")
-        label.font = .preferredFont(forTextStyle: .footnote)
+        label.font = .appPreferredFont(forTextStyle: .footnote)
         label.textColor = .secondaryLabel
         label.numberOfLines = 2
         edit.addAction(UIAction { [weak self] _ in self?.onEdit?() }, for: .primaryActionTriggered)
@@ -469,7 +469,7 @@ final class ReceiptFixRow: UIStackView {
         configuration.baseForegroundColor = .label
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
-            attributes.font = .systemFont(ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
+            attributes.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
             return attributes
         }
         let button = UIButton(configuration: configuration)

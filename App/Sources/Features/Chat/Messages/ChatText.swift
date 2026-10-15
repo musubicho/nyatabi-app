@@ -155,6 +155,6 @@ enum ChatText {
     }
 
     private static func font(_ style: UIFont.TextStyle, _ traits: UITraitCollection) -> UIFont {
-        UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
+        UIFont.appPreferredFont(forTextStyle: style, compatibleWith: traits)
     }
 }

@@ -50,7 +50,7 @@ final class SettingsTextFieldCell: UICollectionViewListCell, UITextFieldDelegate
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        field.font = .preferredFont(forTextStyle: .body)
+        field.font = .appPreferredFont(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true
         field.returnKeyType = .done
         field.delegate = self
@@ -87,13 +87,13 @@ final class SettingsRateCell: UICollectionViewListCell, UITextFieldDelegate {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        prefix.font = .preferredFont(forTextStyle: .body)
-        suffix.font = .preferredFont(forTextStyle: .body)
+        prefix.font = .appPreferredFont(forTextStyle: .body)
+        suffix.font = .appPreferredFont(forTextStyle: .body)
         suffix.textColor = .secondaryLabel
-        source.font = .preferredFont(forTextStyle: .caption1)
+        source.font = .appPreferredFont(forTextStyle: .caption1)
         source.numberOfLines = 0
         for label in [prefix, suffix, source] { label.adjustsFontForContentSizeCategory = true }
-        field.font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .regular)
+        field.font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .body).pointSize, weight: .regular)
         field.placeholder = String(localized: "Not set")
         field.keyboardType = .decimalPad
         field.textAlignment = .right
@@ -194,7 +194,7 @@ final class SettingsControlCell: UICollectionViewListCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        title.font = .preferredFont(forTextStyle: .body)
+        title.font = .appPreferredFont(forTextStyle: .body)
         title.adjustsFontForContentSizeCategory = true
         title.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(title)

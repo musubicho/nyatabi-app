@@ -11,10 +11,13 @@ final class ClipAppDelegate: UIResponder, UIApplicationDelegate {
 final class ClipSceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var flow: ClipFlow?
+    private var typography: AppTypographyScene?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
+        typography = AppTypographyScene(windowScene)
         let window = UIWindow(windowScene: windowScene)
+        window.maximumContentSizeCategory = AppTypography.maximumCategory
         window.backgroundColor = .pageBackground
         let navigation = UINavigationController()
         navigation.navigationBar.prefersLargeTitles = true

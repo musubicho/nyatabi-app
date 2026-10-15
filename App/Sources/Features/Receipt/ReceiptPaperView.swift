@@ -100,7 +100,7 @@ final class ReceiptPaperView: UIView {
         title.font = .preferredFont(.subheadline, weight: .semibold)
         let detail = UILabel()
         detail.text = String(localized: "Receipt photos don't sync; the expense and split already have.")
-        detail.font = .preferredFont(forTextStyle: .caption1)
+        detail.font = .appPreferredFont(forTextStyle: .caption1)
         detail.textColor = .secondaryLabel
         for label in [title, detail] {
             label.numberOfLines = 0

@@ -17,6 +17,7 @@ final class PlaceChooserViewController: UIViewController {
     private let onCancel: () -> Void
     private let onFinish: (([Candidate]) -> Void)?
     private let attachedPlaces: [Candidate]
+    private let requiresConfirmation: Bool
     private let model = PlaceChooserModel()
     private let mapView = MKMapView()
     private let pin = UIImageView(image: MusubiIcon.uiImage(for: "mappin"))
@@ -27,7 +28,10 @@ final class PlaceChooserViewController: UIViewController {
     private lazy var panel = PlaceChooserPanelController(
         model: model,
         onNearby: { [weak self] in self?.chooseNearby($0) },
-        onUse: { [weak self] in self?.usePin() },
+        onUse: { [weak self] in
+            guard let self else { return }
+            if requiresConfirmation { confirmPin() } else { usePin() }
+        },
         onRemove: { [weak self] in self?.removeSelection($0) },
         onDone: { [weak self] in self?.done() })
     private var searchField: UISearchTextField { panel.searchField }
@@ -46,7 +50,7 @@ final class PlaceChooserViewController: UIViewController {
     init(query: String, coordinate: CLLocationCoordinate2D?, region: MKCoordinateRegion?, ledgerId: EntityID? = nil,
          startRegion: (() async -> MKCoordinateRegion?)?, search: @escaping (PlaceHint) async -> [Candidate],
          onSelect: @escaping (Candidate) -> Void, onCancel: @escaping () -> Void,
-         selectionLimit: Int? = nil, attachedPlaces: [Candidate] = [], onFinish: (([Candidate]) -> Void)? = nil) {
+         selectionLimit: Int? = nil, attachedPlaces: [Candidate] = [], onFinish: (([Candidate]) -> Void)? = nil, requiresConfirmation: Bool = false) {
         initialQuery = query
         initialCoordinate = coordinate
         initialRegion = region
@@ -57,6 +61,7 @@ final class PlaceChooserViewController: UIViewController {
         self.onCancel = onCancel
         self.onFinish = onFinish
         self.attachedPlaces = attachedPlaces
+        self.requiresConfirmation = requiresConfirmation
         model.selectionLimit = onFinish == nil ? nil : selectionLimit ?? 1
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
@@ -68,6 +73,7 @@ final class PlaceChooserViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .pageBackground
+        if requiresConfirmation { setUpConfirmation() }
         if onFinish != nil { mapView.selectableMapFeatures = [.pointsOfInterest] }
         mapView.delegate = self
         // MapKit registers the map for the status bar scroll edge effect and offers no switch to turn it off.
@@ -313,7 +319,34 @@ final class PlaceChooserViewController: UIViewController {
         pick(Candidate(name: name, address: model.address, latitude: center.latitude, longitude: center.longitude))
     }
 
+    private func setUpConfirmation() {
+        title = String(localized: "Change Location")
+        closeButton.isHidden = true
+        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in
+            self?.finish { [weak self] in self?.onCancel() }
+        })
+        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "checkmark"), primaryAction: UIAction { [weak self] _ in self?.confirmPin() })
+        navigationItem.rightBarButtonItem?.style = .done
+        navigationItem.rightBarButtonItem?.accessibilityLabel = String(localized: "Done")
+        navigationItem.rightBarButtonItem?.accessibilityIdentifier = "place-confirm"
+    }
+
+    private func confirmPin() {
+        let center = mapView.centerCoordinate
+        let name = model.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidate = Candidate(name: name.isEmpty ? String(localized: "Pinned spot") : name, address: model.address, latitude: center.latitude, longitude: center.longitude)
+        finish { [weak self] in self?.onSelect(candidate) }
+    }
+
     private func pick(_ place: Candidate) {
+        if requiresConfirmation {
+            searchField.text = ""
+            searchField.resignFirstResponder()
+            enterPinMode()
+            lookupTask?.cancel()
+            chooseNearby(place)
+            return
+        }
         guard model.multi else { return finish { [weak self] in self?.onSelect(place) } }
         if let index = model.selected.firstIndex(where: { $0.representsSamePlace(as: place) }) { return removeSelection(index) }
         addSelection(place)

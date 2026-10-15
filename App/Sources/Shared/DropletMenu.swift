@@ -96,7 +96,7 @@ final class DropletMenu: UIView, UIGestureRecognizerDelegate {
         closeButton.addAction(UIAction { [weak self] _ in self?.reopenedByPress = false }, for: [.touchUpOutside, .touchCancel])
         base.contentView.addSubview(closeButton)
 
-        let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 17, weight: .medium))
+        let font = UIFontMetrics(forTextStyle: .body).appScaledFont(for: .systemFont(ofSize: 17, weight: .medium))
         for (index, action) in actions.enumerated() {
             let step = CGFloat(index) * (side + tuning.gap)
             let y = anchor == .bottom ? origin.minY - tuning.gap - side - step : origin.maxY + tuning.gap + step

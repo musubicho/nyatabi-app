@@ -39,7 +39,7 @@ final class RepaymentCardContentView: ChatCardContentView<RepaymentCardConfigura
         accepting.alignment = .center
         accepting.isAccessibilityElement = true
         accepting.accessibilityLabel = preparing.text
-        amount.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .title3).pointSize, weight: .bold))
+        amount.font = UIFontMetrics(forTextStyle: .title3).appScaledFont(for: .monospacedDigitSystemFont(ofSize: AppTypography.baseFont(.title3).pointSize, weight: .bold))
         amount.setContentHuggingPriority(.required, for: .horizontal)
         amount.setContentCompressionResistancePriority(.required, for: .horizontal)
         amountRow.addArrangedSubview(parties)

@@ -212,6 +212,7 @@ targets:
       - App/Share/Sources
       - App/Share/Shared
       - App/Share/Resources
+      - App/Shared/AppTypography.swift
       - App/Resources/MusubiIcons.xcassets
     info:
       path: App/Share/Info.plist
@@ -249,6 +250,7 @@ targets:
       - App/Widget/Sources
       - App/Widget/Shared
       - App/Widget/Resources
+      - App/Shared/AppTypography.swift
       - App/Resources/Colors.xcassets
       - App/Resources/MusubiIcons.xcassets
       - App/Sources/Shared/MusubiIcon.swift
