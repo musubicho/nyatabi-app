@@ -40,6 +40,7 @@ final class GroupAgentCardView: UIView, UIContentView {
         name.font = .preferredFont(forTextStyle: .caption1)
         invocation.font = .preferredFont(forTextStyle: .caption2)
         invocation.numberOfLines = 0
+        invocation.accessibilityIdentifier = "group-agent-invocation"
         let footRow = UIStackView(arrangedSubviews: [invocation])
         footRow.isLayoutMarginsRelativeArrangement = true
         footRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 0)

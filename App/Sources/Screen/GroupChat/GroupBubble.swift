@@ -54,6 +54,7 @@ struct GroupBubble: View {
             .background(row.mine ? Color.accentColor : Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .opacity(row.status == .sent ? 1 : 0.7)
             .textSelection(.disabled)
+            .accessibilityIdentifier(row.isAgent ? "group-agent-bubble" : "group-bubble")
     }
 
     private func locationCard(_ location: GroupLocation) -> some View {
@@ -111,6 +112,7 @@ struct GroupBubble: View {
         case .sent:
             if let invocation = row.invocation, invocation.endsRun {
                 Text(invocation.footnote).font(.caption2).foregroundStyle(.secondary).padding(.leading, 6)
+                    .accessibilityIdentifier("group-agent-invocation")
             }
             if row.edited { Text("Edited").font(.caption2).foregroundStyle(.secondary) }
         }

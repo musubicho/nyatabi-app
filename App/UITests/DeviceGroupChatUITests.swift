@@ -1,102 +1,6 @@
 import XCTest
 
-final class DeviceGroupChatUITests: XCTestCase {
-    private let env = ProcessInfo.processInfo.environment
-    private var tag: String { env["E2E_TAG"] ?? "G" }
-    private let trip = "大阪 · 在路上"
-    private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
-    override func setUp() { continueAfterFailure = false }
-
-    private func launch(fresh: Bool = false, arguments: [String] = []) throws -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-onboarded", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-developer.enabled", "YES",
-                               "-relayBaseURL", try XCTUnwrap(env["E2E_RELAY"], "run through scripts/group-device-e2e.sh"),
-                               "-account-session", try XCTUnwrap(env["E2E_SESSION"]), "-account-provider", "apple"]
-            + (fresh ? ["-debug-fresh"] : []) + arguments
-        app.launch()
-        allowSystemAlerts()
-        let ready = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'home-add', 'ledger-group-chat'}")).firstMatch
-        XCTAssertTrue(ready.waitForExistence(timeout: 30), "neither home nor the trip appeared")
-        return app
-    }
-
-    private func allowSystemAlerts() {
-        for label in ["Allow", "Allow While Using App"] where springboard.buttons[label].waitForExistence(timeout: 2) {
-            springboard.buttons[label].tap()
-        }
-    }
-
-    private func text(_ app: XCUIApplication, _ fragment: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", fragment)).firstMatch
-    }
-
-    private func openTrip(_ app: XCUIApplication) {
-        if app.buttons["ledger-group-chat"].exists { return }
-        let name = app.staticTexts[trip].firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 60), "the trip never reached this phone")
-        name.tap()
-    }
-
-    private func openChat(_ app: XCUIApplication) {
-        openTrip(app)
-        let row = app.buttons["ledger-group-chat"]
-        for _ in 0..<6 where !(row.exists && row.isHittable) {
-            if !row.waitForExistence(timeout: 5) || !row.isHittable { app.swipeUp() }
-        }
-        XCTAssertTrue(row.waitForExistence(timeout: 60), "no group chat row on the trip page")
-        row.tap()
-        XCTAssertTrue(app.collectionViews["group-chat-list"].waitForExistence(timeout: 10))
-    }
-
-    private func type(_ app: XCUIApplication, _ value: String) {
-        let field = app.textViews["composer.input"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        if !field.hasFocus { field.tap() }
-        field.typeText(value)
-    }
-
-    private func mention(_ app: XCUIApplication, _ name: String) {
-        type(app, "@")
-        let chip = app.buttons[name]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), "no mention suggestion for \(name)")
-        chip.tap()
-    }
-
-    // The keyboard can still be sliding in after typing, which moves the composer under a tap aimed at its old frame.
-    private func send(_ app: XCUIApplication) {
-        let button = app.buttons["Send"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        var frame = button.frame
-        for _ in 0..<20 {
-            Thread.sleep(forTimeInterval: 0.3)
-            if button.frame == frame { break }
-            frame = button.frame
-        }
-        button.tap()
-    }
-
-    private func delivered(_ app: XCUIApplication, _ fragment: String) {
-        XCTAssertTrue(text(app, fragment).waitForExistence(timeout: 15), "\(fragment) never showed up")
-        XCTAssertTrue(app.staticTexts["Sending…"].waitForNonExistence(timeout: 60), "still sending")
-        XCTAssertFalse(text(app, "Couldn't send").exists, "the send failed")
-    }
-
-    private func menu(on fragment: String, in app: XCUIApplication, choose item: String) {
-        let bubble = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", fragment)).firstMatch
-        XCTAssertTrue(bubble.waitForExistence(timeout: 10))
-        bubble.press(forDuration: 1.2)
-        let action = app.buttons[item].firstMatch
-        XCTAssertTrue(action.waitForExistence(timeout: 5), "no \(item) in the message menu")
-        action.tap()
-    }
-
-    private func keep(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
+final class DeviceGroupChatUITests: DeviceGroupUITestCase {
     func testA0CreatesTheTrip() throws {
         let app = try launch(fresh: true, arguments: ["-debug-seed-live"])
         openTrip(app)
@@ -151,7 +55,14 @@ final class DeviceGroupChatUITests: XCTestCase {
         let app = try launch()
         openChat(app)
         app.buttons["Add Attachment"].tap()
-        app.buttons["Photo Library"].firstMatch.tap()
+        let photo = app.buttons.matching(NSPredicate(format: "label IN {'Photo', 'Photo Library'}")).firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 5), "no photo item in the attachment menu")
+        photo.tap()
+        for label in ["Allow", "允许"] where springboard.buttons[label].waitForExistence(timeout: 3) {
+            springboard.buttons[label].tap()
+        }
+        let library = app.buttons["Photo Library"].firstMatch
+        if library.waitForExistence(timeout: 10) { library.tap() }
         XCTAssertTrue(app.images.firstMatch.waitForExistence(timeout: 20), "the photo picker never opened")
         Thread.sleep(forTimeInterval: 2)
         keep(app, "b2-picker")
