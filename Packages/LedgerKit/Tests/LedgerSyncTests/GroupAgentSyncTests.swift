@@ -72,6 +72,9 @@ private func decodeRows(_ rows: String) throws -> [GroupMessage] {
     #expect(throws: (any Error).self) { try decodeRows(agentRow(kind: "agentCard", extra: #"\#(agentInfo),\#(card.replacingOccurrences(of: "proposal", with: "ledgerProposal"))"#)) }
     #expect(throws: (any Error).self) { try decodeRows(agentRow(kind: "agentCard", extra: #"\#(agentInfo),\#(card.replacingOccurrences(of: "\"{}\"", with: "{}"))"#)) }
     #expect(throws: (any Error).self) { try decodeRows(agentRow(kind: "text", extra: #""agent":{"invokedBy":"p1","points":3,"triggerId":"501"}"#)) }
+    #expect(throws: (any Error).self) { try decodeRows(agentRow(kind: "text", extra: #""agent":null,"card":null,"cardState":null"#)) }
+    #expect(throws: (any Error).self) { try decodeRows(agentRow(kind: "text", extra: #"\#(agentInfo),\#(card)"#)) }
+    #expect(throws: (any Error).self) { try decodeRows(agentRow(kind: "text", extra: #"\#(agentInfo),"card":null,"cardState":"pending""#)) }
 }
 
 @Test func decodesTheAgentFramesStrictly() throws {
@@ -183,6 +186,25 @@ private func decodeRows(_ rows: String) throws -> [GroupMessage] {
     await #expect(throws: GroupSyncError.timeout) { try await sync.ask(ledgerId: ledger, suggestionId: suggestionId) }
 }
 
+@Test func anAskWithoutAKnownTriggerIgnoresOtherTurnsFailures() async throws {
+    let (sync, wire) = makeSync()
+    var errors = sync.agentErrors(ledgerId: ledger).makeAsyncIterator()
+    await online(sync, wire)
+    let ask = Task { try await sync.ask(ledgerId: ledger, suggestionId: suggestionId) }
+    _ = await eventually { !wire.frames.isEmpty }
+
+    let otherTurn = GroupAgentError(ledgerId: ledger, triggerId: EntityID(rawValue: 400), code: .failed)
+    try await sync.receive(.groupAgentError(otherTurn))
+    #expect(await errors.next() == otherTurn)
+    let busy = GroupAgentError(ledgerId: ledger, triggerId: nil, code: .busy)
+    try await sync.receive(.groupAgentError(busy))
+    #expect(await errors.next() == busy)
+
+    let expired = GroupAgentError(ledgerId: ledger, triggerId: nil, code: .suggestionExpired)
+    try await sync.receive(.groupAgentError(expired))
+    await #expect(throws: expired) { try await ask.value }
+}
+
 @Test func dismissDropsTheSuggestionAndSendsOnlyWhenOnline() async throws {
     let (sync, wire) = makeSync()
     try await sync.receive(.groupAgentSuggest(suggestion()))
@@ -254,8 +276,11 @@ private func decodeRows(_ rows: String) throws -> [GroupMessage] {
     #expect(reset.groupSuggestions == nil && !reset.cloudAI)
 }
 
-@Test func anAccountWithoutTheCloudAIFlagDoesNotDecode() {
-    #expect(throws: (any Error).self) {
-        try JSONDecoder().decode(RelayAccount.self, from: Data(#"{"userId":"u","deviceIds":[],"ledgerIds":[],"cloudSync":false,"groupSuggestions":null}"#.utf8))
-    }
+@Test func anAccountNeedsBothGroupAgentKeys() throws {
+    let base = #""userId":"u","deviceIds":[],"ledgerIds":[],"cloudSync":false"#
+    #expect(throws: (any Error).self) { try JSONDecoder().decode(RelayAccount.self, from: Data(#"{\#(base),"groupSuggestions":null}"#.utf8)) }
+    #expect(throws: (any Error).self) { try JSONDecoder().decode(RelayAccount.self, from: Data(#"{\#(base),"cloudAI":true}"#.utf8)) }
+    let account = try JSONDecoder().decode(RelayAccount.self, from: Data(#"{\#(base),"groupSuggestions":null,"cloudAI":true}"#.utf8))
+    #expect(account.groupSuggestions == nil && account.cloudAI)
+    #expect(throws: (any Error).self) { try JSONDecoder().decode(GroupAgentSettings.self, from: Data(#"{"cloudAI":true}"#.utf8)) }
 }

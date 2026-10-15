@@ -100,7 +100,11 @@ extension SyncInbound {
     static func decodeAgentFields(_ item: [String: Any], into message: inout GroupMessage, _ malformed: SyncFrameError) throws {
         message.agent = try nullable(item["agent"], malformed) { try groupAgent($0, malformed) }
         message.resolvedBy = try nullable(item["resolvedBy"], malformed) { $0 as? String }
-        guard message.kind == .agentCard else { return }
+        if message.isAgent, message.agent == nil { throw malformed }
+        guard message.kind == .agentCard else {
+            guard isNull(item["card"]), isNull(item["cardState"]) else { throw malformed }
+            return
+        }
         guard message.agent != nil, let fields = item["card"] as? [String: Any],
               let kind = (fields["kind"] as? String).flatMap(GroupAgentCard.Kind.init(rawValue:)), let tool = fields["tool"] as? String,
               let payload = fields["payload"] as? String, let state = (item["cardState"] as? String).flatMap(GroupCardState.init(rawValue:)) else { throw malformed }
@@ -113,6 +117,10 @@ extension SyncInbound {
         guard let fields = value as? [String: Any], let invokedBy = fields["invokedBy"] as? String, let userId = fields["invokedByUserId"] as? String,
               let points = (fields["points"] as? NSNumber)?.intValue, let triggerId = entityID(fields["triggerId"]) else { throw malformed }
         return GroupAgentInfo(invokedBy: invokedBy, invokedByUserId: userId, points: points, triggerId: triggerId)
+    }
+
+    private static func isNull(_ value: Any?) -> Bool {
+        value == nil || value is NSNull
     }
 
     private static func nullable<T>(_ value: Any?, _ malformed: SyncFrameError, _ parse: (Any) throws -> T?) throws -> T? {

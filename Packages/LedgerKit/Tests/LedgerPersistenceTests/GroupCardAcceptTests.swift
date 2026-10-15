@@ -13,11 +13,21 @@ private struct Twins {
     let fence: EntityID
 
     func groupCard(_ kind: GroupAgentCard.Kind, tool: String, state: GroupCardState = .pending, target: EntityID? = nil) throws -> GroupMessage {
-        GroupMessage(id: EntityID(), ledgerId: ledger, ordinal: 2, seq: 2, senderUserId: nil, senderDeviceId: EntityID(rawValue: 0),
+        GroupMessage(id: cardId, ledgerId: ledger, ordinal: 2, seq: 2, senderUserId: nil, senderDeviceId: EntityID(rawValue: 0),
                      senderParticipantId: GroupMessage.agentParticipantId, senderName: "Musubi", kind: .agentCard, body: "", mentions: [], replyTo: nil,
                      images: [], reactions: [:], createdAt: card.createdAt, editedAt: nil, deletedAt: nil,
                      agent: GroupAgentInfo(invokedBy: "p1", invokedByUserId: "u1", points: 2, triggerId: EntityID(rawValue: 1)),
                      card: GroupAgentCard(kind: kind, tool: tool, payload: try #require(card.payload), targetLedgerId: target), cardState: state)
+    }
+
+    var cardId: EntityID { EntityID(rawValue: fence.rawValue + (1 << 30)) }
+
+    func newEntityIds(_ store: LedgerStore) throws -> [String] {
+        try store.writer.read { try Int64.fetchAll($0, sql: "SELECT entityId FROM action ORDER BY rowid") }.dropFirst(baseline).map(String.init).sorted()
+    }
+
+    func actionCount(_ store: LedgerStore) throws -> Int {
+        try store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM action") ?? 0 }
     }
 
     func written() throws -> (solo: [String], group: [String]) {
@@ -71,7 +81,7 @@ private func expectSameActions(_ twins: Twins) throws {
 @Test func aGroupExpenseCardWritesTheSameActionsAsTheOneToOneCard() throws {
     let twins = try twins(.proposal, payload: #"{"merchant":"Ramen","amount":"2400","currency":"JPY","payer":"Yu","items":[{"name":"Ramen","amount":"2400","consumers":["Yu","Lin"]}]}"#)
     let solo = try twins.solo.acceptProposal(messageId: twins.card.id, ledgerId: twins.ledger)
-    let group = try twins.group.acceptGroupExpense(try twins.groupCard(.proposal, tool: "propose_expense"))
+    let group = try twins.group.acceptGroupExpense(try twins.groupCard(.proposal, tool: "propose_expense"), userId: "u1")
     #expect(solo.merchant == group.merchant && solo.occurredAt == group.occurredAt)
     try expectSameActions(twins)
 }
@@ -79,14 +89,14 @@ private func expectSameActions(_ twins: Twins) throws {
 @Test func aGroupRepaymentCardWritesTheSameActionsAsTheOneToOneCard() throws {
     let twins = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY","note":"cash"}"#)
     try twins.solo.acceptRepayment(messageId: twins.card.id, ledgerId: twins.ledger)
-    try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment"))
+    try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment"), userId: "u1")
     try expectSameActions(twins)
 }
 
 @Test func aGroupPlansCardWritesTheSameActionsAsTheOneToOneCard() throws {
     let twins = try twins(.planProposal, payload: #"{"plans":[{"kind":"sight","title":"Aquarium","note":"last entry 17:30"},{"kind":"meal","title":"Soba"},{"kind":"sight","title":"Island"}]}"#)
     let solo = try twins.solo.acceptPlans(messageId: twins.card.id, ledgerId: twins.ledger, selected: [2, 0])
-    let group = try twins.group.acceptGroupPlans(try twins.groupCard(.planProposal, tool: "propose_plans"), selected: [2, 0])
+    let group = try twins.group.acceptGroupPlans(try twins.groupCard(.planProposal, tool: "propose_plans"), userId: "u1", selected: [2, 0])
     #expect(solo.map(\.title) == group.map(\.title))
     try expectSameActions(twins)
 }
@@ -97,7 +107,7 @@ private func expectSameActions(_ twins: Twins) throws {
         try store.createPlan(PlanDraft(ledgerId: ledger, kind: .sight, title: "Island", startDate: "2026-11-03"))
     }
     let solo = try twins.solo.acceptPlanChanges(messageId: twins.card.id, ledgerId: twins.ledger, selected: [0, 1, 2])
-    let group = try twins.group.acceptGroupPlanChanges(try twins.groupCard(.planChanges, tool: "propose_plan_changes"), selected: [0, 1, 2])
+    let group = try twins.group.acceptGroupPlanChanges(try twins.groupCard(.planChanges, tool: "propose_plan_changes"), userId: "u1", selected: [0, 1, 2])
     #expect(solo == group && solo.count == 1)
     try expectSameActions(twins)
 }
@@ -109,20 +119,81 @@ private func expectSameActions(_ twins: Twins) throws {
         try store.createPlan(PlanDraft(ledgerId: ledger, kind: .lodging, title: "Naha stay", startDate: "2026-11-01", endDate: "2026-11-04"))
     }
     let solo = try twins.solo.acceptBooking(messageId: twins.card.id, ledgerId: twins.ledger)
-    let group = try twins.group.acceptGroupBooking(try twins.groupCard(.booking, tool: "propose_booking"))
+    let group = try twins.group.acceptGroupBooking(try twins.groupCard(.booking, tool: "propose_booking"), userId: "u1")
     #expect(solo.plan.id == group.plan.id && solo.expense?.merchant == group.expense?.merchant)
     try expectSameActions(twins)
 }
 
 @Test func onlyAPendingCardOfTheRightKindForThisLedgerCanBeAccepted() throws {
     let twins = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY"}"#)
-    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment", state: .accepted)) }
-    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupExpense(try twins.groupCard(.repayment, tool: "propose_repayment")) }
+    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment", state: .accepted), userId: "u1") }
+    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupExpense(try twins.groupCard(.repayment, tool: "propose_repayment"), userId: "u1") }
     #expect(throws: ProposalError.notPending) {
-        try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment", target: EntityID(rawValue: 9)))
+        try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment", target: EntityID(rawValue: 9)), userId: "u1")
     }
     var text = try twins.groupCard(.repayment, tool: "propose_repayment")
     text.kind = .text
-    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupRepayment(text) }
+    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupRepayment(text, userId: "u1") }
     #expect(try twins.group.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM action") } == twins.baseline)
+}
+
+@Test func acceptingTheSameCardTwiceOnOneDeviceThrowsAndWritesNothing() throws {
+    let changes = try twins(.planChanges, payload: #"{"changes":[{"plan":"Aquarium","action":"cancel"}]}"#) { store, ledger in
+        try store.createPlan(PlanDraft(ledgerId: ledger, kind: .sight, title: "Aquarium", startDate: "2026-11-02"))
+    }
+    let card = try changes.groupCard(.planChanges, tool: "propose_plan_changes")
+    #expect(try !changes.group.hasAcceptedGroupCard(id: card.id))
+    _ = try changes.group.acceptGroupPlanChanges(card, userId: "u1", selected: [0])
+    let written = try changes.actionCount(changes.group)
+    #expect(written == changes.baseline + 1)
+    #expect(try changes.group.hasAcceptedGroupCard(id: card.id))
+    #expect(throws: ProposalError.notPending) { try changes.group.acceptGroupPlanChanges(card, userId: "u1", selected: [0]) }
+    #expect(try changes.actionCount(changes.group) == written)
+
+    let expense = try twins(.proposal, payload: #"{"merchant":"Ramen","amount":"2400","currency":"JPY","payer":"Yu"}"#)
+    let expenseCard = try expense.groupCard(.proposal, tool: "propose_expense")
+    try expense.group.acceptGroupExpense(expenseCard, userId: "u1")
+    let afterFirst = try expense.actionCount(expense.group)
+    #expect(throws: ProposalError.notPending) { try expense.group.acceptGroupExpense(expenseCard, userId: "u1") }
+    #expect(try expense.actionCount(expense.group) == afterFirst)
+}
+
+@Test func twoDevicesAcceptingTheSameCardCreateTheSameEntityIds() throws {
+    let hotel = #"{"kind":"lodging","title":"Hotel Collective","startDate":"2026-11-01","endDate":"2026-11-04"}"#
+    let payment = #"{"merchant":"Hotel Collective","amount":"24000","currency":"JPY","payer":"Yu"}"#
+    let booking = try twins(.booking, payload: #"{"booking":\#(hotel),"payment":\#(payment)}"#)
+    let card = try booking.groupCard(.booking, tool: "propose_booking")
+    let phone = try booking.solo.acceptGroupBooking(card, userId: "u1")
+    let tablet = try booking.group.acceptGroupBooking(card, userId: "u1")
+    #expect(phone.plan.id == tablet.plan.id && phone.expense?.id == tablet.expense?.id)
+    #expect(phone.plan.id != phone.expense?.id && phone.plan.id != card.id)
+    #expect(try booking.newEntityIds(booking.solo) == booking.newEntityIds(booking.group))
+
+    let plans = try twins(.planProposal, payload: #"{"plans":[{"kind":"sight","title":"Aquarium"},{"kind":"meal","title":"Soba"},{"kind":"sight","title":"Island"}]}"#)
+    let plansCard = try plans.groupCard(.planProposal, tool: "propose_plans")
+    let first = try plans.solo.acceptGroupPlans(plansCard, userId: "u1", selected: [0, 2])
+    let second = try plans.group.acceptGroupPlans(plansCard, userId: "u1", selected: [2, 0])
+    #expect(first.map(\.id) == second.map(\.id) && Set(first.map(\.id)).count == 2)
+
+    let repayment = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY"}"#)
+    let repaymentCard = try repayment.groupCard(.repayment, tool: "propose_repayment")
+    try repayment.solo.acceptGroupRepayment(repaymentCard, userId: "u1")
+    try repayment.group.acceptGroupRepayment(repaymentCard, userId: "u1")
+    #expect(try repayment.newEntityIds(repayment.solo) == repayment.newEntityIds(repayment.group))
+}
+
+@Test func onlyTheInvokerCanAcceptACard() throws {
+    let twins = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY"}"#)
+    let card = try twins.groupCard(.repayment, tool: "propose_repayment")
+    #expect(throws: GroupCardError.notInvoker) { try twins.group.acceptGroupRepayment(card, userId: "u2") }
+    #expect(try twins.actionCount(twins.group) == twins.baseline)
+    #expect(try !twins.group.hasAcceptedGroupCard(id: card.id))
+}
+
+@Test func derivedIdsKeepTheBaseTimestampAndNeverCollide() {
+    let base = EntityID()
+    let ids = (0..<64).map { EntityID.derived(from: base, slot: $0) }
+    #expect(Set(ids).count == 64 && !ids.contains(base))
+    #expect(ids.allSatisfy { $0.rawValue >> 22 == base.rawValue >> 22 })
+    #expect(ids == (0..<64).map { EntityID.derived(from: base, slot: $0) })
 }

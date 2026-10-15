@@ -9,8 +9,11 @@ struct PendingAsk {
 
     func matches(_ error: GroupAgentError) -> Bool {
         guard ledgerId == error.ledgerId else { return false }
-        guard let triggerId, let other = error.triggerId else { return true }
-        return triggerId == other
+        switch (triggerId, error.triggerId) {
+        case let (mine?, theirs?): return mine == theirs
+        case (_, nil): return error.code == .suggestionExpired
+        case (nil, _?): return false
+        }
     }
 }
 
@@ -111,7 +114,7 @@ final class GroupLedgerFeed<Value: Sendable & Equatable>: Sendable {
     }
 
     func stream(_ ledgerId: EntityID) -> AsyncStream<Value> {
-        let (stream, continuation) = AsyncStream.makeStream(of: Value.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: Value.self, bufferingPolicy: .bufferingNewest(1))
         let id = UUID()
         state.withLock { state in
             state.watchers[id] = (ledgerId, continuation)

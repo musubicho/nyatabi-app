@@ -155,7 +155,7 @@ public final class LedgerStore: Sendable {
         try syncWrite { try Self.insertExpense($0, draft, actorId: actorId) }
     }
 
-    static func insertExpense(_ db: Database, _ draft: ExpenseDraft, actorId: EntityID) throws -> Expense {
+    static func insertExpense(_ db: Database, _ draft: ExpenseDraft, actorId: EntityID, id: EntityID = EntityID()) throws -> Expense {
         try requireOpenLedgerForNewEntry(db, ledgerId: draft.ledgerId)
         let draft = try resolveNewGuests(db, draft, actorId: actorId)
         let participantIds = try Participant
@@ -163,7 +163,7 @@ public final class LedgerStore: Sendable {
             .fetchAll(db)
             .map(\.id)
         try validatePlan(db, draft.planId, ledgerId: draft.ledgerId)
-        let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participantIds), actorId: actorId)
+        let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(participantIds), actorId: actorId, expenseId: id)
         try aggregate.expense.insert(db)
         for line in aggregate.lines { try line.insert(db) }
         for consumer in aggregate.consumers { try consumer.insert(db) }

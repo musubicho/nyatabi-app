@@ -28,6 +28,15 @@ public struct EntityID: Hashable, Comparable, Sendable, Codable, LosslessStringC
         shared.withLock { $0.advance(beyond: id.rawValue) }
     }
 
+    // Keeps the base's timestamp bits so derived ids stay time-ordered; distinct slots never collide with each other or with the base.
+    public static func derived(from base: EntityID, slot: Int) -> EntityID {
+        let mask: Int64 = (1 << randomBits) - 1
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in base.description.utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        let step = 1 + (Int64(hash & UInt64(mask)) + Int64(slot)) % mask
+        return EntityID(rawValue: (base.rawValue & ~mask) | ((base.rawValue &+ step) & mask))
+    }
+
     public var timestamp: Date {
         Date(timeIntervalSince1970: Double((rawValue >> Self.randomBits) + Self.epochMs) / 1000)
     }

@@ -163,29 +163,31 @@ extension LedgerStore {
     }
 
     func insertAcceptedExpense(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID, timeZone: TimeZone, place: Candidate?,
-                               plan: ProposalPlanChoice?) throws -> Expense {
+                               plan: ProposalPlanChoice?, ids: CardIDs = .fresh) throws -> Expense {
         let proposal = try ExpenseProposal.decode(payload)
         let planId = switch plan {
         case .plan(let id): (try? Self.validatePlan(db, id, ledgerId: ledgerId)) == nil ? nil : id
         case .declined: nil as EntityID?
         case nil: proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId))?.id
         }
-        return try insertProposalExpense(db, proposal: proposal, now: createdAt, ledgerId: ledgerId, planId: planId, timeZone: timeZone, place: place)
+        return try insertProposalExpense(db, proposal: proposal, now: createdAt, ledgerId: ledgerId, planId: planId, timeZone: timeZone, place: place,
+                                         ids: ids, slot: 0)
     }
 
     func insertProposalExpense(_ db: Database, proposal: ExpenseProposal, now: Date, ledgerId: EntityID, planId: EntityID?,
-                               receipt: Receipt? = nil, timeZone: TimeZone, place: Candidate? = nil) throws -> Expense {
+                               receipt: Receipt? = nil, timeZone: TimeZone, place: Candidate? = nil, ids: CardIDs = .fresh, slot: Int = 0) throws -> Expense {
         let participants = try Participant
             .filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil)
             .order(Column("createdAt"))
             .fetchAll(db)
-        var draft = try proposal.draft(ledgerId: ledgerId, participants: participants, now: now, timeZone: timeZone)
+        var draft = ids.guests(in: try proposal.draft(ledgerId: ledgerId, participants: participants, now: now, timeZone: timeZone))
         draft.planId = planId
-        return try insertReceiptExpense(db, draft, receipt: receipt, place: place, hint: proposal.place)
+        return try insertReceiptExpense(db, draft, receipt: receipt, place: place, hint: proposal.place, id: ids.id(slot))
     }
 
-    func insertReceiptExpense(_ db: Database, _ draft: ExpenseDraft, receipt: Receipt?, place: Candidate? = nil, hint: PlaceHint? = nil) throws -> Expense {
-        var expense = try Self.insertExpense(db, draft, actorId: actorId)
+    func insertReceiptExpense(_ db: Database, _ draft: ExpenseDraft, receipt: Receipt?, place: Candidate? = nil, hint: PlaceHint? = nil,
+                              id: EntityID = EntityID()) throws -> Expense {
+        var expense = try Self.insertExpense(db, draft, actorId: actorId, id: id)
         if let place {
             let placeRow = try Self.upsertPlace(db, ledgerId: draft.ledgerId, candidate: place)
             try db.execute(sql: "UPDATE expense SET placeId = ? WHERE id = ?", arguments: [placeRow.id.description, expense.id.description])
@@ -283,11 +285,11 @@ extension LedgerStore {
         }
     }
 
-    func insertAcceptedRepayment(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID) throws {
+    func insertAcceptedRepayment(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID, ids: CardIDs = .fresh) throws {
         let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
         let resolved = try RepaymentProposal.decode(payload).resolve(participants: participants.map { ($0.id, $0.name) })
         try Self.insertTransfer(db, ledgerId: ledgerId, from: resolved.from, to: resolved.to, amount: resolved.amount,
-                                occurredAt: createdAt, note: resolved.note, actorId: actorId)
+                                occurredAt: createdAt, note: resolved.note, actorId: actorId, id: ids.id(0))
     }
 
     public func acceptPlans(messageId: EntityID, ledgerId: EntityID, selected: [Int]) throws -> [Plan] {
@@ -302,10 +304,10 @@ extension LedgerStore {
         }
     }
 
-    func insertAcceptedPlans(_ db: Database, payload: String, ledgerId: EntityID, selected: [Int]) throws -> [Plan] {
+    func insertAcceptedPlans(_ db: Database, payload: String, ledgerId: EntityID, selected: [Int], ids: CardIDs = .fresh) throws -> [Plan] {
         let items = try PlanProposal.decode(payload).plans
         return try Set(selected).sorted().filter(items.indices.contains).map {
-            try Self.insertPlan(db, items[$0].draft(ledgerId: ledgerId), actorId: actorId)
+            try Self.insertPlan(db, items[$0].draft(ledgerId: ledgerId), actorId: actorId, id: ids.id($0))
         }
     }
 

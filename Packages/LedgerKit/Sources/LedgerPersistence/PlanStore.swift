@@ -33,10 +33,10 @@ extension LedgerStore {
     }
 
     @discardableResult
-    static func insertPlan(_ db: Database, _ draft: PlanDraft, actorId: EntityID) throws -> Plan {
+    static func insertPlan(_ db: Database, _ draft: PlanDraft, actorId: EntityID, id: EntityID = EntityID()) throws -> Plan {
         try requireOpenLedgerForNewEntry(db, ledgerId: draft.ledgerId)
         let now = Date()
-        let plan = Plan(id: EntityID(), draft: try validated(db, draft), createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
+        let plan = Plan(id: id, draft: try validated(db, draft), createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)
         try plan.insert(db)
         try SyncLog.touch(db, .plan, plan.id)
         return plan
@@ -117,7 +117,8 @@ extension LedgerStore {
         }
     }
 
-    func applyBooking(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID, timeZone: TimeZone) throws -> (plan: Plan, expense: Expense?) {
+    func applyBooking(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID, timeZone: TimeZone,
+                      ids: CardIDs = .fresh) throws -> (plan: Plan, expense: Expense?) {
         let proposal = try BookingProposal.decode(payload)
         var plan: Plan
         if proposal.plan != nil {
@@ -130,11 +131,12 @@ extension LedgerStore {
             try plan.update(db)
             try SyncLog.touch(db, .plan, plan.id)
         } else {
-            plan = try Self.insertPlan(db, proposal.booking.draft(ledgerId: ledgerId), actorId: actorId)
+            plan = try Self.insertPlan(db, proposal.booking.draft(ledgerId: ledgerId), actorId: actorId, id: ids.id(0))
         }
         var expense: Expense?
         if let payment = proposal.payment {
-            expense = try insertProposalExpense(db, proposal: payment, now: createdAt, ledgerId: ledgerId, planId: plan.id, timeZone: timeZone)
+            expense = try insertProposalExpense(db, proposal: payment, now: createdAt, ledgerId: ledgerId, planId: plan.id, timeZone: timeZone,
+                                                ids: ids, slot: 1)
         }
         return (plan, expense)
     }

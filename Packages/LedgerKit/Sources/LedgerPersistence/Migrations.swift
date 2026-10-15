@@ -318,5 +318,8 @@ extension Migrations {
         migrator.registerMigration("billing-lifetime-v1") { db in
             try db.execute(sql: "ALTER TABLE billingAccess ADD COLUMN lifetime BOOLEAN NOT NULL DEFAULT 0")
         }
+        migrator.registerMigration("group-card-accept-v1") { db in
+            try db.execute(sql: "CREATE TABLE groupCardAccept (cardId INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL, acceptedAt INTEGER NOT NULL)")
+        }
     }
 }

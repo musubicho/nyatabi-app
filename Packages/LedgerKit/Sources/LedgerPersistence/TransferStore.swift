@@ -11,13 +11,14 @@ extension LedgerStore {
     }
 
     @discardableResult
-    static func insertTransfer(_ db: Database, ledgerId: EntityID, from: EntityID, to: EntityID, amount: Money, occurredAt: Date, note: String?, actorId: EntityID) throws -> Transfer {
+    static func insertTransfer(_ db: Database, ledgerId: EntityID, from: EntityID, to: EntityID, amount: Money, occurredAt: Date, note: String?, actorId: EntityID,
+                               id: EntityID = EntityID()) throws -> Transfer {
         guard amount.minor > 0 else { throw DomainError.invalidAmount }
         guard from != to else { throw DomainError.sameParticipant }
         let members = Set(try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db).map(\.id))
         for id in [from, to] where !members.contains(id) { throw DomainError.participantNotInLedger(id) }
         let now = Date()
-        let transfer = Transfer(id: EntityID(), ledgerId: ledgerId, fromParticipantId: from, toParticipantId: to,
+        let transfer = Transfer(id: id, ledgerId: ledgerId, fromParticipantId: from, toParticipantId: to,
                                 currency: amount.currency, amountMinor: amount.minor,
                                 settlesCurrency: amount.currency, settlesMinor: amount.minor,
                                 occurredAt: occurredAt, kind: .settlement, note: note,
