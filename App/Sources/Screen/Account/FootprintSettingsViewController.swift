@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 final class FootprintSettingsViewController: UIViewController, UICollectionViewDelegate, UIDocumentPickerDelegate {
     enum Section: Hashable { case pro, lifetime, recording, saving, data, access, clear }
     enum Mode: Hashable { case trips, everyday }
-    enum Item: Hashable { case pro, lifetime, insights, mode(Mode), choices(Mode), places, pause, export, importFile, storage, location, motion, clear }
+    enum Item: Hashable { case pro, map, insights, mode(Mode), choices(Mode), places, pause, export, importFile, storage, location, motion, clear }
 
     private struct Content {
         var isPro = false
@@ -22,10 +22,6 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     private let recorder = FootprintRecorder.shared
     private let importer = FootprintImporter.shared
     private var content = Content()
-    private var summary = LifetimeSummary()
-    private var gate = LifetimeReloadGate()
-    private var loadToken = 0
-    private var retry: Task<Void, Never>?
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private let tripChips = ChoiceChips(titles: [TrackPrecision.saver.title, TrackPrecision.fine.title], identifier: "footprint-trips")
@@ -71,26 +67,6 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             importer.outcome = nil
             showImport(outcome)
         }
-        switch gate.decide(revision: recorder.revision, range: 0, now: Date()) {
-        case .load:
-            loadToken += 1
-            let token = loadToken
-            Task { [weak self, recorder] in
-                let summary = await recorder.lifetime(budget: 800)
-                guard let self, loadToken == token else { return }
-                self.summary = summary
-                reload()
-            }
-        case .wait(let seconds):
-            retry?.cancel()
-            retry = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(seconds))
-                guard !Task.isCancelled else { return }
-                self?.setNeedsUpdateProperties()
-            }
-        case .none:
-            break
-        }
         reload()
     }
 
@@ -121,14 +97,12 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         let plain = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in configure(cell, item) }
-        let card = UICollectionView.CellRegistration<LifetimeCardCell, Item> { [unowned self] cell, _, _ in configure(cell) }
         let chips = UICollectionView.CellRegistration<HostedViewCell, Item> { [unowned self] cell, _, item in
             guard case .choices(let mode) = item else { return }
             configure(cell, mode)
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { view, indexPath, item in
             switch item {
-            case .lifetime: view.dequeueConfiguredReusableCell(using: card, for: indexPath, item: item)
             case .choices: view.dequeueConfiguredReusableCell(using: chips, for: indexPath, item: item)
             default: view.dequeueConfiguredReusableCell(using: plain, for: indexPath, item: item)
             }
@@ -151,7 +125,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         if !content.isPro { snapshot.appendSections([.pro]); snapshot.appendItems([.pro]) }
         snapshot.appendSections([.lifetime, .recording, .saving, .data, .access, .clear])
-        snapshot.appendItems([.lifetime, .insights], toSection: .lifetime)
+        snapshot.appendItems([.map, .insights], toSection: .lifetime)
         snapshot.appendItems([.mode(.trips), .choices(.trips), .mode(.everyday), .choices(.everyday)], toSection: .recording)
         snapshot.appendItems([.places, .pause], toSection: .saving)
         snapshot.appendItems([.export, .importFile, .storage], toSection: .data)
@@ -180,15 +154,6 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         }
     }
 
-    private func configure(_ cell: LifetimeCardCell) {
-        cell.thumbnail.update(segments: summary.segments, cities: summary.cities.map(\.center))
-        cell.title.text = String(localized: "Lifetime Footprint")
-        cell.subtitle.text = summary.cities.isEmpty && summary.meters == 0 ? String(localized: "Nothing recorded yet") : FootprintFormat.totals(summary)
-        cell.accessibilityLabel = cell.title.text
-        cell.accessibilityValue = cell.subtitle.text
-        cell.backgroundConfiguration = card()
-    }
-
     private func configure(_ cell: HostedViewCell, _ mode: Mode) {
         let chips = mode == .trips ? tripChips : everydayChips
         let selected = mode == .trips ? (content.settings.tripDefault == .saver ? 0 : 1) : [nil, .saver, .fine].firstIndex(of: content.settings.everyday) ?? 0
@@ -198,6 +163,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     }
 
     private func configure(_ cell: UICollectionViewListCell, _ item: Item) {
+        cell.accessibilityIdentifier = nil
         cell.accessories = []
         cell.backgroundConfiguration = card()
         let pro = content.isPro
@@ -241,6 +207,15 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             configuration.text = String(localized: "Clear All Footprints")
             configuration.textProperties.color = .systemRed
             cell.contentConfiguration = configuration
+        case .map:
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Visited Places"), subtitle: String(localized: "Countries, cities and recorded tracks"),
+                        symbol: "map", color: .accentColor, chevron: true)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("footprint-map")
+            }
+            cell.accessibilityIdentifier = "footprint-map"
         case .insights:
             cell.contentConfiguration = UIHostingConfiguration {
                 TileRow(String(localized: "Insights"), subtitle: String(localized: "Distance, cities and days, year by year"), symbol: "chart.pie", color: .accentColor, chevron: true)
@@ -262,8 +237,6 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
                 TileRow(String(localized: "Storage & Privacy"), subtitle: String(localized: "Space used, old tracks and privacy zones"), symbol: "internaldrive",
                         color: .secondary, chevron: true)
             }
-        case .lifetime:
-            break
         }
     }
 
@@ -281,7 +254,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .pro, .lifetime, .insights, .places, .export, .storage, .location, .motion, .clear: true
+        case .pro, .map, .insights, .places, .export, .storage, .location, .motion, .clear: true
         case .importFile: content.importing == nil
         default: false
         }
@@ -291,7 +264,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         collectionView.deselectItem(at: indexPath, animated: true)
         switch dataSource.itemIdentifier(for: indexPath) {
         case .pro: present(PaywallViewController(context: .settings(.pro)), animated: true)
-        case .lifetime: navigationController?.pushViewController(LifetimeMapViewController(), animated: true)
+        case .map: navigationController?.pushViewController(FootprintBrowserViewController(), animated: true)
         case .places: navigationController?.pushViewController(FrequentPlacesViewController(), animated: true)
         case .insights: navigationController?.pushViewController(FootprintInsightsViewController(), animated: true)
         case .export: present(UIHostingController(rootView: FootprintExportSheet()), animated: true)
@@ -329,8 +302,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     private func showImport(_ outcome: FootprintImporter.Outcome) {
         let alert: UIAlertController
         switch outcome {
-        case let .imported(points, days, skippedDays):
-            alert = UIAlertController(title: String(localized: "Import finished"), message: FootprintFormat.imported(points: points, days: days, skippedDays: skippedDays),
+        case let .imported(points, days, skippedPoints, updatedPoints):
+            alert = UIAlertController(title: String(localized: "Import finished"), message: FootprintFormat.imported(points: points, days: days, skippedPoints: skippedPoints, updatedPoints: updatedPoints),
                                       preferredStyle: .alert)
         case .failed(let message):
             alert = UIAlertController(title: String(localized: "Couldn't import"), message: message, preferredStyle: .alert)

@@ -54,11 +54,16 @@ public struct LifetimeCity: Hashable, Sendable {
     public var lastAt: Date
     public var center: GeoPoint
 
-    public init(countryCode: String, city: String, firstAt: Date, lastAt: Date, center: GeoPoint) {
+    public var visits: [DateInterval]
+
+    public init(countryCode: String, city: String, firstAt: Date, lastAt: Date, center: GeoPoint, visits: [DateInterval]? = nil) {
         self.countryCode = countryCode
         self.city = city
         self.firstAt = firstAt
         self.lastAt = lastAt
         self.center = center
+        self.visits = visits ?? Array(Set([firstAt, lastAt])).sorted().map { DateInterval(start: $0, end: $0) }
     }
+
+    public func overlaps(_ range: DateInterval) -> Bool { visits.contains { $0.start < range.end && $0.end >= range.start } }
 }

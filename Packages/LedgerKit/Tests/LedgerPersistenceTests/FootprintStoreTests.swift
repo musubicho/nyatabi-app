@@ -99,7 +99,8 @@ private func frequent(_ state: FrequentPlace.State = .suggested) -> FrequentPlac
     try store.recordCity(countryCode: "JP", city: "Kyoto", at: Date(timeIntervalSince1970: 900), point: GeoPoint(latitude: 35.2, longitude: 136))
     try store.recordCity(countryCode: "CN", city: "Hangzhou", at: Date(timeIntervalSince1970: 300), point: GeoPoint(latitude: 30.27, longitude: 120.15))
     #expect(try store.cities() == [
-        LifetimeCity(countryCode: "JP", city: "Kyoto", firstAt: Date(timeIntervalSince1970: 100), lastAt: Date(timeIntervalSince1970: 900), center: GeoPoint(latitude: 35.01, longitude: 135.77)),
+        LifetimeCity(countryCode: "JP", city: "Kyoto", firstAt: Date(timeIntervalSince1970: 100), lastAt: Date(timeIntervalSince1970: 900), center: GeoPoint(latitude: 35.01, longitude: 135.77),
+                     visits: [100.0, 500, 900].map { DateInterval(start: Date(timeIntervalSince1970: $0), end: Date(timeIntervalSince1970: $0)) }),
         LifetimeCity(countryCode: "CN", city: "Hangzhou", firstAt: Date(timeIntervalSince1970: 300), lastAt: Date(timeIntervalSince1970: 300), center: GeoPoint(latitude: 30.27, longitude: 120.15)),
     ])
 }

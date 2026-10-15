@@ -68,7 +68,7 @@ private func seconds(_ text: String) -> TimeInterval {
       {"placeVisit":{"location":{"latitudeE7":533690550,"longitudeE7":836950010},
        "duration":{"startTimestampMs":"1710486673214","endTimestampMs":"1710491117226"}}}]}
     """, "2024_MARCH.json")
-    #expect(points.count == 3)
+    #expect(points.count == 4)
     #expect(points.first?.latitude == 53.340744)
     #expect(points.last?.longitude == 83.695001)
 }
@@ -99,26 +99,37 @@ private func seconds(_ text: String) -> TimeInterval {
     #expect(throws: FootprintImport.Failure.unrecognized) { try parse("not json") }
 }
 
-@Test func duplicatesAreDroppedAndPointsSorted() throws {
+@Test func differentFixesAtTheSameTimestampArePreserved() throws {
     let points = try parse("""
     {"locations":[{"latitudeE7":10,"longitudeE7":10,"timestampMs":"2000"},{"latitudeE7":20,"longitudeE7":20,"timestampMs":"1000"},
                   {"latitudeE7":30,"longitudeE7":30,"timestampMs":"2000"}]}
     """)
-    #expect(points.map(\.at.timeIntervalSince1970) == [1, 2])
+    #expect(points.map(\.at.timeIntervalSince1970) == [1, 2, 2])
 }
 
-@Test func planningSkipsDaysThatAlreadyHavePoints() {
+@Test func planningMergesMissingFixesOnAnExistingDay() {
     let points = [0.0, 1, 25, 26, 50].map { TrackPoint(at: Date(timeIntervalSince1970: $0 * 3_600), latitude: 0, longitude: 0, accuracy: 10, source: .imported) }
-    let plan = FootprintImport.plan(points, existingDays: ["1970-01-02"], timeZone: .gmt)
-    #expect(plan.points.map(\.at.timeIntervalSince1970) == [0, 3_600, 180_000])
-    #expect(plan.days == 2)
-    #expect(plan.skippedDays == 1)
+    let plan = FootprintImport.plan(points, existingPoints: [points[2]], timeZone: .gmt)
+    #expect(plan.points.map(\.at.timeIntervalSince1970) == [0, 3_600, 93_600, 180_000])
+    #expect(plan.days == 3)
+    #expect(plan.addedPoints == 4)
+    #expect(plan.skippedPoints == 1)
 }
 
 @Test func savingBatchesNeverSplitALocalDay() {
     let hours = (0..<72).map { TrackPoint(at: Date(timeIntervalSince1970: Double($0) * 3_600), latitude: 35, longitude: 135, accuracy: 10, source: .imported) }
-    let plan = FootprintImport.plan(hours, existingDays: [], timeZone: .gmt)
+    let plan = FootprintImport.plan(hours, existingPoints: [], timeZone: .gmt)
     let batches = plan.batches(atLeast: 30, timeZone: .gmt)
     #expect(batches.map(\.count) == [48, 24])
     #expect(batches.flatMap(\.self) == hours)
+}
+
+@Test func separateGPXSegmentsAreNotJoinedAcrossAShortGap() throws {
+    let points = try parse("""
+    <gpx><trk><trkseg><trkpt lat="35" lon="135"><time>2025-01-01T01:00:00Z</time></trkpt></trkseg>
+    <trkseg><trkpt lat="36" lon="136"><time>2025-01-01T01:05:00Z</time></trkpt></trkseg></trk></gpx>
+    """, "segments.gpx")
+    #expect(LifetimeTrack.segments(points, trips: []).count == 2)
+    #expect(LifetimeTrack.distance(LifetimeTrack.segments(points, trips: [])) == 0)
+    #expect(TrailRecap.segments(points).count == 2)
 }

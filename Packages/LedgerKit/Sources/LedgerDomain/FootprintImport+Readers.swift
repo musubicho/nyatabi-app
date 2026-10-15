@@ -6,6 +6,7 @@ final class GPXReader: NSObject, XMLParserDelegate {
     private var text = ""
     private var readingTime = false
     private var time: Date?
+    private var segmentID = UUID().uuidString
 
     static func read(_ data: Data) -> [FootprintImport.Sample] {
         let reader = GPXReader()
@@ -17,6 +18,8 @@ final class GPXReader: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String] = [:]) {
         switch name {
+        case "trkseg":
+            segmentID = UUID().uuidString
         case "trkpt":
             current = FootprintImport.number(attributes["lat"]).flatMap { lat in
                 FootprintImport.number(attributes["lon"]).flatMap { FootprintImport.valid(GeoPoint(latitude: lat, longitude: $0)) }
@@ -40,7 +43,7 @@ final class GPXReader: NSObject, XMLParserDelegate {
             readingTime = false
             time = FootprintImport.date(text.trimmingCharacters(in: .whitespacesAndNewlines))
         case "trkpt":
-            if let current, let time { samples.append(FootprintImport.Sample(at: time, point: current)) }
+            if let current, let time { samples.append(FootprintImport.Sample(at: time, point: current, segmentID: segmentID)) }
             current = nil
         default:
             break

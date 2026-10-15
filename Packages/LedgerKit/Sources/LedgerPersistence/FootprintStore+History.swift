@@ -51,16 +51,32 @@ extension FootprintStore {
         guard total > 0 else { return progress(1) }
         var done = 0
         for batch in batches {
-            try append(batch)
+            try appendImported(batch)
             done += batch.count
             progress(Double(done) / Double(total))
+        }
+    }
+
+    private func appendImported(_ points: [TrackPoint]) throws {
+        try writer.write { db in
+            for point in points {
+                let update: StatementArguments = [point.segmentID, point.at.timeIntervalSince1970, point.latitude, point.longitude]
+                try db.execute(sql: "UPDATE trackPoint SET segmentID = coalesce(segmentID, ?) WHERE source = 'imported' AND t = ? AND latitude = ? AND longitude = ?",
+                               arguments: update)
+                let insert: StatementArguments = [point.at.timeIntervalSince1970, point.latitude, point.longitude, point.accuracy,
+                                                   point.source.rawValue, point.segmentID, point.at.timeIntervalSince1970, point.latitude, point.longitude]
+                try db.execute(sql: """
+                    INSERT INTO trackPoint (t, latitude, longitude, accuracy, source, segmentID)
+                    SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM trackPoint WHERE t = ? AND latitude = ? AND longitude = ?)
+                    """, arguments: insert)
+            }
         }
     }
 
     private static let longestThinnedGap: TimeInterval = 600
 
     private static func removable(_ db: Database, in interval: DateInterval, tolerance: Double) throws -> [Int64] {
-        let rows = try Row.fetchAll(db, sql: "SELECT rowid AS id, t, latitude, longitude, source FROM trackPoint WHERE t >= ? AND t < ? ORDER BY t",
+        let rows = try Row.fetchAll(db, sql: "SELECT rowid AS id, t, latitude, longitude, source, segmentID FROM trackPoint WHERE t >= ? AND t < ? ORDER BY t",
                                     arguments: [interval.start.timeIntervalSince1970, interval.end.timeIntervalSince1970])
         var doomed: [Int64] = []
         var run: [Row] = []
@@ -80,7 +96,7 @@ extension FootprintStore {
             run = []
         }
         for row in rows {
-            if let last = run.last, (row["t"] as Double) - (last["t"] as Double) > LifetimeTrack.gap { flush() }
+            if let last = run.last, (row["t"] as Double) - (last["t"] as Double) > LifetimeTrack.gap || (row["segmentID"] as String?) != (last["segmentID"] as String?) { flush() }
             run.append(row)
         }
         flush()

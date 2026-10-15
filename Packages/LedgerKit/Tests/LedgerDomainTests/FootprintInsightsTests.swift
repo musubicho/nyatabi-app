@@ -55,8 +55,8 @@ private func city(_ name: String, _ country: String, first: Double, last: Double
     let cities = [city("Nara", "JP", first: 30, last: 31), city("Kyoto", "JP", first: 26, last: 40), city("Taipei", "TW", first: 2, last: 50)]
     let insights = FootprintInsights.make(points: [], trips: [], places: [], cities: cities, range: hours(24, 48), timeZone: zone)
     #expect(insights.firsts.map(\.city) == ["Kyoto", "Nara"])
-    #expect(insights.cities == 3)
-    #expect(insights.countries == 2)
+    #expect(insights.cities == 2)
+    #expect(insights.countries == 1)
 }
 
 @Test func edgesComeFromThePoints() {

@@ -48,6 +48,7 @@ public enum TrailRecap {
 
     // A long silence alone is not a break: saver tracks go quiet whenever the phone sits still.
     public static func isBreak(_ a: TrackPoint, _ b: TrackPoint) -> Bool {
+        if a.segmentID != b.segmentID { return true }
         let meters = meters(a, b)
         return meters > jumpDistance || (b.at.timeIntervalSince(a.at) > gapTime && meters > 1_000)
     }

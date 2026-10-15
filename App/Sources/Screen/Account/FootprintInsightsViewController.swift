@@ -5,11 +5,12 @@ import UIKit
 final class FootprintInsightsViewController: UIViewController {
     enum Section: Hashable { case stats, calendar, time, firsts, edges }
     enum Edge: Hashable { case north, south, farthest, longest }
-    enum Item: Hashable { case stats, calendar, time, first(String), edge(Edge) }
+    enum Item: Hashable { case stats, calendar(Int), time, first(String), edge(Edge) }
 
     private let recorder = FootprintRecorder.shared
     private let year = Calendar.current.component(.year, from: .now)
-    private lazy var rangeTitles = [String(localized: "All Time"), String(year), String(year - 1)]
+    private var years = [Calendar.current.component(.year, from: Date())]
+    private var rangeTitles: [String] { [String(localized: "All Time")] + years.map(String.init) }
     private let rangeScroll = UIScrollView()
     private let rangeStack = UIStackView()
     private var range = 0
@@ -35,6 +36,14 @@ final class FootprintInsightsViewController: UIViewController {
         view.backgroundColor = .pageBackground
         setUpCollectionView()
         setUpRangeBar()
+        Task { [weak self, recorder] in
+            let storage = await recorder.storage()
+            guard let self, let first = storage.stats.first else { return }
+            let start = Calendar.current.component(.year, from: first)
+            years = Array(min(start, year)...year).reversed()
+            updateRangeBar()
+            reload()
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -125,7 +134,7 @@ final class FootprintInsightsViewController: UIViewController {
     }
 
     private func interval(for range: Int) -> DateInterval {
-        guard range > 0, let interval = Calendar.current.dateInterval(of: .year, for: Calendar.current.date(from: DateComponents(year: year - range + 1)) ?? .now)
+        guard range > 0, let interval = Calendar.current.dateInterval(of: .year, for: Calendar.current.date(from: DateComponents(year: years.indices.contains(range - 1) ? years[range - 1] : year)) ?? .now)
         else { return DateInterval(start: .distantPast, end: .distantFuture) }
         return interval
     }
@@ -165,7 +174,8 @@ final class FootprintInsightsViewController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.stats, .calendar, .time])
         snapshot.appendItems([.stats], toSection: .stats)
-        snapshot.appendItems([.calendar], toSection: .calendar)
+        let shownYears = range == 0 ? years : [years.indices.contains(range - 1) ? years[range - 1] : year]
+        snapshot.appendItems(shownYears.map(Item.calendar), toSection: .calendar)
         snapshot.appendItems([.time], toSection: .time)
         if !insights.firsts.isEmpty {
             snapshot.appendSections([.firsts])
@@ -200,11 +210,22 @@ final class FootprintInsightsViewController: UIViewController {
         case .stats:
             cell.backgroundConfiguration = .clear()
             cell.contentConfiguration = UIHostingConfiguration { InsightsStatGrid(insights: insights) }.margins(.all, 0)
-        case .calendar:
-            let year = range == 2 ? year - 1 : year
-            cell.contentConfiguration = UIHostingConfiguration { InsightsCalendar(year: year, days: insights.days) }
+        case .calendar(let year):
+            let days = insights.days.filter { $0.key.hasPrefix(String(year)) }
+            cell.contentConfiguration = UIHostingConfiguration { InsightsCalendar(year: year, days: days) }
         case .time:
-            cell.contentConfiguration = UIHostingConfiguration { InsightsTimeBar(time: insights.time) }
+            cell.contentConfiguration = UIHostingConfiguration {
+                if insights.time.isEmpty {
+                    Text("Not enough information to estimate time spent.").font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        InsightsTimeBar(time: insights.time)
+                        if insights.days.values.contains(.unclassified) {
+                            Text("Imported records without trip or place context are excluded.").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
         case .first(let key):
             guard let city = insights.firsts.first(where: { "\($0.countryCode)/\($0.city)" == key }) else { return }
             let country = Locale.current.localizedString(forRegionCode: city.countryCode) ?? city.countryCode

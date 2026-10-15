@@ -47,25 +47,23 @@ extension FootprintStore {
         try writer.write { try $0.execute(sql: "DELETE FROM stay WHERE departedAt < ?", arguments: [date.timeIntervalSince1970]) }
     }
 
-    public func recordCity(countryCode: String, city: String, at date: Date, point: GeoPoint) throws {
+    public func recordCity(countryCode: String, city: String, at date: Date, point: GeoPoint, timeZoneIdentifier: String? = nil) throws {
         let latitude = (point.latitude * 100).rounded() / 100, longitude = (point.longitude * 100).rounded() / 100
         try writer.write { db in
             try db.execute(sql: """
-                INSERT INTO city (countryCode, city, firstAt, lastAt, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT (countryCode, city) DO UPDATE SET
-                    latitude = CASE WHEN excluded.firstAt < firstAt THEN excluded.latitude ELSE latitude END,
-                    longitude = CASE WHEN excluded.firstAt < firstAt THEN excluded.longitude ELSE longitude END,
-                    firstAt = min(firstAt, excluded.firstAt), lastAt = max(lastAt, excluded.lastAt)
-                """, arguments: [countryCode, city, date.timeIntervalSince1970, date.timeIntervalSince1970, latitude, longitude])
+                INSERT OR IGNORE INTO footprintVisit (id, startedAt, endedAt, latitude, longitude, hasStay, countryCode, city, timeZone, decision, manual)
+                VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, 'visited', 1)
+                """, arguments: ["check-in|\(countryCode)|\(city)|\(date.timeIntervalSince1970)", date.timeIntervalSince1970,
+                                   date.timeIntervalSince1970, latitude, longitude, countryCode, city, timeZoneIdentifier])
         }
     }
 
     public func cities() throws -> [LifetimeCity] {
-        try writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM city ORDER BY lastAt DESC").map { row in
-                LifetimeCity(countryCode: row["countryCode"], city: row["city"], firstAt: Date(timeIntervalSince1970: row["firstAt"]),
-                             lastAt: Date(timeIntervalSince1970: row["lastAt"]), center: GeoPoint(latitude: row["latitude"], longitude: row["longitude"]))
-            }
-        }
+        let groups = Dictionary(grouping: try visits().filter { $0.decision == .visited }, by: { $0.cityID ?? "" })
+        return groups.values.compactMap { visits -> LifetimeCity? in
+            guard let first = visits.first, let country = first.countryCode, let name = first.city, let last = visits.map(\.endedAt).max() else { return nil }
+            return LifetimeCity(countryCode: country, city: name, firstAt: first.startedAt, lastAt: last, center: first.center,
+                                visits: visits.map { DateInterval(start: $0.startedAt, end: $0.endedAt) })
+        }.sorted { $0.lastAt > $1.lastAt }
     }
 }

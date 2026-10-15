@@ -1,7 +1,7 @@
 import Foundation
 
 public struct FootprintInsights: Hashable, Sendable {
-    public enum DayKind: Hashable, Sendable { case trip, everyday }
+    public enum DayKind: Hashable, Sendable { case trip, everyday, unclassified }
     public enum Bucket: String, Hashable, Sendable, CaseIterable { case home, work, trips, elsewhere }
 
     public struct Edge: Hashable, Sendable {
@@ -40,15 +40,18 @@ public struct FootprintInsights: Hashable, Sendable {
         var dayMeters: [String: Double] = [:]
         for (index, point) in points.enumerated() {
             let date = LocalClock.string(point.at, in: timeZone)
-            if insights.days[date] != .trip { insights.days[date] = inTrip[index] ? .trip : .everyday }
+            let kind: DayKind = inTrip[index] ? .trip : point.source == .imported ? .unclassified : .everyday
+            if insights.days[date] == nil || insights.days[date] == .unclassified || kind == .trip { insights.days[date] = kind }
             insights.northernmost = pick(insights.northernmost, point, point.latitude, >)
             insights.southernmost = pick(insights.southernmost, point, point.latitude, <)
             if let home { insights.farthest = pick(insights.farthest, point, home.center.meters(to: point.point), >) }
             guard index + 1 < points.count else { continue }
             let next = points[index + 1]
             let gap = next.at.timeIntervalSince(point.at)
-            insights.time[bucket(point, trip: inTrip[index], places: confirmed), default: 0] += min(gap, gapCap)
-            guard gap <= LifetimeTrack.gap else { continue }
+            if point.source != .imported || inTrip[index] || confirmed.contains(where: { $0.contains(point.point) }) {
+                insights.time[bucket(point, trip: inTrip[index], places: confirmed), default: 0] += min(gap, gapCap)
+            }
+            guard gap <= LifetimeTrack.gap, point.segmentID == next.segmentID else { continue }
             let meters = point.point.meters(to: next.point)
             insights.meters += meters
             if LocalClock.string(next.at, in: timeZone) == date { dayMeters[date, default: 0] += meters }
@@ -56,7 +59,7 @@ public struct FootprintInsights: Hashable, Sendable {
         if let (date, meters) = dayMeters.max(by: { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }) {
             insights.longestDay = LongestDay(date: date, meters: meters)
         }
-        let visited = cities.filter { $0.firstAt < range.end && $0.lastAt >= range.start }
+        let visited = cities.filter { $0.overlaps(range) }
         insights.cities = visited.count
         insights.countries = Set(visited.map(\.countryCode)).count
         insights.firsts = cities.filter { range.start <= $0.firstAt && $0.firstAt < range.end }.sorted { $0.firstAt < $1.firstAt }

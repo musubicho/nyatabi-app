@@ -25,11 +25,11 @@ enum FootprintFormat {
         }
     }
 
-    static func imported(points: Int, days: Int, skippedDays: Int) -> String {
-        let dayText = String(AttributedString(localized: "^[\(days) day](inflect: true)").characters)
-        guard skippedDays > 0 else { return String(localized: "Added \(points.formatted()) points across \(dayText).") }
-        let skipped = String(AttributedString(localized: "^[\(skippedDays) day](inflect: true)").characters)
-        return String(localized: "Added \(points.formatted()) points across \(dayText). Skipped \(skipped) this iPhone already recorded.")
+    static func imported(points: Int, days: Int, skippedPoints: Int, updatedPoints: Int) -> String {
+        var lines = [String(localized: "New points: \(points) · Recorded days: \(days)")]
+        if updatedPoints > 0 { lines.append(String(localized: "Restored segment information for \(updatedPoints) existing points.")) }
+        if skippedPoints > 0 { lines.append(String(localized: "Ignored \(skippedPoints) duplicate points.")) }
+        return lines.joined(separator: "\n")
     }
 
     static func motion(_ status: CMAuthorizationStatus) -> String {

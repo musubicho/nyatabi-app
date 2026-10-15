@@ -42,6 +42,25 @@ public final class FootprintStore: Sendable {
                 CREATE TABLE watchImportState (id INTEGER PRIMARY KEY CHECK(id = 1), clearedAt DOUBLE NOT NULL);
                 """)
         }
+        migrator.registerMigration("footprint-visits") { db in
+            try db.alter(table: "trackPoint") { $0.add(column: "segmentID", .text) }
+            try db.execute(sql: """
+                CREATE INDEX trackPoint_on_fix ON trackPoint(t, latitude, longitude);
+                CREATE TABLE footprintVisit (
+                    id TEXT PRIMARY KEY NOT NULL, startedAt DOUBLE NOT NULL, endedAt DOUBLE NOT NULL,
+                    latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, hasStay BOOLEAN NOT NULL,
+                    geocodeKey TEXT, countryCode TEXT, city TEXT, timeZone TEXT, decision TEXT NOT NULL, manual BOOLEAN NOT NULL);
+                CREATE INDEX footprintVisit_on_geocode ON footprintVisit(geocodeKey);
+                CREATE TABLE footprintCityName (key TEXT PRIMARY KEY NOT NULL, countryCode TEXT NOT NULL, city TEXT NOT NULL, timeZone TEXT);
+                CREATE TABLE footprintRecognitionState (id INTEGER PRIMARY KEY CHECK(id = 1), token TEXT NOT NULL, indexedPoints INTEGER NOT NULL);
+                INSERT INTO footprintRecognitionState VALUES (1, '\(UUID().uuidString)', -1);
+                INSERT OR IGNORE INTO footprintVisit (id, startedAt, endedAt, latitude, longitude, hasStay, countryCode, city, decision, manual)
+                SELECT printf('check-in|%s|%s|%.6f', countryCode, city, firstAt), firstAt, firstAt, latitude, longitude, 1, countryCode, city, 'visited', 1 FROM city;
+                INSERT OR IGNORE INTO footprintVisit (id, startedAt, endedAt, latitude, longitude, hasStay, countryCode, city, decision, manual)
+                SELECT printf('check-in|%s|%s|%.6f', countryCode, city, lastAt), lastAt, lastAt, latitude, longitude, 1, countryCode, city, 'visited', 1 FROM city;
+                DROP TABLE city;
+                """)
+        }
         try migrator.migrate(writer)
     }
 
@@ -57,8 +76,8 @@ public final class FootprintStore: Sendable {
     public func append(_ points: [TrackPoint]) throws {
         try writer.write { db in
             for point in points {
-                try db.execute(sql: "INSERT INTO trackPoint (t, latitude, longitude, accuracy, source) VALUES (?, ?, ?, ?, ?)",
-                               arguments: [point.at.timeIntervalSince1970, point.latitude, point.longitude, point.accuracy, point.source.rawValue])
+                try db.execute(sql: "INSERT INTO trackPoint (t, latitude, longitude, accuracy, source, segmentID) VALUES (?, ?, ?, ?, ?, ?)",
+                               arguments: [point.at.timeIntervalSince1970, point.latitude, point.longitude, point.accuracy, point.source.rawValue, point.segmentID])
             }
         }
     }
@@ -83,7 +102,7 @@ public final class FootprintStore: Sendable {
         return try writer.read { db in
             try Row.fetchAll(db, sql: "SELECT * FROM trackPoint WHERE \(clause) ORDER BY t", arguments: arguments).map { row in
                 TrackPoint(at: Date(timeIntervalSince1970: row["t"]), latitude: row["latitude"], longitude: row["longitude"],
-                           accuracy: row["accuracy"], source: TrackSource(rawValue: row["source"]) ?? .coarse)
+                          accuracy: row["accuracy"], source: TrackSource(rawValue: row["source"]) ?? .coarse, segmentID: row["segmentID"])
             }
         }
     }
@@ -122,7 +141,8 @@ public final class FootprintStore: Sendable {
 
     public func clearAll(at date: Date = Date()) throws {
         try writer.write { db in
-            try db.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession; DELETE FROM place; DELETE FROM stay; DELETE FROM city; DELETE FROM watchRecording; DELETE FROM watchCheckIn;")
+            try db.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession; DELETE FROM place; DELETE FROM stay; DELETE FROM footprintVisit; DELETE FROM footprintCityName; DELETE FROM watchRecording; DELETE FROM watchCheckIn;")
+            try db.execute(sql: "UPDATE footprintRecognitionState SET token = ?, indexedPoints = -1 WHERE id = 1", arguments: [UUID().uuidString])
             try db.execute(sql: "INSERT OR REPLACE INTO watchImportState (id, clearedAt) VALUES (1, ?)", arguments: [date.timeIntervalSince1970])
         }
     }

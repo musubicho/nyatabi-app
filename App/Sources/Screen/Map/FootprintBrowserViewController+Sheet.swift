@@ -1,0 +1,109 @@
+import UIKit
+
+extension FootprintBrowserViewController: UISheetPresentationControllerDelegate, UINavigationControllerDelegate {
+    private static let compactDetent = UISheetPresentationController.Detent.Identifier("footprint-compact")
+
+    func configurePanel(_ panel: FootprintBrowserPanelController) {
+        panel.onSelect = { [weak self] in self?.select($0) }
+        panel.onLayout = { [weak self] in self?.updateCoveredHeight() }
+        let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.close() })
+        close.accessibilityLabel = String(localized: "Close")
+        close.accessibilityIdentifier = "footprint-browser-close"
+        panel.rangeItem.image = MusubiIcon.menuImage(for: "calendar")
+        panel.rangeItem.accessibilityIdentifier = "footprint-sheet-range"
+        panel.navigationItem.rightBarButtonItems = [close, panel.rangeItem]
+    }
+
+    func presentPanel(animated: Bool) {
+        if let sheet = panelNavigationController.sheetPresentationController {
+            let compact = UISheetPresentationController.Detent.custom(identifier: Self.compactDetent) { min(170, $0.maximumDetentValue * 0.35) }
+            let medium = UISheetPresentationController.Detent.medium()
+            sheet.detents = [compact, medium, .large()]
+            sheet.selectedDetentIdentifier = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .large : .medium
+            sheet.largestUndimmedDetentIdentifier = .large
+            sheet.prefersGrabberVisible = true
+            sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+            sheet.prefersEdgeAttachedInCompactHeight = true
+            sheet.delegate = self
+        }
+        panelNavigationController.loadViewIfNeeded()
+        guard let container = panelNavigationController.view else { return }
+        sheetGlass.isUserInteractionEnabled = false
+        sheetGlass.translatesAutoresizingMaskIntoConstraints = false
+        container.insertSubview(sheetGlass, at: 0)
+        NSLayoutConstraint.activate([
+            sheetGlass.topAnchor.constraint(equalTo: container.topAnchor), sheetGlass.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            sheetGlass.trailingAnchor.constraint(equalTo: container.trailingAnchor), sheetGlass.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+        updatePanelBackground()
+        present(panelNavigationController, animated: animated) { [weak self] in
+            guard let self, !closing else { return }
+            updateCoveredHeight()
+            fitMap(animated: false)
+            fitted = !data.visits.isEmpty
+        }
+    }
+
+    func updateCoveredHeight() {
+        guard panelNavigationController.viewIfLoaded?.window != nil, fitButtonBottom != nil else { return }
+        let top = panelNavigationController.view.convert(panelNavigationController.view.bounds, to: view).minY
+        let height = min(max(0, view.bounds.height - top), view.bounds.height * 0.6)
+        guard abs(height - coveredHeight) > 0.5 else { return }
+        coveredHeight = height
+        mapView.layoutMargins = UIEdgeInsets(top: 0, left: 0, bottom: height + 12, right: 0)
+        fitButtonBottom.constant = -height - 16
+        view.setNeedsLayout()
+    }
+
+    func pushScope(_ scope: Scope) {
+        let next = FootprintBrowserPanelController(scope: scope, year: year)
+        configurePanel(next)
+        if let sheet = panelNavigationController.sheetPresentationController, sheet.selectedDetentIdentifier == Self.compactDetent {
+            sheet.animateChanges { sheet.selectedDetentIdentifier = .medium }
+        }
+        panelNavigationController.pushViewController(next, animated: true)
+    }
+
+    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
+        guard navigationController === panelNavigationController, let next = viewController as? FootprintBrowserPanelController, panel !== next else { return }
+        panel = next
+        dayTask?.cancel()
+        dayRequest = UUID()
+        loadedDay = nil
+        dayPoints = []
+        daySegments = []
+        mapView.removeOverlays(mapView.overlays)
+        removePlaceAnnotations(mapView.annotations.compactMap { $0 as? FootprintCityAnnotation })
+        fitted = false
+        render()
+        updatePanelBackground()
+        if case .day = scope { return }
+        fitMap(animated: animated)
+        fitted = !data.visits.isEmpty
+    }
+
+    func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
+        guard navigationController === panelNavigationController else { return }
+        updatePanelBackground()
+    }
+
+    private func updatePanelBackground() {
+        let full = panelNavigationController.sheetPresentationController?.selectedDetentIdentifier == .large
+        let color: UIColor = full ? .systemBackground : .clear
+        sheetGlass.isHidden = full
+        panelNavigationController.viewIfLoaded?.backgroundColor = color
+        for controller in panelNavigationController.viewControllers { controller.viewIfLoaded?.backgroundColor = color }
+    }
+
+    func sheetPresentationControllerDidChangeSelectedDetentIdentifier(_ sheetPresentationController: UISheetPresentationController) {
+        updatePanelBackground()
+        updateCoveredHeight()
+    }
+
+    func close() {
+        guard !closing else { return }
+        closing = true
+        let finish: () -> Void = { [weak self] in _ = self?.navigationController?.popViewController(animated: true) }
+        if presentedViewController != nil { dismiss(animated: true, completion: finish) } else { finish() }
+    }
+}

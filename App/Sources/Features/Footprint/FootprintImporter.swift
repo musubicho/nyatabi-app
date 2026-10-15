@@ -12,7 +12,7 @@ final class FootprintImporter {
     }
 
     enum Outcome {
-        case imported(points: Int, days: Int, skippedDays: Int)
+        case imported(points: Int, days: Int, skippedPoints: Int, updatedPoints: Int)
         case failed(String)
     }
 
@@ -44,7 +44,7 @@ final class FootprintImporter {
                         if case .saving = FootprintImporter.shared.phase { FootprintImporter.shared.phase = .saving(fraction) }
                     }
                 }
-                outcome = .imported(points: plan.points.count, days: plan.days, skippedDays: plan.skippedDays)
+                outcome = .imported(points: plan.addedPoints, days: plan.days, skippedPoints: plan.skippedPoints, updatedPoints: plan.updatedPoints)
             } catch FootprintImport.Failure.unrecognized {
                 outcome = .failed(String(localized: "This file has no track points \(Brand.name) can read. Try a GPX, GeoJSON or Google Maps Timeline export."))
             } catch {

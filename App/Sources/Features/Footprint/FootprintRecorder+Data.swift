@@ -51,7 +51,8 @@ extension FootprintRecorder {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             let points = try FootprintImport.parse(try Data(contentsOf: url, options: .mappedIfSafe), fileName: url.lastPathComponent)
-            return FootprintImport.plan(points, existingDays: try store.days(in: .current), timeZone: .current)
+            let existing = try store.points(in: [DateInterval(start: .distantPast, end: .distantFuture)])
+            return FootprintImport.plan(points, existingPoints: existing, timeZone: .current)
         }.value
     }
 
@@ -59,10 +60,12 @@ extension FootprintRecorder {
         let store = self.store
         try await Task.detached(priority: .userInitiated) {
             try store.append(batches: plan.batches(atLeast: 5_000, timeZone: .current), progress: progress)
+            try store.invalidateRecognition()
         }.value
         UserDefaults.standard.removeObject(forKey: Self.simplifiedThroughKey)
         UserDefaults.standard.removeObject(forKey: Self.simplifiedAtKey)
         noteImported()
+        FootprintRecognition.shared.start(store: store)
     }
 
     func compressionPreview(tolerance: Double) async -> Int {

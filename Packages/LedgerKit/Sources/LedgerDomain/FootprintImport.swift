@@ -6,7 +6,9 @@ public enum FootprintImport {
     public struct Plan: Sendable {
         public var points: [TrackPoint]
         public var days: Int
-        public var skippedDays: Int
+        public var skippedPoints: Int
+        public var addedPoints: Int
+        public var updatedPoints: Int { points.count - addedPoints }
 
         public func batches(atLeast size: Int, timeZone: TimeZone) -> [[TrackPoint]] {
             var batches: [[TrackPoint]] = [], current: [TrackPoint] = []
@@ -33,32 +35,37 @@ public enum FootprintImport {
         } else {
             throw Failure.unrecognized
         }
-        var seen: Set<Date> = []
-        let points = samples.sorted { $0.at < $1.at }.filter { seen.insert($0.at).inserted }.map {
-            TrackPoint(at: $0.at, latitude: $0.point.latitude, longitude: $0.point.longitude, accuracy: $0.accuracy ?? defaultAccuracy, source: .imported)
+        var seen: Set<Fix> = []
+        let points = samples.sorted { $0.at < $1.at }.filter { seen.insert(Fix(at: $0.at, point: $0.point)).inserted }.map {
+            TrackPoint(at: $0.at, latitude: $0.point.latitude, longitude: $0.point.longitude, accuracy: $0.accuracy ?? defaultAccuracy, source: .imported, segmentID: $0.segmentID)
         }
         guard !points.isEmpty else { throw Failure.unrecognized }
         return points
     }
 
-    public static func plan(_ points: [TrackPoint], existingDays: Set<String>, timeZone: TimeZone) -> Plan {
-        var kept: [TrackPoint] = [], days: Set<String> = [], skipped: Set<String> = []
+    public static func plan(_ points: [TrackPoint], existingPoints: [TrackPoint], timeZone: TimeZone) -> Plan {
+        let existing = Dictionary(existingPoints.map { (Fix(at: $0.at, point: $0.point), $0) }, uniquingKeysWith: { first, _ in first })
+        var kept: [TrackPoint] = [], days: Set<String> = [], added = 0
         for point in points {
             let day = LocalClock.string(point.at, in: timeZone)
-            if existingDays.contains(day) {
-                skipped.insert(day)
-            } else {
-                days.insert(day)
-                kept.append(point)
-            }
+            let previous = existing[Fix(at: point.at, point: point.point)]
+            guard previous == nil || (previous?.source == .imported && previous?.segmentID == nil && point.segmentID != nil) else { continue }
+            if previous == nil { added += 1; days.insert(day) }
+            kept.append(point)
         }
-        return Plan(points: kept, days: days.count, skippedDays: skipped.count)
+        return Plan(points: kept, days: days.count, skippedPoints: points.count - kept.count, addedPoints: added)
     }
 
     struct Sample {
         var at: Date
         var point: GeoPoint
         var accuracy: Double? = nil
+        var segmentID: String? = nil
+    }
+
+    private struct Fix: Hashable {
+        var at: Date
+        var point: GeoPoint
     }
 
     private static func read(_ json: Any) throws -> [Sample] {

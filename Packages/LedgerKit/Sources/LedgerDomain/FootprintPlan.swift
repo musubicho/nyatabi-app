@@ -148,13 +148,15 @@ public struct TrackPoint: Hashable, Sendable {
     public var longitude: Double
     public var accuracy: Double
     public var source: TrackSource
+    public var segmentID: String?
 
-    public init(at: Date, latitude: Double, longitude: Double, accuracy: Double, source: TrackSource) {
+    public init(at: Date, latitude: Double, longitude: Double, accuracy: Double, source: TrackSource, segmentID: String? = nil) {
         self.at = at
         self.latitude = latitude
         self.longitude = longitude
         self.accuracy = accuracy
         self.source = source
+        self.segmentID = segmentID
     }
 
     public static func distance(_ points: [TrackPoint]) -> Double {

@@ -16,14 +16,16 @@ public enum LifetimeTrack {
     public static func segments(_ points: [TrackPoint], trips: [DateInterval]) -> [TrackSegment] {
         var segments: [TrackSegment] = []
         var previous: Date?
+        var previousSegment: String?
         for point in points {
             let trip = trips.contains { $0.start <= point.at && point.at < $0.end }
-            if let last = segments.last, last.trip == trip, let previous, point.at.timeIntervalSince(previous) <= gap {
+            if let last = segments.last, last.trip == trip, let previous, point.at.timeIntervalSince(previous) <= gap, point.segmentID == previousSegment {
                 segments[segments.count - 1].points.append(point.point)
             } else {
                 segments.append(TrackSegment(trip: trip, points: [point.point]))
             }
             previous = point.at
+            previousSegment = point.segmentID
         }
         return segments
     }

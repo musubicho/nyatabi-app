@@ -187,6 +187,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     func clearAll() {
+        FootprintRecognition.shared.cancel()
         WatchFootprints.shared.discardHistory()
         try? store.clearAll()
         UserDefaults.standard.set(true, forKey: Self.citiesBackfilledKey + (DeveloperMode.isSandbox ? ".sandbox" : ""))
@@ -210,7 +211,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         let range = range ?? DateInterval(start: .distantPast, end: .distantFuture)
         return await Task.detached(priority: .userInitiated) {
             let segments = LifetimeTrack.segments((try? store.points(in: [range])) ?? [], trips: trips.map(\.interval))
-            let cities = ((try? store.cities()) ?? []).filter { $0.firstAt < range.end && $0.lastAt >= range.start }
+            let cities = ((try? store.cities()) ?? []).filter { $0.overlaps(range) }
             return LifetimeSummary(trips: trips, segments: LifetimeTrack.simplify(segments, budget: budget), cities: cities, meters: LifetimeTrack.distance(segments))
         }.value
     }
@@ -434,20 +435,10 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         checkIn(at: latest, arrivedAt: samples.last?.2 ?? Date())
     }
 
-    // The server names cities for everyone so companions' check-ins match; MapKit is the fallback, and China-region MapKit cannot name places abroad.
-    private static func city(at location: CLLocation) async -> (String, String)? {
-        do {
-            if let found = try await AppServices.relay.city(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude) {
-                return (found.city, found.countryCode)
-            }
-        } catch {
-            log.error("check-in city lookup failed: \(String(describing: error), privacy: .public)")
-        }
-        guard let request = MKReverseGeocodingRequest(location: location) else { return nil }
-        request.preferredLocale = Locale(identifier: "en_US")
-        guard let address = try? await NetworkDiagnostics.measure("maps.reverseGeocode", { try await request.mapItems.first?.addressRepresentations }),
-              let city = address.cityName, let country = address.region?.identifier else { return nil }
-        return (city, country)
+    // Historical recognition and new check-ins use the same naming strategy.
+    private static func city(at location: CLLocation) async -> FootprintStore.CityName? {
+        let point = GeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+        return await FootprintRecognition.lookup(point)
     }
 
     private func checkIn(at location: CLLocation, arrivedAt: Date) {
@@ -457,9 +448,11 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         let ids = windows.map(\.ledgerId.description)
         let zones = (try? AppServices.store.writer.read { try Ledger.filter(keys: ids).fetchAll($0) })?.map { ($0.id, $0.timeZone) } ?? []
         Task {
-            guard let (city, country) = await Self.city(at: location) else { return }
+            guard let found = await Self.city(at: location) else { return }
+            let city = found.city, country = found.countryCode
             geocodedAt = location
-            try? self.store.recordCity(countryCode: country, city: city, at: arrivedAt, point: GeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude))
+            try? self.store.recordCity(countryCode: country, city: city, at: arrivedAt,
+                                      point: GeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude), timeZoneIdentifier: found.timeZoneIdentifier)
             revision += 1
             let store = AppServices.store
             for (ledgerId, timeZone) in zones {

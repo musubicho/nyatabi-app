@@ -44,14 +44,17 @@ struct StorageSnapshot: Equatable {
     var usage = StorageUsage()
     var systemCache: Int64 = 0
     var groupPhotos: Int64 = 0
+    var footprintBytes: Int64 = 0
+    var footprintPoints: Int = 0
 
-    var total: Int64 { usage.cloudPhotos + usage.localPhotos + usage.receiptOriginals + usage.contextCache + usage.database + systemCache + groupPhotos }
+    var total: Int64 { usage.cloudPhotos + usage.localPhotos + usage.receiptOriginals + usage.contextCache + usage.database + systemCache + groupPhotos + footprintBytes }
 
     static func load() async -> StorageSnapshot {
         let store = AppServices.store
+        let footprint = await FootprintRecorder.shared.storage()
         return await Task.detached(priority: .userInitiated) {
             StorageSnapshot(usage: (try? store.storageUsage()) ?? StorageUsage(), systemCache: SystemCache.size(),
-                            groupPhotos: SystemCache.size(of: AppServices.groupImages))
+                            groupPhotos: SystemCache.size(of: AppServices.groupImages), footprintBytes: footprint.bytes, footprintPoints: footprint.stats.points)
         }.value
     }
 }
@@ -104,6 +107,7 @@ extension Int64 {
 
 struct StorageView: View {
     var onOpenPhotos: (StoragePhotosViewController.Kind) -> Void
+    var onOpenFootprints: () -> Void = {}
 
     @State private var snapshot = StorageSnapshot()
     @State private var picked = Set(CacheKind.allCases)
@@ -150,6 +154,14 @@ struct StorageView: View {
                         Text(usage.receiptOriginals.byteText).monospacedDigit()
                     }
                 }
+                Button(action: onOpenFootprints) {
+                    TileRow(String(localized: "Footprint Records"),
+                            subtitle: String(AttributedString(localized: "^[\(snapshot.footprintPoints) point](inflect: true)").characters),
+                            symbol: "mappin", color: .kin, chevron: true) {
+                        Text(snapshot.footprintBytes.byteText).monospacedDigit()
+                    }
+                }
+                .accessibilityIdentifier("storage-footprints")
                 TileRow(String(localized: "Ledgers & Chats"), subtitle: String(localized: "Expenses, plans and chat text"), symbol: "cylinder.split.1x2", color: .secondary) {
                     Text(usage.database.byteText).monospacedDigit()
                 }
@@ -207,7 +219,7 @@ struct StorageView: View {
     private var ring: some View {
         let segments: [(Int64, Color)] = [
             (usage.cloudPhotos, CacheKind.cloudPhotos.color), (snapshot.groupPhotos, CacheKind.groupPhotos.color), (usage.contextCache, CacheKind.context.color), (snapshot.systemCache, CacheKind.system.color),
-            (usage.localPhotos, .kin), (usage.receiptOriginals, .kin.opacity(0.55)), (usage.database, .secondary),
+            (usage.localPhotos, .kin), (usage.receiptOriginals, .kin.opacity(0.55)), (snapshot.footprintBytes, .kin.opacity(0.75)), (usage.database, .secondary),
         ]
         let total = max(Double(snapshot.total), 1)
         var start = 0.0
@@ -279,9 +291,11 @@ final class StorageViewController: UIHostingController<StorageView> {
     init() {
         super.init(rootView: StorageView(onOpenPhotos: { _ in }))
         title = String(localized: "Storage")
-        rootView = StorageView { [weak self] kind in
+        rootView = StorageView(onOpenPhotos: { [weak self] kind in
             self?.navigationController?.pushViewController(StoragePhotosViewController(kind: kind), animated: true)
-        }
+        }, onOpenFootprints: { [weak self] in
+            self?.navigationController?.pushViewController(FootprintDataViewController(), animated: true)
+        })
     }
 
     @available(*, unavailable)
