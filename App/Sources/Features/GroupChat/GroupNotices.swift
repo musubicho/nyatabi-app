@@ -29,13 +29,20 @@ import UIKit
         let key = "group-\(message.ledgerId.description)"
         let photos = message.images.filter { $0.deleted != true }
         Toast.notify(Toast.Notice(key: key, sender: .init(name: people.name(of: message), avatar: sender?.avatar), place: ledger.name,
-                                  body: message.body, photos: photos.count, mentioned: mentioned) {
+                                  body: body(of: message), photos: photos.count, mentioned: mentioned) {
             GroupRoute.push(message.ledgerId, message: message.id)
         })
         guard let first = photos.first else { return }
         Task {
             guard let image = await GroupImageCache.shared.image(ledgerId: message.ledgerId, sha256: first.thumb) else { return }
             Toast.updateNotice(key: key, thumbnail: image.preparingThumbnail(of: CGSize(width: 126, height: 126)) ?? image)
+        }
+    }
+
+    static func body(of message: GroupMessage) -> String {
+        switch message.kind {
+        case .location, .liveLocation: GroupRow.preview(of: message)
+        case .text, .image: message.body
         }
     }
 }

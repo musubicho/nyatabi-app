@@ -16,7 +16,7 @@ final class GroupLiveBanner: UIView {
     private let avatars = UIHostingController(rootView: GroupLiveAvatars(sharers: []))
     private let titleLabel = UILabel()
     private let detailLabel = UILabel()
-    private let stopButton = UIButton.capsule(.neutral)
+    private let stopButton = UIButton.capsule(.neutral, small: true)
     private let stopBox = UIView()
     private var textTrailing: NSLayoutConstraint?
 
@@ -31,11 +31,12 @@ final class GroupLiveBanner: UIView {
         avatars.view.isUserInteractionEnabled = false
         avatars.view.setContentHuggingPriority(.required, for: .horizontal)
         avatars.view.setContentCompressionResistancePriority(.required, for: .horizontal)
-        titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        titleLabel.font = .preferredFont(.subheadline, weight: .semibold)
         titleLabel.textColor = .label
-        detailLabel.font = .systemFont(ofSize: 12)
+        detailLabel.font = .preferredFont(forTextStyle: .caption1)
         detailLabel.textColor = .secondaryLabel
         for label in [titleLabel, detailLabel] {
+            label.adjustsFontForContentSizeCategory = true
             label.lineBreakMode = .byTruncatingTail
             label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         }
@@ -70,7 +71,7 @@ final class GroupLiveBanner: UIView {
             capsule.leadingAnchor.constraint(equalTo: leadingAnchor),
             capsule.trailingAnchor.constraint(equalTo: trailingAnchor),
             capsule.bottomAnchor.constraint(equalTo: bottomAnchor),
-            capsule.heightAnchor.constraint(equalToConstant: Self.height),
+            capsule.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.height),
             row.topAnchor.constraint(equalTo: capsule.contentView.topAnchor),
             row.bottomAnchor.constraint(equalTo: capsule.contentView.bottomAnchor),
             row.leadingAnchor.constraint(equalTo: capsule.contentView.leadingAnchor),
@@ -80,6 +81,8 @@ final class GroupLiveBanner: UIView {
             text.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor, constant: Spacing.s),
             textTrailing,
             text.centerYAnchor.constraint(equalTo: opener.centerYAnchor),
+            text.topAnchor.constraint(greaterThanOrEqualTo: opener.topAnchor, constant: Spacing.s),
+            stopButton.topAnchor.constraint(greaterThanOrEqualTo: stopBox.topAnchor, constant: Spacing.s),
             stopButton.leadingAnchor.constraint(equalTo: stopBox.leadingAnchor),
             stopButton.trailingAnchor.constraint(equalTo: stopBox.trailingAnchor, constant: -Spacing.m),
             stopButton.centerYAnchor.constraint(equalTo: stopBox.centerYAnchor),
@@ -88,6 +91,11 @@ final class GroupLiveBanner: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    func attach(to parent: UIViewController) {
+        parent.addChild(avatars)
+        avatars.didMove(toParent: parent)
+    }
 
     func configure(_ state: GroupLiveBannerState, online: Bool) {
         self.state = state

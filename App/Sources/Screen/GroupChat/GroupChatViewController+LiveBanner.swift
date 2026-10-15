@@ -4,7 +4,7 @@ import UIKit
 
 extension GroupChatViewController {
     var liveBannerInset: CGFloat {
-        liveBanner.isHidden ? 0 : Spacing.xs + GroupLiveBanner.height + Spacing.s
+        liveBanner.isHidden ? 0 : Spacing.xs + max(GroupLiveBanner.height, liveBanner.bounds.height) + Spacing.s
     }
 
     func configureLiveBanner() {
@@ -20,6 +20,7 @@ extension GroupChatViewController {
             stopLiveSharing { [weak self] in self?.liveBanner.isStopping = false }
         }
         view.addSubview(liveBanner)
+        liveBanner.attach(to: self)
         NSLayoutConstraint.activate([
             liveBanner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Spacing.xs),
             liveBanner.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.m),

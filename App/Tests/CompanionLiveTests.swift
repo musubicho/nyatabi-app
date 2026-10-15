@@ -98,6 +98,21 @@ final class CompanionLiveTests: XCTestCase {
         XCTAssertTrue(live.shares.isEmpty)
     }
 
+    func testAShareThatEndedWhileTheAppWasClosedClearsTheFixOnceOnLaunch() {
+        let live = make()
+        let nara = EntityID(rawValue: 3)
+        let kobe = EntityID(rawValue: 4)
+        let himeji = EntityID(rawValue: 5)
+        sharing = [kyoto]
+        live.follow([row(10, in: osaka, expiresIn: -60), row(20, in: kyoto, stopped: true), row(30, in: nara, recalled: true),
+                     row(40, in: kobe, expiresIn: -25 * 3_600), row(50, in: himeji, stopped: true), row(51, in: himeji)])
+        XCTAssertEqual(stops, [osaka, nara])
+        XCTAssertEqual(Set(live.shares.keys), [himeji])
+
+        live.follow([row(10, in: osaka, expiresIn: -60), row(30, in: nara, recalled: true)])
+        XCTAssertEqual(stops, [osaka, nara, himeji])
+    }
+
     func testANewerLiveLocationReplacesTheOlderOne() {
         let live = make()
         live.follow([row(10, in: osaka)])

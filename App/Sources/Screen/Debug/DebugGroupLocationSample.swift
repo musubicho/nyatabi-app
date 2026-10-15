@@ -91,6 +91,7 @@ final class DebugLiveBannerController: UIViewController {
             caption.font = .preferredFont(forTextStyle: .caption1)
             caption.textColor = .secondaryLabel
             let banner = GroupLiveBanner()
+            banner.attach(to: self)
             banner.configure(state, online: online)
             stack.addArrangedSubview(caption)
             stack.addArrangedSubview(banner)

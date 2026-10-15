@@ -21,6 +21,7 @@ final class CompanionLive {
     private(set) var watching: Set<EntityID> = []
     private(set) var shares: [EntityID: Share] = [:]
     @ObservationIgnored private var expiries: [EntityID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var followed = false
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let wait: @MainActor (Date) async -> Void
     @ObservationIgnored private let isSharing: @MainActor (EntityID) -> Bool
@@ -63,6 +64,10 @@ final class CompanionLive {
             if let current = active[row.ledgerId], current.live.startedAt >= live.startedAt { continue }
             active[row.ledgerId] = (row.id, live)
         }
+        if !followed {
+            followed = true
+            clearEnded(rows, active: Set(active.keys), at: at)
+        }
         var touched = false
         for ledgerId in shares.keys where active[ledgerId] == nil {
             end(ledgerId, notify: false)
@@ -76,6 +81,20 @@ final class CompanionLive {
         }
         if touched { changed() }
     }
+
+    private func clearEnded(_ rows: [GroupMessage], active: Set<EntityID>, at: Date) {
+        let recent = at.addingTimeInterval(-Self.relayRetention)
+        let ended = Set(rows.compactMap { row -> EntityID? in
+            guard case let .live(live)? = row.location, !row.isActiveLive(at: at) else { return nil }
+            let endedAt = [live.stoppedAt, row.deletedAt].compactMap { $0 }.reduce(live.expiresAt, min)
+            return endedAt > recent ? row.ledgerId : nil
+        })
+        for ledgerId in ended.subtracting(active).sorted() where !isSharing(ledgerId) {
+            stopReporting(ledgerId)
+        }
+    }
+
+    private static let relayRetention: TimeInterval = 24 * 60 * 60
 
     private func begin(_ ledgerId: EntityID, _ share: Share) {
         shares[ledgerId] = share

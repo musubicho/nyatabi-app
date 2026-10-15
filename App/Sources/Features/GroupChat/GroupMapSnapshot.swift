@@ -14,7 +14,7 @@ final class GroupMapSnapshot {
         var persist: Bool
 
         init(latitude: Double, longitude: Double, size: CGSize, scale: CGFloat, dark: Bool, persist: Bool) {
-            let precision = persist ? 100_000.0 : 10_000.0
+            let precision = persist ? 100_000.0 : 1_000.0
             self.latitude = (latitude * precision).rounded() / precision
             self.longitude = (longitude * precision).rounded() / precision
             width = Int(size.width.rounded())
@@ -37,6 +37,7 @@ final class GroupMapSnapshot {
     private let memory: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.countLimit = 120
+        cache.totalCostLimit = 32 * 1024 * 1024
         return cache
     }()
     private var loading: [Key: Task<UIImage?, Never>] = [:]
@@ -48,7 +49,7 @@ final class GroupMapSnapshot {
     private func cached(_ key: Key) -> UIImage? {
         if let image = memoryCached(key) { return image }
         guard key.persist, let image = UIImage(contentsOfFile: Self.file(for: key).path) else { return nil }
-        memory.setObject(image, forKey: key.name as NSString)
+        remember(image, for: key)
         return image
     }
 
@@ -60,13 +61,18 @@ final class GroupMapSnapshot {
         let image = await task.value
         loading[key] = nil
         guard let image else { return nil }
-        memory.setObject(image, forKey: key.name as NSString)
+        remember(image, for: key)
         if key.persist, let data = image.pngData() {
             let file = Self.file(for: key)
             try? FileManager.default.createDirectory(at: Self.directory, withIntermediateDirectories: true)
             try? data.write(to: file)
         }
         return image
+    }
+
+    private func remember(_ image: UIImage, for key: Key) {
+        let pixels = image.size.width * image.scale * image.size.height * image.scale
+        memory.setObject(image, forKey: key.name as NSString, cost: Int(pixels) * 4)
     }
 
     private static func file(for key: Key) -> URL {

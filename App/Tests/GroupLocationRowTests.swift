@@ -28,6 +28,12 @@ final class GroupLocationRowTests: XCTestCase {
         XCTAssertEqual(GroupRow.preview(of: message(nil, kind: .location, recalled: true)), "Message recalled")
     }
 
+    func testInAppNoticesDescribeLocationsInsteadOfFallingBackToPhoto() {
+        let place = message(.point(GroupPoint(lat: 35, lng: 135, name: "Fushimi Inari")), kind: .location)
+        XCTAssertEqual(GroupNotices.body(of: place), "[Location] Fushimi Inari")
+        XCTAssertEqual(GroupNotices.body(of: message(.live(live()), kind: .liveLocation)), "[Live Location]")
+    }
+
     func testRowsCarryTheLocationAndWhoseFixToFollow() {
         let point = GroupLocation.point(GroupPoint(lat: 35, lng: 135, name: "Inari"))
         let place = GroupRow(message: message(point, kind: .location), people: GroupPeople(), me: me, quoted: nil)

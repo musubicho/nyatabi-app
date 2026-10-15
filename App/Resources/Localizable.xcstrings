@@ -13219,13 +13219,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: [Live location]"
+            "value": "%@: [Live Location]"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@：[ライブ位置情報]"
+            "value": "%@：[リアルタイム位置情報]"
           }
         },
         "zh-Hans": {
