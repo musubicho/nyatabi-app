@@ -21,15 +21,20 @@ public struct FootprintSettings: Hashable, Sendable, Codable {
     public var everyday: TrackPrecision?
     public var pauseWhenStill: Bool
     public var suggestPlaces: Bool
+    public var privacyZones: [PrivacyZone]
+    public var simplifyAfter: TrackHistory
 
     public init(tripDefault: TrackPrecision = .saver, trips: [EntityID: TrackPrecision] = [:], today: [EntityID: DayOverride] = [:],
-                everyday: TrackPrecision? = nil, pauseWhenStill: Bool = true, suggestPlaces: Bool = true) {
+                everyday: TrackPrecision? = nil, pauseWhenStill: Bool = true, suggestPlaces: Bool = true,
+                privacyZones: [PrivacyZone] = [], simplifyAfter: TrackHistory = .never) {
         self.tripDefault = tripDefault
         self.trips = trips
         self.today = today
         self.everyday = everyday
         self.pauseWhenStill = pauseWhenStill
         self.suggestPlaces = suggestPlaces
+        self.privacyZones = privacyZones
+        self.simplifyAfter = simplifyAfter
     }
 
     public func precision(for ledger: Ledger, now: Date) -> TrackPrecision {
@@ -134,7 +139,7 @@ extension FootprintPlan {
 }
 
 public enum TrackSource: String, Hashable, Sendable, Codable {
-    case coarse, visit, fine, watch
+    case coarse, visit, fine, watch, imported
 }
 
 public struct TrackPoint: Hashable, Sendable {

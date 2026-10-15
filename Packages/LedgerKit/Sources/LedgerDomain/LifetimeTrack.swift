@@ -43,7 +43,11 @@ public enum LifetimeTrack {
     }
 
     public static func simplify(_ points: [GeoPoint], tolerance: Double) -> [GeoPoint] {
-        guard points.count > 2, let origin = points.first else { return points }
+        kept(points, tolerance: tolerance).map { points[$0] }
+    }
+
+    public static func kept(_ points: [GeoPoint], tolerance: Double) -> [Int] {
+        guard points.count > 2, let origin = points.first else { return Array(points.indices) }
         let metersPerDegree = 111_195.0
         let scale = cos(origin.latitude * .pi / 180)
         let flat = points.map { SIMD2(($0.longitude - origin.longitude) * metersPerDegree * scale, ($0.latitude - origin.latitude) * metersPerDegree) }
@@ -63,7 +67,7 @@ public enum LifetimeTrack {
             stack.append((start, farthest))
             stack.append((farthest, end))
         }
-        return points.indices.filter { keep[$0] }.map { points[$0] }
+        return points.indices.filter { keep[$0] }
     }
 
     private static func offset(_ point: SIMD2<Double>, from start: SIMD2<Double>, to end: SIMD2<Double>) -> Double {

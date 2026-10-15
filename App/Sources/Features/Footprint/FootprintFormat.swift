@@ -17,6 +17,21 @@ enum FootprintFormat {
         return ([names.formatted(.list(type: .and, width: .narrow))] + [suggestions].compactMap(\.self)).joined(separator: " · ")
     }
 
+    static func importing(_ phase: FootprintImporter.Phase?) -> String {
+        switch phase {
+        case nil: String(localized: "Google Maps Timeline, GPX or GeoJSON")
+        case .reading: String(localized: "Reading the file…")
+        case .saving(let fraction): String(localized: "Importing… \(fraction.formatted(.percent.precision(.fractionLength(0))))")
+        }
+    }
+
+    static func imported(points: Int, days: Int, skippedDays: Int) -> String {
+        let dayText = String(AttributedString(localized: "^[\(days) day](inflect: true)").characters)
+        guard skippedDays > 0 else { return String(localized: "Added \(points.formatted()) points across \(dayText).") }
+        let skipped = String(AttributedString(localized: "^[\(skippedDays) day](inflect: true)").characters)
+        return String(localized: "Added \(points.formatted()) points across \(dayText). Skipped \(skipped) this iPhone already recorded.")
+    }
+
     static func motion(_ status: CMAuthorizationStatus) -> String {
         switch status {
         case .authorized: String(localized: "Allowed")

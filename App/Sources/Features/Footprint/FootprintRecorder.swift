@@ -34,6 +34,9 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     private static let trackSpacing: CLLocationDistance = 20
     private static let stayRetention: TimeInterval = 30 * 86_400
     private static let learnEvery: TimeInterval = 3_600
+    static var storeURL: URL {
+        AppServices.dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/Footprint" : "Footprint").appending(path: "footprint.sqlite")
+    }
 
     private(set) var windows: [FootprintWindow] = []
     private(set) var everyday: TrackPrecision?
@@ -50,9 +53,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
 
     // Opened only after DeveloperMode.prepare(), which decides between the real and the sample data folders.
     @ObservationIgnored lazy var store: FootprintStore = {
-        let folder = AppServices.dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/Footprint" : "Footprint")
         do {
-            let store = try FootprintStore.onDisk(at: folder.appending(path: "footprint.sqlite"))
+            let store = try FootprintStore.onDisk(at: Self.storeURL)
             storeIsPersistent = true
             return store
         } catch {
@@ -180,6 +182,10 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
     #endif
 
+    func noteImported() {
+        revision += 1
+    }
+
     func clearAll() {
         WatchFootprints.shared.discardHistory()
         try? store.clearAll()
@@ -240,6 +246,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
                          context: MotionContext(everyday: windows.isEmpty && everyday != nil, pauseWhenStill: settings.pauseWhenStill, liveSharing: live, places: places),
                          foreground: !inBackground)
         learnPlaces(ledgers: ledgers, now: now)
+        simplifyIfDue(now: now)
         apply(live ? .fine : precision ?? (sharing ? .saver : nil), live: live)
     }
 

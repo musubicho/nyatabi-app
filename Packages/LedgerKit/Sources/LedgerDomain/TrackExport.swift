@@ -32,14 +32,17 @@ public struct TrackExportInput: Sendable {
     public var timeZone: TimeZone
     public var reducedPrecision: Bool
     public var exportedAt: Date
+    public var breaks: Set<Int>
 
-    public init(name: String, points: [TrackPoint], waypoints: [TrackWaypoint] = [], timeZone: TimeZone, reducedPrecision: Bool = false, exportedAt: Date = Date()) {
+    public init(name: String, points: [TrackPoint], waypoints: [TrackWaypoint] = [], timeZone: TimeZone, reducedPrecision: Bool = false,
+                exportedAt: Date = Date(), breaks: Set<Int> = []) {
         self.name = name
         self.points = points
         self.waypoints = waypoints
         self.timeZone = timeZone
         self.reducedPrecision = reducedPrecision
         self.exportedAt = exportedAt
+        self.breaks = breaks
     }
 }
 
@@ -103,6 +106,13 @@ private struct Writer {
         String(format: input.reducedPrecision ? "%.3f" : "%.6f", value)
     }
 
+    private func segments(_ range: Range<Int>) -> [Range<Int>] {
+        TrailRecap.segments(input.points, in: range).flatMap { segment in
+            let cuts = input.breaks.filter { segment.lowerBound < $0 && $0 < segment.upperBound }.sorted()
+            return zip([segment.lowerBound] + cuts, cuts + [segment.upperBound]).map { $0..<$1 }
+        }
+    }
+
     private func dayName(_ index: Int, _ day: TrailDay) -> String { "Day \(index + 1) · \(day.date)" }
 
     func gpx() {
@@ -117,7 +127,7 @@ private struct Writer {
         }
         for (index, day) in days.enumerated() {
             sink("<trk><name>\(xml(dayName(index, day)))</name>\n")
-            for segment in TrailRecap.segments(input.points, in: day.points) {
+            for segment in segments(day.points) {
                 sink("<trkseg>\n")
                 for point in input.points[segment] {
                     sink("<trkpt lat=\"\(coordinate(point.latitude))\" lon=\"\(coordinate(point.longitude))\"><time>\(iso.string(from: point.at))</time>"
@@ -134,7 +144,7 @@ private struct Writer {
         sink("\u{FEFF}time_utc,local_time,timezone,day,segment,lat,lon,accuracy_m,source\r\n")
         var segmentNumber = 0
         for (index, day) in days.enumerated() {
-            for segment in TrailRecap.segments(input.points, in: day.points) {
+            for segment in segments(day.points) {
                 segmentNumber += 1
                 for point in input.points[segment] {
                     sink([iso.string(from: point.at), local.string(from: point.at), input.timeZone.identifier, "\(index + 1)", "\(segmentNumber)",
@@ -152,7 +162,7 @@ private struct Writer {
             first = false
         }
         for (index, day) in days.enumerated() {
-            let segments = TrailRecap.segments(input.points, in: day.points)
+            let segments = segments(day.points)
             let lines = segments.map { segment in
                 "[" + input.points[segment].map { "[\(coordinate($0.longitude)),\(coordinate($0.latitude))]" }.joined(separator: ",") + "]"
             }
@@ -175,7 +185,7 @@ private struct Writer {
         """)
         for (index, day) in days.enumerated() {
             sink("<Placemark><name>\(xml(dayName(index, day)))</name><styleUrl>#track</styleUrl><MultiGeometry>\n")
-            for segment in TrailRecap.segments(input.points, in: day.points) {
+            for segment in segments(day.points) {
                 let coordinates = input.points[segment].map { "\(coordinate($0.longitude)),\(coordinate($0.latitude))" }.joined(separator: " ")
                 sink("<LineString><tessellate>1</tessellate><coordinates>\(coordinates)</coordinates></LineString>\n")
             }

@@ -122,3 +122,74 @@ private func frequent(_ state: FrequentPlace.State = .suggested) -> FrequentPlac
     try store.appendStay(stay)
     #expect(try store.stays(since: .distantPast) == [stay])
 }
+
+@Test func statsCountPointsAndKnowTheFirstOne() throws {
+    let store = try FootprintStore.inMemory()
+    #expect(try store.stats() == FootprintStats(points: 0, first: nil))
+    try store.append([point(300), point(100), point(200)])
+    #expect(try store.stats() == FootprintStats(points: 3, first: Date(timeIntervalSince1970: 100)))
+}
+
+@Test func daysAreLocalDatesThatHavePoints() throws {
+    let store = try FootprintStore.inMemory()
+    try store.append([point(3_600), point(7_200), point(90_000)])
+    #expect(try store.days(in: .gmt) == ["1970-01-01", "1970-01-02"])
+    #expect(try store.days(in: TimeZone(secondsFromGMT: -7_200)!) == ["1969-12-31", "1970-01-01"])
+}
+
+@Test func simplifyingThinsStraightRunsInsideTheIntervalOnly() throws {
+    let store = try FootprintStore.inMemory()
+    let line = (0..<10).map { TrackPoint(at: Date(timeIntervalSince1970: Double($0) * 60), latitude: 35 + Double($0) * 0.001, longitude: 135, accuracy: 10, source: .fine) }
+    let visit = TrackPoint(at: Date(timeIntervalSince1970: 270), latitude: 35.0045, longitude: 135, accuracy: 0, source: .visit)
+    let later = (20..<23).map { TrackPoint(at: Date(timeIntervalSince1970: Double($0) * 60), latitude: 35 + Double($0) * 0.001, longitude: 135, accuracy: 10, source: .fine) }
+    try store.append(line + [visit] + later)
+    let removed = try store.simplify(in: DateInterval(start: .distantPast, end: Date(timeIntervalSince1970: 1_000)), tolerance: 5)
+    let left = try store.points(in: [DateInterval(start: .distantPast, end: .distantFuture)])
+    #expect(removed == 8)
+    #expect(left.map(\.at.timeIntervalSince1970) == [0, 270, 540, 1_200, 1_260, 1_320])
+}
+
+@Test func simplifyingKeepsAPointEveryTenMinutesSoStaysKeepTheirTime() throws {
+    let store = try FootprintStore.inMemory()
+    let walk = (0..<5).map { TrackPoint(at: Date(timeIntervalSince1970: Double($0) * 60), latitude: 35 + Double($0) * 0.001, longitude: 135, accuracy: 10, source: .fine) }
+    let stay = (1...20).map { TrackPoint(at: Date(timeIntervalSince1970: 240 + Double($0) * 540), latitude: 35.004, longitude: 135, accuracy: 10, source: .fine) }
+    let leave = (1...5).map { TrackPoint(at: Date(timeIntervalSince1970: 11_040 + Double($0) * 60), latitude: 35.004 + Double($0) * 0.001, longitude: 135, accuracy: 10, source: .fine) }
+    try store.append(walk + stay + leave)
+    try store.simplify(in: DateInterval(start: .distantPast, end: .distantFuture), tolerance: 15)
+    let times = try store.points(in: [DateInterval(start: .distantPast, end: .distantFuture)]).map(\.at.timeIntervalSince1970)
+    #expect(zip(times, times.dropFirst()).allSatisfy { $1 - $0 <= 600 })
+}
+
+private func straightLine(_ count: Int) -> [TrackPoint] {
+    (0..<count).map { TrackPoint(at: Date(timeIntervalSince1970: Double($0) * 10), latitude: 35 + Double($0) * 0.0001, longitude: 135, accuracy: 10, source: .fine) }
+}
+
+@Test func batchedAppendReportsProgressUpToOne() throws {
+    let store = try FootprintStore.inMemory()
+    var reported: [Double] = []
+    let line = straightLine(12_000)
+    try store.append(batches: [Array(line[..<5_000]), Array(line[5_000..<10_000]), Array(line[10_000...])]) { reported.append($0) }
+    #expect(reported == [5_000.0 / 12_000, 10_000.0 / 12_000, 1])
+    #expect(try store.stats().points == 12_000)
+}
+
+@Test func compressionPreviewCountsWithoutDeleting() throws {
+    let store = try FootprintStore.inMemory()
+    try store.append(straightLine(100))
+    #expect(try store.compressionPreview(tolerance: 5) == 97)
+    #expect(try store.stats().points == 100)
+}
+
+@Test func vacuumShrinksTheFileAfterCompressing() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let url = folder.appendingPathComponent("footprint.sqlite")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = try FootprintStore.onDisk(at: url)
+    try store.append(straightLine(20_000))
+    try store.vacuum()
+    let before = try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int ?? 0
+    try store.simplify(in: DateInterval(start: .distantPast, end: .distantFuture), tolerance: 5)
+    try store.vacuum()
+    let after = try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int ?? 0
+    #expect(after < before / 4)
+}

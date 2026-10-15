@@ -14,14 +14,10 @@ struct TrailExportSheet: View {
     @State private var checkIns = true
     @State private var expenses = false
     @State private var reduced = false
+    @State private var hideZones = true
     @State private var exported: ExportedFile?
     @State private var failed: String?
     @Environment(\.dismiss) private var dismiss
-
-    struct ExportedFile: Identifiable {
-        var url: URL
-        var id: URL { url }
-    }
 
     init(trip: TrailTrip, days: Set<String>? = nil) {
         self.trip = trip
@@ -51,18 +47,19 @@ struct TrailExportSheet: View {
     }
 
     private var fileName: String {
-        let base = [trip.title, chosen.first?.date].compactMap { $0 }.joined(separator: " ")
-        return base.components(separatedBy: CharacterSet(charactersIn: "/\\:?\"<>|\n\r")).joined(separator: "_")
+        ExportFiles.safeName([trip.title, chosen.first?.date].compactMap { $0 }.joined(separator: " "))
     }
+
+    private var zones: [PrivacyZone] { FootprintRecorder.shared.settings.privacyZones }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
                     preview
-                    section("Format") { formats }
-                    section("Dates", footer: Text(rangeSummary)) { range }
-                    section("Include", footer: includeFooter) { includes }
+                    ExportSection(title: "Format") { ExportFormatGrid(format: $format) }
+                    ExportSection(title: "Dates", footer: Text(rangeSummary)) { range }
+                    ExportSection(title: "Include", footer: includeFooter) { includes }
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.bottom, Spacing.xl)
@@ -91,7 +88,7 @@ struct TrailExportSheet: View {
             .sheet(isPresented: $skipping) {
                 TrailSkipDaysSheet(trip: trip, from: from, to: to, skipped: $skipped)
             }
-            .sheet(item: $exported, onDismiss: cleanUp) { file in
+            .sheet(item: $exported, onDismiss: { ExportFiles.cleanUp(exported) }) { file in
                 ActivitySheet(url: file.url).ignoresSafeArea()
             }
             .alert("Couldn't export", isPresented: Binding(get: { failed != nil }, set: { if !$0 { failed = nil } })) {
@@ -120,32 +117,6 @@ struct TrailExportSheet: View {
         .background(Color.cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
         .padding(.top, Spacing.s)
-    }
-
-    private var formats: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s), GridItem(.flexible(), spacing: Spacing.s)], spacing: Spacing.s) {
-            ForEach(TrackExportFormat.allCases, id: \.self) { option in
-                let on = option == format
-                Button { format = option } label: {
-                    VStack(alignment: .leading, spacing: Spacing.s) {
-                        HStack {
-                            IconTile(symbol: option.symbol, color: .kin)
-                            Spacer()
-                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(on ? Color.accentColor : Color(uiColor: .tertiaryLabel))
-                        }
-                        Text(option.title).font(.body.weight(.semibold))
-                        Text(option.hint).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
-                    }
-                    .padding(Spacing.m)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous).strokeBorder(on ? Color.accentColor : .clear, lineWidth: 2))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
     }
 
     private var range: some View {
@@ -198,15 +169,17 @@ struct TrailExportSheet: View {
     }
 
     private var includes: some View {
-        VStack(spacing: 0) {
+        ExportCard {
             Toggle("Cities as waypoints", isOn: $checkIns).disabled(!format.carriesWaypoints).padding(.vertical, Spacing.m)
             Divider()
             Toggle("Expense places as waypoints", isOn: $expenses).disabled(!format.carriesWaypoints).padding(.vertical, Spacing.m)
             Divider()
             Toggle("Round to about 100 m", isOn: $reduced).padding(.vertical, Spacing.m)
+            if !zones.isEmpty {
+                Divider()
+                Toggle("Hide privacy zones", isOn: $hideZones).padding(.vertical, Spacing.m)
+            }
         }
-        .padding(.horizontal, Spacing.l)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
     }
 
     private var includeFooter: Text {
@@ -215,27 +188,19 @@ struct TrailExportSheet: View {
         return Text("Only the track this iPhone recorded. Companions' tracks are never exported.")
     }
 
-    private func section(_ title: LocalizedStringKey, footer: Text? = nil, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(title).font(.footnote.weight(.medium)).foregroundStyle(.secondary).padding(.horizontal, Spacing.xs)
-            content()
-            if let footer { footer.font(.footnote).foregroundStyle(.secondary).padding(.horizontal, Spacing.xs) }
-        }
-    }
-
     private func export() {
         let waypoints = (checkIns ? trip.checkIns : [])
             + (expenses ? trip.expenses.map { TrackWaypoint(kind: .expense, name: $0.title, at: $0.at, latitude: $0.latitude, longitude: $0.longitude) } : [])
-        let input = TrackExportInput(name: trip.title, points: chosen.flatMap { trip.points[$0.points] },
-                                     waypoints: waypoints.filter { days.contains(LocalClock.string($0.at, in: trip.timeZone)) },
-                                     timeZone: trip.timeZone, reducedPrecision: reduced)
+        let masked = PrivacyZone.mask(chosen.flatMap { trip.points[$0.points] },
+                                      waypoints: waypoints.filter { days.contains(LocalClock.string($0.at, in: trip.timeZone)) },
+                                      zones: hideZones ? zones : [])
+        let input = TrackExportInput(name: trip.title, points: masked.points, waypoints: masked.waypoints,
+                                     timeZone: trip.timeZone, reducedPrecision: reduced, breaks: masked.breaks)
         let format = format, name = fileName
         Task {
             do {
                 let url = try await Task.detached {
-                    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("trail-export-\(UUID().uuidString)", isDirectory: true)
-                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                    let url = directory.appendingPathComponent(name).appendingPathExtension(format.fileExtension)
+                    let url = try ExportFiles.folder("trail-export").appendingPathComponent(name).appendingPathExtension(format.fileExtension)
                     try TrackExport.write(format, input, to: url)
                     return url
                 }.value
@@ -243,50 +208,6 @@ struct TrailExportSheet: View {
             } catch {
                 failed = NetworkFailure.message(error)
             }
-        }
-    }
-
-    private func cleanUp() {
-        guard let url = exported?.url else { return }
-        try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
-    }
-}
-
-private struct ActivitySheet: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-extension TrackExportFormat {
-    var title: String {
-        switch self {
-        case .gpx: "GPX"
-        case .csv: "CSV"
-        case .geojson: "GeoJSON"
-        case .kml: "KML"
-        }
-    }
-
-    var hint: String {
-        switch self {
-        case .gpx: String(localized: "Maps, fitness and photo apps")
-        case .csv: String(localized: "Numbers and Excel")
-        case .geojson: String(localized: "Developer tools and web maps")
-        case .kml: String(localized: "Google Earth")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .gpx: "point.bottomleft.forward.to.point.topright.scurvepath"
-        case .csv: "tablecells"
-        case .geojson: "curlybraces"
-        case .kml: "globe.asia.australia"
         }
     }
 }

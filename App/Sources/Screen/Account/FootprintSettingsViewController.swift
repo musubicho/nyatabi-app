@@ -3,11 +3,12 @@ import CoreMotion
 import LedgerDomain
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
-final class FootprintSettingsViewController: UIViewController, UICollectionViewDelegate {
-    enum Section: Hashable { case pro, lifetime, recording, saving, access, clear }
+final class FootprintSettingsViewController: UIViewController, UICollectionViewDelegate, UIDocumentPickerDelegate {
+    enum Section: Hashable { case pro, lifetime, recording, saving, data, access, clear }
     enum Mode: Hashable { case trips, everyday }
-    enum Item: Hashable { case pro, lifetime, mode(Mode), choices(Mode), places, pause, location, motion, clear }
+    enum Item: Hashable { case pro, lifetime, insights, mode(Mode), choices(Mode), places, pause, export, importFile, storage, location, motion, clear }
 
     private struct Content {
         var isPro = false
@@ -15,9 +16,11 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         var places: [FrequentPlace] = []
         var authorization = CLAuthorizationStatus.notDetermined
         var motion = CMMotionActivityManager.authorizationStatus()
+        var importing: FootprintImporter.Phase?
     }
 
     private let recorder = FootprintRecorder.shared
+    private let importer = FootprintImporter.shared
     private var content = Content()
     private var summary = LifetimeSummary()
     private var gate = LifetimeReloadGate()
@@ -55,9 +58,19 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        setNeedsUpdateProperties()
+    }
+
     override func updateProperties() {
         super.updateProperties()
-        content = Content(isPro: BillingModel.shared.isPro, settings: recorder.settings, places: recorder.places, authorization: recorder.authorization)
+        content = Content(isPro: BillingModel.shared.isPro, settings: recorder.settings, places: recorder.places, authorization: recorder.authorization,
+                          importing: importer.phase)
+        if let outcome = importer.outcome, viewIfLoaded?.window != nil, presentedViewController == nil {
+            importer.outcome = nil
+            showImport(outcome)
+        }
         switch gate.decide(revision: recorder.revision, range: 0, now: Date()) {
         case .load:
             loadToken += 1
@@ -137,10 +150,11 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         guard let dataSource else { return }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         if !content.isPro { snapshot.appendSections([.pro]); snapshot.appendItems([.pro]) }
-        snapshot.appendSections([.lifetime, .recording, .saving, .access, .clear])
-        snapshot.appendItems([.lifetime], toSection: .lifetime)
+        snapshot.appendSections([.lifetime, .recording, .saving, .data, .access, .clear])
+        snapshot.appendItems([.lifetime, .insights], toSection: .lifetime)
         snapshot.appendItems([.mode(.trips), .choices(.trips), .mode(.everyday), .choices(.everyday)], toSection: .recording)
         snapshot.appendItems([.places, .pause], toSection: .saving)
+        snapshot.appendItems([.export, .importFile, .storage], toSection: .data)
         snapshot.appendItems([.location, .motion], toSection: .access)
         snapshot.appendItems([.clear], toSection: .clear)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { dataSource.snapshot().itemIdentifiers.contains($0) })
@@ -151,6 +165,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         switch section {
         case .recording: String(localized: "Recording")
         case .saving: String(localized: "Saving Battery")
+        case .data: String(localized: "Your Data")
         case .access: String(localized: "Access")
         default: nil
         }
@@ -226,6 +241,27 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             configuration.text = String(localized: "Clear All Footprints")
             configuration.textProperties.color = .systemRed
             cell.contentConfiguration = configuration
+        case .insights:
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Insights"), subtitle: String(localized: "Distance, cities and days, year by year"), symbol: "chart.pie", color: .accentColor, chevron: true)
+            }
+        case .export:
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Export Footprints"), subtitle: String(localized: "GPX, CSV, GeoJSON or KML"), symbol: "square.and.arrow.up", color: .accentColor, chevron: true)
+            }
+        case .importFile:
+            let phase = content.importing
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Import"), subtitle: FootprintFormat.importing(phase), symbol: "square.and.arrow.down", color: .kin) {
+                    if phase != nil { ProgressView() }
+                }
+            }
+            cell.accessibilityIdentifier = "footprint-import"
+        case .storage:
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Storage & Privacy"), subtitle: String(localized: "Space used, old tracks and privacy zones"), symbol: "internaldrive",
+                        color: .secondary, chevron: true)
+            }
         case .lifetime:
             break
         }
@@ -245,7 +281,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .pro, .lifetime, .places, .location, .motion, .clear: true
+        case .pro, .lifetime, .insights, .places, .export, .storage, .location, .motion, .clear: true
+        case .importFile: content.importing == nil
         default: false
         }
     }
@@ -256,6 +293,10 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         case .pro: present(PaywallViewController(context: .settings(.pro)), animated: true)
         case .lifetime: navigationController?.pushViewController(LifetimeMapViewController(), animated: true)
         case .places: navigationController?.pushViewController(FrequentPlacesViewController(), animated: true)
+        case .insights: navigationController?.pushViewController(FootprintInsightsViewController(), animated: true)
+        case .export: present(UIHostingController(rootView: FootprintExportSheet()), animated: true)
+        case .importFile: pickImport()
+        case .storage: navigationController?.pushViewController(FootprintDataViewController(), animated: true)
         case .location: recorder.requestPermission()
         case .motion: requestMotion()
         case .clear: confirmClear()
@@ -271,6 +312,31 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         motionManager.queryActivityStarting(from: Date().addingTimeInterval(-60), to: Date(), to: .main) { [weak self] _, _ in
             MainActor.assumeIsolated { self?.setNeedsUpdateProperties() }
         }
+    }
+
+    private func pickImport() {
+        let types = [UTType.json, UTType(filenameExtension: "gpx"), UTType(filenameExtension: "geojson")].compactMap(\.self)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else { return }
+        importer.start(url)
+    }
+
+    private func showImport(_ outcome: FootprintImporter.Outcome) {
+        let alert: UIAlertController
+        switch outcome {
+        case let .imported(points, days, skippedDays):
+            alert = UIAlertController(title: String(localized: "Import finished"), message: FootprintFormat.imported(points: points, days: days, skippedDays: skippedDays),
+                                      preferredStyle: .alert)
+        case .failed(let message):
+            alert = UIAlertController(title: String(localized: "Couldn't import"), message: message, preferredStyle: .alert)
+        }
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+        present(alert, animated: true)
     }
 
     private func confirmClear() {
