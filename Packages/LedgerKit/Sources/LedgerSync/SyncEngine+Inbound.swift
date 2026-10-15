@@ -46,7 +46,7 @@ extension SyncEngine {
             companionHandler?(update)
         case .agentEvent, .agentError:
             routeAgent(message)
-        case .group, .groupReset, .groupPage, .groupAck, .groupMember:
+        case .group, .groupReset, .groupPage, .groupAck, .groupMember, .groupAgentSuggest, .groupAgentTyping, .groupAgentError:
             if let ledgerId = message.groupLedgerId { try store.markGroupShared(ledgerId: ledgerId) }
             try await group?.receive(message)
         case let .error(code, retryAfter, msgId):

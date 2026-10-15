@@ -25,10 +25,13 @@ public enum SyncOutbound: Sendable {
     case chatAck(seq: Int64)
     case agentModel(streamId: String, delta: Bool, messages: Int, text: String)
     case agentCancel(streamId: String)
-    case groupSend(msgId: String, draft: GroupDraft)
+    case groupSend(msgId: String, draft: GroupDraft, context: GroupRequestContext)
     case groupEdit(msgId: String, ledgerId: EntityID, id: EntityID, body: String, mentions: [String])
     case groupRecall(msgId: String, ledgerId: EntityID, id: EntityID)
     case groupLiveStop(msgId: String, ledgerId: EntityID, id: EntityID)
+    case groupAgentAsk(msgId: String, ledgerId: EntityID, suggestionId: EntityID, context: GroupRequestContext)
+    case groupAgentDismiss(ledgerId: EntityID, suggestionId: EntityID)
+    case groupAgentResolve(msgId: String, ledgerId: EntityID, id: EntityID, state: GroupCardResolution)
     case groupReact(msgId: String, ledgerId: EntityID, id: EntityID, emoji: String, on: Bool, participantId: String)
     case groupRead(ledgerId: EntityID, ordinal: Int64)
     case groupMute(ledgerId: EntityID, until: Date?)
@@ -50,6 +53,9 @@ public enum SyncOutbound: Sendable {
         case .groupEdit: "group.edit"
         case .groupRecall: "group.recall"
         case .groupLiveStop: "group.live.stop"
+        case .groupAgentAsk: "group.agent.ask"
+        case .groupAgentDismiss: "group.agent.dismiss"
+        case .groupAgentResolve: "group.agent.resolve"
         case .groupReact: "group.react"
         case .groupRead: "group.read"
         case .groupMute: "group.mute"
@@ -195,6 +201,9 @@ public enum SyncInbound: Sendable {
     case groupPage(ledgerId: EntityID, messages: [GroupMessage], more: Bool)
     case groupAck(msgId: String, id: EntityID, seq: Int64, ordinal: Int64)
     case groupMember(GroupMemberUpdate)
+    case groupAgentSuggest(GroupSuggestion)
+    case groupAgentTyping(ledgerId: EntityID, invokedBy: String, on: Bool)
+    case groupAgentError(GroupAgentError)
 }
 
 struct SyncFrameError: Error, Equatable {

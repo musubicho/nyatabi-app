@@ -235,6 +235,14 @@ extension GroupStore {
                 ALTER TABLE groupDraft ADD COLUMN location TEXT;
                 """)
         }
+        migrator.registerMigration("group-v3") { db in
+            try db.execute(sql: """
+                ALTER TABLE groupMessage ADD COLUMN agent TEXT;
+                ALTER TABLE groupMessage ADD COLUMN card TEXT;
+                ALTER TABLE groupMessage ADD COLUMN cardState TEXT;
+                ALTER TABLE groupMessage ADD COLUMN resolvedBy TEXT;
+                """)
+        }
         return migrator
     }
 
@@ -247,12 +255,13 @@ extension GroupStore {
             if stored == nil { inserted.append(message) }
             try db.execute(sql: """
                 INSERT OR REPLACE INTO groupMessage (id, ledgerId, ordinal, seq, senderUserId, senderDeviceId, senderParticipantId, senderName, kind, body,
-                  mentions, replyTo, images, reactions, createdAt, editedAt, deletedAt, location)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  mentions, replyTo, images, reactions, createdAt, editedAt, deletedAt, location, agent, card, cardState, resolvedBy)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [message.id.rawValue, message.ledgerId.rawValue, message.ordinal, message.seq, message.senderUserId, message.senderDeviceId.rawValue,
                                  message.senderParticipantId, message.senderName, message.kind.rawValue, message.body, json(message.mentions),
                                  message.replyTo?.rawValue, json(message.images), json(message.reactions), ms(message.createdAt),
-                                 message.editedAt.map(ms), message.deletedAt.map(ms), message.location.map(json)])
+                                 message.editedAt.map(ms), message.deletedAt.map(ms), message.location.map(json), message.agent.map(json),
+                                 message.card.map(json), message.cardState?.rawValue, message.resolvedBy])
         }
         return inserted
     }
@@ -306,7 +315,9 @@ extension GroupStore {
                      senderName: row["senderName"], kind: GroupMessage.Kind(rawValue: row["kind"]) ?? .text, body: row["body"], mentions: decode(row["mentions"]) ?? [],
                      replyTo: (row["replyTo"] as Int64?).map(EntityID.init(rawValue:)), images: decode(row["images"]) ?? [], reactions: decode(row["reactions"]) ?? [:],
                      createdAt: date(row["createdAt"]), editedAt: (row["editedAt"] as Int64?).map(date), deletedAt: (row["deletedAt"] as Int64?).map(date),
-                     location: (row["location"] as String?).flatMap { decode($0) })
+                     location: (row["location"] as String?).flatMap { decode($0) }, agent: (row["agent"] as String?).flatMap { decode($0) },
+                     card: (row["card"] as String?).flatMap { decode($0) }, cardState: (row["cardState"] as String?).flatMap(GroupCardState.init(rawValue:)),
+                     resolvedBy: row["resolvedBy"])
     }
 
     static func ms(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }

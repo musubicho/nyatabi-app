@@ -152,20 +152,25 @@ extension LedgerStore {
                 guard message.targetLedgerId == ledgerId else { throw ProposalError.notPending }
                 try Self.requireActiveLedger(db, ledgerId)
             }
-            let proposal = try ExpenseProposal.decode(payload)
-            let planId = switch plan {
-            case .plan(let id): (try? Self.validatePlan(db, id, ledgerId: ledgerId)) == nil ? nil : id
-            case .declined: nil as EntityID?
-            case nil: proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId))?.id
-            }
-            let expense = try insertProposalExpense(db, proposal: proposal, now: message.createdAt, ledgerId: ledgerId, planId: planId,
-                                                    timeZone: timeZone, place: place)
+            let expense = try insertAcceptedExpense(db, payload: payload, createdAt: message.createdAt, ledgerId: ledgerId, timeZone: timeZone,
+                                                    place: place, plan: plan)
             try db.execute(
                 sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
                 arguments: [expense.id.description, Date(), messageId.description]
             )
             return expense
         }
+    }
+
+    func insertAcceptedExpense(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID, timeZone: TimeZone, place: Candidate?,
+                               plan: ProposalPlanChoice?) throws -> Expense {
+        let proposal = try ExpenseProposal.decode(payload)
+        let planId = switch plan {
+        case .plan(let id): (try? Self.validatePlan(db, id, ledgerId: ledgerId)) == nil ? nil : id
+        case .declined: nil as EntityID?
+        case nil: proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId))?.id
+        }
+        return try insertProposalExpense(db, proposal: proposal, now: createdAt, ledgerId: ledgerId, planId: planId, timeZone: timeZone, place: place)
     }
 
     func insertProposalExpense(_ db: Database, proposal: ExpenseProposal, now: Date, ledgerId: EntityID, planId: EntityID?,
@@ -273,12 +278,16 @@ extension LedgerStore {
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
                   conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
-            let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
-            let resolved = try RepaymentProposal.decode(payload).resolve(participants: participants.map { ($0.id, $0.name) })
-            try Self.insertTransfer(db, ledgerId: ledgerId, from: resolved.from, to: resolved.to, amount: resolved.amount,
-                                    occurredAt: message.createdAt, note: resolved.note, actorId: actorId)
+            try insertAcceptedRepayment(db, payload: payload, createdAt: message.createdAt, ledgerId: ledgerId)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
         }
+    }
+
+    func insertAcceptedRepayment(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID) throws {
+        let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
+        let resolved = try RepaymentProposal.decode(payload).resolve(participants: participants.map { ($0.id, $0.name) })
+        try Self.insertTransfer(db, ledgerId: ledgerId, from: resolved.from, to: resolved.to, amount: resolved.amount,
+                                occurredAt: createdAt, note: resolved.note, actorId: actorId)
     }
 
     public func acceptPlans(messageId: EntityID, ledgerId: EntityID, selected: [Int]) throws -> [Plan] {
@@ -287,12 +296,16 @@ extension LedgerStore {
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
                   conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
-            let items = try PlanProposal.decode(payload).plans
-            let plans = try Set(selected).sorted().filter(items.indices.contains).map {
-                try Self.insertPlan(db, items[$0].draft(ledgerId: ledgerId), actorId: actorId)
-            }
+            let plans = try insertAcceptedPlans(db, payload: payload, ledgerId: ledgerId, selected: selected)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
             return plans
+        }
+    }
+
+    func insertAcceptedPlans(_ db: Database, payload: String, ledgerId: EntityID, selected: [Int]) throws -> [Plan] {
+        let items = try PlanProposal.decode(payload).plans
+        return try Set(selected).sorted().filter(items.indices.contains).map {
+            try Self.insertPlan(db, items[$0].draft(ledgerId: ledgerId), actorId: actorId)
         }
     }
 

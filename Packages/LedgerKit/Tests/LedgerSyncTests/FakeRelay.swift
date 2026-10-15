@@ -25,6 +25,7 @@ final class FakeRelay: @unchecked Sendable {
     private var sessions: [String: String] = [:]
     var owners: [String: String] = [:]
     var cloudSync: Set<String> = []
+    var groupAgent: [String: (suggestions: Bool?, cloudAI: Bool)] = [:]
     var shared: Set<String> = []
     var subscriptions: [String: String] = [:]
     var sandboxPurchaseSkipped = false
@@ -162,6 +163,11 @@ final class FakeRelay: @unchecked Sendable {
                     for ledger in deleted { members[ledger] = nil; log[ledger] = nil; lastSeqs[ledger] = nil }
                 }
                 return ok(200, ["cloudSync": enabled, "deletedLedgerIds": deleted])
+            case ("PUT", ["api", "account", "group-agent"]):
+                guard let user = owners[device] else { return error(404, "NOT_FOUND") }
+                guard let cloudAI = body["cloudAI"] as? Bool, body.keys.contains("suggestions") else { return error(422, "VALIDATION_FAILED") }
+                groupAgent[user] = (body["suggestions"] as? Bool, cloudAI)
+                return ok(200, ["groupSuggestions": body["suggestions"]!, "cloudAI": cloudAI])
             default: break
             }
             if parts.count >= 3, parts[1] == "chat" { return try handleChat(method, parts, body, request, device: device) }
@@ -394,7 +400,8 @@ final class FakeRelay: @unchecked Sendable {
 
     private func account(_ user: String) -> [String: Any] {
         ["userId": user, "deviceIds": owners.filter { $0.value == user }.map(\.key).sorted(),
-         "ledgerIds": members.keys.filter { members[$0]?["user:\(user)"] == true }.sorted(), "cloudSync": cloudSync.contains(user)]
+         "ledgerIds": members.keys.filter { members[$0]?["user:\(user)"] == true }.sorted(), "cloudSync": cloudSync.contains(user),
+         "groupSuggestions": groupAgent[user]?.suggestions as Any? ?? NSNull(), "cloudAI": groupAgent[user]?.cloudAI ?? false]
     }
 
     private func ok(_ status: Int, _ data: Any) -> (Int, Data, [String: String]) {

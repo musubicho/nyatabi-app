@@ -60,6 +60,10 @@ public actor GroupSync {
     var retryBackoff: Duration?
     var userId: String?
     var liveHandler: (@Sendable (GroupMessage) -> Void)?
+    var asks: [String: PendingAsk] = [:]
+    nonisolated let suggestionFeed = GroupLedgerFeed<[GroupSuggestion]>(empty: [])
+    nonisolated let typingFeed = GroupLedgerFeed<[String]>(empty: [])
+    nonisolated let errorFeed = GroupLedgerEvents<GroupAgentError>()
 
     public init(store: GroupStore, client: RelayClient, draftDirectory: URL, userId: String? = nil) {
         self.init(store: store, deviceId: client.actorId, draftDirectory: draftDirectory, timing: GroupTiming(), userId: userId) { ledgerId, images, directory in
@@ -102,12 +106,15 @@ public actor GroupSync {
 
     public func wipe() throws {
         try store.wipe()
+        suggestionFeed.clear()
+        typingFeed.clear()
         fetching = [:]
         sent = []
         unconfirmedReads = []
     }
 
     func handshaking() {
+        typingFeed.clear()
         catchingUp = true
         fetching = [:]
     }
@@ -130,6 +137,8 @@ public actor GroupSync {
         catchingUp = true
         fetching = [:]
         sent = []
+        typingFeed.clear()
+        asks = [:]
         let waiting = pending
         pending = [:]
         waiting.values.forEach { $0.resume(throwing: RelayError.offline) }
@@ -137,6 +146,8 @@ public actor GroupSync {
 
     func removed(ledgerId: EntityID) {
         try? store.dropDrafts(ledgerId: ledgerId)
+        suggestionFeed.clear(ledgerId)
+        typingFeed.clear(ledgerId)
         fetching[ledgerId] = nil
     }
 
@@ -186,6 +197,8 @@ public actor GroupSync {
             acknowledged(msgId)
         case let .groupMember(update):
             try member(update)
+        case .groupAgentSuggest, .groupAgentTyping, .groupAgentError:
+            receiveAgent(message)
         default:
             break
         }
@@ -248,7 +261,7 @@ public actor GroupSync {
         try await send(message)
     }
 
-    private func post(_ message: SyncOutbound) {
+    func post(_ message: SyncOutbound) {
         Task { try? await transmit(message) }
     }
 
@@ -267,7 +280,7 @@ public actor GroupSync {
         }
     }
 
-    private func finish(_ msgId: String, _ error: Error?) {
+    func finish(_ msgId: String, _ error: Error?) {
         guard let waiting = pending.removeValue(forKey: msgId) else { return }
         if let error { waiting.resume(throwing: error) } else { waiting.resume() }
     }

@@ -34969,6 +34969,22 @@
         }
       }
     },
+    "[Card]": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[カード]"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[卡片]"
+          }
+        }
+      }
+    },
     "[Live Location]": {
       "localizations": {
         "ja": {

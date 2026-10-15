@@ -75,28 +75,33 @@ extension LedgerStore {
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
                   conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
-            let changes = try PlanChangeProposal.decode(payload).changes
-            let plans = try Self.fetchPlans(db, ledgerId: ledgerId)
-            var relocations: [PlanRelocation] = []
-            for change in Set(selected).sorted().filter(changes.indices.contains).map({ changes[$0] }) {
-                guard var plan = change.match(in: plans) else { throw PlanError.notFound }
-                switch change.action {
-                case .relocate:
-                    relocations.append(PlanRelocation(planId: plan.id, location: change.location ?? ""))
-                    continue
-                case .cancel: plan.canceledAt = Date()
-                case .restore: plan.canceledAt = nil
-                case .reschedule, .editNote: plan.draft = try Self.validated(db, change.applied(to: plan))
-                }
-                plan.updatedAt = Date()
-                plan.updatedBy = actorId
-                plan.version += 1
-                try plan.update(db)
-                try SyncLog.touch(db, .plan, plan.id)
-            }
+            let relocations = try applyPlanChanges(db, payload: payload, ledgerId: ledgerId, selected: selected)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
             return relocations
         }
+    }
+
+    func applyPlanChanges(_ db: Database, payload: String, ledgerId: EntityID, selected: [Int]) throws -> [PlanRelocation] {
+        let changes = try PlanChangeProposal.decode(payload).changes
+        let plans = try Self.fetchPlans(db, ledgerId: ledgerId)
+        var relocations: [PlanRelocation] = []
+        for change in Set(selected).sorted().filter(changes.indices.contains).map({ changes[$0] }) {
+            guard var plan = change.match(in: plans) else { throw PlanError.notFound }
+            switch change.action {
+            case .relocate:
+                relocations.append(PlanRelocation(planId: plan.id, location: change.location ?? ""))
+                continue
+            case .cancel: plan.canceledAt = Date()
+            case .restore: plan.canceledAt = nil
+            case .reschedule, .editNote: plan.draft = try Self.validated(db, change.applied(to: plan))
+            }
+            plan.updatedAt = Date()
+            plan.updatedBy = actorId
+            plan.version += 1
+            try plan.update(db)
+            try SyncLog.touch(db, .plan, plan.id)
+        }
+        return relocations
     }
 
     public func acceptBooking(messageId: EntityID, ledgerId: EntityID, timeZone: TimeZone = .current) throws -> (plan: Plan, expense: Expense?) {
@@ -105,28 +110,33 @@ extension LedgerStore {
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
                   conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
-            let proposal = try BookingProposal.decode(payload)
-            var plan: Plan
-            if proposal.plan != nil {
-                guard let found = proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId)) else { throw PlanError.notFound }
-                plan = found
-                plan.draft = try Self.validated(db, proposal.applied(to: found))
-                plan.updatedAt = Date()
-                plan.updatedBy = actorId
-                plan.version += 1
-                try plan.update(db)
-                try SyncLog.touch(db, .plan, plan.id)
-            } else {
-                plan = try Self.insertPlan(db, proposal.booking.draft(ledgerId: ledgerId), actorId: actorId)
-            }
-            var expense: Expense?
-            if let payment = proposal.payment {
-                expense = try insertProposalExpense(db, proposal: payment, now: message.createdAt, ledgerId: ledgerId, planId: plan.id, timeZone: timeZone)
-            }
+            let (plan, expense) = try applyBooking(db, payload: payload, createdAt: message.createdAt, ledgerId: ledgerId, timeZone: timeZone)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
                            arguments: [expense?.id.description, Date(), messageId.description])
             return (plan, expense)
         }
+    }
+
+    func applyBooking(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID, timeZone: TimeZone) throws -> (plan: Plan, expense: Expense?) {
+        let proposal = try BookingProposal.decode(payload)
+        var plan: Plan
+        if proposal.plan != nil {
+            guard let found = proposal.matchPlan(in: try Self.fetchPlans(db, ledgerId: ledgerId)) else { throw PlanError.notFound }
+            plan = found
+            plan.draft = try Self.validated(db, proposal.applied(to: found))
+            plan.updatedAt = Date()
+            plan.updatedBy = actorId
+            plan.version += 1
+            try plan.update(db)
+            try SyncLog.touch(db, .plan, plan.id)
+        } else {
+            plan = try Self.insertPlan(db, proposal.booking.draft(ledgerId: ledgerId), actorId: actorId)
+        }
+        var expense: Expense?
+        if let payment = proposal.payment {
+            expense = try insertProposalExpense(db, proposal: payment, now: createdAt, ledgerId: ledgerId, planId: plan.id, timeZone: timeZone)
+        }
+        return (plan, expense)
     }
 
     public static func fetchPlans(_ db: Database, ledgerId: EntityID) throws -> [Plan] {

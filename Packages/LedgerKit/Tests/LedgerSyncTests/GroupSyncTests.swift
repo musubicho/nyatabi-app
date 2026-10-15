@@ -270,7 +270,7 @@ private func online(_ sync: GroupSync, _ wire: Wire) async {
 @Test func encodesGroupFramesAndDecodesServerRows() throws {
     let draft = GroupDraft(id: EntityID(rawValue: 9), ledgerId: ledger, body: "hi", mentions: ["p2"], replyTo: nil,
                            images: [GroupDraftImage(sha256: "ab", thumb: "cd", thumbhash: "HBkS", width: 3, height: 4, file: "f", thumbFile: "g")], participantId: "p", senderName: "Me", createdAt: Date())
-    let sent = try JSONSerialization.jsonObject(with: Data(try SyncOutbound.groupSend(msgId: "m", draft: draft).encoded().utf8)) as! [String: Any]
+    let sent = try JSONSerialization.jsonObject(with: Data(try SyncOutbound.groupSend(msgId: "m", draft: draft, context: .current).encoded().utf8)) as! [String: Any]
     #expect(sent["type"] as? String == "group.send")
     let message = sent["message"] as! [String: Any]
     #expect(message["kind"] as? String == "image")
@@ -296,13 +296,13 @@ private func online(_ sync: GroupSync, _ wire: Wire) async {
 
 private extension SyncOutbound {
     var groupFetchAfter: Int64? { if case let .groupFetch(_, after) = self { after } else { nil } }
-    var groupSendBody: String? { if case let .groupSend(_, draft) = self { draft.body } else { nil } }
-    var groupSendId: EntityID? { if case let .groupSend(_, draft) = self { draft.id } else { nil } }
+    var groupSendBody: String? { if case let .groupSend(_, draft, _) = self { draft.body } else { nil } }
+    var groupSendId: EntityID? { if case let .groupSend(_, draft, _) = self { draft.id } else { nil } }
     var groupReadOrdinal: Int64? { if case let .groupRead(_, ordinal) = self { ordinal } else { nil } }
     var presenceForeground: Bool? { if case let .presence(foreground) = self { foreground } else { nil } }
     var msgId: String? {
         switch self {
-        case let .groupSend(msgId, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupLiveStop(msgId, _, _), let .groupReact(msgId, _, _, _, _, _): msgId
+        case let .groupSend(msgId, _, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupLiveStop(msgId, _, _), let .groupReact(msgId, _, _, _, _, _): msgId
         default: nil
         }
     }
@@ -396,7 +396,7 @@ private func wireRow(_ id: Int, kind: String, location: String, deletedAt: Strin
     sharing.location = .live(GroupLive(startedAt: Date(timeIntervalSince1970: 0), expiresAt: Date(timeIntervalSince1970: 3600)))
 
     func message(_ draft: GroupDraft) throws -> [String: Any] {
-        let frame = try JSONSerialization.jsonObject(with: Data(SyncOutbound.groupSend(msgId: "m", draft: draft).encoded().utf8)) as? [String: Any]
+        let frame = try JSONSerialization.jsonObject(with: Data(SyncOutbound.groupSend(msgId: "m", draft: draft, context: .current).encoded().utf8)) as? [String: Any]
         return try #require(frame?["message"] as? [String: Any])
     }
     let pointMessage = try message(point)
@@ -443,7 +443,7 @@ private func wireRow(_ id: Int, kind: String, location: String, deletedAt: Strin
     await online(sync, wire)
     let send = Task { try await sync.sendLiveLocation(ledgerId: ledger, expiresAt: expires, participantId: "p", senderName: "Me") }
     _ = await eventually { wire.frames.count == 1 }
-    guard case let .groupSend(msgId, draft)? = wire.frames.first else { Issue.record("no send"); return }
+    guard case let .groupSend(msgId, draft, _)? = wire.frames.first else { Issue.record("no send"); return }
     #expect(draft.kind == .liveLocation && draft.location != nil)
     try await sync.receive(.groupAck(msgId: msgId, id: draft.id, seq: 1, ordinal: 1))
     #expect(try await send.value == draft.id)
@@ -460,6 +460,6 @@ private func wireRow(_ id: Int, kind: String, location: String, deletedAt: Strin
     await sync.handshaking()
     await sync.connected()
     _ = await eventually { wire.frames.contains { $0.groupSendId == id } }
-    guard case let .groupSend(_, draft)? = wire.frames.first(where: { $0.groupSendId == id }) else { Issue.record("not sent"); return }
+    guard case let .groupSend(_, draft, _)? = wire.frames.first(where: { $0.groupSendId == id }) else { Issue.record("not sent"); return }
     #expect(draft.kind == .location && draft.location == .point(GroupPoint(lat: 1, lng: 2, name: "Here")))
 }

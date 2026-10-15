@@ -21,7 +21,7 @@ extension SyncOutbound {
 
     var groupFields: [String: Any] {
         switch self {
-        case let .groupSend(msgId, draft):
+        case let .groupSend(msgId, draft, context):
             var message: [String: Any] = [
                 "id": draft.id.description, "kind": draft.location != nil ? draft.kind.rawValue : draft.images.isEmpty ? "text" : "image", "body": draft.body, "mentions": draft.mentions,
                 "replyTo": draft.replyTo?.description as Any? ?? NSNull(),
@@ -29,7 +29,7 @@ extension SyncOutbound {
                 "participantId": draft.participantId, "senderName": draft.senderName,
             ]
             if let location = draft.location { message["location"] = Self.locationFields(location) }
-            return ["msgId": msgId, "ledgerId": draft.ledgerId.description, "message": message]
+            return ["msgId": msgId, "ledgerId": draft.ledgerId.description, "message": message, "locale": context.locale, "timeZone": context.timeZone]
         case let .groupEdit(msgId, ledgerId, id, body, mentions):
             return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "body": body, "mentions": mentions]
         case let .groupRecall(msgId, ledgerId, id), let .groupLiveStop(msgId, ledgerId, id):
@@ -47,7 +47,7 @@ extension SyncOutbound {
         case let .presence(foreground):
             return ["foreground": foreground]
         default:
-            return [:]
+            return agentFields
         }
     }
 }
@@ -90,7 +90,7 @@ extension SyncInbound {
             let muted = (frame["mutedUntil"] as? String).flatMap { groupTimestamps().date(from: $0) }
             return .groupMember(GroupMemberUpdate(ledgerId: ledgerId, readOrdinal: read, mutedUntil: muted, unread: unread, asOfOrdinal: asOf))
         default:
-            return nil
+            return try agent(type, frame, malformed)
         }
     }
 
@@ -106,18 +106,20 @@ extension SyncInbound {
             }
             let deletedAt = int64(item["deletedAt"]).map(date)
             let location = try groupLocation(item["location"], kind: kind, recalled: deletedAt != nil, malformed)
-            return GroupMessage(id: id, ledgerId: ledgerId, ordinal: ordinal, seq: seq, senderUserId: item["senderUserId"] as? String, senderDeviceId: device,
-                                senderParticipantId: participant, senderName: name, kind: kind, body: item["body"] as? String ?? "",
-                                mentions: item["mentions"] as? [String] ?? [], replyTo: entityID(item["replyTo"]), images: images,
-                                reactions: item["reactions"] as? [String: [String]] ?? [:], createdAt: date(created),
-                                editedAt: int64(item["editedAt"]).map(date), deletedAt: deletedAt, location: location)
+            var message = GroupMessage(id: id, ledgerId: ledgerId, ordinal: ordinal, seq: seq, senderUserId: item["senderUserId"] as? String, senderDeviceId: device,
+                                       senderParticipantId: participant, senderName: name, kind: kind, body: item["body"] as? String ?? "",
+                                       mentions: item["mentions"] as? [String] ?? [], replyTo: entityID(item["replyTo"]), images: images,
+                                       reactions: item["reactions"] as? [String: [String]] ?? [:], createdAt: date(created),
+                                       editedAt: int64(item["editedAt"]).map(date), deletedAt: deletedAt, location: location)
+            try decodeAgentFields(item, into: &message, malformed)
+            return message
         }
     }
 
     private static func groupLocation(_ value: Any?, kind: GroupMessage.Kind, recalled: Bool, _ malformed: SyncFrameError) throws -> GroupLocation? {
         let fields = value as? [String: Any]
         switch kind {
-        case .text, .image:
+        case .text, .image, .agentCard:
             return nil
         case .location:
             if fields == nil, recalled { return nil }

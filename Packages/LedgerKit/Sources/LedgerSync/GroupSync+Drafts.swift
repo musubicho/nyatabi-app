@@ -29,7 +29,7 @@ extension GroupSync {
         let now = Date()
         let draft = GroupDraft(id: EntityID(), ledgerId: ledgerId, body: "", mentions: [], replyTo: nil, images: [], participantId: participantId,
                                senderName: senderName, createdAt: now, kind: .liveLocation, location: .live(GroupLive(startedAt: now, expiresAt: expiresAt)))
-        try await request { .groupSend(msgId: $0, draft: draft) }
+        try await request { .groupSend(msgId: $0, draft: draft, context: .current) }
         return draft.id
     }
 
@@ -79,7 +79,7 @@ extension GroupSync {
                 return isOnline
             }
             try store.setDraft(draft.id, state: .sending)
-            try await transmit(.groupSend(msgId: Self.sendMsgId(draft.id), draft: draft))
+            try await transmit(.groupSend(msgId: Self.sendMsgId(draft.id), draft: draft, context: .current))
             retryBackoff = nil
             return true
         } catch let error as RelayError where error.isTransient {

@@ -68,10 +68,58 @@ public enum GroupLocation: Hashable, Sendable, Codable {
     case live(GroupLive)
 }
 
+public struct GroupAgentInfo: Hashable, Sendable, Codable {
+    public var invokedBy: String
+    public var invokedByUserId: String
+    public var points: Int
+    public var triggerId: EntityID
+
+    public init(invokedBy: String, invokedByUserId: String, points: Int, triggerId: EntityID) {
+        self.invokedBy = invokedBy
+        self.invokedByUserId = invokedByUserId
+        self.points = points
+        self.triggerId = triggerId
+    }
+}
+
+public struct GroupAgentCard: Hashable, Sendable, Codable {
+    public enum Kind: String, Sendable, Codable {
+        case proposal, repayment, planProposal, planChanges, booking
+
+        public var messageKind: MessageKind {
+            switch self {
+            case .proposal: .proposal
+            case .repayment: .repayment
+            case .planProposal: .planProposal
+            case .planChanges: .planChanges
+            case .booking: .booking
+            }
+        }
+    }
+
+    public var kind: Kind
+    public var tool: String
+    public var payload: String
+    public var targetLedgerId: EntityID?
+
+    public init(kind: Kind, tool: String, payload: String, targetLedgerId: EntityID? = nil) {
+        self.kind = kind
+        self.tool = tool
+        self.payload = payload
+        self.targetLedgerId = targetLedgerId
+    }
+}
+
+public enum GroupCardState: String, Sendable, Codable {
+    case pending, accepted, dismissed
+}
+
 public struct GroupMessage: Hashable, Sendable, Identifiable {
     public enum Kind: String, Sendable, Codable {
-        case text, image, location, liveLocation
+        case text, image, location, liveLocation, agentCard
     }
+
+    public static let agentParticipantId = "agent"
 
     public var id: EntityID
     public var ledgerId: EntityID
@@ -91,10 +139,19 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
     public var createdAt: Date
     public var editedAt: Date?
     public var deletedAt: Date?
+    public var agent: GroupAgentInfo?
+    public var card: GroupAgentCard?
+    public var cardState: GroupCardState?
+    public var resolvedBy: String?
 
     public init(id: EntityID, ledgerId: EntityID, ordinal: Int64, seq: Int64, senderUserId: String?, senderDeviceId: EntityID, senderParticipantId: String,
                 senderName: String, kind: Kind, body: String, mentions: [String], replyTo: EntityID?, images: [GroupImage], reactions: [String: [String]],
-                createdAt: Date, editedAt: Date?, deletedAt: Date?, location: GroupLocation? = nil) {
+                createdAt: Date, editedAt: Date?, deletedAt: Date?, location: GroupLocation? = nil, agent: GroupAgentInfo? = nil, card: GroupAgentCard? = nil,
+                cardState: GroupCardState? = nil, resolvedBy: String? = nil) {
+        self.agent = agent
+        self.card = card
+        self.cardState = cardState
+        self.resolvedBy = resolvedBy
         self.id = id
         self.ledgerId = ledgerId
         self.ordinal = ordinal
@@ -116,6 +173,8 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
     }
 
     public var isRecalled: Bool { deletedAt != nil }
+
+    public var isAgent: Bool { senderParticipantId == Self.agentParticipantId }
 
     public func isActiveLive(at now: Date) -> Bool {
         guard kind == .liveLocation, deletedAt == nil, case let .live(live)? = location else { return false }
