@@ -12,12 +12,16 @@ enum AvatarArtwork {
     }
 
     static func image(name: String, avatar: String?, side: CGFloat = 180) -> UIImage {
+        image(name: name, sticker: sticker(avatar), side: side)
+    }
+
+    static func image(name: String, sticker: UIImage?, side: CGFloat = 180) -> UIImage {
         let bounds = CGRect(x: 0, y: 0, width: side, height: side)
         let format = UIGraphicsImageRendererFormat(for: UITraitCollection(userInterfaceStyle: .light))
         format.scale = 1
         return UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
             let circle = UIBezierPath(ovalIn: bounds)
-            if let sticker = sticker(avatar) {
+            if let sticker {
                 UIColor(red: 0.936, green: 0.914, blue: 0.86, alpha: 1).setFill()
                 circle.fill()
                 sticker.draw(in: fitted(sticker.size, in: bounds.insetBy(dx: side * 0.06, dy: side * 0.06)))

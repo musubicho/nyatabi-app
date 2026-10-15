@@ -20,8 +20,12 @@ struct GroupRow: Hashable {
         var endsRun = true
 
         var footnote: String {
-            guard let invoker else { return String(localized: "\(points) pts") }
-            return String(localized: "\(invoker) invoked · \(points) pts")
+            switch (invoker, points) {
+            case let (invoker?, 0): String(localized: "\(invoker) invoked · <1 pt")
+            case let (invoker?, points): String(localized: "\(invoker) invoked · \(points) pts")
+            case (nil, 0): String(localized: "<1 pt")
+            case let (nil, points): String(localized: "\(points) pts")
+            }
         }
     }
 

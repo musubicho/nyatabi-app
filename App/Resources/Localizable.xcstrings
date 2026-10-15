@@ -384,6 +384,22 @@
         }
       }
     },
+    "%@ invoked · <1 pt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が呼び出し · 1 ポイント未満"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 唤醒 · 不到 1 点"
+          }
+        }
+      }
+    },
     "%@ is already attached.": {
       "localizations": {
         "ja": {
@@ -2845,6 +2861,22 @@
     },
     "2026.10": {
       "shouldTranslate": false
+    },
+    "<1 pt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ポイント未満"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不到 1 点"
+          }
+        }
+      }
     },
     "A Month in Kyoto": {
       "localizations": {
@@ -26755,6 +26787,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已发送"
+          }
+        }
+      }
+    },
+    "Sent a suggestion": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提案が届きました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发来一条建议"
           }
         }
       }

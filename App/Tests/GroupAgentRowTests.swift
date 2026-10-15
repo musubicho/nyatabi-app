@@ -55,6 +55,12 @@ final class GroupAgentRowTests: XCTestCase {
         XCTAssertEqual(row.invocation?.footnote, "15 pts")
     }
 
+    func testATurnChargedUnderOnePointShowsLessThanOnePoint() {
+        let invoked = GroupRow.Invocation(invoker: "Mika", points: 0, triggerId: EntityID(rawValue: 1))
+        XCTAssertEqual(invoked.footnote, "Mika invoked · <1 pt")
+        XCTAssertEqual(GroupRow.Invocation(invoker: nil, points: 0, triggerId: EntityID(rawValue: 1)).footnote, "<1 pt")
+    }
+
     func testMemberRowsHaveNoInvocationAndHighlightTheAgentMention() {
         let ask = message(1, from: shiro, body: "@Musubi when do we leave?", mentions: [GroupMessage.agentParticipantId, mine])
         let row = GroupRow(message: ask, people: people(), me: me, quoted: nil)

@@ -319,6 +319,7 @@ targets:
       - App/NotificationService/Sources
       - App/NotificationService/Shared
       - App/Resources/Avatars.xcassets
+      - App/Resources/Assistant.xcassets
       - App/Resources/Localizable.xcstrings
     info:
       path: App/NotificationService/Info.plist
