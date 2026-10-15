@@ -91,6 +91,7 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
         super.viewWillAppear(animated)
         visible = true
         let changes = AppServices.group.connectionChanges()
+        connection?.cancel()
         connection = Task { [weak self] in
             for await _ in changes { self?.refresh() }
         }
