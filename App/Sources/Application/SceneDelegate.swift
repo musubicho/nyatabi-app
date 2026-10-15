@@ -76,6 +76,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = navigation
         SyncInspection.refresh()
         AppServices.startSyncIfNeeded()
+        GroupAgentSync.shared.start()
         Task { await BackupModel.shared.start() }
         guard !AppServices.needsDataRecovery else { return }
         WidgetSnapshotWriter.shared.start()

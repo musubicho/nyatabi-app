@@ -141,6 +141,7 @@ final class AccountModel {
         try? await AppServices.group.wipe()
         await AppServices.group.setAccount(userId: nil)
         CompanionLocations.shared.forgetAccount()
+        GroupAgentSync.shared.reset()
         for folder in [AppServices.groupDrafts, AppServices.groupImages] { try? FileManager.default.removeItem(at: folder) }
         if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)
@@ -220,7 +221,10 @@ final class AccountModel {
         guard !AppServices.isRestoring else { throw CancellationError() }
         Keychain.write(account.userId, account: userIdKey)
         await AppServices.group.setAccount(userId: account.userId)
-        await MainActor.run { shared.cloudSync = account.cloudSync }
+        await MainActor.run {
+            shared.cloudSync = account.cloudSync
+            GroupAgentSync.shared.adopt(account)
+        }
         guard !DeveloperMode.isSandbox else { return }
         if AppServices.needsDataRecovery { await BillingModel.shared.refresh(); return }
         await AppServices.startSync()

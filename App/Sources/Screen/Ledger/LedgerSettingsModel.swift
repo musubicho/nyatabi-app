@@ -17,6 +17,7 @@ final class LedgerSettingsModel {
         var balances: [SettlementRow] = []
         var missingRates: [String] = []
         var guestExpenseCounts: [EntityID: Int] = [:]
+        var offersGroupChat = false
     }
 
     let ledgerId: EntityID
@@ -28,6 +29,7 @@ final class LedgerSettingsModel {
     init(ledgerId: EntityID) {
         self.ledgerId = ledgerId
         let store = AppServices.store
+        let me = AppServices.actorId
         observation = ValueObservation.tracking { db in
             let balances = try LedgerStore.fetchSettlement(db, ledgerId: ledgerId)
             let counts = try Row.fetchAll(db, sql: """
@@ -49,7 +51,8 @@ final class LedgerSettingsModel {
                 isOwner: try LedgerStore.isOwner(db, ledgerId: ledgerId),
                 planCount: try LedgerStore.fetchPlans(db, ledgerId: ledgerId).count,
                 balances: balances.rows, missingRates: balances.missingRates,
-                guestExpenseCounts: Dictionary(uniqueKeysWithValues: counts.map { row -> (EntityID, Int) in (row["participantId"], row["count"]) })
+                guestExpenseCounts: Dictionary(uniqueKeysWithValues: counts.map { row -> (EntityID, Int) in (row["participantId"], row["count"]) }),
+                offersGroupChat: try LedgerViewController.offersGroupChat(db, ledgerId: ledgerId, me: me)
             )
         }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] in self?.snapshot = $0 }
     }

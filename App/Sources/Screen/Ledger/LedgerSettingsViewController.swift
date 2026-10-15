@@ -5,10 +5,10 @@ import LedgerSync
 import UIKit
 
 final class LedgerSettingsViewController: UIViewController, UICollectionViewDelegate {
-    enum Section: Hashable { case icon, members, guests, dates, location, footprint, settlement, rates, privacy }
+    enum Section: Hashable { case icon, members, guests, assistant, dates, location, footprint, settlement, rates, privacy }
 
     enum Item: Hashable {
-        case icon, participant(EntityID), memoryNote, memory(String), memberDraft, addMember, note(Section, String)
+        case icon, participant(EntityID), memoryNote, memory(String), memberDraft, addMember, note(Section, String), groupSuggestions, groupMemory
         case dateStart, dateEnd, timeZone, toLedger, toTrip, shareLocation, trackDetail, settlement, rate(String), updateRates, lock
     }
 
@@ -36,6 +36,8 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         var authenticating = false
         var isReadOnly = false
         var isOwner = true
+        var offersGroupChat = false
+        var aiSignature: [AnyHashable] = []
 
         var isTrip: Bool { ledger?.isTrip == true }
         var ownerEditable: Bool { !isReadOnly && isOwner }
@@ -187,6 +189,8 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         content.authenticating = LedgerAccess.shared.authenticating
         content.isReadOnly = snapshot.isReadOnly
         content.isOwner = snapshot.isOwner
+        content.offersGroupChat = snapshot.offersGroupChat
+        content.aiSignature = [AIPreference.shared.isEnabled, AISource.current, AccountModel.shared.isSignedIn]
         return content
     }
 
@@ -201,6 +205,10 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         if !guests.isEmpty {
             snapshot.appendSections([.guests])
             snapshot.appendItems(participantItems(guests))
+        }
+        if content.offersGroupChat {
+            snapshot.appendSections([.assistant])
+            snapshot.appendItems([.groupSuggestions, .groupMemory])
         }
         snapshot.appendSections([.dates])
         snapshot.appendItems(content.dates != nil ? [.dateStart, .dateEnd, .timeZone, .toLedger] : addingDates ? [.dateStart, .dateEnd] : [.toTrip])
@@ -251,7 +259,8 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
             let rate = content.rates.first { $0.currency == currency }
             return [rate, content.settlement, readOnly]
         case .updateRates: return [content.fetching, content.foreign.isEmpty, readOnly]
-        case .memoryNote, .note, .lock: return []
+        case .memoryNote, .note, .lock, .groupMemory: return []
+        case .groupSuggestions: return content.aiSignature
         case .timeZone, .toLedger, .toTrip: return [ownerEditable]
         case .shareLocation, .trackDetail: return [readOnly]
         }
@@ -261,6 +270,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         switch section {
         case .members: content.isTrip ? String(localized: "Companions") : String(localized: "Members")
         case .guests: String(localized: "Guests")
+        case .assistant: GroupPeople.agentName
         case .dates: String(localized: "Dates")
         case .location: String(localized: "Location")
         case .footprint: String(localized: "Footprint")
@@ -275,6 +285,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         case .icon: nil
         case .members: content.memoriesAvailable ? String(localized: "Companions' food restrictions, allergies, or health mentioned in chat are saved here. All members can see them, and any member can delete them.") : nil
         case .guests: String(localized: "Guests only share the expenses they're selected for. Make one a companion and new expenses include them by default; recorded ones don't change.")
+        case .assistant: GroupSuggestionsSetting.footer(enabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: AccountModel.shared.isSignedIn)
         case .dates: content.dates == nil ? String(localized: "With dates, Home and the ledger show plans day by day.") : String(localized: "The time zone sets the local time for plans.")
         case .location: String(localized: "During the trip, companions see your last location on the map and can ask your iPhone for a fresh one. When off, they only see the cities you check in to.")
         case .footprint: String(localized: "Today's choice in the map menu comes first, then this trip, then Settings › Footprint. Only affects this iPhone.")
@@ -307,7 +318,9 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
     }
 
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
-        guard !content.isReadOnly, let item = dataSource.itemIdentifier(for: indexPath) else { return false }
+        guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
+        if item == .groupMemory { return true }
+        guard !content.isReadOnly else { return false }
         return item == .icon || (item == .settlement && content.isOwner)
     }
 
@@ -316,6 +329,8 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         switch dataSource.itemIdentifier(for: indexPath) {
         case .icon: chooseCover()
         case .settlement: chooseSettlement()
+        case .groupMemory:
+            navigationController?.pushViewController(GroupAgentMemoryViewController(memories: memories, participants: content.participants), animated: true)
         default: break
         }
     }

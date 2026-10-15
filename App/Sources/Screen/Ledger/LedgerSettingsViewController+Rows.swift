@@ -15,7 +15,7 @@ extension LedgerSettingsViewController {
         cell.accessibilityValue = nil
         cell.accessibilityTraits = []
         cell.accessibilityIdentifier = nil
-        paint(cell, selectable: content.ownerEditable && item == .settlement)
+        paint(cell, selectable: (content.ownerEditable && item == .settlement) || item == .groupMemory)
         switch item {
         case .icon:
             let cover = model.cover
@@ -80,9 +80,22 @@ extension LedgerSettingsViewController {
         case .lock:
             cell.contentConfiguration = valueRow(String(localized: "Require Face ID or Passcode"), enabled: true)
             cell.accessories = [accessory(lockSwitch)]
+        case .groupSuggestions, .groupMemory:
+            configureAssistant(cell, item)
         case .memberDraft, .addMember, .toLedger, .toTrip, .rate, .updateRates, .dateStart, .dateEnd:
             break
         }
+    }
+
+    private func configureAssistant(_ cell: UICollectionViewListCell, _ item: Item) {
+        if item == .groupSuggestions {
+            cell.contentConfiguration = UIHostingConfiguration { GroupSuggestionsRow() }
+            return
+        }
+        cell.contentConfiguration = UIHostingConfiguration {
+            TileRow(String(localized: "What Musubi remembers"), symbol: "bookmark", color: .kin, chevron: true)
+        }
+        describe(cell, String(localized: "What Musubi remembers"), value: "", identifier: "ledger-settings-group-memory")
     }
 
     func configure(_ cell: SettingsButtonCell, _ item: Item) {

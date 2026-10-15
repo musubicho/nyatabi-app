@@ -4308,6 +4308,22 @@
         }
       }
     },
+    "All members can see these, and any member can forget one. Touch and hold a memory to forget it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらはメンバー全員に表示され、どのメンバーでも忘れさせることができます。記憶を長押しすると忘れさせられます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有成员都能看到这些记忆，任何成员都可以让饭团忘掉。长按一条记忆即可忘记。"
+          }
+        }
+      }
+    },
     "All other days": {
       "localizations": {
         "ja": {
@@ -12787,6 +12803,22 @@
         }
       }
     },
+    "Food restrictions, allergies, and health notes your companions mention in the group chat show up here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行者がグループチャットで話した食事の制限、アレルギー、健康に関する内容がここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行人在群聊里提到的饮食禁忌、过敏和健康情况会显示在这里。"
+          }
+        }
+      }
+    },
     "Food restrictions, allergies, and travel habits you mention in chats are saved and taken into account in recommendations and plans.": {
       "localizations": {
         "ja": {
@@ -13327,6 +13359,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "GPX、CSV、GeoJSON 或 KML"
+          }
+        }
+      }
+    },
+    "GROUP_AGENT_CARD": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musubi sent a suggestion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびから提案が届きました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团发来一条建议"
+          }
+        }
+      }
+    },
+    "GROUP_AGENT_MESSAGE": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musubi: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすび：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团：%@"
           }
         }
       }
@@ -18294,6 +18372,22 @@
         }
       }
     },
+    "Musubi in group chats needs Nyatabi Cloud.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットのむすびには Nyatabi クラウドが必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群聊里的饭团需要使用 Nyatabi 云端。"
+          }
+        }
+      }
+    },
     "Musubi is busy": {
       "localizations": {
         "ja": {
@@ -18595,6 +18689,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "附近的地点"
+          }
+        }
+      }
+    },
+    "Needs Nyatabi Cloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi クラウドが必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要 Nyatabi 云端"
           }
         }
       }
@@ -20342,6 +20452,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这里还没有存储任何内容。"
+          }
+        }
+      }
+    },
+    "Nothing remembered yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ記憶はありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有记住什么"
           }
         }
       }
@@ -27397,6 +27523,22 @@
         }
       }
     },
+    "Show Musubi suggestions in group chats": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットでむすびの提案を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在群聊中显示饭团的建议"
+          }
+        }
+      }
+    },
     "Show My Location": {
       "localizations": {
         "ja": {
@@ -27718,6 +27860,22 @@
         }
       }
     },
+    "Sign in and use Nyatabi Cloud to see what Musubi remembers about your companions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインして Nyatabi クラウドを使うと、むすびが覚えている同行者の情報を確認できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录并使用 Nyatabi 云端后，就能看到饭团记住的同行人信息。"
+          }
+        }
+      }
+    },
     "Sign in to LobeHub to use the AI assistant": {
       "localizations": {
         "ja": {
@@ -27804,13 +27962,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "グループチャットでむすびを使うにはサインインしてください。"
+            "value": "グループチャットでむすびを使うには、サインインしてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录后才能在群聊里用饭团。"
+            "value": "登录后才能在群聊里使用饭团。"
           }
         }
       }
@@ -32229,6 +32387,22 @@
         }
       }
     },
+    "Turn on AI Features to use Musubi in group chats.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットでむすびを使うには、AI 機能をオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 AI 功能后才能在群聊里使用饭团。"
+          }
+        }
+      }
+    },
     "Turning it off resets AI source, server and login backdrop, deletes local usage records and request prompts, then hides this page. Tap the Home wordmark 5 times to turn it on again.": {
       "localizations": {
         "ja": {
@@ -33894,6 +34068,22 @@
         }
       }
     },
+    "What Musubi remembers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが覚えていること"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团记得的"
+          }
+        }
+      }
+    },
     "What else is worth visiting on %@?": {
       "localizations": {
         "ja": {
@@ -34018,6 +34208,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在账本里说到同行人的忌口、过敏或身体状况，会记在那个账本里。成员都能看到，任何成员都能删掉。"
+          }
+        }
+      }
+    },
+    "When your group talks about expenses or plans, Musubi can offer help. Only you see the offer until you tap it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループで支出や計画の話が出たとき、むすびが手伝いを提案します。タップするまで、提案はあなたにだけ表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群里聊到花费或计划时，饭团可以主动帮忙。你点开之前，只有你能看到这条提示。"
           }
         }
       }

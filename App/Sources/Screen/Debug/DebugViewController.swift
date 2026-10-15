@@ -129,6 +129,21 @@ final class DebugViewController: UIHostingController<DebugView> {
             guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
             return LedgerSettingsViewController(ledgerId: ledger.id)
         }
+        if id.hasPrefix("open-ledger-settings-group:") {
+            let name = String(id.dropFirst("open-ledger-settings-group:".count))
+            guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
+            let ledgerId = ledger.id
+            let me = AppServices.actorId
+            try? store.markShared(ledgerId: ledgerId)
+            try? store.markGroupShared(ledgerId: ledgerId)
+            if let companion = try? store.addParticipant(ledgerId: ledgerId, name: "Mika") {
+                try? store.writer.write { db in
+                    try Member(id: EntityID(), ledgerId: ledgerId, participantId: companion.id, actorId: EntityID(), role: .editor,
+                               createdAt: Date(), updatedAt: Date(), version: 1, createdBy: me, updatedBy: me).insert(db)
+                }
+            }
+            return LedgerSettingsViewController(ledgerId: ledgerId)
+        }
         if id.hasPrefix("open-ledger:") {
             let name = String(id.dropFirst("open-ledger:".count))
             guard let ledger = try? store.writer.read({ try Ledger.filter(Column("name") == name && Column("deletedAt") == nil).fetchOne($0) }) else { return nil }
