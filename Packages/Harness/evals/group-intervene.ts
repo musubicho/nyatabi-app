@@ -36,37 +36,41 @@ for (const c of cases) {
   const started = Date.now();
   const answers = await askJev({ fetch, config: JEV, onTokens: n => { tokens += n; } }, state, questions, AbortSignal.timeout(15_000));
   const answer = answers.intent;
-  const choice = (answer?.choice ?? 'none') as Expected;
+  const valid = typeof answer?.choice === 'string' && ['none', 'expense', 'plan', 'nearby', 'question'].includes(answer.choice);
+  const choice = (valid ? answer.choice : 'none') as Expected;
   const picked = pickIntent(answer);
   const gated = !shouldConsider(batch.at(-1)!, gateContext);
   const afterThreshold: Expected = picked ?? 'none';
   const production: Expected = gated ? 'none' : afterThreshold;
   const ok = accepted(c);
   const row = {
-    id: c.id, lang: c.lang, expect: c.expect, alsoAccept: c.alsoAccept ?? [], choice, confidence: answer?.confidence ?? null, afterThreshold, gated, production,
+    id: c.id, valid, lang: c.lang, expect: c.expect, alsoAccept: c.alsoAccept ?? [], choice, confidence: answer?.confidence ?? null, afterThreshold, gated, production,
     rawPass: ok.has(choice), thresholdPass: ok.has(afterThreshold), productionPass: ok.has(production), ms: Date.now() - started, answer,
   };
   rows.push(row);
-  console.log(`${row.thresholdPass ? 'PASS' : 'FAIL'} ${c.id}: expected ${c.expect}, got ${choice} (${row.confidence}) → ${afterThreshold}${gated ? ' [gated]' : ''}`);
+  console.log(`${!valid ? 'INVALID' : row.thresholdPass ? 'PASS' : 'FAIL'} ${c.id}: expected ${c.expect}, got ${choice} (${row.confidence}) → ${afterThreshold}${gated ? ' [gated]' : ''}`);
 }
 
 const ratio = (count: number, total: number) => `${count}/${total}${total ? ` (${((count / total) * 100).toFixed(1)}%)` : ''}`;
-const negatives = rows.filter(r => r.expect === 'none');
-const positives = rows.filter(r => r.expect !== 'none');
+const invalid = rows.filter(r => !r.valid);
+const scored = rows.filter(r => r.valid);
+const negatives = scored.filter(r => r.expect === 'none');
+const positives = scored.filter(r => r.expect !== 'none');
 const intents: Expected[] = ['none', 'expense', 'plan', 'nearby', 'question'];
 const byIntent = Object.fromEntries(intents.map(intent => {
-  const group = rows.filter(r => r.expect === intent);
+  const group = scored.filter(r => r.expect === intent);
   return [intent, ratio(group.filter(r => r.thresholdPass).length, group.length)];
 }));
 const byLang = Object.fromEntries(['en', 'zh', 'ja', 'mixed'].map(lang => {
-  const group = rows.filter(r => r.lang === lang);
+  const group = scored.filter(r => r.lang === lang);
   return [lang, ratio(group.filter(r => r.thresholdPass).length, group.length)];
 }));
 const summary = {
   threshold: INTERVENTION.minConfidence,
-  rawAccuracy: ratio(rows.filter(r => r.rawPass).length, rows.length),
-  accuracyAtThreshold: ratio(rows.filter(r => r.thresholdPass).length, rows.length),
-  accuracyWithGate: ratio(rows.filter(r => r.productionPass).length, rows.length),
+  invalidAnswers: invalid.map(r => r.id),
+  rawAccuracy: ratio(scored.filter(r => r.rawPass).length, scored.length),
+  accuracyAtThreshold: ratio(scored.filter(r => r.thresholdPass).length, scored.length),
+  accuracyWithGate: ratio(scored.filter(r => r.productionPass).length, scored.length),
   falsePositiveRate: ratio(negatives.filter(r => r.afterThreshold !== 'none').length, negatives.length),
   falsePositiveRateWithGate: ratio(negatives.filter(r => r.production !== 'none').length, negatives.length),
   missed: ratio(positives.filter(r => r.afterThreshold === 'none').length, positives.length),

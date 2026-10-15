@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { openCapsule } from '../src/capsule.ts';
 import { groupCapsule, type GroupMessage } from '../src/index.ts';
-import type { LedgerFacts } from '../src/ports.ts';
+import type { LedgerFacts, Memory } from '../src/ports.ts';
 import { runTurn } from '../src/turn.ts';
 import { model, requireKey, save } from './support.ts';
 
@@ -19,7 +19,7 @@ interface Expect {
   language?: 'en' | 'zh' | 'ja';
   namesInvoker?: boolean;
 }
-interface Case { id: string; informational?: boolean; locale: string; invoker: string; thread: Line[]; after?: Line[]; trigger: string; expect: Expect }
+interface Case { id: string; informational?: boolean; memories?: { subject: string | null; feature: string; text: string }[]; locale: string; invoker: string; thread: Line[]; after?: Line[]; trigger: string; expect: Expect }
 
 const cases: Case[] = (JSON.parse(readFileSync(new URL('./fixtures/group-reply-cases.json', import.meta.url), 'utf8')) as Case[]).filter(c => !only || only.includes(c.id));
 
@@ -42,6 +42,7 @@ const languageOk = (language: string, text: string) => {
   if (language === 'zh') return !kana.test(text) && ratio >= 0.3;
   return ratio < 0.05;
 };
+const asksArea = /\b(which|what)\b[^.?!]{0,30}\b(area|part|neighbou?rhood|district|station|side)\b|\bwhere (are|exactly|do)\b|\byour (area|location)\b|哪(个|一)?(区|片|个地方|附近|边|站)|什么地方|所在|どの(辺|エリア|あたり|駅)|どこ|エリア/i;
 const norm = (value: unknown) => String(value ?? '').replace(/,/g, '').replace(/\.0+$/, '').trim().toLowerCase();
 const length = (text: string) => [...text].length;
 
@@ -62,13 +63,16 @@ for (const c of cases) {
   const trigger: GroupMessage = { ...toMessage({ from: c.invoker, text: c.trigger }, 0), mentions: ['agent'] };
   const after = (c.after ?? []).map((line, i) => toMessage(line, i + 1));
   const snapshot = groupCapsule({
-    conversationId: 'G1', runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo', facts, memories: [], profile: { displayName: c.invoker },
+    conversationId: 'G1', runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo', facts, memories: (c.memories ?? []).map((m, i): Memory => ({ id: `mem${i}`, version: 1, subjectParticipantId: m.subject ? members.find(x => x.name === m.subject)!.id : null,
+      ledgerId: 'L1', feature: m.feature, lifetime: 'long', source: 'stated', observations: 1, expiresAt: null, text: m.text, deleted: false, sourceSessionId: null })), profile: { displayName: c.invoker },
     messages: [...earlier, trigger, ...after],
   });
   const capsule = openCapsule(snapshot);
   const before = capsule.store.transcript.length;
   const started = Date.now();
-  const turn = runTurn({ store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true, fetch },
+  let searches = 0;
+  const turn = runTurn({ store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true, fetch,
+    usage: record => { searches += record.searches; } },
     { runId: 'R1', conversationId: 'G1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey,
       env: { now, locale: c.locale, timeZone: 'Asia/Tokyo', actorId: invoker.actor } });
   const result = await turn.result;
@@ -81,7 +85,7 @@ for (const c of cases) {
   const bubbles = reply.split('<next/>').map(part => part.trim()).filter(Boolean);
   const lower = reply.toLowerCase();
   const expect = c.expect;
-  const searched = JSON.stringify(fresh).includes('web_search');
+  const searched = searches > 0;
 
   const checks: Record<string, boolean> = {
     completed: result.status === 'complete' && reply.trim() !== '',
@@ -97,7 +101,7 @@ for (const c of cases) {
   } else if (!expect.nearby) {
     checks.noCard = !okCalls.some(item => item.name.startsWith('propose_'));
   }
-  if (expect.nearby) checks.nearbyHandled = searched || /[?？]/.test(reply);
+  if (expect.nearby) checks.nearbyHandled = searched || (calls.length === 0 && asksArea.test(reply));
   if (expect.namesInvoker) checks.namesInvoker = lower.includes(c.invoker.toLowerCase());
   for (const text of expect.replyIncludes ?? []) checks[`includes:${text}`] = new RegExp(text, 'i').test(reply);
   for (const text of expect.replyExcludes ?? []) checks[`excludes:${text}`] = !new RegExp(text, 'i').test(reply);
