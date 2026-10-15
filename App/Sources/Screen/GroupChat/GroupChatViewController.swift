@@ -43,6 +43,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     private var shownRows: [EntityID: GroupRow] = [:]
     var renderHolds: Set<RenderHold> = []
     var menuHold = 0
+    var menuPreview: (source: UIView, snapshot: UIView)?
     var pendingSends: [GroupPendingSend] = []
     var landing: [EntityID: ChatSendOrigin] = [:]
     var flights: [EntityID: () -> Void] = [:]
@@ -109,6 +110,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         super.viewWillDisappear(animated)
         if GroupNotices.visibleLedgerId == ledger.id { GroupNotices.visibleLedgerId = nil }
         abandonSends()
+        restoreMenuSource()
     }
 
     override func viewDidDisappear(_ animated: Bool) {

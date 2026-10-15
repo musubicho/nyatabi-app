@@ -12,38 +12,56 @@ extension GroupChatViewController {
         }
     }
 
-    // The menu keeps the cell as its preview source until the dismissal completes, well after it looks done. A row resized
-    // before then shows its bubble off by half the change and snaps back when the menu lets go, so renders wait for it.
+    // A preview made from the cell stays its stand-in until the dismissal completes, about a second after it looks done, and a
+    // row resized before then draws off by half the change. The menu lifts a snapshot instead while the row hides; once the
+    // snapshot is back in place the row takes over and pending updates render.
+    func collectionView(_ collectionView: UICollectionView, contextMenuConfiguration configuration: UIContextMenuConfiguration,
+                        highlightPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
+        restoreMenuSource()
+        menuHold += 1
+        guard let cell = collectionView.cellForItem(at: indexPath),
+              let snapshot = cell.contentView.snapshotView(afterScreenUpdates: false) else { return nil }
+        menuPreview = (cell.contentView, snapshot)
+        cell.contentView.alpha = 0
+        return targetedPreview(snapshot, at: cell)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, contextMenuConfiguration configuration: UIContextMenuConfiguration,
+                        dismissalPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
+        guard let (_, snapshot) = menuPreview, let cell = collectionView.cellForItem(at: indexPath) else { return nil }
+        return targetedPreview(snapshot, at: cell)
+    }
+
     func collectionView(_ collectionView: UICollectionView, willDisplayContextMenu configuration: UIContextMenuConfiguration,
                         animator: (any UIContextMenuInteractionAnimating)?) {
-        menuHold += 1
         holdRender(.menu)
     }
 
     func collectionView(_ collectionView: UICollectionView, willEndContextMenuInteraction configuration: UIContextMenuConfiguration,
                         animator: (any UIContextMenuInteractionAnimating)?) {
         let hold = menuHold
-        let release = { [weak self] in if self?.menuHold == hold { self?.releaseRender(.menu) } }
+        let release = { [weak self] in
+            guard let self, menuHold == hold else { return }
+            restoreMenuSource()
+            releaseRender(.menu)
+        }
         guard let animator else { return release() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: release)
         animator.addCompletion(release)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: release)
     }
 
-    func collectionView(_ collectionView: UICollectionView, contextMenuConfiguration configuration: UIContextMenuConfiguration,
-                        highlightPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
-        clearPreview(at: indexPath)
+    func restoreMenuSource() {
+        guard let (source, snapshot) = menuPreview else { return }
+        menuPreview = nil
+        snapshot.alpha = 0
+        source.alpha = 1
     }
 
-    func collectionView(_ collectionView: UICollectionView, contextMenuConfiguration configuration: UIContextMenuConfiguration,
-                        dismissalPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
-        clearPreview(at: indexPath)
-    }
-
-    private func clearPreview(at indexPath: IndexPath) -> UITargetedPreview? {
-        guard let cell = collectionView.cellForItem(at: indexPath) else { return nil }
+    private func targetedPreview(_ view: UIView, at cell: UICollectionViewCell) -> UITargetedPreview {
         let parameters = UIPreviewParameters()
         parameters.backgroundColor = .clear
-        return UITargetedPreview(view: cell, parameters: parameters)
+        let center = cell.convert(CGPoint(x: cell.contentView.frame.midX, y: cell.contentView.frame.midY), to: collectionView)
+        return UITargetedPreview(view: view, parameters: parameters, target: UIPreviewTarget(container: collectionView, center: center))
     }
 
     private func messageMenu(_ row: GroupRow) -> UIMenu {
