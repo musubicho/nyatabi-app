@@ -330,6 +330,28 @@
         }
       }
     },
+    "%@ invoked · %lld pts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ invoked · %2$lld pts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が呼び出し · %lld ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 唤醒 · %lld 点"
+          }
+        }
+      }
+    },
     "%@ is already attached.": {
       "localizations": {
         "ja": {
@@ -2212,6 +2234,22 @@
       }
     },
     "%lld points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 点"
+          }
+        }
+      }
+    },
+    "%lld pts": {
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -8330,6 +8368,22 @@
         }
       }
     },
+    "Couldn't ask Musubi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびに頼めませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能叫上饭团"
+          }
+        }
+      }
+    },
     "Couldn't ask. Try again.": {
       "localizations": {
         "ja": {
@@ -14079,6 +14133,22 @@
         }
       }
     },
+    "Ignore": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無視"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略"
+          }
+        }
+      }
+    },
     "Ignored %lld duplicate points.": {
       "localizations": {
         "ja": {
@@ -18095,6 +18165,38 @@
         }
       }
     },
+    "Musubi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすび"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团"
+          }
+        }
+      }
+    },
+    "Musubi couldn't reply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが返信できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团没能回复"
+          }
+        }
+      }
+    },
     "Musubi finished replying. Open Nyatabi to see it.": {
       "extractionState": "manual",
       "localizations": {
@@ -18108,6 +18210,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "饭团回复好了，打开喵旅查看。"
+          }
+        }
+      }
+    },
+    "Musubi in group chats needs Cloud AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットのむすびにはクラウド AI が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群聊里的饭团需要云端 AI"
+          }
+        }
+      }
+    },
+    "Musubi is busy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびは対応中です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团正忙"
+          }
+        }
+      }
+    },
+    "Musubi is thinking…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが考え中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团正在想…"
           }
         }
       }
@@ -19290,6 +19440,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂无行程安排"
+          }
+        }
+      }
+    },
+    "No points were used. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポイントは使われていません。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有扣点数，再试一次吧。"
           }
         }
       }
@@ -27569,6 +27735,22 @@
         }
       }
     },
+    "Sign in to use Musubi in group chats.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットでむすびを使うにはサインインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后才能在群聊里用饭团。"
+          }
+        }
+      }
+    },
     "Sign in with Apple": {
       "localizations": {
         "ja": {
@@ -31135,6 +31317,22 @@
         }
       }
     },
+    "Too many questions in this chat. Try again in a moment.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このチャットの質問が混み合っています。少し待ってからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群里排队的问题太多了，稍后再试。"
+          }
+        }
+      }
+    },
     "Tools": {
       "localizations": {
         "ja": {
@@ -32921,6 +33119,22 @@
         }
       }
     },
+    "Uses your points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのポイントを使います"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点了算你的点数"
+          }
+        }
+      }
+    },
     "Valid for 7 days; anyone in the group chat can join": {
       "localizations": {
         "ja": {
@@ -33307,6 +33521,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "步行"
+          }
+        }
+      }
+    },
+    "Want me to add this to the plans?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これを予定に追加しましょうか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要我把这个加进行程吗？"
+          }
+        }
+      }
+    },
+    "Want me to answer this?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私が答えましょうか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要我来回答吗？"
+          }
+        }
+      }
+    },
+    "Want me to look up some places online?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットで候補を探しましょうか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要我上网搜搜有哪些地方吗？"
+          }
+        }
+      }
+    },
+    "Want me to record this expense?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この支出を記録しましょうか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要我把这笔记下来吗？"
           }
         }
       }
@@ -35349,6 +35627,29 @@
         }
       }
     },
+    "groupSuggestion.ask": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Ask Musubi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびに頼む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让饭团来"
+          }
+        }
+      }
+    },
     "hit %@": {
       "localizations": {
         "ja": {
@@ -36023,6 +36324,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "· %lld 个候选"
+          }
+        }
+      }
+    },
+    "· Only you can see this": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· あなたにだけ表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 只有你看得到"
           }
         }
       }

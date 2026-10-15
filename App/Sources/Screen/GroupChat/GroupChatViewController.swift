@@ -9,8 +9,9 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     let ledger: Ledger
     let composer = ChatComposerView()
     var collectionView: UICollectionView!
-    private(set) var dataSource: UICollectionViewDiffableDataSource<Int, EntityID>!
+    private(set) var dataSource: UICollectionViewDiffableDataSource<Int, GroupItem>!
     private(set) var rows: [EntityID: GroupRow] = [:]
+    private var messageOrder: [EntityID] = []
     private(set) var timeline: GroupTimeline?
     private(set) var people = GroupPeople()
     private(set) var me: GroupIdentity?
@@ -32,6 +33,11 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var liveObserving: Task<Void, Never>?
     var liveRefresh: Task<Void, Never>?
     var liveConnection: Task<Void, Never>?
+    var suggestions: [GroupSuggestion] = []
+    var agentTyping: [String] = []
+    var asking: Set<EntityID> = []
+    var agentNotice: GroupAgentNotice? { didSet { updateComposerMode() } }
+    var agentObserving: [Task<Void, Never>] = []
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -48,6 +54,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         liveObserving?.cancel()
         liveRefresh?.cancel()
         liveConnection?.cancel()
+        agentObserving.forEach { $0.cancel() }
     }
 
     override func viewDidLoad() {
@@ -68,6 +75,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             me = await AppServices.group.me
             observe()
             observeLiveLocations()
+            observeAgent()
         }
     }
 
@@ -136,7 +144,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
-        let cell = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [weak self] cell, _, id in
+        let message = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [weak self] cell, _, id in
             guard let self, let row = rows[id] else { return }
             cell.contentConfiguration = UIHostingConfiguration {
                 GroupBubble(row: row, online: AppServices.group.isConnected,
@@ -150,8 +158,20 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             .margins(.vertical, 3)
             cell.backgroundConfiguration = .clear()
         }
-        dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { collectionView, indexPath, id in
-            collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
+        let card = cardRegistration()
+        let suggestion = suggestionRegistration()
+        let typing = typingRegistration()
+        dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
+            switch item {
+            case let .message(id) where self?.rows[id]?.card != nil:
+                collectionView.dequeueConfiguredReusableCell(using: card, for: indexPath, item: id)
+            case let .message(id):
+                collectionView.dequeueConfiguredReusableCell(using: message, for: indexPath, item: id)
+            case let .suggestion(id):
+                collectionView.dequeueConfiguredReusableCell(using: suggestion, for: indexPath, item: id)
+            case .typing:
+                collectionView.dequeueConfiguredReusableCell(using: typing, for: indexPath, item: item)
+            }
         }
     }
 
@@ -181,9 +201,6 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
 
     private func apply(_ timeline: GroupTimeline) {
         guard let me else { return }
-        let wasAtBottom = !didPosition || isNearBottom
-        let previousFirst = dataSource.snapshot().itemIdentifiers.first
-        let previousHeight = collectionView.contentSize.height
         self.timeline = timeline
         var next: [EntityID: GroupRow] = [:]
         var order: [EntityID] = []
@@ -204,10 +221,20 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         }
         let changed = order.filter { rows[$0] != nil && rows[$0] != next[$0] }
         rows = next
-        var snapshot = NSDiffableDataSourceSnapshot<Int, EntityID>()
+        messageOrder = order
+        render(reconfiguring: changed.map(GroupItem.message), timelineChanged: true)
+    }
+
+    func render(reconfiguring changed: [GroupItem] = [], timelineChanged: Bool = false) {
+        guard timeline != nil else { return }
+        let wasAtBottom = !didPosition || isNearBottom
+        let previousFirst = dataSource.snapshot().itemIdentifiers.first
+        let previousHeight = collectionView.contentSize.height
+        let order = GroupItem.layout(messages: messageOrder, suggestions: suggestions, typing: !agentTyping.isEmpty, now: Date())
+        var snapshot = NSDiffableDataSourceSnapshot<Int, GroupItem>()
         snapshot.appendSections([0])
         snapshot.appendItems(order)
-        snapshot.reconfigureItems(changed)
+        snapshot.reconfigureItems(changed.filter(Set(order).contains))
         let prepended = previousFirst.map { order.first != $0 && order.contains($0) } ?? false
         dataSource.apply(snapshot, animatingDifferences: didPosition && !prepended) { [weak self] in
             guard let self else { return }
@@ -222,13 +249,14 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             }
             alignToBottom()
             markReadIfAtBottom()
+            guard timelineChanged else { return }
             loadingEarlier = false
             loadEarlierIfAtTop()
         }
     }
 
     private func positionOnFocus(animated: Bool) {
-        guard let focus, let indexPath = dataSource.indexPath(for: focus) else { return scrollToBottom(animated: animated) }
+        guard let focus, let indexPath = dataSource.indexPath(for: .message(focus)) else { return scrollToBottom(animated: animated) }
         self.focus = nil
         collectionView.layoutIfNeeded()
         collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: animated)

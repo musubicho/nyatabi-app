@@ -35,14 +35,11 @@ extension ChatViewController {
         BillingModel.shared.status.map { $0.subscribed ? $0.resetsAt : nil } ?? session.cloud?.quota?.resetsAt
     }
 
-    var paywallContext: PaywallContext {
-        .pointsQuota(subscribed: refillsAt != nil, resetsAt: refillsAt)
-    }
+    var paywallContext: PaywallContext { AIQuotaNotice.paywall(refillsAt: refillsAt) }
 
     var quotaNotice: String? {
         guard quotaExceeded else { return nil }
-        guard let refillsAt else { return String(localized: "Not enough AI points · Buy points or subscribe") }
-        return String(localized: "Your subscription AI points are used up. They refill on \(refillsAt.formatted(.dateTime.month().day())) · Buy points")
+        return AIQuotaNotice.text(refillsAt: refillsAt)
     }
 
     override func updateProperties() {

@@ -22,8 +22,10 @@ struct GroupBubble: View {
             HStack(alignment: .top, spacing: Spacing.s) {
                 if row.mine { Spacer(minLength: 56) }
                 if !row.mine {
-                    AvatarView(name: row.sender, avatar: row.avatar, size: 32)
-                        .opacity(row.showsSender ? 1 : 0)
+                    Group {
+                        if row.isAgent { GroupAgentAvatar(size: 32) } else { AvatarView(name: row.sender, avatar: row.avatar, size: 32) }
+                    }
+                    .opacity(row.showsSender ? 1 : 0)
                 }
                 VStack(alignment: row.mine ? .trailing : .leading, spacing: Spacing.xs) {
                     if row.showsSender, !row.mine {
@@ -107,6 +109,9 @@ struct GroupBubble: View {
                 }
             }
         case .sent:
+            if let invocation = row.invocation {
+                Text(invocation.footnote).font(.caption2).foregroundStyle(.secondary).padding(.leading, 6)
+            }
             if row.edited { Text("Edited").font(.caption2).foregroundStyle(.secondary) }
         }
     }

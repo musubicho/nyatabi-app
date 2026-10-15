@@ -161,13 +161,20 @@ enum DeveloperCatalog {
         if id == "open-chat-regression" {
             return DebugFixtures.load(store: sampleStore).flatMap { try? DebugChatRegression.makeController(store: sampleStore, fixtures: $0) }
         }
-        guard let gallery = DebugGallery(rawValue: id) else { return nil }
-        if gallery == .hero { return DebugHeroGalleryViewController() }
-        if gallery == .groupChat { return DebugGroupChatGalleryController() }
-        if gallery == .composer { return DebugComposerGalleryController() }
-        let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: sampleStore)))
-        controller.title = gallery.title
-        return controller
+        return DebugGallery(rawValue: id).map(galleryController)
+    }
+
+    private static func galleryController(_ gallery: DebugGallery) -> UIViewController {
+        switch gallery {
+        case .hero: return DebugHeroGalleryViewController()
+        case .groupChat: return DebugGroupChatGalleryController()
+        case .groupAgent: return DebugGroupAgentGalleryController()
+        case .composer: return DebugComposerGalleryController()
+        default:
+            let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: sampleStore)))
+            controller.title = gallery.title
+            return controller
+        }
     }
 }
 

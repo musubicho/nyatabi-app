@@ -20,10 +20,12 @@ extension GroupChatViewController {
         composer.onTextChange = { [weak self] text in self?.updateMentions(text) }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         composer.onNoticeTap = { [weak self] in
-            self?.replyTo = nil
-            if self?.editingId != nil {
-                self?.editingId = nil
-                self?.composer.clear()
+            guard let self else { return }
+            if replyTo == nil, editingId == nil, let agentNotice { return openAgentNotice(agentNotice) }
+            replyTo = nil
+            if editingId != nil {
+                editingId = nil
+                composer.clear()
             }
         }
         composer.onSend = { [weak self] text in self?.send(text) }
@@ -69,6 +71,10 @@ extension GroupChatViewController {
             composer.noticeSymbol = "arrowshape.turn.up.left"
             composer.notice = String(localized: "Replying to \(row.sender)")
             composer.noticeAction = String(localized: "Cancel")
+        } else if let agentNotice {
+            composer.noticeSymbol = "sparkles"
+            composer.notice = agentNotice.text
+            composer.noticeAction = agentNotice.action
         } else {
             composer.notice = nil
             composer.noticeAction = nil
@@ -76,7 +82,7 @@ extension GroupChatViewController {
     }
 
     func replyAction(at indexPath: IndexPath) -> (() -> Void)? {
-        guard !isReadOnly, let id = dataSource.itemIdentifier(for: indexPath), let row = rows[id], !row.recalled, row.status == .sent else { return nil }
+        guard !isReadOnly, let id = dataSource.itemIdentifier(for: indexPath)?.messageId, let row = rows[id], !row.recalled, row.status == .sent else { return nil }
         return { [weak self] in self?.startReply(to: id) }
     }
 
@@ -89,7 +95,7 @@ extension GroupChatViewController {
     func startEditing(_ message: GroupMessage) {
         replyTo = nil
         editingId = message.id
-        chosenMentions = Dictionary(message.mentions.compactMap { id in people.participants[id].map { ($0.name, id) } }, uniquingKeysWith: { $1 })
+        chosenMentions = Dictionary(message.mentions.compactMap { id in people.name(ofParticipant: id).map { ($0, id) } }, uniquingKeysWith: { $1 })
         composer.clear()
         composer.text = message.body
         composer.focusInput(true)
@@ -102,6 +108,7 @@ extension GroupChatViewController {
         }
         let mentions = chosenMentions.filter { body.contains("@" + $0.key) }.map(\.value).sorted()
         let ledgerId = ledger.id
+        if mentions.contains(GroupMessage.agentParticipantId) { agentNotice = nil }
         if let editingId {
             guard !body.isEmpty else { return }
             self.editingId = nil
@@ -200,25 +207,28 @@ extension GroupChatViewController {
             mentionStrip.isHidden = true
             return view.setNeedsLayout()
         }
-        let candidates = people.participants.values
-            .filter { $0.id.description != people.me && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            .prefix(5)
-        for participant in candidates {
+        let candidates = people.mentionCandidates(matching: query, includeAgent: AISource.groupAgentReady)
+        for mention in candidates {
             let button = UIButton.capsule(.neutral)
-            button.configuration?.title = participant.name
-            button.addAction(UIAction { [weak self] _ in self?.choose(participant) }, for: .primaryActionTriggered)
+            button.configuration?.title = mention.name
+            if mention.isAgent {
+                button.configuration?.image = GroupAgentAvatarView.image(size: 20)
+                button.configuration?.imagePadding = Spacing.xs + 2
+                button.configuration?.contentInsets.leading = Spacing.xs
+                button.accessibilityIdentifier = "group-mention-agent"
+            }
+            button.addAction(UIAction { [weak self] _ in self?.choose(mention) }, for: .primaryActionTriggered)
             mentionStrip.addArrangedSubview(button)
         }
         mentionStrip.isHidden = candidates.isEmpty
         view.setNeedsLayout()
     }
 
-    private func choose(_ participant: Participant) {
+    private func choose(_ mention: GroupPeople.Mention) {
         var text = composer.text
         guard let at = text.lastIndex(of: "@") else { return }
-        text.replaceSubrange(at..., with: "@\(participant.name) ")
-        chosenMentions[participant.name] = participant.id.description
+        text.replaceSubrange(at..., with: "@\(mention.name) ")
+        chosenMentions[mention.name] = mention.id
         composer.text = text
         updateMentions(text)
     }

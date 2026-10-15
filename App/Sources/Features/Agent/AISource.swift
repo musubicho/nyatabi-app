@@ -40,6 +40,8 @@ enum AISource: String, CaseIterable, Identifiable {
 
     @MainActor static var isEnabled: Bool { AIPreference.shared.isEnabled }
 
+    @MainActor static var groupAgentReady: Bool { isEnabled && current == .cloud && AccountModel.shared.isSignedIn }
+
     @MainActor static var needsSignIn: Bool { isEnabled && current != .local && !DeveloperMode.isSandbox && !AccountModel.shared.isSignedIn }
 
     static var signInNotice: String { String(localized: "Sign in to use AI · free points once") }

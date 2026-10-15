@@ -4,7 +4,7 @@ import UIKit
 
 extension GroupChatViewController {
     func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let indexPath = indexPaths.first, let id = dataSource.itemIdentifier(for: indexPath), let row = rows[id], !row.recalled else { return nil }
+        guard let indexPath = indexPaths.first, let id = dataSource.itemIdentifier(for: indexPath)?.messageId, let row = rows[id], !row.recalled else { return nil }
         return UIContextMenuConfiguration(identifier: id.description as NSString, previewProvider: nil) { [weak self] _ in
             guard let self else { return nil }
             if row.status != .sent { return draftMenu(row) }

@@ -13,6 +13,16 @@ struct GroupRow: Hashable {
         var text: String
     }
 
+    struct Invocation: Hashable {
+        var invoker: String?
+        var points: Int
+
+        var footnote: String {
+            guard let invoker else { return String(localized: "\(points) pts") }
+            return String(localized: "\(invoker) invoked · \(points) pts")
+        }
+    }
+
     struct Reaction: Hashable {
         var emoji: String
         var count: Int
@@ -48,6 +58,10 @@ struct GroupRow: Hashable {
     var edited = false
     var recalled = false
     var status = Status.sent
+    var isAgent = false
+    var invocation: Invocation?
+    var card: GroupAgentCard?
+    var cardState: GroupCardState?
 
     static let emoji = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
@@ -76,7 +90,7 @@ struct GroupRow: Hashable {
         self.sender = people.name(of: message)
         avatar = sender?.avatar
         body = message.body
-        mentionNames = message.mentions.compactMap { people.participants[$0]?.name }
+        mentionNames = message.mentions.compactMap(people.name(ofParticipant:))
         pictures = message.images.map(Picture.remote)
         location = message.isRecalled ? nil : message.location
         senderDeviceId = message.senderDeviceId
@@ -88,6 +102,10 @@ struct GroupRow: Hashable {
         }
         edited = message.editedAt != nil
         recalled = message.isRecalled
+        isAgent = message.isAgent
+        invocation = message.agent.map { Invocation(invoker: people.name(ofParticipant: $0.invokedBy), points: $0.points) }
+        card = message.card
+        cardState = message.cardState
     }
 
     init(draft: GroupDraft, people: GroupPeople, me: GroupIdentity, directory: URL, quoted: GroupMessage?) {
@@ -97,7 +115,7 @@ struct GroupRow: Hashable {
         sender = draft.senderName
         avatar = people.participants[draft.participantId]?.avatar
         body = draft.body
-        mentionNames = draft.mentions.compactMap { people.participants[$0]?.name }
+        mentionNames = draft.mentions.compactMap(people.name(ofParticipant:))
         pictures = draft.images.map { .local($0, directory: directory) }
         location = draft.location
         senderDeviceId = me.deviceId
