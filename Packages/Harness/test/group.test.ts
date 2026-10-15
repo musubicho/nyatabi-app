@@ -114,9 +114,11 @@ test('earlier cards become context lines with their state and asker, never assis
 });
 
 test('a message label is a whole bubble shaped like a card or media placeholder', () => {
-  for (const text of ['[Card: expense, pending] Taxi 2400 JPY', '  [Card: expense, accepted]  ', '[Card]', '[Image]', '[Image] the menu', '[Location: Kyoto Station]',
-    '[Location]', '[Live location]']) assert.equal(isMessageLabel(text), true, text);
-  for (const text of ['Card is ready: [Card: expense, pending]', 'Taxi 2400 JPY', '[Card: expense, pending] Taxi\nShall I log it?', '[Note] hi', '']) {
+  for (const text of ['[Card: expense, pending] Taxi 2400 JPY', '  [Card: expense, accepted]  ', '[Card: plan changes, dismissed] Dinner moved', '[Card]', '[Image]',
+    ' [Location: Kyoto Station] ', '[Location]', '[Live location]']) assert.equal(isMessageLabel(text), true, text);
+  for (const text of ['Card is ready: [Card: expense, pending]', 'Taxi 2400 JPY', '[Card: expense, pending] Taxi\nShall I log it?', '[Note] hi', '',
+    '[Image] nice photo!', '[Location: Tokyo Tower] is close by', '[Live location] still on?', '[Location] works', '[Card] here it is',
+    '[Card: receipt, pending] Taxi', '[Card: expense, waiting] Taxi', '[Card: expense, pending]Taxi']) {
     assert.equal(isMessageLabel(text), false, text);
   }
 });

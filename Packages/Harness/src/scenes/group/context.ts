@@ -29,9 +29,10 @@ export interface GroupTranscriptOptions {
 type Entry = CapsuleSnapshot['transcript'][number];
 type Run = CapsuleSnapshot['runs'][number];
 
-const LABEL = /^\[(?:Card(?::[^\]\n]*)?|Image|Location(?::[^\]\n]*)?|Live location)\][^\n]*$/;
+const CARD_LABEL = new RegExp(`^\\[Card: (?:${Object.values(CARD_KIND).join('|')}), (?:pending|accepted|dismissed)\\](?: [^\\n]*)?$`);
+const MEDIA_LABEL = /^\[(?:Card|Image|Location(?:: [^\]\n]+)?|Live location)\]$/;
 
-export const isMessageLabel = (text: string) => LABEL.test(text.trim());
+export const isMessageLabel = (text: string) => CARD_LABEL.test(text.trim()) || MEDIA_LABEL.test(text.trim());
 
 const payloadText = (payload: unknown) => (typeof payload === 'string' ? payload : JSON.stringify(payload ?? null));
 
