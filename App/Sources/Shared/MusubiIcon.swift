@@ -136,6 +136,7 @@ struct MusubiIcon: View {
         "arrow.down.app": "musubi-get-app",
         "checkmark.circle": "musubi-done",
         "doc.questionmark": "musubi-failed",
+        "plus": "musubi-plus",
     ]
 
     nonisolated static func assetName(for symbol: String) -> String? { assetNames[symbol] }

@@ -135,7 +135,7 @@ struct InsightsTimeBar: View {
 extension FootprintInsights.Bucket {
     var title: String {
         switch self {
-        case .home: String(localized: "Home")
+        case .home: String(localized: "place.kind.home", defaultValue: "Home")
         case .work: String(localized: "Work")
         case .trips: String(localized: "Trips")
         case .elsewhere: String(localized: "Elsewhere")

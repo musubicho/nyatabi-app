@@ -22,4 +22,10 @@ extension Button where Label == SwiftUI.Label<Text, Image> {
             SwiftUI.Label { Text(title) } icon: { Image(uiImage: MusubiIcon.menuImage(for: symbol, destructive: role == .destructive) ?? UIImage()) }
         }
     }
+
+    init(verbatim title: String, menuMusubi symbol: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.init(role: role, action: action) {
+            SwiftUI.Label { Text(verbatim: title) } icon: { Image(uiImage: MusubiIcon.menuImage(for: symbol, destructive: role == .destructive) ?? UIImage()) }
+        }
+    }
 }

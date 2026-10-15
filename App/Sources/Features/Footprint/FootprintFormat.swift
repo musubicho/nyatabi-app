@@ -48,7 +48,7 @@ extension FrequentPlace {
 extension FrequentPlace.Kind {
     var title: String {
         switch self {
-        case .home: String(localized: "Home")
+        case .home: String(localized: "place.kind.home", defaultValue: "Home")
         case .work: String(localized: "Work")
         case .other: String(localized: "Other Place")
         }

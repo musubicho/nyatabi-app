@@ -13,7 +13,6 @@ final class FootprintDataViewController: UIViewController, UICollectionViewDeleg
     private var loadedRevision: Int?
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
-    private let addButton = UIButton(configuration: .plain())
 
     init() {
         super.init(nibName: nil, bundle: nil)
@@ -51,6 +50,15 @@ final class FootprintDataViewController: UIViewController, UICollectionViewDeleg
             let section = dataSource.sectionIdentifier(for: index)
             configuration.headerMode = section.flatMap(header) == nil ? .none : .supplementary
             configuration.footerMode = section.flatMap(footer) == nil ? .none : .supplementary
+            configuration.trailingSwipeActionsConfigurationProvider = { [unowned self] indexPath in
+                guard case .zone(let id) = dataSource.itemIdentifier(for: indexPath) else { return nil }
+                let remove = UIContextualAction(style: .destructive, title: String(localized: "Remove")) { [weak self] _, _, done in
+                    self?.removeZone(id)
+                    done(true)
+                }
+                remove.image = MusubiIcon.uiImage(for: "trash")?.withRenderingMode(.alwaysTemplate)
+                return UISwipeActionsConfiguration(actions: [remove])
+            }
             return NSCollectionLayoutSection.list(using: configuration, layoutEnvironment: environment)
         }
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
@@ -59,21 +67,8 @@ final class FootprintDataViewController: UIViewController, UICollectionViewDeleg
         collectionView.delegate = self
         view.addSubview(collectionView)
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in configure(cell, item) }
-        let add = UICollectionView.CellRegistration<HostedViewCell, Item> { [unowned self] cell, _, _ in
-            addButton.configuration?.title = String(localized: "Add Zone")
-            addButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: Spacing.m, leading: 0, bottom: Spacing.m, trailing: 0)
-            addButton.contentHorizontalAlignment = .leading
-            addButton.menu = addMenu()
-            addButton.showsMenuAsPrimaryAction = true
-            addButton.accessibilityIdentifier = "footprint-add-zone"
-            cell.host(addButton, .leading(inset: 0))
-            var background = UIBackgroundConfiguration.listCell()
-            background.backgroundColor = .cardBackground
-            cell.backgroundConfiguration = background
-        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { view, indexPath, item in
-            item == .addZone ? view.dequeueConfiguredReusableCell(using: add, for: indexPath, item: item)
-                : view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: item)
+            view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: item)
         }
         let caption = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { _, _, _ in }
         let footerCaption = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionFooter) { _, _, _ in }
@@ -89,7 +84,6 @@ final class FootprintDataViewController: UIViewController, UICollectionViewDeleg
 
     private func reload() {
         guard let dataSource else { return }
-        addButton.menu = addMenu()
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.storage, .history, .zones])
         snapshot.appendItems([.storage], toSection: .storage)
@@ -143,7 +137,12 @@ final class FootprintDataViewController: UIViewController, UICollectionViewDeleg
             cell.accessories = [.customView(configuration: .init(customView: menuButton(Self.radius(zone.radius), zoneMenu(zone), identifier: "footprint-zone"),
                                                                  placement: .trailing()))]
         case .addZone:
-            break
+            let places = availablePlaces
+            cell.contentConfiguration = UIHostingConfiguration {
+                AddZoneRow(places: places, onPlace: { [weak self] place in
+                    self?.add(PrivacyZone(id: EntityID(), name: place.title, center: place.center, radius: max(300, place.radius)))
+                }, onMap: { [weak self] in self?.pickOnMap() })
+            }
         }
     }
 
@@ -176,25 +175,23 @@ final class FootprintDataViewController: UIViewController, UICollectionViewDeleg
             UIAction(title: Self.radius(radius), state: zone.radius == radius ? .on : .off) { [weak self] _ in self?.update(zone.id) { $0.radius = radius } }
         })
         let remove = UIAction(title: String(localized: "Remove"), musubi: "trash", attributes: .destructive) { [weak self] _ in
-            self?.recorder.settings.privacyZones.removeAll { $0.id == zone.id }
-            self?.setNeedsUpdateProperties()
+            self?.removeZone(zone.id)
         }
         return UIMenu(children: [radii, UIMenu(options: .displayInline, children: [remove])])
     }
 
-    private func addMenu() -> UIMenu {
+    private var availablePlaces: [FrequentPlace] {
         let taken = Set(settings.privacyZones.map(\.center))
-        let places = recorder.places.filter { $0.state == .confirmed && !taken.contains($0.center) }.map { place in
-            UIAction(title: place.title, musubi: place.kind.symbol) { [weak self] _ in
-                self?.add(PrivacyZone(id: EntityID(), name: place.title, center: place.center, radius: max(300, place.radius)))
-            }
-        }
-        let pick = UIAction(title: String(localized: "Pick on Map"), musubi: "map") { [weak self] _ in self?.pickOnMap() }
-        return UIMenu(children: [UIMenu(options: .displayInline, children: places), pick])
+        return recorder.places.filter { $0.state == .confirmed && !taken.contains($0.center) }
     }
 
     private func add(_ zone: PrivacyZone) {
         recorder.settings.privacyZones.append(zone)
+        setNeedsUpdateProperties()
+    }
+
+    private func removeZone(_ id: EntityID) {
+        recorder.settings.privacyZones.removeAll { $0.id == id }
         setNeedsUpdateProperties()
     }
 
@@ -235,6 +232,28 @@ final class FootprintDataViewController: UIViewController, UICollectionViewDeleg
         guard dataSource.itemIdentifier(for: indexPath) == .compress else { return }
         let sheet = UIHostingController(rootView: FootprintCompressSheet(storage: storage))
         present(sheet, animated: true)
+    }
+}
+
+private struct AddZoneRow: View {
+    var places: [FrequentPlace]
+    var onPlace: (FrequentPlace) -> Void
+    var onMap: () -> Void
+
+    var body: some View {
+        Menu {
+            if !places.isEmpty {
+                Section {
+                    ForEach(places) { place in
+                        Button(verbatim: place.title, menuMusubi: place.kind.symbol) { onPlace(place) }
+                    }
+                }
+            }
+            Button("Pick on Map", menuMusubi: "map", action: onMap)
+        } label: {
+            TileRow(String(localized: "Add Zone"), symbol: "plus", color: .accentColor)
+        }
+        .accessibilityIdentifier("footprint-add-zone")
     }
 }
 
