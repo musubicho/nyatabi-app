@@ -90,7 +90,8 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
             let payload: [String: Any] = ["command": try JSONEncoder().encode(command)]
             try WCSession.default.updateApplicationContext(payload)
             if WCSession.default.isReachable {
-                WCSession.default.sendMessage(payload, replyHandler: nil) { error in
+                // Objective-C invokes this block off-main; do not inherit MainActor isolation.
+                WCSession.default.sendMessage(payload, replyHandler: nil) { @Sendable error in
                     Self.log.debug("watch command deferred: \(error.localizedDescription, privacy: .public)")
                 }
             }

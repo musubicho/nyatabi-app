@@ -41,10 +41,10 @@ final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerD
         start()
         reconcile()
         guard WCSession.default.activationState == .activated else { return }
-        WCSession.default.sendMessage(["requestCommand": true], replyHandler: { reply in
+        WCSession.default.sendMessage(["requestCommand": true], replyHandler: { @Sendable reply in
             guard let data = reply["command"] as? Data else { return }
             Task { @MainActor in self.accept(data) }
-        }, errorHandler: { error in Self.log.debug("phone unavailable: \(error.localizedDescription, privacy: .public)") })
+        }, errorHandler: { @Sendable error in Self.log.debug("phone unavailable: \(error.localizedDescription, privacy: .public)") })
         sendPending()
     }
 
@@ -158,7 +158,7 @@ final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerD
             let payload: [String: Any] = ["status": try JSONEncoder().encode(status)]
             try WCSession.default.updateApplicationContext(payload)
             if WCSession.default.isReachable {
-                WCSession.default.sendMessage(payload, replyHandler: nil) { error in
+                WCSession.default.sendMessage(payload, replyHandler: nil) { @Sendable error in
                     Self.log.debug("watch status deferred: \(error.localizedDescription, privacy: .public)")
                 }
             }
