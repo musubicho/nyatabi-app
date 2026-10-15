@@ -222,7 +222,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     try {
       const ledger = scope.kind === 'ledger' && scope.ledgerId ? await reader.ledger(scope.ledgerId) : null;
       const kind = scope.kind === 'home' ? 'home' : ledger?.startsOn != null ? 'trip' : 'ledger';
-      const conversation = kind === 'home' ? null : await reader.conversation(conversationId);
+      const conversation = scope.kind === 'home' ? null : await reader.conversation(conversationId);
       const reference = conversation?.referenceConversationId != null && conversation.referenceUntil != null;
       const readOnly = ledger?.archivedAt != null;
       const { scene, trip } = chatScene(kind);

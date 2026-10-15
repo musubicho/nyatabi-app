@@ -279,6 +279,7 @@ export const proposeExpenseTool: SceneTool = {
       await validateExpense(object(args), target, context);
       return { kind: 'proposal', targetLedgerId: target };
     }
+    if (context.scope !== 'ledger') return malformed();
     if (!context.ledgerId) malformed();
     await validateExpense(object(args), context.ledgerId!, context);
     return { kind: 'proposal', targetLedgerId: null };

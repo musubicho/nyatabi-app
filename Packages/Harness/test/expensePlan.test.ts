@@ -100,3 +100,9 @@ test('recorded expenses say which plan they are for, and pending expense cards w
     '<expenses note="Newest first, at most 20.">\n- expense E1: 1/10 13:10 水族馆门票 2180 JPY, paid by 小明, split by 1, for 美ら海水族館\n</expenses>');
   assert.equal(text('ledger-state:cards'), '<cards>\n- card K1 (expense, pending): 水族馆门票 2180 JPY → 美ら海水族館\n</cards>');
 });
+
+test('an expense in a conversation with an unknown scope is malformed', async () => {
+  const odd = { ...reader(), conversation: async (id: string) => ({ id, scope: 'group', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }) } as unknown as LedgerReader;
+  const result = await validateTool('propose_expense', expense({}), { reader: odd, env, conversationId: 'C1' });
+  assert.ok('error' in (result as object));
+});
