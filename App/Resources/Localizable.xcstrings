@@ -2607,6 +2607,22 @@
         }
       }
     },
+    "1 hour": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 小时"
+          }
+        }
+      }
+    },
     "12.4 km · %@": {
       "localizations": {
         "ja": {
@@ -2619,6 +2635,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "12.4 km · %@"
+          }
+        }
+      }
+    },
+    "15 minutes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15分"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 分钟"
           }
         }
       }
@@ -3201,6 +3233,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账号"
+          }
+        }
+      }
+    },
+    "Accurate to %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精度 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精确到 %@"
           }
         }
       }
@@ -4228,6 +4276,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "去设置里允许定位"
+          }
+        }
+      }
+    },
+    "Allow location to send where you are.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地を送るには位置情報を許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许定位后才能发送你的位置。"
           }
         }
       }
@@ -6888,6 +6952,22 @@
         }
       }
     },
+    "Choose a Place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所を選ぶ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择地点"
+          }
+        }
+      }
+    },
     "Choose a Screenshot": {
       "localizations": {
         "ja": {
@@ -8946,6 +9026,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能发送邀请"
+          }
+        }
+      }
+    },
+    "Couldn't share live location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リアルタイム位置情報を共有できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法共享实时位置"
           }
         }
       }
@@ -13294,6 +13390,22 @@
         }
       }
     },
+    "Group members follow you on the map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループのメンバーが地図であなたの位置を見られます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群成员可以在地图上看到你的位置"
+          }
+        }
+      }
+    },
     "Guessed %lld": {
       "localizations": {
         "ja": {
@@ -16430,6 +16542,22 @@
         }
       }
     },
+    "Locating…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地を取得中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在定位…"
+          }
+        }
+      }
+    },
     "Locating… %@ gets a notification": {
       "localizations": {
         "ja": {
@@ -16478,6 +16606,22 @@
         }
       }
     },
+    "Location Access Is Off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報がオフです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位权限已关闭"
+          }
+        }
+      }
+    },
     "Location Source": {
       "localizations": {
         "ja": {
@@ -16522,6 +16666,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "定位 %@ 没有更新"
+          }
+        }
+      }
+    },
+    "Location unavailable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地を取得できません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法定位"
           }
         }
       }
@@ -17986,6 +18146,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "附近的地点"
+          }
+        }
+      }
+    },
+    "Needs an internet connection": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インターネット接続が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要联网"
           }
         }
       }
@@ -25848,6 +26024,22 @@
         }
       }
     },
+    "Send Current Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地を送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送当前位置"
+          }
+        }
+      }
+    },
     "Send Hello": {
       "localizations": {
         "ja": {
@@ -26292,6 +26484,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享链接"
+          }
+        }
+      }
+    },
+    "Share Live Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リアルタイム位置情報を共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享实时位置"
           }
         }
       }
@@ -31890,6 +32098,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "至 %@"
+          }
+        }
+      }
+    },
+    "Until end of today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の終わりまで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到今天结束"
           }
         }
       }

@@ -150,7 +150,7 @@ final class DeviceGroupChatUITests: XCTestCase {
     func testB2SendsTwoPhotos() throws {
         let app = try launch()
         openChat(app)
-        app.buttons["Add Photos"].tap()
+        app.buttons["Add Attachment"].tap()
         app.buttons["Photo Library"].firstMatch.tap()
         XCTAssertTrue(app.images.firstMatch.waitForExistence(timeout: 20), "the photo picker never opened")
         Thread.sleep(forTimeInterval: 2)

@@ -9,8 +9,13 @@ extension GroupChatViewController {
         composer.placeholder = String(localized: "Message")
         composer.sendLabel = String(localized: "Send")
         composer.attachmentLimit = 10
-        composer.attachmentActions = composer.photoActions
-        composer.attachmentLabel = String(localized: "Add Photos")
+        composer.attachmentActions = { [weak self] in
+            guard let self else { return [] }
+            return composer.photoActions() + [
+                UIAction(title: String(localized: "Location"), musubi: "location") { [weak self] _ in self?.openLocationSheet() },
+            ]
+        }
+        composer.attachmentLabel = String(localized: "Add Attachment")
         composer.showsLocation = false
         composer.onTextChange = { [weak self] text in self?.updateMentions(text) }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
@@ -135,6 +140,37 @@ extension GroupChatViewController {
         } catch {
             Toast.show(String(localized: "Couldn't send"), detail: NetworkFailure.message(error), style: .failure)
         }
+    }
+
+    private func openLocationSheet() {
+        guard !isReadOnly, let participantId = people.me, presentedViewController == nil else { return }
+        let senderName = people.participants[participantId]?.name ?? ""
+        let ledgerId = ledger.id
+        composer.focusInput(false)
+        let sheet = GroupLocationSheet(ledgerId: ledgerId, onSend: { [weak self] point in
+            self?.dismiss(animated: true)
+            self?.sendLocation(point, participantId: participantId, senderName: senderName)
+        }, onShare: { [weak self] expiresAt in
+            try await AppServices.group.sendLiveLocation(ledgerId: ledgerId, expiresAt: expiresAt, participantId: participantId, senderName: senderName)
+            self?.dismiss(animated: true)
+            self?.scrollToBottom(animated: true)
+        })
+        let navigation = UINavigationController(rootViewController: sheet)
+        navigation.sheetPresentationController?.detents = [.medium(), .large()]
+        navigation.sheetPresentationController?.prefersGrabberVisible = true
+        present(navigation, animated: true)
+    }
+
+    private func sendLocation(_ point: GroupPoint, participantId: String, senderName: String) {
+        let ledgerId = ledger.id
+        Task {
+            do {
+                try await AppServices.group.sendLocation(ledgerId: ledgerId, point: point, participantId: participantId, senderName: senderName)
+            } catch {
+                Toast.show(String(localized: "Couldn't send"), detail: NetworkFailure.message(error), style: .failure)
+            }
+        }
+        scrollToBottom(animated: true)
     }
 
     private static func draftImage(_ jpeg: Data, ledgerId: EntityID) throws -> GroupDraftImage {
