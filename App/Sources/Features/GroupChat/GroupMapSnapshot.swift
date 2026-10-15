@@ -14,7 +14,7 @@ final class GroupMapSnapshot {
         var persist: Bool
 
         init(latitude: Double, longitude: Double, size: CGSize, scale: CGFloat, dark: Bool, persist: Bool) {
-            let precision = persist ? 100_000.0 : 1_000.0
+            let precision = persist ? 100_000.0 : 10_000.0
             self.latitude = (latitude * precision).rounded() / precision
             self.longitude = (longitude * precision).rounded() / precision
             width = Int(size.width.rounded())
