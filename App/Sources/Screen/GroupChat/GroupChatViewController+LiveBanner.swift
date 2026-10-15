@@ -27,6 +27,21 @@ extension GroupChatViewController {
         ])
     }
 
+    func startLiveBanner() {
+        liveConnection?.cancel()
+        let changes = AppServices.group.connectionChanges()
+        liveConnection = Task { [weak self] in
+            for await _ in changes { self?.updateLiveBanner() }
+        }
+        updateLiveBanner()
+    }
+
+    func stopLiveBanner() {
+        liveConnection?.cancel()
+        liveConnection = nil
+        liveRefresh?.cancel()
+    }
+
     func observeLiveLocations() {
         liveObserving?.cancel()
         let values = AppServices.groupStore.liveLocations(ledgerId: ledger.id)
@@ -54,8 +69,8 @@ extension GroupChatViewController {
             view.setNeedsLayout()
             view.layoutIfNeeded()
         }
-        guard let state, liveTicking else { return }
-        let wait = max(1, state.nextUpdate.timeIntervalSince(now))
+        guard let state, liveConnection != nil else { return }
+        let wait = state.nextUpdate.timeIntervalSince(now)
         liveRefresh = Task { [weak self] in
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled else { return }

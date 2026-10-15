@@ -228,6 +228,20 @@ private func online(_ sync: GroupSync, _ wire: Wire) async {
     #expect(!sync.isConnected)
 }
 
+@Test(.timeLimit(.minutes(1))) func announcesEachConnectAndDisconnectToEveryWatcherOnce() async throws {
+    let (sync, wire, _) = try makeSync()
+    var first = sync.connectionChanges().makeAsyncIterator()
+    var second = sync.connectionChanges().makeAsyncIterator()
+    await online(sync, wire)
+    await sync.disconnected()
+    await sync.disconnected()
+    await online(sync, wire)
+    #expect(await first.next() == true)
+    #expect(await first.next() == false)
+    #expect(await first.next() == true)
+    #expect(await second.next() == true)
+}
+
 @Test func reportsForegroundOnlyWhileConnected() async throws {
     let (sync, wire, _) = try makeSync()
     await sync.setForeground(true)

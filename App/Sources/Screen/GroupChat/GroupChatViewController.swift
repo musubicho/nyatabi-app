@@ -31,7 +31,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var liveRows: [GroupMessage] = []
     var liveObserving: Task<Void, Never>?
     var liveRefresh: Task<Void, Never>?
-    var liveTicking = false
+    var liveConnection: Task<Void, Never>?
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -47,6 +47,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         observing?.cancel()
         liveObserving?.cancel()
         liveRefresh?.cancel()
+        liveConnection?.cancel()
     }
 
     override func viewDidLoad() {
@@ -73,8 +74,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         GroupNotices.visibleLedgerId = ledger.id
-        liveTicking = true
-        updateLiveBanner()
+        startLiveBanner()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -94,8 +94,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        liveTicking = false
-        liveRefresh?.cancel()
+        stopLiveBanner()
     }
 
     override func viewDidLayoutSubviews() {

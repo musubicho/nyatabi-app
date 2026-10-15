@@ -12,6 +12,7 @@ struct GroupLiveBannerState: Equatable {
     }
 
     static let maxShown = 3
+    private static let tickTolerance: TimeInterval = 1
 
     let sharers: [Sharer]
     let devices: Set<EntityID>
@@ -65,7 +66,7 @@ struct GroupLiveBannerState: Equatable {
     }
 
     static func minutesLeft(until end: Date, now: Date) -> Int {
-        max(1, Int((end.timeIntervalSince(now) / 60).rounded(.up)))
+        max(1, Int(((end.timeIntervalSince(now) - tickTolerance) / 60).rounded(.up)))
     }
 
     static func duration(minutes: Int) -> String {

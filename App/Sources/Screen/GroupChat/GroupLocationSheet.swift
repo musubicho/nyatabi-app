@@ -43,6 +43,7 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
     private var fix: CLLocation?
     private var timedOut = false
     private var timeout: Task<Void, Never>?
+    private var connection: Task<Void, Never>?
     private var visible = false
     private var sharing = false
 
@@ -89,12 +90,19 @@ final class GroupLocationSheet: UIViewController, @preconcurrency CLLocationMana
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         visible = true
+        let changes = AppServices.group.connectionChanges()
+        connection = Task { [weak self] in
+            for await _ in changes { self?.refresh() }
+        }
+        refresh()
         startLocating()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         visible = false
+        connection?.cancel()
+        connection = nil
         manager.stopUpdatingLocation()
     }
 

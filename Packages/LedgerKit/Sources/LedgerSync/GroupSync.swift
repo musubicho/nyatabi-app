@@ -27,10 +27,24 @@ public actor GroupSync {
     let uploader: GroupUploader
     nonisolated let link = Mutex<(@Sendable (SyncOutbound) async throws -> Void)?>(nil)
     public private(set) var isOnline = false {
-        didSet { connectedFlag.withLock { $0 = isOnline } }
+        didSet {
+            connectedFlag.withLock { $0 = isOnline }
+            guard isOnline != oldValue else { return }
+            let online = isOnline
+            connectionWatchers.withLock { watchers in watchers.values.forEach { $0.yield(online) } }
+        }
     }
     private nonisolated let connectedFlag = Mutex(false)
+    private nonisolated let connectionWatchers = Mutex<[UUID: AsyncStream<Bool>.Continuation]>([:])
     public nonisolated var isConnected: Bool { connectedFlag.withLock { $0 } }
+
+    public nonisolated func connectionChanges() -> AsyncStream<Bool> {
+        let (stream, continuation) = AsyncStream.makeStream(of: Bool.self)
+        let id = UUID()
+        connectionWatchers.withLock { $0[id] = continuation }
+        continuation.onTermination = { [weak self] _ in self?.connectionWatchers.withLock { $0[id] = nil } }
+        return stream
+    }
     var catchingUp = true
     var fetching: [EntityID: Int64] = [:]
     var sent: Set<EntityID> = []

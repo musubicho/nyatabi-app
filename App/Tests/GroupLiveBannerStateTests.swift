@@ -100,6 +100,20 @@ final class GroupLiveBannerStateTests: XCTestCase {
         XCTAssertNil(state([live(1, from: "p2", device: 2, endsIn: 0.5)], at: lastMinute.nextUpdate))
     }
 
+    func testAnExpiryOnAMinuteBoundaryNeverSchedulesTheNextUpdateAtNow() throws {
+        let exact = try XCTUnwrap(state([live(1, from: "p1", device: 1, endsIn: 2)]))
+        XCTAssertEqual(exact.detail, "Yours: 2 min left · Tap to view the map")
+        XCTAssertEqual(exact.nextUpdate, now.addingTimeInterval(60))
+
+        let hair = try XCTUnwrap(state([live(1, from: "p1", device: 1, endsIn: 2 + 1e-9)]))
+        XCTAssertEqual(hair.detail, "Yours: 2 min left · Tap to view the map")
+        XCTAssertGreaterThan(hair.nextUpdate.timeIntervalSince(now), 59)
+
+        let later = try XCTUnwrap(state([live(1, from: "p1", device: 1, endsIn: 2)], at: exact.nextUpdate))
+        XCTAssertEqual(later.detail, "Yours: 1 min left · Tap to view the map")
+        XCTAssertEqual(later.nextUpdate, now.addingTimeInterval(120))
+    }
+
     func testMapFocusFitsTheFocusedFixesOrFallsBackToEveryone() {
         func companion(_ id: Int64, fix: Double?) -> CompanionLocations.Companion {
             CompanionLocations.Companion(id: EntityID(rawValue: id), name: "c\(id)", avatar: nil,
