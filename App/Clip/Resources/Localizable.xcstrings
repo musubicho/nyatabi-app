@@ -402,22 +402,6 @@
         }
       }
     },
-    "Choose Avatar": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アイコンを選択"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择头像"
-          }
-        }
-      }
-    },
     "Close": {
       "localizations": {
         "ja": {
@@ -820,22 +804,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "如果有人已经替你建好了名字，选它，名下的账就算你的。"
-          }
-        }
-      }
-    },
-    "Initial": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字アイコン"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字头像"
           }
         }
       }

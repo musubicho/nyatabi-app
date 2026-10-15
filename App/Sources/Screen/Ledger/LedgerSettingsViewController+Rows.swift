@@ -45,7 +45,7 @@ extension LedgerSettingsViewController {
             if participant.isGuest { cell.accessories = [accessory(guestMenu(participant))] }
         case .memoryNote:
             cell.contentConfiguration = UIHostingConfiguration {
-                Text("Only you can see your own memories. Manage them in AI Assistant › Saved Memories.")
+                Text("Only you can see your own memories. Manage them in Settings › Saved Memories.")
                     .font(.caption).foregroundStyle(.secondary)
                     .padding(.leading, 32 + Spacing.m)
                     .frame(maxWidth: .infinity, alignment: .leading)

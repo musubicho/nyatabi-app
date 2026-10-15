@@ -24,21 +24,26 @@ final class BillingUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["login-title"].exists)
     }
 
-    @MainActor func testSettingsPaywallKeepsItsSwiftUIPresentationAfterCancellingSignIn() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
+    @MainActor func testSettingsPaywallCanReopenAfterCancellingSignIn() throws {
+        let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+        try XCTSkipUnless(name.hasPrefix("Nyatabi Billing QA") || name.hasPrefix("Nyatabi Settings QA"))
         continueAfterFailure = false
+        let store = try SKTestSession(configurationFileNamed: "Nyatabi")
+        store.disableDialogs = true
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9"]
         app.launch()
         let profile = app.buttons["home-profile"]
         XCTAssertTrue(profile.waitForExistence(timeout: 15))
         profile.tap()
-        let pro = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "喵旅 Pro")).firstMatch
+        let pro = app.buttons["settings-pro"]
         XCTAssertTrue(pro.waitForExistence(timeout: 15))
         for _ in 0..<6 where !pro.isHittable { app.swipeUp() }
         pro.tap()
         let buy = app.buttons["paywall-buy"]
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: buy)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
         buy.tap()
         let title = app.staticTexts["login-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
@@ -49,7 +54,7 @@ final class BillingUITests: XCTestCase {
         XCTAssertTrue(buy.waitForNonExistence(timeout: 5))
         XCTAssertTrue(pro.isHittable, "Closing the paywall must return to settings")
         pro.tap()
-        XCTAssertTrue(buy.waitForExistence(timeout: 5), "The SwiftUI sheet can be opened again")
+        XCTAssertTrue(buy.waitForExistence(timeout: 5), "The paywall can be opened again")
     }
 
     @MainActor func testPurchaseUsesFullLoginAndCancellingKeepsTheSelection() throws {

@@ -644,6 +644,23 @@
         }
       }
     },
+    "%@ points": {
+      "extractionState": "new",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 点"
+          }
+        }
+      }
+    },
     "%@ points · %@": {
       "localizations": {
         "en": {
@@ -2674,22 +2691,6 @@
         }
       }
     },
-    "A growing travel toolkit, your way": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "成長する旅の道具を、あなたに合う形で"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "持续成长的旅行工具，按你的方式拥有"
-          }
-        }
-      }
-    },
     "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint.": {
       "localizations": {
         "ja": {
@@ -2738,18 +2739,18 @@
         }
       }
     },
-    "AI Assistant": {
+    "AI & Cloud Sync": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI アシスタント"
+            "value": "AI・クラウド同期"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 助手"
+            "value": "AI 与云同步"
           }
         }
       }
@@ -2814,6 +2815,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI 已开启"
+          }
+        }
+      }
+    },
+    "AI Off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI オフ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 已关闭"
           }
         }
       }
@@ -4511,6 +4528,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "合租"
+          }
+        }
+      }
+    },
+    "App Features": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ機能"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 权益"
           }
         }
       }
@@ -7791,22 +7824,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已定"
-          }
-        }
-      }
-    },
-    "Connected": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接続済み"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已连接"
           }
         }
       }
@@ -14535,22 +14552,6 @@
         }
       }
     },
-    "Jot down expenses and see what you spent this month; split with housemates too": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "さっと記録して今月の支出を確認。同居人との割り勘も"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "随手记一笔，看本月花了多少；也能和同住的人 AA"
-          }
-        }
-      }
-    },
     "Just asked. Try again in a minute.": {
       "localizations": {
         "ja": {
@@ -17155,6 +17156,22 @@
         }
       }
     },
+    "Model & Connection": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルと接続"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型与连接"
+          }
+        }
+      }
+    },
     "Money": {
       "localizations": {
         "ja": {
@@ -19170,6 +19187,22 @@
         }
       }
     },
+    "Not signed in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未ログイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未登录"
+          }
+        }
+      }
+    },
     "Not signed in · ledgers are only on this iPhone": {
       "localizations": {
         "ja": {
@@ -19747,6 +19780,22 @@
         }
       }
     },
+    "One-time Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "買い切り Pro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "买断 Pro"
+          }
+        }
+      }
+    },
     "One-time purchase, no auto-renewal": {
       "localizations": {
         "ja": {
@@ -20003,18 +20052,18 @@
         }
       }
     },
-    "Only you can see your own memories. Manage them in AI Assistant › Saved Memories.": {
+    "Only you can see your own memories. Manage them in Settings › Saved Memories.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分のメモリは自分だけが見られます。「AI アシスタント › 保存済みのメモリ」で管理できます。"
+            "value": "自分のメモリは自分だけが閲覧できます。「設定 › 保存済みのメモリ」で管理できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己的记忆只有你能看到，在「AI 助手 › 已保存的记忆」里管理"
+            "value": "只有你能看到自己的记忆。请在设置 › 已保存的记忆中管理。"
           }
         }
       }
@@ -21548,22 +21597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "行程建议"
-          }
-        }
-      }
-    },
-    "Plan the trip, snap receipts on the way, split costs when you're back": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "予定を組み、旅先でレシートを撮って記録、帰ったら割り勘"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "排行程、路上拍小票记账、回来 AA"
           }
         }
       }
@@ -26295,6 +26328,23 @@
         }
       }
     },
+    "Sign In to %@": {
+      "extractionState": "new",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@にログイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录%@"
+          }
+        }
+      }
+    },
     "Sign In to Nyatabi": {
       "localizations": {
         "ja": {
@@ -26391,22 +26441,6 @@
         }
       }
     },
-    "Sign in for AI and cloud sync": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインして AI とクラウド同期を利用"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录后使用 AI 和云同步"
-          }
-        }
-      }
-    },
     "Sign in to LobeHub to use the AI assistant": {
       "localizations": {
         "ja": {
@@ -26435,6 +26469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录喵旅并订阅 Pro 后即可导出 Excel 表格。"
+          }
+        }
+      }
+    },
+    "Sign in to enable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインして有効化"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后启用"
           }
         }
       }
@@ -30918,6 +30968,22 @@
         }
       }
     },
+    "Unavailable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用できません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂不可用"
+          }
+        }
+      }
+    },
     "Uncached": {
       "localizations": {
         "ja": {
@@ -31336,6 +31402,22 @@
         }
       }
     },
+    "Upgrade": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップグレード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升级"
+          }
+        }
+      }
+    },
     "Upgrade to Nyatabi Pro": {
       "localizations": {
         "ja": {
@@ -31744,6 +31826,22 @@
         }
       }
     },
+    "View Benefits": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特典を見る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看权益"
+          }
+        }
+      }
+    },
     "View Expense": {
       "localizations": {
         "ja": {
@@ -31788,6 +31886,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看小票"
+          }
+        }
+      }
+    },
+    "View Usage": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用状況を見る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看用量"
           }
         }
       }

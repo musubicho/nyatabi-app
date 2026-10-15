@@ -2,61 +2,6 @@ import AuthenticationServices
 import LedgerPersistence
 import SwiftUI
 
-struct ProfileCard: View {
-    var profile: Profile?
-    var onOpen: () -> Void
-    var onLogin: () -> Void
-    @State private var model = AccountModel.shared
-
-    var body: some View {
-        Section {
-            Button(action: onOpen) {
-                HStack(spacing: Spacing.m) {
-                    AvatarBadge(name: name, avatar: profile?.avatar, size: 56)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(name).font(.title3.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
-                        if model.isSignedIn {
-                            Label { Text(model.providerTitle) } icon: { Circle().fill(Color.matcha).frame(width: 7, height: 7) }
-                                .labelStyle(DotLabelStyle())
-                        } else {
-                            Text("Not signed in · ledgers are only on this iPhone")
-                        }
-                    }
-                    .font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
-                    Spacer(minLength: Spacing.s)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
-                }
-                .padding(.vertical, Spacing.xs)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Profile, \(name)")
-            if !model.isSignedIn && !DeveloperMode.isSandbox {
-                Button(action: onLogin) {
-                    Text("Sign In").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .accessibilityIdentifier("settings-login")
-            }
-        } footer: {
-            if model.message != nil || (!model.isSignedIn && !DeveloperMode.isSandbox) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    if let message = model.message { Text(message).foregroundStyle(.red) }
-                    if !model.isSignedIn && !DeveloperMode.isSandbox { Text("After you sign in, ledgers on this iPhone are uploaded to your account. Sign in on a new phone to restore them.") }
-                }
-            }
-        }
-        .listRowBackground(Color.cardBackground)
-        .disabled(model.isBusy)
-    }
-
-    private var name: String {
-        guard let name = profile?.displayName, !name.isEmpty else { return String(localized: "Me") }
-        return name
-    }
-}
-
 struct AccountSections: View {
     @State private var model = AccountModel.shared
     @State private var confirmsDeletion = false
@@ -132,15 +77,6 @@ extension AccountModel {
         case .lobehub: String(localized: "Signed in with LobeHub")
         case .email: String(localized: "Signed in with email")
         case .apple, nil: String(localized: "Signed in with Apple")
-        }
-    }
-}
-
-private struct DotLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 5) {
-            configuration.icon
-            configuration.title
         }
     }
 }

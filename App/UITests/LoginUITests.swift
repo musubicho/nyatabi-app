@@ -29,7 +29,7 @@ final class LoginUITests: XCTestCase {
     func testAnAppleAccountHasNoAISourcePicker() throws {
         let app = launch(["-account-session", try session()])
         openSettings(app)
-        XCTAssertTrue(app.staticTexts["已使用 Apple 登录"].waitForExistence(timeout: 10), "the account card does not say Apple")
+        XCTAssertTrue(app.buttons["settings-profile"].label.contains("已使用 Apple 登录"), "the account card does not say Apple")
         XCTAssertTrue(app.buttons["已保存的记忆"].waitForExistence(timeout: 10), "the Apple account has no Nyatabi Cloud section")
         XCTAssertFalse(app.buttons["ai-source"].exists, "an Apple account shows the AI source picker")
         XCTAssertFalse(app.staticTexts["LobeHub"].exists, "an Apple account's settings mention LobeHub")
@@ -39,7 +39,7 @@ final class LoginUITests: XCTestCase {
     func testALobeHubAccountPicksItsAISource() throws {
         let app = launch(["-account-session", try session(), "-account-provider", "lobehub", "-lobehub-access-token", "debug-lobehub-token"])
         openSettings(app)
-        XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
+        XCTAssertTrue(app.buttons["settings-profile"].label.contains("已使用 LobeHub 登录"), "the account card does not say LobeHub")
         let picker = app.buttons["ai-source"]
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "a LobeHub account has no AI source picker")
         XCTAssertTrue(picker.label.contains("喵旅 Cloud"), "the AI source does not default to Nyatabi Cloud")
@@ -51,14 +51,14 @@ final class LoginUITests: XCTestCase {
         lobehub.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '模型'")).firstMatch.waitForExistence(timeout: 10),
                       "choosing LobeHub shows no model row")
-        XCTAssertTrue(app.staticTexts["已连接"].exists, "a connected LobeHub account does not say 已连接")
+        XCTAssertTrue(app.buttons["settings-lobehub"].exists, "a connected LobeHub account has no model and connection summary")
         keep(app, "settings-lobehub-lobehub")
     }
 
     func testALobeHubAccountThatLostItsTokenUsesCloudAndOffersReconnect() throws {
         let app = launch(["-account-session", try session(), "-account-provider", "lobehub"])
         openSettings(app)
-        XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
+        XCTAssertTrue(app.buttons["settings-profile"].label.contains("已使用 LobeHub 登录"), "the account card does not say LobeHub")
         XCTAssertTrue(app.buttons["lobehub-reconnect"].waitForExistence(timeout: 10), "a LobeHub account without its token offers no reconnect")
         XCTAssertTrue(app.buttons["已保存的记忆"].exists, "a LobeHub account without its token has no Nyatabi Cloud section")
         XCTAssertFalse(app.buttons["ai-source"].exists, "the AI source picker shows without a LobeHub token")
@@ -76,7 +76,7 @@ final class LoginUITests: XCTestCase {
         app.buttons["signin-debug"].tap()
         XCTAssertTrue(app.staticTexts["login-title"].waitForNonExistence(timeout: 20), "the postcard stayed open after sign-in")
         openSettings(app)
-        XCTAssertTrue(app.staticTexts["已使用 LobeHub 登录"].waitForExistence(timeout: 10), "the account card does not say LobeHub")
+        XCTAssertTrue(app.buttons["settings-profile"].label.contains("已使用 LobeHub 登录"), "the account card does not say LobeHub")
         XCTAssertTrue(app.buttons["ai-source"].exists, "the LobeHub account has no AI source picker")
     }
 

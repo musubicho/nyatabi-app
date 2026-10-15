@@ -24,7 +24,7 @@ final class AIToggleUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "0")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "1")
-        app.navigationBars.firstMatch.swipeDown(velocity: .fast)
+        app.navigationBars["Settings"].swipeDown(velocity: .fast)
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "Turning AI back on restores the sign-in bar")
     }
 
