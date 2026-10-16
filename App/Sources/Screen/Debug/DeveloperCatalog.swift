@@ -23,6 +23,7 @@ enum DeveloperCatalog {
     ]
 
     static func open(_ id: String, from controller: UIViewController) -> Bool {
+        if GroupChatAcceptance.open(id, from: controller) { return true }
         if id == "open-ui-catalog" {
             controller.navigationController?.pushViewController(DeveloperCatalogViewController(), animated: true)
             return true
@@ -264,6 +265,7 @@ struct DeveloperCatalogView: View {
             }
             .listRowBackground(Color.cardBackground)
             Section {
+                row("open-group-ui", "Group Chat UI Acceptance", "person.2", subtitle: "\(GroupChatAcceptance.Scenario.allCases.count) scenarios on the real chat screen")
                 row("open-chat-regression", "Chat Regression", "checklist")
                 row("open-card-drafts", "Card Drafts", "text.cursor", subtitle: "Stream a proposal card into the chat")
                 Menu {
