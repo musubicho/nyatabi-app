@@ -154,7 +154,9 @@ final class BackupModel: NSObject {
                         self.revision = value
                         self.checkAutomatic()
                     }
-                } catch {}
+                } catch {
+                    await NetworkDiagnostics.shared.record(.init("backup.observe"), phase: "failed", error: error)
+                }
             }
         }
         refresh()
@@ -178,12 +180,17 @@ final class BackupModel: NSObject {
         guard refreshTask == nil, let container else { return }
         let identity = saved.identity
         var rows: [Item] = []
+        // Metadata URLs and the container URL can differ by the /var ↔ /private/var symlink. Rebuild each row
+        // from the container so pending and retention comparisons see the same URL.
+        let documents = container.appendingPathComponent("Documents").resolvingSymlinksInPath().path + "/"
         query?.disableUpdates()
         if let query {
             for index in 0..<query.resultCount {
                 guard let value = query.result(at: index) as? NSMetadataItem,
-                      let url = value.value(forAttribute: NSMetadataItemURLKey) as? URL,
-                      url.path.hasPrefix(container.appendingPathComponent("Documents").path + "/") else { continue }
+                      let found = value.value(forAttribute: NSMetadataItemURLKey) as? URL else { continue }
+                let path = found.resolvingSymlinksInPath().path
+                guard path.hasPrefix(documents) else { continue }
+                let url = container.appendingPathComponent("Documents/" + path.dropFirst(documents.count))
                 let percent = value.value(forAttribute: NSMetadataUbiquitousItemPercentUploadedKey) as? Double
                 rows.append(Item(url: url, progress: percent.map { $0 / 100 }))
             }
@@ -267,8 +274,9 @@ final class BackupModel: NSObject {
     }
     private func authorize(identity: String? = nil, account: String? = nil) throws {
         guard BillingModel.shared.isPro else { throw BackupCloudError.proRequired }
-        guard available, Self.identity() != nil else { throw BackupCloudError.unavailable }
-        if let identity, identity != Self.identity() { throw BackupCloudError.accountChanged }
+        guard available else { throw BackupCloudError.unavailable }
+        guard Self.identity() != nil else { throw BackupCloudError.signedOut }
+        if let identity, identity != Self.identity() { throw BackupCloudError.iCloudChanged }
         if let account, account != self.account { throw BackupCloudError.accountChanged }
         guard !AppServices.isRestoring else { throw BackupError.storeClosed }
     }
@@ -330,7 +338,11 @@ final class BackupModel: NSObject {
                 guard let manifest = item.manifest, manifest.deviceId == deviceId else { continue }
                 let url = item.url
                 if try await background({ try BackupCloudFiles.uploaded(url, manifest: manifest) }) { successful.append(item) }
-            } catch { message = NetworkFailure.message(error); return }
+            } catch {
+                await NetworkDiagnostics.shared.record(.init("icloud.retain"), phase: "failed", error: error)
+                message = NetworkFailure.message(error)
+                return
+            }
         }
         let excess = Set(BackupArchive.excessBackups(successful.compactMap(\.manifest), deviceId: deviceId))
         for item in successful where item.manifest.map({ excess.contains($0.id) }) == true {
@@ -338,7 +350,11 @@ final class BackupModel: NSObject {
             do {
                 try await background { try BackupCloudFiles.coordinated(item.url, deleting: true) { try FileManager.default.removeItem(at: $0) } }
                 items.removeAll { $0.url == item.url }
-            } catch { message = NetworkFailure.message(error); return }
+            } catch {
+                await NetworkDiagnostics.shared.record(.init("icloud.retain"), phase: "failed", error: error)
+                message = NetworkFailure.message(error)
+                return
+            }
         }
     }
 }
@@ -349,7 +365,7 @@ extension BackupModel {
         guard !waitingToUpload else { refresh(); return }
         run {
             try self.authorize()
-            guard let identity = Self.identity() else { throw BackupCloudError.unavailable }
+            guard let identity = Self.identity() else { throw BackupCloudError.signedOut }
             let account = self.account
             let store = AppServices.store, device = self.deviceId, name = UIDevice.current.name
             let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
@@ -361,7 +377,7 @@ extension BackupModel {
             try self.authorize(identity: identity, account: account)
             guard account == self.account else { throw BackupCloudError.accountChanged }
             let relative = "Documents/Backups/\(device.uuidString)/\(Int(manifest.createdAt.timeIntervalSince1970))-\(manifest.id.uuidString).\(BackupArchive.pathExtension)"
-            guard let container = self.container else { throw BackupCloudError.unavailable }
+            guard let container = self.container else { throw BackupCloudError.noContainer }
             let destination = container.appendingPathComponent(relative)
             self.saved.pending = relative
             self.saved.pendingManifest = manifest
@@ -371,7 +387,7 @@ extension BackupModel {
             do {
                 try await self.background {
                     try Task.checkCancellation()
-                    guard Self.identity() == identity else { throw BackupCloudError.accountChanged }
+                    guard Self.identity() == identity else { throw BackupCloudError.iCloudChanged }
                     try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
                     // setUbiquitous coordinates the move with iCloud's file presenters.
                     try FileManager.default.setUbiquitous(true, itemAt: staging, destinationURL: destination)
@@ -391,7 +407,7 @@ extension BackupModel {
     func prepare(_ item: Item) {
         run {
             try self.authorize()
-            guard let identity = Self.identity() else { throw BackupCloudError.unavailable }
+            guard let identity = Self.identity() else { throw BackupCloudError.signedOut }
             let account = self.account, actor = AppServices.actorId
             self.phase = String(localized: "Downloading backup…")
             let source = item.url

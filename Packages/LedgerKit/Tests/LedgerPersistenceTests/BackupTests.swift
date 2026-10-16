@@ -71,6 +71,22 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     #expect(throws: BackupError.self) { try archive(store, at: root.appendingPathComponent("incomplete.nyatabi-backup")) }
 }
 
+@Test func backupSucceedsWhenTheDataDirectoryIsReachedThroughASymlink() throws {
+    // iOS app containers live under /var, a symlink to /private/var; enumerators return the resolved path.
+    let real = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let alias = FileManager.default.temporaryDirectory.appendingPathComponent("alias-" + UUID().uuidString)
+    try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+    try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: real)
+    defer { try? FileManager.default.removeItem(at: alias); try? FileManager.default.removeItem(at: real) }
+    let store = try LedgerStore.onDisk(at: alias.appendingPathComponent("live/ledger.sqlite"), actorId: EntityID())
+    let (ledger, _) = try store.createLedger(name: "Trip", currency: "USD", myName: "Alice")
+    _ = try store.saveReceipt(ledgerId: ledger.id, pages: [ReceiptPage(original: Data([1]), image: Data([2]))])
+    let package = alias.appendingPathComponent("work/test.nyatabi-backup")
+    try FileManager.default.createDirectory(at: package.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let manifest = try archive(store, at: package)
+    #expect(try BackupArchive.validate(at: package) == manifest)
+}
+
 @Test func backupRejectsTamperingTraversalSymlinksAndMissingDeclaredFiles() throws {
     let (store, root) = try backupFixture()
     defer { try? FileManager.default.removeItem(at: root) }

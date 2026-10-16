@@ -54,7 +54,7 @@ public struct BackupDataset: Sendable {
     // Commit only after the replacement store was opened successfully. Keep the previous dataset.
     public func commit() throws {
         var state = try read()
-        guard state.pending else { throw BackupError.invalid }
+        guard state.pending else { throw BackupError.invalid(.notPending) }
         state.pending = false
         try write(state)
     }

@@ -104,7 +104,7 @@ public actor NetworkDiagnostics {
     }
 
     private static func domain(_ value: String) -> String {
-        let known = [NSURLErrorDomain, NSCocoaErrorDomain, "MKErrorDomain", "CKErrorDomain", "SKErrorDomain", "LedgerSync.RelayError", NSPOSIXErrorDomain, NSOSStatusErrorDomain, "kNWErrorDomainPOSIX", "kNWErrorDomainDNS", "kNWErrorDomainTLS", "com.apple.AuthenticationServices.AuthorizationError"]
+        let known = [NSURLErrorDomain, NSCocoaErrorDomain, "MKErrorDomain", "CKErrorDomain", "SKErrorDomain", "LedgerSync.RelayError", "LedgerPersistence.BackupError", "GRDB.DatabaseError", "Nyatabi.BackupCloudError", NSPOSIXErrorDomain, NSOSStatusErrorDomain, "kNWErrorDomainPOSIX", "kNWErrorDomainDNS", "kNWErrorDomainTLS", "com.apple.AuthenticationServices.AuthorizationError"]
         return known.contains(value) ? value : "ApplicationError"
     }
 

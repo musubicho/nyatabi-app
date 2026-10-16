@@ -14,7 +14,7 @@ enum BackupCloudFiles {
             coordinator.coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { coordinatedURL in result = Result { try body(coordinatedURL) } }
         }
         if let coordinationError { throw coordinationError }
-        guard let result else { throw BackupError.invalid }
+        guard let result else { throw BackupError.invalid(.coordination) }
         return try result.get()
     }
 
@@ -42,14 +42,27 @@ enum BackupCloudFiles {
     }
 }
 
-enum BackupCloudError: LocalizedError {
-    case unavailable, proRequired, waiting, accountChanged
+// Codes reach exported diagnostics; never renumber.
+enum BackupCloudError: LocalizedError, CustomNSError {
+    case unavailable, proRequired, waiting, accountChanged, iCloudChanged, signedOut, noContainer
+    static var errorDomain: String { "Nyatabi.BackupCloudError" }
+    var errorCode: Int {
+        switch self {
+        case .unavailable: 1
+        case .proRequired: 2
+        case .waiting: 3
+        case .accountChanged: 4
+        case .iCloudChanged: 5
+        case .signedOut: 6
+        case .noContainer: 7
+        }
+    }
     var errorDescription: String? {
         switch self {
-        case .unavailable: String(localized: "iCloud Drive is unavailable. Sign in to iCloud and enable iCloud Drive in Settings.")
+        case .unavailable, .signedOut, .noContainer: String(localized: "iCloud Drive is unavailable. Sign in to iCloud and enable iCloud Drive in Settings.")
         case .proRequired: String(localized: "An active Nyatabi Pro subscription is required to create or restore backups.")
         case .waiting: String(localized: "Waiting for iCloud. Check your connection and iCloud storage, then try again.")
-        case .accountChanged: String(localized: "Your account changed. The operation stopped. Enable automatic backups again if you want to use this iCloud account.")
+        case .accountChanged, .iCloudChanged: String(localized: "Your account changed. The operation stopped. Enable automatic backups again if you want to use this iCloud account.")
         }
     }
 }

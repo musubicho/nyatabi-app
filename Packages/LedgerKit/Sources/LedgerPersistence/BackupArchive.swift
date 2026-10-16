@@ -3,8 +3,32 @@ import Foundation
 import GRDB
 import LedgerDomain
 
-public enum BackupError: LocalizedError, Sendable {
-    case invalid, unsupported, missingFile(String), insufficientSpace, storeClosed, otherAccount
+public enum BackupError: LocalizedError, CustomNSError, Sendable {
+    // Codes reach exported diagnostics. Append new reasons; never renumber.
+    public enum Reason: Int, Sendable {
+        case manifestFields = 1, manifestFile, manifestFiles, packageRoot, fileDigest
+        case integrity, foreignKey, migrations, ledgerCount, expenseCount
+        case layoutUnreadable, layoutTooManyFiles, layoutSymlink, layoutUnexpectedFile, layoutMissingFile
+        case receiptImage, receiptOriginal, receiptThumbnail, blobName, legacyReceipt
+        case attachmentMismatch, attachmentMissing
+        case destinationExists, notRegularFile, packageExists, packageUnreadable, packagePath, journalMode
+        case notPending, coordination
+    }
+
+    case invalid(Reason), unsupported, missingFile(String), insufficientSpace, storeClosed, otherAccount
+
+    public static var errorDomain: String { "LedgerPersistence.BackupError" }
+
+    public var errorCode: Int {
+        switch self {
+        case .invalid(let reason): 1000 + reason.rawValue
+        case .unsupported: 1
+        case .missingFile: 2
+        case .insufficientSpace: 3
+        case .storeClosed: 4
+        case .otherAccount: 5
+        }
+    }
 
     public var errorDescription: String? {
         switch self {
@@ -56,40 +80,42 @@ public enum BackupArchive {
         guard value.files.count <= maximumFiles, value.ledgerCount >= 0, value.expenseCount >= 0,
               value.missingCloudImages >= 0, value.omittedFiles.count <= maximumFiles,
               EntityID(value.actorId) != nil, value.deviceName.count <= 256,
-              Set(value.files.map(\.path)).count == value.files.count else { throw BackupError.invalid }
+              Set(value.files.map(\.path)).count == value.files.count else { throw BackupError.invalid(.manifestFields) }
         var total: Int64 = 0
         for file in value.files {
             guard allowedPath(file.path), file.size >= 0, file.size <= maximumBytes - total,
-                  file.sha256.count == 64, file.sha256.allSatisfy({ $0.isHexDigit }) else { throw BackupError.invalid }
+                  file.sha256.count == 64, file.sha256.allSatisfy({ $0.isHexDigit }) else { throw BackupError.invalid(.manifestFile) }
             total += file.size
         }
         guard value.files.contains(where: { $0.path == "ledger.sqlite" }), value.omittedFiles.allSatisfy(allowedPath),
               Set(value.omittedFiles).count == value.omittedFiles.count,
-              Set(value.omittedFiles).isDisjoint(with: value.files.map(\.path)) else { throw BackupError.invalid }
+              Set(value.omittedFiles).isDisjoint(with: value.files.map(\.path)) else { throw BackupError.invalid(.manifestFiles) }
         return value
     }
 
     public static func validate(at package: URL, accountId: String? = nil, checkAccount: Bool = false) throws -> BackupManifest {
         let root = try package.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard root.isDirectory == true, root.isSymbolicLink != true else { throw BackupError.invalid }
+        guard root.isDirectory == true, root.isSymbolicLink != true else { throw BackupError.invalid(.packageRoot) }
         let value = try manifest(at: package)
         if checkAccount, let source = value.accountId, source != accountId { throw BackupError.otherAccount }
         try verifyLayout(of: package, value)
         for file in value.files {
             let url = package.appendingPathComponent(file.path)
             try regularFile(url, maximum: file.size)
-            guard try size(url) == file.size, try digest(url) == file.sha256 else { throw BackupError.invalid }
+            guard try size(url) == file.size, try digest(url) == file.sha256 else { throw BackupError.invalid(.fileDigest) }
         }
         var configuration = Configuration()
         configuration.readonly = true
         let db = try DatabaseQueue(path: package.appendingPathComponent("ledger.sqlite").path, configuration: configuration)
         defer { try? db.close() }
         try db.read { db in
-            guard try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok",
-                  try Row.fetchOne(db, sql: "PRAGMA foreign_key_check") == nil,
-                  try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier") == value.migrations,
-                  try Int.fetchOne(db, sql: "SELECT count(*) FROM ledger WHERE deletedAt IS NULL") == value.ledgerCount,
-                  try Int.fetchOne(db, sql: "SELECT count(*) FROM expense WHERE deletedAt IS NULL") == value.expenseCount else { throw BackupError.invalid }
+            guard try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok" else { throw BackupError.invalid(.integrity) }
+            guard try Row.fetchOne(db, sql: "PRAGMA foreign_key_check") == nil else { throw BackupError.invalid(.foreignKey) }
+            guard try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier") == value.migrations else {
+                throw BackupError.invalid(.migrations)
+            }
+            guard try Int.fetchOne(db, sql: "SELECT count(*) FROM ledger WHERE deletedAt IS NULL") == value.ledgerCount else { throw BackupError.invalid(.ledgerCount) }
+            guard try Int.fetchOne(db, sql: "SELECT count(*) FROM expense WHERE deletedAt IS NULL") == value.expenseCount else { throw BackupError.invalid(.expenseCount) }
             guard try !Migrations.migrator(attachmentDirectory: package.appendingPathComponent("Attachments")).hasBeenSuperseded(db),
                   value.migrations.contains("backup-v1") else { throw BackupError.unsupported }
             let files = Dictionary(uniqueKeysWithValues: value.files.map { ($0.path, $0) })
@@ -102,38 +128,38 @@ public enum BackupArchive {
     private static func verifyLayout(of package: URL, _ value: BackupManifest) throws {
         let paths = Set(value.files.map(\.path) + ["manifest.json"])
         var found: Set<String> = []
-        guard let items = FileManager.default.enumerator(at: package, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey]) else { throw BackupError.invalid }
+        // URL enumerators resolve /var to /private/var on device, so trimming package.path breaks. Path enumerators yield relative paths.
+        guard let items = FileManager.default.enumerator(atPath: package.path) else { throw BackupError.invalid(.layoutUnreadable) }
         var count = 0
-        for case let url as URL in items {
+        for case let path as String in items {
             try Task.checkCancellation()
             count += 1
-            guard count <= maximumFiles * 3 else { throw BackupError.invalid }
-            let properties = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey])
-            guard properties.isSymbolicLink != true else { throw BackupError.invalid }
+            guard count <= maximumFiles * 3 else { throw BackupError.invalid(.layoutTooManyFiles) }
+            let properties = try package.appendingPathComponent(path).resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey])
+            guard properties.isSymbolicLink != true else { throw BackupError.invalid(.layoutSymlink) }
             if properties.isDirectory == true { continue }
-            let path = String(url.path.dropFirst(package.path.count + 1))
-            guard properties.isRegularFile == true, paths.contains(path) else { throw BackupError.invalid }
+            guard properties.isRegularFile == true, paths.contains(path) else { throw BackupError.invalid(.layoutUnexpectedFile) }
             found.insert(path)
         }
-        guard found == paths else { throw BackupError.invalid }
+        guard found == paths else { throw BackupError.invalid(.layoutMissingFile) }
     }
 
     private static func verifyReceiptFiles(_ db: Database, _ value: BackupManifest, _ files: [String: BackupManifest.File]) throws {
         if value.migrations.contains("receipt-blobs-v1") {
             for row in try Row.fetchAll(db, sql: "SELECT imageHash, originalHash FROM receiptPage") {
                 let image: String = row["imageHash"], original: String? = row["originalHash"]
-                guard files["Blobs/\(image)"] != nil else { throw BackupError.invalid }
-                if let original { guard files["Blobs/\(original)"] != nil || value.omittedFiles.contains("Blobs/\(original)") else { throw BackupError.invalid } }
+                guard files["Blobs/\(image)"] != nil else { throw BackupError.invalid(.receiptImage) }
+                if let original { guard files["Blobs/\(original)"] != nil || value.omittedFiles.contains("Blobs/\(original)") else { throw BackupError.invalid(.receiptOriginal) } }
             }
             if value.migrations.contains("receipt-page-thumbnail-v1") {
                 for thumbnail in try String.fetchAll(db, sql: "SELECT thumbnailHash FROM receiptPage WHERE thumbnailHash IS NOT NULL") {
-                    guard files["Blobs/\(thumbnail)"] != nil || value.omittedFiles.contains("Blobs/\(thumbnail)") else { throw BackupError.invalid }
+                    guard files["Blobs/\(thumbnail)"] != nil || value.omittedFiles.contains("Blobs/\(thumbnail)") else { throw BackupError.invalid(.receiptThumbnail) }
                 }
             }
-            guard files.values.allSatisfy({ !$0.path.hasPrefix("Blobs/") || $0.path == "Blobs/\($0.sha256)" }) else { throw BackupError.invalid }
+            guard files.values.allSatisfy({ !$0.path.hasPrefix("Blobs/") || $0.path == "Blobs/\($0.sha256)" }) else { throw BackupError.invalid(.blobName) }
         } else {
             for id in try EntityID.fetchAll(db, sql: "SELECT receiptId FROM receiptFile") {
-                guard files["Receipts/\(id.description)/image.jpg"] != nil else { throw BackupError.invalid }
+                guard files["Receipts/\(id.description)/image.jpg"] != nil else { throw BackupError.invalid(.legacyReceipt) }
             }
         }
     }
@@ -142,9 +168,9 @@ public enum BackupArchive {
         for row in try Row.fetchAll(db, sql: "SELECT i.id, i.byteCount, i.sha256, c.source = 'cloud' AND m.agentRunId IS NOT NULL AS remote FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId WHERE i.removedAt IS NULL") {
             let path = "Attachments/\((row["id"] as EntityID).description)"
             if let file = files[path] {
-                guard file.size == row["byteCount"] as Int64, file.sha256 == row["sha256"] as String else { throw BackupError.invalid }
+                guard file.size == row["byteCount"] as Int64, file.sha256 == row["sha256"] as String else { throw BackupError.invalid(.attachmentMismatch) }
             } else {
-                guard row["remote"] as Bool, value.omittedFiles.contains(path) else { throw BackupError.invalid }
+                guard row["remote"] as Bool, value.omittedFiles.contains(path) else { throw BackupError.invalid(.attachmentMissing) }
             }
         }
     }
@@ -153,7 +179,7 @@ public enum BackupArchive {
     public static func prepareRestore(from package: URL, to destination: URL, accountId: String?, actorId: EntityID) throws -> BackupManifest {
         let value = try validate(at: package, accountId: accountId, checkAccount: true)
         try requireSpace(at: destination.deletingLastPathComponent(), bytes: value.byteCount * 2)
-        guard !FileManager.default.fileExists(atPath: destination.path) else { throw BackupError.invalid }
+        guard !FileManager.default.fileExists(atPath: destination.path) else { throw BackupError.invalid(.destinationExists) }
         try FileManager.default.copyItem(at: package, to: destination)
         do {
             _ = try validate(at: destination, accountId: accountId, checkAccount: true)
@@ -210,7 +236,7 @@ public enum BackupArchive {
     static func regularFile(_ url: URL, maximum: Int64) throws {
         let properties = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard properties.isRegularFile == true, properties.isSymbolicLink != true,
-              let size = properties.fileSize, size >= 0, Int64(size) <= maximum else { throw BackupError.invalid }
+              let size = properties.fileSize, size >= 0, Int64(size) <= maximum else { throw BackupError.invalid(.notRegularFile) }
     }
 
     static func size(_ url: URL) throws -> Int64 {
@@ -267,16 +293,17 @@ extension LedgerStore {
 
     public func makeBackup(at package: URL, deviceId: UUID, deviceName: String, appVersion: String, accountId: String?) throws -> BackupManifest {
         let manager = FileManager.default
-        guard !manager.fileExists(atPath: package.path) else { throw BackupError.invalid }
+        guard !manager.fileExists(atPath: package.path) else { throw BackupError.invalid(.packageExists) }
         try manager.createDirectory(at: package, withIntermediateDirectories: true)
         do {
             let origin = BackupOrigin(deviceId: deviceId, deviceName: deviceName, appVersion: appVersion, accountId: accountId)
             var value = try withFiles { try captureSnapshot(at: package, origin: origin) }
             // The lock protects the captured file set, not slow hashing or iCloud upload.
-            guard let items = manager.enumerator(at: package, includingPropertiesForKeys: [.isRegularFileKey]) else { throw BackupError.invalid }
-            for case let url as URL in items where try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
-                let path = String(url.path.dropFirst(package.path.count + 1))
-                guard BackupArchive.allowedPath(path) else { throw BackupError.invalid }
+            guard let items = manager.enumerator(atPath: package.path) else { throw BackupError.invalid(.packageUnreadable) }
+            for case let path as String in items {
+                let url = package.appendingPathComponent(path)
+                guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+                guard BackupArchive.allowedPath(path) else { throw BackupError.invalid(.packagePath) }
                 value.files.append(.init(path: path, size: try BackupArchive.size(url), sha256: try BackupArchive.digest(url)))
             }
             value.files.sort { $0.path < $1.path }
@@ -322,7 +349,7 @@ extension LedgerStore {
         // The online backup inherits WAL mode. Fold it into one portable database before hashing.
         try target.writeWithoutTransaction { db in
             _ = try db.checkpoint(.truncate)
-            guard try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE") == "delete" else { throw BackupError.invalid }
+            guard try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE") == "delete" else { throw BackupError.invalid(.journalMode) }
         }
         try target.close()
         for suffix in ["-wal", "-shm"] {
