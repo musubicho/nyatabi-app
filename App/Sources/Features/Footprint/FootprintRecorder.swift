@@ -152,7 +152,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     func isRecordingManually(ledgerId: EntityID) -> Bool {
-        sessions.contains { $0.ledgerId == ledgerId && $0.endsAt == nil }
+        FootprintPlan.recordingManually(ledgerId, sessions: sessions, pro: BillingModel.shared.isPro)
     }
 
     func setToday(_ precision: TrackPrecision, for ledger: Ledger) {
@@ -236,9 +236,9 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             sessions = (try? store.sessions()) ?? []
         }
         let isPro = BillingModel.shared.isPro
-        let trips = FootprintPlan.windows(ledgers: ledgers, sessions: isPro ? sessions : [], settings: settings,
-                                          lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, now: now)
-        windows = isPro ? trips : []
+        let trips = FootprintPlan.windows(ledgers: ledgers, sessions: sessions, settings: settings,
+                                          lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, pro: isPro, now: now)
+        windows = trips
         everyday = isPro ? FootprintPlan.everyday(trips: windows, settings: settings, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) : nil
         let companions = CompanionLocations.shared
         let sharing = companions.refresh(windows: trips, authorizedAlways: authorization == .authorizedAlways)

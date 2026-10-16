@@ -52,14 +52,10 @@ struct FootprintStrip: View {
     }
 
     private var content: Content? {
-        if sharingOnly || !BillingModel.shared.isPro {
-            if needsSharingPermission {
-                return Content(title: String(localized: "Share your location"), detail: String(localized: "So companions can find you"),
-                               action: String(localized: "Turn On"), symbol: "location", color: .accentColor)
-            }
-            if sharingOnly { return nil }
-            if case .finished = stage { return nil }
-            return Content(title: String(localized: "Footprint comes with Pro"), detail: String(localized: "Record the cities and routes of this trip"), action: String(localized: "Learn More"))
+        if sharingOnly {
+            guard needsSharingPermission else { return nil }
+            return Content(title: String(localized: "Share your location"), detail: String(localized: "So companions can find you"),
+                           action: String(localized: "Turn On"), symbol: "location", color: .accentColor)
         }
         let manual = recorder.isRecordingManually(ledgerId: ledger.id)
         switch recorder.authorization {
@@ -81,15 +77,20 @@ struct FootprintStrip: View {
     }
 
     private func perform() {
-        guard BillingModel.shared.isPro, !sharingOnly else { return needsSharingPermission ? recorder.requestPermission() : (showingStore = true) }
+        guard !sharingOnly else { return recorder.requestPermission() }
         if recorder.isRecordingManually(ledgerId: ledger.id), recorder.authorization != .notDetermined { return recorder.stopManual(ledgerId: ledger.id) }
+        let pro = BillingModel.shared.isPro
         switch recorder.authorization {
         case .notDetermined:
-            if !inTrip { recorder.startManual(ledgerId: ledger.id) }
+            if !inTrip {
+                guard pro else { return showingStore = true }
+                recorder.startManual(ledgerId: ledger.id)
+            }
             showingIntro = true
         case .denied, .restricted:
             recorder.requestPermission()
         default:
+            guard pro else { return showingStore = true }
             recorder.startManual(ledgerId: ledger.id)
         }
     }

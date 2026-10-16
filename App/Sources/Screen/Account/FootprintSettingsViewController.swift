@@ -200,7 +200,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     }
 
     private func recordingMenuButton(_ mode: Mode) -> UIButton {
-        let selected: TrackPrecision? = mode == .trips ? content.settings.tripDefault : content.settings.everyday
+        let pro = content.isPro
+        let selected: TrackPrecision? = mode == .trips ? content.settings.shownTripDefault(pro: pro) : content.settings.shownEveryday(pro: pro)
         let choices: [TrackPrecision?] = mode == .trips ? [.saver, .fine] : [nil, .saver, .fine]
         var configuration = UIButton.Configuration.plain()
         configuration.title = selected?.title ?? String(localized: "Off")
@@ -211,13 +212,18 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         configuration.contentInsets = .zero
         let button = UIButton(configuration: configuration)
         button.showsMenuAsPrimaryAction = true
-        button.isEnabled = content.isPro
         button.accessibilityIdentifier = mode == .trips ? "footprint-trips-menu" : "footprint-everyday-menu"
         button.accessibilityLabel = mode == .trips ? String(localized: "During Trips") : String(localized: "Everyday")
         button.accessibilityValue = configuration.title
         button.menu = UIMenu(options: .singleSelection, children: choices.map { precision in
-            UIAction(title: precision?.title ?? String(localized: "Off"), state: selected == precision ? .on : .off) { [weak self] _ in
-                guard let self, content.isPro else { return }
+            let pick = FootprintPlan.pick(precision, shown: selected, pro: pro)
+            return UIAction(title: precision?.title ?? String(localized: "Off"), subtitle: pick == .upgrade ? Brand.pro : nil, state: selected == precision ? .on : .off) { [weak self] _ in
+                guard let self else { return }
+                switch pick {
+                case .keep: return
+                case .upgrade: return present(PaywallViewController(context: .settings(.pro)), animated: true)
+                case .apply: break
+                }
                 if mode == .trips {
                     if let precision { recorder.settings.tripDefault = precision }
                 } else { chooseEveryday(precision) }
@@ -232,11 +238,10 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         cell.accessories = []
         cell.backgroundConfiguration = card()
         cell.configurationUpdateHandler = Self.updateBackground
-        let pro = content.isPro
         switch item {
         case .pro:
             cell.contentConfiguration = UIHostingConfiguration {
-                TileRow(Brand.pro, subtitle: String(localized: "Footprint records your trips and everyday places with Pro."), symbol: "sparkles", color: .accentColor, chevron: true)
+                TileRow(Brand.pro, subtitle: String(localized: "Trips record for free. Pro adds everyday places and Fine mode."), symbol: "sparkles", color: .accentColor, chevron: true)
             }
         case .mode(let mode):
             cell.contentConfiguration = UIHostingConfiguration {
@@ -254,7 +259,6 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             }
         case .pause:
             pauseSwitch.isOn = content.settings.pauseWhenStill
-            pauseSwitch.isEnabled = pro
             cell.contentConfiguration = UIHostingConfiguration {
                 TileRow(String(localized: "Pause When Still"), subtitle: String(localized: "While you sleep or sit for a while"), symbol: "battery.75percent", color: .secondary)
             }

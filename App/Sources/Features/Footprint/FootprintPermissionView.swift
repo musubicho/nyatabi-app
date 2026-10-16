@@ -31,7 +31,9 @@ struct FootprintPermissionView: View {
                             reason(String(localized: "Pauses while you stay still"), String(localized: "Recording rests while you sleep or sit for a while, and picks up when you move."), symbol: "battery.75percent")
                         } else {
                             reason(String(localized: "Only during the trip"), String(localized: "Recording stops when the trip ends. Tracks stay on this iPhone."), symbol: "calendar")
-                            reason(String(localized: "Battery Saver by default"), String(localized: "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint."), symbol: "battery.75percent")
+                            reason(String(localized: "Battery Saver by default"), BillingModel.shared.isPro
+                                   ? String(localized: "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint.")
+                                   : String(localized: "A point is kept only after you move a long way. Pro adds Fine, which draws the streets you walk."), symbol: "battery.75percent")
                         }
                     }
                     .padding(Spacing.l)

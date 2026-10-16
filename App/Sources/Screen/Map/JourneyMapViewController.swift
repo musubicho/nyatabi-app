@@ -214,7 +214,13 @@ final class JourneyMapViewController: UIViewController {
             if let window = FootprintRecorder.shared.windows.first(where: { $0.ledgerId == ledger.id }) {
                 let fine = window.precision == .fine
                 let action = UIAction(title: String(localized: "Fine Track Today"), subtitle: String(localized: "Only changes today. Uses more battery."),
-                                      state: fine ? .on : .off) { _ in FootprintRecorder.shared.setToday(fine ? .saver : .fine, for: ledger) }
+                                      state: fine ? .on : .off) { [weak self] _ in
+                    guard BillingModel.shared.isPro else {
+                        self?.present(PaywallViewController(context: .settings(.pro)), animated: true)
+                        return
+                    }
+                    FootprintRecorder.shared.setToday(fine ? .saver : .fine, for: ledger)
+                }
                 items.append(UIMenu(options: .displayInline, children: [action]))
             }
             if let date {

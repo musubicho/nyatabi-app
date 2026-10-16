@@ -68,20 +68,37 @@ public struct FootprintWindow: Hashable, Sendable {
     }
 }
 
+extension FootprintSettings {
+    public func shownTripDefault(pro: Bool) -> TrackPrecision { pro ? tripDefault : .saver }
+
+    public func shownEveryday(pro: Bool) -> TrackPrecision? { pro ? everyday : nil }
+}
+
 public enum FootprintPlan {
-    public static func windows(ledgers: [Ledger], sessions: [ManualSession], settings: FootprintSettings, lowPower: Bool, now: Date) -> [FootprintWindow] {
-        let manual = Set(sessions.filter { $0.startsAt <= now && ($0.endsAt.map { $0 > now } ?? true) }.map(\.ledgerId))
+    public static func windows(ledgers: [Ledger], sessions: [ManualSession], settings: FootprintSettings, lowPower: Bool, pro: Bool, now: Date) -> [FootprintWindow] {
+        let manual = pro ? Set(sessions.filter { $0.startsAt <= now && ($0.endsAt.map { $0 > now } ?? true) }.map(\.ledgerId)) : []
         return ledgers.compactMap { ledger in
             guard ledger.deletedAt == nil, ledger.archivedAt == nil else { return nil }
             let inTrip = if case .inProgress = TripStage(ledger: ledger, now: now) { true } else { false }
             guard inTrip || manual.contains(ledger.id) else { return nil }
-            return FootprintWindow(ledgerId: ledger.id, precision: lowPower ? .saver : settings.precision(for: ledger, now: now))
+            return FootprintWindow(ledgerId: ledger.id, precision: lowPower || !pro ? .saver : settings.precision(for: ledger, now: now))
         }
     }
 
     public static func everyday(trips: [FootprintWindow], settings: FootprintSettings, lowPower: Bool) -> TrackPrecision? {
         guard trips.isEmpty, let precision = settings.everyday else { return nil }
         return lowPower ? .saver : precision
+    }
+
+    public enum MenuPick: Equatable, Sendable { case apply, upgrade, keep }
+
+    public static func pick(_ choice: TrackPrecision?, shown: TrackPrecision?, pro: Bool) -> MenuPick {
+        guard !pro else { return .apply }
+        return choice == shown ? .keep : .upgrade
+    }
+
+    public static func recordingManually(_ ledgerId: EntityID, sessions: [ManualSession], pro: Bool) -> Bool {
+        pro && sessions.contains { $0.ledgerId == ledgerId && $0.endsAt == nil }
     }
 
     public static func mode(_ windows: [FootprintWindow]) -> TrackPrecision? {

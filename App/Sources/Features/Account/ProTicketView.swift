@@ -155,8 +155,8 @@ struct ProTicketView: View {
             ProBenefit(symbol: "book.closed", title: String(localized: "Unlimited ledgers"), detail: String(localized: "Room for everyday and every trip")),
             ProBenefit(symbol: "sparkles", title: String(localized: "AI when you need it"), short: String(localized: "Flexible AI"),
                     detail: String(localized: "Subscribe for recurring AI points, choose the AI bundle, or buy points as needed")),
-            ProBenefit(symbol: "point.bottomleft.forward.to.point.topright.scurvepath", title: String(localized: "Trip footprint"),
-                    detail: String(localized: "Routes, cities and spending on one map; replay it or export GPX")),
+            ProBenefit(symbol: "point.bottomleft.forward.to.point.topright.scurvepath", title: String(localized: "Everyday footprint"),
+                    detail: String(localized: "Everyday places, Fine routes and Apple Watch recording; more replay styles and GPX export")),
             ProBenefit(symbol: "icloud.and.arrow.up", title: String(localized: "iCloud Backup"), detail: String(localized: "Back up this iPhone and restore on a new one")),
             ProBenefit(symbol: "tablecells", title: String(localized: "Excel export"), short: String(localized: "Excel export"), detail: String(localized: "Keep every trip safe when it ends")),
         ]

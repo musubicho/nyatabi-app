@@ -19,45 +19,45 @@ private func at(_ day: Int, hour: Int = 12) -> Date {
     let kansai = trip("2026-10-03", "2026-10-08")
     let later = trip("2026-11-01", "2026-11-03")
     let daily = trip(nil, nil)
-    let windows = FootprintPlan.windows(ledgers: [kansai, later, daily], sessions: [], settings: FootprintSettings(), lowPower: false, now: at(5))
+    let windows = FootprintPlan.windows(ledgers: [kansai, later, daily], sessions: [], settings: FootprintSettings(), lowPower: false, pro: true, now: at(5))
     #expect(windows == [FootprintWindow(ledgerId: kansai.id, precision: .saver)])
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, now: at(9)).isEmpty)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, pro: true, now: at(9)).isEmpty)
 }
 
 @Test func tripDaysFollowTheTripTimeZone() {
     let kansai = trip("2026-10-03", "2026-10-08")
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, now: at(8, hour: 23)).count == 1)
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, now: at(9, hour: 0)).isEmpty)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, pro: true, now: at(8, hour: 23)).count == 1)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, pro: true, now: at(9, hour: 0)).isEmpty)
 }
 
 @Test func archivedTripsStopRecording() {
     let kansai = trip("2026-10-03", "2026-10-08", archived: true)
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, now: at(5)).isEmpty)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: false, pro: true, now: at(5)).isEmpty)
 }
 
 @Test func anOpenManualSessionRecordsOutsideTheTripDates() {
     let tokyoTrip = trip("2026-10-12", "2026-10-14")
     let open = ManualSession(id: EntityID(), ledgerId: tokyoTrip.id, startsAt: at(7, hour: 9), endsAt: nil)
     let closed = ManualSession(id: EntityID(), ledgerId: tokyoTrip.id, startsAt: at(6, hour: 9), endsAt: at(6, hour: 18))
-    #expect(FootprintPlan.windows(ledgers: [tokyoTrip], sessions: [closed], settings: FootprintSettings(), lowPower: false, now: at(7)).isEmpty)
-    #expect(FootprintPlan.windows(ledgers: [tokyoTrip], sessions: [closed, open], settings: FootprintSettings(), lowPower: false, now: at(7))
+    #expect(FootprintPlan.windows(ledgers: [tokyoTrip], sessions: [closed], settings: FootprintSettings(), lowPower: false, pro: true, now: at(7)).isEmpty)
+    #expect(FootprintPlan.windows(ledgers: [tokyoTrip], sessions: [closed, open], settings: FootprintSettings(), lowPower: false, pro: true, now: at(7))
             == [FootprintWindow(ledgerId: tokyoTrip.id, precision: .saver)])
 }
 
 @Test func todayBeatsTheTripWhichBeatsTheGlobalDefault() {
     let kansai = trip("2026-10-03", "2026-10-08")
     var settings = FootprintSettings(tripDefault: .fine)
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, now: at(5)).first?.precision == .fine)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, pro: true, now: at(5)).first?.precision == .fine)
     settings.trips[kansai.id] = .saver
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, now: at(5)).first?.precision == .saver)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, pro: true, now: at(5)).first?.precision == .saver)
     settings.today[kansai.id] = DayOverride(date: "2026-10-05", precision: .fine)
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, now: at(5)).first?.precision == .fine)
-    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, now: at(6)).first?.precision == .saver)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, pro: true, now: at(5)).first?.precision == .fine)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, pro: true, now: at(6)).first?.precision == .saver)
 }
 
 @Test func lowPowerFallsBackToSaver() {
     let kansai = trip("2026-10-03", "2026-10-08")
-    let windows = FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(tripDefault: .fine), lowPower: true, now: at(5))
+    let windows = FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(tripDefault: .fine), lowPower: true, pro: true, now: at(5))
     #expect(windows.first?.precision == .saver)
 }
 
@@ -129,4 +129,48 @@ private func at(_ day: Int, hour: Int = 12) -> Date {
 @Test func lowPowerTurnsFineEverydayIntoSaver() {
     #expect(FootprintPlan.everyday(trips: [], settings: FootprintSettings(everyday: .fine), lowPower: false) == .fine)
     #expect(FootprintPlan.everyday(trips: [], settings: FootprintSettings(everyday: .fine), lowPower: true) == .saver)
+}
+
+@Test func freeTripsRecordAtBatterySaverWhateverThePrecisionSettings() {
+    let kansai = trip("2026-10-03", "2026-10-08")
+    var settings = FootprintSettings(tripDefault: .fine)
+    settings.trips[kansai.id] = .fine
+    settings.today[kansai.id] = DayOverride(date: "2026-10-05", precision: .fine)
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: settings, lowPower: false, pro: false, now: at(5))
+            == [FootprintWindow(ledgerId: kansai.id, precision: .saver)])
+}
+
+@Test func freeUsersCannotStartATripEarly() {
+    let tokyoTrip = trip("2026-10-12", "2026-10-14")
+    let open = ManualSession(id: EntityID(), ledgerId: tokyoTrip.id, startsAt: at(7, hour: 9), endsAt: nil)
+    #expect(FootprintPlan.windows(ledgers: [tokyoTrip], sessions: [open], settings: FootprintSettings(), lowPower: false, pro: false, now: at(7)).isEmpty)
+}
+
+@Test func freeUsersKeepTheirStoredChoiceWhenTappingTheShownOne() {
+    #expect(FootprintPlan.pick(.saver, shown: .saver, pro: false) == .keep)
+    #expect(FootprintPlan.pick(nil, shown: nil, pro: false) == .keep)
+    #expect(FootprintPlan.pick(.fine, shown: .saver, pro: false) == .upgrade)
+    #expect(FootprintPlan.pick(.saver, shown: nil, pro: false) == .upgrade)
+    #expect(FootprintPlan.pick(.saver, shown: .fine, pro: true) == .apply)
+}
+
+@Test func anEarlyStartOnlyCountsAsRecordingForPro() {
+    let ledger = EntityID()
+    let open = ManualSession(id: EntityID(), ledgerId: ledger, startsAt: at(7, hour: 9), endsAt: nil)
+    #expect(FootprintPlan.recordingManually(ledger, sessions: [open], pro: true))
+    #expect(!FootprintPlan.recordingManually(ledger, sessions: [open], pro: false))
+}
+
+@Test func freeUsersSeeTheBatterySaverTheyActuallyRecordAt() {
+    let settings = FootprintSettings(tripDefault: .fine, everyday: .saver)
+    #expect(settings.shownTripDefault(pro: false) == .saver)
+    #expect(settings.shownEveryday(pro: false) == nil)
+    #expect(settings.shownTripDefault(pro: true) == .fine)
+    #expect(settings.shownEveryday(pro: true) == .saver)
+}
+
+@Test func freeTripsStayAtBatterySaverInLowPowerMode() {
+    let kansai = trip("2026-10-03", "2026-10-08")
+    #expect(FootprintPlan.windows(ledgers: [kansai], sessions: [], settings: FootprintSettings(), lowPower: true, pro: false, now: at(5))
+            == [FootprintWindow(ledgerId: kansai.id, precision: .saver)])
 }

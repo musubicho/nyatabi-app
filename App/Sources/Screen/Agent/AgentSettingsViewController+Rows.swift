@@ -66,7 +66,7 @@ extension AgentSettingsViewController {
         let identifier = Bundle.main.preferredLocalizations.first ?? "en"
         append(.general, rows: [
             (.footprint, Row(title: String(localized: "Footprint"), symbol: "point.bottomleft.forward.to.point.topright.scurvepath",
-                            value: FootprintRecorder.shared.settings.tripDefault.title, identifier: "settings-footprint")),
+                            value: FootprintRecorder.shared.settings.shownTripDefault(pro: BillingModel.shared.isPro).title, identifier: "settings-footprint")),
             (.tripView, Row(title: String(localized: "Trip Home"), symbol: "suitcase", value: TripView.defaultTitle(selected), identifier: "settings-trip-view", menu: menu)),
             (.widgets, Row(title: String(localized: "Widgets"), symbol: "rectangle.grid.2x2", identifier: "settings-widgets")),
             (.language, Row(title: String(localized: "Language"), symbol: "globe", value: Locale(identifier: identifier).localizedString(forIdentifier: identifier) ?? identifier,
