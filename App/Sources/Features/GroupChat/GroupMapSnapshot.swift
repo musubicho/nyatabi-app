@@ -32,7 +32,7 @@ final class GroupMapSnapshot {
     }
 
     static let shared = GroupMapSnapshot()
-    static let directory = AppServices.groupImages.appending(path: "maps")
+    static let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "GroupMaps")
 
     private let memory: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()

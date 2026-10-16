@@ -381,22 +381,6 @@
         }
       }
     },
-    "Cloud photo storage is full. Free up space in Settings › Storage.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウドの写真ストレージがいっぱいです。「設定 › ストレージ」で空きを作ってください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "云端照片空间已满，请到「设置 › 存储空间」清理。"
-          }
-        }
-      }
-    },
     "Couldn't complete this action. Please try again. If it keeps happening, export diagnostics from Settings.": {
       "localizations": {
         "ja": {
@@ -1750,6 +1734,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "目标账本已删除或已完成"
+          }
+        }
+      }
+    },
+    "The temporary photo relay is full. Your photo is saved on this device. Please try again later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真の一時転送容量がいっぱいです。写真はこの端末に保存されています。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时图片中转空间已满。照片已保存在此设备上，请稍后重试。"
           }
         }
       }

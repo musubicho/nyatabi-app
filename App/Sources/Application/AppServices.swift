@@ -35,10 +35,27 @@ enum AppServices {
             chat = ChatSync(store: store, client: AppServices.relay)
             Task { [chat] in await chat.onTransferRequest { await ChatHistoryTransfer.confirm($0) } }
             group = GroupSync(store: AppServices.groupStore, client: AppServices.relay, draftDirectory: AppServices.groupDrafts,
-                              userId: Keychain.read(account: AccountModel.userIdKey).flatMap { $0.isEmpty ? nil : $0 })
+                              userId: Keychain.read(account: AccountModel.userIdKey).flatMap { $0.isEmpty ? nil : $0 }, photoStore: store)
             Task { [group] in await GroupNotices.attach(group) }
             sync = SyncEngine(store: store, client: AppServices.relay, chat: chat, group: group)
             agent = AgentRelayChannel(engine: sync, client: AppServices.relay)
+            let owner = AppServices.photoOwner
+            Task.detached(priority: .utility) { [group] in
+                for message in (try? AppServices.groupStore.photoMessages()) ?? [] {
+                    guard AppServices.photoOwner == owner else { return }
+                    for image in message.images where !image.isDeleted {
+                        try? store.rememberGroupPhoto(owner: owner, ledgerId: message.ledgerId, image: image, at: message.createdAt)
+                        for hash in [image.sha256, image.thumb] {
+                            let file = AppServices.groupImages.appending(path: "\(message.ledgerId)/\(hash).jpg")
+                            if let data = try? Data(contentsOf: file),
+                               (try? store.saveGroupPhotoFile(owner: owner, ledgerId: message.ledgerId, sha256: hash, data: data)) == true {
+                                try? FileManager.default.removeItem(at: file)
+                            }
+                        }
+                    }
+                }
+                await group.downloadPendingPhotos()
+            }
         }
     }
     private static let runtime = Mutex(Runtime(store: openStore()))
@@ -56,6 +73,9 @@ enum AppServices {
     }()
     static let groupDrafts = dataRoot.appending(path: DeveloperMode.isSandbox ? "Sandbox/GroupDrafts" : "GroupDrafts")
     static let groupImages = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "GroupImages")
+    static var photoOwner: String {
+        Keychain.read(account: AccountModel.userIdKey).flatMap { $0.isEmpty ? nil : $0 } ?? "device:\(actorId.description)"
+    }
 
     static func openStore() -> LedgerStore {
         let dir = dataRoot

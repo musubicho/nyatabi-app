@@ -134,7 +134,10 @@ extension LedgerStore {
     public func deleteImages(ids: [EntityID]) throws {
         return try withFiles {
             try writer.write { db in
-                for id in ids { try db.execute(sql: "UPDATE messageImage SET removedAt = ? WHERE id = ?", arguments: [Date(), id.description]) }
+                for id in ids {
+                    try db.execute(sql: "INSERT OR IGNORE INTO localPhotoDeletion (imageId) VALUES (?)", arguments: [id])
+                    try db.execute(sql: "UPDATE messageImage SET removedAt = ? WHERE id = ?", arguments: [Date(), id.description])
+                }
             }
             for id in ids { removeFiles(id) }
         }

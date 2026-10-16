@@ -9,7 +9,6 @@ struct GroupBubble: View {
     var onPicture: (Int) -> Void = { _ in }
     var onLocation: () -> Void = {}
     var onRetry: () -> Void = {}
-    var onStorage: () -> Void = {}
     var onDiscard: () -> Void = {}
 
     private var pendingOpacity: Double { row.status == .sending ? 0.55 : 1 }
@@ -156,7 +155,6 @@ struct GroupBubble: View {
     private func failureMenu(_ code: String) -> some View {
         Menu {
             Section(GroupText.failure(code)) {
-                if code == "STORAGE_FULL" { Button("Manage Storage", menuMusubi: "internaldrive", action: onStorage) }
                 if GroupText.retryable(code) { Button("Try Again", menuMusubi: "arrow.clockwise", action: onRetry) }
                 Button("Delete", menuMusubi: "trash", role: .destructive, action: onDiscard)
             }
@@ -255,7 +253,7 @@ enum GroupText {
 
     static func failure(_ code: String) -> String {
         switch code {
-        case "STORAGE_FULL": String(localized: "Cloud storage is full")
+        case "STORAGE_FULL": String(localized: "Temporary photo relay is full")
         case "NOT_MEMBER", "NOT_FOUND": String(localized: "You're no longer on this trip")
         case "PAYLOAD_TOO_LARGE": String(localized: "Photo is too large")
         default: String(localized: "Couldn't send")

@@ -45,7 +45,7 @@ final class StoragePhotosViewController: UIViewController, UICollectionViewDeleg
         thumbnails.countLimit = 300
         title = switch kind {
         case .local: String(localized: "Chat Photos")
-        case .group: String(localized: "Cloud Photos")
+        case .group: String(localized: "Group Chat Photos")
         case .receipts: String(localized: "Receipt Originals")
         }
     }
@@ -89,8 +89,8 @@ final class StoragePhotosViewController: UIViewController, UICollectionViewDeleg
 
     private var note: String {
         switch kind {
-        case .local: String(localized: "Only on this iPhone. Deleting can't be undone.")
-        case .group: String(localized: "Photos you sent to group chats. Deleting removes them from Cloud for everyone on the trip.")
+        case .local: String(localized: "Deleting removes only this iPhone's saved copy. Cloud copies expire 30 days after upload and may no longer be available.")
+        case .group: String(localized: "Deleting removes only this iPhone's saved copy. Cloud copies expire 30 days after upload and may no longer be available.")
         case .receipts: String(localized: "Deleting removes only the original photo. The receipt, its record and the copy read by the AI stay.")
         }
     }
@@ -271,17 +271,12 @@ final class StoragePhotosViewController: UIViewController, UICollectionViewDeleg
         let kind = kind
         let store = AppServices.store
         if kind == .group {
-            do {
-                groups = Self.groups(try await AppServices.relay.myGroupImages(), store: store)
-                error = nil
-            } catch {
-                self.error = NetworkFailure.message(error)
-            }
+            groups = Self.groups((try? store.storedGroupPhotos(owner: AppServices.photoOwner)) ?? [], store: store)
         } else {
             groups = await Task.detached(priority: .userInitiated) {
                 switch kind {
                 case .local, .group:
-                    return ((try? store.photoGroups(source: .local)) ?? []).map { group in
+                    return ((try? store.photoGroups()) ?? []).map { group in
                         Group(id: group.id.description, title: group.ledgerName ?? String(localized: "Home Chat"),
                               items: group.photos.map { Item(id: .stored($0.id), byteCount: $0.byteCount) })
                     }
@@ -298,14 +293,14 @@ final class StoragePhotosViewController: UIViewController, UICollectionViewDeleg
         setNeedsUpdateContentUnavailableConfiguration()
     }
 
-    private static func groups(_ images: [GroupImageUsage], store: LedgerStore) -> [Group] {
+    private static func groups(_ images: [StoredGroupPhoto], store: LedgerStore) -> [Group] {
         let names = (try? store.writer.read { db in
             try Ledger.filter(keys: Set(images.map(\.ledgerId.description))).fetchAll(db)
         }).map { Dictionary($0.map { ($0.id, $0.name) }, uniquingKeysWith: { $1 }) } ?? [:]
         return Dictionary(grouping: images, by: \.ledgerId)
             .map { ledgerId, images in
                 Group(id: ledgerId.description, title: names[ledgerId] ?? String(localized: "Removed Trip"),
-                      items: images.sorted { $0.createdAt > $1.createdAt }.map { Item(id: .group(ledgerId: $0.ledgerId, sha256: $0.sha256, thumb: $0.thumb), byteCount: $0.byteCount) })
+                      items: images.sorted { $0.createdAt > $1.createdAt }.map { Item(id: .group(ledgerId: $0.ledgerId, sha256: $0.sha256, thumb: $0.thumbnailSha256), byteCount: $0.byteCount) })
             }
             .sorted { $0.byteCount > $1.byteCount }
     }
@@ -321,8 +316,8 @@ final class StoragePhotosViewController: UIViewController, UICollectionViewDeleg
             switch kind {
             case .local: try store.deleteImages(ids: stored)
             case .group:
-                try await AppServices.relay.deleteGroupImages(shared)
-                await BillingModel.shared.refresh()
+                try store.deleteGroupPhotos(owner: AppServices.photoOwner, items: shared)
+                GroupImageCache.shared.clear()
             case .receipts: try store.deleteReceiptOriginals(ids: stored)
             }
             error = nil

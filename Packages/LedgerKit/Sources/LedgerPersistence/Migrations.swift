@@ -13,6 +13,7 @@ enum Migrations {
         registerRelayAndHistory(&migrator)
         registerReceiptBlobs(&migrator, receiptDirectory: receiptDirectory, blobDirectory: blobDirectory)
         registerSyncMigrations(&migrator)
+        registerGroupPhotos(&migrator)
         return migrator
     }
 

@@ -41,6 +41,24 @@ private func cloudTurn(_ store: LedgerStore, _ conversation: EntityID, _ text: S
 
 private let card = #"{"merchant":"Dinner","amount":"12.50","currency":"USD","payer":"me"}"#
 
+@Test func localPhotoDeletionSurvivesRepeatedDeliveryAndDoesNotDeleteAnotherDevicesCopy() throws {
+    let phone = try LedgerStore.inMemory(), tablet = try LedgerStore.inMemory()
+    let photo = Data("durable original".utf8)
+    _ = try cloudTurn(phone, phone.openConversation(scope: .home).id, "photo", reply: "received", images: [AgentImage(mimeType: "image/jpeg", data: photo)])
+    let upload = try #require(try phone.chatUploads().first)
+    let image = try #require(upload.images.first)
+    let event = ChatIncoming(seq: 1, conversation: upload.conversation, turnId: upload.turnId, deviceId: phone.actorId, payload: upload.payload)
+    try tablet.receiveChat([event])
+    #expect(try tablet.saveChatImage(image, data: photo))
+    #expect(try tablet.applyChatInbox() == 1)
+    try tablet.deleteImages(ids: [image.id])
+    try tablet.receiveChat([ChatIncoming(seq: 2, conversation: event.conversation, turnId: event.turnId, deviceId: event.deviceId, payload: event.payload)])
+    #expect(try tablet.applyChatInbox() == 1)
+    #expect(try tablet.messagePhotos(messageId: upload.turnId).first?.removed == true)
+    #expect(try tablet.chatOriginalDownloads().isEmpty)
+    #expect(try phone.messageImageData(id: image.id) == photo)
+}
+
 private func cardTurn(_ store: LedgerStore, _ conversation: EntityID) throws -> EntityID {
     let prepared = try store.beginAgentRun(conversationId: conversation, text: "Dinner 12.50")
     try store.markChatTurn(messageId: prepared.run.userMessageId)

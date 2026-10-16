@@ -107,6 +107,12 @@ public final class GroupStore: Sendable {
         try writer.read { db in try Row.fetchOne(db, sql: "SELECT * FROM groupMessage WHERE id = ?", arguments: [id.rawValue]).map(Self.message) }
     }
 
+    public func photoMessages() throws -> [GroupMessage] {
+        try writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM groupMessage WHERE kind = 'image' AND deletedAt IS NULL").map(Self.message)
+        }
+    }
+
     public func enqueue(_ draft: GroupDraft) throws {
         try writer.write { db in
             try db.execute(sql: """

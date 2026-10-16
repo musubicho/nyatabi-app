@@ -156,6 +156,7 @@ public actor ChatSync {
                 if try await !download(image) { unavailable.insert(image.id) }
             }
         }
+        for image in try store.chatOriginalDownloads() { _ = try await download(image) }
         try store.applyChatInbox(unavailable: unavailable)
     }
 

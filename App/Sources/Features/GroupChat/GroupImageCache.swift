@@ -16,39 +16,47 @@ final class GroupImageCache {
         AppServices.groupImages.appending(path: "\(ledgerId.description)/\(sha256).jpg")
     }
 
-    func memoryCached(sha256: String) -> UIImage? {
-        memory.object(forKey: sha256 as NSString)
+    private func key(ledgerId: EntityID, sha256: String) -> String { "\(AppServices.photoOwner)/\(ledgerId)/\(sha256)" }
+
+    func memoryCached(ledgerId: EntityID, sha256: String) -> UIImage? {
+        guard (try? AppServices.store.canReceiveGroupPhoto(owner: AppServices.photoOwner, ledgerId: ledgerId, sha256: sha256)) == true else { return nil }
+        return memory.object(forKey: key(ledgerId: ledgerId, sha256: sha256) as NSString)
     }
 
     func cached(ledgerId: EntityID, sha256: String) -> UIImage? {
-        let key = sha256 as NSString
+        let key = key(ledgerId: ledgerId, sha256: sha256) as NSString
+        guard (try? AppServices.store.canReceiveGroupPhoto(owner: AppServices.photoOwner, ledgerId: ledgerId, sha256: sha256)) == true else { return nil }
         if let image = memory.object(forKey: key) { return image }
-        guard let image = UIImage(contentsOfFile: Self.file(ledgerId: ledgerId, sha256: sha256).path) else { return nil }
+        let store = AppServices.store, owner = AppServices.photoOwner
+        var data = try? store.groupPhotoFile(owner: owner, ledgerId: ledgerId, sha256: sha256)
+        let legacyFile = Self.file(ledgerId: ledgerId, sha256: sha256)
+        if data == nil, let legacy = try? Data(contentsOf: legacyFile),
+           (try? store.saveGroupPhotoFile(owner: owner, ledgerId: ledgerId, sha256: sha256, data: legacy)) == true {
+            data = legacy
+            try? FileManager.default.removeItem(at: legacyFile)
+        }
+        guard let data, let image = UIImage(data: data) else { return nil }
         memory.setObject(image, forKey: key, cost: Self.cost(image))
         return image
     }
 
     func image(ledgerId: EntityID, sha256: String) async -> UIImage? {
         if let image = cached(ledgerId: ledgerId, sha256: sha256) { return image }
-        if let task = loading[sha256] { return await task.value }
-        let file = Self.file(ledgerId: ledgerId, sha256: sha256)
+        let key = key(ledgerId: ledgerId, sha256: sha256)
+        if let task = loading[key] { return await task.value }
+        let store = AppServices.store, owner = AppServices.photoOwner
+        guard (try? store.canReceiveGroupPhoto(owner: owner, ledgerId: ledgerId, sha256: sha256)) == true else { return nil }
         let task = Task.detached { () -> UIImage? in
             guard let data = try? await AppServices.relay.groupImage(ledgerId: ledgerId, sha256: sha256) else { return nil }
-            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: file)
+            guard !Task.isCancelled, (try? store.saveGroupPhotoFile(owner: owner, ledgerId: ledgerId, sha256: sha256, data: data)) == true else { return nil }
             return UIImage(data: data)?.preparingForDisplay()
         }
-        loading[sha256] = task
+        loading[key] = task
         let image = await task.value
-        loading[sha256] = nil
-        if let image { memory.setObject(image, forKey: sha256 as NSString, cost: Self.cost(image)) }
+        loading[key] = nil
+        guard owner == AppServices.photoOwner else { return nil }
+        if let image { memory.setObject(image, forKey: key as NSString, cost: Self.cost(image)) }
         return image
-    }
-
-    func store(_ data: Data, ledgerId: EntityID, sha256: String) {
-        let file = Self.file(ledgerId: ledgerId, sha256: sha256)
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: file)
     }
 
     private static func cost(_ image: UIImage) -> Int {
@@ -56,7 +64,8 @@ final class GroupImageCache {
     }
 
     func clear() {
+        loading.values.forEach { $0.cancel() }
+        loading = [:]
         memory.removeAllObjects()
-        try? FileManager.default.removeItem(at: AppServices.groupImages)
     }
 }

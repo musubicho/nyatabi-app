@@ -76,6 +76,7 @@ final class FakeRelay: @unchecked Sendable {
     var refuseGroupSends: String?
     var refuseGroupImages: (status: Int, code: String)?
     var groupImageUploads: [String] = []
+    var groupPhotoBytes: [String: Data] = [:]
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var relays: [String: FakeRelay] = [:]
@@ -195,7 +196,12 @@ final class FakeRelay: @unchecked Sendable {
                 if let refusal = refuseGroupImages { return error(refusal.status, refusal.code) }
                 guard !request.url!.absoluteString.contains("%3F") else { return error(404, "NOT_FOUND") }
                 groupImageUploads.append(parts[4] + (request.url?.query.map { "?\($0)" } ?? ""))
+                groupPhotoBytes["\(parts[3])/\(parts[4])"] = request.httpBody
                 return (204, Data(), [:])
+            }
+            if method == "GET", parts.count == 5, parts[1] == "group", parts[2] == "images" {
+                guard let data = groupPhotoBytes["\(parts[3])/\(parts[4])"] else { return error(404, "NOT_FOUND") }
+                return (200, data, ["content-type": "image/jpeg"])
             }
             guard parts.count >= 3, parts[1] == "ledgers" else { return error(404, "NOT_FOUND") }
             let ledger = parts[2].lowercased()
@@ -344,7 +350,6 @@ final class FakeRelay: @unchecked Sendable {
         return ["plan": pro ? "pro" : "free", "subscribed": pro, "lifetime": false, "resetsAt": pro ? 1_792_000_000_000 : NSNull(),
                 "proExpiresAt": pro ? 1_792_000_000_000 : NSNull(),
                 "points": ["available": pro ? 1560 : 100, "allowance": allowance, "gifted": 100, "purchased": 0],
-                "storage": ["used": 64_200_000, "limit": pro ? 1_000_000_000 : 100_000_000],
                 "appAccountToken": "7a1f3c2e-0000-4000-8000-\(String(user.utf8.reduce(0) { $0 &+ Int($1) }, radix: 16).padding(toLength: 12, withPad: "0", startingAt: 0))"]
     }
 

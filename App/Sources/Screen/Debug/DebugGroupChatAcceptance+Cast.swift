@@ -1,3 +1,4 @@
+import CryptoKit
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -174,12 +175,21 @@ extension GroupChatAcceptance {
         func remote(_ ledgerId: EntityID, size: CGSize = landscape, cached: Bool = true, deleted: Bool = false) -> GroupImage? {
             guard let jpeg = jpeg(size: size), let variants = ImageVariants.make(original: jpeg) else { return nil }
             let sha = "ui-\(rawValue)-\(Int(size.width))x\(Int(size.height))-\(cached)"
-            if cached, !deleted {
-                GroupImageCache.shared.store(jpeg, ledgerId: ledgerId, sha256: sha)
-                GroupImageCache.shared.store(variants.thumbnail, ledgerId: ledgerId, sha256: sha + "-thumb")
+            guard cached, !deleted else {
+                return GroupImage(sha256: sha, thumb: sha + "-thumb", thumbhash: variants.thumbhash, width: variants.width, height: variants.height,
+                                  deleted: deleted ? true : nil)
             }
-            return GroupImage(sha256: sha, thumb: sha + "-thumb", thumbhash: variants.thumbhash, width: variants.width, height: variants.height,
-                              deleted: deleted ? true : nil)
+            let image = GroupImage(sha256: Self.hash(jpeg), thumb: Self.hash(variants.thumbnail), thumbhash: variants.thumbhash,
+                                   width: variants.width, height: variants.height)
+            let store = AppServices.store, owner = AppServices.photoOwner
+            try? store.rememberGroupPhoto(owner: owner, ledgerId: ledgerId, image: image, at: Date(), restoringDeleted: true)
+            try? store.saveGroupPhotoFile(owner: owner, ledgerId: ledgerId, sha256: image.sha256, data: jpeg)
+            try? store.saveGroupPhotoFile(owner: owner, ledgerId: ledgerId, sha256: image.thumb, data: variants.thumbnail)
+            return image
+        }
+
+        private static func hash(_ data: Data) -> String {
+            SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         }
 
         func local(size: CGSize = landscape) throws -> GroupDraftImage? {

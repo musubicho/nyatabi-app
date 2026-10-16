@@ -3191,38 +3191,6 @@
     "0": {
       "shouldTranslate": false
     },
-    "1 Month": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1か月"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 个月"
-          }
-        }
-      }
-    },
-    "1 Week": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1週間"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 周"
-          }
-        }
-      }
-    },
     "1 day left": {
       "localizations": {
         "ja": {
@@ -5971,22 +5939,6 @@
         }
       }
     },
-    "Auto-Clean": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動クリーンアップ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动清理"
-          }
-        }
-      }
-    },
     "Automatic": {
       "localizations": {
         "ja": {
@@ -8384,18 +8336,18 @@
         }
       }
     },
-    "Cleared Cloud photos stay in Cloud and download again when you open the chat.": {
+    "Clearing cache keeps your saved photos and chat records.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "削除した写真はクラウドに残り、会話を開くと再びダウンロードされます。"
+            "value": "キャッシュを消去しても、保存済みの写真とチャット記録は残ります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "清理后照片仍保存在云端，打开对话时会重新下载。"
+            "value": "清理缓存会保留已保存的照片和聊天记录。"
           }
         }
       }
@@ -8464,38 +8416,6 @@
         }
       }
     },
-    "Cloud Chat Photos": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウドのチャット写真"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "云端聊天照片"
-          }
-        }
-      }
-    },
-    "Cloud Photos": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウドの写真"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "云端照片"
-          }
-        }
-      }
-    },
     "Cloud Sync for Ledgers": {
       "localizations": {
         "ja": {
@@ -8544,6 +8464,22 @@
         }
       }
     },
+    "Cloud copies of chat photos expire 30 days after upload. Keep a backup of photos you need. Deleting a saved photo here affects only this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット写真のクラウドコピーはアップロードから 30 日後に期限が切れます。必要な写真はバックアップしてください。ここで保存済み写真を削除しても、この iPhone にのみ影響します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天照片的云端副本会在上传 30 天后到期。请备份需要保留的照片。在此删除已保存的照片仅影响这台 iPhone。"
+          }
+        }
+      }
+    },
     "Cloud photos": {
       "localizations": {
         "ja": {
@@ -8556,54 +8492,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "云端照片"
-          }
-        }
-      }
-    },
-    "Cloud photos download again when you open the chat, which needs a connection. Photos and receipts only on this iPhone aren't affected.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウドの写真は会話を開くと再ダウンロードされます（通信が必要です）。この iPhone にしかない写真やレシートには影響しません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "云端照片会在打开对话时重新下载，需要联网。只在本机的照片和小票不受影响。"
-          }
-        }
-      }
-    },
-    "Cloud photos you haven't opened in that time are removed from this iPhone and download again when needed. Photos only on this iPhone are never removed automatically.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この期間に開いていないクラウドの写真はこの iPhone から削除され、必要なときに再ダウンロードされます。この iPhone にしかない写真は自動で削除されません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "超过这段时间没打开的云端照片会从本机移除，需要时再下载。只在本机的照片不会被自动删除。"
-          }
-        }
-      }
-    },
-    "Cloud storage is full": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウドの容量がいっぱいです"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "云端空间已满"
           }
         }
       }
@@ -11666,6 +11554,22 @@
         }
       }
     },
+    "Deleting removes only this iPhone's saved copy. Cloud copies expire 30 days after upload and may no longer be available.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone に保存したコピーだけを削除します。クラウドコピーはアップロードから 30 日後に期限が切れるため、再ダウンロードできない場合があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除仅移除这台 iPhone 已保存的副本。云端副本会在上传 30 天后到期，届时可能无法重新下载。"
+          }
+        }
+      }
+    },
     "Departure": {
       "localizations": {
         "ja": {
@@ -12292,22 +12196,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在从 iCloud 下载"
-          }
-        }
-      }
-    },
-    "Downloads again when you open the group chat": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "グループチャットを開くと再ダウンロードされます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开群聊时会重新下载"
           }
         }
       }
@@ -14521,22 +14409,6 @@
         }
       }
     },
-    "Forever": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無期限"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "永久"
-          }
-        }
-      }
-    },
     "Forget": {
       "localizations": {
         "ja": {
@@ -16653,22 +16525,6 @@
         }
       }
     },
-    "It's removed for everyone on this trip and frees your cloud storage.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この旅行のメンバー全員から削除され、クラウドの空き容量が増えます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同行的所有人都将看不到它，同时释放你的云端空间。"
-          }
-        }
-      }
-    },
     "Item Splits · %lld": {
       "localizations": {
         "ja": {
@@ -17037,22 +16893,6 @@
         }
       }
     },
-    "Keep Cloud Photos": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウド写真の保持"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "云端照片保留"
-          }
-        }
-      }
-    },
     "Keep History": {
       "localizations": {
         "ja": {
@@ -17193,22 +17033,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "小林"
-          }
-        }
-      }
-    },
-    "Kept in Cloud, downloads again when opened": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラウドに保存済み。開くと再ダウンロード"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "云端有一份，打开时重新下载"
           }
         }
       }
@@ -19269,22 +19093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "管理"
-          }
-        }
-      }
-    },
-    "Manage Storage": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ストレージを管理"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理存储空间"
           }
         }
       }
@@ -23604,38 +23412,6 @@
         }
       }
     },
-    "Only on This iPhone": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この iPhone のみ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只在这台 iPhone 上"
-          }
-        }
-      }
-    },
-    "Only on this iPhone. Deleting can't be undone.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この iPhone にしかありません。削除すると元に戻せません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只在这台 iPhone 上，删除后无法恢复。"
-          }
-        }
-      }
-    },
     "Only pre-created accounts can sign in with email. Registration is not available.": {
       "localizations": {
         "ja": {
@@ -23728,6 +23504,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只包含这台 iPhone 记录的轨迹，不会导出同行的轨迹。"
+          }
+        }
+      }
+    },
+    "Only this iPhone's saved copy is deleted. Other members keep their copies. The cloud copy may have expired.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone に保存したコピーだけを削除します。他のメンバーのコピーは残ります。クラウドコピーはすでに期限切れの場合があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅删除这台 iPhone 已保存的副本。其他成员保留各自的副本。云端副本可能已经到期。"
           }
         }
       }
@@ -25181,22 +24973,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "本机照片"
-          }
-        }
-      }
-    },
-    "Photos you sent to group chats. Deleting removes them from Cloud for everyone on the trip.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "グループチャットに送った写真です。削除するとクラウドから消え、旅のメンバー全員から見えなくなります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你发到群聊里的图片。删除后会从云端移除，同行的人也看不到了。"
           }
         }
       }
@@ -29259,6 +29035,54 @@
         }
       }
     },
+    "Saved on This iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone に保存済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存在这台 iPhone"
+          }
+        }
+      }
+    },
+    "Saved on this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone に保存済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存在这台 iPhone"
+          }
+        }
+      }
+    },
+    "Saved photos, receipts and chat records are kept on this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済みの写真、レシート、チャット記録はこの iPhone に残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的照片、小票和聊天记录会保留在这台 iPhone 上。"
+          }
+        }
+      }
+    },
     "Saved to Photos": {
       "localizations": {
         "ja": {
@@ -30008,22 +29832,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "发来一条建议"
-          }
-        }
-      }
-    },
-    "Sent in Local or LobeHub mode": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local または LobeHub モードで送信"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Local 或 LobeHub 模式下发送"
           }
         }
       }
@@ -33766,6 +33574,22 @@
         }
       }
     },
+    "Temporary photo relay is full": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真の一時転送容量がいっぱいです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时图片中转空间已满"
+          }
+        }
+      }
+    },
     "Tengu": {
       "localizations": {
         "ja": {
@@ -34374,22 +34198,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这些备份正在转换为新格式，每份新备份上传完成后会删除对应的旧备份。"
-          }
-        }
-      }
-    },
-    "These have no other copy. Deleting them can't be undone.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "これらにはほかのコピーがありません。削除すると元に戻せません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这些内容没有别的副本，删除后无法恢复。"
           }
         }
       }
@@ -39997,22 +39805,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的名字"
-          }
-        }
-      }
-    },
-    "Your plan includes %@ for photos you send to group chats. When it's full, new photos can't be sent until you delete some here.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "プランには、グループチャットに送る写真用に %@ が含まれます。いっぱいになると、ここで削除するまで新しい写真は送れません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的方案包含 %@ 空间，用于你发到群聊的图片。用满后，需要先在这里删除一些才能继续发图。"
           }
         }
       }

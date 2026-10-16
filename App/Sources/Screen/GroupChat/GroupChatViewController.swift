@@ -175,7 +175,6 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
                             onPicture: { [weak self] index in self?.openPicture(index, in: id) },
                             onLocation: { [weak self] in self?.openLocation(id) },
                             onRetry: { [weak self] in self?.retry(id) },
-                            onStorage: { [weak self] in self?.openStorage() },
                             onDiscard: { [weak self] in self?.discard(id) })
             }
             .margins(.horizontal, Spacing.l)
@@ -410,9 +409,5 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
 
     func discard(_ id: EntityID) {
         Task { try? await AppServices.group.discard(id) }
-    }
-
-    func openStorage() {
-        navigationController?.pushViewController(StorageViewController(), animated: true)
     }
 }

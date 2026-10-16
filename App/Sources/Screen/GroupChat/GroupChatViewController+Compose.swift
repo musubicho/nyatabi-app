@@ -188,10 +188,11 @@ extension GroupChatViewController {
         try FileManager.default.createDirectory(at: AppServices.groupDrafts, withIntermediateDirectories: true)
         try jpeg.write(to: AppServices.groupDrafts.appending(path: file))
         try variants.thumbnail.write(to: AppServices.groupDrafts.appending(path: thumbFile))
-        Task { @MainActor in
-            GroupImageCache.shared.store(jpeg, ledgerId: ledgerId, sha256: sha256)
-            GroupImageCache.shared.store(variants.thumbnail, ledgerId: ledgerId, sha256: thumb)
-        }
+        let store = AppServices.store, owner = AppServices.photoOwner
+        let image = GroupImage(sha256: sha256, thumb: thumb, thumbhash: variants.thumbhash, width: variants.width, height: variants.height)
+        try store.rememberGroupPhoto(owner: owner, ledgerId: ledgerId, image: image, at: Date(), restoringDeleted: true)
+        try store.saveGroupPhotoFile(owner: owner, ledgerId: ledgerId, sha256: sha256, data: jpeg)
+        try store.saveGroupPhotoFile(owner: owner, ledgerId: ledgerId, sha256: thumb, data: variants.thumbnail)
         return GroupDraftImage(sha256: sha256, thumb: thumb, thumbhash: variants.thumbhash, width: variants.width, height: variants.height,
                                file: file, thumbFile: thumbFile)
     }

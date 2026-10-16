@@ -56,13 +56,14 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     }
 }
 
-@Test func backupExplainsEvictedCloudPhotosButRefusesMissingLocalOnlyPhotos() throws {
+@Test func backupExplainsUnavailableCloudPhotosButRefusesMissingLocalOnlyPhotos() throws {
     let (store, root) = try backupFixture()
     defer { try? FileManager.default.removeItem(at: root) }
     let cloud = try store.openCloudConversation(scope: .home)
     let remote = try store.appendCloudUserMessage(conversationId: cloud.id, text: "Remote", images: [.init(mimeType: "image/jpeg", data: Data([1]))])
     try store.startCloudRun(conversationId: cloud.id, userMessageId: remote.id, runId: EntityID())
-    try store.clearCloudPhotoFiles()
+    let remotePhoto = try #require(try store.messagePhotos(messageId: remote.id).first)
+    try FileManager.default.removeItem(at: store.attachmentDirectory.appendingPathComponent(remotePhoto.id.description))
     let manifest = try archive(store, at: root.appendingPathComponent("cloud.nyatabi-backup"))
     #expect(manifest.missingCloudImages == 1)
     let unsent = try store.appendCloudUserMessage(conversationId: cloud.id, text: "Unsent", images: [.init(mimeType: "image/jpeg", data: Data([2]))])

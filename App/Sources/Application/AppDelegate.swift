@@ -34,7 +34,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             FootprintRecorder.shared.start()
             FootprintSorting.shared.start()
             BillingModel.shared.start()
-            StorageSettings.autoClean()
         }
         return true
     }

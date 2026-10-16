@@ -10,7 +10,7 @@ import Testing
     #expect(AgentFailure.text("lobehubQuota") == "Your LobeHub quota is used up")
     #expect(AgentFailure.text("quotaExceeded") == "Not enough AI points")
     #expect(AgentFailure.text("quotaExceededPro") == "This month's AI points are used up")
-    #expect(AgentFailure.text("storageQuotaExceeded") == "Cloud photo storage is full. Free up space in Settings › Storage.")
+    #expect(AgentFailure.text("storageQuotaExceeded") == "The temporary photo relay is full. Your photo is saved on this device. Please try again later.")
     #expect(AgentFailure.text("TypeError: undefined is not a function") == "Couldn't finish. Please try again.")
     #expect(AgentFailure.text("ledgerUnavailable") == "The target ledger was deleted or marked done")
     #expect(AgentFailure.text("failed") == "Couldn't finish. Please try again.")

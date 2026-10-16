@@ -125,9 +125,6 @@ extension GroupChatViewController {
         var title = ""
         if case let .failed(code) = row.status {
             title = GroupText.failure(code)
-            if code == "STORAGE_FULL" {
-                actions.append(UIAction(title: String(localized: "Manage Storage"), musubi: "internaldrive") { [weak self] _ in self?.openStorage() })
-            }
             if GroupText.retryable(code) {
                 actions.append(UIAction(title: String(localized: "Try Again"), musubi: "arrow.clockwise") { [weak self] _ in self?.retry(row.id) })
             }

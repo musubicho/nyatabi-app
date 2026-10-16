@@ -10,7 +10,6 @@ import Testing
     #expect(free.plan == .free && !free.subscribed && !free.lifetime && free.resetsAt == nil)
     #expect(free.points == BillingStatus.Points(available: 100, allowance: nil, gifted: 100, purchased: 0))
     #expect(free.appAccountToken.uuidString.lowercased().hasPrefix("7a1f3c2e"))
-    #expect(free.storage == BillingStatus.Storage(used: 64_200_000, limit: 100_000_000))
     #expect(try JSONDecoder().decode(BillingStatus.self, from: JSONEncoder().encode(free)) == free)
     let pro = try await client.recordTransaction(sessionToken: session, signedTransaction: "jws.alice")
     #expect(pro.status.plan == .pro && pro.status.subscribed && !pro.sandboxPurchaseSkipped)

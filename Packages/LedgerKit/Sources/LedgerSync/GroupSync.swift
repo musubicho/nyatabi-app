@@ -64,20 +64,29 @@ public actor GroupSync {
     nonisolated let suggestionFeed = GroupLedgerFeed<[GroupSuggestion]>(empty: [])
     nonisolated let typingFeed = GroupLedgerFeed<[String]>(empty: [])
     nonisolated let errorFeed = GroupLedgerEvents<GroupAgentError>()
+    let photoStore: LedgerStore?
+    let photoClient: RelayClient?
+    var photoDownloads: Task<Void, Never>?
+    var photoDownloadAgain = false
+    var photoGeneration = UUID()
 
-    public init(store: GroupStore, client: RelayClient, draftDirectory: URL, userId: String? = nil) {
-        self.init(store: store, deviceId: client.actorId, draftDirectory: draftDirectory, timing: GroupTiming(), userId: userId) { ledgerId, images, directory in
+    public init(store: GroupStore, client: RelayClient, draftDirectory: URL, userId: String? = nil, photoStore: LedgerStore? = nil) {
+        self.init(store: store, deviceId: client.actorId, draftDirectory: draftDirectory, timing: GroupTiming(), userId: userId,
+                  photoStore: photoStore, photoClient: client) { ledgerId, images, directory in
             try await client.uploadGroupImages(ledgerId: ledgerId, images: images, directory: directory)
         }
     }
 
-    init(store: GroupStore, deviceId: EntityID, draftDirectory: URL, timing: GroupTiming, userId: String? = nil, uploader: @escaping GroupUploader) {
+    init(store: GroupStore, deviceId: EntityID, draftDirectory: URL, timing: GroupTiming, userId: String? = nil,
+         photoStore: LedgerStore? = nil, photoClient: RelayClient? = nil, uploader: @escaping GroupUploader) {
         self.store = store
         self.userId = userId
         self.deviceId = deviceId
         self.draftDirectory = draftDirectory
         self.timing = timing
         self.uploader = uploader
+        self.photoStore = photoStore
+        self.photoClient = photoClient
     }
 
     public var me: GroupIdentity { GroupIdentity(deviceId: deviceId, userId: userId) }
@@ -96,6 +105,10 @@ public actor GroupSync {
     }
 
     public func setAccount(userId: String?) {
+        guard self.userId != userId else { return }
+        photoDownloads?.cancel()
+        photoDownloads = nil
+        photoGeneration = UUID()
         self.userId = userId
     }
 
@@ -126,9 +139,13 @@ public actor GroupSync {
         reportPresence()
         unconfirmedReads.forEach(scheduleRead)
         Task { await drain() }
+        queuePhotos([])
     }
 
     func disconnected() {
+        photoDownloads?.cancel()
+        photoDownloads = nil
+        photoGeneration = UUID()
         isOnline = false
         heartbeat?.cancel()
         heartbeat = nil
@@ -173,6 +190,10 @@ public actor GroupSync {
     }
 
     func receive(_ message: SyncInbound) async throws {
+        switch message {
+        case let .group(_, _, messages, _), let .groupReset(_, _, messages, _), let .groupPage(_, messages, _): queuePhotos(messages)
+        default: break
+        }
         let retiring = retiringDrafts(message)
         defer { retire(retiring) }
         switch message {

@@ -3,18 +3,6 @@ import LedgerSync
 import SwiftUI
 import UIKit
 
-enum StorageSettings {
-    static let keepDaysKey = "storage.keepCloudPhotosDays"
-
-    static func autoClean() {
-        let days = UserDefaults.standard.integer(forKey: keepDaysKey)
-        guard days > 0 else { return }
-        let store = AppServices.store
-        let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
-        Task.detached(priority: .background) { try? store.evictCloudPhotoFiles(notOpenedSince: cutoff) }
-    }
-}
-
 enum SystemCache {
     private static var directories: [URL] {
         [FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0], FileManager.default.temporaryDirectory]
@@ -51,23 +39,23 @@ struct StorageSnapshot: Equatable {
 
     static func load() async -> StorageSnapshot {
         let store = AppServices.store
+        let owner = AppServices.photoOwner
         let footprint = await FootprintRecorder.shared.storage()
         return await Task.detached(priority: .userInitiated) {
             StorageSnapshot(usage: (try? store.storageUsage()) ?? StorageUsage(), systemCache: SystemCache.size(),
-                            groupPhotos: SystemCache.size(of: AppServices.groupImages), footprintBytes: footprint.bytes, footprintPoints: footprint.stats.points)
+                            groupPhotos: ((try? store.storedGroupPhotos(owner: owner)) ?? []).reduce(0) { $0 + $1.byteCount },
+                            footprintBytes: footprint.bytes, footprintPoints: footprint.stats.points)
         }.value
     }
 }
 
 private enum CacheKind: CaseIterable, Identifiable {
-    case cloudPhotos, groupPhotos, context, system
+    case context, system
 
     var id: Self { self }
 
     var title: String {
         switch self {
-        case .cloudPhotos: String(localized: "Cloud Chat Photos")
-        case .groupPhotos: String(localized: "Group Chat Photos")
         case .context: String(localized: "AI Context Cache")
         case .system: String(localized: "System Cache")
         }
@@ -75,8 +63,6 @@ private enum CacheKind: CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .cloudPhotos: String(localized: "Kept in Cloud, downloads again when opened")
-        case .groupPhotos: String(localized: "Downloads again when you open the group chat")
         case .context: String(localized: "Rebuilt with your next message")
         case .system: String(localized: "Maps and network requests")
         }
@@ -84,8 +70,6 @@ private enum CacheKind: CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .cloudPhotos: .accentColor
-        case .groupPhotos: .accentColor.opacity(0.8)
         case .context: .accentColor.opacity(0.6)
         case .system: .accentColor.opacity(0.3)
         }
@@ -93,8 +77,6 @@ private enum CacheKind: CaseIterable, Identifiable {
 
     func bytes(_ snapshot: StorageSnapshot) -> Int64 {
         switch self {
-        case .cloudPhotos: snapshot.usage.cloudPhotos
-        case .groupPhotos: snapshot.groupPhotos
         case .context: snapshot.usage.contextCache
         case .system: snapshot.systemCache
         }
@@ -113,8 +95,6 @@ struct StorageView: View {
     @State private var picked = Set(CacheKind.allCases)
     @State private var confirmsClear = false
     @State private var isClearing = false
-    @AppStorage(StorageSettings.keepDaysKey) private var keepDays = 0
-    private let billing = BillingModel.shared
 
     private var usage: StorageUsage { snapshot.usage }
     private var pickedBytes: Int64 { picked.reduce(0) { $0 + $1.bytes(snapshot) } }
@@ -140,13 +120,18 @@ struct StorageView: View {
             } header: {
                 Text("Cache")
             } footer: {
-                Text("Cleared Cloud photos stay in Cloud and download again when you open the chat.")
+                Text("Clearing cache keeps your saved photos and chat records.")
             }
             .listRowBackground(Color.cardBackground)
             Section {
                 Button { onOpenPhotos(.local) } label: {
-                    TileRow(String(localized: "Chat Photos"), subtitle: String(localized: "Sent in Local or LobeHub mode"), symbol: "photo", color: .kin, chevron: true) {
-                        Text(usage.localPhotos.byteText).monospacedDigit()
+                    TileRow(String(localized: "Chat Photos"), subtitle: String(localized: "Saved on this iPhone"), symbol: "photo", color: .kin, chevron: true) {
+                        Text((usage.cloudPhotos + usage.localPhotos).byteText).monospacedDigit()
+                    }
+                }
+                Button { onOpenPhotos(.group) } label: {
+                    TileRow(String(localized: "Group Chat Photos"), subtitle: String(localized: "Saved on this iPhone"), symbol: "photo", color: .kin, chevron: true) {
+                        Text(snapshot.groupPhotos.byteText).monospacedDigit()
                     }
                 }
                 Button { onOpenPhotos(.receipts) } label: {
@@ -166,43 +151,9 @@ struct StorageView: View {
                     Text(usage.database.byteText).monospacedDigit()
                 }
             } header: {
-                Text("Only on This iPhone")
+                Text("Saved on This iPhone")
             } footer: {
-                Text("These have no other copy. Deleting them can't be undone.")
-            }
-            .listRowBackground(Color.cardBackground)
-            if let cloud = billing.status?.storage {
-                Section {
-                    Button { onOpenPhotos(.group) } label: {
-                        VStack(alignment: .leading, spacing: Spacing.s) {
-                            TileRow(String(localized: "Cloud Photos"), symbol: "icloud", color: .accentColor, chevron: true) {
-                                Text("\(cloud.used.byteText) of \(cloud.limit.byteText)").monospacedDigit()
-                            }
-                            ProgressView(value: min(1, Double(cloud.used) / Double(max(cloud.limit, 1))))
-                                .tint(cloud.used >= cloud.limit ? .red : .accentColor)
-                        }
-                    }
-                } header: {
-                    Text("Cloud")
-                } footer: {
-                    Text("Your plan includes \(cloud.limit.byteText) for photos you send to group chats. When it's full, new photos can't be sent until you delete some here.")
-                }
-                .listRowBackground(Color.cardBackground)
-            }
-            Section {
-                TileRow(String(localized: "Keep Cloud Photos"), symbol: "clock", color: .secondary) {
-                    Picker("Keep Cloud Photos", selection: $keepDays) {
-                        Text("Forever").tag(0)
-                        Text("1 Month").tag(30)
-                        Text("1 Week").tag(7)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                }
-            } header: {
-                Text("Auto-Clean")
-            } footer: {
-                Text("Cloud photos you haven't opened in that time are removed from this iPhone and download again when needed. Photos only on this iPhone are never removed automatically.")
+                Text("Cloud copies of chat photos expire 30 days after upload. Keep a backup of photos you need. Deleting a saved photo here affects only this iPhone.")
             }
             .listRowBackground(Color.cardBackground)
         }
@@ -210,15 +161,14 @@ struct StorageView: View {
         .confirmationDialog("Clear \(pickedBytes.byteText) of cache?", isPresented: $confirmsClear, titleVisibility: .visible) {
             Button("Clear Cache", role: .destructive) { Task { await clear() } }
         } message: {
-            Text("Cloud photos download again when you open the chat, which needs a connection. Photos and receipts only on this iPhone aren't affected.")
+            Text("Saved photos, receipts and chat records are kept on this iPhone.")
         }
-        .onChange(of: keepDays) { StorageSettings.autoClean() }
         .onAppear { Task { await reload() } }
     }
 
     private var ring: some View {
         let segments: [(Int64, Color)] = [
-            (usage.cloudPhotos, CacheKind.cloudPhotos.color), (snapshot.groupPhotos, CacheKind.groupPhotos.color), (usage.contextCache, CacheKind.context.color), (snapshot.systemCache, CacheKind.system.color),
+            (usage.cloudPhotos, .accentColor), (snapshot.groupPhotos, .accentColor.opacity(0.8)), (usage.contextCache, CacheKind.context.color), (snapshot.systemCache, CacheKind.system.color),
             (usage.localPhotos, .kin), (usage.receiptOriginals, .kin.opacity(0.55)), (snapshot.footprintBytes, .kin.opacity(0.75)), (usage.database, .secondary),
         ]
         let total = max(Double(snapshot.total), 1)
@@ -269,16 +219,13 @@ struct StorageView: View {
 
     private func reload() async {
         snapshot = await StorageSnapshot.load()
-        await billing.refresh()
     }
 
     private func clear() async {
         isClearing = true
         let kinds = picked
         let store = AppServices.store
-        if kinds.contains(.groupPhotos) { GroupImageCache.shared.clear() }
         await Task.detached(priority: .userInitiated) {
-            if kinds.contains(.cloudPhotos) { try? store.clearCloudPhotoFiles() }
             if kinds.contains(.context) { try? store.clearContextCache() }
             if kinds.contains(.system) { SystemCache.clear() }
         }.value

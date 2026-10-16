@@ -9,7 +9,7 @@ private func onDiskStore() throws -> (LedgerStore, URL) {
     return (try LedgerStore.onDisk(at: directory.appendingPathComponent("ledger.sqlite"), actorId: EntityID()), directory)
 }
 
-@Test func usageSplitsCloudLocalReceiptsAndContextAndClearingCloudPhotosKeepsTheirRows() throws {
+@Test func usageIncludesCloudAndLocalPhotosAsSavedData() throws {
     let (store, directory) = try onDiskStore()
     defer { try? FileManager.default.removeItem(at: directory) }
     let (ledger, _) = try store.createLedger(name: "Trip", currency: "JPY", myName: "me")
@@ -25,9 +25,9 @@ private func onDiskStore() throws -> (LedgerStore, URL) {
     #expect(usage.database > 0)
     #expect(try store.photoGroups(source: .local).flatMap(\.photos).map(\.byteCount) == [10])
 
-    try store.clearCloudPhotoFiles()
-    #expect(try store.storageUsage().cloudPhotos == 0)
-    #expect(try store.messagePhotos(messageId: sent.id).map(\.data) == [nil])
+    try store.clearContextCache()
+    #expect(try store.storageUsage().cloudPhotos == 20)
+    #expect(try store.messagePhotos(messageId: sent.id).map(\.data) == [Data(count: 20)])
     #expect(try store.storageUsage().localPhotos == 10)
 }
 
@@ -53,7 +53,7 @@ private func onDiskStore() throws -> (LedgerStore, URL) {
     #expect(left == [busy])
 }
 
-@Test func autoCleanEvictsOnlyCloudPhotosNotOpenedSinceTheCutoff() throws {
+@Test func cacheCleanupPreservesOldCloudAndLocalPhotos() throws {
     let store = try LedgerStore.inMemory()
     let cloud = try store.openCloudConversation(scope: .home)
     let old = try store.appendCloudUserMessage(conversationId: cloud.id, text: "", images: [AgentImage(mimeType: "image/jpeg", data: Data([1]))])
@@ -67,8 +67,8 @@ private func onDiskStore() throws -> (LedgerStore, URL) {
         try FileManager.default.setAttributes([.modificationDate: longAgo], ofItemAtPath: store.attachmentDirectory.appendingPathComponent(id.description).path)
     }
 
-    try store.evictCloudPhotoFiles(notOpenedSince: Date().addingTimeInterval(-30 * 86_400))
-    #expect(try store.messagePhotos(messageId: old.id).map(\.data) == [nil])
+    try store.clearContextCache()
+    #expect(try store.messagePhotos(messageId: old.id).map(\.data) == [Data([1])])
     #expect(try store.messagePhotos(messageId: fresh.id).map(\.data) == [Data([2])])
     #expect(try store.messagePhotos(messageId: local.run.userMessageId).map(\.data) == [Data([3])])
 }
@@ -91,8 +91,7 @@ private func onDiskStore() throws -> (LedgerStore, URL) {
     let failed = try store.appendCloudUserMessage(conversationId: cloud.id, text: "", images: [AgentImage(mimeType: "image/jpeg", data: Data(count: 7))])
     let usage = try store.storageUsage()
     #expect(usage.cloudPhotos == 0 && usage.localPhotos == 7)
-    try store.clearCloudPhotoFiles()
-    try store.evictCloudPhotoFiles(notOpenedSince: Date().addingTimeInterval(86_400))
+    try store.clearContextCache()
     #expect(try store.messagePhotos(messageId: failed.id).map(\.data) == [Data(count: 7)])
     #expect(try store.photoGroups(source: .cloud).isEmpty)
 }

@@ -141,10 +141,11 @@ final class AccountModel {
         try? BillingModel.shared.signedOut()
         try? AppServices.store.resetChatSync()
         try? await AppServices.group.wipe()
+        GroupImageCache.shared.clear()
         await AppServices.group.setAccount(userId: nil)
         CompanionLocations.shared.forgetAccount()
         GroupAgentSync.shared.reset()
-        for folder in [AppServices.groupDrafts, AppServices.groupImages] { try? FileManager.default.removeItem(at: folder) }
+        try? FileManager.default.removeItem(at: AppServices.groupDrafts)
         if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
@@ -226,6 +227,7 @@ final class AccountModel {
         try Task.checkCancellation()
         guard !AppServices.isRestoring else { throw CancellationError() }
         Keychain.write(account.userId, account: userIdKey)
+        try AppServices.store.adoptUnboundGroupPhotos(accountId: account.userId)
         await AppServices.group.setAccount(userId: account.userId)
         await MainActor.run {
             shared.cloudSync = account.cloudSync

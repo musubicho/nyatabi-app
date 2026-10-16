@@ -32,12 +32,12 @@ public struct ReceiptOriginal: Sendable, Identifiable, Hashable {
 }
 
 extension LedgerStore {
-    // A Cloud photo has another copy only once the server accepted its turn; a failed send is still local-only.
+    // Chat origin only affects accounting. Both kinds are durable local photos; relay availability is temporary.
     private static let photoSourceSQL = "CASE WHEN c.source = 'cloud' AND m.agentRunId IS NOT NULL THEN 'cloud' ELSE 'local' END"
 
     public func storageUsage() throws -> StorageUsage {
         var usage = StorageUsage()
-        for (photo, source) in try photos() where hasFile(photo.id) {
+        for (photo, source) in try photos() where photo.byteCount > 0 {
             if source == .cloud { usage.cloudPhotos += photo.byteCount } else { usage.localPhotos += photo.byteCount }
         }
         usage.receiptOriginals = try receiptOriginals().reduce(0) { $0 + $1.byteCount }
@@ -49,19 +49,20 @@ extension LedgerStore {
         return usage
     }
 
-    public func photoGroups(source: ConversationSource) throws -> [PhotoGroup] {
+    public func photoGroups(source: ConversationSource? = nil) throws -> [PhotoGroup] {
         let rows = try writer.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT i.id, i.byteCount, i.createdAt, c.id AS conversationId, l.name AS ledgerName
                 FROM messageImage i JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId
                 LEFT JOIN ledger l ON l.id = c.ledgerId
-                WHERE i.removedAt IS NULL AND \(Self.photoSourceSQL) = ? ORDER BY i.createdAt DESC
-                """, arguments: [source.rawValue])
+                WHERE i.removedAt IS NULL AND (? IS NULL OR \(Self.photoSourceSQL) = ?) ORDER BY i.createdAt DESC
+                """, arguments: [source?.rawValue, source?.rawValue])
         }
         var groups: [EntityID: (name: String?, photos: [StoredPhoto])] = [:]
         for row in rows {
-            let photo = StoredPhoto(id: row["id"], byteCount: row["byteCount"], createdAt: row["createdAt"])
-            guard source == .cloud || hasFile(photo.id) else { continue }
+            let id: EntityID = row["id"]
+            let photo = StoredPhoto(id: id, byteCount: photoBytes(id), createdAt: row["createdAt"])
+            guard photo.byteCount > 0 else { continue }
             groups[row["conversationId"] as EntityID, default: (row["ledgerName"] as String?, [])].photos.append(photo)
         }
         return groups.map { PhotoGroup(id: $0.key, ledgerName: $0.value.name, photos: $0.value.photos) }.sorted { $0.byteCount > $1.byteCount }
@@ -83,22 +84,6 @@ extension LedgerStore {
                 GROUP BY o.receiptId ORDER BY o.createdAt DESC
                 """)
         }.map { ReceiptOriginal(id: $0["id"], ledgerName: $0["name"], byteCount: $0["byteCount"], createdAt: $0["createdAt"]) }
-    }
-
-    public func clearCloudPhotoFiles() throws {
-        return try withFiles {
-            for (photo, source) in try photos() where source == .cloud { try removeFile(photo.id) }
-        }
-    }
-
-    public func evictCloudPhotoFiles(notOpenedSince cutoff: Date) throws {
-        return try withFiles {
-            for (photo, source) in try photos() where source == .cloud {
-                let url = MessageImageFile.url(attachmentDirectory, photo.id.description)
-                guard let opened = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, opened < cutoff else { continue }
-                try removeFile(photo.id)
-            }
-        }
     }
 
     public func clearContextCache() throws {
@@ -126,18 +111,14 @@ extension LedgerStore {
                 SELECT i.id, i.byteCount, i.createdAt, \(Self.photoSourceSQL) AS source FROM messageImage i
                 JOIN message m ON m.id = i.messageId JOIN conversation c ON c.id = m.conversationId WHERE i.removedAt IS NULL
                 """)
-        }.map { (StoredPhoto(id: $0["id"], byteCount: $0["byteCount"], createdAt: $0["createdAt"]), ConversationSource(rawValue: $0["source"]) ?? .local) }
+        }.map {
+            let id: EntityID = $0["id"]
+            return (StoredPhoto(id: id, byteCount: photoBytes(id), createdAt: $0["createdAt"]), ConversationSource(rawValue: $0["source"]) ?? .local)
+        }
     }
 
-    private func hasFile(_ id: EntityID) -> Bool {
-        FileManager.default.fileExists(atPath: MessageImageFile.url(attachmentDirectory, id.description).path)
-    }
-
-    private func removeFile(_ id: EntityID) throws {
-        let url = MessageImageFile.url(attachmentDirectory, id.description)
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        try FileManager.default.removeItem(at: url)
-        try markFilesChanged()
+    private func photoBytes(_ id: EntityID) -> Int64 {
+        Self.fileSize(MessageImageFile.url(attachmentDirectory, id.description)) + Self.fileSize(MessageImageFile.thumbnailURL(attachmentDirectory, id.description))
     }
 
     static func fileSize(_ url: URL) -> Int64 {

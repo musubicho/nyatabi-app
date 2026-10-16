@@ -12,7 +12,7 @@ public enum BackupError: LocalizedError, CustomNSError, Sendable {
         case receiptImage, receiptOriginal, receiptThumbnail, blobName, legacyReceipt
         case attachmentMismatch, attachmentMissing
         case destinationExists, notRegularFile, packageExists, packageUnreadable, packagePath, journalMode
-        case notPending, coordination
+        case notPending, coordination, groupPhoto
     }
 
     case invalid(Reason), unsupported, missingFile(String), insufficientSpace, storeClosed, otherAccount
@@ -121,6 +121,12 @@ public enum BackupArchive {
             let files = Dictionary(uniqueKeysWithValues: value.files.map { ($0.path, $0) })
             try verifyReceiptFiles(db, value, files)
             try verifyAttachmentFiles(db, value, files)
+            if value.migrations.contains("group-photos-local-v1") {
+                for row in try Row.fetchAll(db, sql: "SELECT sha256 AS hash, imageBytes AS bytes FROM groupPhoto WHERE removedAt IS NULL AND imageBytes > 0 UNION ALL SELECT thumbnailSha256, thumbnailBytes FROM groupPhoto WHERE removedAt IS NULL AND thumbnailBytes > 0") {
+                    let hash: String = row["hash"]
+                    guard let file = files["Blobs/\(hash)"], file.sha256 == hash, file.size == row["bytes"] as Int64 else { throw BackupError.invalid(.groupPhoto) }
+                }
+            }
         }
         return value
     }
@@ -191,6 +197,9 @@ public enum BackupArchive {
                                         blobDirectory: destination.appendingPathComponent("Blobs")).migrate(queue)
                 try queue.write { db in
                     try sanitize(db)
+                    if value.accountId == nil, value.migrations.contains("group-photos-local-v1") {
+                        try db.execute(sql: "UPDATE groupPhoto SET owner = ? WHERE owner = ?", arguments: ["device:\(actorId)", "device:\(value.actorId)"])
+                    }
                     try db.execute(sql: "UPDATE syncLedger SET cursor = 0, generation = NULL")
                     try LedgerStore.requeueLatest(db, ledgerIds: nil)
                     try db.execute(sql: "INSERT OR IGNORE INTO billingActor (actorId) VALUES (?)", arguments: [actorId.description])
@@ -336,6 +345,7 @@ extension LedgerStore {
         var copier = BackupCopier(package: package)
         let snapshot = try target.write { db in
             let revision = try Int64.fetchOne(db, sql: "SELECT revision FROM backupRevision WHERE id = 1") ?? 0
+            try db.execute(sql: "DELETE FROM groupPhoto WHERE owner <> ?", arguments: [origin.accountId ?? "device:\(actorId.description)"])
             try copyAttachments(db, &copier)
             try copyBlobs(db, &copier)
             try BackupArchive.sanitize(db)
@@ -380,7 +390,7 @@ extension LedgerStore {
     }
 
     private func copyBlobs(_ db: Database, _ copier: inout BackupCopier) throws {
-        for row in try Row.fetchAll(db, sql: "SELECT imageHash AS hash, 0 AS optional FROM receiptPage UNION SELECT originalHash, 1 FROM receiptPage WHERE originalHash IS NOT NULL UNION SELECT thumbnailHash, 1 FROM receiptPage WHERE thumbnailHash IS NOT NULL ORDER BY optional") {
+        for row in try Row.fetchAll(db, sql: "SELECT imageHash AS hash, 0 AS optional FROM receiptPage UNION SELECT originalHash, 1 FROM receiptPage WHERE originalHash IS NOT NULL UNION SELECT thumbnailHash, 1 FROM receiptPage WHERE thumbnailHash IS NOT NULL UNION SELECT sha256, 0 FROM groupPhoto WHERE removedAt IS NULL AND imageBytes > 0 UNION SELECT thumbnailSha256, 0 FROM groupPhoto WHERE removedAt IS NULL AND thumbnailBytes > 0 ORDER BY optional") {
             let hash: String = row["hash"], path = "Blobs/\(hash)"
             guard !FileManager.default.fileExists(atPath: copier.package.appendingPathComponent(path).path) else { continue }
             try copier.copy(blobDirectory.appendingPathComponent(hash), path: path, optional: row["optional"])

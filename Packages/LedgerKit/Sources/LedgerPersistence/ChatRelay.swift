@@ -140,7 +140,13 @@ extension LedgerStore {
                                                    arguments: [conversationId.description, try AgentJSON.encode(sources)]),
             "messageImage": images,
         ]
-        let payload = try JSONSerialization.data(withJSONObject: ["rows": rows.mapValues { $0.map(ChatRelayRows.encode) }], options: [.sortedKeys])
+        var encoded = rows.mapValues { $0.map(ChatRelayRows.encode) }
+        encoded["messageImage"] = images.map { row in
+            var image = ChatRelayRows.encode(row)
+            image["removedAt"] = NSNull()
+            return image
+        }
+        let payload = try JSONSerialization.data(withJSONObject: ["rows": encoded], options: [.sortedKeys])
         let uploadable = images.filter { ($0["removedAt"] as Date?) == nil }.flatMap { row -> [ChatImage] in
             let id: EntityID = row["id"]
             var files: [ChatImage] = []
@@ -202,9 +208,10 @@ extension LedgerStore {
         let directory = attachmentDirectory
         let payloads = try writer.read { try String.fetchAll($0, sql: "SELECT payload FROM chatInbox ORDER BY seq") }
         var images: [ChatImage] = []
+        let deleted = Set(try writer.read { try EntityID.fetchAll($0, sql: "SELECT imageId FROM localPhotoDeletion") })
         for payload in payloads {
             for row in Self.chatRows(payload)["messageImage"] ?? [] where !(row["removedAt"] is String) {
-                guard let id = (row["id"] as? String).flatMap({ EntityID($0) }), !Self.isShown(row, id, directory) else { continue }
+                guard let id = (row["id"] as? String).flatMap({ EntityID($0) }), !deleted.contains(id), !Self.isShown(row, id, directory) else { continue }
                 if let thumbnail = row["thumbnailSha256"] as? String, !fallback.contains(id) {
                     images.append(ChatImage(id: id, sha256: thumbnail, mimeType: "image/jpeg", thumbnail: true))
                 } else if let sha256 = row["sha256"] as? String, let mimeType = row["mimeType"] as? String {
@@ -217,17 +224,36 @@ extension LedgerStore {
 
     public func saveChatImage(_ image: ChatImage, data: Data) throws -> Bool {
         guard MessageImageFile.sha256(data) == image.sha256 else { return false }
-        if image.thumbnail {
-            try FileManager.default.createDirectory(at: attachmentDirectory, withIntermediateDirectories: true)
-            try data.write(to: MessageImageFile.thumbnailURL(attachmentDirectory, image.id.description), options: .atomic)
-        } else {
-            try MessageImageFile.write(attachmentDirectory, id: image.id.description, data: data)
+        return try withFiles {
+            guard try writer.read({ try Bool.fetchOne($0, sql: "SELECT EXISTS(SELECT 1 FROM localPhotoDeletion WHERE imageId = ?)", arguments: [image.id]) }) != true else { return false }
+            if image.thumbnail {
+                try FileManager.default.createDirectory(at: attachmentDirectory, withIntermediateDirectories: true)
+                try data.write(to: MessageImageFile.thumbnailURL(attachmentDirectory, image.id.description), options: .atomic)
+            } else {
+                try MessageImageFile.write(attachmentDirectory, id: image.id.description, data: data)
+            }
+            try markFilesChanged()
+            return true
         }
-        return true
     }
 
-    // A photo from another device shows from its thumbnail; the original downloads only when someone opens it,
-    // or here when the thumbnail never reached the relay.
+    public func chatOriginalDownloads() throws -> [ChatImage] {
+        let rows = try writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT id, sha256, mimeType FROM messageImage WHERE removedAt IS NULL").map(ChatRelayRows.encode)
+                + String.fetchAll(db, sql: "SELECT payload FROM chatInbox").flatMap { Self.chatRows($0)["messageImage"] ?? [] }
+        }
+        var images: [EntityID: ChatImage] = [:]
+        let deleted = Set(try writer.read { try EntityID.fetchAll($0, sql: "SELECT imageId FROM localPhotoDeletion") })
+        for row in rows where !(row["removedAt"] is String) {
+            guard let id = (row["id"] as? String).flatMap(EntityID.init), let sha256 = row["sha256"] as? String,
+                  let mimeType = row["mimeType"] as? String, !deleted.contains(id),
+                  !FileManager.default.fileExists(atPath: MessageImageFile.url(attachmentDirectory, id.description).path) else { continue }
+            images[id] = ChatImage(id: id, sha256: sha256, mimeType: mimeType)
+        }
+        return images.values.sorted { $0.id < $1.id }
+    }
+
+    // Thumbnails allow the message to be displayed even when its original is no longer in the relay.
     static func isShown(_ row: [String: Any], _ id: EntityID, _ directory: URL) -> Bool {
         let manager = FileManager.default
         return manager.fileExists(atPath: MessageImageFile.url(directory, id.description).path)
@@ -290,6 +316,15 @@ extension LedgerStore {
         return nil
     }
 
+    private static func preservePhotoDeletions(_ db: Database, images: inout [[String: Any]], now: Date) throws {
+        let ids = images.compactMap { $0["id"] as? String }
+        let removed = Set(try String.fetchAll(db, sql: "SELECT CAST(imageId AS TEXT) FROM localPhotoDeletion WHERE imageId IN (SELECT value FROM json_each(?))",
+                                             arguments: [try AgentJSON.encode(ids)]))
+        for index in images.indices where removed.contains(images[index]["id"] as? String ?? "") {
+            if case let .string(stamp) = now.databaseValue.storage { images[index]["removedAt"] = stamp }
+        }
+    }
+
     private static func apply(_ db: Database, _ event: Row, directory: URL, unavailable: Set<EntityID>, now: Date) throws -> ChatApply {
         let key: String = event["conversation"], turnId: EntityID = event["turnId"], receivedAt: Date = event["receivedAt"]
         let rows = chatRows(event["payload"])
@@ -318,6 +353,7 @@ extension LedgerStore {
         }
 
         let expired = now.timeIntervalSince(receivedAt) > ChatRelayRows.referenceWait
+        try preservePhotoDeletions(db, images: &images, now: now)
         if let pending = try dropMissingReferences(db, &messages, expired: expired) { return pending }
         if let pending = markUnavailableImages(&images, directory: directory, unavailable: unavailable, now: now) { return pending }
 

@@ -50,10 +50,6 @@ public struct BillingTransactionResult: Sendable, Equatable, Decodable {
 
 public struct BillingStatus: Sendable, Equatable, Codable {
     public enum Plan: String, Sendable, Codable { case free, pro }
-    public struct Storage: Sendable, Equatable, Codable {
-        public var used: Int64
-        public var limit: Int64
-    }
     public struct Allowance: Sendable, Equatable, Codable {
         public var limit: Int
         public var used: Int
@@ -103,11 +99,10 @@ public struct BillingStatus: Sendable, Equatable, Codable {
     public var resetsAt: Date?
     public var points: Points
     public var appAccountToken: UUID
-    public var storage: Storage?
 
     public var hasPro: Bool { lifetime || (proExpiresAt ?? .distantPast) > Date() }
 
-    private enum CodingKeys: String, CodingKey { case plan, subscribed, lifetime, proExpiresAt, resetsAt, points, appAccountToken, storage }
+    private enum CodingKeys: String, CodingKey { case plan, subscribed, lifetime, proExpiresAt, resetsAt, points, appAccountToken }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -118,7 +113,6 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         resetsAt = try container.decodeIfPresent(Int64.self, forKey: .resetsAt)?.epochDate
         points = try container.decode(Points.self, forKey: .points)
         appAccountToken = try container.decode(UUID.self, forKey: .appAccountToken)
-        storage = try container.decodeIfPresent(Storage.self, forKey: .storage)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -130,7 +124,6 @@ public struct BillingStatus: Sendable, Equatable, Codable {
         try c.encodeIfPresent(resetsAt?.epochMilliseconds, forKey: .resetsAt)
         try c.encode(points, forKey: .points)
         try c.encode(appAccountToken, forKey: .appAccountToken)
-        try c.encodeIfPresent(storage, forKey: .storage)
     }
 }
 

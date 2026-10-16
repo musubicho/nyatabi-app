@@ -23,7 +23,7 @@ enum GroupMedia {
             let header = header(name: people.name(of: message), participantId: message.senderParticipantId, at: message.createdAt, trip: trip, people: people)
             return message.images.enumerated().compactMap { offset, image -> Entry? in
                 guard !image.isDeleted else { return nil }
-                let source = MediaImageSource(thumbnail: GroupImageCache.shared.memoryCached(sha256: image.thumb), thumbhash: image.thumbhash,
+                let source = MediaImageSource(thumbnail: GroupImageCache.shared.memoryCached(ledgerId: message.ledgerId, sha256: image.thumb), thumbhash: image.thumbhash,
                                               size: CGSize(width: image.width, height: image.height)) { _ in
                     await GroupImageCache.shared.image(ledgerId: message.ledgerId, sha256: image.sha256)
                 }
