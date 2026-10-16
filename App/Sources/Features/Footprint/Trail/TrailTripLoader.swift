@@ -77,5 +77,5 @@ struct TrailProLive<Content: View>: View {
 }
 
 enum TrailAction {
-    case replay, days, export
+    case replay, days, export, share
 }

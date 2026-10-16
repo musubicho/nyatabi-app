@@ -1631,6 +1631,22 @@
         }
       }
     },
+    "%lld cities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 都市"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 座城市"
+          }
+        }
+      }
+    },
     "%lld cloud photos are not included in this backup.": {
       "localizations": {
         "ja": {
@@ -2071,6 +2087,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld 张"
+          }
+        }
+      }
+    },
+    "%lld of %lld visited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld of %2$lld visited"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld に訪問"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去过 %lld / %lld"
           }
         }
       }
@@ -2991,6 +3029,22 @@
         }
       }
     },
+    "A point is kept only after you move a long way. Pro adds Fine, which draws the streets you walk.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きく移動したときだけ記録します。Pro なら「詳細」で歩いた道まで残せます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动较远才记一个点。Pro 可以选「精细」，记下走过的街道。"
+          }
+        }
+      }
+    },
     "A shared receipt couldn't be added. It is kept safely for the next attempt.": {
       "localizations": {
         "ja": {
@@ -3003,6 +3057,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一张分享的小票暂时无法入账，已保留，将在下次打开时重试。"
+          }
+        }
+      }
+    },
+    "A week or more": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 週間以上"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待了一周以上"
           }
         }
       }
@@ -8138,6 +8208,22 @@
         }
       }
     },
+    "Coastline": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海岸線"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海岸线"
+          }
+        }
+      }
+    },
     "Code or name": {
       "localizations": {
         "ja": {
@@ -8646,6 +8732,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在继续"
+          }
+        }
+      }
+    },
+    "Contours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等高線"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等高线"
+          }
+        }
+      }
+    },
+    "Contours need a connection. Showing the coastline for now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等高線にはネット接続が必要です。いまは海岸線を表示しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等高线需要联网，先显示海岸线。"
+          }
+        }
+      }
+    },
+    "Contours, dots and regions, and cards without the “Made with %@” line.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等高線・ドット・制覇マップに加え、「%@で記録」の表記なしのカードも作れます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等高线、点阵和制霸地图，以及不带「用%@记录」的卡片。"
           }
         }
       }
@@ -11458,6 +11592,22 @@
         }
       }
     },
+    "Dots": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドット"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点阵"
+          }
+        }
+      }
+    },
     "Download and Check Backup": {
       "localizations": {
         "ja": {
@@ -12223,6 +12373,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "日常记账"
+          }
+        }
+      }
+    },
+    "Everyday footprint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常の足あと"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常足迹"
+          }
+        }
+      }
+    },
+    "Everyday places, Fine routes and Apple Watch recording; more replay styles and GPX export": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常の場所、詳細なルート、Apple Watch での記録。再生スタイルの追加と GPX 書き出しも"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常去过的地方、精细路线和 Apple Watch 录制；更多回放样式，还能导出 GPX"
           }
         }
       }
@@ -13427,22 +13609,6 @@
         }
       }
     },
-    "Footprint comes with Pro": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "足あとはProの機能です"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "足迹是 Pro 功能"
-          }
-        }
-      }
-    },
     "Footprint is off": {
       "localizations": {
         "ja": {
@@ -13459,18 +13625,34 @@
         }
       }
     },
-    "Footprint records your trips and everyday places with Pro.": {
+    "Footprint recorded in this period will show up here.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pro にすると、足あとが旅行と日常に訪れた場所を記録します。"
+            "value": "この期間に記録した足あとがここに表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开通 Pro 后，足迹会记录你的旅行和日常去过的地方。"
+            "value": "这段时间记录的足迹会显示在这里。"
+          }
+        }
+      }
+    },
+    "Footprint · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あと · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹 · %@"
           }
         }
       }
@@ -14525,6 +14707,22 @@
         }
       }
     },
+    "Hide home and private places": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自宅とプライベートな場所を隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏家和私密地点"
+          }
+        }
+      }
+    },
     "Hide privacy zones": {
       "localizations": {
         "ja": {
@@ -15099,6 +15297,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "附带"
+          }
+        }
+      }
+    },
+    "Include everyday": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常も含める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含日常"
           }
         }
       }
@@ -16436,22 +16650,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "最近"
-          }
-        }
-      }
-    },
-    "Learn More": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "詳しく見る"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "了解更多"
           }
         }
       }
@@ -17869,6 +18067,22 @@
         }
       }
     },
+    "Made with %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用%@记录"
+          }
+        }
+      }
+    },
     "Make Companion": {
       "localizations": {
         "ja": {
@@ -18643,6 +18857,22 @@
         }
       }
     },
+    "More share card maps come with Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェアカードの地図は Pro でもっと選べます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 解锁更多分享卡底图"
+          }
+        }
+      }
+    },
     "More than one “%@” here": {
       "localizations": {
         "ja": {
@@ -19099,6 +19329,22 @@
         }
       }
     },
+    "My %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私の%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的%@"
+          }
+        }
+      }
+    },
     "My km": {
       "localizations": {
         "ja": {
@@ -19127,6 +19373,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "我的名字"
+          }
+        }
+      }
+    },
+    "N": {
+      "comment": "Compass north",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北"
           }
         }
       }
@@ -19876,6 +20139,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有消费"
+          }
+        }
+      }
+    },
+    "No footprint here yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ足あとがありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里还没有足迹"
           }
         }
       }
@@ -23725,6 +24004,22 @@
         }
       }
     },
+    "Post 4:5": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投稿 4:5"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帖子 4:5"
+          }
+        }
+      }
+    },
     "Precise location": {
       "localizations": {
         "ja": {
@@ -25088,22 +25383,6 @@
         }
       }
     },
-    "Record the cities and routes of this trip": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この旅の都市とルートを記録"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录这趟旅行去过的城市和路线"
-          }
-        }
-      }
-    },
     "Record this repayment": {
       "localizations": {
         "ja": {
@@ -25566,6 +25845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "刷新交通估时"
+          }
+        }
+      }
+    },
+    "Regions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "制覇"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "制霸"
           }
         }
       }
@@ -26751,22 +27046,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "路线暂不可用"
-          }
-        }
-      }
-    },
-    "Routes, cities and spending on one map; replay it or export GPX": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ルート・都市・支出をひとつの地図に。再生も GPX 書き出しも"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "路线、城市和花销在同一张地图上，可以回放，也能导出 GPX"
           }
         }
       }
@@ -28013,6 +28292,38 @@
         }
       }
     },
+    "Share Footprint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとを共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享足迹"
+          }
+        }
+      }
+    },
+    "Share Footprint Card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとカードを共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享足迹卡片"
+          }
+        }
+      }
+    },
     "Share Itinerary": {
       "localizations": {
         "ja": {
@@ -28635,6 +28946,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示还没走到的路线"
+          }
+        }
+      }
+    },
+    "Show “Made with %@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@で記録」を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示「用%@记录」"
           }
         }
       }
@@ -30306,6 +30633,22 @@
         }
       }
     },
+    "Story 9:16": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストーリー 9:16"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快拍 9:16"
+          }
+        }
+      }
+    },
     "Streaming": {
       "localizations": {
         "ja": {
@@ -31171,6 +31514,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用条款"
+          }
+        }
+      }
+    },
+    "Terrain © Mapzen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地形 © Mapzen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地形 © Mapzen"
           }
         }
       }
@@ -33087,6 +33446,22 @@
         }
       }
     },
+    "Trim the ends of each route": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各ルートの始点と終点を省く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去掉每段路线的首尾"
+          }
+        }
+      }
+    },
     "Trip": {
       "localizations": {
         "ja": {
@@ -33215,22 +33590,6 @@
         }
       }
     },
-    "Trip footprint": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "旅の足あと"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "旅途足迹"
-          }
-        }
-      }
-    },
     "Trip total": {
       "localizations": {
         "ja": {
@@ -33259,6 +33618,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行"
+          }
+        }
+      }
+    },
+    "Trips record for free. Pro adds everyday places and Fine mode.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中は無料で記録します。Pro なら日常の場所と詳細モードも使えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行期间免费记录。Pro 还会记录日常去过的地方，并开放精细模式。"
           }
         }
       }
@@ -34683,6 +35058,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 段到访记录 · %lld 天有记录"
+          }
+        }
+      }
+    },
+    "Visited": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪問済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去过"
           }
         }
       }

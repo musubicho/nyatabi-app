@@ -181,6 +181,15 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         try store.append(points)
         revision += 1
     }
+
+    func debugSeed(_ points: [TrackPoint]) throws {
+        guard let first = points.first, let last = points.last,
+              try !store.hasPoints(in: [DateInterval(start: first.at, end: last.at)]) else { return }
+        try store.append(points)
+        try store.invalidateRecognition()
+        noteImported()
+        FootprintRecognition.shared.start(store: store)
+    }
     #endif
 
     func noteImported() {

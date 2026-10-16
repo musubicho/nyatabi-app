@@ -138,6 +138,10 @@ struct MusubiIcon: View {
         "checkmark.circle": "musubi-done",
         "doc.questionmark": "musubi-failed",
         "plus": "musubi-plus",
+        "water.waves": "musubi-coastline",
+        "mountain.2": "musubi-contours",
+        "circle.grid.3x3": "musubi-dots",
+        "square.split.2x2": "musubi-regions",
     ]
 
     nonisolated static func assetName(for symbol: String) -> String? { assetNames[symbol] }

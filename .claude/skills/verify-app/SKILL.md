@@ -43,6 +43,7 @@ xcrun simctl io $UDID screenshot "$S/activity.png" 2>/dev/null   # then Read the
 ```bash
 xcrun simctl launch $UDID dev.innei.musubicho -debug-open                    # land on the Debug page
 xcrun simctl launch $UDID dev.innei.musubicho -debug-open gallery-proposal   # jump straight to one row
+xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-trail-lab:share-card=all+seed+everyday+dots+post"   # share card: kyoto|all|year + seed, everyday, post, coastline|contours|dots|regions
 sim-use tap --device $UDID --id debug-open; sim-use tap --device $UDID --label Debug   # avatar menu on the ledger list
 ```
 

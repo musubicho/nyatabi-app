@@ -36,6 +36,10 @@ final class FootprintInsightsViewController: UIViewController {
         view.backgroundColor = .pageBackground
         setUpCollectionView()
         setUpRangeBar()
+        let share = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), primaryAction: UIAction { [weak self] _ in self?.shareCard() })
+        share.accessibilityLabel = String(localized: "Share Footprint")
+        share.accessibilityIdentifier = "insights-share"
+        navigationItem.rightBarButtonItem = share
         Task { [weak self, recorder] in
             let storage = await recorder.storage()
             guard let self, let first = storage.stats.first else { return }
@@ -131,6 +135,11 @@ final class FootprintInsightsViewController: UIViewController {
             self.cities = cities
             reload()
         }
+    }
+
+    private func shareCard() {
+        let title = String(localized: "Footprint · \(rangeTitles[range])")
+        FootprintShareViewController.present(.range(interval(for: range), title: title), from: self)
     }
 
     private func interval(for range: Int) -> DateInterval {

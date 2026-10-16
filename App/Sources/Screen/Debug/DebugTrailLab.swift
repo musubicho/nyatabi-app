@@ -132,6 +132,7 @@ struct DebugTrailHub: View {
             }
             Section {
                 row("trail-lab", "Line & Motion Lab", "scribble.variable", "Compare line styles and animations")
+                row("trail-share-card", "Share Card", "square.and.arrow.up.on.square", "Base map prototypes")
             } header: {
                 Text(verbatim: "Explore")
             }
@@ -178,6 +179,10 @@ final class DebugTrailLabController: UIHostingController<DebugTrailHub> {
     required init?(coder: NSCoder) { nil }
 
     func open(_ id: String) {
+        if id.hasPrefix("share-card=") {
+            FootprintShareViewController.present(DebugShareCardLink(String(id.dropFirst("share-card=".count)), sample: trip).model(), from: self)
+            return
+        }
         switch id {
         case "trail-finished":
             push(DebugTrailFinishedTrip(trip: trip) { [weak self] in self?.openDays() }, title: trip.title)
@@ -199,6 +204,11 @@ final class DebugTrailLabController: UIHostingController<DebugTrailHub> {
             }), animated: true)
         case "trail-lab":
             push(TrailProScope { TrailStyleLab(trip: trip) }, title: String(localized: "Line & Motion"))
+        case "trail-share-card":
+            push(DebugShareCardLab(sample: trip) { [weak self] source in
+                guard let self else { return }
+                FootprintShareViewController.present(source, from: self)
+            }, title: "Share Card")
         default:
             break
         }

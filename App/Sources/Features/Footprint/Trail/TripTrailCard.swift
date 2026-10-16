@@ -6,6 +6,7 @@ struct TripTrailCard: View {
     var embedded = false
     var onReplay: () -> Void
     var onDays: () -> Void
+    var onShare: (() -> Void)?
     @AppStorage("trail.lineStyle") private var style = TrailLineStyle.solid
     @Environment(\.trailPro) private var pro
 
@@ -29,6 +30,18 @@ struct TripTrailCard: View {
                     .buttonStyle(.glassProminent)
                     .padding(Spacing.m)
                     .accessibilityIdentifier("trail-card-replay")
+                if let onShare {
+                    Button(action: onShare) {
+                        HStack(spacing: 6) {
+                            Image(musubiGlyph: "square.and.arrow.up", side: 15)
+                            Text("Share")
+                        }
+                    }
+                        .buttonStyle(.glass)
+                        .padding(Spacing.m)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityIdentifier("trail-card-share")
+                }
             }
             .frame(height: 200)
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: Spacing.radius, bottomLeadingRadius: embedded ? Spacing.radius : 0,

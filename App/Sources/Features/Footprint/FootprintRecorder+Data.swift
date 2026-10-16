@@ -27,12 +27,16 @@ extension FootprintRecorder {
     }
 
     func insights(within range: DateInterval, timeZone: TimeZone) async -> (FootprintInsights, [LifetimeCity]) {
-        let archive = await archive(within: range), places = places, store = store
-        let insights = await Task.detached(priority: .userInitiated) {
+        let archive = await archive(within: range)
+        return (await insights(of: archive, within: range, timeZone: timeZone), archive.cities)
+    }
+
+    func insights(of archive: FootprintArchive, within range: DateInterval, timeZone: TimeZone) async -> FootprintInsights {
+        let places = places, store = store
+        return await Task.detached(priority: .userInitiated) {
             FootprintInsights.make(points: archive.points, trips: archive.trips.map(\.interval), places: places, cities: archive.cities,
                                    range: range, timeZone: timeZone, assessments: (try? store.assessments(in: range)) ?? [])
         }.value
-        return (insights, archive.cities)
     }
 
     func storage() async -> FootprintStorage {

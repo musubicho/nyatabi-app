@@ -156,6 +156,8 @@ extension LedgerViewController {
             recap.title = String(localized: "By Day")
             recap.navigationItem.largeTitleDisplayMode = .never
             navigationController?.pushViewController(recap, animated: true)
+        case .share:
+            FootprintShareViewController.present(.trip(trail), from: presenter ?? navigationController?.topViewController ?? self)
         case .export:
             let host = presenter ?? navigationController?.topViewController ?? self
             let exportSheet = { host.present(UIHostingController(rootView: TrailExportSheet(trip: trail, days: days)), animated: true) }

@@ -134,13 +134,16 @@ final class LedgerViewController: UIViewController {
         ) { [weak self] _ in
             self?.present(UINavigationController(rootViewController: JourneyShareManageController(ledger: ledger, date: nil)), animated: true)
         } : nil
+        let shareCard = trail.map { _ in
+            UIAction(title: String(localized: "Share Footprint Card"), musubi: "square.and.arrow.up") { [weak self] _ in self?.openTrail(.share) }
+        }
         let exportTrack = trail.map { _ in
             UIAction(title: String(localized: "Export Track"), subtitle: String(localized: "GPX, CSV, GeoJSON or KML"),
                      musubi: "point.bottomleft.forward.to.point.topright.scurvepath") { [weak self] _ in self?.openTrail(.export) }
         }
         navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: [
             UIAction(title: String(localized: "Export Excel Spreadsheet"), musubi: "square.and.arrow.up") { [weak self] _ in self?.exportLedger(to: .share) },
-        ] + [shareJourney, exportTrack].compactMap { $0 } + [
+        ] + [shareJourney, shareCard, exportTrack].compactMap { $0 } + [
             UIAction(title: String(localized: "Save As…"), musubi: "folder") { [weak self] _ in self?.exportLedger(to: .files) },
             UIAction(title: String(localized: "Stats"), musubi: "chart.pie") { [weak self] _ in self?.openStats() },
         ] + (DeveloperMode.isSandbox ? [] : [invite]) + [
