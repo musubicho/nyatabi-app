@@ -2,7 +2,7 @@
 
 ## Development
 
-- The app is still in local development and has no users on an older version to support. When changing the sync protocol, table layout, or action format, do not keep compatibility with an older app, do not add compatibility branches, and do not force an upgrade. Delete this rule after the App Store launch.
+- The app is on the App Store, so users on older versions exist. When changing the sync protocol, table layout, stored values, or action format, keep their data and devices working: move existing local data with a new migration (never edit a migration that already shipped), and keep reading what an older app writes or sends.
 
 ## Git
 
