@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import LedgerDomain
 import LedgerPersistence
 import Testing
@@ -44,4 +45,50 @@ private func candidate(_ stay: Bool = false) -> FootprintVisit {
     let at = try #require(ISO8601DateFormatter().date(from: "2025-12-31T16:30:00Z"))
     try store.recordCity(countryCode: "JP", city: "Kyoto", at: at, point: GeoPoint(latitude: 35, longitude: 135), timeZoneIdentifier: "Asia/Tokyo")
     #expect(try store.visits().first?.dates == ["2026-01-01"])
+}
+
+private let nagoya = FootprintStore.CityName(countryCode: "JP", city: "Nagoya", timeZoneIdentifier: "Asia/Tokyo")
+
+@Test func aCityWithoutAStayResolvesAsPassingThrough() throws {
+    let store = try FootprintStore.inMemory(), token = try store.recognitionState().token
+    try store.saveDetectedVisits([candidate()], pointCount: 1, token: token)
+    try store.resolveVisits(key: candidate().geocodeKey, name: nagoya, token: token)
+    #expect(try store.visits().map(\.decision) == [.transit])
+}
+
+@Test func aCitySwitchesBetweenVisitedAndPassingThrough() throws {
+    let store = try FootprintStore.inMemory(), token = try store.recognitionState().token
+    try store.saveDetectedVisits([candidate(true)], pointCount: 1, token: token)
+    try store.resolveVisits(key: candidate().geocodeKey, name: nagoya, token: token)
+    try store.decideVisits(countryCode: "JP", city: "Nagoya", decision: .transit)
+    #expect(try store.cities().isEmpty)
+    try store.decideVisits(countryCode: "JP", city: "Nagoya", decision: .visited)
+    #expect(try store.cities().map(\.city) == ["Nagoya"])
+}
+
+@Test func placesAnOlderVersionLeftForReviewOpenAsPassingThrough() throws {
+    let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "footprint.sqlite")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    _ = try FootprintStore.onDisk(at: url)
+    try DatabaseQueue(path: url.path).write { db in
+        try db.execute(sql: """
+            INSERT INTO footprintVisit (id, startedAt, endedAt, latitude, longitude, hasStay, countryCode, city, decision, manual)
+            VALUES ('old', 100, 200, 35, 136, 0, 'JP', 'Nagoya', 'review', 0)
+            """)
+        try db.execute(sql: "DELETE FROM grdb_migrations WHERE identifier = 'footprint-review-is-transit'")
+    }
+    #expect(try FootprintStore.onDisk(at: url).visits().map(\.decision) == [.transit])
+}
+
+@Test func aCityMarkedAsPassingThroughStaysThatWayWhenAStayIsFoundLater() throws {
+    let store = try FootprintStore.inMemory(), token = try store.recognitionState().token
+    try store.saveDetectedVisits([candidate()], pointCount: 1, token: token)
+    try store.resolveVisits(key: candidate().geocodeKey, name: nagoya, token: token)
+    try store.decideVisits(countryCode: "JP", city: "Nagoya", decision: .transit)
+    let later = FootprintVisit(id: "later", startedAt: Date(timeIntervalSince1970: 900), endedAt: Date(timeIntervalSince1970: 9_000),
+                               center: GeoPoint(latitude: 35.2, longitude: 136.9), hasStay: true)
+    try store.saveDetectedVisits([candidate(), later], pointCount: 2, token: token)
+    try store.resolveVisits(key: later.geocodeKey, name: nagoya, token: token)
+    try store.saveDetectedVisits([candidate(), later], pointCount: 3, token: token)
+    #expect(try store.visits().map(\.decision) == [.transit, .transit])
 }

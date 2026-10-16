@@ -61,6 +61,9 @@ public final class FootprintStore: Sendable {
                 DROP TABLE city;
                 """)
         }
+        migrator.registerMigration("footprint-review-is-transit") { db in
+            try db.execute(sql: "UPDATE footprintVisit SET decision = 'transit' WHERE decision = 'review'")
+        }
         try migrator.migrate(writer)
     }
 

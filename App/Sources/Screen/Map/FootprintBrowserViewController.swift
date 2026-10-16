@@ -194,7 +194,7 @@ final class FootprintBrowserViewController: UIViewController {
         panel.rangeItem.accessibilityLabel = rangeButton.configuration?.title
     }
 
-    var selectedCity: LifetimeCity? { data.cities.first { FootprintBrowserData.id($0) == scope.cityID } }
+    var selectedCity: LifetimeCity? { scope.cityID.flatMap(data.place) }
     var loadedDay: String? {
         get { dayCacheKey }
         set { dayCacheKey = newValue }

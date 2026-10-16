@@ -3,17 +3,19 @@ import MapKit
 import UIKit
 
 final class FootprintCityAnnotation: NSObject, MKAnnotation {
+    enum Kind { case visited, transit, unidentified }
+
     let id: String
     @objc dynamic var coordinate: CLLocationCoordinate2D
     @objc dynamic var title: String?
-    var unidentified: Bool
+    var kind: Kind
     var hasAppeared = false
 
-    init(id: String, point: GeoPoint, title: String, unidentified: Bool = false) {
+    init(id: String, point: GeoPoint, title: String, kind: Kind = .visited) {
         self.id = id
         coordinate = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
         self.title = title
-        self.unidentified = unidentified
+        self.kind = kind
     }
 }
 
@@ -26,22 +28,26 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
         let names = cities.map { city in
             FootprintCityAnnotation(id: FootprintBrowserData.id(city), point: city.center, title: displayName(city))
         }
-        var annotations = names
-        if cities.isEmpty {
-            let locations = Dictionary(grouping: data.visits(in: year).filter { $0.decision == .unresolved || $0.decision == .review }, by: \.geocodeKey)
+        var annotations = names + data.transitCities(in: year).map { city in
+            FootprintCityAnnotation(id: FootprintBrowserData.id(city), point: city.center, title: displayName(city), kind: .transit)
+        }
+        if annotations.isEmpty {
+            let locations = Dictionary(grouping: data.visits(in: year).filter { $0.decision == .unresolved }, by: \.geocodeKey)
             annotations = locations.compactMap { key, visits in
                 guard let visit = visits.first else { return nil }
-                return FootprintCityAnnotation(id: key, point: visit.center, title: String(localized: "Place awaiting identification"), unidentified: true)
+                return FootprintCityAnnotation(id: key, point: visit.center, title: String(localized: "Place awaiting identification"), kind: .unidentified)
             }
         }
         updatePlaceAnnotations(annotations)
     }
 
     func renderCityMap(_ id: String) {
-        let visits = data.visits(in: year).filter { $0.cityID == id && $0.decision == .visited }
+        let decision = data.decision(id)
+        let visits = data.visits(in: year).filter { $0.cityID == id && $0.decision == decision }
         let points = Dictionary(grouping: visits, by: \.geocodeKey).compactMap { _, visits -> FootprintCityAnnotation? in
             guard let visit = visits.first else { return nil }
-            return FootprintCityAnnotation(id: visit.geocodeKey, point: visit.center, title: String(localized: "Recorded location"))
+            return FootprintCityAnnotation(id: visit.geocodeKey, point: visit.center, title: String(localized: "Recorded location"),
+                                           kind: decision == .transit ? .transit : .visited)
         }
         updatePlaceAnnotations(points)
     }
@@ -58,9 +64,9 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
             if current.coordinate.latitude != next.coordinate.latitude || current.coordinate.longitude != next.coordinate.longitude {
                 current.coordinate = next.coordinate
             }
-            if current.unidentified != next.unidentified {
-                current.unidentified = next.unidentified
-                (mapView.view(for: current) as? MKMarkerAnnotationView)?.markerTintColor = next.unidentified ? .secondaryLabel : .accent
+            if current.kind != next.kind {
+                current.kind = next.kind
+                if let marker = mapView.view(for: current) as? MKMarkerAnnotationView { style(marker, next) }
             }
         }
         mapView.addAnnotations(added)
@@ -120,13 +126,17 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
         }
         guard let city = annotation as? FootprintCityAnnotation,
               let marker = mapView.dequeueReusableAnnotationView(withIdentifier: "footprint-city", for: city) as? MKMarkerAnnotationView else { return nil }
-        marker.markerTintColor = city.unidentified ? .secondaryLabel : .accent
-        marker.glyphImage = MusubiIcon.glyph(for: "mappin", side: 15)
+        style(marker, city)
         marker.glyphText = nil
         marker.titleVisibility = .adaptive
         if case .day = scope { marker.clusteringIdentifier = nil } else { marker.clusteringIdentifier = "footprint-cities" }
         marker.canShowCallout = scope != .overview
         return marker
+    }
+
+    private func style(_ marker: MKMarkerAnnotationView, _ city: FootprintCityAnnotation) {
+        marker.markerTintColor = city.kind == .visited ? .accent : .secondaryLabel
+        marker.glyphImage = MusubiIcon.glyph(for: city.kind == .transit ? "tram.fill" : "mappin", side: 15)
     }
 
     func mapView(_ mapView: MKMapView, didSelect annotation: any MKAnnotation) {
@@ -137,7 +147,7 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
                 rect = rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
             }
             mapView.setVisibleMapRect(rect, edgePadding: mapPadding, animated: true)
-        } else if scope == .overview, let city = annotation as? FootprintCityAnnotation, !city.unidentified {
+        } else if scope == .overview, let city = annotation as? FootprintCityAnnotation, city.kind != .unidentified {
             mapView.deselectAnnotation(annotation, animated: false)
             select(.city(city.id))
         }

@@ -2,7 +2,7 @@ import UIKit
 
 final class FootprintBrowserPanelController: UIViewController, UICollectionViewDelegate {
     struct Row {
-        enum ID: Hashable { case city(String), stay(String), day(String), status, review, boundary(Int), gap(Int), empty }
+        enum ID: Hashable { case city(String), stay(String), day(String), status, countAsVisited, boundary(Int), gap(Int), empty }
         var id: ID
         var section: String
         var title: String
@@ -10,6 +10,7 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         var detail: String?
         var selectable = false
         var symbol: String?
+        var button: String?
     }
 
     var scope: FootprintBrowserViewController.Scope
@@ -17,6 +18,7 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
     var expandedStay: String?
     let rangeItem = UIBarButtonItem()
     var onSelect: (Row.ID) -> Void = { _ in }
+    var menu: (Row.ID) -> UIMenu? = { _ in nil }
     var onLayout: () -> Void = {}
     private let heading = UILabel()
     private let subtitle = UILabel()
@@ -120,6 +122,12 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         cell.contentConfiguration = content
         cell.backgroundConfiguration = .clear()
         cell.accessories = row.selectable ? [.disclosureIndicator()] : []
+        if let title = row.button {
+            let button = UIButton.capsule(.tint)
+            button.configuration?.title = title
+            button.addAction(UIAction { [weak self] _ in self?.onSelect(id) }, for: .primaryActionTriggered)
+            cell.accessories = [.customView(configuration: .init(customView: button, placement: .trailing()))]
+        }
         if let detail = row.detail {
             let label = UILabel()
             label.text = detail
@@ -135,7 +143,7 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         case .city(let key): "footprint-city-\(key)"
         case .day(let date): "footprint-day-\(date)"
         case .stay(let key): "footprint-stay-\(key)"
-        case .review: "footprint-review"
+        case .countAsVisited: "footprint-count-as-visited"
         default: "footprint-row-\(id)"
         }
     }
@@ -147,6 +155,11 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
         if let id = dataSource.itemIdentifier(for: indexPath) { onSelect(id) }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
+        guard let id = indexPaths.first.flatMap(dataSource.itemIdentifier(for:)), let menu = menu(id) else { return nil }
+        return UIContextMenuConfiguration(actionProvider: { _ in menu })
     }
 
 }

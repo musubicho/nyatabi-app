@@ -61,3 +61,11 @@ private func fix(_ minute: Double, _ lat: Double = 35) -> TrackPoint {
     short.endedAt = start.addingTimeInterval(2 * 3_600)
     #expect(FootprintCityStay.group([long, short], cityID: "JP|Kyoto").first?.last == long.endedAt)
 }
+
+@Test func passingThroughVisitsGroupOnlyWhenAskedFor() {
+    let at = Date(timeIntervalSince1970: 0)
+    let visit = FootprintVisit(id: "pass", startedAt: at, endedAt: at, center: GeoPoint(latitude: 35, longitude: 136),
+                               hasStay: false, countryCode: "JP", city: "Nagoya", decision: .transit)
+    #expect(FootprintCityStay.group([visit], cityID: "JP|Nagoya").isEmpty)
+    #expect(FootprintCityStay.group([visit], cityID: "JP|Nagoya", decision: .transit).count == 1)
+}

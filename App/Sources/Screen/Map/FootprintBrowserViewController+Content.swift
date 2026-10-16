@@ -41,9 +41,6 @@ extension FootprintBrowserViewController {
             rows.append(Row(id: .status, section: "", title: String(localized: "Locations not identified: \(unresolved)"),
                             subtitle: String(localized: "Tap to retry place recognition."), selectable: true))
         }
-        if !data.reviewGroups.isEmpty {
-            rows.append(Row(id: .review, section: "", title: String(localized: "Places to confirm: \(data.reviewGroups.count)"), selectable: true))
-        }
         let groups = Dictionary(grouping: cities, by: \.countryCode).values.sorted {
             ($0.map(\.lastAt).max() ?? .distantPast) > ($1.map(\.lastAt).max() ?? .distantPast)
         }
@@ -57,25 +54,34 @@ extension FootprintBrowserViewController {
                                 detail: city.lastAt.formatted(date: .abbreviated, time: .omitted), selectable: true, symbol: "mappin"))
             }
         }
+        for city in data.transitCities(in: year) {
+            let id = FootprintBrowserData.id(city)
+            rows.append(Row(id: .city(id), section: String(localized: "Passing Through"), title: displayName(city),
+                            subtitle: String(localized: "Recorded days: \(data.days(cityID: id, year: year).count)"),
+                            detail: city.lastAt.formatted(date: .abbreviated, time: .omitted), selectable: true, symbol: "tram.fill"))
+        }
         if rows.isEmpty {
             rows.append(Row(id: .status, section: "", title: String(localized: "No places recorded in this time range."),
                             subtitle: String(localized: "Open Footprint Settings to import a track file or configure recording."), selectable: true))
         }
-        let heading: String
-        if cities.isEmpty, data.stats.points > 0 {
-            heading = recognition.isRunning ? String(localized: "Identifying places…") : String(localized: "Places awaiting confirmation")
-        } else {
-            heading = String(localized: "Cities: \(cities.count) · Countries & regions: \(countries)")
-        }
+        let heading = cities.isEmpty && recognition.isRunning
+            ? String(localized: "Identifying places…")
+            : String(localized: "Cities: \(cities.count) · Countries & regions: \(countries)")
         panel.apply(title: heading, subtitle: String(localized: "Confirmed visits"), rows: rows)
         renderPlacesMap(cities)
     }
 
     func renderCity() {
         guard let id = scope.cityID, let city = selectedCity else { return }
-        let stays = data.stays(cityID: id, year: year)
+        let stays = data.stays(cityID: id, year: year), transit = data.isTransit(id)
         if expandedStay == nil { expandedStay = stays.first?.id }
         var rows: [Row] = []
+        let passing = data.passingThroughDays(cityID: id, year: year)
+        if transit {
+            rows.append(Row(id: .countAsVisited, section: "", title: String(localized: "Stayed here after all?"), button: String(localized: "Count as Visited")))
+        } else if passing > 0 {
+            rows.append(Row(id: .countAsVisited, section: "", title: String(localized: "Days only passing through: \(passing)"), button: String(localized: "Count as Visited")))
+        }
         for stay in stays {
             let formatter = DateIntervalFormatter()
             formatter.dateStyle = .medium
@@ -93,7 +99,9 @@ extension FootprintBrowserViewController {
             }
         }
         if rows.isEmpty { rows = [Row(id: .empty, section: "", title: String(localized: "No visits in this time range."))] }
-        panel.apply(title: displayName(city), subtitle: String(localized: "Visit records: \(stays.count) · Recorded days: \(data.days(cityID: id, year: year).count)"), rows: rows)
+        let days = data.days(cityID: id, year: year).count
+        let subtitle = transit ? String(localized: "Passing through · Recorded days: \(days)") : String(localized: "Visit records: \(stays.count) · Recorded days: \(days)")
+        panel.apply(title: displayName(city), subtitle: subtitle, rows: rows)
         renderCityMap(id)
     }
 
@@ -108,8 +116,8 @@ extension FootprintBrowserViewController {
             guard let id = scope.cityID else { return }
             let zone = data.visits.last { $0.cityID == id && $0.dates.contains(date) }?.timeZone.identifier ?? TimeZone.gmt.identifier
             pushScope(.day(id, date, zone))
-        case .review:
-            panelNavigationController.pushViewController(FootprintReviewViewController(), animated: true)
+        case .countAsVisited:
+            if let id = scope.cityID { decide(id, .visited) }
         case .status:
             if data.stats.points == 0 {
                 close()
@@ -121,6 +129,26 @@ extension FootprintBrowserViewController {
             }
         case .boundary(let index): focusBoundary(index)
         case .gap, .empty: break
+        }
+    }
+
+    func menu(for id: Row.ID) -> UIMenu? {
+        guard scope == .overview, case .city(let cityID) = id else { return nil }
+        let action = data.isTransit(cityID)
+            ? UIAction(title: String(localized: "Count as Visited"), musubi: "checkmark.seal") { [weak self] _ in self?.decide(cityID, .visited) }
+            : UIAction(title: String(localized: "Mark as Passing Through"), musubi: "tram.fill") { [weak self] _ in self?.decide(cityID, .transit) }
+        return UIMenu(children: [action])
+    }
+
+    private func decide(_ cityID: String, _ decision: FootprintVisit.Decision) {
+        guard let city = data.place(cityID) else { return }
+        do {
+            try recorder.store.decideVisits(countryCode: city.countryCode, city: city.city, decision: decision)
+            recorder.noteImported()
+        } catch {
+            let alert = UIAlertController(title: String(localized: "Couldn't update this place."), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+            panelNavigationController.present(alert, animated: true)
         }
     }
 

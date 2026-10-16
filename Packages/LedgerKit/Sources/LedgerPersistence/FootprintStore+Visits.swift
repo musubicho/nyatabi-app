@@ -86,11 +86,15 @@ extension FootprintStore {
             try db.execute(sql: """
                 INSERT OR REPLACE INTO footprintCityName (key, countryCode, city, timeZone) VALUES (?, ?, ?, ?)
                 """, arguments: [key, name.countryCode, name.city, name.timeZoneIdentifier])
+            let chosen = try String.fetchOne(db, sql: """
+                SELECT decision FROM footprintVisit WHERE manual = 1 AND countryCode = ? AND city = ? ORDER BY decision = 'visited' DESC LIMIT 1
+                """, arguments: [name.countryCode, name.city])
             try db.execute(sql: """
                 UPDATE footprintVisit SET countryCode = ?, city = ?, timeZone = ?,
-                decision = CASE WHEN manual = 1 THEN decision WHEN hasStay = 1 THEN 'visited' ELSE 'review' END
+                decision = CASE WHEN manual = 1 THEN decision WHEN ? IS NOT NULL THEN ? WHEN hasStay = 1 THEN 'visited' ELSE 'transit' END,
+                manual = manual OR ? IS NOT NULL
                 WHERE geocodeKey = ?
-                """, arguments: [name.countryCode, name.city, name.timeZoneIdentifier, key])
+                """, arguments: [name.countryCode, name.city, name.timeZoneIdentifier, chosen, chosen, chosen, key])
             return true
         }
     }
@@ -99,7 +103,7 @@ extension FootprintStore {
         guard decision == .visited || decision == .transit else { return }
         try writer.write { db in
             try db.execute(sql: """
-                UPDATE footprintVisit SET decision = ?, manual = 1 WHERE countryCode = ? AND city = ? AND decision IN ('review', 'unresolved')
+                UPDATE footprintVisit SET decision = ?, manual = 1 WHERE countryCode = ? AND city = ? AND decision IN ('visited', 'transit')
                 """, arguments: [decision.rawValue, countryCode, city])
         }
     }

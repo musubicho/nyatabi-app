@@ -5,6 +5,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
 
     func configurePanel(_ panel: FootprintBrowserPanelController) {
         panel.onSelect = { [weak self] in self?.select($0) }
+        panel.menu = { [weak self] in self?.menu(for: $0) }
         panel.onLayout = { [weak self] in self?.updateCoveredHeight() }
         let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.close() })
         close.accessibilityLabel = String(localized: "Close")

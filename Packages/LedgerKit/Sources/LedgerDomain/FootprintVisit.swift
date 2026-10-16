@@ -1,7 +1,7 @@
 import Foundation
 
 public struct FootprintVisit: Hashable, Sendable, Identifiable {
-    public enum Decision: String, Hashable, Sendable { case unresolved, review, visited, transit }
+    public enum Decision: String, Hashable, Sendable { case unresolved, visited, transit }
 
     public var id: String
     public var startedAt: Date
@@ -95,15 +95,15 @@ public struct FootprintCityStay: Hashable, Sendable, Identifiable {
     public var first: Date { visits.first?.startedAt ?? .distantPast }
     public var last: Date { visits.map(\.endedAt).max() ?? .distantPast }
 
-    public static func group(_ visits: [FootprintVisit], cityID: String) -> [FootprintCityStay] {
-        grouped(visits)[cityID] ?? []
+    public static func group(_ visits: [FootprintVisit], cityID: String, decision: FootprintVisit.Decision = .visited) -> [FootprintCityStay] {
+        grouped(visits, decision: decision)[cityID] ?? []
     }
 
-    public static func grouped(_ visits: [FootprintVisit]) -> [String: [FootprintCityStay]] {
+    public static func grouped(_ visits: [FootprintVisit], decision: FootprintVisit.Decision = .visited) -> [String: [FootprintCityStay]] {
         var groups: [String: [FootprintCityStay]] = [:]
         var previousCity: String?
         var previousEnd = Date.distantPast
-        for visit in visits.filter({ $0.decision == .visited }).sorted(by: { $0.startedAt < $1.startedAt }) {
+        for visit in visits.filter({ $0.decision == decision }).sorted(by: { $0.startedAt < $1.startedAt }) {
             guard let cityID = visit.cityID else { continue }
             if previousCity == cityID, visit.startedAt.timeIntervalSince(previousEnd) <= 36 * 3_600 {
                 let index = (groups[cityID]?.count ?? 1) - 1

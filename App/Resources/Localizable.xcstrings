@@ -4919,22 +4919,6 @@
         }
       }
     },
-    "Apply this choice to the pending records for this city.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この都市の確認待ちの記録に適用します。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将此选择应用于这座城市的待确认记录。"
-          }
-        }
-      }
-    },
     "Arrival": {
       "localizations": {
         "ja": {
@@ -8058,22 +8042,6 @@
         }
       }
     },
-    "Confirm Visit": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訪問を確認"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "确认到访"
-          }
-        }
-      }
-    },
     "Confirmation %@": {
       "localizations": {
         "ja": {
@@ -9426,6 +9394,22 @@
         }
       }
     },
+    "Count as Visited": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪問に含める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "算作到访"
+          }
+        }
+      }
+    },
     "Countries": {
       "localizations": {
         "ja": {
@@ -10086,6 +10070,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "留下足迹的日子"
+          }
+        }
+      }
+    },
+    "Days only passing through: %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通過のみの日：%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 天只是途经"
           }
         }
       }
@@ -17629,6 +17629,22 @@
         }
       }
     },
+    "Mark as Passing Through": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通過に変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改为途经"
+          }
+        }
+      }
+    },
     "Mark done": {
       "localizations": {
         "ja": {
@@ -19522,22 +19538,6 @@
         }
       }
     },
-    "No places awaiting confirmation.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "確認待ちの場所はありません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有待确认的地点。"
-          }
-        }
-      }
-    },
     "No places found": {
       "localizations": {
         "ja": {
@@ -21001,22 +21001,6 @@
         }
       }
     },
-    "Only Passing Through": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通過のみ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅途经"
-          }
-        }
-      }
-    },
     "Only changes today. Uses more battery.": {
       "localizations": {
         "ja": {
@@ -21958,6 +21942,38 @@
         }
       }
     },
+    "Passing Through": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通過"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "途经"
+          }
+        }
+      }
+    },
+    "Passing through · Recorded days: %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通過 · 記録 %lld 日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "途经 · %lld 天有记录"
+          }
+        }
+      }
+    },
     "Password": {
       "localizations": {
         "ja": {
@@ -22678,22 +22694,6 @@
         }
       }
     },
-    "Places awaiting confirmation": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "確認待ちの場所"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "待确认的地点"
-          }
-        }
-      }
-    },
     "Places to Go": {
       "localizations": {
         "ja": {
@@ -22706,22 +22706,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "想去哪"
-          }
-        }
-      }
-    },
-    "Places to confirm: %lld": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "確認待ちの場所：%lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 个地点待确认"
           }
         }
       }
@@ -25645,22 +25629,6 @@
         }
       }
     },
-    "Review Places": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所を確認"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "确认地点"
-          }
-        }
-      }
-    },
     "Review and Allow": {
       "localizations": {
         "ja": {
@@ -28510,22 +28478,6 @@
         }
       }
     },
-    "Sparse location records. Confirm a visit or mark as passing through.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "位置情報が少ないため、訪問を確認するか通過のみにしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "定位记录较少，请确认到访或标记为仅途经。"
-          }
-        }
-      }
-    },
     "Specific Time": {
       "localizations": {
         "ja": {
@@ -29090,6 +29042,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停留 %@"
+          }
+        }
+      }
+    },
+    "Stayed here after all?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実は滞在していましたか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其实在这里停留过？"
           }
         }
       }
@@ -32591,22 +32559,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销"
-          }
-        }
-      }
-    },
-    "Unidentified locations can be retried when a network connection is available.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ネットワーク接続時に、未識別の位置を再試行できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "网络可用时，可以重试尚未识别的位置。"
           }
         }
       }
