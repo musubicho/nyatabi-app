@@ -11,24 +11,14 @@ struct FootprintBrowserData: Sendable {
         FootprintBrowserData(visits: try store.visits(), cities: try store.cities(), stats: try store.stats())
     }
 
-    var years: [Int] {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let datedYears = visits.flatMap(\.dates).compactMap { Int($0.prefix(4)) }
-        let pointYear = stats.first.map { calendar.component(.year, from: $0) }
-        guard let firstYear = (datedYears + [pointYear].compactMap { $0 }).min() else { return [] }
-        let lastYear = max(calendar.component(.year, from: .now), datedYears.max() ?? firstYear)
-        return Array(firstYear...max(firstYear, lastYear)).reversed()
+    func cities(in range: DateInterval?) -> [LifetimeCity] {
+        guard range != nil else { return cities }
+        return Self.places(visits(in: range).filter { $0.decision == .visited })
     }
 
-    func cities(in year: Int?) -> [LifetimeCity] {
-        guard year != nil else { return cities }
-        return Self.places(visits(in: year).filter { $0.decision == .visited })
-    }
-
-    func transitCities(in year: Int?) -> [LifetimeCity] {
+    func transitCities(in range: DateInterval?) -> [LifetimeCity] {
         let visited = Set(visits.filter { $0.decision == .visited }.compactMap(\.cityID))
-        return Self.places(visits(in: year).filter { $0.decision == .transit && !visited.contains($0.cityID ?? "") })
+        return Self.places(visits(in: range).filter { $0.decision == .transit && !visited.contains($0.cityID ?? "") })
     }
 
     func isTransit(_ cityID: String) -> Bool {
@@ -48,27 +38,29 @@ struct FootprintBrowserData: Sendable {
         }.sorted { $0.lastAt > $1.lastAt }
     }
 
-    func visits(in year: Int?) -> [FootprintVisit] {
-        guard let year else { return visits }
-        return visits.filter { $0.isRecorded(inYear: year) }
+    func visits(in range: DateInterval?) -> [FootprintVisit] {
+        guard let range else { return visits }
+        return visits.filter { $0.overlaps(range) }
     }
 
-    func stays(cityID: String, year: Int?) -> [FootprintCityStay] {
-        FootprintCityStay.group(visits(in: year), cityID: cityID, decision: decision(cityID))
+    func stays(cityID: String, range: DateInterval?) -> [FootprintCityStay] {
+        FootprintCityStay.group(visits(in: range), cityID: cityID, decision: decision(cityID))
     }
 
-    func days(cityID: String, year: Int?) -> [String] {
+    func days(cityID: String, range: DateInterval?) -> [String] {
         let decision = decision(cityID)
-        return Array(Set(visits(in: year).filter { $0.cityID == cityID && $0.decision == decision }.flatMap(\.dates)))
-            .filter { year == nil || $0.hasPrefix(String(year ?? 0)) }.sorted()
+        return Array(Set(visits(in: range).filter { $0.cityID == cityID && $0.decision == decision }.flatMap { $0.dates(in: range) })).sorted()
     }
 
-    func passingThroughDays(cityID: String, year: Int?) -> Int {
+    func passingThroughDays(cityID: String, range: DateInterval?) -> Int {
         guard !isTransit(cityID) else { return 0 }
-        let city = visits(in: year).filter { $0.cityID == cityID }
-        let visited = Set(city.filter { $0.decision == .visited }.flatMap(\.dates))
-        return Set(city.filter { $0.decision == .transit }.flatMap(\.dates))
-            .subtracting(visited).filter { year == nil || $0.hasPrefix(String(year ?? 0)) }.count
+        let city = visits(in: range).filter { $0.cityID == cityID }
+        let visited = Set(city.filter { $0.decision == .visited }.flatMap { $0.dates(in: range) })
+        return Set(city.filter { $0.decision == .transit }.flatMap { $0.dates(in: range) }).subtracting(visited).count
+    }
+
+    static func dates(of stay: FootprintCityStay, in range: DateInterval?) -> [String] {
+        Array(Set(stay.visits.flatMap { $0.dates(in: range) })).sorted()
     }
 
     static func id(_ city: LifetimeCity) -> String { "\(city.countryCode)|\(city.city)" }

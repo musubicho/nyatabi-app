@@ -57,7 +57,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
     }
 
     func pushScope(_ scope: Scope) {
-        let next = FootprintBrowserPanelController(scope: scope, year: year)
+        let next = FootprintBrowserPanelController(scope: scope)
         configurePanel(next)
         if let sheet = panelNavigationController.sheetPresentationController, sheet.selectedDetentIdentifier == Self.compactDetent {
             sheet.animateChanges { sheet.selectedDetentIdentifier = .medium }
@@ -73,7 +73,8 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         loadedDay = nil
         dayPoints = []
         daySegments = []
-        mapView.removeOverlays(mapView.overlays)
+        mapView.removeOverlays(mapView.overlays.filter { !($0 is FootprintTileOverlay) })
+        highlightKey = nil
         removePlaceAnnotations(mapView.annotations.compactMap { $0 as? FootprintCityAnnotation })
         fitted = false
         render()

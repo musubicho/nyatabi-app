@@ -3,34 +3,51 @@ import Foundation
 
 public enum ContourTracer {
     public static func lines(_ grid: [Double], width: Int, height: Int, level: Double) -> [[CGPoint]] {
-        guard width > 1, height > 1, grid.count == width * height else { return [] }
-        let value = { (x: Int, y: Int) in grid[y * width + x] }
-        var segments: [(CGPoint, CGPoint)] = []
+        lines(grid, width: width, height: height, levels: [level])[0]
+    }
+
+    public static func lines(_ grid: [Double], width: Int, height: Int, levels: [Double]) -> [[[CGPoint]]] {
+        guard width > 1, height > 1, grid.count == width * height else { return levels.map { _ in [] } }
+        let order = levels.indices.sorted { levels[$0] < levels[$1] }
+        var segments = Array(repeating: [(CGPoint, CGPoint)](), count: levels.count)
         for y in 0..<(height - 1) {
             for x in 0..<(width - 1) {
-                let corners = [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)]
-                let heights = corners.map { value($0.0, $0.1) }
-                let above = heights.map { $0 >= level }
-                var crossings: [CGPoint] = []
-                for edge in 0..<4 where above[edge] != above[(edge + 1) % 4] {
-                    let from = corners[edge], to = corners[(edge + 1) % 4]
-                    let start = heights[edge], end = heights[(edge + 1) % 4]
-                    let t = (level - start) / (end - start)
-                    crossings.append(CGPoint(x: Double(from.0) + t * Double(to.0 - from.0), y: Double(from.1) + t * Double(to.1 - from.1)))
+                let a = grid[y * width + x], b = grid[y * width + x + 1], c = grid[(y + 1) * width + x + 1], d = grid[(y + 1) * width + x]
+                let low = min(a, b, c, d), high = max(a, b, c, d)
+                var lower = 0, upper = order.count
+                while lower < upper {
+                    let middle = (lower + upper) / 2
+                    if levels[order[middle]] <= low { lower = middle + 1 } else { upper = middle }
                 }
-                if crossings.count == 2 {
-                    segments.append((crossings[0], crossings[1]))
-                } else if crossings.count == 4 {
-                    let centre = heights.reduce(0, +) / 4 >= level
-                    if centre == above[0] {
-                        segments += [(crossings[0], crossings[1]), (crossings[2], crossings[3])]
-                    } else {
-                        segments += [(crossings[3], crossings[0]), (crossings[1], crossings[2])]
-                    }
+                for index in order[lower...] {
+                    guard levels[index] <= high else { break }
+                    cell(x: x, y: y, heights: [a, b, c, d], level: levels[index], into: &segments[index])
                 }
             }
         }
-        return join(segments)
+        return segments.map(join)
+    }
+
+    private static func cell(x: Int, y: Int, heights: [Double], level: Double, into segments: inout [(CGPoint, CGPoint)]) {
+        let corners = [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)]
+        let above = heights.map { $0 >= level }
+        var crossings: [CGPoint] = []
+        for edge in 0..<4 where above[edge] != above[(edge + 1) % 4] {
+            let from = corners[edge], to = corners[(edge + 1) % 4]
+            let start = heights[edge], end = heights[(edge + 1) % 4]
+            let t = (level - start) / (end - start)
+            crossings.append(CGPoint(x: Double(from.0) + t * Double(to.0 - from.0), y: Double(from.1) + t * Double(to.1 - from.1)))
+        }
+        if crossings.count == 2 {
+            segments.append((crossings[0], crossings[1]))
+        } else if crossings.count == 4 {
+            let centre = heights.reduce(0, +) / 4 >= level
+            if centre == above[0] {
+                segments += [(crossings[0], crossings[1]), (crossings[2], crossings[3])]
+            } else {
+                segments += [(crossings[3], crossings[0]), (crossings[1], crossings[2])]
+            }
+        }
     }
 
     private struct Key: Hashable {

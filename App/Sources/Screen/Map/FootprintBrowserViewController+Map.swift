@@ -28,11 +28,11 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
         let names = cities.map { city in
             FootprintCityAnnotation(id: FootprintBrowserData.id(city), point: city.center, title: displayName(city))
         }
-        var annotations = names + data.transitCities(in: year).map { city in
+        var annotations = names + data.transitCities(in: rangeInterval).map { city in
             FootprintCityAnnotation(id: FootprintBrowserData.id(city), point: city.center, title: displayName(city), kind: .transit)
         }
         if annotations.isEmpty {
-            let locations = Dictionary(grouping: data.visits(in: year).filter { $0.decision == .unresolved }, by: \.geocodeKey)
+            let locations = Dictionary(grouping: data.visits(in: rangeInterval).filter { $0.decision == .unresolved }, by: \.geocodeKey)
             annotations = locations.compactMap { key, visits in
                 guard let visit = visits.first else { return nil }
                 return FootprintCityAnnotation(id: key, point: visit.center, title: String(localized: "Place awaiting identification"), kind: .unidentified)
@@ -43,7 +43,7 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
 
     func renderCityMap(_ id: String) {
         let decision = data.decision(id)
-        let visits = data.visits(in: year).filter { $0.cityID == id && $0.decision == decision }
+        let visits = data.visits(in: rangeInterval).filter { $0.cityID == id && $0.decision == decision }
         let points = Dictionary(grouping: visits, by: \.geocodeKey).compactMap { _, visits -> FootprintCityAnnotation? in
             guard let visit = visits.first else { return nil }
             return FootprintCityAnnotation(id: visit.geocodeKey, point: visit.center, title: String(localized: "Recorded location"),
@@ -84,10 +84,10 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
 
     func renderDayMap() {
         guard case .day(_, let date, _) = scope else { return }
-        mapView.removeOverlays(mapView.overlays)
+        mapView.removeOverlays(mapView.overlays.filter { $0 is MKPolyline })
         for segment in daySegments where segment.points.count > 1 {
             let coordinates = segment.points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-            mapView.addOverlay(MKPolyline(coordinates: coordinates, count: coordinates.count))
+            mapView.addOverlay(MKPolyline(coordinates: coordinates, count: coordinates.count), level: .aboveLabels)
         }
         let points = dayRuns.enumerated().flatMap { index, run -> [FootprintCityAnnotation] in
             guard let first = run.first, let last = run.last else { return [] }
@@ -100,7 +100,7 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
 
     func fitMap(animated: Bool) {
         let places = mapView.annotations.compactMap { $0 as? FootprintCityAnnotation }
-        var rect = mapView.overlays.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
+        var rect = mapView.overlays.filter { $0 is MKPolyline }.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
         for annotation in places {
             let point = MKMapPoint(annotation.coordinate)
             rect = rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
@@ -153,7 +153,12 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
         }
     }
 
+    func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+        updateBaseFade()
+    }
+
     func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
+        if let renderer = baseRenderer(for: overlay) { return renderer }
         guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
         let renderer = MKPolylineRenderer(polyline: line)
         renderer.strokeColor = .accent

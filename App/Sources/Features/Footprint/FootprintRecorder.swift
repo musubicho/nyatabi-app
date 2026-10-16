@@ -11,6 +11,7 @@ import UIKit
 struct TripSpan: Sendable {
     var interval: DateInterval
     var name: String
+    var ledgerId: EntityID
 }
 
 struct LifetimeSummary: Sendable {
@@ -229,7 +230,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     func tripSpans() -> [TripSpan] {
         let ledgers = (try? AppServices.store.writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }) ?? []
         return ledgers.filter(\.isTrip).flatMap { ledger in
-            FootprintPlan.intervals(for: ledger, sessions: sessions, now: Date()).map { TripSpan(interval: $0, name: ledger.name) }
+            FootprintPlan.intervals(for: ledger, sessions: sessions, now: Date()).map { TripSpan(interval: $0, name: ledger.name, ledgerId: ledger.id) }
         }
     }
 

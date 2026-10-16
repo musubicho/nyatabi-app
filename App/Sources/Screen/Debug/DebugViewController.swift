@@ -116,11 +116,32 @@ final class DebugViewController: UIHostingController<DebugView> {
         navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: false)
     }
 
+    private static func footprintMap(_ options: [String]) -> UIViewController {
+        if options.contains("seed") {
+            let points = KyotoTrailSample.trip.points
+            if let last = points.last?.at {
+                let shift = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: last), to: Calendar.current.startOfDay(for: .now)).day ?? 0
+                try? FootprintRecorder.shared.debugSeed(points.map {
+                    TrackPoint(at: $0.at.addingTimeInterval(Double(shift) * 86_400), latitude: $0.latitude, longitude: $0.longitude, accuracy: $0.accuracy, source: $0.source)
+                })
+            }
+        }
+        if let style = options.first(where: { $0.hasPrefix("style=") }).flatMap({ FootprintMapStyle(rawValue: String($0.dropFirst("style=".count))) }) {
+            FootprintMapStyle.stored = style
+        }
+        let key = options.first { $0.hasPrefix("range=") }.map { String($0.dropFirst("range=".count)) }
+        let map = FootprintBrowserViewController(range: FootprintRange.presets.first { $0.key == key } ?? .all)
+        if options.contains("custom") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { map.presentCustomRange() } }
+        return map
+    }
+
     private func makeController(_ id: String) -> UIViewController? {
         let store = AppServices.store
         switch id {
         case "open-footprint-analysis": return FootprintAnalysisViewController()
         case "open-footprint-settings": return FootprintSettingsViewController()
+        case let route where route == "open-footprint-map" || route.hasPrefix("open-footprint-map:"):
+            return Self.footprintMap(route.split(separator: ":").dropFirst().map(String.init))
         case let route where route.hasPrefix("import-footprint:"):
             let file = String(route.dropFirst("import-footprint:".count))
             FootprintImporter.shared.start(AppServices.dataRoot.appending(path: file))

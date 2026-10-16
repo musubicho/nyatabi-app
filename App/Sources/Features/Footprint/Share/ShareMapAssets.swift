@@ -5,6 +5,7 @@ enum ShareMapAssets {
     static let shapes: [ShareMapShape] = load("naturalearth-10m").map(ShareMapData.shapes) ?? []
 
     static let regionCountries = ["JP": "jp"]
+    static let japan: [ShareRegion] = regions(for: "JP")
 
     static func regions(for countryCode: String) -> [ShareRegion] {
         guard let suffix = regionCountries[countryCode] else { return [] }

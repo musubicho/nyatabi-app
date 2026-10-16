@@ -2932,6 +2932,38 @@
     "2026.10": {
       "shouldTranslate": false
     },
+    "30 Days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30日間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天"
+          }
+        }
+      }
+    },
+    "7 Days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7日間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 天"
+          }
+        }
+      }
+    },
     "<1 pt": {
       "localizations": {
         "ja": {
@@ -8592,22 +8624,6 @@
         }
       }
     },
-    "Confirmed visits": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "確認済みの訪問記録"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已确认的到访记录"
-          }
-        }
-      }
-    },
     "Connecting": {
       "localizations": {
         "ja": {
@@ -10280,6 +10296,22 @@
         }
       }
     },
+    "Custom…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタム…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义…"
+          }
+        }
+      }
+    },
     "D%lld": {
       "localizations": {
         "ja": {
@@ -11877,6 +11909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "每个旅行和账本各有一个对话。"
+          }
+        }
+      }
+    },
+    "Earlier": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "それ以前"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更早"
           }
         }
       }
@@ -18259,6 +18307,22 @@
         }
       }
     },
+    "Map Style": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図のスタイル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地图样式"
+          }
+        }
+      }
+    },
     "Map unavailable": {
       "localizations": {
         "ja": {
@@ -18837,6 +18901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "更多操作"
+          }
+        }
+      }
+    },
+    "More map styles come with Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの地図スタイルは Pro で使えます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多地图样式需要 Pro"
           }
         }
       }
@@ -27732,6 +27812,22 @@
         }
       }
     },
+    "See your footprint over contours, dots or regions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等高線・ドット・地域の地図で足あとを見られます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在等高线、点阵或地域地图上看你的足迹。"
+          }
+        }
+      }
+    },
     "Select All": {
       "localizations": {
         "ja": {
@@ -30199,6 +30295,22 @@
         }
       }
     },
+    "Standard": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准"
+          }
+        }
+      }
+    },
     "Start": {
       "localizations": {
         "ja": {
@@ -30437,6 +30549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "保留 %@"
+          }
+        }
+      }
+    },
+    "Stays: %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滞在 %lld 回"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停留 %lld 次"
           }
         }
       }
@@ -31226,6 +31354,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "点「记一笔」添加一笔。"
+          }
+        }
+      }
+    },
+    "Tap a day, then another day to pick a span.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付をタップし、もう一日タップすると期間を選べます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一天，再点另一天，选出一段时间。"
           }
         }
       }
@@ -32740,6 +32884,22 @@
         }
       }
     },
+    "Timeline": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイムライン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间线"
+          }
+        }
+      }
+    },
     "Title": {
       "localizations": {
         "ja": {
@@ -33634,6 +33794,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行期间免费记录。Pro 还会记录日常去过的地方，并开放精细模式。"
+          }
+        }
+      }
+    },
+    "Trips · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行 · %lld"
           }
         }
       }
@@ -37100,6 +37276,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "放大查看"
+          }
+        }
+      }
+    },
+    "Zoomed in to a street, the map switches to Apple Maps so street and shop names stay readable.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通りまで拡大すると Apple マップに切り替わり、道路名や店名が読めます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大到街道时会切换成 Apple 地图，方便看路名和店名。"
           }
         }
       }

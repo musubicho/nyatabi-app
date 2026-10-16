@@ -12,8 +12,8 @@ final class FootprintPassingThroughTests: XCTestCase {
 
     func testAPassingThroughCityKeepsItsStaysAndDays() {
         let data = FootprintBrowserData(visits: [visit("a", "Nagoya", .transit)])
-        XCTAssertEqual(data.stays(cityID: "JP|Nagoya", year: nil).count, 1)
-        XCTAssertEqual(data.days(cityID: "JP|Nagoya", year: nil), ["1970-01-01"])
+        XCTAssertEqual(data.stays(cityID: "JP|Nagoya", range: nil).count, 1)
+        XCTAssertEqual(data.days(cityID: "JP|Nagoya", range: nil), ["1970-01-01"])
         XCTAssertEqual(data.place("JP|Nagoya")?.city, "Nagoya")
     }
 
@@ -22,8 +22,8 @@ final class FootprintPassingThroughTests: XCTestCase {
         passing.startedAt = Date(timeIntervalSince1970: 90_000)
         passing.endedAt = Date(timeIntervalSince1970: 90_000)
         let data = FootprintBrowserData(visits: [visit("a", "Kyoto", .visited), passing])
-        XCTAssertEqual(data.passingThroughDays(cityID: "JP|Kyoto", year: nil), 1)
-        XCTAssertEqual(data.passingThroughDays(cityID: "JP|Kyoto", year: 1971), 0)
+        XCTAssertEqual(data.passingThroughDays(cityID: "JP|Kyoto", range: nil), 1)
+        XCTAssertEqual(data.passingThroughDays(cityID: "JP|Kyoto", range: DateInterval(start: Date(timeIntervalSince1970: 31_536_000), end: Date(timeIntervalSince1970: 63_072_000))), 0)
     }
 
     @MainActor

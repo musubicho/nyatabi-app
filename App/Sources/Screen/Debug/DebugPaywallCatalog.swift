@@ -26,6 +26,7 @@ enum PaywallCatalog {
         ("open-paywall:backup", "iCloud Backup", .backup),
         ("open-paywall:widgets", "Widgets", .widgets),
         ("open-paywall:share-card", "Share Card", .shareCard),
+        ("open-paywall:map-style", "Map Style", .mapStyle),
     ]
 
     #if DEBUG

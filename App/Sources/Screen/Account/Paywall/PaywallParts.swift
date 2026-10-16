@@ -52,12 +52,13 @@ enum PaywallContext: Equatable {
     case placeSearch
     case widgets
     case shareCard
+    case mapStyle
 
     var page: PaywallPage {
         switch self {
         case .settings(let page): page
         case .pointsQuota: .points
-        case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup, .placeSearch, .widgets, .shareCard: .pro
+        case .ledgerLimit, .export, .trackExport, .trailStyle, .recapWatermark, .backup, .placeSearch, .widgets, .shareCard, .mapStyle: .pro
         }
     }
 
@@ -118,6 +119,9 @@ extension PaywallContext {
         case .shareCard:
             return ("map", String(localized: "More share card maps come with Pro"),
                     String(localized: "Contours, dots and regions, and cards without the “Made with \(Brand.name)” line."))
+        case .mapStyle:
+            return ("map", String(localized: "More map styles come with Pro"),
+                    String(localized: "See your footprint over contours, dots or regions."))
         }
     }
 }

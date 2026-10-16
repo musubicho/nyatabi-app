@@ -34,3 +34,20 @@ private func peak(_ size: Int, height: Double) -> [Double] {
 @Test func aMismatchedGridIsIgnored() {
     #expect(ContourTracer.lines([1, 2, 3], width: 2, height: 2, level: 1.5).isEmpty)
 }
+
+@Test func tracingManyLevelsAtOnceMatchesTracingEachLevel() {
+    let size = 24
+    let grid = (0..<size * size).map { index -> Double in
+        let x = Double(index % size) - 11.5, y = Double(index / size) - 11.5
+        return 400 - (x * x + y * y) + Double(index % 7)
+    }
+    let levels: [Double] = [50, 150, 250, 350]
+    let together = ContourTracer.lines(grid, width: size, height: size, levels: levels)
+    #expect(together.count == levels.count)
+    for (level, lines) in zip(levels, together) {
+        let alone = ContourTracer.lines(grid, width: size, height: size, level: level)
+        let points = { (lines: [[CGPoint]]) -> Set<String> in Set(lines.flatMap { $0 }.map { "\($0.x),\($0.y)" }) }
+        #expect(lines.map(\.count).sorted() == alone.map(\.count).sorted())
+        #expect(points(lines) == points(alone))
+    }
+}

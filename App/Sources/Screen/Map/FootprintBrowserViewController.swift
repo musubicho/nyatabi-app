@@ -25,14 +25,25 @@ final class FootprintBrowserViewController: UIViewController {
     let sheetGlass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
     let rangeButton = UIButton(configuration: .glass())
     let fitButton = UIButton(configuration: .glass())
+    let rangeBar = UIScrollView()
+    let rangeStack = UIStackView()
+    var trips: [FootprintTrip] = []
+    var rangeTrack: [TrackSegment] = []
+    var rangeMeters: Double?
+    var rangeTrackKey: String?
+    var rangeTask: Task<Void, Never>?
+    var fitsRangeOnLoad = false
+    var tileOverlay: FootprintTileOverlay?
+    var tileRenderer: MKTileOverlayRenderer?
+    var highlightKey: String?
+    var renderedChips: [FootprintRangeChip] = []
+    var renderedChipRange: FootprintRange?
     var scope: Scope {
         get { panel.scope }
         set { panel.scope = newValue }
     }
-    var year: Int? {
-        get { panel.year }
-        set { panel.year = newValue }
-    }
+    var range = FootprintRange.all
+    var rangeInterval: DateInterval? { range.interval(now: .now, calendar: .current) }
     var data: FootprintBrowserData
     var expandedStay: String? {
         get { panel.expandedStay }
@@ -52,11 +63,13 @@ final class FootprintBrowserViewController: UIViewController {
     var fitted = false
     var loadError = false
 
-    init(scope: Scope = .overview, year: Int? = nil, data: FootprintBrowserData = FootprintBrowserData()) {
-        let panel = FootprintBrowserPanelController(scope: scope, year: year)
+    init(scope: Scope = .overview, range: FootprintRange = .all, data: FootprintBrowserData = FootprintBrowserData()) {
+        let panel = FootprintBrowserPanelController(scope: scope)
         self.panel = panel
         panelNavigationController = NavigationController(rootViewController: panel)
         self.data = data
+        self.range = range
+        fitsRangeOnLoad = range != .all
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "Footprint Map")
         navigationItem.largeTitleDisplayMode = .never
@@ -83,6 +96,7 @@ final class FootprintBrowserViewController: UIViewController {
             mapView.topAnchor.constraint(equalTo: view.topAnchor), mapView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             mapView.trailingAnchor.constraint(equalTo: view.trailingAnchor), mapView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+        setUpBaseMap()
         configurePanel(panel)
         panelNavigationController.modalPresentationStyle = .pageSheet
         panelNavigationController.isModalInPresentation = true
@@ -107,6 +121,7 @@ final class FootprintBrowserViewController: UIViewController {
     override func updateProperties() {
         super.updateProperties()
         guard viewIfLoaded?.window != nil else { return }
+        applyBaseMap()
         let signature = "\(recorder.revision)|\(recognition.revision)"
         updateStatus()
         guard signature != loadedRevision else { return }
@@ -114,11 +129,17 @@ final class FootprintBrowserViewController: UIViewController {
         loadTask?.cancel()
         request = UUID()
         let token = request, store = recorder.store
+        let spans = recorder.tripSpans().map { FootprintTripSpan(id: "\($0.ledgerId)", name: $0.name, interval: $0.interval) }
         loadTask = Task { [weak self] in
             do {
-                let result = try await Task.detached(priority: .userInitiated) { try FootprintBrowserData.load(store) }.value
+                let (result, trips) = try await Task.detached(priority: .userInitiated) {
+                    let trips = FootprintTrip.collect(spans, now: .now) { (try? store.hasPoints(in: [$0])) ?? false }
+                    return (try FootprintBrowserData.load(store), trips)
+                }.value
                 guard let self, request == token, !Task.isCancelled else { return }
                 data = result
+                self.trips = trips
+                range = range.refreshed(with: trips)
                 loadError = false
                 render()
                 if !fitted { fitMap(animated: false); fitted = !data.visits.isEmpty }
@@ -131,6 +152,7 @@ final class FootprintBrowserViewController: UIViewController {
     }
 
     private func setUpControls() {
+        setUpRangeBar()
         rangeButton.showsMenuAsPrimaryAction = true
         rangeButton.accessibilityIdentifier = "footprint-browser-range"
         fitButton.configuration?.image = MusubiIcon.glyph(for: "arrow.up.left.and.arrow.down.right", side: 20)
@@ -159,13 +181,17 @@ final class FootprintBrowserViewController: UIViewController {
         case .city: renderCity()
         case .day: loadDayIfNeeded()
         }
+        renderRangeTrack()
+        renderHighlights()
     }
 
     func updateRange() {
         if case .day(let id, let date, let zone) = scope {
+            rangeBar.isHidden = true
+            rangeButton.isHidden = false
             panel.title = dateTitle(date, zone: TimeZone(identifier: zone) ?? .gmt)
             rangeButton.configuration?.title = String(localized: "Recorded days")
-            let dates = data.days(cityID: id, year: year), index = dates.firstIndex(of: date) ?? 0
+            let dates = data.days(cityID: id, range: rangeInterval), index = dates.firstIndex(of: date) ?? 0
             rangeButton.menu = UIMenu(children: dates[max(0, index - 3)..<min(dates.count, index + 4)].map { day in
                 UIAction(title: dateTitle(day, zone: TimeZone(identifier: zone) ?? .gmt), state: day == date ? .on : .off) { [weak self] _ in
                     self?.scope = .day(id, day, zone)
@@ -176,23 +202,16 @@ final class FootprintBrowserViewController: UIViewController {
                     self?.render()
                 }
             })
+            rangeButton.configuration?.image = MusubiIcon.menuImage(for: "calendar")
+            rangeButton.configuration?.imagePadding = 8
+            panel.rangeItem.menu = rangeButton.menu
+            panel.rangeItem.accessibilityLabel = rangeButton.configuration?.title
         } else {
+            rangeBar.isHidden = false
+            rangeButton.isHidden = true
             panel.title = selectedCity.map(displayName) ?? String(localized: "Visited Places")
-            rangeButton.configuration?.title = year.map { String($0) } ?? String(localized: "All Time")
-            let years: [Int?] = [nil] + data.years.map(Optional.some)
-            rangeButton.menu = UIMenu(children: years.map { year in
-                UIAction(title: year.map(String.init) ?? String(localized: "All Time"), state: year == self.year ? .on : .off) { [weak self] _ in
-                    self?.year = year
-                    self?.expandedStay = nil
-                    self?.render()
-                    self?.fitMap(animated: true)
-                }
-            })
+            updateRangeBar()
         }
-        rangeButton.configuration?.image = MusubiIcon.menuImage(for: "calendar")
-        rangeButton.configuration?.imagePadding = 8
-        panel.rangeItem.menu = rangeButton.menu
-        panel.rangeItem.accessibilityLabel = rangeButton.configuration?.title
     }
 
     var selectedCity: LifetimeCity? { scope.cityID.flatMap(data.place) }

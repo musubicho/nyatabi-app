@@ -27,14 +27,15 @@ extension FootprintBrowserViewController {
     }
 
     func renderOverview() {
-        let cities = data.cities(in: year), countries = Set(cities.map(\.countryCode)).count
+        let range = rangeInterval
+        let cities = data.cities(in: range), countries = Set(cities.map(\.countryCode)).count
         let unresolved = Set(data.visits.filter { $0.decision == .unresolved }.map(\.geocodeKey)).count
-        let evidence = data.visits(in: year).filter { $0.decision == .visited }
+        let evidence = data.visits(in: range).filter { $0.decision == .visited }
         let staysByCity = FootprintCityStay.grouped(evidence)
         let daysByCity = Dictionary(grouping: evidence, by: { $0.cityID ?? "" }).mapValues {
-            Set($0.flatMap(\.dates).filter { self.year == nil || $0.hasPrefix("\(self.year ?? 0)-") }).count
+            Set($0.flatMap { $0.dates(in: range) }).count
         }
-        var rows: [Row] = []
+        var rows: [Row] = timelineRows(data.visits(in: range))
         if let caption = recognitionCaption {
             rows.append(Row(id: .status, section: "", title: caption, selectable: !recognition.isRunning))
         } else if unresolved > 0 {
@@ -54,29 +55,29 @@ extension FootprintBrowserViewController {
                                 detail: city.lastAt.formatted(date: .abbreviated, time: .omitted), selectable: true, symbol: "mappin"))
             }
         }
-        for city in data.transitCities(in: year) {
+        for city in data.transitCities(in: range) {
             let id = FootprintBrowserData.id(city)
             rows.append(Row(id: .city(id), section: String(localized: "Passing Through"), title: displayName(city),
-                            subtitle: String(localized: "Recorded days: \(data.days(cityID: id, year: year).count)"),
+                            subtitle: String(localized: "Recorded days: \(data.days(cityID: id, range: range).count)"),
                             detail: city.lastAt.formatted(date: .abbreviated, time: .omitted), selectable: true, symbol: "tram.fill"))
         }
         if rows.isEmpty {
             rows.append(Row(id: .status, section: "", title: String(localized: "No places recorded in this time range."),
                             subtitle: String(localized: "Open Footprint Settings to import a track file or configure recording."), selectable: true))
         }
-        let heading = cities.isEmpty && recognition.isRunning
-            ? String(localized: "Identifying places…")
-            : String(localized: "Cities: \(cities.count) · Countries & regions: \(countries)")
-        panel.apply(title: heading, subtitle: String(localized: "Confirmed visits"), rows: rows)
+        let heading = cities.isEmpty && recognition.isRunning ? String(localized: "Identifying places…") : self.range.title
+        let stays = data.visits(in: range).filter(\.hasStay).count
+        panel.apply(title: heading, subtitle: rangeSummary(cities: cities.count, countries: countries, stays: stays), rows: rows)
         renderPlacesMap(cities)
     }
 
     func renderCity() {
         guard let id = scope.cityID, let city = selectedCity else { return }
-        let stays = data.stays(cityID: id, year: year), transit = data.isTransit(id)
+        let range = rangeInterval
+        let stays = data.stays(cityID: id, range: range), transit = data.isTransit(id)
         if expandedStay == nil { expandedStay = stays.first?.id }
         var rows: [Row] = []
-        let passing = data.passingThroughDays(cityID: id, year: year)
+        let passing = data.passingThroughDays(cityID: id, range: range)
         if transit {
             rows.append(Row(id: .countAsVisited, section: "", title: String(localized: "Stayed here after all?"), button: String(localized: "Count as Visited")))
         } else if passing > 0 {
@@ -88,18 +89,18 @@ extension FootprintBrowserViewController {
             formatter.timeStyle = .none
             formatter.timeZone = stay.visits.first?.timeZone ?? .gmt
             rows.append(Row(id: .stay(stay.id), section: String(localized: "Visits"), title: formatter.string(from: stay.first, to: stay.last),
-                            subtitle: String(localized: "Recorded days: \(stay.dates.filter { year == nil || $0.hasPrefix("\(year ?? 0)-") }.count)"),
+                            subtitle: String(localized: "Recorded days: \(FootprintBrowserData.dates(of: stay, in: range).count)"),
                             selectable: true, symbol: "calendar"))
             if expandedStay == stay.id {
                 let zone = stay.visits.first?.timeZone ?? .gmt
-                for date in stay.dates where year == nil || date.hasPrefix(String(year ?? 0)) {
+                for date in FootprintBrowserData.dates(of: stay, in: range) {
                     rows.append(Row(id: .day(date), section: String(localized: "Visits"), title: dateTitle(date, zone: zone),
                                     subtitle: String(localized: "View this day's track"), selectable: true))
                 }
             }
         }
         if rows.isEmpty { rows = [Row(id: .empty, section: "", title: String(localized: "No visits in this time range."))] }
-        let days = data.days(cityID: id, year: year).count
+        let days = data.days(cityID: id, range: range).count
         let subtitle = transit ? String(localized: "Passing through · Recorded days: \(days)") : String(localized: "Visit records: \(stays.count) · Recorded days: \(days)")
         panel.apply(title: displayName(city), subtitle: subtitle, rows: rows)
         renderCityMap(id)
@@ -116,6 +117,8 @@ extension FootprintBrowserViewController {
             guard let id = scope.cityID else { return }
             let zone = data.visits.last { $0.cityID == id && $0.dates.contains(date) }?.timeZone.identifier ?? TimeZone.gmt.identifier
             pushScope(.day(id, date, zone))
+        case .visit(let id):
+            if let cityID = data.visits.first(where: { $0.id == id })?.cityID { pushScope(.city(cityID)) }
         case .countAsVisited:
             if let id = scope.cityID { decide(id, .visited) }
         case .status:

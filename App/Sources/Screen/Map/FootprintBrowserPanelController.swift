@@ -2,7 +2,7 @@ import UIKit
 
 final class FootprintBrowserPanelController: UIViewController, UICollectionViewDelegate {
     struct Row {
-        enum ID: Hashable { case city(String), stay(String), day(String), status, countAsVisited, boundary(Int), gap(Int), classification(String), reviewAnalysis, empty }
+        enum ID: Hashable { case city(String), stay(String), day(String), visit(String), status, countAsVisited, boundary(Int), gap(Int), classification(String), reviewAnalysis, empty }
         var id: ID
         var section: String
         var title: String
@@ -14,7 +14,6 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
     }
 
     var scope: FootprintBrowserViewController.Scope
-    var year: Int?
     var expandedStay: String?
     let rangeItem = UIBarButtonItem()
     var onSelect: (Row.ID) -> Void = { _ in }
@@ -26,9 +25,8 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
     private var dataSource: UICollectionViewDiffableDataSource<String, Row.ID>!
     private var rows: [Row.ID: Row] = [:]
 
-    init(scope: FootprintBrowserViewController.Scope = .overview, year: Int? = nil) {
+    init(scope: FootprintBrowserViewController.Scope = .overview) {
         self.scope = scope
-        self.year = year
         super.init(nibName: nil, bundle: nil)
         navigationItem.largeTitleDisplayMode = .never
     }

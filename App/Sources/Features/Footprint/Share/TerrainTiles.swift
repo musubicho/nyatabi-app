@@ -45,7 +45,7 @@ enum TerrainTiles {
         return TerrainGrid(zoom: zoom, originX: first.x, originY: first.y, width: width, height: rows * 256, values: values)
     }
 
-    private static func elevations(_ tile: Terrarium.Tile) async throws -> [Double] {
+    static func elevations(_ tile: Terrarium.Tile) async throws -> [Double] {
         let file = cache.appending(path: "\(tile.zoom)-\(tile.x)-\(tile.y).png")
         let data: Data
         if let cached = try? Data(contentsOf: file) {
