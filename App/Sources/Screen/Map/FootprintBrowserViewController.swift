@@ -42,6 +42,7 @@ final class FootprintBrowserViewController: UIViewController {
     var fitButtonBottom: NSLayoutConstraint!
     var closing = false
     var dayPoints: [TrackPoint] = []
+    var dayAssessments: [FootprintAssessment] = []
     var daySegments: [TrackSegment] = []
     var loadedRevision: String?
     var loadTask: Task<Void, Never>?

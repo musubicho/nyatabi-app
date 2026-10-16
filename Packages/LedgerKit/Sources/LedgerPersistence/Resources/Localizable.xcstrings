@@ -119,6 +119,22 @@
         }
       }
     },
+    "A correction needs valid dates, a type and a valid location when provided.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正には有効な期間と種類が必要です。場所を指定する場合は有効な場所を選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正需要有效的日期范围和类型，指定的地点也必须有效。"
+          }
+        }
+      }
+    },
     "A photo stored only on this device is missing or damaged. The backup could not be completed.": {
       "localizations": {
         "ja": {
@@ -564,6 +580,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "随商品"
+          }
+        }
+      }
+    },
+    "Footprints changed during analysis. Please analyze again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析中に足跡が変更されました。再分析してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析期间足迹发生了变化，请重新分析。"
           }
         }
       }
@@ -1360,6 +1392,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录已过期，请重新登录"
+          }
+        }
+      }
+    },
+    "Some corrections conflict. Adjust their dates or remove a correction before applying.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の修正が競合しています。日付を調整するか修正を削除してから適用してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分修正存在冲突，请调整日期或移除修正后再应用。"
           }
         }
       }

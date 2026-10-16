@@ -215,15 +215,7 @@ final class FootprintInsightsViewController: UIViewController {
             cell.contentConfiguration = UIHostingConfiguration { InsightsCalendar(year: year, days: days) }
         case .time:
             cell.contentConfiguration = UIHostingConfiguration {
-                if insights.time.isEmpty {
-                    Text("Not enough information to estimate time spent.").font(.subheadline).foregroundStyle(.secondary)
-                } else {
-                    VStack(alignment: .leading, spacing: Spacing.s) {
-                        InsightsTimeBar(time: insights.time)
-                        Text("Time estimates include imported history. Imported intervals over 12 hours or across track segments are excluded.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
+                FootprintClassificationSummary(insights: insights)
             }
         case .first(let key):
             guard let city = insights.firsts.first(where: { "\($0.countryCode)/\($0.city)" == key }) else { return }

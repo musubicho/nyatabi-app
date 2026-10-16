@@ -27,10 +27,10 @@ extension FootprintRecorder {
     }
 
     func insights(within range: DateInterval, timeZone: TimeZone) async -> (FootprintInsights, [LifetimeCity]) {
-        let archive = await archive(within: range), places = places
+        let archive = await archive(within: range), places = places, store = store
         let insights = await Task.detached(priority: .userInitiated) {
             FootprintInsights.make(points: archive.points, trips: archive.trips.map(\.interval), places: places, cities: archive.cities,
-                                   range: range, timeZone: timeZone)
+                                   range: range, timeZone: timeZone, assessments: (try? store.assessments(in: range)) ?? [])
         }.value
         return (insights, archive.cities)
     }
@@ -56,16 +56,18 @@ extension FootprintRecorder {
         }.value
     }
 
-    func saveImport(_ plan: FootprintImport.Plan, progress: @escaping @Sendable (Double) -> Void) async throws {
-        let store = self.store
+    func saveImport(_ plan: FootprintImport.Plan, progress: @escaping @Sendable (Double) -> Void) async throws -> UUID {
+        let store = self.store, batch = UUID()
         try await Task.detached(priority: .userInitiated) {
             try store.append(batches: plan.batches(atLeast: 5_000, timeZone: .current), progress: progress)
+            try store.registerImport(plan.importedPoints, newKeys: plan.newKeys, id: batch)
             try store.invalidateRecognition()
         }.value
         UserDefaults.standard.removeObject(forKey: Self.simplifiedThroughKey)
         UserDefaults.standard.removeObject(forKey: Self.simplifiedAtKey)
         noteImported()
         FootprintRecognition.shared.start(store: store)
+        return batch
     }
 
     func compressionPreview(tolerance: Double) async -> Int {

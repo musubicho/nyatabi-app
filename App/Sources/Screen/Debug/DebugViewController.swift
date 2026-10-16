@@ -118,6 +118,15 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     private func makeController(_ id: String) -> UIViewController? {
         let store = AppServices.store
+        switch id {
+        case "open-footprint-analysis": return FootprintAnalysisViewController()
+        case "open-footprint-settings": return FootprintSettingsViewController()
+        case let route where route.hasPrefix("import-footprint:"):
+            let file = String(route.dropFirst("import-footprint:".count))
+            FootprintImporter.shared.start(AppServices.dataRoot.appending(path: file))
+            return FootprintSettingsViewController()
+        default: break
+        }
         if id == "open-home-chat" { return try? ChatViewController(scope: .home) }
         if id.hasPrefix("open-ledger-chat:") {
             let name = String(id.dropFirst("open-ledger-chat:".count))

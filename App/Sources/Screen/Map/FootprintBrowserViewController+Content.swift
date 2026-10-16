@@ -128,7 +128,8 @@ extension FootprintBrowserViewController {
                 setNeedsUpdateProperties()
             }
         case .boundary(let index): focusBoundary(index)
-        case .gap, .empty: break
+        case .reviewAnalysis: reviewDayAnalysis()
+        case .gap, .empty, .classification: break
         }
     }
 

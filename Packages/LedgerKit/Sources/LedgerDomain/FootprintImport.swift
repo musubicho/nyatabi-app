@@ -4,6 +4,8 @@ public enum FootprintImport {
     public enum Failure: Error, Equatable { case unrecognized }
 
     public struct Plan: Sendable {
+        public var importedPoints: [TrackPoint]
+        public var newKeys: Set<String>
         public var points: [TrackPoint]
         public var days: Int
         public var skippedPoints: Int
@@ -24,7 +26,7 @@ public enum FootprintImport {
         }
     }
 
-    static let defaultAccuracy: Double = 50
+    static let defaultAccuracy: Double = -1
 
     public static func parse(_ data: Data, fileName: String) throws -> [TrackPoint] {
         let samples: [Sample]
@@ -53,7 +55,8 @@ public enum FootprintImport {
             if previous == nil { added += 1; days.insert(day) }
             kept.append(point)
         }
-        return Plan(points: kept, days: days.count, skippedPoints: points.count - kept.count, addedPoints: added)
+        let newKeys = Set(kept.filter { existing[Fix(at: $0.at, point: $0.point)] == nil }.map { FootprintFix($0).key })
+        return Plan(importedPoints: points, newKeys: newKeys, points: kept, days: days.count, skippedPoints: points.count - kept.count, addedPoints: added)
     }
 
     struct Sample {

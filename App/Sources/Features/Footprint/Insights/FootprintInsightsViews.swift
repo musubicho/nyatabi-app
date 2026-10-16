@@ -63,6 +63,7 @@ struct InsightsCalendar: View {
                         switch days[key] {
                         case .trip: context.fill(path, with: .color(.accentColor))
                         case .everyday: context.fill(path, with: .color(Color.kin.opacity(0.45)))
+                        case .uncertain: context.stroke(path, with: .color(.secondary), lineWidth: 1)
                         case nil: context.fill(path, with: .color(.primary.opacity(key > today ? 0.025 : 0.07)))
                         }
                     }
@@ -73,6 +74,7 @@ struct InsightsCalendar: View {
             HStack(spacing: Spacing.l) {
                 legend(.accentColor, String(localized: "Trip"))
                 legend(Color.kin.opacity(0.45), String(localized: "Everyday"))
+                legend(.secondary, String(localized: "Not Yet Determined"))
                 legend(.primary.opacity(0.07), String(localized: "Not recorded"))
             }
             .font(.caption)

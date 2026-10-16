@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 final class FootprintSettingsViewController: UIViewController, UICollectionViewDelegate, UIDocumentPickerDelegate {
     enum Section: Hashable { case hero, pro, lifetime, recording, saving, data, access, clear }
     enum Mode: Hashable { case trips, everyday }
-    enum Item: Hashable { case pro, map, insights, mode(Mode), choices(Mode), places, pause, export, importFile, storage, location, motion, clear }
+    enum Item: Hashable { case pro, map, insights, mode(Mode), places, pause, export, importFile, analyze, storage, location, motion, clear }
 
     private struct Content {
         var isPro = false
@@ -28,8 +28,6 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     private var retry: Task<Void, Never>?
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
-    private let tripChips = ChoiceChips(titles: [TrackPrecision.saver.title, TrackPrecision.fine.title], identifier: "footprint-trips")
-    private let everydayChips = ChoiceChips(titles: [String(localized: "Off"), TrackPrecision.saver.title, TrackPrecision.fine.title], identifier: "footprint-everyday")
     private let pauseSwitch = UISwitch()
     private let motionManager = CMMotionActivityManager()
 
@@ -45,8 +43,6 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .pageBackground
-        tripChips.onSelect = { [weak self] index in self?.recorder.settings.tripDefault = index == 0 ? .saver : .fine }
-        everydayChips.onSelect = { [weak self] index in self?.chooseEveryday([nil, .saver, .fine][index]) }
         pauseSwitch.accessibilityIdentifier = "footprint-pause"
         pauseSwitch.addAction(UIAction { [weak self] _ in
             guard let self else { return }
@@ -55,6 +51,22 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         setUpCollectionView()
         NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.setNeedsUpdateProperties() }
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        let selected = collectionView.indexPathsForSelectedItems ?? []
+        guard !selected.isEmpty else { return }
+        guard let coordinator = transitionCoordinator else {
+            for path in selected { collectionView.deselectItem(at: path, animated: animated) }
+            return
+        }
+        coordinator.animate { [weak self] _ in
+            for path in selected { self?.collectionView.deselectItem(at: path, animated: animated) }
+        } completion: { [weak self] context in
+            guard context.isCancelled else { return }
+            for path in selected { self?.collectionView.selectItem(at: path, animated: false, scrollPosition: []) }
         }
     }
 
@@ -105,16 +117,11 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             configuration.headerMode = section.flatMap(header) == nil ? .none : .supplementary
             configuration.footerMode = section.flatMap(footer) == nil ? .none : .supplementary
             if section == .hero { configuration.showsSeparators = false }
-            configuration.itemSeparatorHandler = { [unowned self] indexPath, separator in
-                var separator = separator
-                if case .mode = dataSource.itemIdentifier(for: indexPath) { separator.bottomSeparatorVisibility = .hidden }
-                if case .choices = dataSource.itemIdentifier(for: indexPath) { separator.topSeparatorVisibility = .hidden }
-                return separator
-            }
             return NSCollectionLayoutSection.list(using: configuration, layoutEnvironment: environment)
         }
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = .pageBackground
+        collectionView.accessibilityIdentifier = "footprint-settings"
         collectionView.delegate = self
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(collectionView)
@@ -127,6 +134,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         let plain = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in configure(cell, item) }
         let hero = UICollectionView.CellRegistration<LifetimeCardCell, Item> { [unowned self] cell, _, _ in
             cell.backgroundConfiguration = card()
+            cell.configurationUpdateHandler = Self.updateBackground
             cell.title.text = String(localized: "Your Footprint")
             cell.subtitle.text = summary.map {
                 $0.segments.isEmpty && $0.cities.isEmpty
@@ -136,14 +144,9 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             cell.thumbnail.update(segments: summary?.segments ?? [], cities: summary?.cities.map(\.center) ?? [])
             cell.accessibilityLabel = [cell.title.text, cell.subtitle.text].compactMap(\.self).joined(separator: ", ")
         }
-        let chips = UICollectionView.CellRegistration<HostedViewCell, Item> { [unowned self] cell, _, item in
-            guard case .choices(let mode) = item else { return }
-            configure(cell, mode)
-        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { view, indexPath, item in
             switch item {
             case .map: view.dequeueConfiguredReusableCell(using: hero, for: indexPath, item: item)
-            case .choices: view.dequeueConfiguredReusableCell(using: chips, for: indexPath, item: item)
             default: view.dequeueConfiguredReusableCell(using: plain, for: indexPath, item: item)
             }
         }
@@ -168,9 +171,9 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         if !content.isPro { snapshot.appendSections([.pro]); snapshot.appendItems([.pro]) }
         snapshot.appendSections([.lifetime, .recording, .saving, .data, .access, .clear])
         snapshot.appendItems([.insights], toSection: .lifetime)
-        snapshot.appendItems([.mode(.trips), .choices(.trips), .mode(.everyday), .choices(.everyday)], toSection: .recording)
+        snapshot.appendItems([.mode(.trips), .mode(.everyday)], toSection: .recording)
         snapshot.appendItems([.places, .pause], toSection: .saving)
-        snapshot.appendItems([.export, .importFile, .storage], toSection: .data)
+        snapshot.appendItems([.export, .importFile, .analyze, .storage], toSection: .data)
         snapshot.appendItems([.location, .motion], toSection: .access)
         snapshot.appendItems([.clear], toSection: .clear)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { dataSource.snapshot().itemIdentifiers.contains($0) })
@@ -196,18 +199,39 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         }
     }
 
-    private func configure(_ cell: HostedViewCell, _ mode: Mode) {
-        let chips = mode == .trips ? tripChips : everydayChips
-        let selected = mode == .trips ? (content.settings.tripDefault == .saver ? 0 : 1) : [nil, .saver, .fine].firstIndex(of: content.settings.everyday) ?? 0
-        chips.update(selected: selected, enabled: content.isPro)
-        cell.host(chips, .leading(inset: 32 + Spacing.m))
-        cell.backgroundConfiguration = card()
+    private func recordingMenuButton(_ mode: Mode) -> UIButton {
+        let selected: TrackPrecision? = mode == .trips ? content.settings.tripDefault : content.settings.everyday
+        let choices: [TrackPrecision?] = mode == .trips ? [.saver, .fine] : [nil, .saver, .fine]
+        var configuration = UIButton.Configuration.plain()
+        configuration.title = selected?.title ?? String(localized: "Off")
+        configuration.image = UIImage(systemName: "chevron.up.chevron.down", withConfiguration: UIImage.SymbolConfiguration(scale: .small))
+        configuration.imagePlacement = .trailing
+        configuration.imagePadding = Spacing.xs
+        configuration.baseForegroundColor = .secondaryLabel
+        configuration.contentInsets = .zero
+        let button = UIButton(configuration: configuration)
+        button.showsMenuAsPrimaryAction = true
+        button.isEnabled = content.isPro
+        button.accessibilityIdentifier = mode == .trips ? "footprint-trips-menu" : "footprint-everyday-menu"
+        button.accessibilityLabel = mode == .trips ? String(localized: "During Trips") : String(localized: "Everyday")
+        button.accessibilityValue = configuration.title
+        button.menu = UIMenu(options: .singleSelection, children: choices.map { precision in
+            UIAction(title: precision?.title ?? String(localized: "Off"), state: selected == precision ? .on : .off) { [weak self] _ in
+                guard let self, content.isPro else { return }
+                if mode == .trips {
+                    if let precision { recorder.settings.tripDefault = precision }
+                } else { chooseEveryday(precision) }
+                setNeedsUpdateProperties()
+            }
+        })
+        return button
     }
 
     private func configure(_ cell: UICollectionViewListCell, _ item: Item) {
         cell.accessibilityIdentifier = nil
         cell.accessories = []
         cell.backgroundConfiguration = card()
+        cell.configurationUpdateHandler = Self.updateBackground
         let pro = content.isPro
         switch item {
         case .pro:
@@ -220,7 +244,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
                     ? TileRow(String(localized: "During Trips"), subtitle: String(localized: "Starts and stops with trip dates"), symbol: "calendar", color: .accentColor)
                     : TileRow(String(localized: "Everyday"), subtitle: String(localized: "All other days"), symbol: "house", color: .kin)
             }
-        case .choices, .map:
+            cell.accessories = [.customView(configuration: .init(customView: recordingMenuButton(mode), placement: .trailing()))]
+        case .map:
             break
         case .places:
             let summary = FootprintFormat.places(content.places)
@@ -265,6 +290,12 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
                 }
             }
             cell.accessibilityIdentifier = "footprint-import"
+        case .analyze:
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Reanalyze Footprints"), subtitle: String(localized: "Review daily activity, trips and past residences"),
+                        symbol: "chart.pie", color: .accentColor, chevron: true)
+            }
+            cell.accessibilityIdentifier = "footprint-reanalyze"
         case .storage:
             cell.contentConfiguration = UIHostingConfiguration {
                 TileRow(String(localized: "Storage & Privacy"), subtitle: String(localized: "Space used, old tracks and privacy zones"), symbol: "internaldrive",
@@ -279,6 +310,12 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         return background
     }
 
+    private static func updateBackground(_ cell: UICollectionViewCell, _ state: UICellConfigurationState) {
+        var background = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
+        if !state.isSelected && !state.isHighlighted { background.backgroundColor = .cardBackground }
+        cell.backgroundConfiguration = background
+    }
+
     private func chooseEveryday(_ precision: TrackPrecision?) {
         let turningOn = recorder.settings.everyday == nil && precision != nil
         recorder.settings.everyday = precision
@@ -287,14 +324,18 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .pro, .map, .insights, .places, .export, .storage, .location, .motion, .clear: true
+        case .pro, .map, .insights, .places, .export, .analyze, .storage, .location, .motion, .clear: true
         case .importFile: content.importing == nil
         default: false
         }
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        collectionView.deselectItem(at: indexPath, animated: true)
+        defer {
+            if navigationController?.topViewController === self || navigationController == nil {
+                collectionView.deselectItem(at: indexPath, animated: true)
+            }
+        }
         switch dataSource.itemIdentifier(for: indexPath) {
         case .pro: present(PaywallViewController(context: .settings(.pro)), animated: true)
         case .map: navigationController?.pushViewController(FootprintBrowserViewController(), animated: true)
@@ -302,6 +343,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         case .insights: navigationController?.pushViewController(FootprintInsightsViewController(), animated: true)
         case .export: present(UIHostingController(rootView: FootprintExportSheet()), animated: true)
         case .importFile: pickImport()
+        case .analyze: navigationController?.pushViewController(FootprintAnalysisViewController(), animated: true)
         case .storage: navigationController?.pushViewController(FootprintDataViewController(), animated: true)
         case .location: recorder.requestPermission()
         case .motion: requestMotion()
@@ -336,8 +378,24 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         let alert: UIAlertController
         switch outcome {
         case let .imported(points, days, skippedPoints, updatedPoints):
-            alert = UIAlertController(title: String(localized: "Import finished"), message: FootprintFormat.imported(points: points, days: days, skippedPoints: skippedPoints, updatedPoints: updatedPoints),
-                                      preferredStyle: .alert)
+            let summary = FootprintFormat.imported(points: points, days: days, skippedPoints: skippedPoints, updatedPoints: updatedPoints)
+            let question = importer.analysisNeedsContext
+            let message = question ? summary + "\n\n" + String(localized: "What does this record contain?") : summary
+            alert = UIAlertController(title: String(localized: "Import finished"), message: message, preferredStyle: .alert)
+            if let error = importer.analysisError { alert.message = summary + "\n" + String(localized: "Analysis could not finish. Your imported tracks are saved.") + "\n" + error }
+            if let batch = importer.analysisBatch {
+                if question {
+                    for context in FootprintContext.allCases {
+                        alert.addAction(UIAlertAction(title: context.title, style: .default) { [weak self] _ in
+                            self?.navigationController?.pushViewController(FootprintAnalysisViewController(batch: batch, context: context), animated: true)
+                        })
+                    }
+                } else {
+                    alert.addAction(UIAlertAction(title: String(localized: "Review Analysis"), style: .default) { [weak self] _ in
+                        self?.navigationController?.pushViewController(FootprintAnalysisViewController(batch: batch), animated: true)
+                    })
+                }
+            }
         case .failed(let message):
             alert = UIAlertController(title: String(localized: "Couldn't import"), message: message, preferredStyle: .alert)
         }

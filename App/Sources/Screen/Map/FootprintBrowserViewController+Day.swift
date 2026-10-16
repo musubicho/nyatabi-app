@@ -17,10 +17,14 @@ extension FootprintBrowserViewController {
         panel.apply(title: String(localized: "Loading recorded day…"), subtitle: nil, rows: [])
         dayTask = Task { [weak self] in
             do {
-                let points = try await Task.detached(priority: .userInitiated) { try store.points(in: [DateInterval(start: start, end: end)]) }.value
+                let (points, assessments) = try await Task.detached(priority: .userInitiated) {
+                    let range = DateInterval(start: start, end: end)
+                    return (try store.points(in: [range]), try store.assessments(in: range))
+                }.value
                 let segments = await Task.detached(priority: .userInitiated) { LifetimeTrack.simplify(LifetimeTrack.segments(points, trips: []), budget: 3_000) }.value
                 guard let self, dayRequest == token, !Task.isCancelled else { return }
                 dayPoints = points
+                dayAssessments = assessments
                 daySegments = segments
                 renderDay()
                 renderDayMap()
@@ -52,7 +56,7 @@ extension FootprintBrowserViewController {
         formatter.timeZone = zone
         formatter.timeStyle = .short
         formatter.dateStyle = .none
-        var rows: [Row] = []
+        var rows: [Row] = classificationRows()
         for (index, run) in dayRuns.enumerated() {
             guard let first = run.first, let last = run.last else { continue }
             if index > 0 {
@@ -76,6 +80,27 @@ extension FootprintBrowserViewController {
         guard runs.indices.contains(index / 2), let point = index.isMultiple(of: 2) ? runs[index / 2].first : runs[index / 2].last else { return }
         let center = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
         mapView.setVisibleMapRect(MKCircle(center: center, radius: 800).boundingMapRect, edgePadding: mapPadding, animated: true)
+    }
+
+    private func classificationRows() -> [Row] {
+        let groups = Dictionary(grouping: dayAssessments, by: { "\($0.scene.rawValue)|\($0.role.rawValue)|\($0.evidence.rawValue)" })
+        var rows = groups.keys.sorted().compactMap { key -> Row? in
+            guard let value = groups[key]?.first else { return nil }
+            return Row(id: .classification(key), section: String(localized: "Activity"), title: value.scene.title + " · " + value.role.title,
+                       subtitle: value.evidence.title)
+        }
+        rows.append(Row(id: .reviewAnalysis, section: String(localized: "Activity"), title: String(localized: "Review Analysis"),
+                        subtitle: dayAssessments.isEmpty ? String(localized: "This day still uses the previous classification.") : nil, selectable: true))
+        return rows
+    }
+
+    func reviewDayAnalysis() {
+        guard case .day(_, let date, let zone) = scope, let start = LocalClock.instant(date, "00:00", zone),
+              let timeZone = TimeZone(identifier: zone) else { return }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
+        panelNavigationController.pushViewController(FootprintAnalysisViewController(range: DateInterval(start: start, end: end)), animated: true)
     }
 }
 

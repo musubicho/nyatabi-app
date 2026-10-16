@@ -2,7 +2,7 @@ import UIKit
 
 final class FootprintBrowserPanelController: UIViewController, UICollectionViewDelegate {
     struct Row {
-        enum ID: Hashable { case city(String), stay(String), day(String), status, countAsVisited, boundary(Int), gap(Int), empty }
+        enum ID: Hashable { case city(String), stay(String), day(String), status, countAsVisited, boundary(Int), gap(Int), classification(String), reviewAnalysis, empty }
         var id: ID
         var section: String
         var title: String

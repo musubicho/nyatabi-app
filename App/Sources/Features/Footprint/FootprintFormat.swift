@@ -21,6 +21,7 @@ enum FootprintFormat {
         switch phase {
         case nil: String(localized: "Google Maps Timeline, GPX or GeoJSON")
         case .reading: String(localized: "Reading the file…")
+        case .analyzing: String(localized: "Analyzing footprints…")
         case .saving(let fraction): String(localized: "Importing… \(fraction.formatted(.percent.precision(.fractionLength(0))))")
         }
     }
