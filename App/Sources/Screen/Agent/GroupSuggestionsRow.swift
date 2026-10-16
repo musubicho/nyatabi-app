@@ -23,12 +23,3 @@ struct GroupSuggestionsRow: View {
         }
     }
 }
-
-struct GroupSuggestionsFooter: View {
-    @State private var account = AccountModel.shared
-    @State private var ai = AIPreference.shared
-
-    var body: some View {
-        Text(GroupSuggestionsSetting.footer(enabled: ai.isEnabled, source: AISource.current, signedIn: account.isSignedIn))
-    }
-}
