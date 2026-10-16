@@ -59,14 +59,14 @@ enum PlaceSearch {
             let candidates = local.compactMap(makeCandidate)
             let center = region.map { (latitude: $0.center.latitude, longitude: $0.center.longitude) }
             let ranked = PlaceMatching.rank(candidates: candidates, hint: hint, center: center)
-            logger.debug("search query=\(query, privacy: .public) mapItems=\(response.mapItems.count) ranked=\(ranked.count)")
+            logger.debug("search query=\(query, privacy: .private) mapItems=\(response.mapItems.count) ranked=\(ranked.count)")
             if !ranked.isEmpty { return ranked }
         } catch let error as MKError where error.code == .placemarkNotFound {
             await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
-            logger.info("search no results query=\(query, privacy: .public) error=\(error as NSError, privacy: .public)")
+            logger.info("search no results query=\(query, privacy: .private) error=\(error.code.rawValue, privacy: .public)")
         } catch {
             await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
-            logger.error("search failed query=\(query, privacy: .public) error=\(error as NSError, privacy: .public)")
+            logger.error("search failed query=\(query, privacy: .private) error=\((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
             return []
         }
         if let anchor { return [addressCandidate(anchor, hint: hint)] }

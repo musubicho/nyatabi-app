@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -138,6 +139,10 @@ extension SyncEngine {
                 while connection == .identityLost, !stopped, !Task.isCancelled { await pause(.seconds(3600)) }
                 continue
             } catch {
+                // The socket already records transport failures; local store and frame errors would otherwise loop silently.
+                if !(error is URLError || error is RelayError || error is CancellationError) {
+                    await NetworkDiagnostics.shared.record(.init("sync.session"), phase: "failed", error: error)
+                }
                 status = .offline
             }
             disconnect()

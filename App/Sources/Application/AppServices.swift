@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerAgent
 import LedgerDomain
@@ -92,6 +93,7 @@ enum AppServices {
             Task.detached(priority: .utility) { try? store.prepareChatHistoryText() }
             return store
         } catch {
+            Task { await NetworkDiagnostics.shared.record(.init("store.open"), phase: "failed", error: error) }
             // Keep unreadable files untouched and expose only the backup recovery screen.
             recovery.withLock { $0 = true }
             do { return try LedgerStore.inMemory(actorId: actorId) } catch { fatalError("in-memory ledger store unavailable: \(error)") }
@@ -125,7 +127,7 @@ enum AppServices {
             recovery.withLock { $0 = false }
             try? BillingModel.shared.reapplyAccess()
         } catch {
-            try? dataset.rollback()
+            do { try dataset.rollback() } catch { await NetworkDiagnostics.shared.record(.init("restore.rollback"), phase: "failed", error: error) }
             let replacement = old.store.isClosed ? openStore() : old.store
             runtime.withLock { $0 = Runtime(store: replacement) }
             try? BillingModel.shared.reapplyAccess()
