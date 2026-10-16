@@ -76,7 +76,7 @@ final class FootprintMapThumbnailView: UIView, MKMapViewDelegate {
         let minimum = 2_000 * MKMapPointsPerMeterAtLatitude(first.latitude)
         let fitted = MKMapRect(x: rect.midX - max(rect.width, minimum) / 2, y: rect.midY - max(rect.height, minimum) / 2,
                               width: max(rect.width, minimum), height: max(rect.height, minimum))
-        mapView.setVisibleMapRect(fitted, edgePadding: UIEdgeInsets(top: 24, left: 24, bottom: 24, right: 24), animated: false)
+        mapView.setVisibleMapRect(fitted, edgePadding: UIEdgeInsets(top: 52, left: 24, bottom: 24, right: 24), animated: false)
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {

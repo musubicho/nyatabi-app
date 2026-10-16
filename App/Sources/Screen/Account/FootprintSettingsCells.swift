@@ -118,9 +118,11 @@ final class LifetimeCardCell: UICollectionViewListCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        title.font = UIFont.appPreferredFont(forTextStyle: .body).withWeight(.medium)
+        title.font = UIFontMetrics(forTextStyle: .body).appScaledFont(for: AppTypography.baseFont(.body).withWeight(.medium))
         title.adjustsFontForContentSizeCategory = true
-        subtitle.font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
+        title.numberOfLines = 0
+        subtitle.font = UIFontMetrics(forTextStyle: .footnote).appScaledFont(for: .monospacedDigitSystemFont(ofSize: AppTypography.baseFont(.footnote).pointSize, weight: .regular))
+        subtitle.adjustsFontForContentSizeCategory = true
         subtitle.textColor = .secondaryLabel
         subtitle.numberOfLines = 0
         let labels = UIStackView(arrangedSubviews: [title, subtitle])
@@ -149,7 +151,7 @@ final class LifetimeCardCell: UICollectionViewListCell {
         ])
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityIdentifier = "footprint-lifetime"
+        accessibilityIdentifier = "footprint-map"
     }
 
     @available(*, unavailable)

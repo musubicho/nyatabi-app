@@ -5,8 +5,8 @@ import Testing
 private let zone = TimeZone.gmt
 private let everything = DateInterval(start: .distantPast, end: .distantFuture)
 
-private func point(_ hour: Double, _ latitude: Double, _ longitude: Double = 121) -> TrackPoint {
-    TrackPoint(at: Date(timeIntervalSince1970: hour * 3_600), latitude: latitude, longitude: longitude, accuracy: 10, source: .coarse)
+private func point(_ hour: Double, _ latitude: Double, _ longitude: Double = 121, source: TrackSource = .coarse, segment: String? = nil) -> TrackPoint {
+    TrackPoint(at: Date(timeIntervalSince1970: hour * 3_600), latitude: latitude, longitude: longitude, accuracy: 10, source: source, segmentID: segment)
 }
 
 private func hours(_ start: Double, _ end: Double) -> DateInterval {
@@ -23,19 +23,57 @@ private func city(_ name: String, _ country: String, first: Double, last: Double
                  center: GeoPoint(latitude: 0, longitude: 0))
 }
 
-@Test func aTripDayWinsOverEverydayOnTheSameDay() {
-    let points = [point(1, 31), point(2, 31.01), point(30, 31.02)]
+@Test(arguments: [TrackSource.coarse, .imported]) func aTripDayWinsOverEverydayOnTheSameDay(source: TrackSource) {
+    let points = [point(1, 31, source: source), point(2, 31.01, source: source), point(30, 31.02, source: source)]
     let insights = FootprintInsights.make(points: points, trips: [hours(1.5, 3)], places: [], cities: [], range: everything, timeZone: zone)
     #expect(insights.days == ["1970-01-01": .trip, "1970-01-02": .everyday])
 }
 
-@Test func timeGoesToTheEarlierPointsPlace() {
+@Test(arguments: [TrackSource.coarse, .imported]) func timeGoesToTheEarlierPointsPlace(source: TrackSource) {
     let home = place(.home, 31)
-    let points = [point(0, 31), point(8, 31.2), point(9, 31.21), point(10, 31.22)]
+    let points = [point(0, 31, source: source), point(8, 31.2, source: source), point(9, 31.21, source: source), point(10, 31.22, source: source)]
     let insights = FootprintInsights.make(points: points, trips: [hours(9, 11)], places: [home], cities: [], range: everything, timeZone: zone)
     #expect(insights.time[.home] == 8 * 3_600.0)
     #expect(insights.time[.elsewhere] == 3_600)
     #expect(insights.time[.trips] == 3_600)
+}
+
+@Test func importedHistoryHasInsightsWithoutTripsOrFrequentPlaces() throws {
+    let points = try FootprintImport.parse(Data("""
+    <gpx><trk><trkseg>
+    <trkpt lat="31" lon="121"><time>2025-01-01T10:00:00Z</time></trkpt>
+    <trkpt lat="31.01" lon="121"><time>2025-01-01T11:00:00Z</time></trkpt>
+    </trkseg></trk></gpx>
+    """.utf8), fileName: "history.gpx")
+    let insights = FootprintInsights.make(points: points, trips: [], places: [], cities: [], range: everything, timeZone: zone)
+    #expect(insights.days == ["2025-01-01": .everyday])
+    #expect(insights.time[.elsewhere] == 3_600)
+    #expect(insights.time[.trips] == nil)
+    #expect(insights.meters > 1_000)
+    #expect(insights.longestDay?.date == "2025-01-01")
+}
+
+@Test func importedTimeDoesNotBridgeSegmentsOrLongGaps() {
+    let points = [point(0, 31, source: .imported, segment: "a"), point(1, 31, source: .imported, segment: "a"),
+                  point(2, 32, source: .imported, segment: "b"), point(3, 32, source: .imported, segment: "b"),
+                  point(40, 32, source: .imported, segment: "b"), point(41, 32, source: .imported, segment: "b")]
+    let insights = FootprintInsights.make(points: points, trips: [], places: [], cities: [], range: everything, timeZone: zone)
+    #expect(insights.days.count == 2)
+    #expect(insights.time[.elsewhere] == 3 * 3_600.0)
+    #expect(insights.meters == 0)
+}
+
+@Test(arguments: [12.0, 13.0]) func importedTimeNeedsAnIntervalOfAtMostTwelveHours(gap: Double) {
+    let points = [point(0, 31, source: .imported), point(gap, 31, source: .imported)]
+    let insights = FootprintInsights.make(points: points, trips: [], places: [place(.work, 31)], cities: [], range: everything, timeZone: zone)
+    #expect(insights.time[.work] == (gap <= 12 ? gap * 3_600 : nil))
+}
+
+@Test func simultaneousImportedPointsDoNotCreateATimeEstimate() {
+    let points = [point(1, 31, source: .imported), point(1, 31.01, source: .imported)]
+    let insights = FootprintInsights.make(points: points, trips: [], places: [], cities: [], range: everything, timeZone: zone)
+    #expect(insights.time.isEmpty)
+    #expect(insights.days.count == 1)
 }
 
 @Test func aLongGapCountsAtMostTwelveHours() {

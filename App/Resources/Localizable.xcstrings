@@ -9426,22 +9426,6 @@
         }
       }
     },
-    "Countries, cities and recorded tracks": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "国・都市・記録された軌跡"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "国家、城市与有记录的轨迹"
-          }
-        }
-      }
-    },
     "Counts toward this trip": {
       "localizations": {
         "ja": {
@@ -14387,34 +14371,18 @@
         }
       }
     },
-    "Imported": {
+    "Import your history or start recording to see your places here.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み込んだ記録"
+            "value": "履歴を読み込むか記録を始めると、訪れた場所がここに表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导入记录"
-          }
-        }
-      }
-    },
-    "Imported records without trip or place context are excluded.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "旅行や場所の情報がない読み込み記録は、滞在時間の推定に含みません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少行程或地点信息的导入记录不参与时间估算。"
+            "value": "导入历史记录或开始记录，在这里回望走过的地方。"
           }
         }
       }
@@ -31265,6 +31233,22 @@
         }
       }
     },
+    "Time estimates include imported history. Imported intervals over 12 hours or across track segments are excluded.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間の推定には読み込んだ履歴も含まれます。読み込んだ記録のうち、12時間を超える区間や軌跡の区切りをまたぐ区間は除外します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间估算包含导入的历史记录。导入记录中超过 12 小时或跨越轨迹分段的区间不计入。"
+          }
+        }
+      }
+    },
     "Time gradient, glow, comet trail and a camera that rides along.": {
       "localizations": {
         "ja": {
@@ -35222,6 +35206,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的数据"
+          }
+        }
+      }
+    },
+    "Your Footprint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの足跡"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的足迹"
           }
         }
       }

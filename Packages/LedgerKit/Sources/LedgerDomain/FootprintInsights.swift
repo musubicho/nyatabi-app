@@ -1,7 +1,7 @@
 import Foundation
 
 public struct FootprintInsights: Hashable, Sendable {
-    public enum DayKind: Hashable, Sendable { case trip, everyday, unclassified }
+    public enum DayKind: Hashable, Sendable { case trip, everyday }
     public enum Bucket: String, Hashable, Sendable, CaseIterable { case home, work, trips, elsewhere }
 
     public struct Edge: Hashable, Sendable {
@@ -40,15 +40,15 @@ public struct FootprintInsights: Hashable, Sendable {
         var dayMeters: [String: Double] = [:]
         for (index, point) in points.enumerated() {
             let date = LocalClock.string(point.at, in: timeZone)
-            let kind: DayKind = inTrip[index] ? .trip : point.source == .imported ? .unclassified : .everyday
-            if insights.days[date] == nil || insights.days[date] == .unclassified || kind == .trip { insights.days[date] = kind }
+            let kind: DayKind = inTrip[index] ? .trip : .everyday
+            if insights.days[date] == nil || kind == .trip { insights.days[date] = kind }
             insights.northernmost = pick(insights.northernmost, point, point.latitude, >)
             insights.southernmost = pick(insights.southernmost, point, point.latitude, <)
             if let home { insights.farthest = pick(insights.farthest, point, home.center.meters(to: point.point), >) }
             guard index + 1 < points.count else { continue }
             let next = points[index + 1]
             let gap = next.at.timeIntervalSince(point.at)
-            if point.source != .imported || inTrip[index] || confirmed.contains(where: { $0.contains(point.point) }) {
+            if gap > 0 && (point.source != .imported || (gap <= gapCap && point.segmentID == next.segmentID)) {
                 insights.time[bucket(point, trip: inTrip[index], places: confirmed), default: 0] += min(gap, gapCap)
             }
             guard gap <= LifetimeTrack.gap, point.segmentID == next.segmentID else { continue }

@@ -110,7 +110,7 @@ final class FootprintInsightsViewController: UIViewController {
     override func updateProperties() {
         super.updateProperties()
         updateRangeBar()
-        switch gate.decide(revision: recorder.revision, range: range, now: Date()) {
+        switch gate.decide(revision: recorder.revision + FootprintRecognition.shared.revision, range: range, now: Date()) {
         case .load: break
         case .wait(let seconds):
             retry?.cancel()
@@ -220,9 +220,8 @@ final class FootprintInsightsViewController: UIViewController {
                 } else {
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         InsightsTimeBar(time: insights.time)
-                        if insights.days.values.contains(.unclassified) {
-                            Text("Imported records without trip or place context are excluded.").font(.footnote).foregroundStyle(.secondary)
-                        }
+                        Text("Time estimates include imported history. Imported intervals over 12 hours or across track segments are excluded.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
