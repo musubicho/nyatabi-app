@@ -104,7 +104,7 @@ final class RepaymentCardContentView: ChatCardContentView<RepaymentCardConfigura
         case .pending, .drafting:
             ChatCardParts.trailing(
                 [ChatCardParts.button(String(localized: "Not Now")) { [weak self] in self?.current.onDismiss() }]
-                    + (resolvable ? [ChatCardParts.button(String(localized: "Record Repayment"), prominent: true) { [weak self] in self?.current.onAccept() }] : [])
+                    + (resolvable ? [ChatCardParts.button(String(localized: "Record"), prominent: true) { [weak self] in self?.current.onAccept() }] : [])
             )
         case .accepted:
             ChatCardParts.noted(ChatCardParts.done(String(localized: "Repayment recorded")), current.footnote)

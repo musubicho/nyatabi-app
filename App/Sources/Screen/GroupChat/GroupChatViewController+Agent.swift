@@ -6,6 +6,12 @@ import UIKit
 
 extension GroupChatViewController {
     func observeAgent() {
+        if let stage {
+            suggestions = stage.suggestions
+            agentTyping = stage.typing
+            asking = stage.asking
+            return render()
+        }
         let ledgerId = ledger.id
         let group = AppServices.group
         agentObserving.forEach { $0.cancel() }

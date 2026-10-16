@@ -45,6 +45,11 @@ struct GroupRow: Hashable {
             case let .local(image, _): CGSize(width: image.width, height: image.height)
             }
         }
+
+        var isDeleted: Bool {
+            if case let .remote(image) = self { return image.isDeleted }
+            return false
+        }
     }
 
     var id: EntityID
@@ -53,6 +58,7 @@ struct GroupRow: Hashable {
     var sender: String
     var avatar: String?
     var showsSender = true
+    var timeLabel: String?
     var body: String
     var mentionNames: [String] = []
     var pictures: [Picture] = []
@@ -64,12 +70,30 @@ struct GroupRow: Hashable {
     var edited = false
     var recalled = false
     var status = Status.sent
+    var queuedAt: Date?
     var isAgent = false
     var invocation: Invocation?
     var card: GroupAgentCard?
     var cardState: GroupCardState?
 
     static let emoji = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
+
+    static let timeGap: TimeInterval = 15 * 60
+
+    static func timeLabel(_ date: Date, after previous: Date?, calendar: Calendar = .current) -> String? {
+        if let previous, calendar.isDate(date, inSameDayAs: previous) {
+            return date.timeIntervalSince(previous) >= timeGap ? date.formatted(date: .omitted, time: .shortened) : nil
+        }
+        return dayFormatter.string(from: date)
+    }
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        formatter.doesRelativeDateFormatting = true
+        return formatter
+    }()
 
     static func invocationRuns(_ rows: [GroupRow]) -> [GroupRow] {
         var rows = rows
@@ -139,5 +163,6 @@ struct GroupRow: Hashable {
         fromThisDevice = true
         quote = quoted.map { Quote(name: $0.isMine(me) ? String(localized: "You") : people.name(of: $0), text: Self.preview(of: $0)) }
         status = draft.state == .failed ? .failed(draft.error ?? "FAILED") : .sending
+        queuedAt = draft.createdAt
     }
 }

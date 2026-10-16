@@ -79,8 +79,8 @@ class DeviceGroupUITestCase: XCTestCase {
 
     func delivered(_ app: XCUIApplication, _ fragment: String) {
         XCTAssertTrue(text(app, fragment).waitForExistence(timeout: 15), "\(fragment) never showed up")
-        XCTAssertTrue(app.staticTexts["Sending…"].waitForNonExistence(timeout: 60), "still sending")
-        XCTAssertFalse(text(app, "Couldn't send").exists, "the send failed")
+        XCTAssertTrue(app.descendants(matching: .any)["group-sending"].waitForNonExistence(timeout: 60), "still sending")
+        XCTAssertFalse(app.buttons["group-failed"].exists, "the send failed")
     }
 
     func menu(on fragment: String, in app: XCUIApplication, choose item: String) {

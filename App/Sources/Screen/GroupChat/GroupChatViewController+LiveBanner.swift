@@ -32,9 +32,13 @@ extension GroupChatViewController {
         liveConnection?.cancel()
         let changes = AppServices.group.connectionChanges()
         liveConnection = Task { [weak self] in
-            for await _ in changes { self?.updateLiveBanner() }
+            for await _ in changes {
+                self?.updateLiveBanner()
+                self?.updateStatus()
+            }
         }
         updateLiveBanner()
+        updateStatus()
     }
 
     func stopLiveBanner() {
@@ -61,7 +65,7 @@ extension GroupChatViewController {
         guard let me else { return }
         let now = Date()
         let state = GroupLiveBannerState(messages: liveRows, people: people, me: me, now: now)
-        if let state { liveBanner.configure(state, online: AppServices.group.isConnected) }
+        if let state { liveBanner.configure(state, online: isOnline) }
         let shown = state != nil
         if liveBanner.isHidden == shown {
             liveBanner.isHidden = !shown

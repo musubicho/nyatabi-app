@@ -32,18 +32,16 @@ extension GroupChatViewController {
         composer.attachScrollEdge(to: collectionView)
         composer.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(composer)
-        mentionStrip.axis = .horizontal
-        mentionStrip.spacing = Spacing.s
-        mentionStrip.isHidden = true
-        mentionStrip.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(mentionStrip)
+        mentionMenu.onChoose = { [weak self] in self?.choose($0) }
+        mentionMenu.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(mentionMenu)
         NSLayoutConstraint.activate([
             composer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             composer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
-            mentionStrip.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.l),
-            mentionStrip.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -Spacing.l),
-            mentionStrip.bottomAnchor.constraint(equalTo: composer.topAnchor, constant: -Spacing.s),
+            mentionMenu.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.l),
+            mentionMenu.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.l),
+            mentionMenu.bottomAnchor.constraint(equalTo: composer.topAnchor, constant: -Spacing.s),
         ])
         updateComposerMode()
     }
@@ -202,27 +200,10 @@ extension GroupChatViewController {
         digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    private func updateMentions(_ text: String) {
-        mentionStrip.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        guard let query = Self.mentionQuery(in: text) else {
-            mentionStrip.isHidden = true
-            return view.setNeedsLayout()
-        }
-        let candidates = people.mentionCandidates(matching: query, includeAgent: AISource.groupAgentReady)
-        for mention in candidates {
-            let button = UIButton.capsule(.neutral)
-            button.configuration?.title = mention.name
-            if mention.isAgent {
-                button.configuration?.image = GroupAgentAvatarView.image(size: 20)
-                button.configuration?.imagePadding = Spacing.xs + 2
-                button.configuration?.contentInsets.leading = Spacing.xs
-                button.accessibilityIdentifier = "group-mention-agent"
-            }
-            button.addAction(UIAction { [weak self] _ in self?.choose(mention) }, for: .primaryActionTriggered)
-            mentionStrip.addArrangedSubview(button)
-        }
-        mentionStrip.isHidden = candidates.isEmpty
-        view.setNeedsLayout()
+    func updateMentions(_ text: String) {
+        guard let query = Self.mentionQuery(in: text) else { return mentionMenu.dismiss() }
+        let candidates = people.mentionCandidates(matching: query, includeAgent: stage?.agentReady ?? AISource.groupAgentReady)
+        mentionMenu.show(candidates, query: query, people: people)
     }
 
     private func choose(_ mention: GroupPeople.Mention) {

@@ -74,8 +74,8 @@ final class DeviceGroupChatUITests: DeviceGroupUITestCase {
         add.tap()
         Thread.sleep(forTimeInterval: 2)
         send(app)
-        XCTAssertTrue(app.staticTexts["Sending…"].waitForNonExistence(timeout: 120), "the photos never finished sending")
-        XCTAssertFalse(text(app, "Couldn't send").exists || text(app, "too large").exists || text(app, "storage is full").exists, "the photos failed")
+        XCTAssertTrue(app.descendants(matching: .any)["group-sending"].waitForNonExistence(timeout: 120), "the photos never finished sending")
+        XCTAssertFalse(app.buttons["group-failed"].exists, "the photos failed")
         keep(app, "b2-sent")
     }
 

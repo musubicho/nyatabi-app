@@ -26,7 +26,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var replyTo: EntityID? { didSet { updateComposerMode() } }
     var editingId: EntityID? { didSet { updateComposerMode() } }
     var chosenMentions: [String: String] = [:]
-    let mentionStrip = UIStackView()
+    let mentionMenu = GroupMentionMenu()
     private var replySwipe: GroupReplySwipe?
     let liveBanner = GroupLiveBanner()
     var liveRows: [GroupMessage] = []
@@ -44,9 +44,17 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var renderHolds: Set<RenderHold> = []
     var menuHold = 0
     var menuPreview: (source: UIView, snapshot: UIView)?
+    var menuTarget: EntityID?
+    let reactionBar = GroupReactionBar()
     var pendingSends: [GroupPendingSend] = []
     var landing: [EntityID: ChatSendOrigin] = [:]
     var flights: [EntityID: () -> Void] = [:]
+    let jumpButton = UIButton(configuration: .glass())
+    let jumpBadge = UILabel()
+    let earlierSpinner = UIActivityIndicatorView(style: .medium)
+    var unseen = 0
+    var offlineGrace: Task<Void, Never>?
+    var stage: GroupChatStage?
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -63,6 +71,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         liveObserving?.cancel()
         liveRefresh?.cancel()
         liveConnection?.cancel()
+        offlineGrace?.cancel()
         agentObserving.forEach { $0.cancel() }
     }
 
@@ -71,7 +80,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         title = ledger.name
         view.backgroundColor = .pageBackground
         navigationItem.largeTitleDisplayMode = .never
-        let settings = UIBarButtonItem(image: UIImage(systemName: "person.2.fill"), primaryAction: UIAction { [weak self] _ in self?.openSettings() })
+        let settings = UIBarButtonItem(image: MusubiIcon.uiImage(for: "person.2", side: 24), primaryAction: UIAction { [weak self] _ in self?.openSettings() })
         settings.accessibilityLabel = String(localized: "Group Settings")
         navigationItem.rightBarButtonItem = settings
         people = GroupPeople.load(ledgerId: ledger.id)
@@ -79,10 +88,11 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         configureList()
         configureLiveBanner()
         configureComposer()
+        configureStatus()
         observeMembership()
         Task { [weak self] in
             guard let self else { return }
-            me = await AppServices.group.me
+            if let identity = stage?.me { me = identity } else { me = await AppServices.group.me }
             observe()
             observeLiveLocations()
             observeAgent()
@@ -160,15 +170,17 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         let message = UICollectionView.CellRegistration<UICollectionViewListCell, EntityID> { [weak self] cell, _, id in
             guard let self, let row = rows[id] else { return }
             cell.contentConfiguration = UIHostingConfiguration {
-                GroupBubble(row: row, online: AppServices.group.isConnected,
+                GroupBubble(row: row, online: isOnline,
                             onReact: { [weak self] emoji in self?.toggle(emoji, on: id) },
                             onPicture: { [weak self] index in self?.openPicture(index, in: id) },
                             onLocation: { [weak self] in self?.openLocation(id) },
                             onRetry: { [weak self] in self?.retry(id) },
-                            onStorage: { [weak self] in self?.navigationController?.pushViewController(StorageViewController(), animated: true) })
+                            onStorage: { [weak self] in self?.openStorage() },
+                            onDiscard: { [weak self] in self?.discard(id) })
             }
             .margins(.horizontal, Spacing.l)
             .margins(.vertical, 3)
+            .minSize(height: 0)
             cell.backgroundConfiguration = .clear()
         }
         let card = cardRegistration()
@@ -223,10 +235,13 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         let byId = Dictionary(timeline.messages.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         let quoted: (EntityID?) -> GroupMessage? = { id in id.flatMap { byId[$0] ?? (try? AppServices.groupStore.message(id: $0)) ?? nil } }
         var previous: GroupRow?
+        var previousDate: Date?
         let messageRows = timeline.messages.map { message in
             var row = GroupRow(message: message, people: people, me: me, quoted: quoted(message.replyTo))
-            row.showsSender = previous.map { $0.recalled || $0.mine || $0.sender != row.sender } ?? true
+            row.timeLabel = GroupRow.timeLabel(message.createdAt, after: previousDate)
+            row.showsSender = row.timeLabel != nil || (previous.map { $0.recalled || $0.mine || $0.sender != row.sender } ?? true)
             previous = row
+            previousDate = message.createdAt
             return row
         }
         for row in GroupRow.invocationRuns(messageRows) {
@@ -239,10 +254,16 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             order.append(row.id)
         }
         claimLandings(order.compactMap { next[$0] }.filter { rows[$0.id] == nil })
+        if didPosition, !isNearBottom {
+            unseen += order.filter { rows[$0] == nil && next[$0]?.mine == false }.count
+        }
         rows = next
         messageOrder = order
         render(timelineChanged: true)
-        if first { retryCardResolutions() }
+        if first {
+            retryCardResolutions()
+            applyStageCompose()
+        }
     }
 
     func render(reconfiguring changes: [GroupItem] = [], timelineChanged changedTimeline: Bool = false) {
@@ -287,6 +308,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     func finishRender(timelineChanged: Bool) {
         alignToBottom()
         markReadIfAtBottom()
+        updateJumpButton()
         guard timelineChanged else { return }
         loadingEarlier = false
         loadEarlierIfAtTop()
@@ -307,7 +329,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         collectionView.scrollToItem(at: IndexPath(item: count - 1, section: 0), at: .bottom, animated: animated)
     }
 
-    private var isNearBottom: Bool {
+    var isNearBottom: Bool {
         let inset = collectionView.adjustedContentInset
         let bottom = collectionView.contentSize.height - collectionView.bounds.height + inset.bottom
         return collectionView.contentOffset.y >= bottom - 80
@@ -316,8 +338,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     private func updateBottomInset() {
         guard composer.window != nil else { return }
         let top = composer.convert(composer.bounds, to: view).minY
-        let strip = mentionStrip.isHidden ? 0 : mentionStrip.bounds.height + Spacing.s
-        let bottom = max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom) + strip + Spacing.s
+        let bottom = max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom) + Spacing.s
         guard collectionView.contentInset.bottom != bottom else { return }
         let pinned = isNearBottom
         cancelFlights()
@@ -332,7 +353,10 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         Task { await AppServices.group.markRead(ledgerId: ledgerId, ordinal: last.ordinal) }
     }
 
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { loadEarlierIfAtTop() }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        loadEarlierIfAtTop()
+        updateJumpButton()
+    }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { cancelFlights() }
 
@@ -344,9 +368,11 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             observe()
         } else if !timeline.state.historyComplete, AppServices.group.isConnected {
             loadingEarlier = true
+            earlierSpinner.startAnimating()
             let ledgerId = ledger.id
             Task { [weak self] in
                 try? await AppServices.group.loadEarlier(ledgerId: ledgerId)
+                self?.earlierSpinner.stopAnimating()
                 try? await Task.sleep(for: .seconds(1))
                 self?.loadingEarlier = false
             }
@@ -365,53 +391,6 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         navigationController?.pushViewController(settings, animated: true)
     }
 
-    private func openPicture(_ index: Int, in id: EntityID) {
-        guard let me, let timeline else { return }
-        let entries = GroupMedia.entries(messages: timeline.messages, drafts: timeline.drafts, people: people, me: me, trip: ledger.name,
-                                         directory: AppServices.groupDrafts)
-        guard let position = GroupMedia.position(of: id, picture: index, in: entries) else { return }
-        let viewer = MediaViewerController(items: entries.map(\.item), index: position)
-        viewer.sourceView = { item in MediaAnchors.view(for: item.id) }
-        viewer.menu = { [weak self, weak viewer] item, image in
-            guard let self, let viewer, let entry = entries.first(where: { $0.item.id == item.id }) else { return [] }
-            return pictureMenu(entry, image: image, viewer: viewer)
-        }
-        viewer.present(from: self)
-    }
-
-    private func pictureMenu(_ entry: GroupMedia.Entry, image: UIImage?, viewer: MediaViewerController) -> [UIMenuElement] {
-        var actions = MediaViewerController.standardActions(image: image, sourceView: viewer.more)
-        actions.append(UIAction(title: String(localized: "Show in Chat"), musubi: "bubble.left.and.bubble.right") { [weak self, weak viewer] _ in
-            viewer?.closeViewer { self?.focus(on: entry.messageId) }
-        })
-        if entry.mine, let image = entry.image {
-            let delete = UIAction(title: String(localized: "Delete Photo"), musubi: "trash", attributes: .destructive) { [weak self, weak viewer] _ in
-                guard let viewer else { return }
-                self?.confirmDelete(image, from: viewer)
-            }
-            actions.append(UIMenu(options: .displayInline, children: [delete]))
-        }
-        return actions
-    }
-
-    private func confirmDelete(_ image: GroupImage, from viewer: MediaViewerController) {
-        let ledgerId = ledger.id
-        let alert = UIAlertController(title: String(localized: "Delete this photo?"),
-                                      message: String(localized: "It's removed for everyone on this trip and frees your cloud storage."), preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.addAction(UIAlertAction(title: String(localized: "Delete"), style: .destructive) { [weak viewer] _ in
-            Task {
-                do {
-                    try await AppServices.relay.deleteGroupImages([(ledgerId: ledgerId, sha256: image.sha256)])
-                    viewer?.closeViewer()
-                } catch {
-                    Toast.show(String(localized: "Couldn't delete"), detail: NetworkFailure.message(error), style: .failure)
-                }
-            }
-        })
-        viewer.present(alert, animated: true)
-    }
-
     func toggle(_ emoji: String, on id: EntityID) {
         guard let me = people.me, let message = timeline?.messages.first(where: { $0.id == id }) else { return }
         let on = !(message.reactions[emoji]?.contains(me) ?? false)
@@ -427,5 +406,13 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
 
     func retry(_ id: EntityID) {
         Task { try? await AppServices.group.retry(id) }
+    }
+
+    func discard(_ id: EntityID) {
+        Task { try? await AppServices.group.discard(id) }
+    }
+
+    func openStorage() {
+        navigationController?.pushViewController(StorageViewController(), animated: true)
     }
 }

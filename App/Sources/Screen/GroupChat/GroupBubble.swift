@@ -10,14 +10,32 @@ struct GroupBubble: View {
     var onLocation: () -> Void = {}
     var onRetry: () -> Void = {}
     var onStorage: () -> Void = {}
+    var onDiscard: () -> Void = {}
+
+    private var pendingOpacity: Double { row.status == .sending ? 0.55 : 1 }
 
     var body: some View {
+        VStack(spacing: 0) {
+            if let time = row.timeLabel {
+                Text(time)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Spacing.s)
+                    .padding(.bottom, Spacing.s)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if row.recalled {
             Text(row.mine ? String(localized: "You recalled a message") : String(localized: "\(row.sender) recalled a message"))
-                .font(.footnote)
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, Spacing.xs)
+                .padding(.vertical, 2)
         } else {
             HStack(alignment: .top, spacing: Spacing.s) {
                 if row.mine { Spacer(minLength: 56) }
@@ -31,31 +49,49 @@ struct GroupBubble: View {
                     if row.showsSender, !row.mine {
                         Text(row.sender).font(.caption).foregroundStyle(.secondary)
                     }
-                    if let quote = row.quote { quoteView(quote) }
+                    if let quote = row.quote, row.body.isEmpty { quoteView(quote, inBubble: false) }
                     if let location = row.location { locationCard(location) }
                     if !row.pictures.isEmpty {
-                        GroupPictureGrid(ledgerId: row.ledgerId, messageId: row.id, pictures: row.pictures, onTap: onPicture)
+                        GroupPictureGrid(ledgerId: row.ledgerId, messageId: row.id, pictures: row.pictures, uploading: row.status == .sending,
+                                         onTap: onPicture)
+                            .opacity(pendingOpacity)
+                            .animation(.easeOut(duration: 0.2), value: row.status == .sending)
                     }
                     if !row.body.isEmpty { textBubble }
                     if !row.reactions.isEmpty { reactions }
                     footer
                 }
-                .overlay(alignment: .bottomLeading) { if row.mine { sending } }
+                .overlay(alignment: .leading) { if row.mine { statusMark } }
                 if !row.mine { Spacer(minLength: 56) }
             }
         }
     }
 
+    private var bodyText: Text {
+        let text = Text(GroupText.attributed(row.body, mentions: row.mentionNames, mine: row.mine))
+        guard row.edited else { return text }
+        let mark = Text("Edited").font(.caption2).foregroundStyle(row.mine ? Color.white.opacity(0.7) : Color.secondary)
+        return text + Text(verbatim: "  ") + mark
+    }
+
     private var textBubble: some View {
-        Text(GroupText.attributed(row.body, mentions: row.mentionNames, mine: row.mine))
-            .font(.body)
-            .foregroundStyle(row.mine ? Color.white : Color.primary)
-            .padding(.vertical, 9)
-            .padding(.horizontal, 14)
+        GroupBubbleStack {
+            if let quote = row.quote {
+                quoteView(quote, inBubble: true)
+                    .padding([.top, .horizontal], 6)
+            }
+            bodyText
+                .font(.body)
+                .foregroundStyle(row.mine ? Color.white : Color.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, row.quote == nil ? 9 : 6)
+                .padding(.bottom, 9)
+                .padding(.horizontal, 14)
+        }
             .background(row.mine ? Color.accentColor : Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .background(SendBubbleAnchor())
-            .opacity(row.status == .sent ? 1 : 0.7)
-            .animation(.easeOut(duration: 0.2), value: row.status == .sent)
+            .opacity(pendingOpacity)
+            .animation(.easeOut(duration: 0.2), value: row.status == .sending)
             .textSelection(.disabled)
             .accessibilityIdentifier(row.isAgent ? "group-agent-bubble" : "group-bubble")
     }
@@ -68,21 +104,25 @@ struct GroupBubble: View {
             }
         }
         .buttonStyle(.plain)
-        .opacity(row.status == .sent ? 1 : 0.7)
+        .opacity(pendingOpacity)
     }
 
-    private func quoteView(_ quote: GroupRow.Quote) -> some View {
-        HStack(spacing: Spacing.s) {
-            Capsule().fill(Color.accentColor.opacity(0.6)).frame(width: 3)
+    private func quoteView(_ quote: GroupRow.Quote, inBubble: Bool) -> some View {
+        let onAccent = inBubble && row.mine
+        return HStack(spacing: Spacing.s) {
+            Capsule().fill(onAccent ? Color.white.opacity(0.75) : Color.accentColor.opacity(0.6)).frame(width: 3)
             VStack(alignment: .leading, spacing: 1) {
                 Text(quote.name).font(.caption.weight(.semibold))
-                Text(quote.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(quote.text).font(.caption).foregroundStyle(onAccent ? Color.white.opacity(0.85) : Color.secondary).lineLimit(2)
             }
         }
+        .foregroundStyle(onAccent ? Color.white : Color.primary)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 6)
-        .padding(.horizontal, 10)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.leading, Spacing.s)
+        .padding(.trailing, 10)
+        .frame(maxWidth: inBubble ? .infinity : nil, alignment: .leading)
+        .background(onAccent ? Color.white.opacity(0.18) : Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var reactions: some View {
@@ -100,119 +140,98 @@ struct GroupBubble: View {
     }
 
     // Beside the bubble rather than under it, so the row keeps its height when the message goes out and the bubble stays put.
-    private var sending: some View {
-        Text("Sending…")
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .fixedSize()
-            .frame(width: 0, alignment: .trailing)
-            .offset(x: -Spacing.s)
-            .padding(.bottom, Spacing.xs)
-            .opacity(row.status == .sending ? 1 : 0)
-            .animation(.easeOut(duration: 0.2), value: row.status == .sending)
-            .accessibilityHidden(row.status != .sending)
+    @ViewBuilder private var statusMark: some View {
+        Group {
+            switch row.status {
+            case .sending: GroupSendingMark(queuedAt: row.queuedAt)
+            case let .failed(code): failureMenu(code)
+            case .sent: EmptyView()
+            }
+        }
+        .fixedSize()
+        .frame(width: 0, alignment: .trailing)
+        .offset(x: -Spacing.xs)
+    }
+
+    private func failureMenu(_ code: String) -> some View {
+        Menu {
+            Section(GroupText.failure(code)) {
+                if code == "STORAGE_FULL" { Button("Manage Storage", menuMusubi: "internaldrive", action: onStorage) }
+                if GroupText.retryable(code) { Button("Try Again", menuMusubi: "arrow.clockwise", action: onRetry) }
+                Button("Delete", menuMusubi: "trash", role: .destructive, action: onDiscard)
+            }
+        } label: {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.title3)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, .red)
+                .frame(width: 28, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Not sent"))
+        .accessibilityHint(Text(GroupText.failure(code)))
+        .accessibilityIdentifier("group-failed")
     }
 
     @ViewBuilder private var footer: some View {
         switch row.status {
         case .sending:
             EmptyView()
-        case let .failed(code):
-            HStack(spacing: Spacing.s) {
-                Text(GroupText.failure(code)).font(.caption2).foregroundStyle(.red)
-                if code == "STORAGE_FULL" {
-                    Button("Manage Storage", action: onStorage).buttonStyle(.capsule(.tint)).controlSize(.small)
-                } else {
-                    Button("Retry", action: onRetry).buttonStyle(.capsule(.tint)).controlSize(.small)
-                }
-            }
+        case .failed:
+            Text("Not sent").font(.caption2).foregroundStyle(.red)
         case .sent:
             if let invocation = row.invocation, invocation.endsRun {
                 Text(invocation.footnote).font(.caption2).foregroundStyle(.secondary).padding(.leading, 6)
                     .accessibilityIdentifier("group-agent-invocation")
             }
-            if row.edited { Text("Edited").font(.caption2).foregroundStyle(.secondary) }
+            if row.edited, row.body.isEmpty { Text("Edited").font(.caption2).foregroundStyle(.secondary) }
         }
     }
 }
 
-struct GroupPictureGrid: View {
-    let ledgerId: EntityID
-    let messageId: EntityID
-    let pictures: [GroupRow.Picture]
-    let onTap: (Int) -> Void
+// Sizes to the widest child's natural width (capped by the offer) and stretches every child to it, so a quote fills the
+// bubble without pushing a short reply to full width.
+private struct GroupBubbleStack: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = width(for: proposal, subviews)
+        let height = subviews.reduce(0) { $0 + $1.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        return CGSize(width: width, height: height)
+    }
 
-    var body: some View {
-        if pictures.count == 1 {
-            tile(0, size: size(of: pictures[0]))
-        } else {
-            LazyVGrid(columns: [GridItem(.fixed(110), spacing: Spacing.xs), GridItem(.fixed(110), spacing: Spacing.xs)], spacing: Spacing.xs) {
-                ForEach(pictures.indices, id: \.self) { tile($0, size: CGSize(width: 110, height: 110)) }
-            }
-            .frame(width: 224)
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for subview in subviews {
+            let size = ProposedViewSize(width: bounds.width, height: nil)
+            let height = subview.sizeThatFits(size).height
+            subview.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: bounds.width, height: height))
+            y += height
         }
     }
 
-    private func size(of picture: GroupRow.Picture) -> CGSize {
-        let size = picture.size
-        guard size.width > 0, size.height > 0 else { return CGSize(width: 200, height: 200) }
-        let ratio = min(max(size.height / size.width, 0.5), 1.6)
-        return CGSize(width: 220, height: (220 * ratio).rounded())
-    }
-
-    private func tile(_ index: Int, size: CGSize) -> some View {
-        Button { onTap(index) } label: {
-            GroupPictureView(ledgerId: ledgerId, picture: pictures[index])
-                .frame(width: size.width, height: size.height)
-                .background(MediaAnchor(id: GroupMedia.id(messageId, index), radius: 16))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Photo")
-        .accessibilityIdentifier("group-photo")
+    private func width(for proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat {
+        let natural = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        guard let limit = proposal.width else { return natural }
+        return min(natural, limit)
     }
 }
 
-struct GroupPictureView: View {
-    let ledgerId: EntityID
-    let picture: GroupRow.Picture
-    @State private var image: UIImage?
+private struct GroupSendingMark: View {
+    let queuedAt: Date?
+    @State private var slow = false
 
     var body: some View {
-        ZStack {
-            Color.kin.opacity(0.14)
-            if let image = image ?? Self.placeholder(for: picture) {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else if case let .remote(remote) = picture, remote.isDeleted {
-                VStack(spacing: Spacing.xs) {
-                    MusubiIcon(symbol: "photo").font(.title3)
-                    Text("Photo deleted").font(.caption2)
-                }
-                .foregroundStyle(.secondary)
-            } else {
-                ProgressView()
+        Image(systemName: "clock")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(slow ? Color.secondary : Color.clear)
+            .padding(.horizontal, Spacing.xs)
+            .animation(.easeOut(duration: 0.2), value: slow)
+            .task {
+                let wait = 2 - Date().timeIntervalSince(queuedAt ?? Date())
+                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                slow = !Task.isCancelled
             }
-        }
-        .task(id: picture) { image = await load() }
-    }
-
-    static func placeholder(for picture: GroupRow.Picture) -> UIImage? {
-        switch picture {
-        case let .remote(image): image.isDeleted ? nil : ThumbHashImage.image(image.thumbhash)
-        case let .local(image, _): ThumbHashImage.image(image.thumbhash)
-        }
-    }
-
-    private func load() async -> UIImage? {
-        switch picture {
-        case let .local(image, directory):
-            let url = directory.appending(path: image.thumbFile)
-            return await Task.detached { UIImage(contentsOfFile: url.path)?.preparingForDisplay() }.value
-        case let .remote(remote):
-            guard !remote.isDeleted else { return nil }
-            return await GroupImageCache.shared.image(ledgerId: ledgerId, sha256: remote.thumb)
-        }
+            .accessibilityLabel(Text("Sending…"))
+            .accessibilityIdentifier("group-sending")
     }
 }
 
@@ -228,6 +247,10 @@ enum GroupText {
             }
         }
         return text
+    }
+
+    static func retryable(_ code: String) -> Bool {
+        !["NOT_MEMBER", "NOT_FOUND", "PAYLOAD_TOO_LARGE"].contains(code)
     }
 
     static func failure(_ code: String) -> String {

@@ -119,6 +119,7 @@ struct MusubiIcon: View {
         "bookmark.fill": "musubi-memory",
         "square.and.pencil": "musubi-edit",
         "person.2.fill": "musubi-guest",
+        "person.2": "musubi-members",
         "doc.text": "musubi-ledger",
         "point.bottomleft.forward.to.point.topright.scurvepath": "musubi-footprint",
         "house": "musubi-home",
@@ -144,6 +145,23 @@ struct MusubiIcon: View {
     static func uiImage(for symbol: String) -> UIImage? {
         guard let name = assetName(for: symbol) else { return UIImage(systemName: symbol) }
         return UIImage(named: name)?.withRenderingMode(.alwaysOriginal)
+    }
+
+    static func uiImage(for symbol: String, side: CGFloat) -> UIImage? {
+        guard let name = assetName(for: symbol), let asset = UIImage(named: name)?.imageAsset,
+              let ink = inkBounds(of: asset.image(with: UITraitCollection(userInterfaceStyle: .light))) else { return UIImage(systemName: symbol) }
+        let scale = side / max(ink.width, ink.height)
+        let size = CGSize(width: ink.width * scale, height: ink.height * scale)
+        let format = UIGraphicsImageRendererFormat.preferred()
+        let sized = UIImageAsset()
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection { $0.userInterfaceStyle = style; $0.displayScale = format.scale }
+            let variant = asset.image(with: traits)
+            let canvas = CGRect(x: -ink.minX * scale, y: -ink.minY * scale, width: variant.size.width * scale, height: variant.size.height * scale)
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in variant.draw(in: canvas) }
+            sized.register(image.withRenderingMode(.alwaysOriginal), with: traits)
+        }
+        return sized.image(with: UITraitCollection { $0.displayScale = format.scale })
     }
 
     // Icons cover different parts of the 48 canvas, so `side` sizes the drawn ink, the way an SF Symbol fills its box.

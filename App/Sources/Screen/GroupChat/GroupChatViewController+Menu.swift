@@ -5,6 +5,7 @@ import UIKit
 extension GroupChatViewController {
     func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
         guard let indexPath = indexPaths.first, let id = dataSource.itemIdentifier(for: indexPath)?.messageId, let row = rows[id], !row.recalled else { return nil }
+        menuTarget = id
         return UIContextMenuConfiguration(identifier: id.description as NSString, previewProvider: nil) { [weak self] _ in
             guard let self else { return nil }
             if row.status != .sent { return draftMenu(row) }
@@ -35,10 +36,12 @@ extension GroupChatViewController {
     func collectionView(_ collectionView: UICollectionView, willDisplayContextMenu configuration: UIContextMenuConfiguration,
                         animator: (any UIContextMenuInteractionAnimating)?) {
         holdRender(.menu)
+        showReactionBar()
     }
 
     func collectionView(_ collectionView: UICollectionView, willEndContextMenuInteraction configuration: UIContextMenuConfiguration,
                         animator: (any UIContextMenuInteractionAnimating)?) {
+        reactionBar.hide()
         let hold = menuHold
         let release = { [weak self] in
             guard let self, menuHold == hold else { return }
@@ -64,23 +67,33 @@ extension GroupChatViewController {
         return UITargetedPreview(view: view, parameters: parameters, target: UIPreviewTarget(container: collectionView, center: center))
     }
 
+    private var reactsInBar: Bool { !isReadOnly && isOnline && !UIAccessibility.isVoiceOverRunning }
+
+    private func showReactionBar() {
+        guard reactsInBar, let id = menuTarget, let row = rows[id], row.status == .sent, let (source, _) = menuPreview,
+              let scene = view.window?.windowScene else { return }
+        reactionBar.onPick = { [weak self] emoji in
+            self?.toggle(emoji, on: id)
+            self?.collectionView.contextMenuInteraction?.dismissMenu()
+        }
+        let selected = Set(row.reactions.filter(\.mine).map(\.emoji))
+        let frame = source.convert(source.bounds, to: nil)
+        reactionBar.show(selected: selected, source: frame, in: scene, mine: row.mine)
+    }
+
     private func messageMenu(_ row: GroupRow) -> UIMenu {
-        let online = AppServices.group.isConnected
+        let online = isOnline
         var actions: [UIMenuElement] = []
         if !isReadOnly {
-            let emoji = GroupRow.emoji.map { emoji in
-                let action = UIAction(title: emoji) { [weak self] _ in self?.toggle(emoji, on: row.id) }
-                action.state = row.reactions.contains { $0.emoji == emoji && $0.mine } ? .on : .off
-                if !online { action.attributes = .disabled }
-                return action
+            if online, UIAccessibility.isVoiceOverRunning {
+                let emoji = GroupRow.emoji.map { emoji in
+                    let action = UIAction(title: emoji) { [weak self] _ in self?.toggle(emoji, on: row.id) }
+                    action.state = row.reactions.contains { $0.emoji == emoji && $0.mine } ? .on : .off
+                    return action
+                }
+                actions.append(UIMenu(title: String(localized: "React"), image: MusubiIcon.menuImage(for: "face.smiling"), children: emoji))
             }
-            // An inline .small group lays out only its first row horizontally, so the six reactions go in two rows of three.
-            for line in [Array(emoji.prefix(3)), Array(emoji.suffix(3))] {
-                let group = UIMenu(options: .displayInline, children: line)
-                group.preferredElementSize = .small
-                actions.append(group)
-            }
-            actions.append(UIAction(title: String(localized: "Reply"), image: UIImage(systemName: "arrowshape.turn.up.left")) { [weak self] _ in
+            actions.append(UIAction(title: String(localized: "Reply"), musubi: "arrowshape.turn.up.left") { [weak self] _ in
                 self?.startReply(to: row.id)
             })
         }
@@ -109,16 +122,23 @@ extension GroupChatViewController {
 
     private func draftMenu(_ row: GroupRow) -> UIMenu {
         var actions: [UIMenuElement] = []
-        if case .failed = row.status {
-            actions.append(UIAction(title: String(localized: "Retry"), musubi: "arrow.clockwise") { [weak self] _ in self?.retry(row.id) })
+        var title = ""
+        if case let .failed(code) = row.status {
+            title = GroupText.failure(code)
+            if code == "STORAGE_FULL" {
+                actions.append(UIAction(title: String(localized: "Manage Storage"), musubi: "internaldrive") { [weak self] _ in self?.openStorage() })
+            }
+            if GroupText.retryable(code) {
+                actions.append(UIAction(title: String(localized: "Try Again"), musubi: "arrow.clockwise") { [weak self] _ in self?.retry(row.id) })
+            }
         }
         if !row.body.isEmpty {
             actions.append(UIAction(title: String(localized: "Copy"), musubi: "doc.on.doc") { _ in UIPasteboard.general.string = row.body })
         }
-        actions.append(UIAction(title: String(localized: "Delete"), musubi: "trash", attributes: .destructive) { _ in
-            Task { try? await AppServices.group.discard(row.id) }
+        actions.append(UIAction(title: String(localized: "Delete"), musubi: "trash", attributes: .destructive) { [weak self] _ in
+            self?.discard(row.id)
         })
-        return UIMenu(children: actions)
+        return UIMenu(title: title, children: actions)
     }
 
     private func confirmRecall(_ id: EntityID) {
