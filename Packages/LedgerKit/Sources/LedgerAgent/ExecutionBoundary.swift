@@ -11,7 +11,7 @@ extension LedgerStore {
         let encoded = String(decoding: try encoder.encode(model), as: UTF8.self)
         try writer.write { db in
             if let previous = try String.fetchOne(db, sql: "SELECT model FROM agentExecutionState WHERE runId=?", arguments: [runId.description]), previous != encoded {
-                throw AgentError.invalidResponse(String(localized: "The model configuration changed. Restore the original model to continue this reply.", bundle: .module))
+                throw AgentError.invalidResponse(.modelChanged, String(localized: "The model configuration changed. Restore the original model to continue this reply.", bundle: .module))
             }
             try db.execute(sql: "INSERT INTO agentExecutionState(runId,model) VALUES (?,?) ON CONFLICT(runId) DO UPDATE SET model=excluded.model", arguments: [runId.description,encoded])
         }
@@ -35,13 +35,13 @@ extension LedgerStore {
     public func pauseAgentRun(_ boundary: AgentExecutionBoundary, generation: Int) throws {
         let payload = String(decoding: try JSONEncoder().encode(boundary), as: UTF8.self)
         try writer.write { db in
-            guard ["client", "server"].contains(boundary.location), let run = try AgentRunRecord.fetchOne(db, key: boundary.runId), run.status == .running else { throw AgentStoreError.staleRun }
+            guard ["client", "server"].contains(boundary.location), let run = try AgentRunRecord.fetchOne(db, key: boundary.runId), run.status == .running else { throw AgentStoreError.staleRun(.pauseRun) }
             try db.execute(sql: """
                 INSERT INTO agentExecutionState(runId,generation,boundary) VALUES (?,?,?)
                 ON CONFLICT(runId) DO UPDATE SET generation=excluded.generation,boundary=excluded.boundary
                 WHERE agentExecutionState.generation <= excluded.generation
                 """, arguments: [boundary.runId, generation, payload])
-            guard db.changesCount == 1 else { throw AgentStoreError.staleRun }
+            guard db.changesCount == 1 else { throw AgentStoreError.staleRun(.pauseGeneration) }
             let existing = try Message.filter(Column("agentRunId") == boundary.runId && Column("kind") == "executionLocation").fetchOne(db)
             try Message.executionLocation(id: existing?.id ?? EntityID(), conversationId: run.conversationId,
                                           createdAt: existing?.createdAt ?? Date(), payload: payload, agentRunId: run.id).save(db)
@@ -51,7 +51,7 @@ extension LedgerStore {
     public func continueExecutionInCloud(runId: EntityID) throws {
         try writer.write { db in
             guard try AgentRunRecord.fetchOne(db, key: runId.description)?.status == .running,
-                  try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM agentCapsule WHERE runId=?)", arguments: [runId.description]) == true else { throw AgentStoreError.staleRun }
+                  try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM agentCapsule WHERE runId=?)", arguments: [runId.description]) == true else { throw AgentStoreError.staleRun(.cloudContinueRun) }
             try db.execute(sql: "UPDATE agentExecutionState SET boundary=NULL WHERE runId=?", arguments: [runId.description])
             try db.execute(sql: "DELETE FROM message WHERE agentRunId=? AND kind='executionLocation'", arguments: [runId.description])
         }
@@ -61,7 +61,7 @@ extension LedgerStore {
         try writer.write { db in
             guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.status == .running,
                   let row = try Row.fetchOne(db, sql: "SELECT generation,boundary FROM agentExecutionState WHERE runId=?", arguments: [runId.description]),
-                  row["boundary"] as String? != nil, generation >= (row["generation"] as Int) else { throw AgentStoreError.cannotResume }
+                  row["boundary"] as String? != nil, generation >= (row["generation"] as Int) else { throw AgentStoreError.cannotResume(.executionBoundary) }
             let boundary = try JSONDecoder().decode(AgentExecutionBoundary.self, from: Data((row["boundary"] as String).utf8))
             let pending = try Self.pendingCalls(Self.contextEntries(Self.transcript(db, run.conversationId))).first
             guard pending?.0.id == boundary.messageId, pending?.1.id == boundary.toolCallId,

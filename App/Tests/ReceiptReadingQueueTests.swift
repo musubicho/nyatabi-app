@@ -150,7 +150,7 @@ final class ReceiptReadingQueueTests: XCTestCase {
                                                   ports: { _, _, _ in Data("null".utf8) }, onEvent: { _ in })
             await session.close()
             XCTFail("A persisted chat must reject a changed model")
-        } catch AgentError.invalidResponse(let message) {
+        } catch AgentError.invalidResponse(_, let message) {
             XCTAssertTrue(message.contains("model configuration changed"))
         }
     }

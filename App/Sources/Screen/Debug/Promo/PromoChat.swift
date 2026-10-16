@@ -154,7 +154,7 @@ final class PromoChat {
                                arguments: [kind.rawValue, payload, assistantId.description])
                 return assistantId
             }
-            guard let conversationId else { throw ProposalError.ledgerUnavailable }
+            guard let conversationId else { throw ProposalError.ledgerUnavailable(.debugSeed) }
             var message = Message.draft(conversationId: conversationId, kind: kind, payload: payload, targetLedgerId: nil)
             message.id = EntityID()
             message.status = .complete

@@ -14,9 +14,9 @@ import Testing
 }
 
 @Test func planProposalRejectsUnknownKindsAndEmptyCards() {
-    #expect(throws: ProposalError.malformed) { try PlanProposal.decode(#"{"plans":[{"kind":"museum","title":"x"}]}"#) }
-    #expect(throws: ProposalError.malformed) { try PlanProposal.decode(#"{"plans":[]}"#) }
-    #expect(throws: ProposalError.malformed) { try PlanProposal.decode("not json") }
+    #expect(throws: ProposalError.malformed(.planJSON)) { try PlanProposal.decode(#"{"plans":[{"kind":"museum","title":"x"}]}"#) }
+    #expect(throws: ProposalError.malformed(.planJSON)) { try PlanProposal.decode(#"{"plans":[]}"#) }
+    #expect(throws: ProposalError.malformed(.planJSON)) { try PlanProposal.decode("not json") }
 }
 
 @Test func aSameDayEndTimeBecomesAValidDraft() throws {

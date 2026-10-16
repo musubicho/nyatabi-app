@@ -28,7 +28,7 @@ public struct ConfirmedReceipt: Codable, Sendable {
     }
 
     public func draft() throws -> ExpenseDraft {
-        guard let zone = TimeZone(identifier: timeZone), participants.allSatisfy({ $0.ledgerId == ledgerId }) else { throw ProposalError.malformed }
+        guard let zone = TimeZone(identifier: timeZone), participants.allSatisfy({ $0.ledgerId == ledgerId }) else { throw ProposalError.malformed(.confirmedReceipt) }
         var draft = try ExpenseProposal.decode(payload).draft(ledgerId: ledgerId, participants: participants, now: readAt, timeZone: zone)
         draft.planId = planId
         return draft
@@ -39,18 +39,18 @@ extension LedgerStore {
     @discardableResult
     public func importConfirmedReceipt(_ confirmed: ConfirmedReceipt, pages: [ReceiptPage]) throws -> EntityID {
         guard confirmed.actorId == actorId, (1...ReceiptPage.limit).contains(pages.count),
-              pages.allSatisfy({ !$0.original.isEmpty && !$0.image.isEmpty }) else { throw AgentStoreError.invalidMessage }
+              pages.allSatisfy({ !$0.original.isEmpty && !$0.image.isEmpty }) else { throw AgentStoreError.invalidMessage(.confirmedReceiptPages) }
         return try withFiles {
             let variants = pages.map { ImageVariants.make(original: $0.image) }
             do {
                 return try syncWrite { db in
                     if let receipt = try Receipt.fetchOne(db, key: confirmed.id.description) {
-                        guard receipt.ledgerId == confirmed.ledgerId, let expenseId = receipt.expenseId else { throw ProposalError.notPending }
+                        guard receipt.ledgerId == confirmed.ledgerId, let expenseId = receipt.expenseId else { throw ProposalError.notPending(.receiptConflict) }
                         return expenseId
                     }
                     try Self.requireActiveLedger(db, confirmed.ledgerId)
                     guard let ledger = try Ledger.fetchOne(db, key: confirmed.ledgerId.description), ledger.settlementCurrency == confirmed.settlement else {
-                        throw ProposalError.ledgerUnavailable
+                        throw ProposalError.ledgerUnavailable(.receiptLedger)
                     }
                     let draft = try confirmed.draft()
                     if draft.currency != ledger.settlementCurrency,

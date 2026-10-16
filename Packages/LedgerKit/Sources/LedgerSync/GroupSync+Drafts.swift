@@ -122,7 +122,7 @@ extension GroupSync {
 extension RelayError {
     var isTransient: Bool {
         switch self {
-        case .offline, .network, .server: true
+        case .offline, .network, .server, .stalled, .barrierRefused, .missingEnvelope, .invalidResponse: true
         default: false
         }
     }

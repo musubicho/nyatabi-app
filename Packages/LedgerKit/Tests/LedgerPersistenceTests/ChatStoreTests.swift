@@ -41,7 +41,7 @@ import Testing
     let proposal = try #require(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchOne($0) })
 
     let expense = try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id)
-    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id) }
+    #expect(throws: ProposalError.notPending(.proposalCard)) { try store.acceptProposal(messageId: proposal.id, ledgerId: ledger.id) }
     try store.dismissProposal(messageId: proposal.id)
 
     let (count, stored) = try store.writer.read { db in (try Expense.fetchCount(db), try Message.fetchOne(db, key: proposal.id.description)) }

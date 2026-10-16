@@ -10,7 +10,7 @@ enum ExpenseRateCompletion {
         let currency = currency.trimmingCharacters(in: .whitespaces).uppercased()
         guard currency.count == 3 else { throw ProposalError.invalidCurrency(currency) }
         let settlement = try await store.writer.read { db in
-            guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description) else { throw ProposalError.ledgerUnavailable }
+            guard let ledger = try Ledger.fetchOne(db, key: ledgerId.description) else { throw ProposalError.ledgerUnavailable(.rateLedger) }
             return ledger.settlementCurrency
         }
         let existing = try await store.writer.read { try LedgerStore.fetchRates($0, ledgerId: ledgerId) }

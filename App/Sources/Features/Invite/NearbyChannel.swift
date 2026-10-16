@@ -30,8 +30,10 @@ final class NearbyChannel: NSObject {
         var inviterName: String
     }
 
-    enum ChannelError: LocalizedError {
-        case notConnected
+    enum ChannelError: LocalizedError, CustomNSError {
+        case notConnected, noIdentity
+        static var errorDomain: String { "Nyatabi.NearbyChannelError" }
+        var errorCode: Int { self == .notConnected ? 1 : 2 }
         var errorDescription: String? {
             String(localized: "Couldn't connect to a nearby iPhone. Keep the phones nearby, check local network access in Settings, and try again.")
         }
@@ -192,7 +194,7 @@ final class NearbyChannel: NSObject {
     }
 
     private func startListening() {
-        guard let identity = Self.identity else { fail(ChannelError.notConnected); return }
+        guard let identity = Self.identity else { fail(ChannelError.noIdentity); return }
         let listener: NWListener
         do { listener = try NWListener(using: Self.parameters(identity: identity)) }
         catch { fail(error); return }

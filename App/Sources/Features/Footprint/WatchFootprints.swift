@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import Observation
 import os
@@ -146,7 +147,8 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
             failure = nil
         } catch {
             failure = error.localizedDescription
-            Self.log.error("watch inbox failed: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("watch inbox failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            Task { await NetworkDiagnostics.shared.record(.init("watch.inbox"), phase: "failed", error: error) }
         }
         FootprintRecorder.shared.refresh()
     }
@@ -231,7 +233,8 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
             try data.write(to: Self.inbox.appending(path: "\(batch.id.uuidString).json"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             Task { @MainActor in self.drain() }
         } catch {
-            Self.log.error("watch batch not acknowledged: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("watch batch not acknowledged: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            Task { await NetworkDiagnostics.shared.record(.init("watch.batch"), phase: "failed", error: error) }
             Task { @MainActor in self.failure = error.localizedDescription }
         }
     }
@@ -243,7 +246,8 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
             try data.write(to: Self.inbox.appending(path: "\(checkIn.id.uuidString).checkin"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             Task { @MainActor in self.drain() }
         } catch {
-            Self.log.error("watch check-in not acknowledged: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("watch check-in not acknowledged: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            Task { await NetworkDiagnostics.shared.record(.init("watch.checkin"), phase: "failed", error: error) }
             Task { @MainActor in self.failure = error.localizedDescription }
         }
     }

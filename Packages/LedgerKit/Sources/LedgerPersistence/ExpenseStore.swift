@@ -2,8 +2,20 @@ import Foundation
 import GRDB
 import LedgerDomain
 
-public enum ExpenseStoreError: Error, Equatable, Sendable, LocalizedError {
-    case notFound, versionConflict
+public enum ExpenseStoreError: Error, Equatable, Sendable, LocalizedError, CustomNSError {
+    // Codes reach exported diagnostics. Append new reasons; never renumber.
+    public enum Reason: Int, Sendable { case edit = 1, update, softDelete, restore, cashback, cashbackPayer, move, expensePlan }
+
+    case notFound(Reason), versionConflict
+
+    public static var errorDomain: String { "LedgerPersistence.ExpenseStoreError" }
+
+    public var errorCode: Int {
+        switch self {
+        case .notFound(let reason): 1000 + reason.rawValue
+        case .versionConflict: 1
+        }
+    }
 
     public var errorDescription: String? {
         switch self {
@@ -21,7 +33,7 @@ public struct EditableExpense: Hashable, Sendable {
 extension LedgerStore {
     public func editableExpense(id: EntityID) throws -> EditableExpense {
         try writer.read { db in
-            guard let expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+            guard let expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.edit) }
             return EditableExpense(draft: try Self.storedDraft(db, expense), version: expense.version)
         }
     }
@@ -29,7 +41,7 @@ extension LedgerStore {
     @discardableResult
     public func updateExpense(id: EntityID, _ draft: ExpenseDraft, expectedVersion: Int64) throws -> Int64 {
         try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.update) }
             guard expense.version == expectedVersion else { throw ExpenseStoreError.versionConflict }
             expense.merchant = draft.merchant
             expense.note = draft.note
@@ -61,7 +73,7 @@ extension LedgerStore {
     }
 
     static func softDeleteExpense(_ db: Database, id: EntityID, actorId: EntityID) throws {
-        guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+        guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.softDelete) }
         expense.deletedAt = Date()
         expense.updatedAt = Date()
         expense.updatedBy = actorId
@@ -72,7 +84,7 @@ extension LedgerStore {
     }
 
     static func restoreExpense(_ db: Database, id: EntityID, actorId: EntityID) throws {
-        guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt != nil else { throw ExpenseStoreError.notFound }
+        guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt != nil else { throw ExpenseStoreError.notFound(.restore) }
         let draft = try storedDraft(db, expense)
         expense.deletedAt = nil
         try replaceContents(db, &expense, draft, actorId: actorId)
@@ -82,12 +94,12 @@ extension LedgerStore {
     public func setCashback(expenseId: EntityID, participantId: EntityID, cashback: Money?) throws -> Int64 {
         if let cashback, cashback.minor <= 0 { throw DomainError.invalidAmount }
         return try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: expenseId.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+            guard var expense = try Expense.fetchOne(db, key: expenseId.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.cashback) }
             try db.execute(
                 sql: "UPDATE expensePayment SET cashbackMinor = ?, cashbackCurrency = ? WHERE expenseId = ? AND participantId = ?",
                 arguments: [cashback?.minor, cashback?.currency, expenseId.description, participantId.description]
             )
-            guard db.changesCount == 1 else { throw ExpenseStoreError.notFound }
+            guard db.changesCount == 1 else { throw ExpenseStoreError.notFound(.cashbackPayer) }
             expense.updatedAt = Date()
             expense.updatedBy = actorId
             expense.version += 1
@@ -140,7 +152,7 @@ extension LedgerStore {
     }
 
     private static func replaceContents(_ db: Database, _ expense: inout Expense, _ draft: ExpenseDraft, actorId: EntityID) throws {
-        guard draft.ledgerId == expense.ledgerId else { throw ProposalError.ledgerUnavailable }
+        guard draft.ledgerId == expense.ledgerId else { throw ProposalError.ledgerUnavailable(.draftLedger) }
         let draft = try resolveNewGuests(db, draft, actorId: actorId)
         let participantIds = try Participant
             .filter(Column("ledgerId") == expense.ledgerId.description && Column("deletedAt") == nil)

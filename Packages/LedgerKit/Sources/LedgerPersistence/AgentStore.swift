@@ -57,24 +57,10 @@ public struct AgentToolExecution: Sendable {
     public let errorMessage: String?
 }
 
-public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError {
-    case busy, staleRun, invalidMessage, identityConflict, needsRecovery, cannotResume
-    public var errorDescription: String? {
-        switch self {
-        case .busy: String(localized: "The last message is still being handled. Please wait a moment.", bundle: .module)
-        case .staleRun: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
-        case .invalidMessage: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
-        case .identityConflict: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
-        case .needsRecovery: String(localized: "The last message wasn't finished. Please retry it first.", bundle: .module)
-        case .cannotResume: String(localized: "Something went wrong with this conversation. Please try again.", bundle: .module)
-        }
-    }
-}
-
 extension LedgerStore {
     public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) throws -> PreparedAgentRun {
         let attachments = try MessageAttachments(places: places, sources: sources)
-        guard images.count > 0 || !attachments.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
+        guard images.count > 0 || !attachments.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage(.emptyMessage) }
         let directory = attachmentDirectory
         return try withStoredImages(images) { stored in try writer.write { db in
             try Self.requireIdle(db, conversationId)
@@ -97,7 +83,7 @@ extension LedgerStore {
             try Self.requireIdle(db, conversationId)
             guard var user = try Message.fetchOne(db, key: userMessageId.description), user.conversationId == conversationId, user.role == .user,
                   try EntityID.fetchOne(db, sql: "SELECT id FROM message WHERE conversationId = ? AND role = 'user' ORDER BY createdAt DESC, id DESC LIMIT 1",
-                                        arguments: [conversationId.description]) == userMessageId else { throw AgentStoreError.cannotResume }
+                                        arguments: [conversationId.description]) == userMessageId else { throw AgentStoreError.cannotResume(.restartNotLatest) }
             let images = try Row.fetchAll(db, sql: "SELECT id, mimeType FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [userMessageId.description])
                 .map { (id: $0["id"] as EntityID, mimeType: $0["mimeType"] as String) }
             let stored = try MessageAttachments.decode(user.payload)
@@ -108,7 +94,7 @@ extension LedgerStore {
                 user.updatedAt = Date()
             }
             if places != nil { user.updatedAt = Date() }
-            guard !images.isEmpty || !attachments.isEmpty || !user.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage }
+            guard !images.isEmpty || !attachments.isEmpty || !user.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage(.emptyRestart) }
             try db.execute(sql: "PRAGMA defer_foreign_keys = ON")
             let runs = "SELECT id FROM agentRun WHERE userMessageId = ?"
             let id = userMessageId.description
@@ -173,14 +159,14 @@ extension LedgerStore {
                 guard existing.runId == run.id, try AgentJSON.identity(existing.payload) == AgentJSON.identity(canonical) else { throw AgentStoreError.identityConflict }
                 return
             }
-            guard !id.isEmpty, id.hasPrefix(runId.description + ":") else { throw AgentStoreError.invalidMessage }
-            guard let role = object["role"] as? String, role != "user" else { throw AgentStoreError.invalidMessage } // user was committed by beginAgentRun
+            guard !id.isEmpty, id.hasPrefix(runId.description + ":") else { throw AgentStoreError.invalidMessage(.checkpointId) }
+            guard let role = object["role"] as? String, role != "user" else { throw AgentStoreError.invalidMessage(.checkpointRole) } // user was committed by beginAgentRun
             var sourceId: String?
             if role == "toolResult" {
                 guard let callId = object["toolCallId"] as? String, let source = try entries.reversed().first(where: { entry in
                     try AgentJSON.calls(entry.payload).contains(where: { $0.id == callId })
                 }), let call = try AgentJSON.calls(source.payload).first(where: { $0.id == callId }),
-                      call.name == object["toolName"] as? String else { throw AgentStoreError.invalidMessage }
+                      call.name == object["toolName"] as? String else { throw AgentStoreError.invalidMessage(.checkpointToolCall) }
                 guard try !entries.contains(where: { entry in
                     try entry.sourceMessageId == source.id && AgentJSON.object(entry.payload)["toolCallId"] as? String == callId
                 }) else { throw AgentStoreError.identityConflict }
@@ -190,7 +176,7 @@ extension LedgerStore {
                     guard try AgentJSON.resultBody(committed) == AgentJSON.resultBody(object) else { throw AgentStoreError.identityConflict }
                 } else {
                     // pi may reject unknown tools or invalid arguments before calling Swift.
-                    guard object["isError"] as? Bool == true else { throw AgentStoreError.invalidMessage }
+                    guard object["isError"] as? Bool == true else { throw AgentStoreError.invalidMessage(.checkpointUncommittedResult) }
                     try Self.saveExecution(db, conversationId, source.id, call, result: canonical, proposalId: nil)
                 }
             }
@@ -212,18 +198,18 @@ extension LedgerStore {
             let run = try Self.activeRun(db, conversationId, runId)
             guard messageId.hasPrefix(runId.description + ":"),
                   try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.description && Column("id") == messageId).fetchCount(db) == 0 else {
-                throw AgentStoreError.staleRun
+                throw AgentStoreError.staleRun(.textCommitted)
             }
             try Self.projectText(db, run, id: messageId, text: text, status: .streaming)
         }
     }
 
     public func finishAgentRun(conversationId: EntityID, runId: EntityID, status: AgentRunStatus, error: String? = nil) throws {
-        guard [.complete, .failed, .aborted].contains(status) else { throw AgentStoreError.invalidMessage }
+        guard [.complete, .failed, .aborted].contains(status) else { throw AgentStoreError.invalidMessage(.finishStatus) }
         try writer.write { db in
-            guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.conversationId == conversationId else { throw AgentStoreError.staleRun }
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.conversationId == conversationId else { throw AgentStoreError.staleRun(.finishUnknownRun) }
             if run.status == status { return }
-            guard run.status == .running else { throw AgentStoreError.staleRun }
+            guard run.status == .running else { throw AgentStoreError.staleRun(.finishNotRunning) }
             if status == .complete {
                 let entries = try Self.transcript(db, conversationId)
                 guard let last = entries.last, !AgentJSON.incomplete(try AgentJSON.object(last.payload)),
@@ -283,10 +269,10 @@ extension LedgerStore {
     public func resumeAgentRun(runId: EntityID) throws -> PreparedAgentRun? {
         try writer.write { db in
             guard let previous = try AgentRunRecord.fetchOne(db, key: runId.description),
-                  [.failed, .aborted, .interrupted].contains(previous.status) else { throw AgentStoreError.cannotResume }
+                  [.failed, .aborted, .interrupted].contains(previous.status) else { throw AgentStoreError.cannotResume(.resumeStatus) }
             try Self.requireIdle(db, previous.conversationId)
             let latest = try AgentRunRecord.fetchOne(db, sql: "SELECT * FROM agentRun WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1", arguments: [previous.conversationId.description])
-            guard latest?.id == previous.id else { throw AgentStoreError.cannotResume }
+            guard latest?.id == previous.id else { throw AgentStoreError.cannotResume(.resumeNotLatest) }
             let history = try Self.contextEntries(Self.transcript(db, previous.conversationId))
             let pending = try Self.pendingCalls(history)
             try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND agentMessageId = ?",
@@ -305,19 +291,19 @@ extension LedgerStore {
 
     static func activeRun(_ db: Database, _ conversationId: EntityID, _ id: EntityID) throws -> AgentRunRecord {
         guard let run = try AgentRunRecord.fetchOne(db, key: id.description), run.conversationId == conversationId, run.status == .running else {
-            throw AgentStoreError.staleRun
+            throw AgentStoreError.staleRun(.inactiveRun)
         }
         return run
     }
 
     private static func requireIdle(_ db: Database, _ conversationId: EntityID) throws {
-        guard try Conversation.fetchOne(db, key: conversationId.description) != nil else { throw AgentStoreError.invalidMessage }
-        if try AgentRunRecord.filter(Column("conversationId") == conversationId.description && Column("status") == "running").fetchCount(db) > 0 { throw AgentStoreError.busy }
+        guard try Conversation.fetchOne(db, key: conversationId.description) != nil else { throw AgentStoreError.invalidMessage(.conversationMissing) }
+        if try AgentRunRecord.filter(Column("conversationId") == conversationId.description && Column("status") == "running").fetchCount(db) > 0 { throw AgentStoreError.busy(.conversationRunning) }
     }
 
     package static func transcript(_ db: Database, _ conversationId: EntityID) throws -> [AgentTranscriptEntry] {
         let entries = try AgentTranscriptEntry.filter(Column("conversationId") == conversationId.description).order(Column("sequence")).fetchAll(db)
-        guard entries.allSatisfy({ $0.formatVersion == 1 }) else { throw AgentStoreError.invalidMessage }
+        guard entries.allSatisfy({ $0.formatVersion == 1 }) else { throw AgentStoreError.invalidMessage(.transcriptVersion) }
         return entries
     }
 
@@ -358,10 +344,10 @@ extension LedgerStore {
             let message = try AgentJSON.object(entry.payload)
             if message["role"] as? String == "toolResult" {
                 guard let first = pending.first, entry.sourceMessageId == first.0.id,
-                      message["toolCallId"] as? String == first.1.id else { throw AgentStoreError.invalidMessage }
+                      message["toolCallId"] as? String == first.1.id else { throw AgentStoreError.invalidMessage(.resultOrder) }
                 pending.removeFirst()
             } else {
-                guard pending.isEmpty else { throw AgentStoreError.invalidMessage }
+                guard pending.isEmpty else { throw AgentStoreError.invalidMessage(.unansweredCall) }
                 pending = try AgentJSON.calls(entry.payload).map { (entry, $0) }
             }
         }
@@ -396,7 +382,7 @@ extension LedgerStore {
                                proposalId requested: EntityID? = nil) throws -> AgentToolExecution {
         if let existing = try execution(db, conversationId, source, call.id) { return existing }
         guard let next = try pendingCalls(contextEntries(transcript(db, conversationId))).first,
-              next.0.id == source, next.1.id == call.id else { throw AgentStoreError.invalidMessage }
+              next.0.id == source, next.1.id == call.id else { throw AgentStoreError.invalidMessage(.commitNotPending) }
         let now = Date()
         var proposalId: EntityID?
         var errorText: String?
@@ -417,10 +403,10 @@ extension LedgerStore {
                            arguments: [conversationId.description, source, id.description])
             text = try AgentJSON.encode(["proposalId": id.description, "status": "pending_confirmation"])
         case .read(let content):
-            guard readTools.contains(call.name) else { throw AgentStoreError.invalidMessage }
+            guard readTools.contains(call.name) else { throw AgentStoreError.invalidMessage(.readTool) }
             text = content
         case .nearby(let content, let card):
-            guard call.name == "search_nearby_places" else { throw AgentStoreError.invalidMessage }
+            guard call.name == "search_nearby_places" else { throw AgentStoreError.invalidMessage(.nearbyTool) }
             let message = Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .complete,
                                   createdAt: now, updatedAt: now, kind: .nearbyResult, payload: card)
             try message.insert(db)
@@ -459,7 +445,7 @@ extension LedgerStore {
 
     static func importAgentHistory(_ db: Database, _ conversationId: EntityID) throws {
         let version = try Int.fetchOne(db, sql: "SELECT agentHistoryVersion FROM conversation WHERE id = ?", arguments: [conversationId.description])
-        guard version == 0 || version == 1 else { throw AgentStoreError.invalidMessage }
+        guard version == 0 || version == 1 else { throw AgentStoreError.invalidMessage(.historyVersion) }
         if version == 1 { return }
         let messages = try Message.filter(Column("conversationId") == conversationId.description && Column("status") == "complete")
             .order(Column("createdAt"), Column("id")).fetchAll(db)
@@ -487,7 +473,7 @@ package enum AgentJSON {
         String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed]), as: UTF8.self)
     }
     static func object(_ json: String) throws -> [String: Any] {
-        guard let value = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { throw AgentStoreError.invalidMessage }
+        guard let value = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { throw AgentStoreError.invalidMessage(.jsonObject) }
         return value
     }
     static func text(_ message: [String: Any]) -> String {
@@ -498,7 +484,7 @@ package enum AgentJSON {
         if let array = value as? [Any] { return try array.map(imageReferences) }
         guard let object = value as? [String: Any] else { return value }
         if object["type"] as? String == "image" {
-            guard let id = object["imageId"] as? String, EntityID(id) != nil else { throw AgentStoreError.invalidMessage }
+            guard let id = object["imageId"] as? String, EntityID(id) != nil else { throw AgentStoreError.invalidMessage(.imageReference) }
             return ["type": "image", "mimeType": object["mimeType"] ?? "", "imageId": id]
         }
         return try object.mapValues(imageReferences)
@@ -515,14 +501,14 @@ package enum AgentJSON {
     }
     static func message(_ json: String) throws -> [String: Any] {
         let value = try object(json)
-        guard let role = value["role"] as? String, ["user", "assistant", "toolResult"].contains(role), value["timestamp"] is NSNumber else { throw AgentStoreError.invalidMessage }
+        guard let role = value["role"] as? String, ["user", "assistant", "toolResult"].contains(role), value["timestamp"] is NSNumber else { throw AgentStoreError.invalidMessage(.messageRole) }
         if role == "assistant" {
             guard value["content"] is [[String: Any]], value["model"] is String, value["provider"] is String, value["api"] is String,
-                  ["stop", "toolUse", "length", "error", "aborted"].contains(value["stopReason"] as? String ?? "") else { throw AgentStoreError.invalidMessage }
+                  ["stop", "toolUse", "length", "error", "aborted"].contains(value["stopReason"] as? String ?? "") else { throw AgentStoreError.invalidMessage(.assistantFields) }
             _ = try calls(json)
         } else if role == "toolResult" {
-            guard value["toolCallId"] is String, value["toolName"] is String, value["content"] is [[String: Any]], value["isError"] is Bool else { throw AgentStoreError.invalidMessage }
-        } else if !(value["content"] is String) && !(value["content"] is [[String: Any]]) { throw AgentStoreError.invalidMessage }
+            guard value["toolCallId"] is String, value["toolName"] is String, value["content"] is [[String: Any]], value["isError"] is Bool else { throw AgentStoreError.invalidMessage(.toolResultFields) }
+        } else if !(value["content"] is String) && !(value["content"] is [[String: Any]]) { throw AgentStoreError.invalidMessage(.userContent) }
         return value
     }
     static func calls(_ json: String) throws -> [Call] {
@@ -530,10 +516,10 @@ package enum AgentJSON {
         guard value["role"] as? String == "assistant" else { return [] }
         let calls = try (value["content"] as? [[String: Any]] ?? []).filter { $0["type"] as? String == "toolCall" }.map { block in
             guard let id = block["id"] as? String, !id.isEmpty, let name = block["name"] as? String, !name.isEmpty,
-                  let arguments = block["arguments"] as? [String: Any] else { throw AgentStoreError.invalidMessage }
+                  let arguments = block["arguments"] as? [String: Any] else { throw AgentStoreError.invalidMessage(.toolCallFields) }
             return Call(id: id, name: name, arguments: try encode(arguments))
         }
-        guard Set(calls.map(\.id)).count == calls.count else { throw AgentStoreError.invalidMessage }
+        guard Set(calls.map(\.id)).count == calls.count else { throw AgentStoreError.invalidMessage(.duplicateToolCall) }
         return calls
     }
     static func resultBody(_ object: [String: Any]) throws -> String {

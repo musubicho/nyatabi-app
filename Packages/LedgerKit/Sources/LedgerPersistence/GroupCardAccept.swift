@@ -81,7 +81,7 @@ extension LedgerStore {
         let derived = slots.map(ids.id)
         do {
             return try syncWrite { db in
-                guard try !Self.cardAccepted(db, message.id) else { throw ProposalError.notPending }
+                guard try !Self.cardAccepted(db, message.id) else { throw ProposalError.notPending(.groupCardAccepted) }
                 guard try !Self.anyRowExists(db, ids: derived) else { throw GroupCardError.alreadyAccepted }
                 try Self.markAccepted(db, message)
                 return try body(db, ids)
@@ -115,7 +115,7 @@ extension LedgerStore {
 
     static func pendingPayload(_ message: GroupMessage, _ kind: GroupAgentCard.Kind, userId: String) throws -> String {
         guard message.kind == .agentCard, message.cardState == .pending, !message.isRecalled, let card = message.card, card.kind == kind,
-              card.targetLedgerId.map({ $0 == message.ledgerId }) ?? true else { throw ProposalError.notPending }
+              card.targetLedgerId.map({ $0 == message.ledgerId }) ?? true else { throw ProposalError.notPending(.groupCardNotPending) }
         guard message.agent?.invokedByUserId == userId else { throw GroupCardError.notInvoker }
         return card.payload
     }

@@ -113,7 +113,7 @@ public actor HarnessSession {
         let url = model.baseURL
         guard !apiKey.isEmpty, !model.id.isEmpty, let host = url.host, url.user == nil, url.password == nil,
               url.scheme == "https" || (url.scheme == "http" && ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host)) else {
-            throw AgentError.invalidConfiguration("Invalid agent configuration or provider URL")
+            throw AgentError.invalidConfiguration(.harnessConfiguration, "Invalid agent configuration or provider URL")
         }
         self.model = model; self.apiKey = apiKey; self.ports = ports; self.onEvent = onEvent
         self.authorizeHTTPRequest = authorizeHTTPRequest
@@ -180,7 +180,7 @@ public actor HarnessSession {
             return try await active.run(id: id, inputJSON: String(decoding: input, as: UTF8.self))
         } catch is CancellationError { throw CancellationError() }
         catch let error as AgentError { throw error }
-        catch { throw AgentError.runtime(error.localizedDescription) }
+        catch { throw AgentError.runtime(error) }
     }
 
     private func handle(_ operation: String, _ payload: String) async throws -> String {
@@ -188,7 +188,7 @@ public actor HarnessSession {
         case "port":
             guard let object = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any],
                   let target = object["target"] as? String, let method = object["method"] as? String else {
-                throw AgentError.invalidResponse("Invalid harness port call")
+                throw AgentError.invalidResponse(.invalidPortCall, "Invalid harness port call")
             }
             let arguments = try JSONSerialization.data(withJSONObject: object["args"] ?? [], options: [.fragmentsAllowed])
             return String(decoding: try await ports(target, method, arguments), as: UTF8.self)
@@ -219,7 +219,7 @@ public actor HarnessSession {
             await onUsage?(record)
             return "null"
         default:
-            throw AgentError.invalidResponse("Unknown harness operation")
+            throw AgentError.invalidResponse(.unknownHarnessOperation, "Unknown harness operation")
         }
     }
 }

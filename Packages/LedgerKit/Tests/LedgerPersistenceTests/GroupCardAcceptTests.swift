@@ -126,14 +126,14 @@ private func expectSameActions(_ twins: Twins) throws {
 
 @Test func onlyAPendingCardOfTheRightKindForThisLedgerCanBeAccepted() throws {
     let twins = try twins(.repayment, payload: #"{"from":"Lin","to":"Yu","amount":"1200","currency":"JPY"}"#)
-    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment", state: .accepted), userId: "u1") }
-    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupExpense(try twins.groupCard(.repayment, tool: "propose_repayment"), userId: "u1") }
-    #expect(throws: ProposalError.notPending) {
+    #expect(throws: ProposalError.notPending(.groupCardNotPending)) { try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment", state: .accepted), userId: "u1") }
+    #expect(throws: ProposalError.notPending(.groupCardNotPending)) { try twins.group.acceptGroupExpense(try twins.groupCard(.repayment, tool: "propose_repayment"), userId: "u1") }
+    #expect(throws: ProposalError.notPending(.groupCardNotPending)) {
         try twins.group.acceptGroupRepayment(try twins.groupCard(.repayment, tool: "propose_repayment", target: EntityID(rawValue: 9)), userId: "u1")
     }
     var text = try twins.groupCard(.repayment, tool: "propose_repayment")
     text.kind = .text
-    #expect(throws: ProposalError.notPending) { try twins.group.acceptGroupRepayment(text, userId: "u1") }
+    #expect(throws: ProposalError.notPending(.groupCardNotPending)) { try twins.group.acceptGroupRepayment(text, userId: "u1") }
     #expect(try twins.group.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM action") } == twins.baseline)
 }
 
@@ -147,14 +147,14 @@ private func expectSameActions(_ twins: Twins) throws {
     let written = try changes.actionCount(changes.group)
     #expect(written == changes.baseline + 1)
     #expect(try changes.group.hasAcceptedGroupCard(id: card.id))
-    #expect(throws: ProposalError.notPending) { try changes.group.acceptGroupPlanChanges(card, userId: "u1", selected: [0]) }
+    #expect(throws: ProposalError.notPending(.groupCardAccepted)) { try changes.group.acceptGroupPlanChanges(card, userId: "u1", selected: [0]) }
     #expect(try changes.actionCount(changes.group) == written)
 
     let expense = try twins(.proposal, payload: #"{"merchant":"Ramen","amount":"2400","currency":"JPY","payer":"Yu"}"#)
     let expenseCard = try expense.groupCard(.proposal, tool: "propose_expense")
     try expense.group.acceptGroupExpense(expenseCard, userId: "u1")
     let afterFirst = try expense.actionCount(expense.group)
-    #expect(throws: ProposalError.notPending) { try expense.group.acceptGroupExpense(expenseCard, userId: "u1") }
+    #expect(throws: ProposalError.notPending(.groupCardAccepted)) { try expense.group.acceptGroupExpense(expenseCard, userId: "u1") }
     #expect(try expense.actionCount(expense.group) == afterFirst)
 }
 
@@ -215,7 +215,7 @@ private func secondDevice(_ twins: Twins) throws -> LedgerStore {
     #expect(throws: GroupCardError.alreadyAccepted) { try tablet.acceptGroupExpense(card, userId: "u1") }
     #expect(try expense.actionCount(tablet) == before)
     #expect(try tablet.hasAcceptedGroupCard(id: card.id))
-    #expect(throws: ProposalError.notPending) { try tablet.acceptGroupExpense(card, userId: "u1") }
+    #expect(throws: ProposalError.notPending(.groupCardAccepted)) { try tablet.acceptGroupExpense(card, userId: "u1") }
 
     let plans = try twins(.planProposal, payload: #"{"plans":[{"kind":"sight","title":"Aquarium"},{"kind":"meal","title":"Soba"}]}"#)
     let plansCard = try plans.groupCard(.planProposal, tool: "propose_plans")

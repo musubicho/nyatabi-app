@@ -1,7 +1,20 @@
 import Foundation
 
 public enum FootprintImport {
-    public enum Failure: Error, Equatable { case unrecognized }
+    public enum Failure: Error, Equatable, CustomNSError {
+        // Codes reach exported diagnostics. Append new reasons; never renumber.
+        public enum Reason: Int, Sendable { case unreadable = 1, noPoints, notObject, unknownFormat }
+
+        case unrecognized(Reason)
+
+        public static var errorDomain: String { "LedgerDomain.FootprintImport.Failure" }
+
+        public var errorCode: Int {
+            switch self {
+            case .unrecognized(let reason): 1000 + reason.rawValue
+            }
+        }
+    }
 
     public struct Plan: Sendable {
         public var importedPoints: [TrackPoint]
@@ -35,13 +48,13 @@ public enum FootprintImport {
         } else if let json = try? JSONSerialization.jsonObject(with: data) {
             samples = try read(json)
         } else {
-            throw Failure.unrecognized
+            throw Failure.unrecognized(.unreadable)
         }
         var seen: Set<Fix> = []
         let points = samples.sorted { $0.at < $1.at }.filter { seen.insert(Fix(at: $0.at, point: $0.point)).inserted }.map {
             TrackPoint(at: $0.at, latitude: $0.point.latitude, longitude: $0.point.longitude, accuracy: $0.accuracy ?? defaultAccuracy, source: .imported, segmentID: $0.segmentID)
         }
-        guard !points.isEmpty else { throw Failure.unrecognized }
+        guard !points.isEmpty else { throw Failure.unrecognized(.noPoints) }
         return points
     }
 
@@ -73,7 +86,7 @@ public enum FootprintImport {
 
     private static func read(_ json: Any) throws -> [Sample] {
         if let segments = json as? [[String: Any]] { return segments.flatMap(appleSegment) }
-        guard let root = json as? [String: Any] else { throw Failure.unrecognized }
+        guard let root = json as? [String: Any] else { throw Failure.unrecognized(.notObject) }
         if root["semanticSegments"] != nil || root["rawSignals"] != nil {
             let segments = (root["semanticSegments"] as? [[String: Any]] ?? []).flatMap(phoneSegment)
             let signals = (root["rawSignals"] as? [[String: Any]] ?? []).compactMap { signal -> Sample? in
@@ -92,7 +105,7 @@ public enum FootprintImport {
         }
         if let objects = root["timelineObjects"] as? [[String: Any]] { return objects.flatMap(semanticObject) }
         if root["type"] as? String == "FeatureCollection" || root["type"] as? String == "Feature" { return GeoJSONReader.read(root) }
-        throw Failure.unrecognized
+        throw Failure.unrecognized(.unknownFormat)
     }
 
     private static func phoneSegment(_ segment: [String: Any]) -> [Sample] {

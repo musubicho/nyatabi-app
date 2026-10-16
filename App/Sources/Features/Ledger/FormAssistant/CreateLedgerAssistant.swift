@@ -74,7 +74,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
             var status = "aborted"
             do {
                 guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
-                let ports: HarnessSession.Ports = { _, _, _ in throw AgentError.invalidResponse("The ledger form assistant has no store") }
+                let ports: HarnessSession.Ports = { _, _, _ in throw AgentError.invalidResponse(.noStore, "The ledger form assistant has no store") }
                 let onEvent: @Sendable (HarnessEvent) async throws -> Void = { [weak self] event in
                     switch event {
                     case .ledgerDraft(let data), .planDraft(let data): try await self?.receive(try JSONDecoder().decode(Draft.self, from: data))
@@ -105,7 +105,7 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                     status = "failed"
                     settleFailed(cloud.map { cloudFailure($0, message) } ?? message)
                 case .aborted: settleStopped()
-                case .requiresExecutionLocation: throw AgentError.invalidResponse("Unexpected execution boundary")
+                case .requiresExecutionLocation: throw AgentError.invalidResponse(.unexpectedBoundary, "Unexpected execution boundary")
                 }
             } catch is CancellationError {
                 settleStopped()

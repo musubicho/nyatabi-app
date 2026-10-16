@@ -42,7 +42,7 @@ private func twoLedgers(sourceMembers: [String] = ["Rin"], targetMembers: [Strin
     let moved = try store.moveExpense(id: expense.id, to: target.id)
 
     #expect(moved.previousId == expense.id)
-    #expect(throws: ExpenseStoreError.notFound) { try store.editableExpense(id: expense.id) }
+    #expect(throws: ExpenseStoreError.notFound(.edit)) { try store.editableExpense(id: expense.id) }
     let draft = try store.editableExpense(id: moved.newId).draft
     #expect(draft.ledgerId == target.id && draft.merchant == "晚饭" && draft.category == "food")
     #expect(draft.payments.map(\.participantId) == [targetMe.id])
@@ -218,8 +218,8 @@ private func twoLedgers(sourceMembers: [String] = ["Rin"], targetMembers: [Strin
     #expect(try nets(store, source) == before)
     #expect(try nets(store, target).isEmpty)
     #expect(try store.editableExpense(id: expense.id).draft.lines[0].consumers.count == 3)
-    #expect(throws: ExpenseStoreError.notFound) { try store.editableExpense(id: moved.newId) }
-    #expect(throws: ExpenseStoreError.notFound) { try store.undoMove(moved) }
+    #expect(throws: ExpenseStoreError.notFound(.edit)) { try store.editableExpense(id: moved.newId) }
+    #expect(throws: ExpenseStoreError.notFound(.softDelete)) { try store.undoMove(moved) }
 }
 
 @Test func movesIntoOrOutOfLedgersThatCannotChangeAreRefused() throws {

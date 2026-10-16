@@ -27,16 +27,50 @@ public struct LobeHubModel: Sendable, Equatable, Identifiable, Codable {
     public let maxOutput: Int
 }
 
-public enum LobeHubError: Error, Equatable, Sendable, LocalizedError {
+public enum LobeHubError: Error, Equatable, Sendable, LocalizedError, CustomNSError {
+    // Codes reach exported diagnostics. Append new cases; never renumber.
+    public enum OAuthCode: Int, Sendable {
+        case unknown = 0, invalidRequest, invalidClient, invalidGrant, unauthorizedClient, unsupportedGrantType, invalidScope
+        case accessDenied, serverError, temporarilyUnavailable, authorizationPending, slowDown, expiredToken, invalidTarget
+
+        private static let names: [String: OAuthCode] = [
+            "invalid_request": .invalidRequest, "invalid_client": .invalidClient, "invalid_grant": .invalidGrant, "unauthorized_client": .unauthorizedClient,
+            "unsupported_grant_type": .unsupportedGrantType, "invalid_scope": .invalidScope, "access_denied": .accessDenied, "server_error": .serverError,
+            "temporarily_unavailable": .temporarilyUnavailable, "authorization_pending": .authorizationPending, "slow_down": .slowDown,
+            "expired_token": .expiredToken, "invalid_target": .invalidTarget,
+        ]
+
+        public init(_ code: String) { self = Self.names[code] ?? .unknown }
+    }
+
     case signedOut
-    case rejected(String)
     case noModels
     case offline
+    case incompleteLogin
+    case missingAccessToken
+    case pollRejected(OAuthCode)
+    case refreshRejected(OAuthCode)
+    case http(Int)
+
+    public static var errorDomain: String { "LedgerSync.LobeHubError" }
+
+    public var errorCode: Int {
+        switch self {
+        case .signedOut: 1
+        case .noModels: 2
+        case .offline: 3
+        case .incompleteLogin: 4
+        case .missingAccessToken: 5
+        case .pollRejected(let code): 1000 + code.rawValue
+        case .refreshRejected(let code): 2000 + code.rawValue
+        case .http(let status): 5000 + status
+        }
+    }
 
     public var errorDescription: String? {
         switch self {
         case .signedOut: String(localized: "Your LobeHub sign-in expired. Please sign in again.", bundle: .module)
-        case .rejected: String(localized: "LobeHub is unavailable. Please try again later.", bundle: .module)
+        case .incompleteLogin, .missingAccessToken, .pollRejected, .refreshRejected, .http: String(localized: "LobeHub is unavailable. Please try again later.", bundle: .module)
         case .noModels: String(localized: "LobeHub has no available models", bundle: .module)
         case .offline: String(localized: "No network connection. Connect and try again.", bundle: .module)
         }
@@ -73,7 +107,7 @@ public actor LobeHubClient {
         let body = try await post("oidc/device/auth", ["client_id": clientId, "resource": "urn:lobehub:chat", "scope": "openid profile email offline_access"])
         guard let deviceCode = body["device_code"] as? String, let userCode = body["user_code"] as? String,
               let url = ((body["verification_uri_complete"] ?? body["verification_uri"]) as? String).flatMap(URL.init(string:)) else {
-            throw LobeHubError.rejected("incomplete device login")
+            throw LobeHubError.incompleteLogin
         }
         return LobeHubDeviceLogin(deviceCode: deviceCode, userCode: userCode, verificationURL: url, interval: max(1, body["interval"] as? Int ?? 5),
                                   expiresAt: now().addingTimeInterval(TimeInterval(body["expires_in"] as? Int ?? 600)))
@@ -88,7 +122,7 @@ public actor LobeHubClient {
         case "slow_down": return .slowDown
         case "access_denied": return .denied
         case "expired_token": return .expired
-        case let error?: throw LobeHubError.rejected(error)
+        case let error?: throw LobeHubError.pollRejected(.init(error))
         case nil:
             try store(body)
             return .connected
@@ -140,7 +174,7 @@ public actor LobeHubClient {
         let body = try await post("oidc/token", ["client_id": clientId, "grant_type": "refresh_token", "refresh_token": refresh])
         guard generation == signOuts else { throw LobeHubError.signedOut }
         if let error = body["error"] as? String {
-            guard error == "invalid_grant" else { throw LobeHubError.rejected(error) }
+            guard error == "invalid_grant" else { throw LobeHubError.refreshRejected(.init(error)) }
             saveRefreshToken(nil)
             access = nil
             throw LobeHubError.signedOut
@@ -150,7 +184,7 @@ public actor LobeHubClient {
 
     @discardableResult
     private func store(_ body: [String: Any]) throws -> String {
-        guard let token = body["access_token"] as? String else { throw LobeHubError.rejected("missing access token") }
+        guard let token = body["access_token"] as? String else { throw LobeHubError.missingAccessToken }
         if let refresh = body["refresh_token"] as? String { saveRefreshToken(refresh) }
         access = (token, now().addingTimeInterval(TimeInterval(body["expires_in"] as? Int ?? 3600)))
         return token
@@ -198,6 +232,6 @@ public actor LobeHubClient {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if (200..<300).contains(status) || (acceptErrors && body["error"] != nil) { return body }
         if status == 401 { throw LobeHubError.signedOut }
-        throw LobeHubError.rejected("HTTP \(status)")
+        throw LobeHubError.http(status)
     }
 }

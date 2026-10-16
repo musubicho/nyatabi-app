@@ -32,7 +32,7 @@ extension LedgerStore {
                 ids = try String.fetchAll(db, sql: "SELECT CAST(id AS TEXT) FROM ledger WHERE \(accessible) ORDER BY id")
                 value = try HarnessJSON.rows(db, "SELECT * FROM ledger WHERE \(accessible) AND deletedAt IS NULL AND archivedAt IS NULL ORDER BY createdAt DESC")
             case "ledgerFacts", "ledger":
-                guard let id = args.first, let ledgerId = EntityID(id) else { throw AgentStoreError.invalidMessage }
+                guard let id = args.first, let ledgerId = EntityID(id) else { throw AgentStoreError.invalidMessage(.requirementLedgerId) }
                 guard try !Self.isLedgerMembershipReadOnly(db, ledgerId: ledgerId) else { throw SyncWriteError.ledgerReadOnly }
                 ids = [id]
                 if method == "ledgerFacts" {
@@ -40,7 +40,7 @@ extension LedgerStore {
                 } else {
                     value = orNull(try HarnessJSON.row(db, "SELECT * FROM ledger WHERE id = ?", [id]))
                 }
-            default: throw AgentStoreError.invalidMessage
+            default: throw AgentStoreError.invalidMessage(.requirementMethod)
             }
             let requirements = try ids.map { id in
                 let actions = try SyncAction.fetchAll(db, sql: """

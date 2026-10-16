@@ -105,7 +105,7 @@ extension LedgerStore {
 
     public func harnessLoadContext(runId: String, afterTools: Bool) throws -> [String: Any] {
         try writer.read { db in
-            guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun }
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun(.loadContextRun) }
             let raw = try Self.contextEntries(Self.transcript(db, run.conversationId))
             let boundary = afterTools ? "tools:\(raw.last?.id ?? "")" : "input"
             let prior = try Row.fetchOne(db, sql: """
@@ -148,7 +148,7 @@ extension LedgerStore {
         try writer.read { db in
             let byId = Dictionary(uniqueKeysWithValues: try Self.transcript(db, EntityID(conversationId) ?? EntityID(rawValue: 0)).map { ($0.id, $0) })
             return try ids.map { id in
-                guard let entry = byId[id] else { throw AgentStoreError.invalidMessage }
+                guard let entry = byId[id] else { throw AgentStoreError.invalidMessage(.messageId) }
                 return ["id": id, "message": try Self.modelMessage(db, attachmentDirectory, AgentJSON.object(entry.payload), inlineImages: true)]
             }
         }
@@ -156,7 +156,7 @@ extension LedgerStore {
 
     public func harnessCompactionState(runId: String) throws -> [String: Any] {
         try writer.read { db in
-            guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun }
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun(.compactionRun) }
             let eligible = try Int.fetchOne(db, sql: """
                 SELECT COUNT(*) FROM contextRequest q JOIN agentRun r ON r.id=q.runId WHERE r.userMessageId=?
                 """, arguments: [run.userMessageId.description]) == 0
@@ -192,25 +192,25 @@ extension LedgerStore {
     public func harnessSealContext(_ request: [String: Any], replay: Bool = false) throws {
         guard let runId = request["runId"] as? String, let sessionId = request["sessionId"] as? String,
               let boundary = request["boundary"] as? String, let entries = request["entries"] as? [Any],
-              let contributions = request["contributions"] as? [Any] else { throw AgentStoreError.invalidMessage }
+              let contributions = request["contributions"] as? [Any] else { throw AgentStoreError.invalidMessage(.sealRequest) }
         let expected = request["expectedLatestRequestId"] as? Int64
         let snapshot = try HarnessJSON.encode(AgentJSON.imageReferences(["entries": entries, "version": 1]))
         let contributionsJSON = try HarnessJSON.encode(AgentJSON.imageReferences(contributions))
         try writer.write { db in
-            guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun }
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running else { throw AgentStoreError.staleRun(.sealRun) }
             if let existing = try Row.fetchOne(db, sql: "SELECT snapshot,contributions,sessionId FROM contextRequest WHERE runId=? AND boundary=?", arguments: [runId,boundary]) {
                 guard replay, existing["snapshot"] as String == snapshot, existing["contributions"] as String == contributionsJSON,
                       (existing["sessionId"] as EntityID).description == sessionId else { throw AgentStoreError.identityConflict }
                 return
             }
             let latest = try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId = ?", arguments: [sessionId])
-            guard latest == expected else { throw AgentStoreError.staleRun }
+            guard latest == expected else { throw AgentStoreError.staleRun(.sealLatestRequest) }
             if let session = request["newSession"] as? [String: Any] {
                 let currentSession = try String.fetchOne(db, sql: "SELECT id FROM contextSession WHERE conversationId=? ORDER BY rowid DESC LIMIT 1", arguments: [run.conversationId.description])
                 let currentRequest = try currentSession.flatMap { try Int64.fetchOne(db, sql: "SELECT MAX(id) FROM contextRequest WHERE sessionId=?", arguments: [$0]) }
-                guard currentSession == request["originalSessionId"] as? String, currentRequest == request["originalRequestId"] as? Int64 else { throw AgentStoreError.staleRun }
+                guard currentSession == request["originalSessionId"] as? String, currentRequest == request["originalRequestId"] as? Int64 else { throw AgentStoreError.staleRun(.sealSessionChanged) }
                 guard let key = session["configurationKey"] as? String, let prompt = session["systemPrompt"] as? String,
-                      let covered = session["coveredSequence"] as? Int, let summary = session["summary"] as? String else { throw AgentStoreError.invalidMessage }
+                      let covered = session["coveredSequence"] as? Int, let summary = session["summary"] as? String else { throw AgentStoreError.invalidMessage(.sealSession) }
                 try db.execute(sql: "INSERT INTO contextSession(id,conversationId,configurationKey,systemPrompt,createdAt,coveredSequence,summary) VALUES (?, ?, ?, ?, ?, ?, ?)",
                                arguments: [sessionId, run.conversationId.description, key, prompt, run.createdAt, covered, summary])
             }
@@ -231,7 +231,7 @@ extension LedgerStore {
     static func toolOutcome(_ outcome: [String: Any]) throws -> ProposalOutcome {
         if let error = outcome["error"] as? String { return .rejected(error) }
         if let text = outcome["text"] as? String { return (outcome["card"] as? String).map { .nearby(text, $0) } ?? .read(text) }
-        guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage }
+        guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage(.outcomeKind) }
         return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init))
     }
 
@@ -239,7 +239,7 @@ extension LedgerStore {
         guard let conversationId = (commit["conversationId"] as? String).flatMap(EntityID.init), let runId = (commit["runId"] as? String).flatMap(EntityID.init),
               let assistantMessageId = commit["assistantMessageId"] as? String, let toolCallId = commit["toolCallId"] as? String,
               let name = commit["name"] as? String, let arguments = commit["arguments"] as? String,
-              let outcome = commit["outcome"] as? [String: Any] else { throw AgentStoreError.invalidMessage }
+              let outcome = commit["outcome"] as? [String: Any] else { throw AgentStoreError.invalidMessage(.commitFields) }
         let recovered = (commit["recoveredRunId"] as? String).flatMap(EntityID.init)
         let execution = try commitAgentTool(conversationId: conversationId, runId: runId, assistantMessageId: assistantMessageId,
                                             toolCallId: toolCallId, name: name, arguments: arguments, outcome: try Self.toolOutcome(outcome),
@@ -284,14 +284,14 @@ extension LedgerStore {
     }
 
     public func harnessCall(target: String, method: String, arguments: Data, excludingLedgerIds: Set<String> = []) throws -> Data {
-        guard let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] else { throw AgentStoreError.invalidMessage }
+        guard let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] else { throw AgentStoreError.invalidMessage(.portArguments) }
         func string(_ index: Int) throws -> String {
-            guard index < args.count, let value = args[index] as? String else { throw AgentStoreError.invalidMessage }
+            guard index < args.count, let value = args[index] as? String else { throw AgentStoreError.invalidMessage(.portString) }
             return value
         }
         func optional(_ index: Int) -> String? { index < args.count ? args[index] as? String : nil }
         func object(_ index: Int) throws -> [String: Any] {
-            guard index < args.count, let value = args[index] as? [String: Any] else { throw AgentStoreError.invalidMessage }
+            guard index < args.count, let value = args[index] as? [String: Any] else { throw AgentStoreError.invalidMessage(.portObject) }
             return value
         }
         let result: Any = switch (target, method) {
@@ -309,13 +309,13 @@ extension LedgerStore {
         case ("store", "sealContext"): try { try harnessSealContext(object(0)); return NSNull() }()
         case ("store", "compactionState"): try harnessCompactionState(runId: string(0))
         case ("store", "checkpoint"): try {
-            guard let conversation = EntityID(try string(0)), let run = EntityID(try string(1)) else { throw AgentStoreError.invalidMessage }
+            guard let conversation = EntityID(try string(0)), let run = EntityID(try string(1)) else { throw AgentStoreError.invalidMessage(.portCheckpointIds) }
             try checkpointAgentMessage(conversationId: conversation, runId: run, id: try string(2), payload: try string(3))
             return NSNull()
         }()
         case ("store", "commitToolExecution"): try harnessCommitToolExecution(object(0))
         case ("store", "pendingCalls"): try harnessPendingCalls(conversationId: string(0))
-        default: throw AgentStoreError.invalidMessage
+        default: throw AgentStoreError.invalidMessage(.portMethod)
         }
         return try JSONSerialization.data(withJSONObject: result, options: [.fragmentsAllowed, .sortedKeys])
     }

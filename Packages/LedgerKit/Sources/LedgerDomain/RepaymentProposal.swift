@@ -15,7 +15,7 @@ public struct RepaymentProposal: Hashable, Sendable, Codable {
     }
 
     public static func decode(_ json: String) throws -> RepaymentProposal {
-        do { return try JSONDecoder().decode(RepaymentProposal.self, from: Data(json.utf8)) } catch { throw ProposalError.malformed }
+        do { return try JSONDecoder().decode(RepaymentProposal.self, from: Data(json.utf8)) } catch { throw ProposalError.malformed(.repaymentJSON) }
     }
 
     public func resolve(participants: [(id: EntityID, name: String)]) throws -> Resolved {

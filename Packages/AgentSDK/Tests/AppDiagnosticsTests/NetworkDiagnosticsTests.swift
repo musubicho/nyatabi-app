@@ -90,3 +90,20 @@ import Testing
     #expect(all.contains(stale.id))
     try await later.clear()
 }
+
+@Test func diagnosticsKeepAppErrorCodesAndTheUnderlyingCause() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let log = NetworkDiagnostics(directory: directory)
+    let cause = NSError(domain: "GRDB.DatabaseError", code: 13, userInfo: [NSLocalizedDescriptionKey: "private-sql"])
+    await log.record(.init("test"), phase: "failed", error: NSError(domain: "AgentClient.AgentError", code: 1, userInfo: [NSUnderlyingErrorKey: cause]))
+    await log.record(.init("test"), phase: "failed", error: NSError(domain: "Unlisted.Error", code: 7))
+    let text = try String(contentsOf: await log.export(), encoding: .utf8)
+    #expect(text.contains(#""errorDomain":"AgentClient.AgentError""#))
+    #expect(text.contains(#""underlyingDomain":"GRDB.DatabaseError""#))
+    #expect(text.contains(#""underlyingCode":13"#))
+    #expect(text.contains(#""errorDomain":"ApplicationError""#))
+    #expect(!text.contains("private-sql"))
+    #expect(!text.contains("Unlisted"))
+    try await log.clear()
+}

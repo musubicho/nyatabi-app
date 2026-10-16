@@ -79,7 +79,7 @@ final class AIPrivacy {
 
     func disclosure() async throws -> Disclosure {
         if AISource.isCloud {
-            guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
+            guard let token = AISource.sessionToken else { throw RelayError.notSignedIn }
             let status = try await AppServices.relay.aiConsent(sessionToken: token)
             guard token == AISource.sessionToken, AISource.isCloud else { throw CancellationError() }
             Keychain.write(status.userId, account: AccountModel.userIdKey)
@@ -150,7 +150,7 @@ final class AIPrivacy {
             let current = try await disclosure()
             guard current.key == shown.key else { throw AIPrivacyError.changed }
             if shown.source == .cloud {
-                guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
+                guard let token = AISource.sessionToken else { throw RelayError.notSignedIn }
                 let granted: AIConsentStatus
                 do { granted = try await AppServices.relay.grantAIConsent(sessionToken: token, version: shown.version) }
                 catch RelayError.rejected(409, _) { throw AIPrivacyError.changed }

@@ -1,3 +1,4 @@
+import AppDiagnostics
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -30,7 +31,11 @@ enum ShareImport {
         var directory: URL
     }
 
-    enum ImportError: Error { case unreadablePage(String), unreadableDocument }
+    enum ImportError: Error, CustomNSError {
+        case unreadablePage(String), unreadableDocument
+        static var errorDomain: String { "Nyatabi.ShareImportError" }
+        var errorCode: Int { if case .unreadablePage = self { 1 } else { 2 } }
+    }
 
     @MainActor private static var running = false
     @MainActor private static var unsent: Set<String> = []
@@ -47,6 +52,7 @@ enum ShareImport {
                     guard await LedgerAccess.shared.require([receipt.ledgerId]) else { continue }
                     try importConfirmed(at: directory, store: AppServices.store)
                 } catch {
+                    await NetworkDiagnostics.shared.record(.init("share.import.confirmed"), phase: "failed", error: error)
                     Toast.show(String(localized: "A shared receipt couldn't be added. It is kept safely for the next attempt.") + " " + error.localizedDescription)
                 }
             }
@@ -91,17 +97,27 @@ enum ShareImport {
                            authorize: (Ledger) async -> Bool = { _ in true },
                            willLand: (Ledger) -> Void) async -> Imported? {
         for directory in pending(in: inbox) where !skipping.contains(directory.lastPathComponent) {
-            guard let item = try? read(directory), let ledger = try? ledger(for: item, store: store, fallback: fallback) else { continue }
+            let item: ShareInbox.Item, found: Ledger?
+            do {
+                item = try read(directory)
+                found = try self.ledger(for: item, store: store, fallback: fallback)
+            } catch {
+                await NetworkDiagnostics.shared.record(.init("share.import.read"), phase: "failed", error: error)
+                continue
+            }
+            guard let ledger = found else { continue }
             guard await authorize(ledger) else { return nil }
             let quiet = isQuiet(item, ledger: ledger)
             if !quiet { willLand(ledger) }
             do {
                 guard let imported = try await importItem(directory, item: item, ledger: ledger, store: store, resolver: resolver), !quiet else { continue }
                 return imported
-            } catch is ImportError {
+            } catch let error as ImportError {
+                await NetworkDiagnostics.shared.record(.init("share.import"), phase: "failed", error: error)
                 try? FileManager.default.removeItem(at: directory)
                 Toast.show(String(localized: "Couldn't read what you shared"))
             } catch {
+                await NetworkDiagnostics.shared.record(.init("share.import"), phase: "failed", error: error)
                 continue
             }
         }

@@ -206,29 +206,45 @@ public enum SyncInbound: Sendable {
     case groupAgentError(GroupAgentError)
 }
 
-struct SyncFrameError: Error, Equatable {
+struct SyncFrameError: Error, Equatable, CustomNSError {
+    // Codes reach exported diagnostics. Append new sites; never renumber.
+    enum Site: Int, Sendable {
+        case actions = 1, actionItem, ack, ledger, role, chatEvent, transfer, location, agentEvent, agentError, error
+        case group, groupReset, groupPage, groupAck, groupMember, groupMessage, groupPoint, groupLive
+        case agentSuggest, agentTyping, agentErrorFields, agentErrorTrigger
+        case messageAgent, messageResolvedBy, messageAgentMissing, messageCardUnexpected, messageCard, messageCardTarget
+    }
+
     var type: String
+    var site: Site
+
+    init(_ type: String, _ site: Site) {
+        self.type = type
+        self.site = site
+    }
+
+    static var errorDomain: String { "LedgerSync.SyncFrameError" }
+    var errorCode: Int { site.rawValue }
 }
 
 extension SyncInbound {
     static func decode(_ text: String) throws -> SyncInbound? {
         guard let frame = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], let type = frame["type"] as? String else { return nil }
-        let malformed = SyncFrameError(type: type)
         switch type {
         case "ready": return .ready
         case "ping": return .ping
         case "actions":
             guard let ledgerId = entityID(frame["ledgerId"]), let items = frame["actions"] as? [[String: Any]],
-                  let prevSeq = int64(frame["prevSeq"]), let through = int64(frame["through"]) else { throw malformed }
+                  let prevSeq = int64(frame["prevSeq"]), let through = int64(frame["through"]) else { throw SyncFrameError(type, .actions) }
             var known: [SyncInboundAction] = []
             var unknown: [RawSyncAction] = []
             for item in items {
-                let action = try inboundAction(item, malformed)
+                let action = try inboundAction(item, type)
                 if let entity = SyncEntity(rawValue: action.entity) { known.append(action.known(entity)) } else { unknown.append(action) }
             }
             return .actions(SyncFrame(ledgerId: ledgerId, prevSeq: prevSeq, through: through, actions: known, unknown: unknown, hasMore: frame["hasMore"] as? Bool ?? false))
         case "ack":
-            guard let msgId = frame["msgId"] as? String else { throw malformed }
+            guard let msgId = frame["msgId"] as? String else { throw SyncFrameError(type, .ack) }
             let accepted = (frame["accepted"] as? [[String: Any]] ?? []).compactMap { item in
                 (item["id"] as? String).flatMap { id in int64(item["seq"]).map { SyncAccepted(id: id, seq: $0) } }
             }
@@ -242,7 +258,7 @@ extension SyncInbound {
             }
             return .ack(msgId: msgId, accepted: accepted, rejected: rejected, ranges: ranges)
         case "ledger":
-            guard let ledgerId = entityID(frame["ledgerId"]), let state = (frame["state"] as? String).flatMap(SyncLedgerState.init(rawValue:)) else { throw malformed }
+            guard let ledgerId = entityID(frame["ledgerId"]), let state = (frame["state"] as? String).flatMap(SyncLedgerState.init(rawValue:)) else { throw SyncFrameError(type, .ledger) }
             return .ledger(ledgerId: ledgerId, state: state, generation: frame["generation"] as? String, shared: frame["shared"] as? Bool,
                            role: (frame["role"] as? String).flatMap(SyncLedgerRole.init(rawValue:)))
         case "roles":
@@ -250,29 +266,29 @@ extension SyncInbound {
                 entityID(item["ledgerId"]).flatMap { ledgerId in (item["role"] as? String).flatMap(SyncLedgerRole.init(rawValue:)).map { SyncRoleEntry(ledgerId: ledgerId, role: $0) } }
             })
         case "role":
-            guard let ledgerId = entityID(frame["ledgerId"]), let role = (frame["role"] as? String).flatMap(SyncLedgerRole.init(rawValue:)) else { throw malformed }
+            guard let ledgerId = entityID(frame["ledgerId"]), let role = (frame["role"] as? String).flatMap(SyncLedgerRole.init(rawValue:)) else { throw SyncFrameError(type, .role) }
             return .ledgerRole(ledgerId: ledgerId, role: role)
         case "chat":
-            return .chat(events: try (frame["events"] as? [[String: Any]] ?? []).map { try chatEvent($0, malformed) }, hasMore: frame["hasMore"] as? Bool ?? false)
+            return .chat(events: try (frame["events"] as? [[String: Any]] ?? []).map { try chatEvent($0, type) }, hasMore: frame["hasMore"] as? Bool ?? false)
         case "transfer":
-            guard let id = frame["id"] as? String, let deviceId = entityID(frame["deviceId"]) else { throw malformed }
+            guard let id = frame["id"] as? String, let deviceId = entityID(frame["deviceId"]) else { throw SyncFrameError(type, .transfer) }
             return .transfer(ChatTransfer(id: id, deviceId: deviceId))
         case "location":
-            guard let ledgerId = entityID(frame["ledgerId"]), let deviceId = entityID(frame["deviceId"]) else { throw malformed }
+            guard let ledgerId = entityID(frame["ledgerId"]), let deviceId = entityID(frame["deviceId"]) else { throw SyncFrameError(type, .location) }
             let fix = CompanionFix(latitude: frame["latitude"] as? Double, longitude: frame["longitude"] as? Double, accuracy: frame["accuracy"] as? Double,
                                    at: frame["at"] as? String, live: frame["live"] as? Bool)
             return .location(CompanionUpdate(ledgerId: ledgerId, deviceId: deviceId, fix: fix))
         case "agent.event":
-            guard let streamId = frame["streamId"] as? String, let event = frame["event"] as? [String: Any], let kind = event["type"] as? String else { throw malformed }
+            guard let streamId = frame["streamId"] as? String, let event = frame["event"] as? [String: Any], let kind = event["type"] as? String else { throw SyncFrameError(type, .agentEvent) }
             return .agentEvent(streamId: streamId, event: try JSONSerialization.data(withJSONObject: event), kind: kind)
         case "agent.error":
-            guard let streamId = frame["streamId"] as? String, let status = (frame["status"] as? NSNumber)?.intValue, let body = frame["body"] else { throw malformed }
+            guard let streamId = frame["streamId"] as? String, let status = (frame["status"] as? NSNumber)?.intValue, let body = frame["body"] else { throw SyncFrameError(type, .agentError) }
             return .agentError(streamId: streamId, status: status, body: try JSONSerialization.data(withJSONObject: body))
         case "error":
-            guard let code = frame["code"] as? String else { throw malformed }
+            guard let code = frame["code"] as? String else { throw SyncFrameError(type, .error) }
             return .error(code: code, retryAfter: (frame["retryAfter"] as? NSNumber)?.intValue, msgId: frame["msgId"] as? String)
         default:
-            return try group(type, frame, malformed)
+            return try group(type, frame)
         }
     }
 
@@ -280,17 +296,17 @@ extension SyncInbound {
 
     static func int64(_ value: Any?) -> Int64? { (value as? NSNumber)?.int64Value }
 
-    private static func inboundAction(_ item: [String: Any], _ malformed: SyncFrameError) throws -> RawSyncAction {
+    private static func inboundAction(_ item: [String: Any], _ type: String) throws -> RawSyncAction {
         guard let id = item["id"] as? String, let entity = item["entity"] as? String,
               let entityId = entityID(item["entityId"]), let actorId = entityID(item["actorId"]), let seq = int64(item["seq"]),
-              let payload = item["payload"], JSONSerialization.isValidJSONObject(payload) else { throw malformed }
+              let payload = item["payload"], JSONSerialization.isValidJSONObject(payload) else { throw SyncFrameError(type, .actionItem) }
         return RawSyncAction(id: id, entity: entity, entityId: entityId, actorId: actorId,
                              payload: String(decoding: try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]), as: UTF8.self), serverSeq: seq)
     }
 
-    private static func chatEvent(_ event: [String: Any], _ malformed: SyncFrameError) throws -> ChatIncoming {
+    private static func chatEvent(_ event: [String: Any], _ type: String) throws -> ChatIncoming {
         guard let seq = int64(event["seq"]), let conversation = event["conversation"] as? String,
-              let turnId = entityID(event["turnId"]), let deviceId = entityID(event["deviceId"]), let payload = event["payload"] else { throw malformed }
+              let turnId = entityID(event["turnId"]), let deviceId = entityID(event["deviceId"]), let payload = event["payload"] else { throw SyncFrameError(type, .chatEvent) }
         return ChatIncoming(seq: seq, conversation: conversation, turnId: turnId, deviceId: deviceId, payload: try JSONSerialization.data(withJSONObject: payload))
     }
 }

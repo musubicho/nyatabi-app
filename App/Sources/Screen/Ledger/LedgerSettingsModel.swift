@@ -1,3 +1,4 @@
+import AppDiagnostics
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -69,8 +70,13 @@ final class LedgerSettingsModel {
 
     func setSettlement(_ currency: String) {
         guard currency != settlement else { return }
-        try? AppServices.store.setSettlementCurrency(ledgerId: ledgerId, currency: currency)
-        message = nil
+        do {
+            try AppServices.store.setSettlementCurrency(ledgerId: ledgerId, currency: currency)
+            message = nil
+        } catch {
+            Task { await NetworkDiagnostics.shared.record(.init("ledger.settlement"), phase: "failed", error: error) }
+            message = NetworkFailure.message(error)
+        }
     }
 
     var dates: (start: Date, end: Date)? {
@@ -125,7 +131,10 @@ final class LedgerSettingsModel {
 
     func setManualRate(_ currency: String, _ rate: Decimal?) {
         guard let rate, rate > 0, rate != self.rate(for: currency)?.rate else { return }
-        try? AppServices.store.setRates(ledgerId: ledgerId, [currency: rate], source: .manual)
+        do { try AppServices.store.setRates(ledgerId: ledgerId, [currency: rate], source: .manual) } catch {
+            Task { await NetworkDiagnostics.shared.record(.init("ledger.rates.manual"), phase: "failed", error: error) }
+            message = NetworkFailure.message(error)
+        }
     }
 
     func fetchRates() async {

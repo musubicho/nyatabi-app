@@ -19,7 +19,7 @@ final class PiAgentRuntime: Sendable {
         let bundledScript: URL? = nil // In-module transport probes provide their own script.
         #endif
         guard let scriptURL = scriptURL ?? bundledScript else {
-            throw PiRuntimeError.message("Agent runtime package resource is missing")
+            throw PiRuntimeError(.missingScript, "Agent runtime package resource is missing")
         }
         worker = try PiRuntimeWorker(configurationJSON: configurationJSON, scriptURL: scriptURL, authorizeHTTPRequest: authorizeHTTPRequest, channel: channel,
                                      handler: handler)
@@ -40,9 +40,24 @@ final class PiAgentRuntime: Sendable {
     deinit { worker.close() }
 }
 
-private enum PiRuntimeError: LocalizedError {
-    case message(String)
-    var errorDescription: String? { if case .message(let text) = self { return text }; return nil }
+private struct PiRuntimeError: LocalizedError, CustomNSError {
+    // Codes reach exported diagnostics. Append new reasons; never renumber.
+    enum Reason: Int {
+        case missingScript = 1, insecureProvider, noContext, bootstrap, invokeClosed, javaScript, runClosed, busy
+        case invalidRequest, invalidHeader, invalidResponse, closing, disallowedOrigin, disallowedMethod, invalidHeaders
+    }
+
+    let reason: Reason
+    let message: String
+
+    init(_ reason: Reason, _ message: String) {
+        self.reason = reason
+        self.message = message
+    }
+
+    static var errorDomain: String { "AgentClient.PiRuntimeError" }
+    var errorCode: Int { reason.rawValue }
+    var errorDescription: String? { message }
 }
 
 private func jsonString(_ value: Any) throws -> String {
@@ -131,7 +146,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
               let url = URL(string: base), let host = url.host,
               url.user == nil, url.password == nil,
               url.scheme == "https" || (url.scheme == "http" && (debugRelay || ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host))) else {
-            throw PiRuntimeError.message("Provider requires HTTPS (HTTP is allowed only for loopback tests)")
+            throw PiRuntimeError(.insecureProvider, "Provider requires HTTPS (HTTP is allowed only for loopback tests)")
         }
         allowedOrigin = origin(url)
         awaitsRelayHeaders = config["relay"] != nil
@@ -156,7 +171,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
     }
 
     private func install(script: String, source: URL) throws {
-        guard let js = JSContext() else { throw PiRuntimeError.message("Cannot create JavaScriptCore context") }
+        guard let js = JSContext() else { throw PiRuntimeError(.noContext, "Cannot create JavaScriptCore context") }
         context = js
         let call: @convention(block) (Int, String, String) -> Void = { [weak self] id, operation, payload in
             self?.startCall(id, operation: operation, payload: payload)
@@ -200,15 +215,15 @@ private final class PiRuntimeWorker: @unchecked Sendable {
             ("nativeSHA256", sha256 as Any), ("nativeEncode", encode as Any), ("nativeDecode", decode as Any), ("nativeFinish", finish as Any),
         ] { js.setObject(block, forKeyedSubscript: name as NSString) }
         js.evaluateScript(script, withSourceURL: source)
-        if let exception = js.exception { throw PiRuntimeError.message(exception.toString() ?? "JS bootstrap failed") }
+        if let exception = js.exception { throw PiRuntimeError(.bootstrap, exception.toString() ?? "JS bootstrap failed") }
         runtime = js.objectForKeyedSubscript("NyatabiAgent")
     }
 
     private func invoke(_ method: String, _ arguments: [Any]) throws -> JSValue? {
-        guard !closed, let context, let runtime else { throw PiRuntimeError.message("Runtime closed") }
+        guard !closed, let context, let runtime else { throw PiRuntimeError(.invokeClosed, "Runtime closed") }
         context.exception = nil
         let result = runtime.invokeMethod(method, withArguments: arguments)
-        if let exception = context.exception { throw PiRuntimeError.message(exception.toString() ?? "JavaScript error") }
+        if let exception = context.exception { throw PiRuntimeError(.javaScript, exception.toString() ?? "JavaScript error") }
         return result
     }
 
@@ -220,8 +235,8 @@ private final class PiRuntimeWorker: @unchecked Sendable {
     func run(id: String, input: String) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
             queue.async { [self] in
-                guard !closed else { continuation.resume(throwing: PiRuntimeError.message("Runtime closed")); return }
-                guard currentRun == nil else { continuation.resume(throwing: PiRuntimeError.message("Conversation already running")); return }
+                guard !closed else { continuation.resume(throwing: PiRuntimeError(.runClosed, "Runtime closed")); return }
+                guard currentRun == nil else { continuation.resume(throwing: PiRuntimeError(.busy, "Conversation already running")); return }
                 guard cancelledRuns.remove(id) == nil else { continuation.resume(throwing: CancellationError()); return }
                 currentRun = (id, continuation)
                 do { _ = try invoke("run", [id, input]) }
@@ -260,17 +275,18 @@ private final class PiRuntimeWorker: @unchecked Sendable {
 
     private func startHTTP(_ id: Int, payload: String) {
         do {
+            let invalid = "Invalid native HTTP request"
             guard let data = payload.data(using: .utf8), let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let address = object["url"] as? String, let url = URL(string: address), origin(url) == allowedOrigin,
-                  url.user == nil, url.password == nil,
-                  let method = object["method"] as? String, ["GET", "POST"].contains(method.uppercased()),
-                  let headers = object["headers"] as? [String: String] else { throw PiRuntimeError.message("Invalid native HTTP request") }
+                  let address = object["url"] as? String, let url = URL(string: address) else { throw PiRuntimeError(.invalidRequest, invalid) }
+            guard origin(url) == allowedOrigin, url.user == nil, url.password == nil else { throw PiRuntimeError(.disallowedOrigin, invalid) }
+            guard let method = object["method"] as? String, ["GET", "POST"].contains(method.uppercased()) else { throw PiRuntimeError(.disallowedMethod, invalid) }
+            guard let headers = object["headers"] as? [String: String] else { throw PiRuntimeError(.invalidHeaders, invalid) }
             var request = URLRequest(url: url)
             request.httpMethod = method.uppercased()
             request.httpBody = (object["body"] as? String)?.data(using: .utf8)
             for (name, value) in headers {
                 guard !name.contains(where: { $0.isNewline }), !value.contains(where: { $0.isNewline }) else {
-                    throw PiRuntimeError.message("Invalid HTTP header")
+                    throw PiRuntimeError(.invalidHeader, "Invalid HTTP header")
                 }
                 request.setValue(value, forHTTPHeaderField: name)
             }
@@ -295,7 +311,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                     deadline?.disarm()
                     let (bytes, response) = started
                     await NetworkDiagnostics.shared.record(trace, phase: "headers", response: response)
-                    guard let http = response as? HTTPURLResponse else { throw PiRuntimeError.message("Invalid HTTP response") }
+                    guard let http = response as? HTTPURLResponse else { throw PiRuntimeError(.invalidResponse, "Invalid HTTP response") }
                     let headers = http.allHeaderFields.reduce(into: [String: String]()) { result, entry in
                         result[String(describing: entry.key)] = String(describing: entry.value)
                     }
@@ -325,6 +341,8 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                 self?.queue.async { [weak self] in self?.requests.removeValue(forKey: id) }
             }
         } catch {
+            let trace = NetworkDiagnostics.Request("agent.http.rejected", operationID: currentRun?.id)
+            Task { await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error) }
             notify("receiveHTTP", [id, "error", (try? jsonString(error.localizedDescription)) ?? "\"Invalid HTTP request\""])
         }
     }
@@ -395,7 +413,7 @@ private final class PiRuntimeWorker: @unchecked Sendable {
             let continuation = currentRun?.continuation
             currentRun = nil
             notify("dispose", [])
-            let error = PiRuntimeError.message("Runtime closed")
+            let error = PiRuntimeError(.closing, "Runtime closed")
             shutdown(error)
             continuation?.resume(throwing: error)
         }

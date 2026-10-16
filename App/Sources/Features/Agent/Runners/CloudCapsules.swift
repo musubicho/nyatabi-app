@@ -1,4 +1,5 @@
 import AgentClient
+import AppDiagnostics
 import Foundation
 import LedgerAgent
 import LedgerDomain
@@ -13,6 +14,13 @@ extension Notification.Name {
 @MainActor
 enum CloudCapsules {
     private static var polling: Task<Void, Never>?
+    private static var reported: Set<EntityID> = []
+
+    // settle() re-polls every 2 s; one record per run keeps a stuck capsule visible without flooding diagnostics.
+    private static func recordFailure(_ operation: StaticString, _ run: AgentRunRecord, _ error: Error) async {
+        guard reported.insert(run.id).inserted else { return }
+        await NetworkDiagnostics.shared.record(.init(operation, operationID: run.id.description), phase: "failed", error: error)
+    }
 
     static func resume() {
         guard polling == nil, (try? AppServices.store.handedOffRuns().isEmpty) == false else { return }
@@ -30,7 +38,9 @@ enum CloudCapsules {
 
     static func cancel(_ run: AgentRunRecord) async {
         if let token = AISource.sessionToken { try? await AppServices.relay.dropCapsule(sessionToken: token, runId: run.id) }
-        try? AppServices.store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "aborted", reason: nil)
+        do { try AppServices.store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "aborted", reason: nil) } catch {
+            await recordFailure("agent.capsule.cancel", run, error)
+        }
         NotificationCenter.default.post(name: .capsuleSettled, object: nil)
     }
 
@@ -55,6 +65,8 @@ enum CloudCapsules {
             try AppServices.store.replayCapsule(runId: run.id, ops: capsule.ops, status: capsule.status, reason: capsule.reason)
             try? await AppServices.relay.dropCapsule(sessionToken: token, runId: run.id)
             NotificationCenter.default.post(name: .capsuleSettled, object: nil)
-        } catch {}
+        } catch {
+            await recordFailure("agent.capsule", run, error)
+        }
     }
 }

@@ -1,3 +1,4 @@
+import AppDiagnostics
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -16,7 +17,10 @@ import WidgetKit
         guard observation == nil else { return refresh() }
         observation = DatabaseRegionObservation(tracking: .fullDatabase).start(
             in: AppServices.store.writer,
-            onError: { error in Self.log.error("snapshot observation failed: \(error, privacy: .public)") },
+            onError: { error in
+                Self.log.error("snapshot observation failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                Task { await NetworkDiagnostics.shared.record(.init("widget.observe"), phase: "failed", error: error) }
+            },
             onChange: { [weak self] _ in Task { @MainActor in self?.refresh(after: .seconds(1)) } }
         )
         NotificationCenter.default.addObserver(forName: LedgerAccess.changed, object: nil, queue: .main) { [weak self] _ in
@@ -38,7 +42,8 @@ import WidgetKit
                 let snapshot = try await writer.read { db in try Self.build(db, actorId: actorId, pro: pro, protected: protected, now: Date()) }
                 if try WidgetStore.write(snapshot) { WidgetCenter.shared.reloadAllTimelines() }
             } catch {
-                Self.log.error("snapshot failed: \(error, privacy: .public)")
+                Self.log.error("snapshot failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                Task { await NetworkDiagnostics.shared.record(.init("widget.snapshot"), phase: "failed", error: error) }
             }
         }
     }

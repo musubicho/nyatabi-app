@@ -130,7 +130,7 @@ private func day(_ journey: Journey, _ date: String) throws -> Journey.Day {
     let (other, _) = try trip.store.createLedger(name: "别的", currency: "JPY", startsOn: "2026-12-01", endsOn: "2026-12-02", myName: "innei")
     let foreign = try trip.store.createPlan(PlanDraft(ledgerId: other.id, kind: .meal, title: "x", startDate: "2026-12-01"))
     let expense = try trip.expense("x", "2026-12-16 10:00")
-    #expect(throws: PlanError.notFound) { try trip.store.setExpensePlan(expenseId: expense.id, planId: foreign.id) }
+    #expect(throws: PlanError.notFound(.linkedPlan)) { try trip.store.setExpensePlan(expenseId: expense.id, planId: foreign.id) }
     try trip.store.setExpensePlan(expenseId: expense.id, planId: nil)
 }
 
@@ -151,7 +151,7 @@ private func day(_ journey: Journey, _ date: String) throws -> Journey.Day {
     try trip.store.updateExpense(id: expense.id, unlinked, expectedVersion: editable.version)
     #expect(try trip.store.editableExpense(id: expense.id).draft.planId == nil)
     draft.planId = EntityID()
-    #expect(throws: PlanError.notFound) { try trip.store.createExpense(draft) }
+    #expect(throws: PlanError.notFound(.linkedPlan)) { try trip.store.createExpense(draft) }
 }
 
 @Test func expenseLinkedToADeletedPlanStaysEditableAndBecomesUnlinked() throws {

@@ -26,9 +26,9 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
     }
 
     public static func decode(_ json: String) throws -> LedgerProposal {
-        guard var proposal = try? JSONDecoder().decode(LedgerProposal.self, from: Data(json.utf8)) else { throw ProposalError.malformed }
+        guard var proposal = try? JSONDecoder().decode(LedgerProposal.self, from: Data(json.utf8)) else { throw ProposalError.malformed(.ledgerJSON) }
         proposal.name = proposal.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !proposal.name.isEmpty else { throw ProposalError.malformed }
+        guard !proposal.name.isEmpty else { throw ProposalError.malformed(.ledgerName) }
         proposal.myName = proposal.myName?.trimmingCharacters(in: .whitespacesAndNewlines)
         if proposal.myName?.isEmpty == true { proposal.myName = nil }
         if let cover = proposal.cover, !LedgerCovers.all.contains(cover) { proposal.cover = nil }
@@ -43,14 +43,14 @@ public struct LedgerProposal: Hashable, Sendable, Codable {
             throw ProposalError.invalidDate(date)
         }
         if let start = proposal.startsOn, let end = proposal.endsOn, start > end { throw ProposalError.invalidDate(end) }
-        if let zone = proposal.timeZone, TimeZone(identifier: zone) == nil || !zone.contains("/") { throw ProposalError.malformed }
+        if let zone = proposal.timeZone, TimeZone(identifier: zone) == nil || !zone.contains("/") { throw ProposalError.malformed(.ledgerTimeZone) }
         if var stays = proposal.stays, !stays.isEmpty {
-            guard let start = proposal.startsOn, let end = proposal.endsOn else { throw ProposalError.malformed }
+            guard let start = proposal.startsOn, let end = proposal.endsOn else { throw ProposalError.malformed(.ledgerStayDates) }
             stays = stays.map { Stay(area: $0.area.trimmingCharacters(in: .whitespacesAndNewlines), checkIn: $0.checkIn, checkOut: $0.checkOut) }
                 .sorted { $0.checkIn < $1.checkIn }
             for (index, stay) in stays.enumerated() {
                 guard !stay.area.isEmpty, isDay(stay.checkIn), isDay(stay.checkOut), stay.checkIn < stay.checkOut,
-                      stay.checkIn >= start, stay.checkOut <= end, index == 0 || stays[index - 1].checkOut <= stay.checkIn else { throw ProposalError.malformed }
+                      stay.checkIn >= start, stay.checkOut <= end, index == 0 || stays[index - 1].checkOut <= stay.checkIn else { throw ProposalError.malformed(.ledgerStay) }
             }
             proposal.stays = stays
         }

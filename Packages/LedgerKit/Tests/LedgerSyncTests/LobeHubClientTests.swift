@@ -166,7 +166,7 @@ private func makeClient(_ server: FakeLobeHub, store: MemoryTokenStore = MemoryT
     let store = MemoryTokenStore()
     store.refreshToken = "kept"
     let client = makeClient(server, store: store)
-    await #expect(throws: LobeHubError.rejected("temporarily_unavailable")) { try await client.accessToken() }
+    await #expect(throws: LobeHubError.refreshRejected(.temporarilyUnavailable)) { try await client.accessToken() }
     #expect(store.refreshToken == "kept")
 }
 

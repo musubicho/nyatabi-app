@@ -104,7 +104,7 @@ extension LedgerStore {
         guard Set(arguments.keys).isSubset(of: keys) else { try historyInvalid("Unknown argument.") }
         guard let run = try AgentRunRecord.fetchOne(db, key: runId), run.status == .running,
               let current = try Conversation.fetchOne(db, key: run.conversationId.description),
-              let upper = try Message.fetchOne(db, key: run.userMessageId.description), upper.conversationId == current.id else { throw AgentStoreError.staleRun }
+              let upper = try Message.fetchOne(db, key: run.userMessageId.description), upper.conversationId == current.id else { throw AgentStoreError.staleRun(.historyRun) }
         try requireHistoryAccess(db, current)
         let (values, saved) = try Self.restoreHistoryCursor(db, runId: runId, operation: operation, arguments: arguments)
         let input = HistoryInput(values: values)

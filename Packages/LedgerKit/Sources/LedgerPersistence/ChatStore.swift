@@ -145,11 +145,11 @@ extension LedgerStore {
         try syncWrite { db in
             guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .proposal,
                   message.proposalState == .pending, let payload = message.payload,
-                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description) else { throw ProposalError.notPending }
+                  let conversation = try Conversation.fetchOne(db, key: message.conversationId.description) else { throw ProposalError.notPending(.proposalCard) }
             switch conversation.scope {
-            case .ledger: guard conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
+            case .ledger: guard conversation.ledgerId == ledgerId else { throw ProposalError.notPending(.proposalLedger) }
             case .home:
-                guard message.targetLedgerId == ledgerId else { throw ProposalError.notPending }
+                guard message.targetLedgerId == ledgerId else { throw ProposalError.notPending(.proposalTarget) }
                 try Self.requireActiveLedger(db, ledgerId)
             }
             let expense = try insertAcceptedExpense(db, payload: payload, createdAt: message.createdAt, ledgerId: ledgerId, timeZone: timeZone,
@@ -209,7 +209,7 @@ extension LedgerStore {
     public func saveReceiptExpense(_ draft: ExpenseDraft, receiptId: EntityID, place: PlaceHint? = nil) throws -> Expense {
         try syncWrite { db in
             guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
-                  receipt.ledgerId == draft.ledgerId else { throw ProposalError.notPending }
+                  receipt.ledgerId == draft.ledgerId else { throw ProposalError.notPending(.receiptProcessed) }
             let hint = try place ?? Self.receiptReading(db, receiptId: receiptId)?.draft.flatMap { try? ExpenseProposal.decode($0).place }
             return try insertReceiptExpense(db, draft, receipt: receipt, hint: hint)
         }
@@ -221,7 +221,7 @@ extension LedgerStore {
         try syncWrite { db in
             guard let receipt = try Receipt.fetchOne(db, key: receiptId.description), receipt.isUnprocessed,
                   let reading = try Self.receiptReading(db, receiptId: receiptId), reading.status == .ready,
-                  let payload = reading.draft else { throw ProposalError.notPending }
+                  let payload = reading.draft else { throw ProposalError.notPending(.receiptReadingNotReady) }
             let proposal = try ExpenseProposal.decode(payload)
             let planId = switch plan {
             case .plan(let id): (try? Self.validatePlan(db, id, ledgerId: receipt.ledgerId)) == nil ? nil : id
@@ -237,7 +237,7 @@ extension LedgerStore {
         try writer.write { db in
             guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .proposal, message.proposalState == .pending,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description), conversation.scope == .home
-            else { throw ProposalError.notPending }
+            else { throw ProposalError.notPending(.targetCard) }
             try Self.requireActiveLedger(db, ledgerId)
             try db.execute(sql: "UPDATE message SET targetLedgerId = ?, updatedAt = ? WHERE id = ?", arguments: [ledgerId.description, Date(), messageId.description])
         }
@@ -249,7 +249,7 @@ extension LedgerStore {
             guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .ledgerProposal,
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description), conversation.scope == .home
-            else { throw ProposalError.notPending }
+            else { throw ProposalError.notPending(.ledgerProposalCard) }
             let proposal = try LedgerProposal.decode(payload)
             let (ledger, _) = try Self.insertLedger(db, actorId: actorId, name: proposal.name, type: proposal.cover ?? "trip", currency: proposal.currency,
                                                     settlementCurrency: proposal.settlementCurrency, note: proposal.note,
@@ -270,7 +270,7 @@ extension LedgerStore {
 
     static func requireActiveLedger(_ db: Database, _ id: EntityID) throws {
         guard let ledger = try Ledger.fetchOne(db, key: id.description), ledger.deletedAt == nil, ledger.archivedAt == nil else {
-            throw ProposalError.ledgerUnavailable
+            throw ProposalError.ledgerUnavailable(.inactiveLedger)
         }
     }
 
@@ -279,7 +279,7 @@ extension LedgerStore {
             guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .repayment,
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
-                  conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
+                  conversation.ledgerId == ledgerId else { throw ProposalError.notPending(.repaymentCard) }
             try insertAcceptedRepayment(db, payload: payload, createdAt: message.createdAt, ledgerId: ledgerId)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
         }
@@ -297,7 +297,7 @@ extension LedgerStore {
             guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .planProposal,
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
-                  conversation.ledgerId == ledgerId else { throw ProposalError.notPending }
+                  conversation.ledgerId == ledgerId else { throw ProposalError.notPending(.plansCard) }
             let plans = try insertAcceptedPlans(db, payload: payload, ledgerId: ledgerId, selected: selected)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
             return plans

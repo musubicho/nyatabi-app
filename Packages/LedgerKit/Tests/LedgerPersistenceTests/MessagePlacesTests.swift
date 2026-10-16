@@ -39,7 +39,7 @@ private let attachedPlaces = [Candidate(name: "Tokyo Station", address: "Tokyo, 
     #expect(edited.inputJSON?.contains("Tokyo Station") == false)
     #expect(edited.inputJSON?.contains("Ueno Park") == true)
     try store.finishAgentRun(conversationId: home.id, runId: edited.run.id, status: .aborted)
-    #expect(throws: AgentStoreError.invalidMessage) {
+    #expect(throws: AgentStoreError.invalidMessage(.emptyRestart)) {
         try store.restartTurn(conversationId: home.id, userMessageId: user.id, text: "", places: [])
     }
     #expect(try store.writer.read { try Message.fetchOne($0, key: user.id)?.places } == [attachedPlaces[1]])
@@ -50,7 +50,7 @@ private let attachedPlaces = [Candidate(name: "Tokyo Station", address: "Tokyo, 
     let home = try store.openConversation(scope: .home)
     for candidate in [Candidate(name: "bad", latitude: .nan, longitude: 10), Candidate(name: "bad", latitude: 91, longitude: 10),
                       Candidate(name: "bad", latitude: 10, longitude: -181), Candidate(name: " ", latitude: 10, longitude: 10)] {
-        #expect(throws: AgentStoreError.invalidMessage) { try store.beginAgentRun(conversationId: home.id, text: "", places: [candidate]) }
+        #expect(throws: AgentStoreError.invalidMessage(.attachments)) { try store.beginAgentRun(conversationId: home.id, text: "", places: [candidate]) }
     }
     #expect(try store.writer.read { try Message.fetchCount($0) } == 0)
     #expect(try store.agentTranscript(conversationId: home.id).isEmpty)

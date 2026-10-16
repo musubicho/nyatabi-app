@@ -49,7 +49,7 @@ private func guestDraft(_ ledger: Ledger, payer: EntityID, guest: GuestDraft, am
     let second = try store.acceptProposal(messageId: repeated.id, ledgerId: ledger.id)
     #expect(try store.participants(ledgerId: ledger.id).count == 2)
     #expect(try store.editableExpense(id: second.id).draft.lines[0].consumers.map(\.participantId) == [me.id, guest.id])
-    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: repeated.id, ledgerId: ledger.id) }
+    #expect(throws: ProposalError.notPending(.proposalCard)) { try store.acceptProposal(messageId: repeated.id, ledgerId: ledger.id) }
     let dismissed = try guestCard(store, conversation.id, json.replacingOccurrences(of: "小林", with: "小雨"))
     try store.dismissProposal(messageId: dismissed.id)
     #expect(try store.participants(ledgerId: ledger.id).count == 2)

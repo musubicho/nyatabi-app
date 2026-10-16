@@ -67,7 +67,7 @@ struct AgentSettings: Equatable {
 
     func configuration(conversationId: EntityID, systemPrompt: String) throws -> AgentConfiguration {
         guard let url = URL(string: provider == .anthropic ? "https://api.anthropic.com" : baseURL) else {
-            throw AgentError.invalidConfiguration("Invalid provider URL")
+            throw AgentError.invalidConfiguration(.providerURL, "Invalid provider URL")
         }
         return AgentConfiguration(conversationID: conversationId.description, systemPrompt: systemPrompt,
             model: AgentModel(id: model, api: provider == .anthropic ? .anthropic : .openAI, baseURL: url,

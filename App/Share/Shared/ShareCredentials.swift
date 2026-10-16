@@ -43,23 +43,39 @@ struct ShareCredentials: Codable, Sendable {
         let query = query(account)
         guard let value, !value.isEmpty else {
             let status = SecItemDelete(query as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else { throw ShareReceiptError.storage }
+            guard status == errSecSuccess || status == errSecItemNotFound else { throw ShareReceiptError.keychain(status) }
             return
         }
         let attributes: [String: Any] = [kSecValueData as String: Data(value.utf8), kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
         var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound { status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil) }
-        guard status == errSecSuccess else { throw ShareReceiptError.storage }
+        guard status == errSecSuccess else { throw ShareReceiptError.keychain(status) }
     }
 }
 
-enum ShareReceiptError: LocalizedError {
-    case setup, storage, permission, changed, noDraft(String)
+// Codes reach exported diagnostics; never renumber. Keychain failures report the (negative) OSStatus.
+enum ShareReceiptError: LocalizedError, CustomNSError {
+    case setup, permission, changed, noDraft(String), keychain(OSStatus), inboxUnavailable, inboxMismatch, inboxEmpty
+
+    static var errorDomain: String { "Nyatabi.ShareReceiptError" }
+
+    var errorCode: Int {
+        switch self {
+        case .setup: 1
+        case .permission: 2
+        case .changed: 3
+        case .noDraft: 4
+        case .inboxUnavailable: 5
+        case .inboxMismatch: 6
+        case .inboxEmpty: 7
+        case .keychain(let status): Int(status)
+        }
+    }
 
     var errorDescription: String? {
         switch self {
         case .setup: String(localized: "Open Nyatabi once to set up receipt sharing, then try again.")
-        case .storage: String(localized: "Couldn't save the receipt. Please try again.")
+        case .keychain, .inboxUnavailable, .inboxMismatch, .inboxEmpty: String(localized: "Couldn't save the receipt. Please try again.")
         case .permission: String(localized: "Allow AI data sharing in Nyatabi Settings → Privacy, then try again.")
         case .changed: String(localized: "Your account or AI settings changed. Please share the receipt again.")
         case .noDraft(let message): message.isEmpty ? String(localized: "Couldn't read this receipt. Try again with a clearer image.") : message

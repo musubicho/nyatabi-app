@@ -98,9 +98,9 @@ extension LedgerStore {
     public func beginReceiptReading(id: EntityID, note: String = "") throws {
         try writer.write { db in
             guard let receipt = try Receipt.fetchOne(db, key: id.description), receipt.isUnprocessed,
-                  try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM receiptPage WHERE receiptId = ?)", arguments: [id]) == true else { throw AgentStoreError.invalidMessage }
+                  try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM receiptPage WHERE receiptId = ?)", arguments: [id]) == true else { throw AgentStoreError.invalidMessage(.receiptNotReadable) }
             try Self.requireActiveLedger(db, receipt.ledgerId)
-            guard try Self.receiptReading(db, receiptId: id)?.status != .running else { throw AgentStoreError.busy }
+            guard try Self.receiptReading(db, receiptId: id)?.status != .running else { throw AgentStoreError.busy(.receiptReading) }
             try ReceiptReading(receiptId: id, status: .running, note: note, updatedAt: Date()).save(db)
         }
     }
@@ -147,7 +147,7 @@ extension LedgerStore {
     @discardableResult
     public func saveReceipt(ledgerId: EntityID, pages: [ReceiptPage]) throws -> Receipt {
         return try withFiles {
-            guard (1...ReceiptPage.limit).contains(pages.count), pages.allSatisfy({ !$0.original.isEmpty && !$0.image.isEmpty }) else { throw AgentStoreError.invalidMessage }
+            guard (1...ReceiptPage.limit).contains(pages.count), pages.allSatisfy({ !$0.original.isEmpty && !$0.image.isEmpty }) else { throw AgentStoreError.invalidMessage(.receiptPages) }
             let variants = pages.map { ImageVariants.make(original: $0.image) }
             let receipt = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: Date(), thumbhash: variants.first??.thumbhash)
             let blobs = blobs

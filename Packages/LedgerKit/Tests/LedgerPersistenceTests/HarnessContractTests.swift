@@ -11,6 +11,10 @@ struct HarnessContractTests {
         return (try! JSONSerialization.jsonObject(with: data) as! [String: Any])["scenarios"] as! [[String: Any]]
     }()
 
+    static func caseName(_ error: AgentStoreError) -> String {
+        String(String(describing: error).prefix { $0 != "(" })
+    }
+
     static func substitute(_ value: Any, _ aliases: [String: String]) -> Any {
         switch value {
         case let text as String:
@@ -39,7 +43,7 @@ struct HarnessContractTests {
             if let alias = step["begin"] as? String {
                 var outcome = "ok"
                 do { aliases[alias] = try store.beginAgentRun(conversationId: conversation, text: step["text"] as! String).run.id.description }
-                catch let error as AgentStoreError { outcome = String(describing: error) }
+                catch let error as AgentStoreError { outcome = Self.caseName(error) }
                 #expect(outcome == (step["expect"] as? String ?? "ok"), "\(scenario["name"]!) begin")
                 continue
             }
@@ -52,7 +56,7 @@ struct HarnessContractTests {
             var outcome = "ok"
             var result = Data()
             do { result = try store.harnessCall(target: parts[0], method: parts[1], arguments: arguments) }
-            catch let error as AgentStoreError { outcome = String(describing: error) }
+            catch let error as AgentStoreError { outcome = Self.caseName(error) }
             #expect(outcome == step["expect"] as? String, "\(scenario["name"]!) \(step["call"]!)")
             if let name = step["save"] as? String { saved[name] = result }
             if let name = step["equals"] as? String { #expect(result == saved[name], "\(scenario["name"]!) replay") }

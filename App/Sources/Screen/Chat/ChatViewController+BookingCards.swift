@@ -12,7 +12,7 @@ extension ChatViewController {
             let proposal = Result { try BookingProposal.decode(message.payload ?? "") }
             let payment = (try? proposal.get().payment).map { payment in
                 Result {
-                    guard let ledger else { throw ProposalError.ledgerUnavailable }
+                    guard let ledger else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
                     let json = String(decoding: try JSONEncoder().encode(payment), as: UTF8.self)
                     return try ProposalPreview.make(payload: json, createdAt: message.createdAt, ledger: ledger, store: store, expenseId: message.expenseId).get()
                 }

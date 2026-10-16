@@ -136,10 +136,10 @@ final class GroupAgentCardTests: XCTestCase {
         let model = GroupCardModel { _, _, _ in calls += 1 }
         let message = card(.proposal, lunch)
         do {
-            try await model.accept(message) { throw ProposalError.ledgerUnavailable }
+            try await model.accept(message) { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
             XCTFail("expected the write error")
         } catch {
-            XCTAssertEqual(error as? ProposalError, .ledgerUnavailable)
+            XCTAssertEqual(error as? ProposalError, .ledgerUnavailable(.noTargetLedger))
         }
         try? await model.accept(message, prepare: { false }) { XCTFail("no write after a declined rate") }
         XCTAssertEqual(calls, 0)
@@ -204,10 +204,10 @@ final class GroupAgentCardTests: XCTestCase {
         let stale = card(.booking, #"{"plan":"Naha stay","booking":{"kind":"lodging","title":"Hotel Collective","startDate":"2026-11-01"}}"#)
         let before = try actionCount()
         do {
-            try await model.accept(stale, dismissWhen: { ($0 as? PlanError) == .notFound }) { _ = try self.store.acceptGroupBooking(stale, userId: "u-me") }
+            try await model.accept(stale, dismissWhen: { if case PlanError.notFound = $0 { true } else { false } }) { _ = try self.store.acceptGroupBooking(stale, userId: "u-me") }
             XCTFail("expected the stale plan error")
         } catch {
-            XCTAssertEqual(error as? PlanError, .notFound)
+            XCTAssertEqual(error as? PlanError, .notFound(.bookingPlan))
         }
         XCTAssertEqual(log.events, ["resolve dismissed"])
         XCTAssertEqual(try actionCount(), before)
@@ -233,8 +233,8 @@ final class GroupAgentCardTests: XCTestCase {
         XCTAssertThrowsError(try store.acceptGroupExpense(message, userId: "u-me")) { error in
             XCTAssertTrue(GroupCardModel.isSettled(error, acceptedLocally: (try? store.hasAcceptedGroupCard(id: message.id)) ?? false))
         }
-        XCTAssertFalse(GroupCardModel.isSettled(ProposalError.notPending, acceptedLocally: false))
-        XCTAssertFalse(GroupCardModel.isSettled(ProposalError.ledgerUnavailable, acceptedLocally: true))
+        XCTAssertFalse(GroupCardModel.isSettled(ProposalError.notPending(.groupCardAccepted), acceptedLocally: false))
+        XCTAssertFalse(GroupCardModel.isSettled(ProposalError.ledgerUnavailable(.noTargetLedger), acceptedLocally: true))
     }
 
     func testCardsDisableTheirButtonsWhileAccepting() async throws {

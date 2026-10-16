@@ -57,7 +57,8 @@ import LedgerSync
     }
 
     static func isSettled(_ error: Error, acceptedLocally: Bool) -> Bool {
-        acceptedLocally && (error as? ProposalError) == .notPending
+        guard acceptedLocally, case ProposalError.notPending = error else { return false }
+        return true
     }
 
     @discardableResult

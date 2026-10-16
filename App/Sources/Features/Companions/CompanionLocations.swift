@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CoreLocation
 import GRDB
 import LedgerDomain
@@ -62,7 +63,8 @@ final class CompanionLocations {
             do {
                 for try await messages in rows { self?.sources.follow(messages) }
             } catch {
-                Self.log.error("live location rows unavailable: \(String(describing: error), privacy: .public)")
+                Self.log.error("live location rows unavailable: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                Task { await NetworkDiagnostics.shared.record(.init("companion.rows"), phase: "failed", error: error) }
             }
         }
     }
@@ -150,7 +152,8 @@ final class CompanionLocations {
         Task {
             let result: LocateResult
             do { result = try await AppServices.relay.locate(ledgerId: ledgerId, deviceId: deviceId) } catch {
-                Self.log.error("locate failed: \(String(describing: error), privacy: .public)")
+                Self.log.error("locate failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                Task { await NetworkDiagnostics.shared.record(.init("companion.locate"), phase: "failed", error: error) }
                 locating[deviceId] = .failed
                 return
             }
@@ -232,7 +235,8 @@ final class CompanionLocations {
                     try await AppServices.relay.shareLocation(ledgerId: ledgerId, fix: fix)
                     if !isSharing(ledgerId), !sources.isSharingLive(ledgerId) { stop(ledgerId) }
                 } catch {
-                    Self.log.error("share failed: \(String(describing: error), privacy: .public)")
+                    Self.log.error("share failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                    Task { await NetworkDiagnostics.shared.record(.init("companion.share"), phase: "failed", error: error) }
                     reported[ledgerId] = nil
                 }
             }
@@ -266,7 +270,8 @@ final class CompanionLocations {
             } catch RelayError.forbidden, RelayError.membershipRemoved, RelayError.gone {
                 CompanionShare.pendingStops.remove(ledgerId.description)
             } catch {
-                Self.log.error("stop sharing failed: \(String(describing: error), privacy: .public)")
+                Self.log.error("stop sharing failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                Task { await NetworkDiagnostics.shared.record(.init("companion.stop"), phase: "failed", error: error) }
             }
         }
     }
@@ -280,7 +285,9 @@ final class CompanionLocations {
             Task { @MainActor in
                 let locations = CompanionLocations.shared
                 guard let data else {
-                    Self.log.error("location push unavailable: \(String(describing: error), privacy: .public)")
+                    let ns = error.map { $0 as NSError }
+                    Self.log.error("location push unavailable: \(ns?.domain ?? "none", privacy: .public) \(ns?.code ?? 0, privacy: .public)")
+                    Task { await NetworkDiagnostics.shared.record(.init("companion.push"), phase: "failed", error: error) }
                     locations.pushState = .idle
                     return
                 }

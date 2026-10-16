@@ -36,7 +36,7 @@ private func read(_ fixture: Fixture, draft: String = lunch) throws {
     try fixture.store.beginReceiptReading(id: fixture.receipt.id, note: "啤酒是我的")
     #expect(try status(fixture).title == "Reading…")
     #expect(try status(fixture).reading?.note == "啤酒是我的")
-    #expect(throws: AgentStoreError.busy) { try fixture.store.beginReceiptReading(id: fixture.receipt.id) }
+    #expect(throws: AgentStoreError.busy(.receiptReading)) { try fixture.store.beginReceiptReading(id: fixture.receipt.id) }
 
     try fixture.store.finishReceiptReading(id: fixture.receipt.id, draft: lunch)
     #expect(try status(fixture).hasProposal)
@@ -90,19 +90,19 @@ private func read(_ fixture: Fixture, draft: String = lunch) throws {
 @Test func onlyAnOpenReceiptWithItsPhotoCanBeRead() throws {
     let fixture = try fixture()
     try fixture.store.forgetReceiptFiles(id: fixture.receipt.id)
-    #expect(throws: AgentStoreError.invalidMessage) { try fixture.store.beginReceiptReading(id: fixture.receipt.id) }
+    #expect(throws: AgentStoreError.invalidMessage(.receiptNotReadable)) { try fixture.store.beginReceiptReading(id: fixture.receipt.id) }
     let other = try fixture.store.saveReceipt(ledgerId: fixture.ledger.id, original: Data([3]), image: Data([4]))
     try fixture.store.dismissReceipt(id: other.id)
-    #expect(throws: AgentStoreError.invalidMessage) { try fixture.store.beginReceiptReading(id: other.id) }
-    #expect(throws: AgentStoreError.invalidMessage) { try fixture.store.beginReceiptReading(id: EntityID()) }
-    #expect(throws: AgentStoreError.invalidMessage) {
+    #expect(throws: AgentStoreError.invalidMessage(.receiptNotReadable)) { try fixture.store.beginReceiptReading(id: other.id) }
+    #expect(throws: AgentStoreError.invalidMessage(.receiptNotReadable)) { try fixture.store.beginReceiptReading(id: EntityID()) }
+    #expect(throws: AgentStoreError.invalidMessage(.receiptPages)) {
         try fixture.store.saveReceipt(ledgerId: fixture.ledger.id, pages: Array(repeating: ReceiptPage(original: Data([1]), image: Data([2])), count: ReceiptPage.limit + 1))
     }
 }
 
 @Test func acceptingTheReadingRecordsTheExpenseClosesTheReceiptAndCannotBookTwice() throws {
     let fixture = try fixture()
-    #expect(throws: ProposalError.notPending) { try fixture.store.acceptReceiptReading(receiptId: fixture.receipt.id) }
+    #expect(throws: ProposalError.notPending(.receiptReadingNotReady)) { try fixture.store.acceptReceiptReading(receiptId: fixture.receipt.id) }
     try read(fixture)
 
     let expense = try fixture.store.acceptReceiptReading(receiptId: fixture.receipt.id)
@@ -112,8 +112,8 @@ private func read(_ fixture: Fixture, draft: String = lunch) throws {
     #expect(try fixture.store.writer.read { try LedgerStore.openReceiptCount($0, ledgerId: fixture.ledger.id) } == 0)
     #expect(try fixture.store.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(DISTINCT participantId) FROM lineConsumer") } == 2)
 
-    #expect(throws: ProposalError.notPending) { try fixture.store.acceptReceiptReading(receiptId: fixture.receipt.id) }
-    #expect(throws: AgentStoreError.invalidMessage) { try fixture.store.beginReceiptReading(id: fixture.receipt.id) }
+    #expect(throws: ProposalError.notPending(.receiptReadingNotReady)) { try fixture.store.acceptReceiptReading(receiptId: fixture.receipt.id) }
+    #expect(throws: AgentStoreError.invalidMessage(.receiptNotReadable)) { try fixture.store.beginReceiptReading(id: fixture.receipt.id) }
     #expect(try fixture.store.writer.read { try Expense.fetchCount($0) } == 1)
 }
 
@@ -127,7 +127,7 @@ private func read(_ fixture: Fixture, draft: String = lunch) throws {
     let expense = try fixture.store.saveReceiptExpense(draft, receiptId: fixture.receipt.id)
     #expect(expense.placeQuery?.contains("小馆 7 号店") == true)
     #expect(try status(fixture).receipt.expenseId == expense.id && status(fixture).reading == nil)
-    #expect(throws: ProposalError.notPending) { try fixture.store.saveReceiptExpense(draft, receiptId: fixture.receipt.id) }
+    #expect(throws: ProposalError.notPending(.receiptProcessed)) { try fixture.store.saveReceiptExpense(draft, receiptId: fixture.receipt.id) }
     #expect(try fixture.store.writer.read { try Expense.fetchCount($0) } == 1)
 }
 
@@ -178,7 +178,7 @@ private func read(_ fixture: Fixture, draft: String = lunch) throws {
 
     try fixture.store.dismissReceipt(id: fixture.receipt.id)
     #expect(try open(fixture.store) == 0)
-    #expect(throws: ProposalError.notPending) { try fixture.store.acceptReceiptReading(receiptId: fixture.receipt.id) }
+    #expect(throws: ProposalError.notPending(.receiptReadingNotReady)) { try fixture.store.acceptReceiptReading(receiptId: fixture.receipt.id) }
     #expect(try peer.applyRemote(delivered(try actions(fixture.store))).isEmpty)
     #expect(try open(peer) == 0)
 

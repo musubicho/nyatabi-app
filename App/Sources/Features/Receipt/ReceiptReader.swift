@@ -38,7 +38,7 @@ enum ReceiptReader {
         let runId = EntityID(), turnId = EntityID(), conversationId = EntityID()
         let collected = Mutex(ReceiptReadingResult(payload: nil, reply: ""))
         let ports: HarnessSession.Ports = { target, method, arguments in
-            guard target == "reader", method == "ledgerFacts" else { throw AgentError.invalidResponse("Receipt reading has no chat") }
+            guard target == "reader", method == "ledgerFacts" else { throw AgentError.invalidResponse(.noChat, "Receipt reading has no chat") }
             return try store.harnessCall(target: target, method: method, arguments: arguments)
         }
         let onEvent: @Sendable (HarnessEvent) async throws -> Void = { event in
@@ -77,7 +77,7 @@ enum ReceiptReader {
                 LocalAgent.recover(from: message)
                 throw ReceiptReadFailure(code: cloud?.failure(message) ?? message)
             case .aborted: throw CancellationError()
-            case .requiresExecutionLocation: throw AgentError.invalidResponse("Unexpected execution boundary")
+            case .requiresExecutionLocation: throw AgentError.invalidResponse(.unexpectedBoundary, "Unexpected execution boundary")
             }
         } catch {
             await settle(session, permission, cloud: cloud, turnId: turnId, runId: runId, status: status, ledgerId: ledgerId)

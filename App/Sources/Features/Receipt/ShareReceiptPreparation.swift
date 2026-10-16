@@ -16,7 +16,7 @@ enum ShareReceiptPreparation {
                       let ledger = try store.writer.read({ try Ledger.fetchOne($0, key: id.description) }),
                       ledger.deletedAt == nil, ledger.archivedAt == nil,
                       try !store.writer.read({ try LedgerStore.isLedgerReadOnly($0, ledgerId: id) }),
-                      let facts = try store.harnessLedgerFacts(ledgerId: saved.id) else { throw ProposalError.ledgerUnavailable }
+                      let facts = try store.harnessLedgerFacts(ledgerId: saved.id) else { throw ProposalError.ledgerUnavailable(.shareReceiptLedger) }
                 let context = try ShareReceiptContext(actorId: store.actorId, ledger: ledger, participants: store.participants(ledgerId: id),
                                                        rates: store.writer.read { try LedgerStore.fetchRates($0, ledgerId: id) },
                                                        facts: JSONSerialization.data(withJSONObject: facts),

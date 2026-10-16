@@ -6,7 +6,7 @@ extension RelayError {
         switch self {
         case .network(let code): NetworkFailure(code: code).errorDescription
         case .offline: NetworkFailure(code: URLError.notConnectedToInternet.rawValue).errorDescription
-        case .unauthorized: String(localized: "Sign-in expired. Please sign in again.", bundle: .module)
+        case .unauthorized, .notSignedIn, .recoveryPending, .missingCredential: String(localized: "Sign-in expired. Please sign in again.", bundle: .module)
         case .identityLost: String(localized: "This device's sync identity is no longer valid. Please sign in again.", bundle: .module)
         case .forbidden: String(localized: "You don't have permission to complete this action.", bundle: .module)
         case .membershipRemoved: String(localized: "You're no longer a member of this ledger.", bundle: .module)
@@ -16,7 +16,7 @@ extension RelayError {
         case .rejected(429, _): String(localized: "Too many requests. Please wait a moment and try again.", bundle: .module)
         case .rejected(409, _): String(localized: "This item changed. Refresh and try again.", bundle: .module)
         case .rejected: String(localized: "Couldn't complete this request. Please refresh and try again.", bundle: .module)
-        case .server: String(localized: "The service is temporarily unavailable. Please try again later.", bundle: .module)
+        case .server, .stalled, .barrierRefused, .missingEnvelope, .invalidResponse: String(localized: "The service is temporarily unavailable. Please try again later.", bundle: .module)
         case .sandbox: String(localized: "Not available with sample data.", bundle: .module)
         }
     }

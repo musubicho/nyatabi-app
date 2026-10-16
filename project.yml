@@ -207,6 +207,8 @@ targets:
           CODE_SIGN_ENTITLEMENTS: App/Clip/NyatabiClip.entitlements
   NyatabiShare:
     dependencies:
+      - package: AgentSDK
+        product: AppDiagnostics
       - package: LedgerKit
         product: LedgerAgent
       - package: LedgerKit

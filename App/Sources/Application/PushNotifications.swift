@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import GRDB
 import LedgerDomain
@@ -71,7 +72,10 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
               let configured = Bundle.main.object(forInfoDictionaryKey: "APNsEnvironment") as? String,
               let environment = PushEnvironment(rawValue: configured) else { return }
         do { try await register(token: token, environment: environment, enabled: enabled) }
-        catch { log.error("Push registration failed; retrying on the next foreground") }
+        catch {
+            log.error("Push registration failed; retrying on the next foreground: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            await NetworkDiagnostics.shared.record(.init("push.register"), phase: "failed", error: error)
+        }
     }
 
     private func register(token: String, environment: PushEnvironment, enabled: Bool) async throws {

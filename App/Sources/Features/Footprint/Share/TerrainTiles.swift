@@ -51,7 +51,7 @@ enum TerrainTiles {
         if let cached = try? Data(contentsOf: file) {
             data = cached
         } else {
-            let (fetched, response) = try await NetworkDiagnostics.measure("terrain.tile") { try await URLSession.shared.data(from: tile.url) }
+            let (fetched, response) = try await NetworkDiagnostics.data(for: URLRequest(url: tile.url), session: .shared, operation: "terrain.tile")
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.unavailable }
             try? FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
             try? fetched.write(to: file, options: .atomic)

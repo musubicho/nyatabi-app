@@ -193,7 +193,7 @@ final class ConversationUsageViewController: UIHostingController<ConversationUsa
             prompts: prompts,
             load: {
                 guard isCloud else { return try store.usage(conversationId: id) }
-                guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
+                guard let token = AISource.sessionToken else { throw RelayError.notSignedIn }
                 let rows = try await AppServices.relay.conversationUsage(sessionToken: token, conversationId: id.description)
                 return ChatUsage.withPrompts(rows, from: (try? store.usage(conversationId: id)) ?? [])
             },

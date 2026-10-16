@@ -1,3 +1,4 @@
+import AppDiagnostics
 import ImageIO
 import LedgerDomain
 import LedgerPersistence
@@ -102,6 +103,7 @@ final class ShareReceiptController: UIViewController, UITableViewDataSource {
                 action.configuration?.title = String(localized: "Record Expense")
             } catch is CancellationError { }
             catch {
+                await NetworkDiagnostics.shared.record(.init("share.receipt.read"), phase: "failed", error: error)
                 status.text = error.localizedDescription
                 action.configuration?.title = String(localized: "Try Again")
             }
@@ -144,7 +146,10 @@ final class ShareReceiptController: UIViewController, UITableViewDataSource {
                 status.text = String(localized: "Saved. Your expense will be added automatically next time you open Nyatabi.")
                 action.configuration?.title = String(localized: "Done")
             } catch is CancellationError { }
-            catch { status.text = error.localizedDescription }
+            catch {
+                await NetworkDiagnostics.shared.record(.init("share.receipt.save"), phase: "failed", error: error)
+                status.text = error.localizedDescription
+            }
         }
     }
 

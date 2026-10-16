@@ -77,45 +77,45 @@ extension SyncOutbound {
 }
 
 extension SyncInbound {
-    static func agent(_ type: String, _ frame: [String: Any], _ malformed: SyncFrameError) throws -> SyncInbound? {
+    static func agent(_ type: String, _ frame: [String: Any]) throws -> SyncInbound? {
         switch type {
         case "group.agent.suggest":
             guard let ledgerId = entityID(frame["ledgerId"]), let id = entityID(frame["suggestionId"]),
                   let intent = (frame["intent"] as? String).flatMap(GroupSuggestion.Intent.init(rawValue:)), let triggerId = entityID(frame["triggerId"]),
-                  let expiresAt = (frame["expiresAt"] as? NSNumber)?.doubleValue else { throw malformed }
+                  let expiresAt = (frame["expiresAt"] as? NSNumber)?.doubleValue else { throw SyncFrameError(type, .agentSuggest) }
             return .groupAgentSuggest(GroupSuggestion(id: id, ledgerId: ledgerId, intent: intent, triggerId: triggerId,
                                                       expiresAt: Date(timeIntervalSince1970: expiresAt / 1000)))
         case "group.agent.typing":
-            guard let ledgerId = entityID(frame["ledgerId"]), let invokedBy = frame["invokedBy"] as? String, let on = frame["on"] as? Bool else { throw malformed }
+            guard let ledgerId = entityID(frame["ledgerId"]), let invokedBy = frame["invokedBy"] as? String, let on = frame["on"] as? Bool else { throw SyncFrameError(type, .agentTyping) }
             return .groupAgentTyping(ledgerId: ledgerId, invokedBy: invokedBy, on: on)
         case "group.agent.error":
-            guard let ledgerId = entityID(frame["ledgerId"]), let code = (frame["code"] as? String).flatMap(GroupAgentError.Code.init(rawValue:)) else { throw malformed }
-            let triggerId = try nullable(frame["triggerId"], malformed) { entityID($0) }
+            guard let ledgerId = entityID(frame["ledgerId"]), let code = (frame["code"] as? String).flatMap(GroupAgentError.Code.init(rawValue:)) else { throw SyncFrameError(type, .agentErrorFields) }
+            let triggerId = try nullable(frame["triggerId"], SyncFrameError(type, .agentErrorTrigger)) { entityID($0) }
             return .groupAgentError(GroupAgentError(ledgerId: ledgerId, triggerId: triggerId, code: code))
         default:
             return nil
         }
     }
 
-    static func decodeAgentFields(_ item: [String: Any], into message: inout GroupMessage, _ malformed: SyncFrameError) throws {
-        message.agent = try nullable(item["agent"], malformed) { try groupAgent($0, malformed) }
-        message.resolvedBy = try nullable(item["resolvedBy"], malformed) { $0 as? String }
-        if message.isAgent, message.agent == nil { throw malformed }
+    static func decodeAgentFields(_ item: [String: Any], into message: inout GroupMessage, _ type: String) throws {
+        message.agent = try nullable(item["agent"], SyncFrameError(type, .messageAgent)) { try groupAgent($0, type) }
+        message.resolvedBy = try nullable(item["resolvedBy"], SyncFrameError(type, .messageResolvedBy)) { $0 as? String }
+        if message.isAgent, message.agent == nil { throw SyncFrameError(type, .messageAgentMissing) }
         guard message.kind == .agentCard else {
-            guard isNull(item["card"]), isNull(item["cardState"]) else { throw malformed }
+            guard isNull(item["card"]), isNull(item["cardState"]) else { throw SyncFrameError(type, .messageCardUnexpected) }
             return
         }
         guard message.agent != nil, let fields = item["card"] as? [String: Any],
               let kind = (fields["kind"] as? String).flatMap(GroupAgentCard.Kind.init(rawValue:)), let tool = fields["tool"] as? String,
-              let payload = fields["payload"] as? String, let state = (item["cardState"] as? String).flatMap(GroupCardState.init(rawValue:)) else { throw malformed }
-        let target = try nullable(fields["targetLedgerId"], malformed) { entityID($0) }
+              let payload = fields["payload"] as? String, let state = (item["cardState"] as? String).flatMap(GroupCardState.init(rawValue:)) else { throw SyncFrameError(type, .messageCard) }
+        let target = try nullable(fields["targetLedgerId"], SyncFrameError(type, .messageCardTarget)) { entityID($0) }
         message.card = GroupAgentCard(kind: kind, tool: tool, payload: payload, targetLedgerId: target)
         message.cardState = state
     }
 
-    private static func groupAgent(_ value: Any, _ malformed: SyncFrameError) throws -> GroupAgentInfo {
+    private static func groupAgent(_ value: Any, _ type: String) throws -> GroupAgentInfo {
         guard let fields = value as? [String: Any], let invokedBy = fields["invokedBy"] as? String, let userId = fields["invokedByUserId"] as? String,
-              let points = (fields["points"] as? NSNumber)?.intValue, let triggerId = entityID(fields["triggerId"]) else { throw malformed }
+              let points = (fields["points"] as? NSNumber)?.intValue, let triggerId = entityID(fields["triggerId"]) else { throw SyncFrameError(type, .messageAgent) }
         return GroupAgentInfo(invokedBy: invokedBy, invokedByUserId: userId, points: points, triggerId: triggerId)
     }
 

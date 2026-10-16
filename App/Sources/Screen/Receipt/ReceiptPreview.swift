@@ -49,7 +49,7 @@ struct ReceiptPreview: View {
             do {
                 let pages = try store.receiptImages(id: receipt.id)
                 let decoded = pages.compactMap(UIImage.init(data:))
-                guard !decoded.isEmpty, decoded.count == pages.count else { throw AgentStoreError.invalidMessage }
+                guard !decoded.isEmpty, decoded.count == pages.count else { throw AgentStoreError.invalidMessage(.receiptDecoding) }
                 images = decoded
             } catch { self.error = NetworkFailure.message(error) }
         }

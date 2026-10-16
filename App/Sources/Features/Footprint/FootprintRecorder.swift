@@ -59,11 +59,13 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             storeIsPersistent = true
             return store
         } catch {
-            Self.log.error("footprint storage unavailable: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("footprint storage unavailable: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            Self.reportOpenFailure(error)
             do { return try FootprintStore.inMemory() } catch { fatalError("in-memory footprint store unavailable: \(error)") }
         }
     }()
     @ObservationIgnored private var storeIsPersistent = false
+    @ObservationIgnored fileprivate var reportedFailures: Set<String> = []
 
     private struct Applied: Equatable {
         var precision: TrackPrecision
@@ -143,12 +145,12 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     func startManual(ledgerId: EntityID) {
-        try? store.startSession(ledgerId: ledgerId, at: Date())
+        attempt("footprint.session") { try store.startSession(ledgerId: ledgerId, at: Date()) }
         reloadSessions()
     }
 
     func stopManual(ledgerId: EntityID) {
-        try? store.endSession(ledgerId: ledgerId, at: Date())
+        attempt("footprint.session") { try store.endSession(ledgerId: ledgerId, at: Date()) }
         reloadSessions()
     }
 
@@ -200,7 +202,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     func clearAll() {
         FootprintRecognition.shared.cancel()
         WatchFootprints.shared.discardHistory()
-        try? store.clearAll()
+        attempt("footprint.clear") { try store.clearAll() }
         UserDefaults.standard.set(true, forKey: Self.citiesBackfilledKey + (DeveloperMode.isSandbox ? ".sandbox" : ""))
         revision += 1
         places = []
@@ -208,12 +210,12 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     }
 
     func savePlace(_ place: FrequentPlace) {
-        try? store.savePlace(place)
+        attempt("footprint.place") { try store.savePlace(place) }
         reloadPlaces()
     }
 
     func deletePlace(id: EntityID) {
-        try? store.deletePlace(id: id)
+        attempt("footprint.place") { try store.deletePlace(id: id) }
         reloadPlaces()
     }
 
@@ -241,8 +243,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         let ledgers = (try? AppServices.store.writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }) ?? []
         let cleanup = FootprintPlan.cleanup(ledgers: ledgers, sessions: sessions, now: now)
         if !cleanup.close.isEmpty || !cleanup.forget.isEmpty {
-            for ledgerId in cleanup.close { try? store.endSession(ledgerId: ledgerId, at: now) }
-            for ledgerId in cleanup.forget { try? store.deleteSessions(ledgerId: ledgerId) }
+            for ledgerId in cleanup.close { attempt("footprint.session") { try store.endSession(ledgerId: ledgerId, at: now) } }
+            for ledgerId in cleanup.forget { attempt("footprint.session") { try store.deleteSessions(ledgerId: ledgerId) } }
             sessions = (try? store.sessions()) ?? []
         }
         let isPro = BillingModel.shared.isPro
@@ -276,12 +278,12 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     private func learnPlaces(ledgers: [Ledger], now: Date) {
         guard everyday != nil, now.timeIntervalSince(learnedAt) > Self.learnEvery else { return }
         learnedAt = now
-        try? store.pruneStays(before: now.addingTimeInterval(-Self.stayRetention))
+        attempt("footprint.stay") { try store.pruneStays(before: now.addingTimeInterval(-Self.stayRetention)) }
         guard settings.suggestPlaces, let stays = try? store.stays(since: now.addingTimeInterval(-PlaceLearner.lookback)) else { return }
         let trips = ledgers.filter(\.isTrip).flatMap { FootprintPlan.intervals(for: $0, sessions: sessions, now: now) }
         let found = PlaceLearner.suggest(stays: stays, places: places, tripIntervals: trips, timeZone: .current, now: now)
         guard !found.isEmpty else { return }
-        for place in found { try? store.savePlace(place) }
+        for place in found { attempt("footprint.place") { try store.savePlace(place) } }
         places = (try? store.places()) ?? []
     }
 
@@ -292,7 +294,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         default: nil
         }
         if let point {
-            try? store.append([TrackPoint(at: Date(), latitude: point.latitude, longitude: point.longitude, accuracy: 0, source: .visit)])
+            attempt("footprint.track") { try store.append([TrackPoint(at: Date(), latitude: point.latitude, longitude: point.longitude, accuracy: 0, source: .visit)]) }
             lastStored = CLLocation(latitude: point.latitude, longitude: point.longitude)
             revision += 1
         }
@@ -302,7 +304,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     private func backfillCities() {
         let key = Self.citiesBackfilledKey + (DeveloperMode.isSandbox ? ".sandbox" : "")
         guard !UserDefaults.standard.bool(forKey: key), let visits = try? AppServices.store.myVisits(), !visits.isEmpty else { return }
-        for visit in visits { try? store.recordCity(countryCode: visit.countryCode, city: visit.city, at: visit.arrivedAt, point: GeoPoint(latitude: visit.latitude, longitude: visit.longitude)) }
+        for visit in visits { attempt("footprint.city") { try store.recordCity(countryCode: visit.countryCode, city: visit.city, at: visit.arrivedAt, point: GeoPoint(latitude: visit.latitude, longitude: visit.longitude)) } }
         UserDefaults.standard.set(true, forKey: key)
     }
 
@@ -391,7 +393,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             stillness.handle(.visitArrived(center))
         } else {
             if visit.arrivalDate != .distantPast, started {
-                try? store.appendStay(Stay(arrivedAt: visit.arrivalDate, departedAt: visit.departureDate, center: center, accuracy: visit.horizontalAccuracy))
+                attempt("footprint.stay") { try store.appendStay(Stay(arrivedAt: visit.arrivalDate, departedAt: visit.departureDate, center: center, accuracy: visit.horizontalAccuracy)) }
             }
             stillness.handle(.visitDeparted)
         }
@@ -442,9 +444,23 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             return true
         }
         guard !spaced.isEmpty else { return }
-        try? store.append(spaced.map { TrackPoint(at: $0.2, latitude: $0.0.coordinate.latitude, longitude: $0.0.coordinate.longitude, accuracy: $0.0.horizontalAccuracy, source: $0.1) })
+        attempt("footprint.track") { try store.append(spaced.map { TrackPoint(at: $0.2, latitude: $0.0.coordinate.latitude, longitude: $0.0.coordinate.longitude, accuracy: $0.0.horizontalAccuracy, source: $0.1) }) }
         revision += 1
         checkIn(at: latest, arrivedAt: samples.last?.2 ?? Date())
+    }
+}
+
+extension FootprintRecorder {
+    nonisolated fileprivate static func reportOpenFailure(_ error: Error) {
+        Task { await NetworkDiagnostics.shared.record(.init("footprint.store.open"), phase: "failed", error: error) }
+    }
+
+    // Location callbacks retry constantly; one record per operation per launch keeps diagnostics readable.
+    fileprivate func attempt(_ operation: StaticString, _ body: () throws -> Void) {
+        do { try body() } catch {
+            guard reportedFailures.insert(operation.description).inserted else { return }
+            Task { await NetworkDiagnostics.shared.record(.init(operation), phase: "failed", error: error) }
+        }
     }
 
     // Historical recognition and new check-ins use the same naming strategy.
@@ -463,14 +479,18 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
             guard let found = await Self.city(at: location) else { return }
             let city = found.city, country = found.countryCode
             geocodedAt = location
-            try? self.store.recordCity(countryCode: country, city: city, at: arrivedAt,
-                                      point: GeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude), timeZoneIdentifier: found.timeZoneIdentifier)
+            attempt("footprint.city") {
+                try self.store.recordCity(countryCode: country, city: city, at: arrivedAt,
+                                          point: GeoPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude), timeZoneIdentifier: found.timeZoneIdentifier)
+            }
             revision += 1
             let store = AppServices.store
             for (ledgerId, timeZone) in zones {
-                _ = try? store.recordVisit(VisitDraft(ledgerId: ledgerId, countryCode: country, region: nil, city: city,
-                                                      latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
-                                                      arrivedAt: arrivedAt, timeZone: timeZone))
+                attempt("footprint.visit") {
+                    _ = try store.recordVisit(VisitDraft(ledgerId: ledgerId, countryCode: country, region: nil, city: city,
+                                                         latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+                                                         arrivedAt: arrivedAt, timeZone: timeZone))
+                }
             }
         }
     }

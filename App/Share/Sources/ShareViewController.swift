@@ -1,3 +1,4 @@
+import AppDiagnostics
 import SwiftUI
 import UIKit
 
@@ -34,7 +35,10 @@ final class ShareViewController: UIViewController {
                 let controller = try ShareReceiptController(pages: pages.map(\.data), note: model.note, context: ShareReceiptContext.read(id),
                                                             credentials: ShareCredentials.load()) { [weak self] in self?.finish() }
                 present(UINavigationController(rootViewController: controller), animated: true)
-            } catch { model.failed = error.localizedDescription }
+            } catch {
+                Task { await NetworkDiagnostics.shared.record(.init("share.receipt.open"), phase: "failed", error: error) }
+                model.failed = error.localizedDescription
+            }
             return
         }
         guard !submitted else { return }
@@ -53,6 +57,7 @@ final class ShareViewController: UIViewController {
             openApp(ShareInbox.openURL(id))
             finish()
         } catch {
+            Task { await NetworkDiagnostics.shared.record(.init("share.save"), phase: "failed", error: error) }
             submitted = false
             model.failed = error.localizedDescription
         }

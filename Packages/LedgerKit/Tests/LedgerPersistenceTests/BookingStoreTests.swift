@@ -41,7 +41,7 @@ private func card(_ trip: Trip) throws -> Message {
     let paid = try #require(expense)
     #expect(paid.planId == plan.id)
     #expect(try card(trip).proposalState == .accepted && card(trip).expenseId == paid.id)
-    #expect(throws: ProposalError.notPending) { try trip.store.acceptBooking(messageId: trip.card, ledgerId: trip.ledger.id) }
+    #expect(throws: ProposalError.notPending(.bookingCard)) { try trip.store.acceptBooking(messageId: trip.card, ledgerId: trip.ledger.id) }
     #expect(try trip.store.writer.read { try Expense.fetchCount($0) } == 1)
 }
 
@@ -64,7 +64,7 @@ private func card(_ trip: Trip) throws -> Message {
 @Test func aBookingWhosePlanWentAwayIsRefusedAndStaysPending() throws {
     let trip = try trip(#"{"plan":"那霸住宿","booking":\#(hotel),"payment":\#(payment)}"#)
     try trip.store.deletePlan(id: trip.stay.id)
-    #expect(throws: PlanError.notFound) { try trip.store.acceptBooking(messageId: trip.card, ledgerId: trip.ledger.id) }
+    #expect(throws: PlanError.notFound(.bookingPlan)) { try trip.store.acceptBooking(messageId: trip.card, ledgerId: trip.ledger.id) }
     #expect(try card(trip).proposalState == .pending)
     #expect(try trip.store.writer.read { try Expense.fetchCount($0) } == 0)
 }

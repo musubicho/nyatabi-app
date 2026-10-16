@@ -87,7 +87,7 @@ extension GroupChatViewController {
             try await cards.accept(message, prepare: { [weak self] in
                 guard let currency = proposal.payment?.currency else { return true }
                 return try await self?.ensureRate(currency) ?? false
-            }, dismissWhen: { ($0 as? PlanError) == .notFound }) {
+            }, dismissWhen: { if case PlanError.notFound = $0 { true } else { false } }) {
                 plan = try store.acceptGroupBooking(message, userId: userId).plan
             }
             cards.errors[message.id] = nil

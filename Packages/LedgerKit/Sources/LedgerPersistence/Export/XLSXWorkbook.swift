@@ -72,7 +72,7 @@ struct XLSXWorkbook {
         entries.append(("xl/styles.xml", Self.styles))
         for (index, sheet) in sheets.enumerated() {
             try Task.checkCancellation()
-            guard sheet.widths.count <= 16_384, (sheet.rows.keys.max() ?? 1) <= 1_048_576 else { throw LedgerExportError.tooLarge }
+            guard sheet.widths.count <= 16_384, (sheet.rows.keys.max() ?? 1) <= 1_048_576 else { throw LedgerExportError.tooLarge(.sheetBounds) }
             var xml = "<worksheet xmlns=\"\(main)\"><sheetPr><outlinePr summaryBelow=\"0\"/></sheetPr><sheetViews><sheetView showGridLines=\"0\" workbookViewId=\"0\" zoomScale=\"90\"><pane xSplit=\"2\" ySplit=\"5\" topLeftCell=\"\(sheet.freeze)\" activePane=\"bottomRight\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"27\"/><cols>"
             for (col, width) in sheet.widths.enumerated() {
                 xml += "<col min=\"\(col + 1)\" max=\"\(col + 1)\" width=\"\(width)\" customWidth=\"1\" hidden=\"\(sheet.hiddenColumns.contains(col + 1) ? 1 : 0)\"/>"
@@ -82,10 +82,10 @@ struct XLSXWorkbook {
                 try Task.checkCancellation()
                 xml += "<row r=\"\(row)\" ht=\"\(sheet.heights[row] ?? 27)\" customHeight=\"1\" outlineLevel=\"\(sheet.children.contains(row) ? 1 : 0)\">"
                 for (col, cell) in (sheet.rows[row] ?? [:]).sorted(by: { $0.key < $1.key }) {
-                    if let text = cell.text, text.utf16.count > 32_767 { throw LedgerExportError.tooLarge }
+                    if let text = cell.text, text.utf16.count > 32_767 { throw LedgerExportError.tooLarge(.cellText) }
                     let ref = "\(Self.column(col))\(row)"
                     if let formula = cell.formula {
-                        guard formula.utf16.count <= 8192 else { throw LedgerExportError.tooLarge }
+                        guard formula.utf16.count <= 8192 else { throw LedgerExportError.tooLarge(.formulaLength) }
                         xml += "<c r=\"\(ref)\" s=\"\(cell.style)\"\(cell.text == nil ? "" : " t=\"str\"")><f>\(Self.escape(formula))</f><v>\(cell.text.map(Self.escape) ?? Self.numeric(cell.number ?? 0))</v></c>"
                     } else if let number = cell.number {
                         xml += "<c r=\"\(ref)\" s=\"\(cell.style)\"><v>\(Self.numeric(number))</v></c>"
@@ -116,7 +116,7 @@ struct XLSXWorkbook {
         for (path, xml) in entries {
             try Task.checkCancellation()
             let name = Data(path.utf8); let body = Data(("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + xml).utf8)
-            guard body.count < Int(UInt32.max), data.count + body.count + 65536 < Int(UInt32.max) else { throw LedgerExportError.tooLarge }
+            guard body.count < Int(UInt32.max), data.count + body.count + 65536 < Int(UInt32.max) else { throw LedgerExportError.tooLarge(.archiveSize) }
             let crc = body.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: Bytef.self).baseAddress, uInt(body.count))) }
             let offset = UInt32(data.count); let size = UInt32(body.count)
             for (v, n) in [(UInt32(0x04034b50),4),(20,2),(0,2),(0,2),(0,2),(33,2),(crc,4),(size,4),(size,4),(UInt32(name.count),2),(0,2)] { append(v, bytes:n, to:&data) }

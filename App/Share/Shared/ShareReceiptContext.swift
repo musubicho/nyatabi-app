@@ -15,7 +15,7 @@ struct ShareReceiptContext: Codable, Sendable {
     }
 
     static func read(_ id: String) throws -> Self {
-        guard !LedgerLockPreferences.ids.contains(id), let url = file(id) else { throw ProposalError.ledgerUnavailable }
+        guard !LedgerLockPreferences.ids.contains(id), let url = file(id) else { throw ProposalError.ledgerUnavailable(.shareReceiptContext) }
         return try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
     }
 

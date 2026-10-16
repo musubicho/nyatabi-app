@@ -96,7 +96,7 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
 
     public static func decode(_ json: String) throws -> PlanChangeProposal {
         guard let proposal = try? JSONDecoder().decode(PlanChangeProposal.self, from: Data(json.utf8)), (1...8).contains(proposal.changes.count) else {
-            throw ProposalError.malformed
+            throw ProposalError.malformed(.planChangeJSON)
         }
         return proposal
     }

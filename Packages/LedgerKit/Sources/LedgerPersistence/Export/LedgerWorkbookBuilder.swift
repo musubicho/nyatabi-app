@@ -62,7 +62,7 @@ final class LedgerWorkbookBuilder {
     init(_ snapshot: LedgerExportSnapshot) throws {
         let members = snapshot.members
         let n = members.count
-        guard n > 0, 12 + 3 * n <= 16_384, n * n + 20 < 1_048_576 else { throw LedgerExportError.tooLarge }
+        guard n > 0, 12 + 3 * n <= 16_384, n * n + 20 < 1_048_576 else { throw LedgerExportError.tooLarge(.memberCount) }
         let target = snapshot.ledger.settlementCurrency
         let currencies = Set(snapshot.expenses.map(\.currency) + snapshot.transfers.map(\.currency) + [target]).sorted()
         var exchange = Dictionary(uniqueKeysWithValues: snapshot.rates.map { ($0.currency, $0.rate) }); exchange[target] = 1
@@ -188,11 +188,11 @@ private extension LedgerWorkbookBuilder {
     func writeExpense(_ expense: Expense) throws {
         let expenseLines = groupedLines[expense.id] ?? []
         let expensePayments = groupedPayments[expense.id] ?? []
-        guard !expenseLines.isEmpty, !expensePayments.isEmpty else { throw LedgerExportError.invalidData }
+        guard !expenseLines.isEmpty, !expensePayments.isEmpty else { throw LedgerExportError.invalidData(.expenseParts) }
         let allocations = try SplitAllocator.allocate(lines: expenseLines,consumers: expenseLines.flatMap { groupedConsumers[$0.id] ?? [] })
         let shares = Dictionary(grouping: allocations,by:\.lineId)
         let totalMinor = expenseLines.reduce(Int64(0)) { $0 + $1.amountMinor }
-        guard totalMinor > 0, expensePayments.reduce(0,{$0+$1.amountMinor}) == totalMinor else { throw LedgerExportError.invalidData }
+        guard totalMinor > 0, expensePayments.reduce(0,{$0+$1.amountMinor}) == totalMinor else { throw LedgerExportError.invalidData(.expenseTotal) }
         let block = ExpenseBlock(expense: expense, lines: expenseLines, parent: row, payInput: inputRow, factor: pow(10,Currency.exponent(for:expense.currency)))
         inputRow += 1 + expenseLines.count
         writeParent(block, payments: expensePayments, totalMinor: totalMinor)
@@ -280,7 +280,7 @@ private extension LedgerWorkbookBuilder {
         repayEnd = 105+transfers.count
         for (index,t) in transfers.enumerated() {
             let r = 6+index
-            guard let from = members.firstIndex(where:{$0.id==t.fromParticipantId}),let to = members.firstIndex(where:{$0.id==t.toParticipantId}) else { throw LedgerExportError.invalidData }
+            guard let from = members.firstIndex(where:{$0.id==t.fromParticipantId}),let to = members.firstIndex(where:{$0.id==t.toParticipantId}) else { throw LedgerExportError.invalidData(.transferMember) }
             repay[r,1] = .text(date(t.occurredAt));repay[r,2] = .formula(memberRef(from),text:memberLabels[from]);repay[r,3] = .formula(memberRef(to),text:memberLabels[to])
             repay[r,4] = .number(value(t.amountMinor,t.currency),moneyStyle(t.currency));repay[r,5] = .text(t.currency)
             repay[r,6] = .formula("VLOOKUP(E\(r),'\(settingsName)'!$D$6:$E$\(5+currencies.count),2,FALSE)",cached:rate(t.currency),style:9)

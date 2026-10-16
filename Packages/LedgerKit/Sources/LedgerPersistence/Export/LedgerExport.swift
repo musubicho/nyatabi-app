@@ -2,8 +2,26 @@ import Foundation
 import GRDB
 import LedgerDomain
 
-public enum LedgerExportError: LocalizedError {
-    case missingLedger, missingRates([String]), tooLarge, invalidData
+public enum LedgerExportError: LocalizedError, CustomNSError {
+    // Codes reach exported diagnostics. Append new reasons; never renumber.
+    public enum Reason: Int, Sendable {
+        case unknownMember = 1, expenseParts, expenseTotal, transferMember
+        case memberCount, sheetBounds, cellText, formulaLength, archiveSize
+    }
+
+    case missingLedger, missingRates([String]), tooLarge(Reason), invalidData(Reason)
+
+    public static var errorDomain: String { "LedgerPersistence.LedgerExportError" }
+
+    public var errorCode: Int {
+        switch self {
+        case .missingLedger: 1
+        case .missingRates: 2
+        case .tooLarge(let reason): 1000 + reason.rawValue
+        case .invalidData(let reason): 2000 + reason.rawValue
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
         case .missingLedger: String(localized: "The ledger no longer exists", bundle: .module)
@@ -27,7 +45,7 @@ extension LedgerStore {
             let people = try Participant.filter(Column("ledgerId") == ledgerId).fetchAll(db)
             let referenced = Set(consumers.map(\.participantId) + payments.map(\.participantId) + transfers.flatMap { [$0.fromParticipantId, $0.toParticipantId] })
             let members = people.filter { $0.deletedAt == nil || referenced.contains($0.id) }.sorted { $0.id.description < $1.id.description }
-            guard referenced.isSubset(of: Set(members.map(\.id))) else { throw LedgerExportError.invalidData }
+            guard referenced.isSubset(of: Set(members.map(\.id))) else { throw LedgerExportError.invalidData(.unknownMember) }
             return LedgerExportSnapshot(ledger: ledger, members: members, expenses: expenses, lines: lines, consumers: consumers, payments: payments, transfers: transfers,
                                         rates: try Self.fetchRates(db, ledgerId: ledgerId), receipts: try Receipt.filter(Column("ledgerId") == ledgerId).fetchAll(db))
         }

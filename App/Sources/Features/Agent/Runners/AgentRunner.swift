@@ -101,7 +101,7 @@ final class FakeRunner: AgentRunner {
     }
 
     func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
-        guard task == nil else { throw AgentStoreError.busy }
+        guard task == nil else { throw AgentStoreError.busy(.runnerSend) }
         let turn = try store.appendUserTurn(conversationId: conversation.id, text: text, places: places, sources: sources)
         if let mockReply {
             mockStreaming = true
@@ -120,6 +120,6 @@ final class FakeRunner: AgentRunner {
     }
 
     func retry(_ assistant: Message) throws {}
-    func restart(_ user: Message, text: String?, places: [Candidate]?) throws { throw AgentStoreError.cannotResume }
+    func restart(_ user: Message, text: String?, places: [Candidate]?) throws { throw AgentStoreError.cannotResume(.restartUnsupported) }
     func stop() { task?.cancel() }
 }

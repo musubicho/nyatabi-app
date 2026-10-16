@@ -31,7 +31,7 @@ public struct PlanProposal: Hashable, Sendable, Codable {
 
     public static func decode(_ json: String) throws -> PlanProposal {
         guard var proposal = try? JSONDecoder().decode(PlanProposal.self, from: Data(json.utf8)), (1...8).contains(proposal.plans.count) else {
-            throw ProposalError.malformed
+            throw ProposalError.malformed(.planJSON)
         }
         for index in proposal.plans.indices {
             proposal.plans[index].title = proposal.plans[index].title.trimmingCharacters(in: .whitespacesAndNewlines)

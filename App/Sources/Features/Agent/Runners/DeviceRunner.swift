@@ -85,7 +85,7 @@ final class DeviceRunner: AgentRunner {
 
     func send(_ text: String, images: [AgentImage], places: [Candidate] = [], sources: [SharedSource] = []) throws -> EntityID {
         try requireLedgerAccess()
-        guard task == nil else { throw AgentStoreError.busy }
+        guard task == nil else { throw AgentStoreError.busy(.runnerSend) }
         let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
         run(prepared)
         return prepared.run.userMessageId
@@ -93,14 +93,14 @@ final class DeviceRunner: AgentRunner {
 
     func retry(_ assistant: Message) throws {
         try requireLedgerAccess()
-        guard task == nil else { throw AgentStoreError.busy }
+        guard task == nil else { throw AgentStoreError.busy(.runnerRetry) }
         if assistant.kind == .executionLocation, let runId = assistant.agentRunId {
             task = Task { [self] in
                 do {
                     let generation = try store.executionGeneration(runId: runId)
                     let boundary = try JSONDecoder().decode(AgentExecutionBoundary.self, from: Data((assistant.payload ?? "").utf8))
                     if boundary.location == "client" {
-                        guard let token = AISource.sessionToken, cloud != nil else { throw RelayError.unauthorized }
+                        guard let token = AISource.sessionToken, cloud != nil else { throw RelayError.notSignedIn }
                         let config = try await AppServices.relay.agentConfig(sessionToken: token)
                         try store.requireExecutionModel(runId: runId, model: config.model)
                         let claimed = try await AppServices.relay.claimCapsule(sessionToken: token, runId: runId, deviceId: store.actorId, generation: generation)
@@ -112,7 +112,7 @@ final class DeviceRunner: AgentRunner {
                     } else {
                         guard let cloud, try store.canHandOff(conversationId: conversation.id) else { throw RelayError.forbidden }
                         let snapshot = try store.handOff(runId: runId, excludingLedgerIds: Set(access.lockedIds.map(\.description)))
-                        guard let paused = pausedRun else { throw AgentStoreError.staleRun }
+                        guard let paused = pausedRun else { throw AgentStoreError.staleRun(.handOffPaused) }
                         try await cloud.handOff(run: paused, scope: harnessScope, snapshot: snapshot)
                         try Task.checkCancellation()
                         try store.continueExecutionInCloud(runId: runId)
@@ -121,6 +121,7 @@ final class DeviceRunner: AgentRunner {
                     }
                 } catch {
                     task = nil
+                    await NetworkDiagnostics.shared.record(.init("agent.continue", operationID: runId.description), phase: "failed", error: error)
                     if !Task.isCancelled { (onContinueFailure ?? report)(NetworkFailure.message(error)) }
                 }
                 onChange?()
@@ -133,7 +134,7 @@ final class DeviceRunner: AgentRunner {
                 try Message.filter(Column("conversationId") == conversation.id.description && Column("role") == "user" && Column("createdAt") < assistant.createdAt)
                     .order(Column("createdAt").desc).fetchOne(db)
             }
-            guard let user else { throw AgentStoreError.cannotResume }
+            guard let user else { throw AgentStoreError.cannotResume(.retryNoUserMessage) }
             _ = try send(user.text, images: [], places: user.places, sources: user.sources)
             _ = try? store.writer.write { try assistant.delete($0) }
             return
@@ -143,7 +144,7 @@ final class DeviceRunner: AgentRunner {
 
     func restart(_ user: Message, text: String?, places: [Candidate]?) throws {
         try requireLedgerAccess()
-        guard task == nil else { throw AgentStoreError.busy }
+        guard task == nil else { throw AgentStoreError.busy(.runnerRestart) }
         run(try store.restartTurn(conversationId: conversation.id, userMessageId: user.id, text: text, places: places))
     }
 
@@ -185,6 +186,7 @@ final class DeviceRunner: AgentRunner {
         await task?.value
         let snapshot: Data
         do { snapshot = try store.handOff(runId: run.id, excludingLedgerIds: excludedLedgerIds) } catch {
+            await NetworkDiagnostics.shared.record(.init("agent.handoff", operationID: run.id.description), phase: "failed", error: error)
             try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
             onChange?()
             return false
@@ -194,11 +196,13 @@ final class DeviceRunner: AgentRunner {
             onChange?()
             return true
         } catch let error as RelayError where error.refusesCapsule {
+            await NetworkDiagnostics.shared.record(.init("agent.handoff", operationID: run.id.description), phase: "refused", error: error)
             try? store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "failed", reason: "backgroundStopped")
             try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
             onChange?()
             return false
         } catch {
+            await NetworkDiagnostics.shared.record(.init("agent.handoff", operationID: run.id.description), phase: "uncertain", error: error)
             // The server may have started it; CloudCapsules settles the marker (404 means it never arrived).
             onChange?()
             return true
@@ -263,12 +267,15 @@ final class DeviceRunner: AgentRunner {
             switch result {
             case .complete: outcome.status = .complete
             case .aborted: outcome.status = .aborted
-            case .failed(let message): outcome.errorText = message
+            case .failed(let message):
+                await NetworkDiagnostics.shared.record(.init("agent.run", operationID: runId.description), phase: "harnessFailed")
+                outcome.errorText = message
             case .requiresExecutionLocation(let required): outcome.boundary = required
             }
         } catch is CancellationError {
             outcome.status = .aborted
         } catch {
+            await NetworkDiagnostics.shared.record(.init("agent.run", operationID: runId.description), phase: "failed", error: error)
             outcome.errorText = Self.failureText(error)
         }
         return outcome
@@ -280,7 +287,7 @@ final class DeviceRunner: AgentRunner {
         case RelayError.offline: "transportError:-1009"
         case let error as NetworkFailure: "transportError:\(error.code)"
         case let error as URLError: "transportError:\(error.code.rawValue)"
-        case RelayError.unauthorized: "unauthorized"
+        case RelayError.unauthorized, RelayError.notSignedIn, RelayError.recoveryPending, RelayError.missingCredential: "unauthorized"
         default: NetworkFailure.message(error)
         }
     }
@@ -356,8 +363,10 @@ final class DeviceRunner: AgentRunner {
             return
         }
         if let boundary = outcome.boundary, !Task.isCancelled {
-            do { try store.pauseAgentRun(boundary, generation: store.executionGeneration(runId: runId)) }
-            catch { report(NetworkFailure.message(error)) }
+            do { try store.pauseAgentRun(boundary, generation: store.executionGeneration(runId: runId)) } catch {
+                Task { await NetworkDiagnostics.shared.record(.init("agent.pause", operationID: runId.description), phase: "failed", error: error) }
+                report(NetworkFailure.message(error))
+            }
             replyTask?.finish(success: true)
             replyTask = nil
             clearRun()
@@ -373,6 +382,7 @@ final class DeviceRunner: AgentRunner {
         do {
             try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
         } catch {
+            Task { await NetworkDiagnostics.shared.record(.init("agent.settle", operationID: runId.description), phase: "failed", error: error) }
             try? store.finishAgentRun(conversationId: conversation.id, runId: runId, status: .failed,
                                       error: NetworkFailure.message(error))
             report(String(localized: "Couldn't save this reply: \(NetworkFailure.message(error))"))
@@ -404,7 +414,7 @@ final class DeviceRunner: AgentRunner {
 
     private func handleEvent(_ event: AgentEvent) throws {
         guard event.run.conversationID == conversation.id.description,
-              let runId = EntityID(event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun }
+              let runId = EntityID(event.run.runID), currentRunId == runId else { throw AgentStoreError.staleRun(.eventRun) }
         switch event.kind {
         case .messageStarted, .messageEnded, .toolEnded, .settled: break
         case .segment, .toolDraft, .toolStarted: setReconnecting(false)
@@ -431,7 +441,7 @@ final class DeviceRunner: AgentRunner {
 private extension RelayError {
     var refusesCapsule: Bool {
         switch self {
-        case .tooLarge, .unauthorized, .forbidden, .sandbox, .rejected: true
+        case .tooLarge, .unauthorized, .notSignedIn, .recoveryPending, .missingCredential, .forbidden, .sandbox, .rejected: true
         default: false
         }
     }

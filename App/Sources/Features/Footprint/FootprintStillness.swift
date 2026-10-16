@@ -1,3 +1,4 @@
+import AppDiagnostics
 import CoreLocation
 import CoreMotion
 import LedgerDomain
@@ -59,7 +60,8 @@ final class FootprintStillness {
                     fenceExited(event.identifier)
                 }
             } catch {
-                Self.log.error("fence events ended: \(error.localizedDescription, privacy: .public)")
+                Self.log.error("fence events ended: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                Task { await NetworkDiagnostics.shared.record(.init("footprint.fence"), phase: "failed", error: error) }
             }
         }
     }

@@ -177,7 +177,7 @@ final class LedgerProposalCardContentView: ChatCardContentView<LedgerProposalCar
             label.numberOfLines = 0
             compact = label
         case .pending, .drafting:
-            compact = ChatCardParts.warning(ProposalError.malformed.localizedDescription)
+            compact = ChatCardParts.warning(ProposalError.malformed(.ledgerJSON).localizedDescription)
             (compact as? UILabel)?.font = .appPreferredFont(forTextStyle: .footnote)
         }
         compactSlot.addArrangedSubview(compact)

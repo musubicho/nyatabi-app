@@ -189,6 +189,7 @@ final class AccountModel {
             try await syncAccount(account)
             return true
         } catch {
+            await NetworkDiagnostics.shared.record(.init("account.resume"), phase: "failed", error: error)
             return false
         }
     }
@@ -212,7 +213,10 @@ final class AccountModel {
             defer { isBusy = false; self.work = nil }
             do { try await work() }
             catch is CancellationError {}
-            catch { message = Self.message(for: error) }
+            catch {
+                await NetworkDiagnostics.shared.record(.init("account.action"), phase: "failed", error: error)
+                message = Self.message(for: error)
+            }
         }
     }
 
@@ -268,7 +272,7 @@ final class AccountModel {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let idToken = credential.identityToken.map({ String(decoding: $0, as: UTF8.self) }),
               let code = credential.authorizationCode.map({ String(decoding: $0, as: UTF8.self) })
-        else { throw RelayError.unauthorized }
+        else { throw RelayError.missingCredential }
         return (idToken, code)
     }
 
@@ -283,7 +287,7 @@ final class AccountModel {
         case nil: break
         }
         switch error as? RelayError {
-        case .unauthorized: return String(localized: "Sign in with Apple failed. Please try again.")
+        case .unauthorized, .notSignedIn, .recoveryPending, .missingCredential: return String(localized: "Sign in with Apple failed. Please try again.")
         case .rejected(409, _): return String(localized: "This device is signed in to another account")
         case .forbidden: return String(localized: "Sign-in expired. Please sign in again.")
         case .server(502): return String(localized: "Apple can't finish deleting the account right now. Please try again later.")
@@ -292,6 +296,19 @@ final class AccountModel {
     }
 }
 
-private enum AccountError: Error {
+// Codes reach exported diagnostics; never renumber.
+private enum AccountError: Error, CustomNSError {
     case otherAppleID, otherLobeHub, lobehubRejected, emailRejected, otherEmail
+
+    static var errorDomain: String { "Nyatabi.AccountError" }
+
+    var errorCode: Int {
+        switch self {
+        case .otherAppleID: 1
+        case .otherLobeHub: 2
+        case .lobehubRejected: 3
+        case .emailRejected: 4
+        case .otherEmail: 5
+        }
+    }
 }

@@ -78,7 +78,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(try store.agentTranscript(conversationId: conversation).map(\.sequence) == [1, 2, 3, 4])
     let proposalId = try #require(result.proposalId)
     try store.acceptProposal(messageId: proposalId, ledgerId: ledger)
-    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: proposalId, ledgerId: ledger) }
+    #expect(throws: ProposalError.notPending(.proposalCard)) { try store.acceptProposal(messageId: proposalId, ledgerId: ledger) }
     #expect(try await store.writer.read { try Expense.fetchCount($0) } == 1)
 }
 
@@ -97,7 +97,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let lines = try store.writer.read { try ExpenseLine.filter(Column("expenseId") == expense.id.description).order(Column("sortOrder")).fetchAll($0) }
     #expect(lines.map(\.name) == ["拉面", "淡竹", "饺子"])
     #expect(lines.map(\.amountMinor) == [1250, 900, 430])
-    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: card, ledgerId: ledger) }
+    #expect(throws: ProposalError.notPending(.proposalCard)) { try store.acceptProposal(messageId: card, ledgerId: ledger) }
 }
 
 @Test func toolRecordFailureRollsBackCardAndAllowsSafeRetry() throws {
@@ -122,7 +122,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
         let (_, conversation, prepared) = try setup(store)
         try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
                                         id: prepared.run.id.description + ":1", payload: assistant([proposalArgs, proposalArgs]))
-        #expect(throws: AgentStoreError.invalidMessage) { try tool(store, prepared, index: 1) }
+        #expect(throws: AgentStoreError.invalidMessage(.commitNotPending)) { try tool(store, prepared, index: 1) }
         let card = try #require(try tool(store, prepared).proposalId)
         // Commit card 1, but lose its JS reply. Tool 2 has not executed yet.
         return (conversation, prepared.run.id, card)
@@ -143,7 +143,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(cards.contains { $0.id == saved.2 })
     #expect(try reopened.writer.read { try Message.filter(Column("role") == "user").fetchCount($0) } == 1)
     #expect(try retryable() == 0)
-    #expect(throws: AgentStoreError.busy) { try reopened.resumeAgentRun(runId: saved.1) }
+    #expect(throws: AgentStoreError.busy(.conversationRunning)) { try reopened.resumeAgentRun(runId: saved.1) }
 }
 
 @Test func partialAssistantIsKeptForDisplayButExcludedFromResumedContext() throws {
@@ -156,7 +156,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let recovered = try #require(try store.resumeAgentRun(runId: prepared.run.id))
     #expect(!recovered.historyJSON.contains("部分回复"))
     #expect(try store.writer.read { try Message.filter(Column("text") == "部分回复").fetchOne($0)?.status } == .failed)
-    #expect(throws: AgentStoreError.staleRun) {
+    #expect(throws: AgentStoreError.staleRun(.inactiveRun)) {
         try store.updateAgentText(conversationId: conversation, runId: prepared.run.id, messageId: prepared.run.id.description + ":1", text: "late")
     }
 }
@@ -176,27 +176,27 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
                                     id: prepared.run.id.description + ":2", payload: failure.resultJSON)
     let (other, _) = try store.createLedger(name: "Other", currency: "USD", myName: "me")
     let otherConversation = try store.openConversation(ledgerId: other.id)
-    #expect(throws: AgentStoreError.staleRun) {
+    #expect(throws: AgentStoreError.staleRun(.inactiveRun)) {
         try store.commitAgentTool(conversationId: otherConversation.id, runId: prepared.run.id, assistantMessageId: prepared.run.id.description + ":1",
                                   toolCallId: "call-0", name: "propose_expense", arguments: bad, outcome: .rejected("x"))
     }
     try store.appendProposal(conversationId: conversation, payload: proposalArgs)
     let card = try #require(try store.writer.read { try Message.filter(Column("kind") == "proposal").fetchOne($0) })
-    #expect(throws: ProposalError.notPending) { try store.acceptProposal(messageId: card.id, ledgerId: other.id) }
+    #expect(throws: ProposalError.notPending(.proposalLedger)) { try store.acceptProposal(messageId: card.id, ledgerId: other.id) }
     #expect(try store.writer.read { try Expense.fetchCount($0) } == 0)
 }
 
 @Test func runOwnershipMessageIdentityAndToolOrderAreEnforced() throws {
     let store = try LedgerStore.inMemory()
     let (_, conversation, prepared) = try setup(store)
-    #expect(throws: AgentStoreError.busy) { try store.beginAgentRun(conversationId: conversation, text: "concurrent") }
+    #expect(throws: AgentStoreError.busy(.conversationRunning)) { try store.beginAgentRun(conversationId: conversation, text: "concurrent") }
     let id = prepared.run.id.description + ":1"
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: id, payload: assistant([proposalArgs]))
     #expect(throws: AgentStoreError.identityConflict) {
         try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: id, payload: assistant(text: "changed", stop: "stop"))
     }
     #expect(throws: AgentStoreError.needsRecovery) { try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete) }
-    #expect(throws: AgentStoreError.invalidMessage) {
+    #expect(throws: AgentStoreError.invalidMessage(.unansweredCall)) {
         try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":3", payload: assistant(text: "skipped tool", stop: "stop"))
     }
     try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .failed)
@@ -238,7 +238,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     try store.acceptRepayment(messageId: card, ledgerId: ledger)
     let net = Dictionary(uniqueKeysWithValues: try store.writer.read { try LedgerStore.fetchBalances($0, ledgerId: ledger) }.map { ($0.participantName, $0.netMinor) })
     #expect(net == ["me": 2000, "willow": -2000])
-    #expect(throws: ProposalError.notPending) { try store.acceptRepayment(messageId: card, ledgerId: ledger) }
+    #expect(throws: ProposalError.notPending(.repaymentCard)) { try store.acceptRepayment(messageId: card, ledgerId: ledger) }
 
     #expect(try tool(store, prepared, args: args, name: "propose_repayment").proposalId == card)
 }
@@ -257,7 +257,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(added[0].note == "最后入馆 17:30")
     #expect(try store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger) }.map(\.title).sorted() == ["きしもと食堂", "美ら海水族馆"])
     #expect(try store.writer.read { try Message.fetchOne($0, key: card.description)?.proposalState } == .accepted)
-    #expect(throws: ProposalError.notPending) { try store.acceptPlans(messageId: card, ledgerId: ledger, selected: [1]) }
+    #expect(throws: ProposalError.notPending(.plansCard)) { try store.acceptPlans(messageId: card, ledgerId: ledger, selected: [1]) }
 }
 
 @Test func planChangesCardAppliesOnlyTheSelectedChanges() throws {
@@ -283,7 +283,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(plans[castle.id]?.canceledAt == nil && plans[castle.id]?.note == "早上人少")
     #expect(relocations == [PlanRelocation(planId: island.id, location: "万座毛")])
     #expect(try store.writer.read { try Message.fetchOne($0, key: card.description)?.proposalState } == .accepted)
-    #expect(throws: ProposalError.notPending) { try store.acceptPlanChanges(messageId: card, ledgerId: ledger, selected: [2]) }
+    #expect(throws: ProposalError.notPending(.planChangesCard)) { try store.acceptPlanChanges(messageId: card, ledgerId: ledger, selected: [2]) }
 }
 
 @Test(arguments: ["search_chat_history", "read_chat_history", "get_current_location", "query_expenses", "get_expense", "calculate"]) func readToolResultIsStoredWithoutACard(tool: String) throws {
@@ -378,7 +378,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(try json(loaded["existing"]!).replacingOccurrences(of: "\\/", with: "/").contains(photo.base64EncodedString()))
 
     try Data([0]).write(to: store.attachmentDirectory.appendingPathComponent(imageId))
-    #expect(throws: AgentStoreError.invalidMessage) { try store.messageImages(messageId: prepared.run.userMessageId) }
+    #expect(throws: AgentStoreError.invalidMessage(.imageDigest)) { try store.messageImages(messageId: prepared.run.userMessageId) }
 }
 
 @Test func storedPhotoBlobsMoveToFilesOnUpgrade() throws {
@@ -433,12 +433,12 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
 @Test func onlyTheLatestIdleTurnCanBeRestarted() throws {
     let store = try LedgerStore.inMemory()
     let (_, conversation, first) = try setup(store)
-    #expect(throws: AgentStoreError.busy) { try store.restartTurn(conversationId: conversation, userMessageId: first.run.userMessageId, text: nil) }
+    #expect(throws: AgentStoreError.busy(.conversationRunning)) { try store.restartTurn(conversationId: conversation, userMessageId: first.run.userMessageId, text: nil) }
     try store.finishAgentRun(conversationId: conversation, runId: first.run.id, status: .failed, error: "HTTP 500")
     let second = try store.beginAgentRun(conversationId: conversation, text: "再来一单")
     try store.finishAgentRun(conversationId: conversation, runId: second.run.id, status: .failed, error: "HTTP 500")
-    #expect(throws: AgentStoreError.cannotResume) { try store.restartTurn(conversationId: conversation, userMessageId: first.run.userMessageId, text: nil) }
-    #expect(throws: AgentStoreError.invalidMessage) { try store.restartTurn(conversationId: conversation, userMessageId: second.run.userMessageId, text: "  ") }
+    #expect(throws: AgentStoreError.cannotResume(.restartNotLatest)) { try store.restartTurn(conversationId: conversation, userMessageId: first.run.userMessageId, text: nil) }
+    #expect(throws: AgentStoreError.invalidMessage(.emptyRestart)) { try store.restartTurn(conversationId: conversation, userMessageId: second.run.userMessageId, text: "  ") }
     let retried = try store.restartTurn(conversationId: conversation, userMessageId: second.run.userMessageId, text: nil)
     #expect(try store.writer.read { try Message.filter(Column("status") == "failed").fetchAll($0) }.map(\.agentRunId) == [first.run.id])
     #expect(retried.inputJSON?.contains("再来一单") == true)

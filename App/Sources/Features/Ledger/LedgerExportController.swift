@@ -1,3 +1,4 @@
+import AppDiagnostics
 import LedgerDomain
 import LedgerPersistence
 import UIKit
@@ -94,6 +95,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
         let callback = finished;finished = nil;callback?()
     }
     private func showError(_ error: Error) {
+        Task { await NetworkDiagnostics.shared.record(.init("export.xlsx"), phase: "failed", error: error) }
         let alert = UIAlertController(title: String(localized: "Couldn't export"), message: NetworkFailure.message(error), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         presenter?.present(alert,animated:true)

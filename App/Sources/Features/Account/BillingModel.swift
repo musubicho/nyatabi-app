@@ -37,13 +37,20 @@ final class BillingModel {
     private(set) var lastUpdated = UserDefaults.standard.object(forKey: "billing.updatedAt") as? Date
     private var updates: Task<Void, Never>?
     private var refreshTask: (session: String, task: Task<Void, Never>)?
+    @ObservationIgnored private var accessReadFailed = false
 
     isolated deinit { updates?.cancel() }
 
     var isPro: Bool {
         if DeveloperMode.isSandbox { return true }
-        return (ownsApp || hasSubscription)
-            && ((try? AppServices.store.hasProAccess()) ?? false)
+        guard ownsApp || hasSubscription else { return false }
+        do { return try AppServices.store.hasProAccess() } catch {
+            if !accessReadFailed {
+                accessReadFailed = true
+                Task { await NetworkDiagnostics.shared.record(.init("billing.access.read"), phase: "failed", error: error) }
+            }
+            return false
+        }
     }
 
     var hasSubscription: Bool { session != nil && status?.hasSubscription == true }
@@ -63,6 +70,13 @@ final class BillingModel {
 
     func reapplyAccess() throws {
         try AppServices.store.setBillingAccess(proExpiresAt: session == nil ? nil : status?.proExpiresAt, lifetime: ownsApp)
+    }
+
+    private func reapplyAccessRecordingFailure() {
+        guard !DeveloperMode.isSandbox else { return }
+        do { try reapplyAccess() } catch {
+            Task { await NetworkDiagnostics.shared.record(.init("billing.access.write"), phase: "failed", error: error) }
+        }
     }
 
     private func remember(_ status: BillingStatus) throws {
@@ -91,7 +105,7 @@ final class BillingModel {
 
     func start() {
         guard updates == nil else { return }
-        if !DeveloperMode.isSandbox { try? reapplyAccess() }
+        reapplyAccessRecordingFailure()
         updates = Task { [weak self] in
             await self?.refreshAppOwnership()
             for await result in Transaction.updates { await self?.record(result) }
@@ -111,7 +125,7 @@ final class BillingModel {
     private func rememberAppOwnership(_ owned: [String: UInt64]) {
         ownedAppProducts = owned
         UserDefaults.standard.set(owned, forKey: Self.appOwnershipKey)
-        if !DeveloperMode.isSandbox { try? reapplyAccess() }
+        reapplyAccessRecordingFailure()
     }
 
     private func rememberAppPurchase(_ transaction: Transaction) {
@@ -140,6 +154,7 @@ final class BillingModel {
             try remember(current)
         } catch is CancellationError { return }
         catch {
+            await NetworkDiagnostics.shared.record(.init("billing.status"), phase: "failed", error: error)
             guard self.session == session else { return }
             refreshFailed = true
             message = NetworkFailure.message(error)
@@ -166,8 +181,10 @@ final class BillingModel {
             if case .verified(let transaction) = result { await transaction.finish() }
             return current
         } catch RelayError.rejected(409, _) {
+            await NetworkDiagnostics.shared.record(.init("billing.record"), phase: "conflict")
             if !localOnly { message = String(localized: "This purchase already belongs to another Nyatabi account.") }
         } catch {
+            await NetworkDiagnostics.shared.record(.init("billing.record"), phase: "failed", error: error)
             if !localOnly { message = NetworkFailure.message(error) }
         }
         return nil
@@ -218,6 +235,9 @@ final class BillingModel {
             await NetworkDiagnostics.shared.record(trace, phase: "completed")
             switch result {
             case .success(let result):
+                if case .unverified(_, let error) = result {
+                    await NetworkDiagnostics.shared.record(.init("storekit.verify"), phase: "failed", error: error)
+                }
                 guard case .verified(let transaction) = result else { return .failed(String(localized: "Apple couldn't verify this purchase.")) }
                 if product.id == Self.localProductId {
                     rememberAppPurchase(transaction)

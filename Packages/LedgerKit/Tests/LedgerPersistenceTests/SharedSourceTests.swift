@@ -57,7 +57,7 @@ private func modelBlocks(_ run: PreparedAgentRun) throws -> [[String: Any]] {
     var untitled = page
     untitled.title = " "
     for sources in [[long], [untitled], [page, page]] {
-        #expect(throws: AgentStoreError.invalidMessage) { try store.beginAgentRun(conversationId: home.id, text: "look", sources: sources) }
+        #expect(throws: AgentStoreError.invalidMessage(.attachments)) { try store.beginAgentRun(conversationId: home.id, text: "look", sources: sources) }
     }
     #expect(try store.writer.read { try Message.fetchCount($0) } == 0)
 }

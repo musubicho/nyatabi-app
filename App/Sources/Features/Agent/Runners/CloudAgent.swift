@@ -29,11 +29,11 @@ final class CloudAgent {
     func session(runId: EntityID, conversationId: EntityID, turnId: EntityID, ports: @escaping HarnessSession.Ports,
                  onUsage: (@Sendable (HarnessUsage) async -> Void)? = nil,
                  onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void) async throws -> HarnessSession {
-        guard !AppServices.isRestoring, try !store.backupRecoveryPending() else { throw RelayError.unauthorized }
+        guard !AppServices.isRestoring, try !store.backupRecoveryPending() else { throw RelayError.recoveryPending }
         try await AIPrivacy.shared.require()
         let relay = AppServices.relay
         if relay.isSandbox { throw RelayError.sandbox }
-        guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
+        guard let token = AISource.sessionToken else { throw RelayError.notSignedIn }
         let config = try await relay.agentConfig(sessionToken: token)
         if let conversation = try store.chatConversationKey(conversationId: conversationId) {
             try store.requireExecutionModel(runId: runId, model: config.model)
@@ -49,7 +49,7 @@ final class CloudAgent {
     }
 
     func handOff(run: AgentRunRecord, scope: HarnessScope, snapshot: Data) async throws {
-        guard let token = AISource.sessionToken else { throw RelayError.unauthorized }
+        guard let token = AISource.sessionToken else { throw RelayError.notSignedIn }
         let environment = try JSONSerialization.jsonObject(with: JSONEncoder().encode(HarnessEnvironment(actorId: store.actorId.description, locale: .reply)))
         let scope: [String: Any] = switch scope {
         case .ledger(let id): ["kind": "ledger", "ledgerId": id, "defaultTargetId": NSNull()]

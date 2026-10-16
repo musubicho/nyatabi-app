@@ -21,7 +21,7 @@ extension LedgerStore {
     public func handOff(runId: EntityID, excludingLedgerIds: Set<String> = []) throws -> Data {
         let directory = attachmentDirectory
         let state = try writer.read { db -> (run: AgentRunRecord, store: [String: Any]) in
-            guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.status == .running else { throw AgentStoreError.staleRun }
+            guard let run = try AgentRunRecord.fetchOne(db, key: runId.description), run.status == .running else { throw AgentStoreError.staleRun(.handOffRun) }
             let conversation = run.conversationId.description
             let sessions = try Row.fetchAll(db, sql: "SELECT * FROM contextSession WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1", arguments: [conversation])
             let covered: Int = sessions.last?["coveredSequence"] ?? 0
@@ -107,19 +107,19 @@ extension LedgerStore {
         guard let run = try writer.read({ try AgentRunRecord.fetchOne($0, sql: "SELECT r.* FROM agentRun r JOIN agentCapsule c ON c.runId = r.id WHERE r.id = ?",
                                                                       arguments: [runId.description]) }) else { return }
         do {
-            guard let operations = try JSONSerialization.jsonObject(with: ops) as? [[String: Any]] else { throw AgentStoreError.invalidMessage }
+            guard let operations = try JSONSerialization.jsonObject(with: ops) as? [[String: Any]] else { throw AgentStoreError.invalidMessage(.capsuleOps) }
             for op in operations {
                 switch op["op"] as? String {
                 case "sealContext":
-                    guard let request = op["request"] as? [String: Any] else { throw AgentStoreError.invalidMessage }
+                    guard let request = op["request"] as? [String: Any] else { throw AgentStoreError.invalidMessage(.capsuleSeal) }
                     try harnessSealContext(request, replay: true)
                 case "checkpoint":
-                    guard let id = op["id"] as? String, let payload = op["payload"] as? String else { throw AgentStoreError.invalidMessage }
+                    guard let id = op["id"] as? String, let payload = op["payload"] as? String else { throw AgentStoreError.invalidMessage(.capsuleCheckpoint) }
                     try checkpointAgentMessage(conversationId: run.conversationId, runId: run.id, id: id, payload: payload)
                 case "commitToolExecution":
-                    guard let commit = op["commit"] as? [String: Any] else { throw AgentStoreError.invalidMessage }
+                    guard let commit = op["commit"] as? [String: Any] else { throw AgentStoreError.invalidMessage(.capsuleCommit) }
                     _ = try harnessCommitToolExecution(commit, proposalId: (op["proposalId"] as? String).flatMap { EntityID($0) })
-                default: throw AgentStoreError.invalidMessage
+                default: throw AgentStoreError.invalidMessage(.capsuleOp)
                 }
             }
             if status == "claimed" { return }

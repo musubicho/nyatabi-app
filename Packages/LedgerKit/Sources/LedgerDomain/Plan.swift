@@ -6,14 +6,31 @@ public enum PlanKind: String, Sendable, Codable, CaseIterable {
     public var isTransport: Bool { self == .flight || self == .train || self == .bus }
 }
 
-public enum PlanError: Error, Equatable, Sendable, LocalizedError {
+public enum PlanError: Error, Equatable, Sendable, LocalizedError, CustomNSError {
+    // Codes reach exported diagnostics. Append new reasons; never renumber.
+    public enum Reason: Int, Sendable { case update = 1, planChange, bookingPlan, changePlan, linkedPlan }
+
     case emptyTitle
     case invalidDate
     case invalidTime
     case invalidTimeZone
     case missingStartDate
     case endBeforeStart
-    case notFound
+    case notFound(Reason)
+
+    public static var errorDomain: String { "LedgerDomain.PlanError" }
+
+    public var errorCode: Int {
+        switch self {
+        case .emptyTitle: 1
+        case .invalidDate: 2
+        case .invalidTime: 3
+        case .invalidTimeZone: 4
+        case .missingStartDate: 5
+        case .endBeforeStart: 6
+        case .notFound(let reason): 1000 + reason.rawValue
+        }
+    }
 
     public var errorDescription: String? {
         switch self {

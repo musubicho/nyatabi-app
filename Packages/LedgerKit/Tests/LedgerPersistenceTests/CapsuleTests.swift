@@ -176,10 +176,10 @@ private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: St
     #expect(resumed.run.id == runId)
     #expect(try store.handedOffRuns().isEmpty)
     #expect(try store.pausedAgentRun(conversationId: conversation) == nil)
-    #expect(throws: AgentStoreError.cannotResume) { try store.resumeExecutionRun(runId: runId, generation: 2) }
+    #expect(throws: AgentStoreError.cannotResume(.executionBoundary)) { try store.resumeExecutionRun(runId: runId, generation: 2) }
     let next = try object(store.handOff(runId: runId))
     let assistant = (next["transcript"] as? [[String: Any]])?.first { $0["id"] as? String == runId.description + ":1" }
     #expect(assistant != nil)
     try store.finishAgentRun(conversationId: conversation, runId: runId, status: .aborted)
-    #expect(throws: AgentStoreError.staleRun) { try store.pauseAgentRun(boundary, generation: 3) }
+    #expect(throws: AgentStoreError.staleRun(.pauseRun)) { try store.pauseAgentRun(boundary, generation: 3) }
 }

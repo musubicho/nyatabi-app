@@ -33,7 +33,7 @@ enum MessageImageFile {
     static func read(_ db: Database, _ directory: URL, id: String) throws -> Data? {
         guard let row = try Row.fetchOne(db, sql: "SELECT byteCount, sha256 FROM messageImage WHERE id = ? AND removedAt IS NULL", arguments: [id]) else { return nil }
         let data = try Data(contentsOf: url(directory, id))
-        guard data.count == row["byteCount"] as Int, sha256(data) == row["sha256"] as String else { throw AgentStoreError.invalidMessage }
+        guard data.count == row["byteCount"] as Int, sha256(data) == row["sha256"] as String else { throw AgentStoreError.invalidMessage(.imageDigest) }
         return data
     }
 
@@ -99,7 +99,7 @@ extension LedgerStore {
     static func messageImages(_ db: Database, _ directory: URL, messageId: EntityID) throws -> [AgentImage] {
         try Row.fetchAll(db, sql: "SELECT id, mimeType FROM messageImage WHERE messageId = ? AND removedAt IS NULL ORDER BY rowid", arguments: [messageId.description]).map { row in
             let id: EntityID = row["id"]
-            guard let data = try MessageImageFile.read(db, directory, id: id.description) else { throw AgentStoreError.invalidMessage }
+            guard let data = try MessageImageFile.read(db, directory, id: id.description) else { throw AgentStoreError.invalidMessage(.imageMissing) }
             return AgentImage(mimeType: row["mimeType"], data: data, id: id)
         }
     }

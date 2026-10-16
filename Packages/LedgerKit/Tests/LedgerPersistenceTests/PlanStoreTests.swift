@@ -64,7 +64,7 @@ private func tripStore() throws -> (LedgerStore, Ledger) {
     let restored = try #require(try store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger.id) }.first)
     #expect(restored.canceledAt == nil)
     #expect(restored.version == 6)
-    #expect(throws: PlanError.notFound) { try store.updatePlan(id: EntityID(), plan.draft) }
+    #expect(throws: PlanError.notFound(.update)) { try store.updatePlan(id: EntityID(), plan.draft) }
 }
 
 @Test func savingAPlanWithPlacesUpsertsThemInTheSameWrite() throws {

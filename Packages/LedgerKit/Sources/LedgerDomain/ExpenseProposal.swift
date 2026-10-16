@@ -59,7 +59,7 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         do {
             return try JSONDecoder().decode(ExpenseProposal.self, from: Data(json.utf8))
         } catch {
-            throw ProposalError.malformed
+            throw ProposalError.malformed(.expenseJSON)
         }
     }
 
@@ -104,8 +104,18 @@ public struct ExpenseProposalItem: Hashable, Sendable, Codable {
     public var treat: ExpenseProposalTreat?
 }
 
-public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
-    case malformed
+public enum ProposalError: Error, Equatable, Sendable, LocalizedError, CustomNSError {
+    // Codes reach exported diagnostics. Append new reasons; never renumber.
+    public enum Reason: Int, Sendable {
+        case expenseJSON = 1, repaymentJSON, bookingJSON, planJSON, planChangeJSON
+        case ledgerJSON, ledgerName, ledgerTimeZone, ledgerStayDates, ledgerStay, confirmedReceipt
+        case receiptConflict, planChangesCard, bookingCard, proposalCard, proposalLedger, proposalTarget
+        case receiptProcessed, receiptReadingNotReady, targetCard, ledgerProposalCard, repaymentCard, plansCard
+        case groupCardAccepted, groupCardNotPending
+        case receiptLedger, draftLedger, inactiveLedger, noTargetLedger, rateLedger, shareReceiptLedger, shareReceiptContext, debugSeed
+    }
+
+    case malformed(Reason)
     case unknownMember(String)
     case ambiguousMember(String)
     case invalidGuests
@@ -120,8 +130,32 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError {
     case shareTotalMismatch
     case invalidTreat
     case samePerson
-    case notPending
-    case ledgerUnavailable
+    case notPending(Reason)
+    case ledgerUnavailable(Reason)
+
+    public static var errorDomain: String { "LedgerDomain.ProposalError" }
+
+    public var errorCode: Int {
+        switch self {
+        case .malformed(let reason): 1000 + reason.rawValue
+        case .unknownMember: 2
+        case .ambiguousMember: 3
+        case .invalidGuests: 4
+        case .unusedGuest: 5
+        case .invalidAmount: 6
+        case .invalidCurrency: 7
+        case .invalidDate: 8
+        case .emptyItems: 9
+        case .emptyItemName: 10
+        case .invalidQuantity: 11
+        case .itemTotalMismatch: 12
+        case .shareTotalMismatch: 13
+        case .invalidTreat: 14
+        case .samePerson: 15
+        case .notPending(let reason): 2000 + reason.rawValue
+        case .ledgerUnavailable(let reason): 3000 + reason.rawValue
+        }
+    }
 
     public var errorDescription: String? {
         switch self {

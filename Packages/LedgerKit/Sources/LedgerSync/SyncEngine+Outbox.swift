@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -14,7 +15,10 @@ extension SyncEngine {
     func watchOutbox() async {
         do {
             for try await count in store.observePendingUploads().values(in: store.writer) { pendingChanged(count) }
-        } catch {}
+        } catch is CancellationError {
+        } catch {
+            await NetworkDiagnostics.shared.record(.init("sync.observe"), phase: "failed", error: error)
+        }
     }
 
     private func pendingChanged(_ count: Int) {
@@ -62,9 +66,16 @@ extension SyncEngine {
     // The server restores original authors only for a whole `restore` push, so any ledger holding another device's action goes up that way.
     func upload(_ actions: [SyncAction]) async {
         var fitting: [SyncAction] = []
+        var unsendable: Set<SyncRejection.LocalReason> = []
         for action in actions {
-            if Self.sendable(action) { fitting.append(action) } else { try? store.markRejected(action.id) }
+            if let reason = Self.unsendable(action) {
+                unsendable.insert(reason)
+                try? store.markRejected(action.id)
+            } else {
+                fitting.append(action)
+            }
         }
+        for reason in unsendable { SyncRejection(local: reason).record() }
         let restoring = Set(fitting.filter { $0.actorId != client.actorId }.map(\.ledgerId))
         for restore in [false, true] {
             for batch in Self.batches(fitting.filter { restoring.contains($0.ledgerId) == restore }) {
@@ -99,8 +110,9 @@ extension SyncEngine {
 
     private static func size(_ action: SyncAction) -> Int { action.payload.utf8.count + 256 }
 
-    private static func sendable(_ action: SyncAction) -> Bool {
-        action.payload.utf8.count <= actionBytes && (try? JSONSerialization.jsonObject(with: Data(action.payload.utf8))) is [String: Any]
+    private static func unsendable(_ action: SyncAction) -> SyncRejection.LocalReason? {
+        if action.payload.utf8.count > actionBytes { return .tooLarge }
+        return (try? JSONSerialization.jsonObject(with: Data(action.payload.utf8))) is [String: Any] ? nil : .notObject
     }
 
     func acknowledged(_ msgId: String, _ accepted: [SyncAccepted], _ rejected: [SyncRejected], _ ranges: [SyncAckRange]) async throws {
@@ -109,6 +121,7 @@ extension SyncEngine {
         if !accepted.isEmpty { try store.markUploaded(accepted.map { ($0.id, $0.seq) }) }
         var lost: [EntityID: SyncLedgerState] = [:]
         var refusedIds: [SyncRefusal: [String]] = [:]
+        for code in Set(rejected.map(\.code)) { SyncRejection(.ack, server: code).record() }
         for item in rejected {
             switch item.code {
             case "VALIDATION_FAILED", "ACTION_ID_CONFLICT": try store.markRejected(item.id)
@@ -179,7 +192,7 @@ extension SyncEngine {
                 guard epoch == mine, connection == .handshaking || connection == .online else { throw RelayError.offline }
                 if acked.contains(msgId) { return true }
                 if let code = refused[msgId] {
-                    guard code == "RATE_LIMITED" || code == "BAD_MESSAGE" else { throw RelayError.server(500) }
+                    guard code == "RATE_LIMITED" || code == "BAD_MESSAGE" else { throw RelayError.barrierRefused }
                     unparsed = code == "BAD_MESSAGE"
                     return false
                 }
@@ -206,7 +219,7 @@ extension SyncEngine {
             let left = Set(try store.pendingActions(ledgerId: ledgerId, limit: Self.drainLimit).map(\.id))
             if left.isEmpty { return }
             stalls = pending.allSatisfy { left.contains($0.id) } ? stalls + 1 : 0
-            if stalls == 3 { throw RelayError.server(500) }
+            if stalls == 3 { throw RelayError.stalled }
         }
     }
 }

@@ -71,7 +71,7 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
     #expect(card.proposalState == .accepted && card.targetLedgerId == ledger.id)
     let conversation = try w.store.openConversation(scope: .ledger(ledger.id))
     #expect(conversation.referenceConversationId == w.home.id && conversation.referenceUntil != nil)
-    #expect(throws: ProposalError.notPending) { try w.store.acceptLedgerProposal(messageId: #require(execution.proposalId)) }
+    #expect(throws: ProposalError.notPending(.ledgerProposalCard)) { try w.store.acceptLedgerProposal(messageId: #require(execution.proposalId)) }
 }
 
 @Test func acceptingTripProposalSetsItsTimeZoneAndUnbookedStays() throws {
@@ -112,8 +112,8 @@ private var ramen: [String: Any] { ["merchant": "拉面", "amount": "1800", "cur
     #expect(throws: ProposalError.unknownMember("百合")) { try w.store.acceptProposal(messageId: id, ledgerId: w.osaka.id) }
     try w.store.setProposalTarget(messageId: id, ledgerId: w.okinawa.id)
     try w.store.archiveLedger(id: w.okinawa.id)
-    #expect(throws: ProposalError.ledgerUnavailable) { try w.store.acceptProposal(messageId: id, ledgerId: w.okinawa.id) }
-    #expect(throws: ProposalError.ledgerUnavailable) { try w.store.setProposalTarget(messageId: id, ledgerId: w.okinawa.id) }
+    #expect(throws: ProposalError.ledgerUnavailable(.inactiveLedger)) { try w.store.acceptProposal(messageId: id, ledgerId: w.okinawa.id) }
+    #expect(throws: ProposalError.ledgerUnavailable(.inactiveLedger)) { try w.store.setProposalTarget(messageId: id, ledgerId: w.okinawa.id) }
 }
 
 @Test func storedProfileWinsOverModelSuppliedName() throws {

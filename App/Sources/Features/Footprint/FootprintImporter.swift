@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerDomain
 import Observation
@@ -53,12 +54,16 @@ final class FootprintImporter {
                 }
                 analysisBatch = batch
                 phase = .analyzing
-                do { analysisNeedsContext = try await analyzeImport(batch, recorder: recorder) }
-                catch { analysisError = error.localizedDescription }
+                do { analysisNeedsContext = try await analyzeImport(batch, recorder: recorder) } catch {
+                    await NetworkDiagnostics.shared.record(.init("footprint.import.analyze"), phase: "failed", error: error)
+                    analysisError = error.localizedDescription
+                }
                 outcome = .imported(points: plan.addedPoints, days: plan.days, skippedPoints: plan.skippedPoints, updatedPoints: plan.updatedPoints)
-            } catch FootprintImport.Failure.unrecognized {
+            } catch let failure as FootprintImport.Failure {
+                await NetworkDiagnostics.shared.record(.init("footprint.import"), phase: "failed", error: failure)
                 outcome = .failed(String(localized: "This file has no track points \(Brand.name) can read. Try a GPX, GeoJSON or Google Maps Timeline export."))
             } catch {
+                await NetworkDiagnostics.shared.record(.init("footprint.import"), phase: "failed", error: error)
                 outcome = .failed(error.localizedDescription)
             }
         }

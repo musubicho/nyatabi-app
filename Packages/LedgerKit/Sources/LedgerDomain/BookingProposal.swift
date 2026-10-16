@@ -58,7 +58,7 @@ public struct BookingProposal: Hashable, Sendable, Codable {
 
     public static func decode(_ json: String) throws -> BookingProposal {
         guard let proposal = try? JSONDecoder().decode(BookingProposal.self, from: Data(json.utf8)), proposal.booking.startDate != nil else {
-            throw ProposalError.malformed
+            throw ProposalError.malformed(.bookingJSON)
         }
         return proposal
     }

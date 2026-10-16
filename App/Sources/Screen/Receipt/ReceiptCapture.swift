@@ -77,7 +77,7 @@ extension LedgerViewController: PHPickerViewControllerDelegate {
 
     static func receiptPages(_ pages: [(image: UIImage, original: Data?)], location: CLLocation? = nil, capturedAt: Date = Date()) throws -> [ReceiptPage] {
         try pages.map { page in
-            guard let jpeg = receiptJPEG(page.image), let source = page.original ?? page.image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage }
+            guard let jpeg = receiptJPEG(page.image), let source = page.original ?? page.image.jpegData(compressionQuality: 1) else { throw AgentStoreError.invalidMessage(.receiptEncoding) }
             return ReceiptPage(original: source, image: ReceiptPhotoMetadata.adding(location, to: jpeg, capturedAt: capturedAt))
         }
     }

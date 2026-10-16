@@ -123,7 +123,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     let client = makeClient(relay, actorId: actor)
     let device = try await SyncDevice(relay, store: store, client: client)
     let engine = device.engine
-    await #expect(throws: RelayError.unauthorized) { try await engine.sync(ledgerId: ledger.id) }
+    await #expect(throws: RelayError.recoveryPending) { try await engine.sync(ledgerId: ledger.id) }
     #expect(try store.backupRecoveryPending())
     relay.eraseServer()
     let token = try await client.signIn(appleIdToken: "alice", nonce: "nonce")

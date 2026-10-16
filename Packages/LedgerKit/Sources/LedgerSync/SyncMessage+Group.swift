@@ -70,66 +70,66 @@ extension SyncOutbound {
 }
 
 extension SyncInbound {
-    static func group(_ type: String, _ frame: [String: Any], _ malformed: SyncFrameError) throws -> SyncInbound? {
+    static func group(_ type: String, _ frame: [String: Any]) throws -> SyncInbound? {
         switch type {
         case "group":
-            guard let ledgerId = entityID(frame["ledgerId"]), let prevSeq = int64(frame["prevSeq"]) else { throw malformed }
-            return .group(ledgerId: ledgerId, prevSeq: prevSeq, messages: try groupMessages(frame, ledgerId, malformed), hasMore: frame["hasMore"] as? Bool ?? false)
+            guard let ledgerId = entityID(frame["ledgerId"]), let prevSeq = int64(frame["prevSeq"]) else { throw SyncFrameError(type, .group) }
+            return .group(ledgerId: ledgerId, prevSeq: prevSeq, messages: try groupMessages(frame, ledgerId, type), hasMore: frame["hasMore"] as? Bool ?? false)
         case "group.reset":
-            guard let ledgerId = entityID(frame["ledgerId"]), let lastSeq = int64(frame["lastSeq"]) else { throw malformed }
-            return .groupReset(ledgerId: ledgerId, lastSeq: lastSeq, messages: try groupMessages(frame, ledgerId, malformed), more: frame["more"] as? Bool ?? false)
+            guard let ledgerId = entityID(frame["ledgerId"]), let lastSeq = int64(frame["lastSeq"]) else { throw SyncFrameError(type, .groupReset) }
+            return .groupReset(ledgerId: ledgerId, lastSeq: lastSeq, messages: try groupMessages(frame, ledgerId, type), more: frame["more"] as? Bool ?? false)
         case "group.page":
-            guard let ledgerId = entityID(frame["ledgerId"]) else { throw malformed }
-            return .groupPage(ledgerId: ledgerId, messages: try groupMessages(frame, ledgerId, malformed), more: frame["more"] as? Bool ?? false)
+            guard let ledgerId = entityID(frame["ledgerId"]) else { throw SyncFrameError(type, .groupPage) }
+            return .groupPage(ledgerId: ledgerId, messages: try groupMessages(frame, ledgerId, type), more: frame["more"] as? Bool ?? false)
         case "group.ack":
-            guard let msgId = frame["msgId"] as? String, let id = entityID(frame["id"]), let seq = int64(frame["seq"]), let ordinal = int64(frame["ordinal"]) else { throw malformed }
+            guard let msgId = frame["msgId"] as? String, let id = entityID(frame["id"]), let seq = int64(frame["seq"]), let ordinal = int64(frame["ordinal"]) else { throw SyncFrameError(type, .groupAck) }
             return .groupAck(msgId: msgId, id: id, seq: seq, ordinal: ordinal)
         case "group.member":
             guard let ledgerId = entityID(frame["ledgerId"]), let read = int64(frame["readOrdinal"]), let unread = int64(frame["unread"]),
-                  let asOf = int64(frame["asOfOrdinal"]) else { throw malformed }
+                  let asOf = int64(frame["asOfOrdinal"]) else { throw SyncFrameError(type, .groupMember) }
             let muted = (frame["mutedUntil"] as? String).flatMap { groupTimestamps().date(from: $0) }
             return .groupMember(GroupMemberUpdate(ledgerId: ledgerId, readOrdinal: read, mutedUntil: muted, unread: unread, asOfOrdinal: asOf))
         default:
-            return try agent(type, frame, malformed)
+            return try agent(type, frame)
         }
     }
 
-    private static func groupMessages(_ frame: [String: Any], _ ledgerId: EntityID, _ malformed: SyncFrameError) throws -> [GroupMessage] {
+    private static func groupMessages(_ frame: [String: Any], _ ledgerId: EntityID, _ type: String) throws -> [GroupMessage] {
         try (frame["messages"] as? [[String: Any]] ?? []).map { item in
             guard let id = entityID(item["id"]), let ordinal = int64(item["ordinal"]), let seq = int64(item["seq"]), let device = entityID(item["senderDeviceId"]),
                   let participant = item["senderParticipantId"] as? String, let name = item["senderName"] as? String,
-                  let kind = (item["kind"] as? String).flatMap(GroupMessage.Kind.init(rawValue:)), let created = int64(item["createdAt"]) else { throw malformed }
+                  let kind = (item["kind"] as? String).flatMap(GroupMessage.Kind.init(rawValue:)), let created = int64(item["createdAt"]) else { throw SyncFrameError(type, .groupMessage) }
             let images = (item["images"] as? [[String: Any]] ?? []).compactMap { image -> GroupImage? in
                 guard let sha = image["sha256"] as? String, let thumb = image["thumb"] as? String, let thumbhash = image["thumbhash"] as? String,
                       let width = (image["width"] as? NSNumber)?.intValue, let height = (image["height"] as? NSNumber)?.intValue else { return nil }
                 return GroupImage(sha256: sha, thumb: thumb, thumbhash: thumbhash, width: width, height: height, deleted: image["deleted"] as? Bool)
             }
             let deletedAt = int64(item["deletedAt"]).map(date)
-            let location = try groupLocation(item["location"], kind: kind, recalled: deletedAt != nil, malformed)
+            let location = try groupLocation(item["location"], kind: kind, recalled: deletedAt != nil, type)
             var message = GroupMessage(id: id, ledgerId: ledgerId, ordinal: ordinal, seq: seq, senderUserId: item["senderUserId"] as? String, senderDeviceId: device,
                                        senderParticipantId: participant, senderName: name, kind: kind, body: item["body"] as? String ?? "",
                                        mentions: item["mentions"] as? [String] ?? [], replyTo: entityID(item["replyTo"]), images: images,
                                        reactions: item["reactions"] as? [String: [String]] ?? [:], createdAt: date(created),
                                        editedAt: int64(item["editedAt"]).map(date), deletedAt: deletedAt, location: location)
-            try decodeAgentFields(item, into: &message, malformed)
+            try decodeAgentFields(item, into: &message, type)
             return message
         }
     }
 
-    private static func groupLocation(_ value: Any?, kind: GroupMessage.Kind, recalled: Bool, _ malformed: SyncFrameError) throws -> GroupLocation? {
+    private static func groupLocation(_ value: Any?, kind: GroupMessage.Kind, recalled: Bool, _ type: String) throws -> GroupLocation? {
         let fields = value as? [String: Any]
         switch kind {
         case .text, .image, .agentCard:
             return nil
         case .location:
             if fields == nil, recalled { return nil }
-            guard let fields, let lat = (fields["lat"] as? NSNumber)?.doubleValue, let lng = (fields["lng"] as? NSNumber)?.doubleValue else { throw malformed }
+            guard let fields, let lat = (fields["lat"] as? NSNumber)?.doubleValue, let lng = (fields["lng"] as? NSNumber)?.doubleValue else { throw SyncFrameError(type, .groupPoint) }
             return .point(GroupPoint(lat: lat, lng: lng, accuracy: (fields["accuracy"] as? NSNumber)?.doubleValue, name: fields["name"] as? String,
                                      address: fields["address"] as? String, providerId: fields["providerId"] as? String, provider: fields["provider"] as? String))
         case .liveLocation:
             let formatter = groupTimestamps()
             guard let fields, let started = (fields["startedAt"] as? String).flatMap(formatter.date(from:)),
-                  let expires = (fields["expiresAt"] as? String).flatMap(formatter.date(from:)) else { throw malformed }
+                  let expires = (fields["expiresAt"] as? String).flatMap(formatter.date(from:)) else { throw SyncFrameError(type, .groupLive) }
             return .live(GroupLive(startedAt: started, expiresAt: expires, stoppedAt: (fields["stoppedAt"] as? String).flatMap(formatter.date(from:))))
         }
     }

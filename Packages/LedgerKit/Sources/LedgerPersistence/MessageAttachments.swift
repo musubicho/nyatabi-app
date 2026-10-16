@@ -60,7 +60,7 @@ public struct MessageAttachments: Codable, Hashable, Sendable {
                 && ($0.address?.count ?? 0) <= 2048 && ($0.providerId?.count ?? 0) <= 256
                 && $0.latitude.isFinite && $0.longitude.isFinite
                 && (-90...90).contains($0.latitude) && (-180...180).contains($0.longitude)
-        }), sources.count <= Self.sourceLimit, sources.allSatisfy(\.isValid) else { throw AgentStoreError.invalidMessage }
+        }), sources.count <= Self.sourceLimit, sources.allSatisfy(\.isValid) else { throw AgentStoreError.invalidMessage(.attachments) }
         self.places = places
         self.sources = sources
     }

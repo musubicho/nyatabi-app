@@ -31,7 +31,7 @@ enum JoinCoordinator {
                 AppServices.startSync()
                 let ledgerId = try await AppServices.sync.join(token: token)
                 guard let ledger = try await AppServices.store.writer.read({ try Ledger.fetchOne($0, key: ledgerId.description) }) else {
-                    throw AgentStoreError.invalidMessage
+                    throw AgentStoreError.invalidMessage(.joinedLedgerMissing)
                 }
                 progress.dismiss(animated: true) {
                     navigation.popToRootViewController(animated: false)

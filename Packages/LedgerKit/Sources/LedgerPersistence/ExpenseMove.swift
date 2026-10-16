@@ -167,7 +167,7 @@ extension LedgerStore {
     }
 
     private static func movable(_ db: Database, _ id: EntityID) throws -> (Expense, ExpenseDraft) {
-        guard let expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound }
+        guard let expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.move) }
         return (expense, try storedDraft(db, expense))
     }
 

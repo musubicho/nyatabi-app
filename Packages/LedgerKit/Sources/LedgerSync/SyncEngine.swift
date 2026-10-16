@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -115,7 +116,7 @@ public actor SyncEngine {
     func requireRunning() throws {
         try Task.checkCancellation()
         if stopped { throw CancellationError() }
-        if try !authenticatingBackup && store.backupRecoveryPending() { throw RelayError.unauthorized }
+        if try !authenticatingBackup && store.backupRecoveryPending() { throw RelayError.recoveryPending }
     }
 
     public func leave(ledgerId: EntityID) async throws {
@@ -167,7 +168,7 @@ public actor SyncEngine {
         if enabled {
             for ledgerId in try store.unsharedLedgerIds() {
                 try store.markShared(ledgerId: ledgerId)
-                try? await sync(ledgerId: ledgerId)
+                do { try await sync(ledgerId: ledgerId) } catch { await NetworkDiagnostics.shared.record(.init("sync.cloudSync"), phase: "failed", error: error) }
             }
         } else {
             try store.detachAccount(soloLedgerIds: deleted)

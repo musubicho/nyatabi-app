@@ -95,8 +95,8 @@ private func seconds(_ text: String) -> TimeInterval {
 }
 
 @Test func anUnknownFileIsRejected() {
-    #expect(throws: FootprintImport.Failure.unrecognized) { try parse("{\"hello\":1}") }
-    #expect(throws: FootprintImport.Failure.unrecognized) { try parse("not json") }
+    #expect(throws: FootprintImport.Failure.unrecognized(.unknownFormat)) { try parse("{\"hello\":1}") }
+    #expect(throws: FootprintImport.Failure.unrecognized(.unreadable)) { try parse("not json") }
 }
 
 @Test func differentFixesAtTheSameTimestampArePreserved() throws {

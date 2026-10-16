@@ -155,7 +155,7 @@ final class ChatSession {
     }
 
     func accept(_ proposal: Message, place: Candidate? = nil, plan: ProposalPlanChoice? = nil) throws {
-        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
         if proposal.kind == .repayment {
             try store.acceptRepayment(messageId: proposal.id, ledgerId: ledger.id)
             runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
@@ -166,7 +166,7 @@ final class ChatSession {
     }
 
     func acceptPlans(_ proposal: Message, selected: [Int]) throws {
-        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
         let items = try PlanProposal.decode(proposal.payload ?? "").plans
         let plans = try store.acceptPlans(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
@@ -175,14 +175,14 @@ final class ChatSession {
     }
 
     func acceptPlanChanges(_ proposal: Message, selected: [Int]) throws {
-        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
         let relocations = try store.acceptPlanChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
         AcceptedPlaces.relocate(relocations, ledgerId: ledger.id, store: store)
     }
 
     func acceptBooking(_ proposal: Message) throws {
-        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable }
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
         let hint = try BookingProposal.decode(proposal.payload ?? "").booking.place
         let (plan, expense) = try store.acceptBooking(messageId: proposal.id, ledgerId: ledger.id)
         runner.accepted(proposal, expenseId: expense?.id, ledgerId: nil, planId: plan.id)

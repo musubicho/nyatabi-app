@@ -1,3 +1,4 @@
+import AppDiagnostics
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -54,6 +55,7 @@ extension ChatViewController {
     }
 
     func showFailure(_ title: String, _ error: Error) {
+        Task { await NetworkDiagnostics.shared.record(.init("chat.card"), phase: "failed", error: error) }
         if showLedgerLimit(error) { return }
         let alert = UIAlertController(title: title, message: NetworkFailure.message(error), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))

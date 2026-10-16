@@ -1,3 +1,4 @@
+import AppDiagnostics
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -91,7 +92,9 @@ public actor ChatSync {
     public func schedule() {
         guard !queued else { return }
         queued = true
-        Task { try? await self.sync() }
+        Task {
+            do { try await self.sync() } catch { await NetworkDiagnostics.shared.record(.init("chat.sync"), phase: "failed", error: error) }
+        }
     }
 
     // Each sync queues behind the previous one instead of polling `running`: a waiter that loops on a finished task never yields the actor.
@@ -109,7 +112,10 @@ public actor ChatSync {
     public func run() async {
         do {
             for try await _ in store.observeChatUploads().values(in: store.writer) { schedule() }
-        } catch {}
+        } catch is CancellationError {
+        } catch {
+            await NetworkDiagnostics.shared.record(.init("sync.observe"), phase: "failed", error: error)
+        }
     }
 
     func receive(_ events: [ChatIncoming]) throws {
@@ -133,6 +139,7 @@ public actor ChatSync {
                     try await send(upload)
                 } catch let error as RelayError where error.refusesTurn {
                     // The relay will never take this snapshot; keep it on this device instead of retrying it forever.
+                    await NetworkDiagnostics.shared.record(.init("chat.sync"), phase: "failed", error: error)
                 }
                 try store.chatUploaded(turnId: upload.turnId, version: upload.version)
             }

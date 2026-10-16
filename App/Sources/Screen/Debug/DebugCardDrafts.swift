@@ -14,7 +14,7 @@ final class DebugCardDraftChat: UIViewController {
         let store = try LedgerStore.inMemory()
         try DebugSeed.seedIfEmpty(store)
         guard let ledger = try store.writer.read({ try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt")).fetchOne($0) }) else {
-            throw ProposalError.ledgerUnavailable
+            throw ProposalError.ledgerUnavailable(.debugSeed)
         }
         return DebugCardDraftChat(session: ChatSession(fakeConversation: try store.openConversation(ledgerId: ledger.id), scope: .ledger(ledger), reply: "", store: store))
     }

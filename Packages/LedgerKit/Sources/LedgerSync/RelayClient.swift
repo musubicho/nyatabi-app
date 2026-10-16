@@ -4,21 +4,6 @@ import LedgerDomain
 import LedgerPersistence
 import Synchronization
 
-public enum RelayError: Error, Equatable, Sendable, LocalizedError {
-    case network(Int)
-    case offline
-    case unauthorized
-    case identityLost
-    case forbidden
-    case membershipRemoved
-    case cloudSyncOff
-    case gone
-    case tooLarge
-    case rejected(Int, String)
-    case server(Int)
-    case sandbox
-}
-
 public struct RelayErrorEnvelope: Decodable, Sendable {
     public struct Body: Decodable, Sendable {
         public struct Details: Decodable, Sendable {
@@ -378,7 +363,7 @@ public final class RelayClient: Sendable {
 
     public func nearbySearch(sessionToken: String, body: Data) async throws -> Data {
         let (data, _) = try await load("POST", "nearby/search", body: body, token: sessionToken)
-        guard let envelope = try JSONSerialization.jsonObject(with: data) as? [String: Any], let value = envelope["data"] else { throw RelayError.server(0) }
+        guard let envelope = try JSONSerialization.jsonObject(with: data) as? [String: Any], let value = envelope["data"] else { throw RelayError.missingEnvelope }
         return try JSONSerialization.data(withJSONObject: value)
     }
 
@@ -447,7 +432,7 @@ public final class RelayClient: Sendable {
             if error.code == .cancelled { throw CancellationError() }
             throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)
         }
-        guard let http = response as? HTTPURLResponse else { throw RelayError.server(0) }
+        guard let http = response as? HTTPURLResponse else { throw RelayError.invalidResponse }
         if (200..<300).contains(http.statusCode) { return (data, http) }
         let code = (try? JSONDecoder().decode(RelayErrorEnvelope.self, from: data))?.error.code
         // Business 429s (LOCATE_THROTTLED, LOCATE_LIMIT_REACHED) concern one feature; only a real rate limit, or a proxy's bare 429, pauses sync.

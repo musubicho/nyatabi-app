@@ -3,7 +3,10 @@ import Foundation
 // Only structured metadata enters this store; never pass payloads, headers or error descriptions.
 public actor NetworkDiagnostics {
     public static let shared = NetworkDiagnostics(directory: storageRoot.appending(path: processName), maxBytes: 5 * 1024 * 1024 / 2)
-    private static var processName: String { Bundle.main.bundleIdentifier?.hasSuffix(".locationpush") == true ? "locationPush" : "app" }
+    private static var processName: String {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        return id.hasSuffix(".locationpush") ? "locationPush" : id.hasSuffix(".share") ? "share" : "app"
+    }
     private static var storageRoot: URL {
         #if os(iOS)
         if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.dev.innei.musubicho") {
@@ -68,11 +71,14 @@ public actor NetworkDiagnostics {
         let serverRequestID: String?
         let errorDomain: String?
         let errorCode: Int?
+        var underlyingDomain: String?
+        var underlyingCode: Int?
     }
 
     public func record(_ request: Request, phase: StaticString, response: URLResponse? = nil, error: Error? = nil) {
         let http = response as? HTTPURLResponse
         let ns = error.map { $0 as NSError }
+        let underlying = ns?.userInfo[NSUnderlyingErrorKey] as? NSError
         let rawID = http?.value(forHTTPHeaderField: "x-railway-request-id") ?? http?.value(forHTTPHeaderField: "x-request-id")
         let serverID = rawID.flatMap { value in
             value.count <= 128 && value.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_".contains($0)) } ? value : nil
@@ -80,7 +86,8 @@ public actor NetworkDiagnostics {
         let entry = Entry(at: now(), requestID: request.id, operationID: request.operationID, operation: request.operation, phase: error is CancellationError || (error as? URLError)?.code == .cancelled ? "cancelled" : phase.description,
                           host: request.host, method: request.method, route: request.route,
                           durationMS: max(0, Int(Date().timeIntervalSince(request.started) * 1000)), status: http?.statusCode,
-                          serverRequestID: serverID, errorDomain: ns.map { Self.domain($0.domain) }, errorCode: ns?.code)
+                          serverRequestID: serverID, errorDomain: ns.map { Self.domain($0.domain) }, errorCode: ns?.code,
+                          underlyingDomain: underlying.map { Self.domain($0.domain) }, underlyingCode: underlying?.code)
         do {
             try prepare()
             let encoder = JSONEncoder()
@@ -104,7 +111,7 @@ public actor NetworkDiagnostics {
     }
 
     private static func domain(_ value: String) -> String {
-        let known = [NSURLErrorDomain, NSCocoaErrorDomain, "MKErrorDomain", "CKErrorDomain", "SKErrorDomain", "LedgerSync.RelayError", "LedgerPersistence.BackupError", "GRDB.DatabaseError", "Nyatabi.BackupCloudError", NSPOSIXErrorDomain, NSOSStatusErrorDomain, "kNWErrorDomainPOSIX", "kNWErrorDomainDNS", "kNWErrorDomainTLS", "com.apple.AuthenticationServices.AuthorizationError"]
+        let known = [NSURLErrorDomain, NSCocoaErrorDomain, "MKErrorDomain", "CKErrorDomain", "SKErrorDomain", "LedgerSync.RelayError", "LedgerPersistence.BackupError", "GRDB.DatabaseError", "Nyatabi.BackupCloudError", "Nyatabi.ShareReceiptError", "Nyatabi.NearbyChannelError", "Nyatabi.ShareImportError", "Nyatabi.AccountError", "LedgerSync.SyncFrameError", "LedgerSync.LobeHubError", "LedgerSync.SyncRejection", "AgentClient.PiRuntimeError", "AgentClient.AgentError", "LedgerPersistence.AgentStoreError", "LedgerDomain.ProposalError", "LedgerDomain.FootprintImport.Failure", "LedgerPersistence.LedgerExportError", "LedgerPersistence.ExpenseStoreError", "LedgerDomain.PlanError", NSPOSIXErrorDomain, NSOSStatusErrorDomain, "kNWErrorDomainPOSIX", "kNWErrorDomainDNS", "kNWErrorDomainTLS", "com.apple.AuthenticationServices.AuthorizationError"]
         return known.contains(value) ? value : "ApplicationError"
     }
 
@@ -158,7 +165,7 @@ public actor NetworkDiagnostics {
 
     private func entries(since window: TimeInterval?) -> [Data.SubSequence] {
         let directories = directory.deletingLastPathComponent().standardizedFileURL.path == Self.storageRoot.standardizedFileURL.path
-            ? [Self.storageRoot.appending(path: "app"), Self.storageRoot.appending(path: "locationPush")] : [directory]
+            ? ["app", "locationPush", "share"].map { Self.storageRoot.appending(path: $0) } : [directory]
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let start = cutoff(window)

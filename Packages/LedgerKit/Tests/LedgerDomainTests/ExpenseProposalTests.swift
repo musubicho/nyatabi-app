@@ -34,7 +34,7 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
     #expect(throws: ProposalError.invalidAmount("-3")) {
         try draft(#"{"merchant":"x","amount":"-3","currency":"CNY","payer":"innei"}"#)
     }
-    #expect(throws: ProposalError.malformed) { try draft(#"{"merchant":"x"}"#) }
+    #expect(throws: ProposalError.malformed(.expenseJSON)) { try draft(#"{"merchant":"x"}"#) }
     for amount in ["12oops", "9223372036854775808", "18446744073709551617"] {
         #expect(throws: ProposalError.invalidAmount(amount)) {
             try draft("{\"merchant\":\"x\",\"amount\":\"\(amount)\",\"currency\":\"JPY\",\"payer\":\"innei\"}")

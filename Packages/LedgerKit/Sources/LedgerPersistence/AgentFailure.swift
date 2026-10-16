@@ -17,7 +17,7 @@ public enum AgentFailure {
         case "aiConsentRequired": return String(localized: "Allow AI data sharing in Settings → Privacy before using AI. You can still record expenses manually.", bundle: .module)
         case "aiConsentChanged": return String(localized: "The AI service changed. Review its data sharing details and try again.", bundle: .module)
         case "executionExpired": return String(localized: "It waited too long to continue.", bundle: .module)
-        case "busy": return AgentStoreError.busy.errorDescription
+        case "busy": return AgentStoreError.busy(.conversationRunning).errorDescription
         case "backgroundStopped": return String(localized: "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry.", bundle: .module)
         case "backgroundStoppedLocal": return String(localized: "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry, or turn on Cloud Sync in Settings → Privacy so replies can finish in the background.", bundle: .module)
         case "chatBusy": return String(localized: "This chat is replying on another device. Try again when it finishes.", bundle: .module)

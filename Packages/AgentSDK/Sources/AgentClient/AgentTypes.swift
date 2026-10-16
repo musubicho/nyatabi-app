@@ -30,11 +30,37 @@ public enum AgentValue: Codable, Sendable, Equatable {
     public var string: String? { if case .string(let value) = self { return value }; return nil }
 }
 
-public enum AgentError: Error, LocalizedError, Sendable {
-    case invalidConfiguration(String), invalidResponse(String), runtime(String), busy, closed
+public enum AgentError: Error, LocalizedError, CustomNSError, Sendable {
+    // Codes reach exported diagnostics. Append new reasons; never renumber.
+    public enum Reason: Int, Sendable {
+        case invalidInput = 1, continuation, missingRunID, sessionConfiguration, toolSchemas, harnessConfiguration, snapshot, providerURL
+        case staleCallback, conflictingCheckpoint, staleCheckpoint, unknownTool, unknownOperation, unknownHook, missingField, invalidPayload
+        case unknownRunStatus, unknownEvent, invalidPortCall, unknownHarnessOperation, unsupportedContent, invalidMessage
+        case modelChanged, noStore, noChat, unexpectedBoundary
+    }
+
+    case invalidConfiguration(Reason, String), invalidResponse(Reason, String), runtime(any Error), busy, closed
+
+    public static var errorDomain: String { "AgentClient.AgentError" }
+
+    public var errorCode: Int {
+        switch self {
+        case .invalidConfiguration(let reason, _), .invalidResponse(let reason, _): 1000 + reason.rawValue
+        case .runtime: 1
+        case .busy: 2
+        case .closed: 3
+        }
+    }
+
+    public var errorUserInfo: [String: Any] {
+        guard case .runtime(let underlying) = self else { return [:] }
+        return [NSUnderlyingErrorKey: underlying as NSError]
+    }
+
     public var errorDescription: String? {
         switch self {
-        case .invalidConfiguration(let text), .invalidResponse(let text), .runtime(let text): text
+        case .invalidConfiguration(_, let text), .invalidResponse(_, let text): text
+        case .runtime(let underlying): underlying.localizedDescription
         case .busy: "Agent session already running"
         case .closed: "Agent session closed"
         }
@@ -100,7 +126,7 @@ public enum AgentContent: Codable, Sendable, Equatable {
         switch try c.decode(String.self, forKey: .type) {
         case "text": self = .text(try c.decode(String.self, forKey: .text))
         case "image": self = .image(data: try c.decode(Data.self, forKey: .data), mimeType: try c.decode(String.self, forKey: .mimeType))
-        default: throw AgentError.invalidResponse("Unsupported tool/input content")
+        default: throw AgentError.invalidResponse(.unsupportedContent, "Unsupported tool/input content")
         }
     }
     public func encode(to encoder: any Encoder) throws {
@@ -142,7 +168,7 @@ public struct AgentMessage: Codable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         value = try AgentValue(from: decoder)
         guard let role = value["role"]?.string, Role(rawValue: role) != nil, value["content"] != nil else {
-            throw AgentError.invalidResponse("Invalid agent message")
+            throw AgentError.invalidResponse(.invalidMessage, "Invalid agent message")
         }
     }
     public func encode(to encoder: any Encoder) throws { try value.encode(to: encoder) }
@@ -171,7 +197,7 @@ public struct AgentSnapshot: Codable, Sendable {
     public func data() throws -> Data { try JSONEncoder().encode(self) }
     func validate() throws {
         guard version == 1, entries.allSatisfy({ !$0.id.isEmpty }), Set(entries.map(\.id)).count == entries.count else {
-            throw AgentError.invalidConfiguration("Unsupported or invalid snapshot")
+            throw AgentError.invalidConfiguration(.snapshot, "Unsupported or invalid snapshot")
         }
     }
 }

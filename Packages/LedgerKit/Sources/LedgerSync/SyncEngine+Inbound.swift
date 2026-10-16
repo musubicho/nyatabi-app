@@ -50,6 +50,7 @@ extension SyncEngine {
             if let ledgerId = message.groupLedgerId { try store.markGroupShared(ledgerId: ledgerId) }
             try await group?.receive(message)
         case let .error(code, retryAfter, msgId):
+            SyncRejection(.frame, server: code).record()
             if let msgId, msgId.hasPrefix("group-") { await group?.failed(msgId: msgId, code: code) }
             else if let msgId { pushFailed(msgId, code) } else if code == "BAD_MESSAGE" { dropRound(code) }
             guard code == "RATE_LIMITED" else { break }

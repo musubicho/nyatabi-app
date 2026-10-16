@@ -39,7 +39,7 @@ extension ChatViewController {
         { [unowned self] cell, _, message in
             let target = session.targetLedger(for: message)
             let preview = (target.map { ProposalPreview.make(payload: message.payload, createdAt: message.createdAt, ledger: $0, store: session.store, expenseId: message.expenseId, drafting: message.proposalState == .drafting) }
-                ?? .failure(ProposalError.ledgerUnavailable))
+                ?? .failure(ProposalError.ledgerUnavailable(.noTargetLedger)))
                 .mapError { error -> Error in
                     guard session.scope.ledger == nil, let target, case ProposalError.unknownMember(let name) = error else { return error }
                     return MemberNotInLedger(name: name, ledger: target.name)

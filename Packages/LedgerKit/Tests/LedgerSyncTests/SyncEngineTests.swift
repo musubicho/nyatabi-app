@@ -95,7 +95,7 @@ private func sharedPair(_ relay: FakeRelay) async throws -> (SyncDevice, SyncDev
     let (a, _, ledgerId, me) = try await sharedPair(relay)
     try a.store.createExpense(draft(ledgerId, payer: me.id, merchant: "Pending"))
     relay.withState { $0.failPushes = true }
-    await #expect(throws: RelayError.server(500)) { try await a.engine.sync(ledgerId: ledgerId) }
+    await #expect(throws: RelayError.barrierRefused) { try await a.engine.sync(ledgerId: ledgerId) }
     #expect(try a.store.rejectedActionCount() == 0)
     #expect(try a.store.pendingActions(ledgerId: ledgerId, limit: 500).count == 1)
     #expect(try a.store.syncLedgers().first?.state == .active)
