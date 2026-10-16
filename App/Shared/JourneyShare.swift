@@ -78,7 +78,7 @@ enum JourneyShareLink {
             let journeys = items.filter { $0.name == "journey" }
             guard bundles.count == 1, bundles.first?.value == "dev.innei.musubicho.Clip", journeys.count == 1 else { return nil }
             value = journeys.first?.value
-        } else if url.scheme == "https", url.host == JoinLink.host, url.pathComponents.count == 3, url.pathComponents[1] == "s" {
+        } else if url.scheme == "https", JoinLink.isLinkHost(url.host), url.pathComponents.count == 3, url.pathComponents[1] == "s" {
             value = url.pathComponents[2]
         } else { return nil }
         guard let value, (32...128).contains(value.utf8.count), value.utf8.allSatisfy({

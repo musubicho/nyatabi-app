@@ -11,7 +11,7 @@ extension AppServices {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "QARelayBaseURL") as? String, let url = URL(string: raw) { return url }
         return URL(string: "http://localhost:3000")!
         #else
-        guard let url = URL(string: "https://\(JoinLink.host)") else { preconditionFailure("invalid invite host \(JoinLink.host)") }
+        guard let url = URL(string: "https://\(JoinLink.apiHost)") else { preconditionFailure("invalid relay host \(JoinLink.apiHost)") }
         return url
         #endif
     }()

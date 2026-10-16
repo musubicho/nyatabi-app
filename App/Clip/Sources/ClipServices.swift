@@ -25,7 +25,7 @@ enum ClipServices {
         guard let url = URL(string: "http://localhost:3000") else { preconditionFailure("invalid relay URL") }
         return url
         #else
-        guard let url = URL(string: "https://\(JoinLink.host)") else { preconditionFailure("invalid invite host \(JoinLink.host)") }
+        guard let url = URL(string: "https://\(JoinLink.apiHost)") else { preconditionFailure("invalid relay host \(JoinLink.apiHost)") }
         return url
         #endif
     }()

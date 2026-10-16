@@ -6,13 +6,29 @@ final class JourneyShareTests: XCTestCase {
     func testShareLinksNeverAcceptOtherHostsOrPathInjection() throws {
         let token = String(repeating: "a", count: 43)
         XCTAssertEqual(JourneyShareLink.url(token: token).absoluteString,
-                       "https://api.nyatabi.app/s/\(token)")
+                       "https://nyatabi.app/s/\(token)")
         XCTAssertEqual(JourneyShareLink.token(from: JourneyShareLink.url(token: token)), token)
-        XCTAssertEqual(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "https://api.nyatabi.app/s/\(token)"))), token)
         XCTAssertEqual(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "nyatabi://journey?token=\(token)"))), token)
-        for raw in ["https://evil.example/s/\(token)", "http://api.nyatabi.app/s/\(token)",
-                    "https://api.nyatabi.app/s/\(token)/extra", "nyatabi://journey?token=../../private", "https://api.nyatabi.app/join/\(token)"] {
-            XCTAssertNil(JourneyShareLink.token(from: try XCTUnwrap(URL(string: raw))))
+        for host in ["nyatabi.app", "api.nyatabi.app"] {
+            XCTAssertEqual(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "https://\(host)/s/\(token)"))), token, host)
+            XCTAssertNil(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "https://\(host)/join/\(token)"))), host)
+        }
+        for raw in ["https://evil.example/s/\(token)", "https://evil.nyatabi.app/s/\(token)",
+                    "http://nyatabi.app/s/\(token)", "http://api.nyatabi.app/s/\(token)",
+                    "https://nyatabi.app/s/\(token)/extra", "https://api.nyatabi.app/s/\(token)/extra",
+                    "nyatabi://journey?token=../../private"] {
+            XCTAssertNil(JourneyShareLink.token(from: try XCTUnwrap(URL(string: raw))), raw)
+        }
+    }
+
+    func testShareLinksRejectShortAndLongTokens() throws {
+        let short = String(repeating: "a", count: 31)
+        let longest = String(repeating: "a", count: 128)
+        let long = String(repeating: "a", count: 129)
+        for host in ["nyatabi.app", "api.nyatabi.app"] {
+            XCTAssertEqual(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "https://\(host)/s/\(longest)"))), longest, host)
+            XCTAssertNil(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "https://\(host)/s/\(short)"))), host)
+            XCTAssertNil(JourneyShareLink.token(from: try XCTUnwrap(URL(string: "https://\(host)/s/\(long)"))), host)
         }
     }
 
